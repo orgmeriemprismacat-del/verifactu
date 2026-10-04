@@ -239,8 +239,15 @@ final class HistoricalInvoicePayloadBuilderTest
             'emissor_nom' => 'Emissor Historic SL',
             'descripcio_operacio' => 'Formació històrica',
             'totals' => [
+                'import_base' => '100.00',
+                'discount' => '0.00',
+                'taxable_base' => '100.00',
+                'iva_regim' => 'GENERAL',
+                'iva_pct' => '21.00',
+                'iva_import' => '21.00',
                 'recarrec_equivalencia_pct' => '5.20',
                 'recarrec_equivalencia_import' => '5.20',
+                'total' => '126.20',
             ],
             'lines' => [[
                 'concept' => 'Factura historica',
