@@ -28,6 +28,7 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('random_bytes(32)', $page);
         Assert::stringContainsString('Finançament USOC', $page);
         Assert::stringContainsString('SIF_USOC_UI_ENABLED', $page);
+        Assert::stringContainsString('SIF_USOC_MENU_ROLES', $page);
         Assert::stringContainsString("getenv('SIF_USOC_UI_ENABLED') !== '1'", $page);
         Assert::stringContainsString('usoc-emetre-entitat', $page);
         Assert::stringContainsString('usoc-registrar-cobrament', $page);
@@ -51,6 +52,8 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('hash_equals', $controller);
         Assert::stringContainsString('SifInternalUsocClient', $controller);
         Assert::stringContainsString('SifAuthenticatedActor::fromUser', $controller);
+        Assert::stringContainsString('assertUsocMenuRole($roles)', $controller);
+        Assert::stringContainsString('SIF_USOC_MENU_ROLES', $controller);
         Assert::stringContainsString('issueEntityInvoice', $controller);
         Assert::stringContainsString('registerEntityPayment', $controller);
         Assert::stringContainsString('lifecycle_plan', $controller);
@@ -58,6 +61,9 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('LegacyUsocContext::open()', $controller);
         Assert::stringContainsString('assertSameOrigin', $controller);
         Assert::stringContainsString('assertCanEdit', $controller);
+        Assert::same(false, str_contains($controller, 'number_format((float)'));
+        Assert::same(false, str_contains($controller, '(float) $value'));
+        Assert::stringContainsString("preg_match('/^(\\d{1,10})(?:\\.(\\d{1,2}))?$/D'", $controller);
 
         Assert::stringContainsString('SIF_USOC_UI_ENABLED', $modalPage);
         Assert::stringContainsString('alumnes-mostrar-alumne-usoc.js', $modalPage);
