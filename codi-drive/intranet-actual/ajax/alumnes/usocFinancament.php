@@ -173,10 +173,12 @@ function sendResult(array $result): void
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
+    $text = trim((string) $value);
+    if (preg_match('/^[1-9]\d{0,18}$/D', $text) !== 1) {
         throw new InvalidArgumentException($message, 422);
     }
-    return (int) $value;
+
+    return (int) $text;
 }
 
 function positiveMoney(mixed $value, string $message): string
