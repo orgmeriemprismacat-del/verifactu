@@ -12,7 +12,7 @@ final class ManualRectificationPayloadBuilder
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $totals = $this->fiscalTotals($invoice, $input);
+        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
         $amount = $totals['total'];
         $billing = $this->billing($invoice, $input, $mode);
 
@@ -415,7 +415,7 @@ final class ManualRectificationPayloadBuilder
         return $result;
     }
 
-    private function fiscalTotals(array $invoice, array $input): array
+    private function fiscalTotals(array $invoice, array $input, ?array $originalAeat = null): array
     {
         $explicit = $input['fiscal'] ?? null;
         if ($explicit !== null) {
@@ -476,6 +476,17 @@ final class ManualRectificationPayloadBuilder
             $invoice,
             ['CAUSA_EXEMPCIO_NO_SUBJECTA']
         );
+
+        if ($exemptionReason === null && $originalAeat !== null) {
+            $details = $this->originalDetails((array) ($originalAeat['record'] ?? []));
+            if (count($details) === 1 && is_array($details[0])) {
+                $candidate = $details[0]['OperacionExenta'] ?? null;
+                if (is_string($candidate) && trim($candidate) !== '') {
+                    $exemptionReason = strtoupper(trim($candidate));
+                }
+            }
+        }
+
         if ($exemptionReason !== null) {
             $totals['exemption_reason'] = strtoupper($exemptionReason);
         }
