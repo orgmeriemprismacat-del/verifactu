@@ -12,10 +12,13 @@ use Prisma\Sif\Repository\CreditBalanceRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -88,8 +91,9 @@ try {
         new UuidGenerator(),
         new PaymentStatusCalculator()
     );
+    $transactions = new TransactionRunner($db);
     $service = new CreditBalanceService(
-        new TransactionRunner($db),
+        $transactions,
         new CreditBalanceRepository(new UuidGenerator()),
         new ManualPaymentInvoiceRepository(),
         new CreditBalancePayloadBuilder(),
@@ -104,13 +108,33 @@ try {
         : [];
     $input['created_by'] = (string) ($actor['actor_id'] ?? '');
 
-    JsonResponse::send(
-        $service->applyCreditByUuid(
-            $uuidCredit,
-            $uuidFactura,
-            $input
-        )
+    $auditPayload = $input;
+    $auditPayload['source_channel'] = 'INTRANET';
+    $auditContext = (new PaymentAuditContextFactory())->build(
+        $config,
+        $actor,
+        $auditPayload,
+        'LINK_COMPENSATION',
+        'INTRANET',
+        'CREDIT_BALANCE_APPLIED'
     );
+
+    $result = (new PaymentActionGateway(
+        $db,
+        $transactions,
+        new PaymentActionEventRepository(new UuidGenerator())
+    ))->run(
+        $auditContext,
+        static fn (\PDO $txDb): array =>
+            $service->applyCreditByUuidInTransaction(
+                $txDb,
+                $uuidCredit,
+                $uuidFactura,
+                $input
+            )
+    );
+
+    JsonResponse::send($result);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }
