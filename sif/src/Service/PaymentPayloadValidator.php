@@ -6,15 +6,29 @@ use Prisma\Sif\Exception\SifException;
 
 final class PaymentPayloadValidator
 {
+    public function validateIdempotencyKey(array $payload): string
+    {
+        if (!array_key_exists('idempotency_key', $payload)
+            || !is_string($payload['idempotency_key'])
+            || trim($payload['idempotency_key']) === ''
+        ) {
+            throw SifException::validation('Invalid payment field idempotency_key');
+        }
+
+        return trim($payload['idempotency_key']);
+    }
+
     public function validate(array $payload): array
     {
-        foreach (['idempotency_key', 'movement_type', 'method', 'source_channel', 'amount', 'movement_date', 'allocations'] as $key) {
+        $this->validateIdempotencyKey($payload);
+
+        foreach (['movement_type', 'method', 'source_channel', 'amount', 'movement_date', 'allocations'] as $key) {
             if (!array_key_exists($key, $payload)) {
                 throw SifException::validation("Missing payment field {$key}");
             }
         }
 
-        foreach (['idempotency_key', 'source_channel', 'movement_date'] as $key) {
+        foreach (['source_channel', 'movement_date'] as $key) {
             if (!is_string($payload[$key]) || trim($payload[$key]) === '') {
                 throw SifException::validation("Invalid payment field {$key}");
             }
