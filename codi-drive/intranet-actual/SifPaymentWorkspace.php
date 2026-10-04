@@ -11,6 +11,9 @@ final class SifPaymentWorkspace
 
         $payments = is_array($view['payments'] ?? null) ? $view['payments'] : [];
         $relations = is_array($view['relations'] ?? null) ? $view['relations'] : [];
+        $resolvedRelations = is_array($view['resolved_relations'] ?? null)
+            ? $view['resolved_relations']
+            : $relations;
 
         $total = self::money((string) (($invoice['totals']['total'] ?? '0.00')));
         $paidCents = 0;
@@ -35,6 +38,7 @@ final class SifPaymentWorkspace
             'invoice' => $invoice,
             'lines' => is_array($view['lines'] ?? null) ? $view['lines'] : [],
             'relations' => $relations,
+            'resolved_relations' => $resolvedRelations,
             'rectifications' => is_array($view['rectifications'] ?? null)
                 ? $view['rectifications']
                 : [],
@@ -52,7 +56,7 @@ final class SifPaymentWorkspace
             ],
             'invoice_before_payment' =>
                 (int) ($invoice['emesa_abans_cobrament'] ?? 0) === 1,
-            'flow_variant' => self::flowVariant($relations),
+            'flow_variant' => self::flowVariant($resolvedRelations),
         ];
     }
 
@@ -368,11 +372,11 @@ final class SifPaymentWorkspace
     private static function money(string $value): string
     {
         $raw = str_replace(',', '.', trim($value));
-        if (!is_numeric($raw)) {
+        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
             return '0.00';
         }
 
-        return self::amount(max(0, self::cents($raw)));
+        return self::amount(self::cents($raw));
     }
 
     private static function cents(string $amount): int
