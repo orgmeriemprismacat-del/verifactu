@@ -182,3 +182,8 @@ Note over S,Funds: Cap CHARGE d'entitat en UC-19a, UC-19b és posterior
 ## 5. Traçabilitat
 
 [Fitxa anterior UC-19a](../06-fitxes-funcionals/uc-019a.md) · [UC-13 expedient USOC](uc-013-orquestrar-doble-facturacio-usoc.md) · [UC-19b entitat](../06-fitxes-funcionals/uc-019b.md) · [UC-03 callback](uc-003-processar-cobrament-redsys-asincron.md) · [UC-63 intenció](uc-063-crear-intencio-redsys.md) · [Revisió del ledger](00-revisio-moviments-inscripcions.md) · [RedsysUsocInvoiceService](../../sif/src/Service/RedsysUsocInvoiceService.php) · [LegacyUsocInvoicePayloadBuilder](../../sif/src/Service/LegacyUsocInvoicePayloadBuilder.php) · [RedsysUsocInvoiceServiceTest](../../sif/tests/Integration/RedsysUsocInvoiceServiceTest.php).
+
+## Actualització fiscal transversal · 2026-10-04
+
+La factura de la part alumne USOC passa pel mapper AEAT central després de persistir les seves línies/receptor. No comparteix ni reutilitza `aeat_fields` de la factura d'entitat. Cada factura té snapshot, huella, cua i documents propis.
+
