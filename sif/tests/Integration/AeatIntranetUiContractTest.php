@@ -40,7 +40,9 @@ final class AeatIntranetUiContractTest
             "action: 'detail'",
             "action: 'preflight'",
             "action: 'reconcile'",
-            "action: 'reconcile_evidence'"
+            "action: 'reconcile_evidence'",
+            "action: 'subsanate_record'",
+            "action: 'cancel_record'"
         ] as $action) {
             Assert::stringContainsString($action, $js);
         }
@@ -48,6 +50,11 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('Conciliar resultat guardat', $js);
         Assert::stringContainsString('Validar evidència i conciliar', $js);
         Assert::stringContainsString('EVIDENCE_RECONCILABLE', $js);
+        Assert::stringContainsString('Subsanar registre', $page);
+        Assert::stringContainsString('Anul·lar registre AEAT', $page);
+        Assert::stringContainsString('Historial fiscal immutable', $page);
+        Assert::stringContainsString('Documents fiscals', $page);
+        Assert::stringContainsString('record_manage', $js);
         Assert::stringContainsString(
             'const canReconcile = response.capabilities?.reconcile === true;',
             $js
@@ -61,7 +68,8 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('hash_equals', $bridge);
         Assert::stringContainsString('SifInternalAeatClient', $bridge);
         Assert::stringContainsString(
-            "in_array(\$action, ['reconcile', 'reconcile_evidence'], true)",
+            "'subsanate_record'",
+            "'cancel_record'",
             $bridge
         );
         Assert::stringContainsString('Cache-Control: private, no-store', $bridge);
@@ -75,12 +83,16 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('InternalApiAuthenticator', $api);
         Assert::stringContainsString("['aeat']['read_roles']", $api);
         Assert::stringContainsString("['aeat']['reconcile_roles']", $api);
+        Assert::stringContainsString("['aeat']['record_manage_roles']", $api);
+        Assert::stringContainsString('AeatFiscalCorrectionService', $api);
         Assert::stringContainsString('AeatReviewReconciliationService', $api);
         Assert::stringContainsString('AeatEvidenceReconciliationService', $api);
         Assert::stringContainsString('$hasReadRole', $api);
         Assert::stringContainsString('$hasReconcileRole', $api);
         Assert::stringContainsString('$canReconcile = $hasReadRole && $hasReconcileRole;', $api);
         Assert::stringContainsString("'reconcile' => $canReconcile", $api);
+        Assert::stringContainsString("'record_manage' => $canManageRecords", $api);
+        Assert::stringContainsString("getenv('SIF_AEAT_RECORD_MANAGE_ROLES')", $config);
         Assert::stringContainsString('AeatPreflight', $api);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
 
