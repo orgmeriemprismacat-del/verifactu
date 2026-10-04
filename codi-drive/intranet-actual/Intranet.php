@@ -8745,55 +8745,81 @@ class Intranet
 		justificant bancari fins que t'arribi un correu electrònic que confirmi
 		que hem rebut correctament el teu pagament.</p>";
 
-		$moneyToCentsCanviCurs = static function ($value) {
-			$text = str_replace(',', '.', trim((string) $value));
-			if ( preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $text) !== 1 ) {
-				throw new RuntimeException(
-					'Import monetari no vàlid al canvi de curs.',
-					422
-				);
-			}
-			list($whole, $decimals) = array_pad(explode('.', $text, 2), 2, '');
-			return ((int) $whole * 100)
-				+ (int) substr(str_pad($decimals, 2, '0'), 0, 2);
-		};
-		$formatMoneyCanviCurs = static function ($cents) {
-			$cents = (int) $cents;
-			return intdiv($cents, 100)
-				. '.'
-				. str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
-		};
-
-		$apagarCourseCents = $moneyToCentsCanviCurs($apagarC);
-		$despesesCents = $moneyToCentsCanviCurs($despesesC);
-		$pagatCents = $moneyToCentsCanviCurs($pagatC);
-		$apagarC2Cents = $apagarCourseCents + $despesesCents;
-		$apagarC2 = $formatMoneyCanviCurs($apagarC2Cents);
-		$pagatC = $formatMoneyCanviCurs($pagatCents);
-		$pendentExactCents = max(0, $apagarC2Cents - $pagatCents);
-		$pendentC = $formatMoneyCanviCurs($pendentExactCents);
-
 		$textFaltaPagar = '';
-		if ( $apagarC2Cents > $pagatCents ) { // El preu del curs varia
-			if ( $pagatCents === 0 ) {
-				$textFaltaPagar = "<p>Actualment no hi ha cap pagament realitzat.</p>";
-				$textFaltaPagar .= "<p>Et recordem que per tal de formalitzar la matrícula del nou curs, pots realitzar el pagament dels <strong>".$apagarC2." euros</strong> escollint una de les opcions següents:</p>";
-				$textFaltaPagar .= $textManeresPagar;
-				$faccionatBD = 0;
+		if ( is_array($reservedDestination) ) {
+			$moneyToCentsCanviCurs = static function ($value) {
+				$text = str_replace(',', '.', trim((string) $value));
+				if ( preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $text) !== 1 ) {
+					throw new RuntimeException(
+						'Import monetari no vàlid al canvi de curs.',
+						422
+					);
+				}
+				list($whole, $decimals) = array_pad(explode('.', $text, 2), 2, '');
+				return ((int) $whole * 100)
+					+ (int) substr(str_pad($decimals, 2, '0'), 0, 2);
+			};
+			$formatMoneyCanviCurs = static function ($cents) {
+				$cents = (int) $cents;
+				return intdiv($cents, 100)
+					. '.'
+					. str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+			};
+
+			$apagarCourseCents = $moneyToCentsCanviCurs($apagarC);
+			$despesesCents = $moneyToCentsCanviCurs($despesesC);
+			$pagatCents = $moneyToCentsCanviCurs($pagatC);
+			$apagarC2Cents = $apagarCourseCents + $despesesCents;
+			$apagarC2 = $formatMoneyCanviCurs($apagarC2Cents);
+			$pagatC = $formatMoneyCanviCurs($pagatCents);
+			$pendentExactCents = max(0, $apagarC2Cents - $pagatCents);
+			$pendentC = $formatMoneyCanviCurs($pendentExactCents);
+
+			if ( $apagarC2Cents > $pagatCents ) {
+				if ( $pagatCents === 0 ) {
+					$textFaltaPagar = "<p>Actualment no hi ha cap pagament realitzat.</p>";
+					$textFaltaPagar .= "<p>Et recordem que per tal de formalitzar la matrícula del nou curs, pots realitzar el pagament dels <strong>".$apagarC2." euros</strong> escollint una de les opcions següents:</p>";
+					$textFaltaPagar .= $textManeresPagar;
+					$faccionatBD = 0;
+				}
+				else {
+					$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".$apagarC2." euros</strong> corresponents a la inscripció del nou curs.</p>";
+					$textFaltaPagar .= "<p>Et recordem que, per poder efectuar la resta del pagament, pots realitzar el pagament dels <strong>".$pendentC." euros</strong> escollint una de les opcions següents:</p>";
+					$textFaltaPagar .= $textManeresPagar;
+					$faccionatBD = 1;
+				}
 			}
 			else {
-				$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".$apagarC2." euros</strong> corresponents a la inscripció del nou curs.</p>";
-				$textFaltaPagar .= "<p>Et recordem que, per poder efectuar la resta del pagament, pots realitzar el pagament dels <strong>".$pendentC." euros</strong> escollint una de les opcions següents:</p>";
-				$textFaltaPagar .= $textManeresPagar;
-				$faccionatBD = 1;
+				if ( $apagarC2Cents < $pagatCents ) {
+					$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".$apagarC2." euros</strong> corresponents a la inscripció del nou curs.</p>";
+					$textFaltaPagar .= "<p>Et recordem que et reservem la diferència del imports per a un altre curs.</p>";
+				}
+				$faccionatBD = 0;
 			}
 		}
-		else { // El preu del curs no varia
-			if ( $apagarC2Cents < $pagatCents ) {
-				$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".$apagarC2." euros</strong> corresponents a la inscripció del nou curs.</p>";
-				$textFaltaPagar .= "<p>Et recordem que et reservem la diferència del imports per a un altre curs.</p>";
+		else {
+			$apagarC2 = $apagarC + $despesesC;
+			if ( $apagarC + $despesesC > $pagatC ) { //El preu el curs varia
+				if ( $pagatC == 0 ) {
+					$textFaltaPagar = "<p>Actualment no hi ha cap pagament realitzat.</p>";
+					$textFaltaPagar .= "<p>Et recordem que per tal de formalitzar la matrícula del nou curs, pots realitzar el pagament dels <strong>".( floatval($apagarC) + $despesesC )." euros</strong> escollint una de les opcions següents:</p>";
+					$textFaltaPagar .= $textManeresPagar;
+					$faccionatBD = 0;
+				}
+				else {
+					$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".($apagarC + $despesesC)." euros</strong> corresponents a la inscripció del nou curs.</p>";
+					$textFaltaPagar .= "<p>Et recordem que, per poder efectuar la resta del pagament, pots realitzar el pagament dels <strong>".( floatval($apagarC) - floatval($pagatC) + $despesesC )." euros</strong> escollint una de les opcions següents:</p>";
+					$textFaltaPagar .= $textManeresPagar;
+					$faccionatBD = 1;
+				}
 			}
-			$faccionatBD = 0;
+			else { //El preu del curs no varia
+				if ( $apagarC + $despesesC < $pagatC ) {
+					$textFaltaPagar = "<p>Actualment hi ha pagats <strong>".$pagatC." euros</strong> del total dels <strong>".($apagarC + $despesesC)." euros</strong> corresponents a la inscripció del nou curs.</p>";
+					$textFaltaPagar .= "<p>Et recordem que et reservem la diferència del imports per a un altre curs.</p>";
+				}
+				$faccionatBD = 0;
+			}
 		}
 
 		$dataInsc = date('Y')."-".date('m')."-".date('d')." ".date('H').":".date('i').":".date('s');
