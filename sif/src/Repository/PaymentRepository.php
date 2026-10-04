@@ -110,6 +110,7 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();
 
@@ -233,6 +234,72 @@ final class PaymentRepository
         }
 
         return null;
+    }
+
+    private function assertAllocationsWithinOutstanding(\PDO $db, array $payload): void
+    {
+        $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+        if (!in_array($movementType, ['CHARGE', 'COMPENSATION'], true)) {
+            return;
+        }
+
+        $allocations = $payload['allocations'] ?? [];
+        if (!is_array($allocations) || $allocations === []) {
+            return;
+        }
+
+        $requestedByInvoice = [];
+        foreach ($allocations as $allocation) {
+            if (!is_array($allocation)) {
+                continue;
+            }
+
+            $uuidFactura = trim((string) ($allocation['uuid_factura'] ?? ''));
+            if ($uuidFactura === '') {
+                throw SifException::validation('Payment allocation requires invoice UUID');
+            }
+
+            $requestedCents = $this->toCents((string) ($allocation['amount'] ?? '0'));
+            if ($requestedCents <= 0) {
+                throw SifException::validation('Payment allocation amount must be positive');
+            }
+
+            $requestedByInvoice[$uuidFactura] = ($requestedByInvoice[$uuidFactura] ?? 0)
+                + $requestedCents;
+        }
+
+        foreach ($requestedByInvoice as $uuidFactura => $requestedCents) {
+            $invoiceStmt = $db->prepare(
+                'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+            );
+            $invoiceStmt->execute([$uuidFactura]);
+            $invoiceTotal = $invoiceStmt->fetchColumn();
+            if ($invoiceTotal === false) {
+                throw SifException::validation('Invoice not found for payment allocation');
+            }
+
+            $charges = $this->sumAllocationsByMovementTypes(
+                $db,
+                $uuidFactura,
+                ['CHARGE', 'COMPENSATION']
+            );
+            $refunds = $this->sumAllocationsByMovementTypes(
+                $db,
+                $uuidFactura,
+                ['REFUND']
+            );
+            $pendingCents = max(
+                0,
+                $this->toCents((string) $invoiceTotal)
+                - ($this->toCents($charges) - $this->toCents($refunds))
+            );
+
+            if ($requestedCents > $pendingCents) {
+                throw SifException::conflict(
+                    'Payment allocation exceeds pending invoice balance; route excess through UC-104'
+                );
+            }
+        }
     }
 
     private function assertInstallmentAllocationsAllowed(\PDO $db, array $payload): void
