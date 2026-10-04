@@ -555,6 +555,8 @@ final class CreditBalanceService
             throw SifException::validation('SIF invoice not found for credit compensation');
         }
 
+        $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
+
         $payload = $this->paymentValidator->validate(
             $this->builder->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice)
         );
@@ -611,8 +613,6 @@ final class CreditBalanceService
 
     private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount): void
     {
-        $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
-
         if (($credit['ESTAT'] ?? '') !== 'ACTIVE') {
             throw SifException::validation('Credit balance is not active');
         }
