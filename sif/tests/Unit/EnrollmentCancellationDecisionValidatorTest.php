@@ -34,6 +34,7 @@ final class EnrollmentCancellationDecisionValidatorTest
                 'invoice_count' => 1,
                 'available_funds' => '0.00',
             ], [
+                'administrative_reason' => 'Baixa sol·licitada i validada',
                 'economic_action' => 'RETURN',
                 'fiscal_action' => 'PENDING',
                 'fiscal_reason' => 'UC-74 pendent',
@@ -51,6 +52,7 @@ final class EnrollmentCancellationDecisionValidatorTest
                 'invoice_count' => 1,
                 'available_funds' => '0.00',
             ], [
+                'administrative_reason' => 'Baixa sol·licitada i validada',
                 'economic_action' => 'NO_RETURN',
                 'economic_reason' => 'Sense fons cobrats',
                 'fiscal_action' => 'NO_FISCAL_EFFECT',
@@ -68,6 +70,7 @@ final class EnrollmentCancellationDecisionValidatorTest
                 'invoice_count' => 1,
                 'available_funds' => '100.00',
             ], [
+                'administrative_reason' => 'Baixa sol·licitada i validada',
                 'economic_action' => 'PARTIAL',
                 'return_amount' => '25.00',
                 'credit_amount' => '25.00',
@@ -89,6 +92,7 @@ final class EnrollmentCancellationDecisionValidatorTest
                 'invoice_count' => 0,
                 'available_funds' => '80.00',
             ], [
+                'administrative_reason' => 'Baixa sol·licitada i validada',
                 'economic_action' => 'COMPENSATE',
                 'target_enrollment_id' => 42,
                 'fiscal_action' => 'NO_FISCAL_EFFECT',
@@ -103,6 +107,7 @@ final class EnrollmentCancellationDecisionValidatorTest
             'invoice_count' => 0,
             'available_funds' => '0.00',
         ], [
+            'administrative_reason' => 'Baixa sol·licitada i validada',
             'economic_action' => 'NO_RETURN',
             'economic_reason' => 'Sense fons cobrats',
             'fiscal_action' => 'NO_FISCAL_EFFECT',
