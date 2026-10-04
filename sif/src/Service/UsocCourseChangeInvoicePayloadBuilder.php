@@ -7,8 +7,18 @@ use Prisma\Sif\Exception\SifException;
 
 final class UsocCourseChangeInvoicePayloadBuilder
 {
-    public function __construct(private UsocCourseChangeIdempotency $keys)
-    {
+    public function __construct(
+        private UsocCourseChangeIdempotency $keys,
+        private string $exemptionReason = 'E1'
+    ) {
+        $this->exemptionReason = strtoupper(trim($this->exemptionReason));
+        if (!in_array($this->exemptionReason, [
+            'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8',
+        ], true)) {
+            throw SifException::validation(
+                'Invalid USOC course change AEAT exemption reason'
+            );
+        }
     }
 
     public function student(
@@ -55,7 +65,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
                 'discount_internal_reason' => 'TIPUS_DESC=4;VALID_DESC=1;COURSE_CHANGE',
                 'taxable_base' => $total,
                 'iva_regim' => 'EXEMPT',
-                'exemption_reason' => 'E1',
+                'exemption_reason' => $this->exemptionReason,
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
                 'total' => $total,
@@ -106,7 +116,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
                 'discount_amount' => '0.00',
                 'taxable_base' => $amount,
                 'iva_regim' => 'EXEMPT',
-                'exemption_reason' => 'E1',
+                'exemption_reason' => $this->exemptionReason,
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
                 'total' => $amount,
@@ -164,7 +174,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
             'discount' => $discount,
             'taxable_base' => $total,
             'iva_regim' => 'EXEMPT',
-            'exemption_reason' => 'E1',
+            'exemption_reason' => $this->exemptionReason,
             'iva_pct' => '0.00',
             'iva_import' => '0.00',
             'total' => $total,
