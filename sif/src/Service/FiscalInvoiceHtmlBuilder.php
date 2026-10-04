@@ -5,6 +5,12 @@ namespace Prisma\Sif\Service;
 /** Builds a deterministic fiscal invoice HTML exclusively from persisted immutable invoice rows. */
 final class FiscalInvoiceHtmlBuilder
 {
+    public function __construct(
+        private ?string $issuerName = null,
+        private ?string $issuerNif = null
+    ) {
+    }
+
     public function build(array $invoice, array $lines, string $qrPng): string
     {
         if (!str_starts_with($qrPng, "\x89PNG\r\n\x1a\n")) {
@@ -13,8 +19,12 @@ final class FiscalInvoiceHtmlBuilder
 
         $number = $this->required($invoice, 'NUM_VISIBLE');
         $date = $this->formatDate($this->required($invoice, 'DATA_EMISSIO'));
-        $issuerName = trim((string) (getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa'));
-        $issuerNif = strtoupper(trim((string) (getenv('SIF_ISSUER_NIF') ?: '')));
+        $issuerName = trim((string) (
+            $this->issuerName ?? (getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa')
+        ));
+        $issuerNif = strtoupper(trim((string) (
+            $this->issuerNif ?? (getenv('SIF_ISSUER_NIF') ?: '')
+        )));
         if ($issuerNif === '') {
             throw new \RuntimeException('Fiscal PDF requires configured issuer NIF.');
         }
