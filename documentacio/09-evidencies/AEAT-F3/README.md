@@ -70,3 +70,13 @@ Un resultat vàlid de tancament ha de contenir, com a mínim:
 ```
 
 Si `f3_count > 0`, aquesta evidència **no permet tancar l'exclusió com a absència històrica**: cal investigar els registres, determinar si són dades migrades, classificació incorrecta o ús real del procediment F3, i reobrir la decisió d'abast si correspon.
+
+
+## Integració amb el preflight AEAT
+
+El preflight del worker AEAT consumeix el mateix auditor read-only. Mentre sigui vigent `DEC-AEAT-F3-2026-10-04`:
+
+- `f3_count = 0`: el control d'abast no bloqueja el worker;
+- `f3_count > 0`: s'afegeix l'alerta `F3_OUT_OF_DECLARED_SCOPE` i el preflight queda en NO-GO.
+
+Això converteix la decisió documental en un invariant operatiu de release: una contradicció a la BD no pot passar silenciosament a producció.
