@@ -51,6 +51,12 @@ final class ManualRectificationPayloadBuilder
                 'relation_type' => 'RECTIFIES',
                 'visible_alumne' => 1,
             ]],
+            'rectification' => [
+                'mode' => $mode,
+                'reason' => $reason,
+                'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+                'original_invoice_number' => $numVisible,
+            ],
         ];
 
         if (($totals['exemption_reason'] ?? null) !== null) {
