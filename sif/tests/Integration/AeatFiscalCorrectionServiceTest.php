@@ -87,8 +87,8 @@ final class AeatFiscalCorrectionServiceTest
             $db,
             $records,
             new AeatInvoiceRecordMapper(
-                'G17881988',
-                'Associacio PrisMa',
+                '89890001K',
+                'EMISOR DE PRUEBAS',
                 [
                     'system_name' => 'SIF PrisMa',
                     'system_id' => 'PM',
