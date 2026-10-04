@@ -53,6 +53,28 @@ final class ManualRectificationPayloadBuilder
                 'relation_type' => 'RECTIFIES',
                 'visible_alumne' => 1,
             ]],
+            // Immutable AEAT rectification metadata. The central mapper turns this
+            // into TipoRectificativa / FacturasRectificadas / ImporteRectificacion.
+            'rectification' => [
+                'mode' => $mode,
+                'invoices' => [[
+                    'number' => $numVisible,
+                    'issue_date' => (string) ($invoice['DATA_EMISSIO'] ?? ''),
+                ]],
+                'base_rectified' => number_format(
+                    (float) ($invoice['BASE_IMPOSABLE'] ?? $invoice['IMPORT_BASE'] ?? 0),
+                    2,
+                    '.',
+                    ''
+                ),
+                'quota_rectified' => number_format(
+                    (float) ($invoice['IVA_IMPORT'] ?? 0),
+                    2,
+                    '.',
+                    ''
+                ),
+            ],
+            'fiscal_description' => 'Rectificacio factura ' . $numVisible . ': ' . $reason,
         ];
     }
 
