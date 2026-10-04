@@ -266,10 +266,11 @@ final class ManualRectificationPayloadBuilderTest
             'BILLING_PROVINCIA' => 'Barcelona',
             'BILLING_PAIS' => 'ES',
             'BILLING_EMAIL' => 'client@example.test',
+            'BASE_IMPOSABLE' => '120.00',
             'IVA_REGIM' => 'EXEMPT',
             'IVA_PCT' => '0.00',
             'IVA_IMPORT' => '0.00',
-            'CAUSA_EXEMPCIO_NO_SUBJECTA' => null,
+            'CAUSA_EXEMPCIO_NO_SUBJECTA' => 'E1',
         ], $overrides);
     }
 
