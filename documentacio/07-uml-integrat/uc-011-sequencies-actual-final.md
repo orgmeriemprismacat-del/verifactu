@@ -41,6 +41,7 @@ participant DB as SIF
 
 O->>S: importHistoricalInvoice(input)
 S->>B: build(input)
+B->>B: validar A/R + F/R explícit\nany emissió + totals/línies a cèntims
 B-->>S: payload validat
 S->>DB: BEGIN
 S->>P: assertSafe()
