@@ -131,7 +131,7 @@ final class EnrollmentCancellationExecutionService
         $this->assertFiscalEvidence($snapshot, $decision);
 
         $invoice = $invoiceCount === 1
-            ? (array) ($snapshot['invoices'][0] ?? [])
+            ? (array) ($snapshot['fiscal_roots'][0] ?? [])
             : [];
         $uuidFactura = trim((string) ($invoice['uuid_factura'] ?? ''));
         $correlationId = 'CANCELLATION|' . $requestId;
@@ -147,7 +147,7 @@ final class EnrollmentCancellationExecutionService
         ) {
             $fundReconciliation = $this->fundReconciliation->reconcile(
                 (int) $snapshot['enrollment_id'],
-                (array) ($snapshot['invoices'] ?? []),
+                (array) ($snapshot['fiscal_roots'] ?? []),
                 $correlationId
             );
             if ($this->cents($fundReconciliation['available_funds'] ?? '0.00')
@@ -422,7 +422,13 @@ final class EnrollmentCancellationExecutionService
             );
         }
 
-        $uuidOriginal = (string) $snapshot['invoices'][0]['uuid_factura'];
+        $root = (array) ($snapshot['fiscal_roots'][0] ?? []);
+        $uuidOriginal = (string) ($root['uuid_factura'] ?? '');
+        if ($uuidOriginal === '') {
+            throw SifException::conflict(
+                'Cancellation fiscal root invoice could not be resolved'
+            );
+        }
 
         if ($decision['fiscal_action'] === 'NO_FISCAL_EFFECT') {
             $event = $this->fiscalDecisions->findApprovedByUuid(
