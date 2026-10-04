@@ -208,10 +208,17 @@ requestMain.done(function(message) {
             });
 
             afegirHeaderModalSuccess("Factura SIF creada!");
-            afegirTextModalSuccess(
+            var successText =
                 "S'ha emès la factura " + String(response.num_visible || '') +
-                " i queda pendent de cobrament."
-            );
+                " i queda pendent de cobrament.";
+            if (response.document_status === 'ERROR') {
+                successText +=
+                    " El document fiscal no s'ha pogut encolar; la factura continua emesa " +
+                    "i el document es pot reintentar sense tornar-la a crear.";
+            } else if (response.document_status === 'PENDING') {
+                successText += " El document fiscal ha quedat pendent de processament.";
+            }
+            afegirTextModalSuccess(successText);
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
             if (jqXHR.status === 409) {
@@ -531,6 +538,15 @@ function renderUc004IssuedInvoice(response) {
     appendUc004Definition(list, 'UUID', response.uuid_factura || '');
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
     appendUc004Definition(list, 'Cobrament', 'PENDING');
+    appendUc004Definition(list, 'Document', response.document_status || 'NOT_ENQUEUED');
+    if (response.document_job) {
+        appendUc004Definition(list, 'UUID job document', response.document_job.uuid_job || '');
+        appendUc004Definition(
+            list,
+            'Versió generador',
+            response.document_job.generator_version || ''
+        );
+    }
     appendUc004Definition(
         list,
         'Receptor',
@@ -547,6 +563,28 @@ function renderUc004IssuedInvoice(response) {
     );
 
     wrapper.append(list);
+
+    if (response.document_status === 'ERROR') {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-warning')
+                .text(
+                    'La factura fiscal ja està emesa, però la cua documental ha fallat. ' +
+                    'No tornis a crear una factura nova: el mateix UC-004 es pot reintentar ' +
+                    'idempotentment per recuperar el document.'
+                )
+        );
+    } else if (response.document_status === 'PENDING') {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-info')
+                .text(
+                    'El document fiscal està en cua. El seu estat és independent del cobrament ' +
+                    'i de la validesa de la factura ja emesa.'
+                )
+        );
+    }
+
     wrapper.append(
         $('<p>')
             .addClass('text-muted')
