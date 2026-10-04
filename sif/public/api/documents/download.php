@@ -69,7 +69,8 @@ try {
         new ResolvedDocumentAuthorizationPolicy(),
         new PrivateDocumentStore(
             (string) ($documentsConfig['root'] ?? ''),
-            (int) ($documentsConfig['max_bytes'] ?? 20971520)
+            (int) ($documentsConfig['max_bytes'] ?? 20971520),
+            (string) ($documentsConfig['public_root'] ?? '')
         ),
         new FiscalDocumentAccessRepository(new UuidGenerator())
     );
