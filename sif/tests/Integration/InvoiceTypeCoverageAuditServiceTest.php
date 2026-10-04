@@ -31,7 +31,10 @@ final class InvoiceTypeCoverageAuditServiceTest
     {
         $db = TestDatabase::fresh();
         $this->importHistorical($db, 'A2024/000001', 'F1');
-        $this->importHistorical($db, 'A2024/000002', 'F3');
+        $this->importHistorical($db, 'A2024/000002', 'F1');
+        $db->exec(
+            "UPDATE factura SET TIPUS_FACTURA = 'F3' WHERE NUM_VISIBLE = 'A2024/000002'"
+        );
 
         $before = (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn();
         $result = (new InvoiceTypeCoverageAuditService())->audit($db);
