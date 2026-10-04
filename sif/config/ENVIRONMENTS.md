@@ -37,8 +37,13 @@ Per cada entorn:
 
 ```text
 <arrel-entorn>/
-├── public/                  # únic DocumentRoot HTTP
-├── sif/                     # codi SIF
+├── sif/                     # arbre complet sif/ del repositori
+│   ├── public/              # DocumentRoot HTTP
+│   ├── src/
+│   ├── config/
+│   ├── database/
+│   ├── scripts/
+│   └── ...
 └── private/
     ├── config/
     │   └── runtime-secrets.ini
@@ -48,7 +53,9 @@ Per cada entorn:
     └── aeat-evidence/
 ```
 
-`sif/config/load-runtime-secrets.php` resol per defecte `../private/config/runtime-secrets.ini` respecte de l'arrel desplegada. `sif/config/sif.php` el carrega abans de construir la configuració perquè funcioni tant en CLI com en endpoints HTTP.
+El **DocumentRoot ha d'apuntar a `<arrel-entorn>/sif/public/`**. No s'ha de copiar `sif/public/` a un directori públic germà separat, perquè els endpoints utilitzen imports relatius cap a `sif/src` i `sif/config`.
+
+`sif/config/load-runtime-secrets.php` resol per defecte `<arrel-entorn>/private/config/runtime-secrets.ini`. `sif/config/sif.php` el carrega abans de construir la configuració perquè funcioni tant en CLI com en endpoints HTTP.
 
 ## Secrets/configuració
 
@@ -96,7 +103,7 @@ No modificar ni renombrar migracions ja registrades a `sif_schema_migration`. El
 
 1. Crear usuari runtime i, si és possible, usuari migrador per `sif_dev`.
 2. Crear `private/config/runtime-secrets.ini` a PAY-DEV.
-3. Verificar que el DocumentRoot és `public/`.
+3. Verificar que el DocumentRoot és `<arrel-entorn>/sif/public/`.
 4. Verificar que `private/`, `sif/`, logs i certificats no són accessibles per HTTP.
 5. Desplegar el commit candidat.
 6. Executar amb la identitat de migració:
