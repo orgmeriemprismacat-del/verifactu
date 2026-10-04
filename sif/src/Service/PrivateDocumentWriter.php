@@ -9,8 +9,11 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 {
     private string $root;
 
-    public function __construct(string $root, private int $maxBytes = 20971520)
-    {
+    public function __construct(
+        string $root,
+        private int $maxBytes = 20971520,
+        ?string $publicRoot = null
+    ) {
         $resolved = realpath(trim($root));
         if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
             throw new \RuntimeException('Private document root is not configured or writable');
@@ -18,6 +21,24 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
         $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
         $this->maxBytes = max(1024, $this->maxBytes);
+
+        if ($publicRoot !== null && trim($publicRoot) !== '') {
+            $resolvedPublicRoot = realpath(trim($publicRoot));
+            if ($resolvedPublicRoot === false || !is_dir($resolvedPublicRoot)) {
+                throw new \RuntimeException('Public document root is not configured correctly');
+            }
+
+            $resolvedPublicRoot = rtrim($resolvedPublicRoot, DIRECTORY_SEPARATOR);
+            $publicPrefix = $resolvedPublicRoot . DIRECTORY_SEPARATOR;
+            if (
+                $this->root === $resolvedPublicRoot
+                || str_starts_with($this->root, $publicPrefix)
+            ) {
+                throw new \RuntimeException(
+                    'Private document root must be outside the public document root'
+                );
+            }
+        }
     }
 
     public function writeVerified(string $storageKey, string $contents): array
@@ -28,7 +49,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
             throw SifException::validation('Document bytes size is invalid');
         }
 
-        $hash = hash('sha256', $contents);
+        $expectedHash = hash('sha256', $contents);
         $target = $this->targetPath($storageKey);
         $parent = dirname($target);
         $this->ensureDirectory($parent);
@@ -38,7 +59,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         }
 
         if (is_file($target)) {
-            return $this->existingResult($storageKey, $target, $hash, $size);
+            return $this->existingResult($storageKey, $target, $expectedHash, $size);
         }
 
         $tmp = tempnam($parent, '.sif-doc-');
@@ -54,7 +75,12 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
             @chmod($tmp, 0600);
             $readBack = file_get_contents($tmp);
-            if ($readBack === false || !hash_equals($hash, hash('sha256', $readBack))) {
+            $readBackHash = is_string($readBack) ? hash('sha256', $readBack) : '';
+            if (
+                $readBack === false
+                || !hash_equals($expectedHash, $readBackHash)
+                || strlen($readBack) !== $size
+            ) {
                 throw SifException::conflict('Document storage verification failed before publication');
             }
 
@@ -65,7 +91,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
                     throw new \RuntimeException('Could not publish private document');
                 }
 
-                return $this->existingResult($storageKey, $target, $hash, $size);
+                return $this->existingResult($storageKey, $target, $expectedHash, $size);
             }
 
             @chmod($target, 0600);
@@ -76,14 +102,21 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         }
 
         $verified = file_get_contents($target);
-        if ($verified === false || !hash_equals($hash, hash('sha256', $verified))) {
+        $verifiedHash = is_string($verified) ? hash('sha256', $verified) : '';
+        if (
+            $verified === false
+            || !hash_equals($expectedHash, $verifiedHash)
+            || strlen($verified) !== $size
+        ) {
             throw SifException::conflict('Published document integrity verification failed');
         }
 
+        // The canonical persisted hash is deliberately derived from bytes
+        // reread from the final immutable target, not from the in-memory input.
         return [
             'storage_key' => $storageKey,
-            'hash' => $hash,
-            'size' => $size,
+            'hash' => $verifiedHash,
+            'size' => strlen($verified),
             'reused' => false,
         ];
     }
