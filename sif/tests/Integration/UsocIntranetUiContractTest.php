@@ -61,6 +61,7 @@ final class UsocIntranetUiContractTest
 
         Assert::stringContainsString('SIF_USOC_UI_ENABLED', $modalPage);
         Assert::stringContainsString('alumnes-mostrar-alumne-usoc.js', $modalPage);
+        Assert::same(false, str_contains($modalPage, 'https://intranet.prisma.cat/'));
         Assert::stringContainsString('src="/js/alumnes-canvi-curs-sif.js?ver=1.1"', $modalPage);
         Assert::stringContainsString('src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"', $modalPage);
         Assert::stringContainsString('src="/js/alumnes-usoc-lifecycle-preview.js?ver=1.2"', $modalPage);
@@ -72,6 +73,8 @@ final class UsocIntranetUiContractTest
             )
         );
         Assert::stringContainsString('shown.bs.modal', $modalJs);
+        Assert::same(false, str_contains($modalJs, 'https://intranet.prisma.cat/'));
+        Assert::stringContainsString("var endpoint = '/ajax/alumnes/sifUsoc.php';", $modalJs);
         Assert::stringContainsString('capabilities.manage === true', $modalJs);
         Assert::stringContainsString("cp: value('#uc013-billing-postal-code')", $modalJs);
         Assert::stringContainsString('register_entity_payment', $modalJs);
