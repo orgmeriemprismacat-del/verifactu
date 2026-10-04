@@ -70,15 +70,36 @@ final class StudentEconomicReadRepository
         $where = [];
         $params = [];
 
-        if ($invoiceUuids !== []) {
-            $placeholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
+        if ($invoiceUuids !== [] && $enrollmentIds !== []) {
+            $invoicePlaceholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
+            $scopePlaceholders = implode(',', array_fill(0, count($enrollmentIds), '?'));
+
             $where[] = "EXISTS (
                 SELECT 1
                 FROM payment_allocation pa
                 WHERE pa.UUID_PAYMENT = pt.UUID_PAYMENT
-                  AND pa.UUID_FACTURA IN ({$placeholders})
+                  AND pa.UUID_FACTURA IN ({$invoicePlaceholders})
+                  AND EXISTS (
+                    SELECT 1
+                    FROM fact_rels rel_scope
+                    WHERE rel_scope.UUID_FACTURA = pa.UUID_FACTURA
+                      AND rel_scope.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND rel_scope.SOURCE_ID IN ({$scopePlaceholders})
+                  )
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM fact_rels rel_other
+                    WHERE rel_other.UUID_FACTURA = pa.UUID_FACTURA
+                      AND rel_other.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND rel_other.SOURCE_ID NOT IN ({$scopePlaceholders})
+                  )
             )";
-            $params = array_merge($params, $invoiceUuids);
+            $params = array_merge(
+                $params,
+                $invoiceUuids,
+                $enrollmentIds,
+                $enrollmentIds
+            );
         }
 
         if ($enrollmentIds !== []) {
@@ -108,22 +129,25 @@ final class StudentEconomicReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    public function findAllocations(\PDO $db, array $invoiceUuids): array
+    public function findAllocations(\PDO $db, array $invoiceUuids, array $paymentUuids): array
     {
         $invoiceUuids = $this->normalizeStrings($invoiceUuids, 36);
-        if ($invoiceUuids === []) {
+        $paymentUuids = $this->normalizeStrings($paymentUuids, 36);
+        if ($invoiceUuids === [] || $paymentUuids === []) {
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
+        $invoicePlaceholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
+        $paymentPlaceholders = implode(',', array_fill(0, count($paymentUuids), '?'));
         $stmt = $db->prepare(
             "SELECT pa.ID, pa.UUID_PAYMENT, pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT,
                     pa.TIPUS_ASSIGNACIO, pa.CREATED_AT
              FROM payment_allocation pa
-             WHERE pa.UUID_FACTURA IN ({$placeholders})
+             WHERE pa.UUID_FACTURA IN ({$invoicePlaceholders})
+               AND pa.UUID_PAYMENT IN ({$paymentPlaceholders})
              ORDER BY pa.CREATED_AT ASC, pa.ID ASC"
         );
-        $stmt->execute($invoiceUuids);
+        $stmt->execute(array_merge($invoiceUuids, $paymentUuids));
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
@@ -164,11 +188,43 @@ final class StudentEconomicReadRepository
             $params = array_merge($params, $enrollmentIds);
         }
 
-        if ($invoiceUuids !== []) {
-            $placeholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
-            $where[] = "(UUID_FACTURA_ORIGEN IN ({$placeholders})
-                        OR UUID_FACTURA_RECTIFICATIVA IN ({$placeholders}))";
-            $params = array_merge($params, $invoiceUuids, $invoiceUuids);
+        if ($invoiceUuids !== [] && $enrollmentIds !== []) {
+            $invoicePlaceholders = implode(',', array_fill(0, count($invoiceUuids), '?'));
+            $scopePlaceholders = implode(',', array_fill(0, count($enrollmentIds), '?'));
+
+            $where[] = "(
+                (
+                    UUID_FACTURA_ORIGEN IN ({$invoicePlaceholders})
+                    OR UUID_FACTURA_RECTIFICATIVA IN ({$invoicePlaceholders})
+                )
+                AND EXISTS (
+                    SELECT 1
+                    FROM fact_rels rel_scope
+                    WHERE rel_scope.UUID_FACTURA = COALESCE(
+                        credit_balance.UUID_FACTURA_ORIGEN,
+                        credit_balance.UUID_FACTURA_RECTIFICATIVA
+                    )
+                      AND rel_scope.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND rel_scope.SOURCE_ID IN ({$scopePlaceholders})
+                )
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM fact_rels rel_other
+                    WHERE rel_other.UUID_FACTURA = COALESCE(
+                        credit_balance.UUID_FACTURA_ORIGEN,
+                        credit_balance.UUID_FACTURA_RECTIFICATIVA
+                    )
+                      AND rel_other.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND rel_other.SOURCE_ID NOT IN ({$scopePlaceholders})
+                )
+            )";
+            $params = array_merge(
+                $params,
+                $invoiceUuids,
+                $invoiceUuids,
+                $enrollmentIds,
+                $enrollmentIds
+            );
         }
 
         if ($where === []) {
