@@ -19,30 +19,65 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class IssueInvoiceTest
 {
-    public function testQualifiedEnvironmentRejectsInvoiceWithoutOfficialAeatSnapshot(): void
+    public function testQualifiedEnvironmentBuildsOfficialAeatSnapshotCentrally(): void
     {
         $db = TestDatabase::fresh();
         $service = $this->makeService($db);
-        $previous = getenv('SIF_ENV');
+        $names = [
+            'SIF_ENV',
+            'SIF_ISSUER_NIF',
+            'SIF_ISSUER_NAME',
+            'SIF_AEAT_SYSTEM_NAME',
+            'SIF_AEAT_SYSTEM_ID',
+            'SIF_AEAT_SYSTEM_VERSION',
+            'SIF_AEAT_INSTALLATION_ID',
+            'SIF_AEAT_DEFAULT_EXEMPTION_REASON',
+        ];
+        $previous = [];
+        foreach ($names as $name) {
+            $previous[$name] = getenv($name);
+        }
 
         try {
             putenv('SIF_ENV=preproduction');
+            putenv('SIF_ISSUER_NIF=G17881988');
+            putenv('SIF_ISSUER_NAME=Associacio PrisMa');
+            putenv('SIF_AEAT_SYSTEM_NAME=SIF PrisMa');
+            putenv('SIF_AEAT_SYSTEM_ID=PM');
+            putenv('SIF_AEAT_SYSTEM_VERSION=1.0.0');
+            putenv('SIF_AEAT_INSTALLATION_ID=TEST-01');
+            putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=E1');
 
-            Assert::throws(
-                \Prisma\Sif\Exception\SifException::class,
-                fn () => $service->issueInvoice(Fixtures::invoicePayload([
-                    'idempotency_key' => 'INTRANET|AEAT-GUARD|UC001',
-                    'source_channel' => 'INTRANET',
-                ])),
-                422
+            $payload = Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|AEAT-CENTRAL|UC001',
+                'source_channel' => 'INTRANET',
+            ]);
+            Assert::same(false, array_key_exists('aeat_fields', $payload));
+
+            $result = $service->issueInvoice($payload);
+            Assert::same(true, $result['ok']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+
+            $stored = json_decode(
+                (string) $db->query('SELECT PAYLOAD_JSON FROM factura_registres LIMIT 1')->fetchColumn(),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
             );
-            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
+            Assert::same('G17881988', $stored['aeat']['header']['ObligadoEmision']['NIF']);
+            Assert::same('PM', $stored['aeat']['record']['SistemaInformatico']['IdSistemaInformatico']);
+            Assert::same(
+                'E1',
+                $stored['aeat']['record']['Desglose']['DetalleDesglose'][0]['OperacionExenta']
+            );
         } finally {
-            if ($previous === false) {
-                putenv('SIF_ENV');
-            } else {
-                putenv('SIF_ENV=' . $previous);
+            foreach ($previous as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
             }
         }
     }
