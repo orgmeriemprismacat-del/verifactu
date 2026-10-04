@@ -118,3 +118,30 @@ classDiagram
 La separació `web-actual` / `pay-prisma-cat-canvis-verifactu` és una frontera de
 desplegament i s'ha de demostrar en preproducció; no s'infereix només per existència
 dels fitxers.
+
+## Components afegits en la segona revalidació
+
+```mermaid
+classDiagram
+  class GiftLegacyLinkToken {
+    +issue(value, secret, purpose)
+    +verify(token, secret, purpose)
+  }
+  class GiftCheckoutToken
+  class PagamentRegal
+  class RedsysGiftPaymentIntentService
+  class RedsysGiftPaymentStatusService
+  class GiftWebPreflight
+  class GiftPreflight
+  class GoNoGoPreproduction
+
+  PagamentRegal --> GiftLegacyLinkToken
+  PagamentRegal --> GiftCheckoutToken
+  RedsysGiftPaymentIntentService --> RedsysGiftPaymentStatusService : expiry policy
+  GiftWebPreflight --> PagamentRegal : routing checks
+  GiftPreflight --> RedsysGiftPaymentIntentService
+  GoNoGoPreproduction --> GiftWebPreflight
+```
+
+`GiftLegacyLinkToken` v2 és AES-256-GCM i purpose-bound. El candidat `pay` no té
+cap classe/callback fiscal llegat actiu.
