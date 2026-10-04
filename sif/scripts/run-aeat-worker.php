@@ -9,16 +9,18 @@ use Prisma\Sif\Database\ConnectionFactory;
 $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
 $sendTest = in_array('--send-test', $argv, true);
 $sendProduction = in_array('--send-production', $argv, true);
+$productionReleaseApproved = (string) (getenv('SIF_AEAT_PRODUCTION_RELEASE_APPROVED') ?: '') === '1';
 
 if (PHP_SAPI !== 'cli'
     || !in_array($environment, ['preproduction', 'production'], true)
     || ($environment === 'preproduction' && (!$sendTest || $sendProduction))
-    || ($environment === 'production' && (!$sendProduction || $sendTest))
+    || ($environment === 'production' && (!$sendProduction || $sendTest || !$productionReleaseApproved))
 ) {
     fwrite(
         STDERR,
         "Requires CLI and an explicit environment-matching flag: "
-        . "SIF_ENV=preproduction --send-test, or SIF_ENV=production --send-production.\n"
+        . "SIF_ENV=preproduction --send-test, or SIF_ENV=production --send-production "
+        . "with SIF_AEAT_PRODUCTION_RELEASE_APPROVED=1.\n"
     );
     exit(1);
 }
