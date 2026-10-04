@@ -31,6 +31,12 @@ return [
             explode(',', getenv('SIF_INVOICE_ISSUE_WRITE_ROLES') ?: '')
         ))),
     ],
+    'payments' => [
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_PAYMENT_WRITE_ROLES') ?: '')
+        ))),
+    ],
     'invoice_before_payment' => [
         'write_roles' => array_values(array_filter(array_map(
             'trim',
@@ -78,6 +84,7 @@ return [
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
         'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
