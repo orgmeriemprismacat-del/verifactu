@@ -26,7 +26,9 @@ final class FiscalDocumentWorker
         private PdfRendererInterface $pdfRenderer,
         private VerifactuQrUrlBuilder $qrUrls,
         private int $baseRetrySeconds = 60,
-        private int $maxRetrySeconds = 3600
+        private int $maxRetrySeconds = 3600,
+        private ?string $environment = null,
+        private ?string $issuerNif = null
     ) {
         if ($baseRetrySeconds < 1 || $maxRetrySeconds < $baseRetrySeconds) {
             throw new \InvalidArgumentException('Invalid fiscal document retry configuration.');
@@ -122,8 +124,10 @@ final class FiscalDocumentWorker
             throw new \RuntimeException('Fiscal document invoice has no persisted lines.');
         }
 
-        $environment = (string) (getenv('SIF_ENV') ?: 'DEVELOPMENT');
-        $issuerNif = strtoupper(trim((string) (getenv('SIF_ISSUER_NIF') ?: '')));
+        $environment = $this->environment ?? (string) (getenv('SIF_ENV') ?: 'DEVELOPMENT');
+        $issuerNif = strtoupper(trim((string) (
+            $this->issuerNif ?? (getenv('SIF_ISSUER_NIF') ?: '')
+        )));
         $qrUrl = $this->qrUrls->build(
             $environment,
             $issuerNif,
