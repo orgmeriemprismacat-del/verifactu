@@ -8,8 +8,11 @@ final class PrivateDocumentStore
 {
     private string $root;
 
-    public function __construct(string $root, private int $maxBytes = 20971520)
-    {
+    public function __construct(
+        string $root,
+        private int $maxBytes = 20971520,
+        ?string $publicRoot = null
+    ) {
         $resolved = realpath(trim($root));
         if ($resolved === false || !is_dir($resolved)) {
             throw new \RuntimeException('Private document root is not configured or does not exist');
@@ -17,6 +20,24 @@ final class PrivateDocumentStore
 
         $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
         $this->maxBytes = max(1024, $this->maxBytes);
+
+        if ($publicRoot !== null && trim($publicRoot) !== '') {
+            $resolvedPublicRoot = realpath(trim($publicRoot));
+            if ($resolvedPublicRoot === false || !is_dir($resolvedPublicRoot)) {
+                throw new \RuntimeException('Public document root is not configured correctly');
+            }
+
+            $resolvedPublicRoot = rtrim($resolvedPublicRoot, DIRECTORY_SEPARATOR);
+            $publicPrefix = $resolvedPublicRoot . DIRECTORY_SEPARATOR;
+            if (
+                $this->root === $resolvedPublicRoot
+                || str_starts_with($this->root, $publicPrefix)
+            ) {
+                throw new \RuntimeException(
+                    'Private document root must be outside the public document root'
+                );
+            }
+        }
     }
 
     public function readVerified(string $storedPath, string $expectedHash): string
