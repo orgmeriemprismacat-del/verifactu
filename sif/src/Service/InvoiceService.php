@@ -29,18 +29,21 @@ final class InvoiceService
         private ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         private ?OperationalEventRepository $operationalEvents = null,
         private ?SifAuditEventRepository $auditEvents = null,
-        private ?CommercialOperationRepository $commercialOperations = null
+        private ?CommercialOperationRepository $commercialOperations = null,
+        private ?AeatFiscalMapper $aeatFiscalMapper = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
+        $this->aeatFiscalMapper ??= new AeatFiscalMapper();
     }
 
     public function issueInvoice(array $payload): array
     {
         $payload = $this->validator->validate($payload);
+        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresOfficialAeatSnapshot() && !array_key_exists('aeat_fields', $payload)) {
             throw SifException::validation(
