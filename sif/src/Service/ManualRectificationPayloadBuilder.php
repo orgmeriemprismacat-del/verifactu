@@ -23,9 +23,17 @@ final class ManualRectificationPayloadBuilder
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
-        $amount = $totals['total'];
         $billing = $this->billing($invoice, $input, $mode);
+
+        $taxInput = $input;
+        $taxInput['iva_regim'] = $totals['iva_regim'];
+        $taxInput['iva_pct'] = $totals['iva_pct'];
+        $taxInput['taxable_base'] = $totals['taxable_base'];
+        $taxInput['iva_import'] = $totals['iva_import'];
+        if (array_key_exists('exemption_reason', $totals)) {
+            $taxInput['exemption_reason'] = $totals['exemption_reason'];
+        }
+        $tax = $this->taxData($invoice, $taxInput, $amount, $originalAeat);
 
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
@@ -40,16 +48,8 @@ final class ManualRectificationPayloadBuilder
                 ['operation_description', 'aeat_description', 'concept', 'concepte'],
                 'Rectificacio factura ' . $numVisible . ': ' . $reason
             ),
-            'billing' => $this->billing($invoice, $input, $mode),
-            'totals' => [
-                'import_base' => $tax['taxable_base'],
-                'discount' => '0.00',
-                'taxable_base' => $tax['taxable_base'],
-                'iva_regim' => $tax['iva_regim'],
-                'iva_pct' => $tax['iva_pct'],
-                'iva_import' => $tax['iva_import'],
-                'total' => $amount,
-            ],
+            'billing' => $billing,
+            'totals' => $totals,
             'lines' => [[
                 'concept' => $this->optionalString(
                     $input,
@@ -88,11 +88,6 @@ final class ManualRectificationPayloadBuilder
             $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
         }
 
-        $hasAeatHeader = array_key_exists('aeat_header', $input);
-        $hasAeatFields = array_key_exists('aeat_fields', $input);
-        if ($hasAeatHeader !== $hasAeatFields) {
-            throw SifException::validation('Incomplete server-side AEAT rectification block');
-        }
         foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
             if ($tax[$field] !== null) {
                 $payload['lines'][0][$field] = $tax[$field];
