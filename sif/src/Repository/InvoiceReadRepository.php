@@ -99,7 +99,7 @@ final class InvoiceReadRepository
         $stmt = $db->prepare(
             'SELECT pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.METODE, pt.SOURCE_CHANNEL,
                     pt.IMPORT, pt.DATA_MOVIMENT, pt.PROVIDER_REF, pt.DS_ORDER, pt.IDPAG,
-                    pt.REFERENCIA_BANCARIA, pt.ESTAT,
+                    pt.REFERENCIA_BANCARIA, pt.BANK_NAME, pt.ESTAT,
                     pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, pa.CREATED_AT AS ALLOCATION_CREATED_AT
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
