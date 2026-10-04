@@ -1,7 +1,8 @@
 # UC-001 · Revalidació exhaustiva contra `main` — 2026-10-04
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
-**Base auditada:** `main@464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`  
+**Base auditada inicialment:** `main@464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`  
+**Base final reconciliada:** `main@539750918b48d6c861d233237f26edc7563b3130`  
 **Auditoria anterior integrada:** PR #145, merge `04a4847037735df3892008a62b108ebe77c98941`  
 **Branca d'aquesta revalidació:** `audit/uc-001-revalidation-2026-10-04`
 
@@ -164,7 +165,7 @@ Això trencava la traçabilitat operació → línia → factura.
 | F-107 any fiscal | Migració pendent | **Continua pendent** |
 | Incertesa AEAT | REVIEW/reconciliació parcial | **Mecanisme d'evidència ancorada + reconciliació UNCERTAIN implementat; exercici d'entorn pendent** |
 | CI #145 | Pendent en alguns documents | **Històricament executat/acceptat per UC-001 i PR fusionada** |
-| CI `main@464cd16` | No aplicava | **Workflows observats en cua durant aquesta revalidació** |
+| CI de la branca 04/10 sobre `main@539750…` | No aplicava | **Gate del PR de revalidació pendent d'execució/resultat** |
 
 ## 8. FINAL que encara no existeix complet
 
