@@ -237,12 +237,27 @@ final class CourseChangeRepository
             || (string) $existing['PREVIEW_FINGERPRINT'] !== (string) $event['preview_fingerprint']
             || (string) $existing['ECONOMIC_ACTION'] !== (string) $event['economic_action']
             || (string) $existing['FISCAL_ACTION'] !== (string) $event['fiscal_action']
-            || (string) $existing['DECISION_JSON'] !== $this->json((array) $event['decision'])
+            || (string) $existing['REASON'] !== (string) $event['reason']
+            || !$this->sameJson(
+                (string) $existing['DECISION_JSON'],
+                (array) $event['decision']
+            )
         ) {
             throw SifException::conflict(
                 'Course change idempotency key already exists with another payload'
             );
         }
+    }
+
+    private function sameJson(string $stored, array $expected): bool
+    {
+        try {
+            $decoded = json_decode($stored, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+
+        return is_array($decoded) && $decoded == $expected;
     }
 
     private function json(array $value): string
