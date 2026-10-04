@@ -611,6 +611,8 @@ final class CreditBalanceService
 
     private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount): void
     {
+        $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
+
         if (($credit['ESTAT'] ?? '') !== 'ACTIVE') {
             throw SifException::validation('Credit balance is not active');
         }
@@ -625,6 +627,69 @@ final class CreditBalanceService
         if ($amountCents > $this->cents($outstanding)) {
             throw SifException::validation('Compensation amount exceeds invoice outstanding amount');
         }
+    }
+
+    private function assertCreditHolderMatchesInvoice(
+        \PDO $db,
+        array $credit,
+        array $invoice
+    ): void {
+        $invoiceTaxId = $this->normalizeTaxId(
+            (string) ($invoice['BILLING_NIF_CIF'] ?? '')
+        );
+        $creditTaxId = $this->normalizeTaxId(
+            (string) ($credit['HOLDER_NIF_CIF'] ?? '')
+        );
+
+        if ($creditTaxId === '') {
+            $originUuid = trim((string) ($credit['UUID_FACTURA_ORIGEN'] ?? ''));
+            if ($originUuid !== '') {
+                $origin = $this->invoices->findByUuid($db, $originUuid);
+                if ($origin !== null) {
+                    $creditTaxId = $this->normalizeTaxId(
+                        (string) ($origin['BILLING_NIF_CIF'] ?? '')
+                    );
+                }
+            }
+        }
+
+        if ($creditTaxId !== '') {
+            if ($invoiceTaxId === '' || !hash_equals($creditTaxId, $invoiceTaxId)) {
+                throw SifException::conflict(
+                    'Credit balance holder does not match invoice fiscal recipient'
+                );
+            }
+
+            return;
+        }
+
+        $creditName = $this->normalizeHolderName(
+            (string) ($credit['HOLDER_NOM_RAO'] ?? '')
+        );
+        $invoiceName = $this->normalizeHolderName(
+            (string) ($invoice['BILLING_NOM_RAO'] ?? '')
+        );
+
+        if ($creditName === ''
+            || $invoiceName === ''
+            || !hash_equals($creditName, $invoiceName)
+        ) {
+            throw SifException::conflict(
+                'Credit balance holder cannot be matched to invoice recipient'
+            );
+        }
+    }
+
+    private function normalizeTaxId(string $value): string
+    {
+        return preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($value))) ?? '';
+    }
+
+    private function normalizeHolderName(string $value): string
+    {
+        $value = trim((string) preg_replace('/\s+/u', ' ', $value));
+
+        return mb_strtoupper($value, 'UTF-8');
     }
 
     private function consumeCredit(\PDO $db, array $credit, string $amount): array
