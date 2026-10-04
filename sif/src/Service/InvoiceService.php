@@ -16,6 +16,8 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 
 final class InvoiceService
 {
+    private bool $operationalEventsExplicitlyProvided = false;
+
     public function __construct(
         private TransactionRunner $transactions,
         private InvoicePayloadValidator $validator,
@@ -29,13 +31,14 @@ final class InvoiceService
         private ?SifAuditEventRepository $auditEvents = null,
         private ?CommercialOperationRepository $commercialOperations = null
     ) {
+        $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
     }
 
-    public function issueInvoice(array $payload): array
+    public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
 
@@ -51,8 +54,14 @@ final class InvoiceService
             );
         }
 
+        if ($this->requiresBeforePaymentCoverage($payload) && !$this->operationalEventsExplicitlyProvided) {
+            throw new \RuntimeException(
+                'Invoice-before-payment payload requires the UC-004 operational audit repository.'
+            );
+        }
+
         try {
-            return $this->createOrReuseInvoice($payload);
+            return $this->createOrReuseInvoice($payload, $beforeCommit);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -64,16 +73,19 @@ final class InvoiceService
                 );
             }
 
-            return $this->reuseInvoiceAfterDuplicateKey($payload);
+            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit);
         }
     }
 
-    private function createOrReuseInvoice(array $payload): array
+    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload): array {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
-                return $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+                $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+                $this->runBeforeCommit($beforeCommit, $db, $result);
+
+                return $result;
             }
 
             $year = (int) ($payload['year'] ?? date('Y'));
@@ -106,10 +118,19 @@ final class InvoiceService
 
             $result = $this->withStatusProjection($db, $result);
 
-            return $this->appendIssueAudit($db, $payload, $result, false);
+            $result = $this->appendIssueAudit($db, $payload, $result, false);
+            $this->runBeforeCommit($beforeCommit, $db, $result);
+
+            return $result;
         });
     }
 
+    private function runBeforeCommit(?callable $beforeCommit, \PDO $db, array $result): void
+    {
+        if ($beforeCommit !== null) {
+            $beforeCommit($db, $result);
+        }
+    }
 
     private function linkCommercialOperationIfPresent(
         \PDO $db,
@@ -192,9 +213,9 @@ final class InvoiceService
         return $movementDate;
     }
 
-    private function reuseInvoiceAfterDuplicateKey(array $payload): array
+    private function reuseInvoiceAfterDuplicateKey(array $payload, ?callable $beforeCommit = null): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload): array {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
             if ($existing === null) {
@@ -203,7 +224,10 @@ final class InvoiceService
                 );
             }
 
-            return $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+            $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+            $this->runBeforeCommit($beforeCommit, $db, $result);
+
+            return $result;
         });
     }
 
@@ -277,8 +301,11 @@ final class InvoiceService
         array $result,
         bool $reused
     ): array {
+        $isBeforePayment = $this->requiresBeforePaymentCoverage($payload);
         $requestId = $this->contextId($payload['request_id'] ?? null, (string) $payload['idempotency_key']);
-        $correlationId = $this->contextId($payload['correlation_id'] ?? null, $requestId);
+        $correlationId = $isBeforePayment
+            ? 'UC004:' . hash('sha256', (string) $payload['idempotency_key'])
+            : $this->contextId($payload['correlation_id'] ?? null, $requestId);
         $occurredAt = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
             ->format('Y-m-d H:i:s.u');
         $firstRelation = $payload['relations'][0] ?? [];
@@ -288,7 +315,12 @@ final class InvoiceService
         if ($sourceType === '') {
             $sourceType = 'INVOICE';
         }
-        $sourceId = $firstRelation['source_id'] ?? $payload['source_id'] ?? null;
+        if ($isBeforePayment) {
+            $sourceType = 'UC004_SELECTION';
+        }
+        $sourceId = $isBeforePayment
+            ? $correlationId
+            : ($firstRelation['source_id'] ?? $payload['source_id'] ?? null);
         $actorType = strtoupper(trim((string) ($payload['actor_type'] ?? 'SYSTEM')));
         if (!in_array($actorType, ['HUMAN', 'SYSTEM', 'PROCESS'], true)) {
             $actorType = 'SYSTEM';
@@ -296,6 +328,11 @@ final class InvoiceService
         $actorId = $this->nullableContextString($payload['created_by'] ?? null);
         $actorRole = $this->nullableContextString($payload['actor_role'] ?? null);
         $reasonCode = $reused ? 'INVOICE_IDEMPOTENCY_REUSED' : 'INVOICE_ISSUED';
+        $operationalReasonCode = $isBeforePayment ? 'UC004_CONFIRMED' : $reasonCode;
+        $operationType = $isBeforePayment ? 'ISSUE_INVOICE_BEFORE_PAYMENT' : 'ISSUE_INVOICE';
+        $economicImpact = $isBeforePayment
+            ? 'PENDING_PAYMENT'
+            : (isset($result['uuid_payment']) ? 'PAYMENT_RECORDED' : 'NONE');
         $afterSnapshot = [
             'uuid_factura' => $result['uuid_factura'],
             'num_visible' => $result['num_visible'],
@@ -305,25 +342,27 @@ final class InvoiceService
             'idempotency_reused' => $reused,
         ];
 
-        $this->operationalEvents->append($db, [
-            'operation_type' => 'ISSUE_INVOICE',
-            'source_type' => $sourceType,
-            'source_id' => $sourceId === null ? null : (string) $sourceId,
-            'uuid_factura' => (string) $result['uuid_factura'],
-            'uuid_payment' => isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null,
-            'fiscal_impact' => 'INVOICE_ISSUED',
-            'economic_impact' => isset($result['uuid_payment']) ? 'PAYMENT_RECORDED' : 'NONE',
-            'status' => 'COMPLETED',
-            'reason_code' => $reasonCode,
-            'before_snapshot' => null,
-            'after_snapshot' => $afterSnapshot,
-            'actor_type' => $actorType,
-            'actor_id' => $actorId,
-            'actor_role' => $actorRole,
-            'source_channel' => (string) $payload['source_channel'],
-            'correlation_id' => $correlationId,
-            'occurred_at' => $occurredAt,
-        ]);
+        if (!$isBeforePayment || !$reused) {
+            $this->operationalEvents->append($db, [
+                'operation_type' => $operationType,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId === null ? null : (string) $sourceId,
+                'uuid_factura' => (string) $result['uuid_factura'],
+                'uuid_payment' => isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null,
+                'fiscal_impact' => 'INVOICE_ISSUED',
+                'economic_impact' => $economicImpact,
+                'status' => 'COMPLETED',
+                'reason_code' => $operationalReasonCode,
+                'before_snapshot' => null,
+                'after_snapshot' => $afterSnapshot,
+                'actor_type' => $actorType,
+                'actor_id' => $actorId,
+                'actor_role' => $actorRole,
+                'source_channel' => (string) $payload['source_channel'],
+                'correlation_id' => $correlationId,
+                'occurred_at' => $occurredAt,
+            ]);
+        }
 
         $afterJson = json_encode(
             $afterSnapshot,
