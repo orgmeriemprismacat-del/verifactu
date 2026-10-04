@@ -235,7 +235,7 @@ function renderWorkspace($target, data) {
         '</div>' +
         '<div class="form-group col-md-3">' +
         '<label>Referència</label>' +
-        '<input type="text" class="form-control sif-reference" maxlength="190">' +
+        '<input type="text" class="form-control sif-reference" maxlength="120">' +
         '</div>' +
         '</div>' +
         '<div class="form-row">' +
@@ -313,6 +313,17 @@ function registerWorkspacePayment($form) {
         is_installment: $form.find('.sif-installment').is(':checked'),
         is_claim: $form.find('.sif-claim').is(':checked')
     };
+
+    if (method === 'TRANSFERENCIA') {
+        if (!payload.bank) {
+            sifShowError('Cal indicar el banc de la transferència.');
+            return $.Deferred().reject().promise();
+        }
+        if (!payload.reference) {
+            sifShowError('Cal indicar una referència bancària estable per evitar cobraments duplicats.');
+            return $.Deferred().reject().promise();
+        }
+    }
 
     if (payload.is_installment) {
         const $enrollment = $form.find('.sif-installment-enrollment');
