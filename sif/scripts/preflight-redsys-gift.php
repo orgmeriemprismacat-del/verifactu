@@ -24,6 +24,7 @@ $giftCheckoutUrl = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
 $giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOST) ?: ''));
 $giftCheckoutPath = (string) (parse_url($giftCheckoutUrl, PHP_URL_PATH) ?: '');
 $giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+$giftIntentTtl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
 $giftCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -68,6 +69,7 @@ $checks = [
         ),
     'gift_checkout_hmac_secret_strong_if_cutover' => !$giftCutoverEnabled
         || strlen($giftCheckoutSecret) >= 32,
+    'gift_intent_ttl_bounded' => $giftIntentTtl >= 300 && $giftIntentTtl <= 7200,
     'environment_not_production' => $env !== 'production',
     'redsys_merchant_key_configured' => (string) ($config['redsys']['merchant_key'] ?? '') !== '',
     'aeat_issuer_name_present' => trim((string) ($config['issuer']['name'] ?? '')) !== '',
