@@ -30,6 +30,9 @@ class HistoricalInvoiceMigrationService {
 }
 class HistoricalInvoicePayloadBuilder {
  +build(input) array
+ -assertSeriesTypeConsistency(series,type) void
+ -assertIssueYearConsistency(year,issueDate) void
+ -assertTotalsMatchLines(totals,lines) void
 }
 class HistoricalInvoiceMigrationPreflight {
  +assertSafe(db,payload) void
@@ -88,10 +91,10 @@ Components encara no implementats com a bloc productiu:
 
 - inventari/extractor de lot;
 - model multiemissor;
-- custòdia immutable de bytes originals;
-- autorització/aprovació de lot;
-- reconciliació final de completitud.
+- canal productiu autenticat/autoritzat;
+- decisió transversal de model multiemissor;
+- execució/evidència real d'inventari, custòdia i cut-over a `sif_pre`.
 
 ## 5. Estat
 
-El FINAL de codi d'importació unitària ja incorpora preflight i auditoria. El FINAL productiu de migració massiva continua pendent.
+El FINAL de codi incorpora validació fiscal fail-closed, preflight, auditoria, inventari read-only i custòdia privada. El FINAL productiu continua pendent per model multiemissor/canal productiu i evidència d'entorn.
