@@ -11,7 +11,7 @@ final class Uc007IntranetBoundaryTest
         $page = $this->readIntranet('alumnes-factura.php');
         $js = $this->readIntranet('js/alumnes-factura.js');
 
-        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.4', $page);
+        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.5', $page);
         if (str_contains($page, 'SIF_INVOICE_QUERY_UI_ENABLED')) {
             Assert::fail('Obsolete no-op UC-007 UI flag must not remain in the page template.');
         }
@@ -28,6 +28,39 @@ final class Uc007IntranetBoundaryTest
         Assert::stringContainsString('window.location.origin + "/ajax/"', $js);
         if (str_contains($js, 'https://intranet.prisma.cat/ajax/')) {
             Assert::fail('UC-007 invoice JS must not hardcode production AJAX origin.');
+        }
+    }
+
+    public function testInvoicePageKeepsSifAndLegacyConsultationReadOnly(): void
+    {
+        $page = $this->readIntranet('alumnes-factura.php');
+        $js = $this->readIntranet('js/alumnes-factura.js');
+
+        Assert::stringContainsString('<title>Consulta de factures SIF</title>', $page);
+        Assert::stringContainsString('SIF · només lectura', $js);
+        Assert::stringContainsString('resolved_relations', $js);
+        Assert::stringContainsString('Original ↔ rectificatives', $js);
+        Assert::stringContainsString('uc007-related-invoice', $js);
+        Assert::stringContainsString("$('#resultats-cerca .anula-factura').remove();", $js);
+        Assert::stringContainsString('#modalConsultaInformacio .editar-apartat', $js);
+
+        $listStart = strpos($js, 'function cercarUSuari(');
+        $listEnd = strpos($js, 'function mostrarModalConsultaInformacio(', $listStart === false ? 0 : $listStart);
+        $detailStart = $listEnd;
+        $detailEnd = strpos($js, "/*Si es clica el botó d'.editar-apartat'", $detailStart === false ? 0 : $detailStart);
+
+        if ($listStart === false || $listEnd === false || $detailEnd === false) {
+            Assert::fail('Could not isolate UC-007 legacy consultation functions.');
+        }
+
+        $listFragment = substr($js, $listStart, $listEnd - $listStart);
+        $detailFragment = substr($js, $detailStart, $detailEnd - $detailStart);
+        if (str_contains($listFragment, "on('click', '.anula-factura'")) {
+            Assert::fail('UC-007 consultation must not bind legacy invoice cancellation.');
+        }
+        if (str_contains($detailFragment, 'guardarDadesFactura_Factures.php')
+            || str_contains($detailFragment, "on('click', '.save-result'")) {
+            Assert::fail('UC-007 consultation must not bind legacy invoice editing.');
         }
     }
 

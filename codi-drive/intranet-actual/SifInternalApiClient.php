@@ -11,6 +11,8 @@ class SifInternalApiClient
     private string $courseChangeSignedPath;
     private string $rectificationUrl;
     private string $rectificationSignedPath;
+    private string $studentEconomicsUrl;
+    private string $studentEconomicsSignedPath;
     private string $cancellationUrl;
     private string $cancellationSignedPath;
     private int $timeout;
@@ -25,6 +27,8 @@ class SifInternalApiClient
         ?string $courseChangeSignedPath = null,
         ?string $rectificationUrl = null,
         ?string $rectificationSignedPath = null,
+        ?string $studentEconomicsUrl = null,
+        ?string $studentEconomicsSignedPath = null,
         ?string $cancellationUrl = null,
         ?string $cancellationSignedPath = null
     ) {
@@ -44,6 +48,16 @@ class SifInternalApiClient
             $rectificationSignedPath
             ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
             ?: '/api/factures/rectify.php'
+        ));
+        $this->studentEconomicsUrl = trim((string) (
+            $studentEconomicsUrl
+            ?? getenv('SIF_STUDENT_ECONOMIC_API_URL')
+            ?: ''
+        ));
+        $this->studentEconomicsSignedPath = trim((string) (
+            $studentEconomicsSignedPath
+            ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
+            ?: '/api/students/economics.php'
         ));
         $this->cancellationUrl = trim((string) (
             $cancellationUrl
@@ -68,6 +82,9 @@ class SifInternalApiClient
         if ($this->rectificationUrl !== '') {
             $this->assertSecureUrl($this->rectificationUrl);
         }
+        if ($this->studentEconomicsUrl !== '') {
+            $this->assertSecureUrl($this->studentEconomicsUrl);
+        }
         if ($this->cancellationUrl !== '') {
             $this->assertSecureUrl($this->cancellationUrl);
         }
@@ -88,6 +105,36 @@ class SifInternalApiClient
             'criteria' => $criteria,
             'limit' => max(1, min(100, $limit)),
         ]);
+    }
+
+    public function viewStudentEconomics(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        ?string $correlationId = null
+    ): array {
+        if ($this->studentEconomicsUrl === '') {
+            throw new RuntimeException('SIF student economic API is not configured');
+        }
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid student enrollment id');
+        }
+
+        $payload = [
+            'id_insc' => $idInsc,
+        ];
+        $correlationId = trim((string) $correlationId);
+        if ($correlationId !== '') {
+            $payload['correlation_id'] = $correlationId;
+        }
+
+        return $this->requestTo(
+            $this->studentEconomicsUrl,
+            $this->studentEconomicsSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
     }
 
     public function previewInvoiceBeforePayment(

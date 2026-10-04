@@ -50,10 +50,13 @@ final class FiscalRecordServiceTest
             'idempotency_key' => 'FISCAL|SUBSANATION|ORIGINAL',
         ]));
 
+        $db->exec("UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura']));
+
         $result = $this->service($db)->createSubsanationByNumVisible($invoice['num_visible'], [
             'reason' => 'REBUIG_AEAT',
             'subsanation_kind' => 'RECHAZO_PREVIO',
             'correction_summary' => 'Correccio del camp de destinatari',
+            'corrected_fields' => $this->latestAeatFields($db),
         ]);
 
         Assert::same('SUBSANACIO', $result['record_type']);
@@ -115,9 +118,24 @@ final class FiscalRecordServiceTest
         $service = $this->service($db);
 
         foreach (['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO'] as $index => $kind) {
+            if ($kind === 'SUBSANACION') {
+                $db->exec(
+                    "UPDATE factura_registres SET ESTAT_AEAT = 'ACCEPTED'
+                     WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
+                    . " ORDER BY FISCAL_ORDER DESC LIMIT 1"
+                );
+            } elseif ($kind === 'RECHAZO_PREVIO') {
+                $db->exec(
+                    "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED'
+                     WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
+                    . " ORDER BY FISCAL_ORDER DESC LIMIT 1"
+                );
+            }
+
             $service->createSubsanationByUuid($invoice['uuid_factura'], [
                 'reason' => 'CORRECTION_' . ($index + 1),
                 'subsanation_kind' => $kind,
+                'corrected_fields' => $this->latestAeatFields($db),
             ]);
         }
 
@@ -132,6 +150,24 @@ final class FiscalRecordServiceTest
 
         Assert::same(['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO'], $kinds);
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    private function latestAeatFields(\PDO $db): array
+    {
+        $payload = json_decode(
+            (string) $db->query(
+                'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1'
+            )->fetchColumn(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        $fields = $payload['aeat']['record'] ?? null;
+        if (!is_array($fields)) {
+            throw new \RuntimeException('Expected immutable official AEAT record in test fixture.');
+        }
+
+        return $fields;
     }
 
     private function service(\PDO $db): FiscalRecordService
