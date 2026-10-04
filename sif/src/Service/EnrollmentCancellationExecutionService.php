@@ -19,6 +19,7 @@ final class EnrollmentCancellationExecutionService
         private InvoiceReadRepository $invoices,
         private EnrollmentFundMovementRepository $funds,
         private EnrollmentCancellationDecisionValidator $validator,
+        private EnrollmentCancellationFundReconciliationService $fundReconciliation,
         private ManualRefundService $refunds,
         private CreditBalanceService $credits,
         private FiscalCorrectionDecisionRepository $fiscalDecisions,
@@ -130,6 +131,25 @@ final class EnrollmentCancellationExecutionService
             new \DateTimeZone('Europe/Madrid')
         ))->format('Y-m-d H:i:s');
 
+        $fundReconciliation = null;
+        if ((float) ($snapshot['available_funds'] ?? 0) > 0
+            && (string) ($snapshot['fund_source'] ?? '')
+                === 'SIF_PAYMENT_ALLOCATION_FALLBACK'
+        ) {
+            $fundReconciliation = $this->fundReconciliation->reconcile(
+                (int) $snapshot['enrollment_id'],
+                (array) ($snapshot['invoices'] ?? []),
+                $correlationId
+            );
+            if ($this->cents($fundReconciliation['available_funds'] ?? '0.00')
+                !== $this->cents($snapshot['available_funds'] ?? '0.00')
+            ) {
+                throw SifException::conflict(
+                    'Cancellation fund reconciliation changed the canonical available amount'
+                );
+            }
+        }
+
         $economic = [];
         $refundPaymentUuid = null;
         $creditUuid = null;
@@ -207,8 +227,38 @@ final class EnrollmentCancellationExecutionService
             $economic['compensation'] = $transfer;
         }
 
+        if ((float) $decision['non_return_amount'] > 0) {
+            $this->db->beginTransaction();
+            try {
+                $nonReturn = $this->funds->insertOrReuseNonReturnExit(
+                    $this->db,
+                    [
+                        'idempotency_key' =>
+                            'CANCEL|' . $requestId . '|NON_RETURN',
+                        'order' => 1,
+                        'id_insc_origin' => (int) $snapshot['enrollment_id'],
+                        'amount' => $decision['non_return_amount'],
+                        'currency' => 'EUR',
+                        'correlation_id' => $correlationId,
+                        'notes' => (string) (
+                            $decision['economic_reason']
+                            ?? 'UC-027/072 cancellation non-return'
+                        ),
+                    ]
+                );
+                $this->db->commit();
+            } catch (\Throwable $exception) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $exception;
+            }
+            $economic['non_return'] = $nonReturn;
+        }
+
         $result = [
             'economic' => $economic,
+            'fund_reconciliation' => $fundReconciliation,
             'fiscal' => [
                 'status' => 'RESOLVED',
                 'action' => $decision['fiscal_action'],
@@ -353,6 +403,18 @@ final class EnrollmentCancellationExecutionService
         throw SifException::conflict(
             'Issued invoice requires fiscal resolution before academic cancellation'
         );
+    }
+
+    private function cents(mixed $value): int
+    {
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation(
+                'Invalid cancellation monetary value during reconciliation'
+            );
+        }
+        [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+        return ((int) $whole * 100) + (int) str_pad($decimal, 2, '0');
     }
 
     private function decode(string $json): array
