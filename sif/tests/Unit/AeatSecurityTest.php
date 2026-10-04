@@ -149,7 +149,7 @@ final class AeatSecurityTest
         }
     }
 
-    public function testRejectsRepositoryStorageAndProductionEndpoint(): void
+    public function testRejectsRepositoryStorageAndEnvironmentEndpointMismatch(): void
     {
         $repo = dirname(__DIR__, 3);
         Assert::throws(\RuntimeException::class, fn () => new EvidenceStore($repo));
@@ -171,8 +171,24 @@ final class AeatSecurityTest
                 fn () => new SoapTransport(
                     new ClientCertificate('/nonexistent', ''),
                     $store,
-                    'https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP'
+                    SoapTransport::PRODUCTION_ENDPOINT,
+                    null,
+                    'preproduction'
                 )
+            );
+            new SoapTransport(
+                new ClientCertificate('/nonexistent', ''),
+                $store,
+                SoapTransport::PRODUCTION_ENDPOINT,
+                null,
+                'production'
+            );
+            new SoapTransport(
+                new ClientCertificate('/nonexistent', ''),
+                $store,
+                SoapTransport::TEST_ENDPOINT,
+                null,
+                'preproduction'
             );
 
             if (PHP_OS_FAMILY !== 'Windows') {
