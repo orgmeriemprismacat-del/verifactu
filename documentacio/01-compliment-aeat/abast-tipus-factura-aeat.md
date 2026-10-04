@@ -19,11 +19,11 @@ Fonts oficials de contrast:
 Associació PrisMa declara, per a l'abast funcional de la versió candidata `1.0.0`, que:
 
 1. no ofereix als seus canals de venda, intranet ni processos interns un procediment per substituir o canviar factures simplificades ja expedides i declarades per una factura de tipus `F3`;
-2. a data 2026-10-04, no identifica dins del seu procediment ordinari de facturació cap cas de negoci en què s'hagi d'emetre una factura `F3`;
+2. a data 2026-10-04, segons l'operativa de facturació coneguda i declarada per l'entitat, **no ha emès factures de tipus `F3`** ni identifica cap cas de negoci ordinari en què s'hagi d'emetre una factura `F3`;
 3. en conseqüència, `F3` queda **fora de l'abast funcional declarat** del SIF PrisMa 1.0.0;
 4. aquesta exclusió no implica que `F3` no existeixi al catàleg AEAT, ni permet afirmar que el motor implementa tot el catàleg de tipus de factura de l'AEAT.
 
-Aquesta declaració d'abast recull la decisió funcional expressa de l'entitat. No s'ha de presentar com una auditoria exhaustiva de tot l'històric comptable si aquesta comprovació no s'ha executat i evidenciat separadament.
+Aquesta declaració d'abast recull la decisió funcional expressa de l'entitat sobre l'absència d'ús de `F3`. La frase anterior és una **declaració interna de l'operativa coneguda**, no una auditoria exhaustiva de tot l'històric comptable. Si es vol elevar l'afirmació a evidència d'auditoria, cal executar i conservar una consulta/reconciliació de l'històric que acrediti l'absència de registres `F3`.
 
 ## 3. Coherència amb el codi
 
