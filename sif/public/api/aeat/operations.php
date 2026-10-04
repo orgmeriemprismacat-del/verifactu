@@ -14,8 +14,12 @@ use Prisma\Sif\Repository\{
 };
 use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
+    AeatFiscalCorrectionService,
+    AeatInvoiceRecordMapper,
     AeatPreflight,
     AeatReviewReconciliationService,
+    FiscalRecordPayloadBuilder,
+    FiscalRecordService,
     InternalApiAuthenticator
 };
 
@@ -65,20 +69,35 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($config['aeat']['reconcile_roles'] ?? [])
     )));
+    $recordManageRoles = array_values(array_filter(array_map(
+        static fn (mixed $role): string => strtoupper(trim((string) $role)),
+        (array) ($config['aeat']['record_manage_roles'] ?? [])
+    )));
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
     $isReconcile = in_array($action, ['reconcile', 'reconcile_evidence'], true);
+    $isRecordMutation = in_array($action, ['subsanate_record', 'cancel_record'], true);
     $hasReadRole = $readRoles !== [] && array_intersect($roles, $readRoles) !== [];
     $effectiveReconcileRoles = array_values(array_intersect($roles, $reconcileRoles));
     $hasReconcileRole = $reconcileRoles !== [] && $effectiveReconcileRoles !== [];
     $canReconcile = $hasReadRole && $hasReconcileRole;
     $effectiveReconcileRole = $canReconcile ? (string) $effectiveReconcileRoles[0] : null;
+    $effectiveRecordManageRoles = array_values(array_intersect($roles, $recordManageRoles));
+    $canManageRecords = $hasReadRole
+        && $recordManageRoles !== []
+        && $effectiveRecordManageRoles !== [];
+    $effectiveRecordManageRole = $canManageRecords
+        ? (string) $effectiveRecordManageRoles[0]
+        : null;
 
     if (!$hasReadRole) {
         throw SifException::forbidden('AEAT operations role is not authorized');
     }
     if ($isReconcile && !$canReconcile) {
         throw SifException::forbidden('AEAT reconciliation role is not authorized');
+    }
+    if ($isRecordMutation && !$canManageRecords) {
+        throw SifException::forbidden('AEAT fiscal-record management role is not authorized');
     }
 
     $repository = new AeatOperationsReadRepository();
@@ -99,6 +118,7 @@ try {
             'data' => $repository->detail($db, (int) ($payload['queue_id'] ?? 0)),
             'capabilities' => [
                 'reconcile' => $canReconcile,
+                'record_manage' => $canManageRecords,
             ],
         ]);
         return;
@@ -139,6 +159,59 @@ try {
             (string) ($actor['actor_id'] ?? ''),
             $effectiveReconcileRole
         ));
+        return;
+    }
+
+    if (in_array($action, ['subsanate_record', 'cancel_record'], true)) {
+        $issuer = $config['issuer'] ?? [];
+        $aeatConfig = $config['aeat'] ?? [];
+
+        $recordService = new FiscalRecordService(
+            new TransactionRunner($db),
+            new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository(),
+            new \Prisma\Sif\Repository\FiscalRecordRepository(
+                new \Prisma\Sif\Domain\HashCalculator()
+            ),
+            new FiscalRecordPayloadBuilder()
+        );
+        $mapper = new AeatInvoiceRecordMapper(
+            (string) ($issuer['nif'] ?? ''),
+            (string) ($issuer['name'] ?? ''),
+            [
+                'system_name' => (string) ($aeatConfig['system_name'] ?? ''),
+                'system_id' => (string) ($aeatConfig['system_id'] ?? ''),
+                'system_version' => (string) ($aeatConfig['system_version'] ?? ''),
+                'installation_id' => (string) ($aeatConfig['installation_id'] ?? ''),
+            ],
+            (string) ($aeatConfig['default_exemption_reason'] ?? '') ?: null
+        );
+        $commands = new AeatFiscalCorrectionService($db, $recordService, $mapper);
+
+        $commandInput = [
+            'reason' => $payload['reason'] ?? null,
+            'detail' => $payload['detail'] ?? null,
+            'reference' => $payload['reference'] ?? null,
+            'request_id' => (string) ($actor['request_id'] ?? ''),
+            'created_by' => (string) ($actor['actor_id'] ?? ''),
+        ];
+
+        if ($action === 'subsanate_record') {
+            $commandInput['subsanation_kind'] = $payload['subsanation_kind'] ?? null;
+            $commandInput['correction_summary'] = $payload['correction_summary'] ?? null;
+            $result = $commands->subsanateFromPersistedInvoice(
+                (string) ($payload['uuid_factura'] ?? ''),
+                $commandInput
+            );
+        } else {
+            $commandInput['cancellation_mode'] = $payload['cancellation_mode'] ?? 'NORMAL';
+            $result = $commands->cancelRecord(
+                (string) ($payload['uuid_factura'] ?? ''),
+                $commandInput
+            );
+        }
+
+        $result['managed_by_role'] = $effectiveRecordManageRole;
+        JsonResponse::send($result);
         return;
     }
 
