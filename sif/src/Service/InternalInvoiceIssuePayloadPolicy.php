@@ -59,13 +59,13 @@ final class InternalInvoiceIssuePayloadPolicy
             : (is_array($roles) && $roles !== [] ? (string) reset($roles) : null);
         $payload['actor_type'] = 'SYSTEM';
 
-        if ($this->requireOfficialAeatSnapshot && !array_key_exists('aeat_fields', $payload)) {
+        if ($this->requireOfficialAeatSnapshot && array_key_exists('aeat_fields', $payload)) {
             throw SifException::validation(
-                'Official AEAT snapshot is required for invoice issue in this environment'
+                'Official AEAT fields are server-generated from the persisted invoice snapshot'
             );
         }
 
-        if (array_key_exists('aeat_fields', $payload)) {
+        if (!$this->requireOfficialAeatSnapshot && array_key_exists('aeat_fields', $payload)) {
             if ($this->issuerNif === '' || $this->issuerName === '' || $this->issuerNif === 'G00000000') {
                 throw new \RuntimeException('Configured non-placeholder SIF issuer is required for official AEAT payloads');
             }
