@@ -158,6 +158,25 @@ final class InvoiceReadRepository
         return is_array($rows) ? $rows : [];
     }
 
+    public function findFiscalFamilyInvoices(\PDO $db, string $uuidFactura): array
+    {
+        $familyUuids = $this->expandFiscalFamilyUuids($db, [$uuidFactura]);
+        if ($familyUuids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+        $stmt = $db->prepare(
+            'SELECT f.*
+             FROM factura f
+             WHERE f.UUID_FACTURA IN (' . $placeholders . ')
+             ORDER BY f.ANY_FACT DESC, f.TIPUS_SERIE ASC, f.NUM_SEQ DESC'
+        );
+        $stmt->execute($familyUuids);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function search(\PDO $db, array $criteria, int $limit = 50): array
     {
         $allowed = [
@@ -187,16 +206,13 @@ final class InvoiceReadRepository
                 throw SifException::validation('Source type and source ids are required together');
             }
 
-            $placeholders = implode(',', array_fill(0, count($sourceIds), '?'));
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel_source
-                WHERE rel_source.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel_source.SOURCE_TYPE = ?
-                  AND rel_source.SOURCE_ID IN (' . $placeholders . ')
-            )';
-            $params[] = $sourceType;
-            foreach ($sourceIds as $sourceId) {
-                $params[] = (int) $sourceId;
+            $familyUuids = $this->invoiceFamilyUuidsForSource($db, $sourceType, $sourceIds);
+            if ($familyUuids === []) {
+                $where[] = '1 = 0';
+            } else {
+                $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+                $where[] = 'f.UUID_FACTURA IN (' . $placeholders . ')';
+                array_push($params, ...$familyUuids);
             }
         }
 
@@ -208,12 +224,17 @@ final class InvoiceReadRepository
                 throw SifException::validation('Invalid legacy invoice relation');
             }
 
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel
-                WHERE rel.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel.FACTURA_RELACIONADA = ?
-            )';
-            $params[] = (int) $criteria['factura_relacionada'];
+            $familyUuids = $this->invoiceFamilyUuidsForLegacyRelation(
+                $db,
+                (int) $criteria['factura_relacionada']
+            );
+            if ($familyUuids === []) {
+                $where[] = '1 = 0';
+            } else {
+                $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+                $where[] = 'f.UUID_FACTURA IN (' . $placeholders . ')';
+                array_push($params, ...$familyUuids);
+            }
         }
 
         if ($where === []) {
@@ -231,5 +252,79 @@ final class InvoiceReadRepository
         $stmt->execute($params);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    private function invoiceFamilyUuidsForSource(\PDO $db, string $sourceType, array $sourceIds): array
+    {
+        $placeholders = implode(',', array_fill(0, count($sourceIds), '?'));
+        $stmt = $db->prepare(
+            'SELECT DISTINCT UUID_FACTURA
+             FROM fact_rels
+             WHERE SOURCE_TYPE = ?
+               AND SOURCE_ID IN (' . $placeholders . ')'
+        );
+        $params = [$sourceType];
+        foreach ($sourceIds as $sourceId) {
+            $params[] = (int) $sourceId;
+        }
+        $stmt->execute($params);
+
+        return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function invoiceFamilyUuidsForLegacyRelation(\PDO $db, int $legacyInvoiceId): array
+    {
+        $stmt = $db->prepare(
+            'SELECT DISTINCT UUID_FACTURA
+             FROM fact_rels
+             WHERE FACTURA_RELACIONADA = ?'
+        );
+        $stmt->execute([$legacyInvoiceId]);
+
+        return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function expandFiscalFamilyUuids(\PDO $db, array $seedUuids): array
+    {
+        $known = [];
+        $frontier = [];
+
+        foreach ($seedUuids as $uuid) {
+            $uuid = strtolower(trim((string) $uuid));
+            if ($uuid === '' || isset($known[$uuid])) {
+                continue;
+            }
+
+            $known[$uuid] = true;
+            $frontier[] = $uuid;
+        }
+
+        while ($frontier !== []) {
+            $placeholders = implode(',', array_fill(0, count($frontier), '?'));
+            $stmt = $db->prepare(
+                'SELECT UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA
+                 FROM factura_rectificacio
+                 WHERE UUID_FACTURA_RECTIFICATIVA IN (' . $placeholders . ')
+                    OR UUID_FACTURA_RECTIFICADA IN (' . $placeholders . ')'
+            );
+            $stmt->execute(array_merge($frontier, $frontier));
+
+            $next = [];
+            while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
+                foreach (['UUID_FACTURA_RECTIFICATIVA', 'UUID_FACTURA_RECTIFICADA'] as $field) {
+                    $uuid = strtolower(trim((string) ($row[$field] ?? '')));
+                    if ($uuid === '' || isset($known[$uuid])) {
+                        continue;
+                    }
+
+                    $known[$uuid] = true;
+                    $next[] = $uuid;
+                }
+            }
+
+            $frontier = $next;
+        }
+
+        return array_keys($known);
     }
 }
