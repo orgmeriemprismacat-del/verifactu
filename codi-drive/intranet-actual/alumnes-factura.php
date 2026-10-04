@@ -8,9 +8,8 @@ if (!$configOk) {
 	<?php
 }
 else {
-    $sifInvoiceQueryUiEnabled = getenv('SIF_INVOICE_QUERY_UI_ENABLED') === '1';
-    $sifUc005RectificationUiEnabled = $sifInvoiceQueryUiEnabled
-        && getenv('SIF_UC005_RECTIFICATION_UI_ENABLED') === '1';
+    $sifUc005RectificationUiEnabled =
+        getenv('SIF_UC005_RECTIFICATION_UI_ENABLED') === '1';
     $sifUc005Csrf = '';
 
     if ($sifUc005RectificationUiEnabled) {
@@ -51,7 +50,6 @@ else {
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/alumnes-factura.css?ver=1.0"/>
 		<script src="https://intranet.prisma.cat/js/general.js?ver=1.0"></script>
-<?php if ($sifInvoiceQueryUiEnabled) { ?>
 <?php if ($sifUc005RectificationUiEnabled) { ?>
         <script>
             window.sifUc005RectificationConfig = <?php echo json_encode([
@@ -60,9 +58,7 @@ else {
             ], JSON_UNESCAPED_SLASHES); ?>;
         </script>
 <?php } ?>
-		<script src="https://intranet.prisma.cat/js/alumnes-factura-sif.js?ver=1.0"></script>
-<?php } ?>
-		<script src="https://intranet.prisma.cat/js/alumnes-factura.js?ver=1.0"></script>
+		<script src="/js/alumnes-factura.js?ver=1.4"></script>
 	</body>
 </html>
 <?php } ?>
