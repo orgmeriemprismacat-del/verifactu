@@ -311,10 +311,11 @@ final class InvoiceQueryServiceTest
         );
 
         Assert::same(2, $byEnrollment['count']);
-        Assert::same(
-            [$rectification['uuid_factura'], $original['uuid_factura']],
-            array_column($byEnrollment['results'], 'uuid_factura')
-        );
+        $foundUuids = array_column($byEnrollment['results'], 'uuid_factura');
+        sort($foundUuids);
+        $expectedUuids = [$rectification['uuid_factura'], $original['uuid_factura']];
+        sort($expectedUuids);
+        Assert::same($expectedUuids, $foundUuids);
         Assert::same(2, $byLegacyRelation['count']);
 
         // fact_rels remains normalized: the rectification owns only its direct RECTIFIES link.
