@@ -47,6 +47,13 @@ final class HistoricalInvoicePayloadBuilder
             $this->optionalString($input, ['payment_status', 'estat_cobrament'], 'UNKNOWN')
         );
         $this->assertPaymentStatus($payload['payment_status']);
+        $payload['legacy_e_fact'] = $this->optionalFlag(
+            $input,
+            ['legacy_e_fact', 'e_fact', 'E_FACT'],
+            0,
+            'historical invoice E_FACT'
+        );
+        $payload['emesa_abans_cobrament'] = $payload['legacy_e_fact'];
         $payload['issue_date'] = $this->normalizeDate(
             $this->requiredString($input, ['issue_date', 'data_emissio'], 'historical invoice issue date'),
             'historical invoice issue date'
@@ -505,6 +512,24 @@ final class HistoricalInvoicePayloadBuilder
         $string = trim((string) $value);
 
         return $string === '' ? $default : $string;
+    }
+
+    private function optionalFlag(
+        array $data,
+        array $keys,
+        int $default,
+        string $label
+    ): int {
+        $value = $this->optional($data, $keys);
+        if ($value === null || $value === '') {
+            return $default;
+        }
+
+        if (!in_array($value, [0, 1, '0', '1', false, true], true)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return (int) (bool) $value;
     }
 
     private function assertPaymentStatus(string $status): void
