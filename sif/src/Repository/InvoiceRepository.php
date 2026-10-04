@@ -5,6 +5,7 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\AeatInvoiceRecordMapper;
 
 final class InvoiceRepository
 {
@@ -103,19 +104,40 @@ final class InvoiceRepository
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
-        $recordPayload = $this->recordPayload($payload, $uuid, $numVisible, $fiscalOrder);
         $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
-        $aeat = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->invoice(
-            $db, $chainState, $payload, $numVisible, $issuedAt
-        );
-        if ($aeat !== null) {
-            $recordPayload['aeat'] = $aeat;
+
+        // Persist the commercial invoice first. The official AEAT payload is then
+        // derived only from these persisted rows inside the same transaction.
+        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt);
+        $lineIdsBySource = $this->insertLines($db, $payload, $uuid);
+        $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
+        $this->insertRectificationLinkIfPresent($db, $payload, $uuid);
+
+        $recordPayload = $this->recordPayloadFromDatabase($db, $uuid, $fiscalOrder);
+        if ($this->requiresOfficialAeatSnapshot()) {
+            $mapped = AeatInvoiceRecordMapper::fromEnvironment()->mapPersisted($db, $uuid);
+            $previous = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->previous($db, $chainState, true);
+            $recordPayload['aeat'] = (new \Prisma\Sif\Aeat\RecordFactory())->freeze(
+                'RegistroAlta',
+                $mapped['header'],
+                $mapped['fields'],
+                $previous,
+                $issuedAt
+            );
+        } else {
+            // Development/test may still inject official fields explicitly for
+            // protocol-vector tests. Production/preproduction never trust them.
+            $aeat = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->invoice(
+                $db, $chainState, $payload, $numVisible, $issuedAt
+            );
+            if ($aeat !== null) {
+                $recordPayload['aeat'] = $aeat;
+            }
         }
+
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
 
-        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt);
-        $lineIdsBySource = $this->insertLines($db, $payload, $uuid);
         $fiscalRecordId = $this->insertFiscalRecord(
             $db,
             $uuid,
@@ -127,7 +149,6 @@ final class InvoiceRepository
         $this->insertFiscalRecordControl($db, $fiscalRecordId, $chainState, $payload);
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
-        $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
 
         return [
             'uuid_factura' => $uuid,
@@ -343,18 +364,112 @@ final class InvoiceRepository
         return $type . '|' . trim((string) $sourceId);
     }
 
-    private function recordPayload(array $payload, string $uuid, string $numVisible, int $fiscalOrder): array
+    private function recordPayloadFromDatabase(\PDO $db, string $uuid, int $fiscalOrder): array
     {
+        $invoiceStmt = $db->prepare('SELECT * FROM factura WHERE UUID_FACTURA = ? LIMIT 1');
+        $invoiceStmt->execute([$uuid]);
+        $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($invoice)) {
+            throw new \RuntimeException('Persisted invoice disappeared before fiscal snapshot.');
+        }
+
+        $lineStmt = $db->prepare(
+            'SELECT * FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE ASC, ID ASC'
+        );
+        $lineStmt->execute([$uuid]);
+        $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($lines) || $lines === []) {
+            throw new \RuntimeException('Persisted invoice lines disappeared before fiscal snapshot.');
+        }
+
+        $relStmt = $db->prepare(
+            'SELECT FACTURA_RELACIONADA, SOURCE_TYPE, SOURCE_ID, ID_FACTURA_LINIA, RELATION_TYPE,
+                    IDPAG, DS_ORDER, VISIBLE_ALUMNE
+             FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID ASC'
+        );
+        $relStmt->execute([$uuid]);
+        $relations = $relStmt->fetchAll(\PDO::FETCH_ASSOC);
+
         return [
             'uuid_factura' => $uuid,
-            'num_visible' => $numVisible,
+            'num_visible' => (string) $invoice['NUM_VISIBLE'],
             'fiscal_order' => $fiscalOrder,
-            'type' => $payload['type'],
-            'billing' => $payload['billing'],
-            'totals' => $payload['totals'],
-            'lines' => $payload['lines'],
-            'relations' => $payload['relations'] ?? [],
+            'type' => (string) $invoice['TIPUS_FACTURA'],
+            'billing' => [
+                'name' => (string) $invoice['BILLING_NOM_RAO'],
+                'nif' => (string) $invoice['BILLING_NIF_CIF'],
+                'address' => $invoice['BILLING_ADRECA'],
+                'cp' => $invoice['BILLING_CP'],
+                'city' => $invoice['BILLING_POBLACIO'],
+                'province' => $invoice['BILLING_PROVINCIA'],
+                'country' => $invoice['BILLING_PAIS'],
+                'email' => $invoice['BILLING_EMAIL'],
+            ],
+            'totals' => [
+                'import_base' => (string) $invoice['IMPORT_BASE'],
+                'discount' => (string) $invoice['DESC_IMPORT'],
+                'taxable_base' => (string) $invoice['BASE_IMPOSABLE'],
+                'iva_regim' => (string) $invoice['IVA_REGIM'],
+                'iva_pct' => (string) $invoice['IVA_PCT'],
+                'iva_import' => (string) $invoice['IVA_IMPORT'],
+                'exemption_reason' => $invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'],
+                'total' => (string) $invoice['TOTAL'],
+            ],
+            'lines' => array_map(static fn (array $line): array => [
+                'concept' => (string) $line['CONCEPTE'],
+                'detail' => $line['DETALL'],
+                'quantity' => (string) $line['QUANTITAT'],
+                'unit_price' => (string) $line['PREU_UNITARI'],
+                'import_base' => (string) $line['IMPORT_BASE'],
+                'discount_amount' => (string) $line['DESC_IMPORT'],
+                'taxable_base' => (string) $line['BASE_IMPOSABLE'],
+                'iva_regim' => (string) $line['IVA_REGIM'],
+                'iva_pct' => (string) $line['IVA_PCT'],
+                'iva_import' => (string) $line['IVA_IMPORT'],
+                'exemption_reason' => $line['CAUSA_EXEMPCIO_NO_SUBJECTA'],
+                'total' => (string) $line['TOTAL'],
+                'source_type' => $line['SOURCE_TYPE'],
+                'source_id' => $line['SOURCE_ID'],
+            ], $lines),
+            'relations' => is_array($relations) ? $relations : [],
         ];
+    }
+
+    private function insertRectificationLinkIfPresent(\PDO $db, array $payload, string $uuid): void
+    {
+        $rectification = $payload['rectification'] ?? null;
+        if (!is_array($rectification)) {
+            return;
+        }
+
+        $originalUuid = strtolower(trim((string) ($rectification['original_uuid'] ?? '')));
+        $reason = strtoupper(trim((string) ($rectification['reason'] ?? '')));
+        $mode = strtoupper(trim((string) ($rectification['mode'] ?? '')));
+        if ($originalUuid === '' || $reason === '' || !in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true)) {
+            throw new \InvalidArgumentException('Invalid immutable rectification metadata.');
+        }
+
+        $db->prepare(
+            'INSERT INTO factura_rectificacio (
+                UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA, MOTIU, MODE_RECTIFICACIO, DETAILS
+             ) VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE MOTIU = MOTIU'
+        )->execute([
+            $uuid,
+            $originalUuid,
+            $reason,
+            $mode,
+            $rectification['details'] ?? null,
+        ]);
+    }
+
+    private function requiresOfficialAeatSnapshot(): bool
+    {
+        return in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+            true
+        );
     }
 
     private function encodePayload(array $payload): string
