@@ -254,3 +254,5 @@ UC-022 es pot marcar `VERIFIED_PREPRODUCTION` només quan existeixi evidència d
 - commit desplegat identificat.
 
 La prova CI no substitueix aquesta evidència de desplegament.
+
+**CI de referència abans de preproducció:** PR #170, run #13 del workflow UC-022, `27 passed / 0 failed`. Vegeu `../09-evidencies/UC-022/ci-focalitzat-2026-10-04-run-13.md`.
