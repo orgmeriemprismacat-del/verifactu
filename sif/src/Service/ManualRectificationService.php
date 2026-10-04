@@ -72,6 +72,11 @@ final class ManualRectificationService
                     $invoice['UUID_FACTURA'],
                     $input
                 );
+                $this->rectifications->inheritTraceabilityRelations(
+                    $db,
+                    $issued['uuid_factura'],
+                    $invoice['UUID_FACTURA']
+                );
                 $this->rectifications->markOriginalRectified($db, $invoice['UUID_FACTURA']);
 
                 if ($beforeCommit !== null) {
