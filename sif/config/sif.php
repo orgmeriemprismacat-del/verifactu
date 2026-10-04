@@ -63,6 +63,14 @@ return [
             FILTER_VALIDATE_BOOL
         ),
         'uc004_generator_version' => getenv('SIF_UC004_DOCUMENT_GENERATOR_VERSION') ?: '',
+        'uc004_renderer_factory_class' =>
+            getenv('SIF_UC004_DOCUMENT_RENDERER_FACTORY_CLASS') ?: '',
+        'uc004_worker_base_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_BASE_RETRY_SECONDS') ?: 60),
+        'uc004_worker_max_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_MAX_RETRY_SECONDS') ?: 3600),
+        'uc004_worker_lease_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_LEASE_SECONDS') ?: 900),
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
