@@ -249,3 +249,42 @@ La implementació hardenitzada és overlay de `pay-prisma-cat-canvis-verifactu`.
 `web-actual` continua sent evidència del flux llegat. La preproducció ha d'acreditar
 explícitament el routing/DocumentRoot que connecta la UI actual amb el checkout `pay`.
 Sense aquesta prova el cas continua NO-GO.
+
+## 14. Tall FINAL després de la segona revalidació
+
+El candidat `pay` deixa de tenir fallback fiscal. La topologia FINAL és:
+
+```text
+www / regal/pagament/<token-v2>
+  -> valida GiftLegacyLinkToken
+  -> PagamentRegalAutomatic
+  -> GiftCheckoutToken HMAC
+  -> SIF_GIFT_CHECKOUT_URL (pay)
+  -> gift-intent SIF
+  -> Redsys
+  -> SIF_REDSYS_CALLBACK_URL
+  -> callback queue / worker
+  -> factura + CHARGE + GIFT + outbox
+```
+
+`pay/.../realitzaPagamentRegalAutomatic.php` és 410 permanent.
+
+### Configuració addicional
+
+```text
+SIF_GIFT_CHECKOUT_URL=https://pay-pre.prisma.cat/pagina_efectuar_pagament_regal_automatic.php
+UC017_GIFT_CHECKOUT_HMAC_SECRET=<>=32 bytes
+SIF_REDSYS_GIFT_INTENT_TTL_SECONDS=1800
+```
+
+El host/path exacte es valida per preflight. El TTL pot estar entre 300 i 7200 segons.
+
+### Regla per intents caducats
+
+No es crea una segona ordre de manera automàtica. Un intent PENDING caducat sense
+notificació queda en `REVIEW / INTENT_EXPIRED` fins a reconciliació.
+
+### Regla de compatibilitat d'enllaços
+
+Només s'emeten tokens GCM v2. El decoder CBC v1 és transitori i s'ha de retirar quan
+l'evidència demostri que no queden enllaços antics en circulació.
