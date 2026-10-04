@@ -1276,7 +1276,7 @@ Control executable:
 - `InvoicePayloadValidator` rebutja `F3` de forma explicita.
 - `InvoiceTypeCoverageAuditService` comprova en mode read-only la distribucio de `factura.TIPUS_FACTURA`.
 - `preflight-aeat-worker.php` incorpora aquest control i genera `F3_OUT_OF_DECLARED_SCOPE` si detecta algun `F3`, deixant el worker en NO-GO.
-- La verificacio historica definitiva continua requerint executar el control sobre la BD autoritativa i conservar l'evidencia amb `f3_count = 0`.
+- La BD autoritativa del SIF nou s'ha de verificar amb `f3_count = 0`. Aquest control no reconstrueix per si sol la qualificacio fiscal de l'historic llegat, que no tenia classificacio F1/F2/F3; per al llegat es conserva declaracio funcional + revisio dels punts reals de generacio de factura.
 
 Traçabilitat:
 - `documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md`
