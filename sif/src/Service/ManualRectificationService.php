@@ -48,9 +48,18 @@ final class ManualRectificationService
 
     private function issueForInvoice(\PDO $sifDb, array $invoice, array $input): array
     {
-        $payload = $this->builder->forOriginalInvoice($invoice, $input);
+        $originalAeat = $this->rectifications->latestOfficialAeatAlta(
+            $sifDb,
+            (string) $invoice['UUID_FACTURA']
+        );
+        $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
         $result = $this->invoiceService->issueInvoice($payload);
-        $this->rectifications->linkRectification($sifDb, $result['uuid_factura'], $invoice['UUID_FACTURA'], $input);
+        $this->rectifications->linkRectification(
+            $sifDb,
+            $result['uuid_factura'],
+            $invoice['UUID_FACTURA'],
+            $input
+        );
         $this->rectifications->markOriginalRectified($sifDb, $invoice['UUID_FACTURA']);
         $result['uuid_factura_rectificada'] = $invoice['UUID_FACTURA'];
         $result['num_visible_rectificada'] = $invoice['NUM_VISIBLE'];
