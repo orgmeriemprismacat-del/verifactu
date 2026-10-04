@@ -64,7 +64,6 @@ final class FiscalRecordService
             }
 
             $input = $this->serverFiscalInput($db, $recordType, $invoice, $previous, $input);
-            $input = $this->serverFiscalInput($db, $recordType, $invoice, $previous, $input);
             $payload = $recordType === 'ANULACIO'
                 ? $this->payloads->cancellation($invoice, $previous, $input)
                 : $this->payloads->subsanation($invoice, $previous, $input);
@@ -100,6 +99,7 @@ final class FiscalRecordService
                 throw new \RuntimeException('Duplicate key detected, but fiscal record could not be loaded.');
             }
 
+            $input = $this->serverFiscalInput($db, $recordType, $invoice, $previous, $input);
             $payload = $recordType === 'ANULACIO'
                 ? $this->payloads->cancellation($invoice, $previous, $input)
                 : $this->payloads->subsanation($invoice, $previous, $input);
