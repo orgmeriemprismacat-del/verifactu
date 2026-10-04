@@ -9173,6 +9173,66 @@ class Intranet
    * @return Dona de baixa el registre $idInsc amb el motiu de baixa $motiu de
 	* baixa i envia un correu a l'alumne si $noEnviarCoreu=="false"
    */
+	/**
+	 * Aplica exclusivament la fase acadèmica d'una baixa ja resolta pel SIF.
+	 * No decideix diners, no crea factures i no envia correus.
+	 */
+	public function aplicaBaixaAcademicaSif( $idInsc, $motiuBaixa ) {
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesBaixaInsc"] ) ) {
+			$stmt->bind_param("d", $idInsc);
+			$stmt->execute();
+			$stmt->store_result();
+			if ($stmt->num_rows() <= 0) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('Inscripció no trobada per aplicar la baixa SIF', 404);
+			}
+			$stmt->bind_result($any, $mes, $curs, $aula, $apagar, $pagament, $usuari,
+				$inscrit, $perenne, $nom, $correu);
+			$stmt->fetch();
+			$conWeb->closeStmt();
+		}
+		else {
+			$conWeb->desconectarBD();
+			throw new Exception('',4117);
+		}
+
+		// La baixa administrativa legacy es persisteix abans de tocar Moodle.
+		$this->__donarBaixaRegistreInscripcions($idInsc, $motiuBaixa);
+
+		$moodleStatus = 'NOT_APPLICABLE';
+		if ( $inscrit == '1' ) {
+			$moodleStatus = 'NOT_ENROLLED';
+			$shortname = $any.$curs.$mes.$aula;
+			if ( $this->__donarBaixaMoodleNou($shortname, $usuari)
+				|| $this->__donarBaixaMoodleAntic($shortname, $usuari) ) {
+				$moodleStatus = 'REVOKED';
+			}
+			if ( $perenne == '1' ) {
+				if ( $this->__donarBaixaMoodleNou($curs, $usuari)
+					|| $this->__donarBaixaMoodleAntic($curs, $usuari) ) {
+					$moodleStatus = 'REVOKED';
+				}
+			}
+		}
+
+		$conWeb->desconectarBD();
+
+		$normalizedEmail = strtolower(trim((string) $correu));
+		return [
+			'legacy_status' => 'CANCELLED',
+			'moodle_status' => $moodleStatus,
+			'academic_state_before' => $inscrit == '1' ? 'ENROLLED' : 'NOT_ENROLLED',
+			'access_state_before' => $inscrit == '1' ? 'ACTIVE_OR_UNKNOWN' : 'NOT_APPLICABLE',
+			'recipient_hash' => filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)
+				? hash('sha256', $normalizedEmail)
+				: null,
+		];
+	}
+
 	public function confirmaBaixa_modalDonarBaixa( $idInsc, $motiuBaixa, $noEnviarCoreu ) {
 		$mostrar = "confirma baixa";
 		$motiuBaixa2 = '';
