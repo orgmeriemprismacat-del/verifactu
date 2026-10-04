@@ -424,3 +424,14 @@ El verificador no publica l'identificador bancari ni el número visible en clar:
 - executar i conservar T01–T06 del runbook;
 - font de l'`external_bank_event_id` decidida: identificador únic del banc a l'extracte/detall/export; resta automatitzar-ne la importació.
 - conservar evidència del worker de notificacions.
+
+
+## 13. Evidència CI vigent — PR #170 run #13
+
+El workflow focalitzat `UC-022 manual transfer verification` ha finalitzat amb **SUCCESS: 27 passed, 0 failed** sobre el commit `fceb2835a2c9691fac0e62e0c5b98850d0d51814`.
+
+Cobertura inclosa: nucli manual, rols, namespace bancari, límit d'identificador, TPV/Redsys, conflictes idempotents, auditoria triple, endpoint HTTP, CSRF/HMAC, adaptador intranet, outbox, preflights i projecció legacy.
+
+Evidència: `documentacio/09-evidencies/UC-022/ci-focalitzat-2026-10-04-run-13.md`.
+
+**Estat resultant:** `CORE_AND_CHANNEL_CI_VERIFIED_PREPRODUCTION_E2E_PENDING`.
