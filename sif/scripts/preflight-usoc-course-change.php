@@ -65,6 +65,7 @@ $checks = [
     'intranet_destination_reservation_file' => false,
     'intranet_course_change_ui_file' => false,
     'intranet_runtime_preflight_file' => false,
+    'preflight_evidence_comparator_file' => false,
 ];
 $errors = [];
 
@@ -187,6 +188,8 @@ $files = [
         'codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js',
     'intranet_runtime_preflight_file' =>
         'codi-drive/intranet-actual/preflight-sif-usoc-runtime.php',
+    'preflight_evidence_comparator_file' =>
+        'sif/scripts/compare-usoc-preflight-evidence.php',
 ];
 
 foreach ($files as $check => $relativePath) {
