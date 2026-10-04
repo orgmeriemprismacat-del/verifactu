@@ -246,7 +246,7 @@ Conseqüència: aquests fluxos no poden “colar” una factura incompleta en en
 
 ## 9. Revalidació post-merge — 2026-10-04
 
-**Main contrastat:** `464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`. La PR #145 ja és històric integrat, no un merge pendent.
+**Main contrastat inicialment:** `464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`; **base final reconciliada:** `539750918b48d6c861d233237f26edc7563b3130`. La PR #145 ja és històric integrat, no un merge pendent.
 
 ### F-110 — fail-closed AEAT amb clau present però valor nul
 
