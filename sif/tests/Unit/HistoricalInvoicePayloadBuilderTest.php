@@ -37,6 +37,7 @@ final class HistoricalInvoicePayloadBuilderTest
         $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
             'num_visible' => 'R2023/000004',
             'idempotency_key' => 'HISTORIC|LEGACY-ID:4',
+            'type' => 'R1',
             'document' => [
                 'type' => 'PDF',
                 'path' => '/historic/factures/R2023-000004.pdf',
@@ -50,6 +51,49 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(4, $payload['num_seq']);
         Assert::same('PDF', $payload['document']['type']);
         Assert::same(str_repeat('a', 64), $payload['document']['hash']);
+    }
+
+    public function testRequiresExplicitRectifyingTypeAndRejectsSeriesTypeMismatch(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_visible' => 'R2024/000123',
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_visible' => 'R2024/000123',
+                'type' => 'F1',
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_visible' => 'A2024/000123',
+                'type' => 'R1',
+            ]));
+        }, 422);
+
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'num_visible' => 'R2024/000123',
+            'type' => 'R3',
+        ]));
+        Assert::same('R', $payload['series']);
+        Assert::same('R3', $payload['type']);
+    }
+
+    public function testRejectsHeaderTotalsThatDoNotMatchLines(): void
+    {
+        $error = Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'totals' => [
+                    'total' => '99.99',
+                ],
+            ]));
+        }, 422);
+
+        Assert::stringContainsString('does not match line totals', $error->getMessage());
     }
 
     public function testRejectsHistoricalInvoiceWithoutVisibleNumber(): void
