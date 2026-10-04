@@ -7,7 +7,6 @@
     var activeEnrollmentId = null;
     var requestSequence = 0;
 
-    document.addEventListener('click', routeInvoiceConsultationToSif, true);
     document.addEventListener('click', blockLegacyEconomicMutation, true);
     document.addEventListener('DOMContentLoaded', start);
 
@@ -361,7 +360,7 @@
         var body = '<div class="table-responsive"><table class="table table-sm align-middle">' +
             '<thead><tr>' +
                 '<th>Factura</th><th>Tipus</th><th>Total</th><th>Cobrat assignat</th><th>Pendent</th>' +
-                '<th>Cobrament</th><th>AEAT</th><th>Relacions</th><th>Documents</th><th></th>' +
+                '<th>Cobrament</th><th>AEAT</th><th>Relacions</th><th>Documents</th>' +
             '</tr></thead><tbody>';
 
         rows.forEach(function (invoice) {
@@ -385,8 +384,6 @@
                 '<td>' + badge(invoice.aeat_status) + '</td>' +
                 '<td>' + relations + '</td>' +
                 '<td>' + documents + qr + '</td>' +
-                '<td><a class="btn btn-sm btn-outline-primary" href="/alumnes/factura/#/uuid/' +
-                    encodeURIComponent(invoice.uuid_factura || '') + '">Obrir SIF</a></td>' +
             '</tr>';
         });
 
@@ -577,36 +574,6 @@
         }).finally(function () {
             button.disabled = previous;
         });
-    }
-
-    function routeInvoiceConsultationToSif(event) {
-        var target = event.target && event.target.closest
-            ? event.target.closest('.cns-factura')
-            : null;
-
-        if (!target) {
-            return;
-        }
-
-        var parts = String(target.id || '').split('-');
-        var idInsc = parts.length > 1 ? parseInt(parts[1], 10) : 0;
-        if (!Number.isInteger(idInsc) || idInsc <= 0) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-
-        activeEnrollmentId = idInsc;
-        loadEconomy(idInsc);
-
-        window.setTimeout(function () {
-            var panel = document.getElementById(panelId);
-            if (panel && typeof panel.scrollIntoView === 'function') {
-                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        }, 100);
     }
 
     function blockLegacyEconomicMutation(event) {
