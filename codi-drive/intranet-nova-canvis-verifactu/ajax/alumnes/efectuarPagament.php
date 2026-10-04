@@ -1,305 +1,237 @@
 <?php
 
-include ('../../ConnexioIntranet.php');
-include ('../../ConnexioWeb.php');
-include ('../../Text.php');
-include ('../../Date.php');
-include ('../../Usuari.php');
-include ('../../Intranet.php');
-include ('../../inc/missatgesError.php');
-include ('../../SifAuthenticatedActor.php');
-include ('../../SifInternalInstallmentClient.php');
-session_start();
+$root = dirname(__DIR__, 2);
+chdir($root);
 
-header('Cache-Control: no-store');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 
-$useSif = filter_var(
-	getenv('SIF_INSTALLMENT_PAYMENT_ENFORCED') ?: '0',
-	FILTER_VALIDATE_BOOLEAN
-);
-if ($useSif) {
-	header('Content-Type: application/json; charset=utf-8');
-	header('Cache-Control: no-store, max-age=0');
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    return;
 }
 
-$usuariDeserialitzat = false;
-$intranetDeserialitzada = false;
+require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/SifAuthenticatedActor.php';
+require_once $root . '/SifInternalApiClient.php';
+require_once $root . '/SifPaymentWorkspace.php';
+
+$user = null;
+$intranet = null;
 
 try {
-	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-		header('Allow: POST');
-		http_response_code(405);
-		throw new RuntimeException('Error: mètode no permès.');
-	}
+    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertCanEdit(
+        $user,
+        $intranet,
+        '/alumnes/pagaments/'
+    );
+    [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
 
-	if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new RuntimeException('Error: sessió no vàlida.');
-	}
+    $rawBody = file_get_contents('php://input');
+    $input = json_decode($rawBody === false ? '' : $rawBody, true);
+    if (!is_array($input)) {
+        throw new InvalidArgumentException('JSON no vàlid', 400);
+    }
 
-	$requestedWith = strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
-	if ($requestedWith !== 'xmlhttprequest') {
-		http_response_code(403);
-		throw new RuntimeException('Error: petició AJAX requerida.');
-	}
+    $client = new SifInternalApiClient();
+    $action = strtoupper(trim((string) ($input['action'] ?? 'REGISTER_PAYMENT')));
 
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$usuariDeserialitzat = true;
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
-	$intranetDeserialitzada = true;
+    if ($action === 'ISSUE_AND_PAY') {
+        $draftId = strtolower(trim((string) ($input['draft_id'] ?? '')));
+        if ($draftId === '') {
+            throw new InvalidArgumentException(
+                'La factura s’ha de preparar al servidor abans d’emetre i cobrar',
+                422
+            );
+        }
 
-	if (!is_object($_SESSION['usuari']) || !is_object($_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new RuntimeException('Error: sessió no vàlida.');
-	}
+        $drafts = $_SESSION['sif_payment_invoice_drafts'] ?? [];
+        $draft = is_array($drafts) ? ($drafts[$draftId] ?? null) : null;
+        if (!is_array($draft)
+            || !is_array($draft['invoice_payload'] ?? null)
+            || (int) ($draft['expires_at'] ?? 0) < time()
+            || trim((string) ($draft['actor_id'] ?? '')) !== trim($actorId)
+        ) {
+            throw new InvalidArgumentException(
+                'Esborrany fiscal absent, caducat o no autoritzat',
+                422
+            );
+        }
 
-	$csrfSessio = (string) ($_SESSION['csrf_alumnes_pagaments'] ?? '');
-	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
-	if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
-		http_response_code(403);
-		throw new RuntimeException('Error: token CSRF no vàlid.');
-	}
+        if (($draft['no_sif_invoice_confirmed'] ?? false) !== true) {
+            throw new LogicException(
+                'No es pot emetre: no s’ha acreditat que no existeixi una factura SIF',
+                409
+            );
+        }
 
-	assertPaymentMutationSameOrigin();
-	assertPaymentMutationPermission($_SESSION['usuari'], $_SESSION['intranet']);
+        $invoicePayload = $draft['invoice_payload'];
+        $invoicePayload['emesa_abans_cobrament'] = 0;
+        $initialPayment = SifPaymentWorkspace::buildInitialPayment(
+            $input,
+            $actorId,
+            (string) ($draft['allocation_type'] ?? 'INVOICE_PAYMENT')
+        );
 
-	$idTipusRaw = $_POST['id'] ?? null;
-	if (filter_var($idTipusRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-		http_response_code(422);
-		throw new RuntimeException('Error: identificador d’inscripció no vàlid.');
-	}
-	$idTipus = (int) $idTipusRaw;
+        $response = $client->issueInvoiceWithPayment(
+            $actorId,
+            $roles,
+            $invoicePayload,
+            $initialPayment
+        );
+        $status = (int) ($response['_http_status'] ?? 200);
+        unset($response['_http_status']);
 
-	$tipus = trim((string) ($_POST['tipus'] ?? ''));
-	$pagament = trim((string) ($_POST['pagament'] ?? ''));
-	$dataPag = trim((string) ($_POST['dataPag'] ?? ''));
-	$banc = trim((string) ($_POST['banc'] ?? ''));
-	$obs = trim((string) ($_POST['obs'] ?? ''));
-	$numFact = trim((string) ($_POST['numFact'] ?? ''));
-	$efact = (string) ($_POST['efact'] ?? '0');
-	$operationId = trim((string) ($_POST['operationId'] ?? ''));
-	$idInscSifRaw = $_POST['idInsc'] ?? null;
-	$externalReference = trim((string) ($_POST['externalReference'] ?? ''));
+        if ($status >= 400 || $status === 0) {
+            http_response_code($status >= 400 && $status <= 599 ? $status : 502);
+            echo json_encode(
+                $response + ['ok' => false],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+            return;
+        }
 
-	if ($tipus === '') {
-		http_response_code(422);
-		throw new RuntimeException('Error: falta el tipus de cobrament.');
-	}
-	if (!is_numeric($pagament) || (float) $pagament <= 0.0) {
-		http_response_code(422);
-		throw new RuntimeException('Error: import del cobrament no vàlid.');
-	}
-	if ($dataPag === '' || preg_match('/^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/D', $dataPag) !== 1) {
-		http_response_code(422);
-		throw new RuntimeException('Error: data del cobrament no vàlida.');
-	}
-	if ($banc === '') {
-		http_response_code(422);
-		throw new RuntimeException('Error: cal indicar el banc.');
-	}
-	if (
-		$operationId === ''
-		|| strlen($operationId) > 120
-		|| preg_match('/^[A-Za-z0-9._:-]+$/D', $operationId) !== 1
-	) {
-		http_response_code(422);
-		throw new RuntimeException('Error: identificador d’operació no vàlid.');
-	}
+        unset($_SESSION['sif_payment_invoice_drafts'][$draftId]);
+        $response['resolution'] = 'INVOICE_ISSUED_WITH_INITIAL_PAYMENT';
+        $response['mutation_contract'] = 'issueInvoice(payment)';
+        http_response_code(200);
+        echo json_encode(
+            $response,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        return;
+    }
 
-	$idInscSif = null;
-	if ($useSif && $numFact === '') {
-		http_response_code(409);
-		throw new RuntimeException(
-			'Error: cal emetre la factura abans de registrar el cobrament al SIF.'
-		);
-	}
+    $uuidFactura = strtolower(trim((string) ($input['uuid_factura'] ?? '')));
+    if (preg_match(
+        '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+        $uuidFactura
+    ) !== 1) {
+        throw new InvalidArgumentException('UUID de factura SIF no vàlid', 422);
+    }
 
-	if ($useSif) {
-		if (filter_var($idInscSifRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-			http_response_code(422);
-			throw new RuntimeException('Error: identificador real d’inscripció no vàlid.');
-		}
-		$idInscSif = (int) $idInscSifRaw;
+    $view = $client->viewInvoice($actorId, $roles, $uuidFactura);
+    $viewStatus = (int) ($view['_http_status'] ?? 200);
+    unset($view['_http_status']);
+    if ($viewStatus >= 400 || $viewStatus === 0) {
+        throw new RuntimeException('No es pot rellegir la factura SIF', 502);
+    }
 
-		if ($externalReference === '' || strlen($externalReference) > 120) {
-			http_response_code(422);
-			throw new RuntimeException('Error: cal indicar una referència bancària o DS_ORDER vàlida.');
-		}
-	}
+    $context = SifPaymentWorkspace::projectInvoiceView($view);
+    $decision = SifPaymentWorkspace::decide($context, $input);
 
-	if ($useSif) {
-		$tipusNormalitzat = strtoupper(trim($tipus));
-		if (!in_array($tipusNormalitzat, ['I', 'INDIVIDUAL', 'INSCRIPCIO', 'INSCRIPCIÓ'], true)) {
-			http_response_code(422);
-			throw new RuntimeException(
-				'Error: aquest tipus de cobrament encara no està integrat amb UC-023.'
-			);
-		}
+    if (($decision['mutation_allowed'] ?? false) !== true) {
+        http_response_code(200);
+        echo json_encode([
+            'ok' => false,
+            'mutation_performed' => false,
+            'resolution' => $decision['action'],
+            'route' => $decision['route'] ?? null,
+            'reason' => $decision['reason'] ?? null,
+            'financial' => $context['financial'],
+            'invoice_before_payment' => $context['invoice_before_payment'],
+            'details' => $decision,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return;
+    }
 
-		[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
-		$sifInput = [
-			'amount' => number_format((float) str_replace(',', '.', $pagament), 2, '.', ''),
-			'movement_date' => $dataPag,
-			'id_insc' => $idInscSif,
-			'bank' => $banc,
-			'notes' => $obs,
-			'operation_id' => $operationId,
-		];
+    if (($decision['action'] ?? '') === 'APPLY_CREDIT') {
+        $uuidCredit = strtolower(trim((string) ($input['uuid_credit'] ?? '')));
+        if (preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $uuidCredit
+        ) !== 1) {
+            throw new InvalidArgumentException(
+                'Per compensar cal seleccionar un saldo SIF vàlid',
+                422
+            );
+        }
 
-		if (strtoupper($banc) === 'TPV') {
-			$sifInput['ds_order'] = $externalReference;
-		}
-		else {
-			$sifInput['reference'] = $externalReference;
-		}
+        $commandId = strtolower(trim((string) ($input['command_id'] ?? '')));
+        if (preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $commandId
+        ) !== 1) {
+            throw new InvalidArgumentException('command_id ha de ser UUIDv4', 422);
+        }
 
-		$response = (new SifInternalInstallmentClient())->register(
-			$actorId,
-			$actorRoles,
-			null,
-			$numFact,
-			$sifInput
-		);
+        $paymentInput = [
+            'idempotency_key' => 'INTRANET|COMPENSACIO|COMMAND:' . $commandId,
+            'amount' => $decision['amount'],
+            'movement_date' => (string) ($input['movement_date'] ?? ''),
+            'notes' => trim((string) ($input['notes'] ?? '')),
+            'correlation_id' => $commandId,
+        ];
+        $targetEnrollmentId = (int) ($input['target_enrollment_id'] ?? 0);
+        if ($targetEnrollmentId > 0) {
+            $paymentInput['target_enrollment_id'] = $targetEnrollmentId;
+        }
 
-		$status = (int) ($response['_http_status'] ?? 0);
-		if ($status < 200 || $status >= 300 || ($response['ok'] ?? false) !== true) {
-			$http = $status >= 400 && $status <= 599 ? $status : 502;
-			$remoteMessage = trim((string) ($response['error'] ?? ''));
+        $response = $client->applyCredit(
+            $actorId,
+            $roles,
+            $uuidCredit,
+            $uuidFactura,
+            $paymentInput
+        );
+    } else {
+        $paymentPayload = SifPaymentWorkspace::buildPaymentPayload(
+            $context,
+            $input,
+            $actorId
+        );
+        $response = $client->registerPayment(
+            $actorId,
+            $roles,
+            $paymentPayload
+        );
+    }
 
-			if ($http >= 500 || $status === 0) {
-				$message = 'El servei SIF no està disponible temporalment.';
-			}
-			else if (in_array($http, [401, 403], true)) {
-				$message = 'El servei SIF ha rebutjat l’autorització del cobrament.';
-			}
-			else {
-				$message = $remoteMessage !== ''
-					? $remoteMessage
-					: 'No s’ha pogut registrar la fracció.';
-			}
+    $status = (int) ($response['_http_status'] ?? 200);
+    unset($response['_http_status']);
+    if ($status >= 400 || $status === 0) {
+        http_response_code($status >= 400 && $status <= 599 ? $status : 502);
+        echo json_encode(
+            $response + ['ok' => false],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        return;
+    }
 
-			http_response_code($http);
-			throw new RuntimeException('Error SIF UC-023: ' . $message);
-		}
+    $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
+    $freshStatus = (int) ($fresh['_http_status'] ?? 200);
+    unset($fresh['_http_status']);
 
-		$uuidPayment = trim((string) ($response['uuid_payment'] ?? ''));
-		$reused = ($response['idempotency_reused'] ?? false) === true;
-		$reconciled = ($response['reconciled_existing'] ?? false) === true;
-		echo json_encode([
-			'ok' => true,
-			'status' => $reused ? 'REUSED' : 'CREATED',
-			'uuid_payment' => $uuidPayment,
-			'idempotency_reused' => $reused,
-			'reconciled_existing' => $reconciled,
-		], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-	} else {
-		// Compatibilitat temporal: mateix comportament funcional llegat, però la
-		// mutació ja queda protegida per POST + sessió + CSRF + origen + permís.
-		echo $_SESSION['intranet']->efectuarPagament(
-			$idTipus,
-			$tipus,
-			$pagament,
-			$dataPag,
-			$banc,
-			$obs,
-			$numFact,
-			$efact
-		);
-	}
-} catch (Throwable $e) {
-	$code = (int) $e->getCode();
-	$status = http_response_code();
-	if (!is_int($status) || $status < 400) {
-		$status = $code >= 400 && $code <= 599 ? $code : 500;
-		http_response_code($status);
-	}
+    $response['resolution'] = $decision['action'];
+    $response['route'] = $decision['route'] ?? null;
+    $response['mutation_performed'] = true;
+    $response['invoice_before_payment'] = $context['invoice_before_payment'];
+    $response['workspace'] = $freshStatus < 400
+        ? SifPaymentWorkspace::projectInvoiceView($fresh)
+        : null;
 
-	if ($useSif) {
-		$message = $e->getMessage() !== '' ? $e->getMessage() : 'No s’ha pogut completar el cobrament.';
-		$typedStatus = $status === 409
-			? 'CONFLICT'
-			: ($status >= 500 ? 'PENDING_RETRY' : 'ERROR');
-
-		echo json_encode([
-			'ok' => false,
-			'status' => $typedStatus,
-			'error' => $message,
-		], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-	}
-	else if ($status >= 500 && !str_starts_with($e->getMessage(), 'Error SIF UC-023:')) {
-		echo 'Error: no s’ha pogut completar el cobrament.';
-	}
-	else {
-		echo $e->getMessage() !== '' ? $e->getMessage() : missatgeError($status);
-	}
+    http_response_code(200);
+    echo json_encode(
+        $response,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+} catch (Throwable $exception) {
+    $code = (int) $exception->getCode();
+    $status = $code >= 400 && $code <= 599 ? $code : 500;
+    http_response_code($status);
+    echo json_encode([
+        'ok' => false,
+        'mutation_performed' => false,
+        'error' => $status >= 500
+            ? 'No s’ha pogut executar el cobrament SIF'
+            : $exception->getMessage(),
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
-	if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
-		$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	}
-	if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
-		$_SESSION['intranet'] = serialize($_SESSION['intranet']);
-	}
+    LegacyInvoiceReadContext::persist($user, $intranet);
 }
-
-
-function assertPaymentMutationPermission($user, $intranet): void
-{
-	if (!method_exists($user, 'tePermisVisualitzacio')
-		|| !method_exists($intranet, 'consultaRolsEdiicio')) {
-		throw new RuntimeException('No es pot validar el permís de pagaments', 403);
-	}
-
-	$roles = (string) $intranet->consultaRolsEdiicio('/alumnes/pagaments/');
-	if ($roles === '' || !$user->tePermisVisualitzacio($roles)) {
-		throw new RuntimeException('No tens permisos per registrar pagaments', 403);
-	}
-}
-
-function assertPaymentMutationSameOrigin(): void
-{
-	$fetchSite = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
-	if ($fetchSite === 'cross-site') {
-		throw new RuntimeException('Origen de petició no autoritzat', 403);
-	}
-
-	$configured = getenv('INTRANET_ALLOWED_ORIGINS') ?: 'https://intranet.prisma.cat';
-	$allowedOrigins = array_values(array_filter(array_map(
-		static fn (string $value): string => rtrim(trim($value), '/'),
-		preg_split('/[;,]/', $configured) ?: []
-	)));
-
-	if ($allowedOrigins === []) {
-		throw new RuntimeException('No hi ha orígens de la intranet configurats', 403);
-	}
-
-	$origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
-	if ($origin !== '' && !in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
-		throw new RuntimeException('Origen de petició no autoritzat', 403);
-	}
-
-	$referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-	if ($origin === '' && $referer !== '') {
-		$scheme = (string) parse_url($referer, PHP_URL_SCHEME);
-		$host = (string) parse_url($referer, PHP_URL_HOST);
-		if ($scheme === '' || $host === '') {
-			throw new RuntimeException('Origen de petició no autoritzat', 403);
-		}
-
-		$refererOrigin = $scheme . '://' . $host;
-		$port = parse_url($referer, PHP_URL_PORT);
-		if ($port !== null) {
-			$refererOrigin .= ':' . $port;
-		}
-
-		if (!in_array($refererOrigin, $allowedOrigins, true)) {
-			throw new RuntimeException('Origen de petició no autoritzat', 403);
-		}
-	}
-
-	$requestedWith = strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
-	if ($requestedWith !== 'xmlhttprequest') {
-		throw new RuntimeException('Petició AJAX requerida', 403);
-	}
-}
-
-?>

@@ -1,0 +1,412 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\TpvReconciliationRepository;
+
+final class TpvReconciliationService
+{
+    public function __construct(
+        private TransactionRunner $transactions,
+        private TpvReconciliationRepository $reconciliations
+    ) {
+    }
+
+    public function reconcile(
+        string $inputHash,
+        string $idempotencyKey,
+        string $actorId,
+        string $correlationId,
+        array $rows
+    ): array {
+        $inputHash = strtolower(trim($inputHash));
+        $idempotencyKey = trim($idempotencyKey);
+        $actorId = trim($actorId);
+        $correlationId = trim($correlationId);
+
+        if (preg_match('/^[a-f0-9]{64}$/D', $inputHash) !== 1) {
+            throw SifException::validation('Invalid TPV reconciliation input hash');
+        }
+        if ($idempotencyKey === '' || mb_strlen($idempotencyKey, 'UTF-8') > 140) {
+            throw SifException::validation('Invalid TPV reconciliation idempotency key');
+        }
+        if ($actorId === '' || mb_strlen($actorId, 'UTF-8') > 120) {
+            throw SifException::validation('Invalid TPV reconciliation actor');
+        }
+        if ($correlationId === '' || mb_strlen($correlationId, 'UTF-8') > 120) {
+            throw SifException::validation('Invalid TPV reconciliation correlation id');
+        }
+        if ($rows === [] || count($rows) > 5000) {
+            throw SifException::validation('TPV reconciliation requires 1 to 5000 rows');
+        }
+
+        return $this->transactions->run(function (\PDO $db) use (
+            $inputHash,
+            $idempotencyKey,
+            $actorId,
+            $correlationId,
+            $rows
+        ): array {
+            $existing = $this->reconciliations->findRunByIdempotencyKey(
+                $db,
+                $idempotencyKey,
+                true
+            );
+            if ($existing !== null) {
+                if (!hash_equals(
+                    strtolower((string) $existing['INPUT_HASH']),
+                    $inputHash
+                )) {
+                    throw SifException::conflict(
+                        'TPV reconciliation idempotency key already exists for another file'
+                    );
+                }
+
+                return $this->projection(
+                    $db,
+                    $existing,
+                    true
+                );
+            }
+
+            $run = $this->reconciliations->createRun(
+                $db,
+                $inputHash,
+                $idempotencyKey,
+                $actorId,
+                $correlationId
+            );
+
+            $summary = [
+                'rows' => 0,
+                'matched' => 0,
+                'pending' => 0,
+                'conflicts' => 0,
+                'missing_source' => 0,
+            ];
+
+            foreach ($rows as $index => $row) {
+                $normalized = $this->normalizeRow($row, $index);
+                $item = $this->reconcileRow($db, $normalized);
+                $this->reconciliations->appendItem(
+                    $db,
+                    (string) $run['uuid_run'],
+                    $item
+                );
+
+                $summary['rows']++;
+                if ($item['result'] === 'MATCHED') {
+                    $summary['matched']++;
+                } elseif ($item['result'] === 'PENDING') {
+                    $summary['pending']++;
+                } elseif ($item['result'] === 'MISSING_SOURCE') {
+                    $summary['missing_source']++;
+                } else {
+                    $summary['conflicts']++;
+                }
+            }
+
+            $this->reconciliations->finishRun(
+                $db,
+                (string) $run['uuid_run'],
+                $summary
+            );
+
+            return [
+                'ok' => true,
+                'idempotency_reused' => false,
+                'uuid_run' => $run['uuid_run'],
+                'status' => 'COMPLETED',
+                'summary' => $summary,
+                'items' => $this->decodeItems(
+                    $this->reconciliations->findItems($db, (string) $run['uuid_run'])
+                ),
+                'creates_payments' => false,
+                'creates_invoices' => false,
+            ];
+        });
+    }
+
+    private function reconcileRow(\PDO $db, array $row): array
+    {
+        $notification = $this->reconciliations->findRedsysNotificationByOrder(
+            $db,
+            $row['ds_order']
+        );
+
+        if ($notification === null) {
+            return $this->item(
+                $row,
+                'MISSING_SOURCE',
+                'NO_REDSYS_NOTIFICATION',
+                'REVIEW_SOURCE',
+                [
+                    'expected_amount' => $row['amount'],
+                    'movement_type' => $row['movement_type'],
+                ]
+            );
+        }
+
+        if ((int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'REDSYS_SIGNATURE_NOT_VALID',
+                'REVIEW_REDSYS_NOTIFICATION',
+                ['notification_status' => $notification['STATUS'] ?? null]
+            );
+        }
+
+        if (!$this->sameMoney((string) $notification['IMPORT'], $row['amount'])) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'REDSYS_AMOUNT_MISMATCH',
+                'REVIEW_AMOUNT',
+                [
+                    'file_amount' => $row['amount'],
+                    'notification_amount' => (string) $notification['IMPORT'],
+                ]
+            );
+        }
+
+        $allPayments = $this->reconciliations->findPaymentsByOrder(
+            $db,
+            $row['ds_order']
+        );
+        $payments = array_values(array_filter(
+            $allPayments,
+            static fn (array $payment): bool =>
+                strtoupper((string) ($payment['TIPUS_MOVIMENT'] ?? ''))
+                    === $row['movement_type']
+        ));
+
+        if ($payments === []) {
+            return $this->item(
+                $row,
+                'PENDING',
+                'REDSYS_PAYMENT_NOT_REGISTERED',
+                'REDSYS_WORKER_REQUIRED',
+                [
+                    'notification_status' => $notification['STATUS'] ?? null,
+                    'idpag' => $notification['IDPAG'] ?? null,
+                ]
+            );
+        }
+
+        if (count($payments) !== 1) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'MULTIPLE_SIF_PAYMENTS_FOR_ORDER',
+                'REVIEW_DUPLICATE',
+                ['payment_count' => count($payments)]
+            );
+        }
+
+        $payment = $payments[0];
+        if (!$this->sameMoney((string) $payment['IMPORT'], $row['amount'])) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_AMOUNT_MISMATCH',
+                'REVIEW_AMOUNT',
+                [
+                    'file_amount' => $row['amount'],
+                    'payment_amount' => (string) $payment['IMPORT'],
+                ],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+
+        if (strtoupper((string) ($payment['ESTAT'] ?? '')) !== 'CONFIRMED') {
+            return $this->item(
+                $row,
+                'PENDING',
+                'SIF_PAYMENT_NOT_CONFIRMED',
+                'REVIEW_PAYMENT_STATUS',
+                ['payment_status' => $payment['ESTAT'] ?? null],
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+
+        $allocations = $this->reconciliations->findAllocationsForPayment(
+            $db,
+            (string) $payment['UUID_PAYMENT']
+        );
+        if ($allocations === []) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'SIF_PAYMENT_WITHOUT_ALLOCATION',
+                'REVIEW_ALLOCATION',
+                null,
+                (string) $payment['UUID_PAYMENT']
+            );
+        }
+
+        $invoiceUuids = array_values(array_unique(array_map(
+            static fn (array $allocation): string =>
+                (string) ($allocation['UUID_FACTURA'] ?? ''),
+            $allocations
+        )));
+        $invoiceUuids = array_values(array_filter($invoiceUuids));
+
+        return $this->item(
+            $row,
+            'MATCHED',
+            null,
+            'NONE',
+            [
+                'allocations' => array_map(
+                    static fn (array $allocation): array => [
+                        'uuid_factura' => $allocation['UUID_FACTURA'],
+                        'num_visible' => $allocation['NUM_VISIBLE'],
+                        'amount' => $allocation['IMPORT_ASSIGNAT'],
+                        'allocation_type' => $allocation['TIPUS_ASSIGNACIO'],
+                        'invoice_before_payment' =>
+                            (int) $allocation['EMESA_ABANS_COBRAMENT'] === 1,
+                        'payment_status' => $allocation['ESTAT_COBRAMENT'],
+                    ],
+                    $allocations
+                ),
+            ],
+            (string) $payment['UUID_PAYMENT'],
+            count($invoiceUuids) === 1 ? $invoiceUuids[0] : null,
+            'RESOLVED'
+        );
+    }
+
+    private function normalizeRow(array $row, int $index): array
+    {
+        $order = trim((string) ($row['ds_order'] ?? ''));
+        if ($order === '' || mb_strlen($order, 'UTF-8') > 40) {
+            throw SifException::validation(
+                'Invalid DS_ORDER in TPV row ' . ($index + 1)
+            );
+        }
+
+        $movementType = strtoupper(trim((string) ($row['movement_type'] ?? '')));
+        if (!in_array($movementType, ['CHARGE', 'REFUND'], true)) {
+            throw SifException::validation(
+                'Invalid movement type in TPV row ' . ($index + 1)
+            );
+        }
+
+        $amount = $this->money($row['amount'] ?? null);
+        $sourceLine = (int) ($row['source_line'] ?? ($index + 1));
+        if ($sourceLine <= 0) {
+            throw SifException::validation('Invalid source line in TPV reconciliation');
+        }
+
+        return [
+            'source_line' => $sourceLine,
+            'ds_order' => $order,
+            'movement_type' => $movementType,
+            'amount' => $amount,
+            'movement_date' => trim((string) ($row['movement_date'] ?? '')),
+        ];
+    }
+
+    private function item(
+        array $row,
+        string $result,
+        ?string $differenceCode,
+        string $resolutionAction,
+        ?array $difference = null,
+        ?string $uuidPayment = null,
+        ?string $uuidFactura = null,
+        string $resolutionStatus = 'PENDING'
+    ): array {
+        $detail = array_merge([
+            'source_line' => $row['source_line'],
+            'movement_type' => $row['movement_type'],
+            'amount' => $row['amount'],
+            'movement_date' => $row['movement_date'],
+        ], $difference ?? []);
+
+        return [
+            'item_type' => 'TPV_MOVEMENT',
+            'source_reference' => $row['ds_order'],
+            'uuid_factura' => $uuidFactura,
+            'uuid_payment' => $uuidPayment,
+            'result' => $result,
+            'difference_code' => $differenceCode,
+            'difference' => $detail,
+            'resolution_status' => $resolutionStatus,
+            'resolution_action' => $resolutionAction,
+        ];
+    }
+
+    private function projection(
+        \PDO $db,
+        array $run,
+        bool $reused
+    ): array {
+        $summary = [];
+        $raw = $run['SUMMARY_JSON'] ?? null;
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $summary = $decoded;
+            }
+        }
+
+        return [
+            'ok' => true,
+            'idempotency_reused' => $reused,
+            'uuid_run' => (string) $run['UUID_RUN'],
+            'status' => (string) $run['STATUS'],
+            'summary' => $summary,
+            'items' => $this->decodeItems(
+                $this->reconciliations->findItems($db, (string) $run['UUID_RUN'])
+            ),
+            'creates_payments' => false,
+            'creates_invoices' => false,
+        ];
+    }
+
+    private function decodeItems(array $rows): array
+    {
+        foreach ($rows as &$row) {
+            $raw = $row['DIFFERENCE_JSON'] ?? null;
+            if (is_string($raw) && trim($raw) !== '') {
+                $decoded = json_decode($raw, true);
+                $row['difference'] = is_array($decoded) ? $decoded : null;
+            } else {
+                $row['difference'] = null;
+            }
+            unset($row['DIFFERENCE_JSON']);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    private function money(mixed $value): string
+    {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            throw SifException::validation('Invalid TPV amount');
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid TPV amount');
+        }
+
+        $amount = (float) $raw;
+        if ($amount <= 0) {
+            throw SifException::validation('Invalid TPV amount');
+        }
+
+        return number_format($amount, 2, '.', '');
+    }
+
+    private function sameMoney(string $left, string $right): bool
+    {
+        return (int) round(((float) $left) * 100)
+            === (int) round(((float) $right) * 100);
+    }
+}
