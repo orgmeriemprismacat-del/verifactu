@@ -69,6 +69,62 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 6. Mantenir secrets i paths físics fora del repositori i fora del navegador.
 
 
+## PDF fiscal + QR VERI*FACTU + custòdia privada
+
+El generador documental fiscal és server-side i treballa exclusivament a partir del snapshot fiscal immutable verificat abans de renderitzar.
+
+### Variables
+
+- `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker.
+- `SIF_DOCUMENT_MAX_BYTES`: límit màxim de bytes per document; default 20 MiB.
+- `SIF_DOCUMENT_GENERATOR_VERSION`: versió funcional del generador. Canviar-la quan canviï el layout o contracte documental.
+- `SIF_VERIFACTU_QR_BASE_URL`: URL de coteig AEAT. Per defecte:
+  - no producció: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR`;
+  - producció: `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR`.
+- `SIF_VERIFACTU_QR_SPEC_VERSION`: versió de l'especificació documentada; default `0.5.0`.
+- `SIF_VERIFACTU_QR_SIZE_MM`: mida física del QR al PDF; default **35 mm**, i el renderer rebutja valors fora de **30–40 mm**.
+- `SIF_QRENCODE_BINARY`: executable `qrencode`; default `/usr/bin/qrencode`.
+- `SIF_ZBARIMG_BINARY`: executable `zbarimg` per a prova de decodificació; default `/usr/bin/zbarimg`.
+- `SIF_DOMPDF_AUTOLOAD`: autoload de Dompdf quan no està disponible al runtime global.
+
+### Contracte del QR
+
+- URL construïda amb `http_build_query(..., PHP_QUERY_RFC3986)`.
+- Text UTF-8 vàlid i percent-encoding RFC3986.
+- Nivell de correcció d'errors: **M**.
+- Mida PDF: **35 mm** per defecte.
+- Text immediat associat: **`QR tributario:`**.
+- Llegenda: **`VERI*FACTU`**.
+- La prova de round-trip exigeix que la URL decodificada coincideixi byte a byte amb la URL generada.
+
+### Custòdia
+
+`PrivateDocumentWriter` publica de forma immutable, amb fitxer temporal `0600`, directori privat `0700`, publicació atòmica i relectura final. El SHA-256 que retorna el writer és el calculat **després de re-llegir el fitxer publicat**. Si la relectura, mida o hash no coincideixen, el job falla.
+
+### Execució
+
+Processar un job documental:
+
+```bash
+php sif/scripts/run-document-worker.php
+```
+
+Gate de runtime abans d'activar el worker en preproducció/producció:
+
+```bash
+php sif/scripts/verify-verifactu-document-runtime.php
+```
+
+Aquest gate comprova:
+1. construcció de la URL VERI*FACTU amb UTF-8;
+2. generació QR PNG real amb nivell M;
+3. decodificació real amb `zbarimg`;
+4. coincidència exacta URL generada = URL decodificada;
+5. generació PDF real amb Dompdf;
+6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
+
+**No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
+
 ## Canvi de curs — UC-071
 
 La previsualització del canvi de curs és server-to-server, signada amb HMAC i queda desactivada fins que els flags s'activen explícitament.
