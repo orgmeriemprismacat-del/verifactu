@@ -388,17 +388,24 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('Falta la data del cobrament');
         }
 
+        $timezoneName = trim((string) (getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'));
+        try {
+            $timezone = new DateTimeZone($timezoneName);
+        } catch (Throwable) {
+            throw new RuntimeException('Zona horària de negoci SIF no vàlida');
+        }
+
         $formats = ['Y-m-d H:i:s', 'Y-m-d'];
         foreach ($formats as $format) {
-            $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+            $date = DateTimeImmutable::createFromFormat('!' . $format, $value, $timezone);
             if ($date instanceof DateTimeImmutable
                 && $date->format($format) === $value
             ) {
                 $normalized = $format === 'Y-m-d'
                     ? $date->format('Y-m-d 00:00:00')
                     : $date->format('Y-m-d H:i:s');
-                $movement = new DateTimeImmutable($normalized);
-                $today = new DateTimeImmutable('today');
+                $movement = new DateTimeImmutable($normalized, $timezone);
+                $today = new DateTimeImmutable('today', $timezone);
 
                 if ($movement > $today->setTime(23, 59, 59)) {
                     throw new InvalidArgumentException(
