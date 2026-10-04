@@ -10,9 +10,27 @@ final class PrivateDocumentStore
 
     public function __construct(string $root, private int $maxBytes = 20971520)
     {
-        $resolved = realpath(trim($root));
-        if ($resolved === false || !is_dir($resolved)) {
-            throw new \RuntimeException('Private document root is not configured or does not exist');
+        $inputRoot = trim($root);
+        $resolved = realpath($inputRoot);
+        $repo = realpath(dirname(__DIR__, 3));
+        if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)
+            || is_link($inputRoot)
+            || ($repo !== false && str_starts_with(
+                strtolower(str_replace('\\\\', '/', $resolved)) . '/',
+                rtrim(strtolower(str_replace('\\\\', '/', $repo)), '/') . '/'
+            ))) {
+            throw new \RuntimeException(
+                'Private document root must be writable, non-symlinked and outside the repository/webroot'
+            );
+        }
+
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $permissions = @fileperms($resolved);
+            if ($permissions !== false && (($permissions & 0x0012) !== 0)) {
+                throw new \RuntimeException(
+                    'Private document root must not be writable by group or others'
+                );
+            }
         }
 
         $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
