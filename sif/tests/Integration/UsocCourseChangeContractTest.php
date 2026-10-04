@@ -137,9 +137,17 @@ final class UsocCourseChangeContractTest
             '"sisiis"',
             $intranet
         );
-        Assert::same(
-            false,
-            str_contains($intranet, '$apagarC2 = $apagarC + $despesesC;')
+        Assert::stringContainsString(
+            'if ( is_array($reservedDestination) )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$apagarCourseCents = $moneyToCentsCanviCurs($apagarC);',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$apagarC2 = $formatMoneyCanviCurs($apagarC2Cents);',
+            $intranet
         );
     }
 
