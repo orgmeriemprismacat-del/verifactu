@@ -13,7 +13,7 @@ L'auditoria de repositori del UC-004 queda **tancada documentalment**, però el 
 - **Documentat:** SÍ, complet per l'abast auditat.
 - **Implementat:** PARCIAL AVANÇAT.
 - **Verificat:** PARCIAL.
-- **Pendent:** mapping fiscal AEAT real/configuració, renderer i wiring documental, cobertura transversal, concurrència/E2E, cobrament posterior real i evidència de preproducció.
+- **Pendent:** mapping fiscal AEAT real/configuració, renderer/worker documental, cobertura transversal, concurrència/E2E, integració del canal segur UC-002 #167 i evidència de preproducció.
 
 ## 2. Artefactes obligatoris localitzats
 
@@ -83,13 +83,15 @@ No es considera encara verificació operativa completa perquè el HEAD del PR #1
 
 ### P0/P1 — document fiscal immutable per UUID
 
-El `main` ja disposa de l'esquema `document_job`, metadades `factura_documents`, auditoria d'accés i descàrrega privada signada. Vegeu [pla de recuperació selectiva](uc-004-recuperacio-pipeline-documental-2026-10-04.md). El que falta és completar el **pipeline productor UC-004**: queue post-COMMIT, snapshot fiscal verificat, repository/worker amb lease i retry, storage writer immutable i renderer PDF/QR/XML. El PR #134 conté una implementació candidata d'aquestes peces; el check específic UC-004 va passar i els 6 errors globals eren aliens al UC-004, però no es recuperarà el PR sencer a cegues.
+El `main` ja disposa de l'esquema `document_job`, metadades `factura_documents`, auditoria d'accés i descàrrega privada signada. Vegeu [pla de recuperació selectiva](uc-004-recuperacio-pipeline-documental-2026-10-04.md). A #166 ja s'han recuperat repository de jobs, snapshot verificat, queue, processor amb lease/retry, storage writer i **wiring post-COMMIT opt-in**. Una fallada de queue queda separada de la factura ja emesa. El que falta és el renderer PDF/QR/XML final i l'entrypoint/supervisió del worker.
 
 ### P1 — cobertura transversal
 
 El guard actual impedeix dues operacions UC-004 sobre la mateixa inscripció, però no resol encara totes les combinacions de canal/pagador/rectificació.
 
 ### P1 — E2E i cobrament posterior
+
+A nivell domini, `InvoiceBeforePaymentPaymentLifecycleTest` ja cobreix PENDING→PARTIAL→PAID sobre el mateix `UUID_FACTURA`, retry idempotent i un únic ALTA fiscal. El canal segur real és dependència del PR #167 (UC-002), encara no integrat al `main`.
 
 Cal demostrar en entorn controlat:
 
@@ -107,9 +109,9 @@ UC-004 només podrà passar de **PARCIAL AVANÇAT** a **VERIFICAT** quan:
 - CI del HEAD del PR #166 sigui verd;
 - migracions i backfill s'hagin executat en `sif_test`/preproducció;
 - el mapping fiscal AEAT real estigui validat/configurat i el snapshot server-side passi PREPROD;
-- el document PDF/QR/XML quedi custodiat per UUID;
+- el renderer/worker generi i custodiï PDF/QR/XML per UUID;
 - la concurrència no dupliqui factura/cobertura;
-- el cobrament posterior s'assigni al mateix UUID;
+- el bridge segur UC-002 #167 quedi integrat i el cobrament E2E s'assigni al mateix UUID;
 - es conservi evidència E2E de preproducció.
 
 ## 8. Referències
