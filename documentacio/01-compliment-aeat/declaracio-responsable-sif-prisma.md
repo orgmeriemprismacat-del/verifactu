@@ -153,3 +153,23 @@ La versión definitiva podrá incorporar como anexo el visto bueno técnico de l
 - Preguntas frecuentes de la AEAT sobre certificación de los sistemas informáticos y sistemas VERI*FACTU, actualizadas a 21 de julio de 2026.
 - Nota informativa de la AEAT sobre ampliación de plazos SIF y Real Decreto-ley 15/2025.
 - Ejemplos de declaraciones responsables de SIF publicados por la AEAT, versión 0.5.1.
+
+## Actualización técnica de 04/10/2026
+
+Se ha incorporado a la candidata de código un **mapper fiscal AEAT central** que construye el registro oficial a partir de la factura, líneas y relaciones ya persistidas dentro de la misma transacción. En PREPROD/PROD los canales no deben aportar `aeat_fields`; el registro oficial se deriva en el servidor y queda congelado antes de su remisión.
+
+También se han incorporado:
+
+- clasificación de exenciones persistida antes del freeze fiscal; en PREPROD/PROD una factura exenta sin causa AEAT falla cerrada;
+- decisión funcional explícita de que PrisMa **no soporta F3**;
+- generación local de URL VERI*FACTU, QR nivel M, tamaño 30–40 mm, verificación por decodificación y renderer PDF/QR/XML;
+- jobs documentales idempotentes y custodia privada con relectura y SHA-256;
+- separación estricta de endpoint AEAT de pruebas/producción según entorno;
+- puerta adicional de producción mediante `SIF_AEAT_PRODUCTION_RELEASE_APPROVED=1`;
+- validación estricta de `IdSistemaInformatico` como dos caracteres `[A-Z0-9]`;
+- rectificativas con vinculación a la factura original persistida antes de congelar su registro fiscal.
+
+**La declaración sigue siendo BORRADOR / NO SUSCRIBIR.** Estos cambios son implementación candidata, no evidencia de despliegue. Antes de firmar siguen siendo bloqueantes la ejecución en preproducción real, la validación de `SIF_AEAT_DEFAULT_EXEMPTION_REASON` aplicable a PrisMa, la prueba del worker documental con `qrencode/zbarimg` instalados, la prueba real con certificado frente a AEAT y la conservación de request/response/CSV/evidencias. La producción no debe habilitarse hasta superar esos gates.
+
+La matriz técnica asociada se encuentra en [matriu-integracio-fiscal-2026-10-04.md](matriu-integracio-fiscal-2026-10-04.md).
+
