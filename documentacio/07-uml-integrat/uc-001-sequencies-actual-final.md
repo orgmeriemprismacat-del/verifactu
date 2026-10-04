@@ -201,3 +201,70 @@ La seqüència FINAL continua pendent només en la cobertura comercial transvers
 ## 7. Evidència 03/10
 
 Les seqüències del nucli, UC-004 i callers Redsys/manuals tenen proves específiques PASS a l’execució del commit `88e5c922…`. La nova validació de `movement_date` queda coberta per `IssueInvoiceTest::testInvoiceInitialPaymentRequiresStableMovementDateBeforeMutation`, **PASS** al commit `276fb390…`; la suite queda 961 pass / 6 fail, amb les sis fallades observades fora d’UC-001.
+
+
+## 8. ACTUAL 04/10 — enviament AEAT amb evidència i reconciliació
+
+```mermaid
+sequenceDiagram
+autonumber
+participant Q as fiscal_queue
+participant W as FiscalQueueProcessor
+participant A as AeatSubmissionAttemptRepository
+participant T as Transport AEAT
+participant E as Evidence store
+participant R as AeatEvidenceReconciliationService
+participant I as IncidentRepository
+
+W->>Q: claimNext + CLAIM_TOKEN
+W->>A: begin(attempt) + evidence_id preassignat
+W->>T: send(payload immutable + attempt/evidence)
+alt resposta terminal acreditable
+ T-->>W: ACCEPTED / ACCEPTED_WITH_ERRORS / REJECTED + evidence hash/http
+ W->>A: anchorEvidenceResponse
+ W->>A: complete
+ W->>Q: aplicar resultat terminal
+else lliurament incert / resposta no consolidable
+ T--xW: uncertain
+ W->>A: UNCERTAIN
+ W->>Q: REVIEW
+ W->>I: incidència de revisió
+end
+R->>E: readVerifiedPair(evidence_id)
+R->>R: verificar request hash + response hash + HTTP 200 + attempt/fiscal_order
+R->>A: completeUncertainFromEvidence
+R->>Q: reconcileReview
+R->>I: resolve review
+```
+
+**Límit:** aquesta seqüència acredita el mecanisme de persistència/reconciliació actual, no una prova amb AEAT productiva.
+
+## 9. ACTUAL 04/10 — materialització segura operació/línia/factura
+
+```mermaid
+sequenceDiagram
+autonumber
+participant C as Caller trusted
+participant V as InvoicePayloadValidator
+participant S as InvoiceService
+participant IR as InvoiceRepository
+participant CL as commercial_operation_line
+participant CO as commercial_operation
+participant L as operation_line_invoice_link
+C->>S: payload(uuid_operation, line.uuid_operation_line)
+S->>V: validate
+V->>V: line_uuid exigeix operation_uuid
+S->>IR: createInvoiceGraph
+IR->>CL: SELECT line FOR UPDATE
+IR->>IR: comprovar UUID_OPERATION i NET_AMOUNT
+alt operació o import no coincideix
+ IR--xS: CONFLICT
+ S--xC: ROLLBACK complet
+else coincideix
+ IR->>L: materialitzar line -> factura_linia
+ S->>CO: linkInvoice(operation -> factura)
+ S-->>C: resultat
+end
+```
+
+Això tanca F-111. No tanca el guard global que ha de detectar la mateixa obligació comercial representada per claus idempotents diferents.
