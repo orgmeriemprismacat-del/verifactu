@@ -22,9 +22,13 @@ final class AeatPreflight
             'installation_id_present' => $this->hasValue($config['installation_id'] ?? null),
         ];
 
-        $checks['test_endpoint_allowed'] = ($config['endpoint'] ?? '') === \Prisma\Sif\Aeat\SoapTransport::TEST_ENDPOINT;
+        $environment = strtoupper(trim((string) ($config['environment'] ?? getenv('SIF_ENV') ?: 'LOCAL')));
+        $expectedEndpoint = in_array($environment, ['PROD', 'PRODUCTION'], true)
+            ? \Prisma\Sif\Aeat\SoapTransport::PRODUCTION_ENDPOINT
+            : \Prisma\Sif\Aeat\SoapTransport::TEST_ENDPOINT;
+        $checks['environment_endpoint_match'] = ($config['endpoint'] ?? '') === $expectedEndpoint;
         $checks['system_id_xsd_length'] = is_string($config['system_id'] ?? null)
-            && preg_match('/^[A-Za-z0-9]{1,2}$/D', $config['system_id']) === 1;
+            && preg_match('/^[A-Z0-9]{2}$/D', $config['system_id']) === 1;
         $checks['certificate_usable'] = false;
         $checks['evidence_directory_private'] = false;
         try {
