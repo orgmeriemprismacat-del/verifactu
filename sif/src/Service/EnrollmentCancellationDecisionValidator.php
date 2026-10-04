@@ -39,7 +39,7 @@ final class EnrollmentCancellationDecisionValidator
         $administrativeReason = trim((string) (
             $input['administrative_reason'] ?? ''
         ));
-        if ($administrativeReason === '' || mb_strlen($administrativeReason, 'UTF-8') > 500) {
+        if ($administrativeReason === '' || mb_strlen($administrativeReason, 'UTF-8') > 80) {
             throw SifException::validation(
                 'Cancellation administrative reason is required'
             );
