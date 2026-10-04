@@ -39,7 +39,9 @@ final class InvoiceService
     {
         $payload = $this->validator->validate($payload);
 
-        if ($this->requiresOfficialAeatSnapshot() && !array_key_exists('aeat_fields', $payload)) {
+        if ($this->requiresOfficialAeatSnapshot()
+            && (!isset($payload['aeat_fields']) || !is_array($payload['aeat_fields']))
+        ) {
             throw SifException::validation(
                 'Official AEAT snapshot is required for invoice issue in this environment'
             );
