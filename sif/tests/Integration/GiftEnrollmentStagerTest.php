@@ -81,6 +81,7 @@ final class GiftEnrollmentStagerTest
         [$db, $code, $holder] = $this->fixture();
         $this->createLegacyCourseEdition($db, 30);
         $db->exec("UPDATE regal SET CCURS='30'");
+        $this->setImmutableGiftTarget($db, '30');
 
         $result = $this->stager()->stage(
             $db,
@@ -103,6 +104,7 @@ final class GiftEnrollmentStagerTest
         [$db, $code, $holder] = $this->fixture();
         $this->createLegacyCourseEdition($db, 30);
         $db->exec("UPDATE regal SET CCURS='40'");
+        $this->setImmutableGiftTarget($db, '40');
 
         Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
             $this->stager()->stage(
@@ -472,6 +474,25 @@ final class GiftEnrollmentStagerTest
         ];
     }
 
+    private function setImmutableGiftTarget(\PDO $db, string $target): void
+    {
+        $statement = $db->prepare(
+            'UPDATE commercial_entitlement SET RULE_SNAPSHOT_JSON = ?'
+        );
+        $statement->execute([$this->giftRuleSnapshot($target)]);
+    }
+
+    private function giftRuleSnapshot(string $target): string
+    {
+        return json_encode([
+            'source' => 'uc017_gift_purchase',
+            'legacy_gift_id' => 77,
+            'legacy_course_code' => $target,
+            'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
+            'holder_state' => 'UNCLAIMED',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    }
+
     private function fixture(): array
     {
         $db = TestDatabase::fresh();
@@ -628,7 +649,7 @@ final class GiftEnrollmentStagerTest
             $holder,
             $origin,
             'GIFT_V1',
-            '{}',
+            $this->giftRuleSnapshot('COURSE-TEST'),
             '120.00',
             'EUR',
             'ACTIVE',
