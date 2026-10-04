@@ -264,22 +264,25 @@ final class ManualRectificationPayloadBuilder
             throw SifException::validation('Rectification taxable base and VAT do not match total');
         }
 
-        $exemptionReason = $this->optionalString(
-            $input,
-            ['exemption_reason', 'causa_exempcio']
-        ) ?? $this->optionalString(
-            $invoice,
-            ['CAUSA_EXEMPCIO_NO_SUBJECTA']
-        );
+        $exemptionReason = null;
+        if (in_array($regime, ['EXEMPT', 'NOT_SUBJECT', 'NON_SUBJECT'], true)) {
+            $exemptionReason = $this->optionalString(
+                $input,
+                ['exemption_reason', 'causa_exempcio']
+            ) ?? $this->optionalString(
+                $invoice,
+                ['CAUSA_EXEMPCIO_NO_SUBJECTA']
+            );
 
-        if ($exemptionReason === null && is_array($originalDetail)) {
-            $candidate = $originalDetail['OperacionExenta']
-                ?? $originalDetail['CalificacionOperacion']
-                ?? null;
-            if (is_string($candidate)
-                && in_array(strtoupper(trim($candidate)), ['E1','E2','E3','E4','E5','E6','E7','E8','N1','N2'], true)
-            ) {
-                $exemptionReason = strtoupper(trim($candidate));
+            if ($exemptionReason === null && is_array($originalDetail)) {
+                $candidate = $originalDetail['OperacionExenta']
+                    ?? $originalDetail['CalificacionOperacion']
+                    ?? null;
+                if (is_string($candidate)
+                    && in_array(strtoupper(trim($candidate)), ['E1','E2','E3','E4','E5','E6','E7','E8','N1','N2'], true)
+                ) {
+                    $exemptionReason = strtoupper(trim($candidate));
+                }
             }
         }
 
