@@ -141,10 +141,16 @@ return [
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
         'issuer_nif' => getenv('SIF_ISSUER_NIF') ?: '',
+        'issuer_name' => getenv('SIF_ISSUER_NAME') ?: '',
         'system_name' => getenv('SIF_AEAT_SYSTEM_NAME') ?: '',
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',
         'installation_id' => getenv('SIF_AEAT_INSTALLATION_ID') ?: '',
+        // Fiscal exemption reason must be explicitly validated for PrisMa before PRE/PROD.
+        // No legal value is guessed by code. If every line carries its own reason this may be left empty.
+        'default_exemption_reason' => getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON') ?: '',
+        // Production requires the literal value APPROVED in addition to SIF_ENV=production.
+        'release_gate' => getenv('SIF_AEAT_RELEASE_GATE') ?: '',
         'max_attempts' => (int) (getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3),
         'base_retry_seconds' => (int) (getenv('SIF_AEAT_BASE_RETRY_SECONDS') ?: 60),
         'max_retry_seconds' => (int) (getenv('SIF_AEAT_MAX_RETRY_SECONDS') ?: 3600),
