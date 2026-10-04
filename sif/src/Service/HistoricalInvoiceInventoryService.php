@@ -51,6 +51,7 @@ final class HistoricalInvoiceInventoryService
             'documents_total' => 0,
             'documents_verified' => 0,
             'documents_unverified' => 0,
+            'document_evidence_missing' => 0,
             'blocking' => 0,
         ];
 
@@ -68,6 +69,11 @@ final class HistoricalInvoiceInventoryService
                 $summary['blocking']++;
             } elseif ($status === 'INVALID_LEGACY_INVOICE') {
                 $summary['invalid_legacy']++;
+                $summary['blocking']++;
+            }
+
+            if (($item['document_evidence'] ?? '') === 'LEGACY_RENDERED_NO_SIF_DOCUMENT') {
+                $summary['document_evidence_missing']++;
                 $summary['blocking']++;
             }
 
@@ -120,6 +126,7 @@ final class HistoricalInvoiceInventoryService
             'total' => $total,
             'factura_relacionada' => $relation,
             'legacy_e_fact' => $legacy['E_FACT'] ?? null,
+            'legacy_document_generated' => trim((string) ($legacy['generada'] ?? '')) !== '',
         ];
 
         if ($legacyId <= 0
@@ -220,11 +227,18 @@ final class HistoricalInvoiceInventoryService
             (string) $invoice['UUID_FACTURA'],
             $documentStore
         );
+        $legacyRendered = (bool) $base['legacy_document_generated'];
+        $documentEvidence = $documents === []
+            ? ($legacyRendered
+                ? 'LEGACY_RENDERED_NO_SIF_DOCUMENT'
+                : 'NO_LEGACY_RENDER_EVIDENCE')
+            : 'SIF_DOCUMENT_METADATA_PRESENT';
 
         return $base + [
             'status' => $differences === [] ? 'IMPORTED_MATCH' : 'IMPORTED_MISMATCH',
             'uuid_factura' => (string) $invoice['UUID_FACTURA'],
             'differences' => $differences,
+            'document_evidence' => $documentEvidence,
             'documents' => $documents,
         ];
     }
