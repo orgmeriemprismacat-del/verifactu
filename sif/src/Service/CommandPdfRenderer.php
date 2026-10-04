@@ -2,8 +2,10 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Contract\PdfRendererInterface;
+
 /** Renders fiscal HTML to PDF with wkhtmltopdf using stdin/stdout and no shell. */
-final class CommandPdfRenderer
+final class CommandPdfRenderer implements PdfRendererInterface
 {
     public function __construct(private ?string $binary = null)
     {
