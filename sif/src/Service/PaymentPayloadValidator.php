@@ -8,10 +8,11 @@ final class PaymentPayloadValidator
 {
     public function validateIdempotencyKey(array $payload): string
     {
-        if (!array_key_exists('idempotency_key', $payload)
-            || !is_string($payload['idempotency_key'])
-            || trim($payload['idempotency_key']) === ''
-        ) {
+        if (!array_key_exists('idempotency_key', $payload)) {
+            throw SifException::validation('Missing payment field idempotency_key');
+        }
+
+        if (!is_string($payload['idempotency_key']) || trim($payload['idempotency_key']) === '') {
             throw SifException::validation('Invalid payment field idempotency_key');
         }
 
