@@ -32,6 +32,10 @@ final class InvoiceBeforePaymentHttpEndpointTest
         Assert::stringContainsString('$commands->confirm(', $source);
         Assert::stringContainsString("(string) \$actor['actor_id']", $source);
         Assert::stringContainsString('new InvoiceBeforePaymentCoverageRepository()', $source);
+        Assert::stringContainsString('InvoiceBeforePaymentDocumentQueueService', $source);
+        Assert::stringContainsString('DocumentJobRepository', $source);
+        Assert::stringContainsString('uc004_enqueue_on_issue', $source);
+        Assert::stringContainsString('uc004_generator_version', $source);
         Assert::stringContainsString("['aeat_fields', 'aeat_header']", $source);
         Assert::stringContainsString(
             'Invoice-before-payment AEAT fields are server-owned',
