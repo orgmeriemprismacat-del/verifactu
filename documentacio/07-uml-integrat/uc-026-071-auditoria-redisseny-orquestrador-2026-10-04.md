@@ -121,3 +121,18 @@ Després la intranet invoca `academic_complete`, que encola comunicacions a l'ou
 **Pendent operatiu:** els events `FISCAL_PENDING` necessiten l'evidència/execució de la via
 UC-74/UC-05 abans de poder reprendre la fase acadèmica. No es fa cap rectificativa fictícia
 ni es deixa avançar Moodle mentre aquest pas sigui pendent.
+
+
+## 8. Gate fiscal verificable
+
+`completeFiscal()` ja no accepta una afirmació lliure del client. Per avançar de
+`FISCAL_PENDING` a `ACADEMIC_PENDING` comprova dins la mateixa transacció:
+
+1. `sif_audit_event.ACTION = FISCAL_CORRECTION_CLASSIFIED`;
+2. `RESULT = SUCCEEDED`;
+3. l'event UC-74 pertany exactament a la factura original del preview immutable;
+4. existeix `factura_rectificacio` entre la rectificativa informada i l'original;
+5. per `RECTIFY_AND_REISSUE`, existeix també una factura de reemissió diferent;
+6. l'evidència queda persistida a `course_change_fiscal_effect`.
+
+Això separa **classificació fiscal**, **execució fiscal real** i **continuació acadèmica**.

@@ -158,7 +158,7 @@ L'estat consolidat és **documentat + implementat en codi + verificació automat
 | Panell SIF, autorització i auditoria | Parcial o pendent | Els casos d'ús descriuen el comportament requerit, no una pantalla final disponible |
 | Generació, custòdia i lliurament segur de PDF/QR/XML | Parcial o pendent | El model de documents existeix però falta el circuit productiu complet |
 | Analitzador i conciliador TPV | Pendent | La seqüència de conciliació és funcional, no una automatització acabada |
-| Orquestració de canvi de curs i baixa | Pendent d'integració | Cal connectar les accions del llegat amb cobrament, factura i rectificació |
+| Orquestració de canvi de curs i baixa | Canvi de curs implementat a branca; baixa pendent | UC-26/UC-71 disposen d'orquestrador SIF, ledger i gate fiscal; la baixa manté el seu pendent propi |
 | Bescanvi complet de regals | Pendent d'integració | Compra i bescanvi s'han de distingir en la integració final |
 | Integració definitiva amb ecommerce i intranet | Pendent | Els adaptadors i serveis SIF no substitueixen encara tots els fluxos llegats |
 | Cua Redsys asíncrona | Integrada al `main`; hardening operatiu parcial | Claim/retry/incident existeixen; continua pendent fencing fort per evitar finalització d'un worker antic després de recuperar un lock i l'acceptació d'entorn |
@@ -228,7 +228,7 @@ La revisió ampliada demostra que centralitzar el pagament és només una part d
 | Responsabilitat | Evidència actual | Vista de disseny | Casos d'ús | Persistència requerida | Estat |
 | --- | --- | --- | --- | --- | --- |
 | Dades fiscals i snapshots | Builders SIF i dades mestres llegades | Classes 16.1; seqüència 40 | UC-69, UC-70 | snapshot + historial de perfil | Parcial/pendent |
-| Canvi de curs | `realitzarCanviCurs_modalCanviCurs()` i documentació funcional | Classes 16.1; seqüència 41 | UC-26, UC-71 | event, abans/després, imports i relacions | Pendent d'integració |
+| Canvi de curs | `CourseChangeCommandService` + bridge intranet + adapter acadèmic/Moodle | `uc-026-071-auditoria-redisseny-orquestrador-2026-10-04.md` | UC-26, UC-71 | event, moviments, fases i evidència fiscal | Implementat a branca / CI i preproducció pendents |
 | Baixa i decisió econòmica | `confirmaBaixa_modalDonarBaixa()` i fluxos de baixa | Classes 16.1; seqüència 41 | UC-27, UC-72 | event de baixa + decisió separada | Pendent d'integració |
 | Ajusts/descomptes/despeses | `A_PAGAR`, validacions i snapshots parcials | Classes 16.1 | UC-20, UC-73 | event d'ajust + línia si té import | Parcial/pendent |
 | Rectificativa/anul·lació/subsanació | Rectificativa manual base; altres dos circuits absents | Classes 16.2; seqüència 42 | UC-30, UC-31, UC-74 a UC-76 | registres immutables i cadena | Bloquejant |
@@ -357,3 +357,12 @@ Aquesta secció complementa la regla de 142 casos: els nous fitxers UC-111 són 
 ### Nota de revalidació UC-001 — 04/10/2026
 
 La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
+
+
+### Revalidació UC-026 / UC-071 — 04/10/2026
+
+La referència més recent és
+`07-uml-integrat/uc-026-071-auditoria-redisseny-orquestrador-2026-10-04.md`.
+A nivell de codi de branca el canvi de curs ja té orquestrador SIF, persistència, preview
+canònic, gate fiscal, adapter acadèmic i outbox. Continua **pendent d'acreditació d'entorn**:
+CI final, MySQL controlat i preproducció/Moodle.
