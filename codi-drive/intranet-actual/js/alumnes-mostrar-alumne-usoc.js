@@ -1,7 +1,7 @@
 (function (window, $) {
     'use strict';
 
-    var endpoint = 'https://intranet.prisma.cat/ajax/alumnes/sifUsoc.php';
+    var endpoint = '/ajax/alumnes/sifUsoc.php';
     var panelId = 'uc013-usoc-panel';
 
     document.addEventListener('shown.bs.modal', function (event) {
