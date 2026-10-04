@@ -433,7 +433,7 @@ final class EnrollmentFundMovementRepository
                 continue;
             }
 
-            if (in_array($type, ['REFUND_EXIT', 'CREDIT_CREATE'], true)
+            if (in_array($type, ['REFUND_EXIT', 'CREDIT_CREATE', 'NON_RETURN_EXIT'], true)
                 && $origin === $idInsc
             ) {
                 $cents -= $amount;
@@ -840,6 +840,115 @@ final class EnrollmentFundMovementRepository
         return $this->exitResult($created, false);
     }
 
+    public function insertOrReuseNonReturnExit(
+        \PDO $db,
+        array $movement
+    ): array {
+        foreach ([
+            'idempotency_key',
+            'order',
+            'id_insc_origin',
+            'amount',
+            'correlation_id',
+        ] as $field) {
+            if (!array_key_exists($field, $movement)
+                || $movement[$field] === null
+                || $movement[$field] === ''
+            ) {
+                throw SifException::validation(
+                    'Missing non-return enrollment fund exit field ' . $field
+                );
+            }
+        }
+
+        $normalized = [
+            'uuid_movement' => $this->uuidGenerator->generate(),
+            'idempotency_key' => trim((string) $movement['idempotency_key']),
+            'movement_type' => 'NON_RETURN_EXIT',
+            'order' => (int) $movement['order'],
+            'id_insc_origin' => (int) $movement['id_insc_origin'],
+            'amount' => $this->money($movement['amount']),
+            'currency' => strtoupper(trim((string) ($movement['currency'] ?? 'EUR'))),
+            'uuid_operation' => $this->optionalString($movement['uuid_operation'] ?? null),
+            'correlation_id' => trim((string) $movement['correlation_id']),
+            'notes' => $this->optionalString($movement['notes'] ?? null),
+        ];
+
+        $this->assertExitBaseValues($normalized);
+        if ($normalized['notes'] === null || $normalized['notes'] === '') {
+            throw SifException::validation(
+                'Non-return enrollment fund exit requires an explicit reason'
+            );
+        }
+
+        $existing = $this->findByIdempotencyKey(
+            $db,
+            $normalized['idempotency_key'],
+            true
+        );
+        if ($existing !== null) {
+            $this->assertNonReturnExitMatches($existing, $normalized);
+            return $this->exitResult($existing, true);
+        }
+
+        $available = $this->availableAmountForInscription(
+            $db,
+            $normalized['id_insc_origin'],
+            true
+        );
+        $this->assertAvailable($available, $normalized['amount']);
+
+        try {
+            $db->prepare(
+                'INSERT INTO enrollment_fund_movement (
+                    UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, NOTES
+                 ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, NULL, ?, ?, ?, ?, ?)'
+            )->execute([
+                $normalized['uuid_movement'],
+                $normalized['idempotency_key'],
+                $normalized['movement_type'],
+                $normalized['order'],
+                $normalized['id_insc_origin'],
+                $normalized['amount'],
+                $normalized['currency'],
+                $normalized['uuid_operation'],
+                $normalized['correlation_id'],
+                $normalized['notes'],
+            ]);
+        } catch (\PDOException $exception) {
+            if ((string) $exception->getCode() !== '23000') {
+                throw $exception;
+            }
+
+            $existing = $this->findByIdempotencyKey(
+                $db,
+                $normalized['idempotency_key'],
+                true
+            );
+            if ($existing === null) {
+                throw $exception;
+            }
+            $this->assertNonReturnExitMatches($existing, $normalized);
+            return $this->exitResult($existing, true);
+        }
+
+        $created = $this->findByIdempotencyKey(
+            $db,
+            $normalized['idempotency_key'],
+            true
+        );
+        if ($created === null) {
+            throw new \RuntimeException(
+                'Created non-return enrollment fund exit could not be loaded'
+            );
+        }
+
+        return $this->exitResult($created, false);
+    }
+
     public function insertOrReuseRefundExit(
         \PDO $db,
         array $movement
@@ -1180,6 +1289,33 @@ final class EnrollmentFundMovementRepository
         if (!$matches) {
             throw SifException::conflict(
                 'Refund-exit fund idempotency key already exists with different payload'
+            );
+        }
+    }
+
+    private function assertNonReturnExitMatches(
+        array $existing,
+        array $movement
+    ): void {
+        $matches =
+            (string) $existing['MOVEMENT_TYPE'] === 'NON_RETURN_EXIT'
+            && (int) $existing['ORDRE'] === $movement['order']
+            && $existing['UUID_PAYMENT'] === null
+            && $existing['UUID_CREDIT'] === null
+            && $existing['UUID_FACTURA'] === null
+            && $existing['ID_FACTURA_LINIA'] === null
+            && (int) $existing['ID_INSC_ORIGEN'] === $movement['id_insc_origin']
+            && $existing['ID_INSC_DESTI'] === null
+            && $this->money($existing['IMPORT']) === $movement['amount']
+            && (string) $existing['CURRENCY'] === $movement['currency']
+            && (string) ($existing['UUID_OPERATION'] ?? '')
+                === (string) ($movement['uuid_operation'] ?? '')
+            && (string) ($existing['NOTES'] ?? '')
+                === (string) ($movement['notes'] ?? '');
+
+        if (!$matches) {
+            throw SifException::conflict(
+                'Non-return fund idempotency key already exists with different payload'
             );
         }
     }
