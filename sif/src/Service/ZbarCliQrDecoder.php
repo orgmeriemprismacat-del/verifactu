@@ -35,7 +35,7 @@ final class ZbarCliQrDecoder implements QrCodePayloadDecoderInterface
 
         $pipes = [];
         $process = proc_open(
-            [$this->binary, '--quiet', '--raw', '--set', 'disable', '--set', 'qrcode.enable', $png],
+            [$this->binary, '--quiet', '--raw', $png],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes
         );
