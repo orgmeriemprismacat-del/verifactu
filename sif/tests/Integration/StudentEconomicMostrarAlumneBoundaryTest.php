@@ -20,6 +20,8 @@ final class StudentEconomicMostrarAlumneBoundaryTest
         Assert::stringContainsString('/ajax/alumnes/sifSituacioEconomica.php', $ui);
         Assert::stringContainsString('CANÒNIC SIF', $ui);
         Assert::stringContainsString('A_PAGAR, PAGAMENT, IDPAG', $ui);
+        Assert::same(false, str_contains($ui, 'routeInvoiceConsultationToSif'));
+        Assert::same(false, str_contains($ui, '/alumnes/factura/#/uuid/'));
         Assert::stringContainsString('viewStudentEconomics', $proxy);
         Assert::stringContainsString('viewStudentEconomics', $client);
         Assert::stringContainsString('/api/students/economics.php', $client);
