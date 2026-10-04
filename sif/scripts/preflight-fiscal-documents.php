@@ -71,7 +71,10 @@ try {
         'PREU_UNITARI' => '120.00',
         'TOTAL' => '120.00',
     ]];
-    $html = (new FiscalInvoiceHtmlBuilder())->build($syntheticInvoice, $syntheticLines, $qr);
+    $html = (new FiscalInvoiceHtmlBuilder(
+        (string) ($config['issuer']['name'] ?? ''),
+        (string) ($config['issuer']['nif'] ?? '')
+    ))->build($syntheticInvoice, $syntheticLines, $qr);
     $checks['pdf_contains_required_qr_labels'] =
         str_contains($html, 'QR tributario:')
         && str_contains($html, 'VERI*FACTU')
