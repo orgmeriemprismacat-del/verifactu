@@ -7,8 +7,9 @@ use Prisma\Sif\Exception\SifException;
 
 final class SifAuditEventRepository
 {
-    public function __construct(private UuidGenerator $uuidGenerator)
+    public function __construct(private ?UuidGenerator $uuidGenerator = null)
     {
+        $this->uuidGenerator ??= new UuidGenerator();
     }
 
     public function append(\PDO $db, array $event): string
