@@ -337,6 +337,69 @@ final class InvoiceQueryServiceTest
         Assert::same($original['uuid_factura'], $resolvedEnrollment[0]['UUID_FACTURA']);
     }
 
+    public function testRectificationAuthorizationUsesInheritedParticipantVisibility(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|RECTIFICATION|VISIBILITY',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 778,
+                'visible_alumne' => 0,
+            ]],
+        ]));
+
+        $rectification = (new ManualRectificationService(
+            new ManualPaymentInvoiceRepository(),
+            new RectificationRepository(),
+            new ManualRectificationPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db)
+        ))->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-10.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio factura grup no visible',
+        ]);
+
+        $participantPolicy = new class implements InvoiceVisibilityPolicyInterface {
+            public function canView(array $actor, array $invoice, array $relations): bool
+            {
+                foreach ($relations as $relation) {
+                    if (($relation['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                        && (int) ($relation['SOURCE_ID'] ?? 0) === 778
+                        && (int) ($relation['VISIBLE_ALUMNE'] ?? 0) === 1
+                    ) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public function project(array $actor, array $view): array
+            {
+                return $view;
+            }
+        };
+
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $participantPolicy);
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $query->view(
+                ['actor_id' => 'student-778'],
+                $rectification['uuid_factura']
+            ),
+            403
+        );
+
+        $search = $query->search(
+            ['actor_id' => 'student-778'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [778]]
+        );
+        Assert::same(0, $search['count']);
+    }
+
     public function testInvoiceProjectionClassifiesHistoricalRectificationAndBeforePaymentStates(): void
     {
         $db = TestDatabase::fresh();
