@@ -12,9 +12,11 @@ final class RedsysSignatureValidatorTest
     {
         $validator = new RedsysSignatureValidator('MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3');
 
+        $merchantParameters = 'eyJEc19PcmRlciI6Ik9SREVSMTIzIiwiRHNfQW1vdW50IjoiMTIwMDAiLCJEc19SZXNwb25zZSI6IjAwMDAiLCJEc19UcmFuc2FjdGlvblR5cGUiOiIwIiwiRHNfQ3VycmVuY3kiOiI5NzgiLCJEc19UZXJtaW5hbCI6IjEiLCJEc19EYXRlIjoiMDYvMDYvMjAyNiIsIkRzX0hvdXIiOiIxMDozMCJ9';
+
         $payload = $validator->decodeAndVerify([
             'Ds_SignatureVersion' => 'HMAC_SHA256_V1',
-            'Ds_MerchantParameters' => 'eyJEc19PcmRlciI6Ik9SREVSMTIzIiwiRHNfQW1vdW50IjoiMTIwMDAiLCJEc19SZXNwb25zZSI6IjAwMDAiLCJEc19UcmFuc2FjdGlvblR5cGUiOiIwIiwiRHNfQ3VycmVuY3kiOiI5NzgiLCJEc19UZXJtaW5hbCI6IjEiLCJEc19EYXRlIjoiMDYvMDYvMjAyNiIsIkRzX0hvdXIiOiIxMDozMCJ9',
+            'Ds_MerchantParameters' => $merchantParameters,
             'Ds_Signature' => 'KanI4nhDCZxf1ZsRKO06Wl4efSTMTfc8CVdyr-QlhLw=',
         ]);
 
@@ -26,7 +28,7 @@ final class RedsysSignatureValidatorTest
         Assert::same('EUR', $payload['currency']);
         Assert::same('1', $payload['terminal']);
         Assert::same('HMAC_SHA256_V1', $payload['signature_version']);
-        Assert::same('b585ea0d53cc71fc58e366ccde647457220e9e7732734c0b904a014f589813ff', $payload['payload_hash']);
+        Assert::same(hash('sha256', $merchantParameters), $payload['payload_hash']);
         Assert::same(false, array_key_exists('idpag', $payload));
     }
 
@@ -47,6 +49,22 @@ final class RedsysSignatureValidatorTest
         Assert::same('999008881', $payload['merchant_code']);
         Assert::same('0', $payload['transaction_type']);
         Assert::same('120.00', $payload['amount']);
+    }
+
+    public function testInvalidSha512V2SignatureIsRejected(): void
+    {
+        $validator = new RedsysSignatureValidator(
+            'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3',
+            '999008881'
+        );
+
+        Assert::throws(SifException::class, static function () use ($validator): void {
+            $validator->decodeAndVerify([
+                'Ds_SignatureVersion' => 'HMAC_SHA512_V2',
+                'Ds_MerchantParameters' => 'eyJEc19PcmRlciI6Ik9SREVSMTIzIiwiRHNfQW1vdW50IjoiMTIwMDAiLCJEc19SZXNwb25zZSI6IjAwMDAiLCJEc19UcmFuc2FjdGlvblR5cGUiOiIwIiwiRHNfTWVyY2hhbnRDb2RlIjoiOTk5MDA4ODgxIiwiRHNfQ3VycmVuY3kiOiI5NzgiLCJEc19UZXJtaW5hbCI6IjEiLCJEc19EYXRlIjoiMDYvMDYvMjAyNiIsIkRzX0hvdXIiOiIxMDozMCJ9',
+                'Ds_Signature' => 'AZjKtSes8jN3xgG3uft2On93DzHrAFItWO6cvQvymSI6luDsCHqQKbHPXOxQ5_w97F5NejwiEYMxEFEdn4BMhg',
+            ]);
+        }, 422);
     }
 
     public function testExpectedMerchantCodeAcceptsMatchingSignedPayload(): void
