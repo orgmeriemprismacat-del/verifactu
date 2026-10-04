@@ -142,6 +142,35 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
                 <div class="card-body">
                     <div id="sif-aeat-detail-summary" class="row g-3 mb-3"></div>
 
+                    <div id="sif-aeat-correction-guide" class="alert alert-light border mb-4">
+                        <strong>Correcció fiscal</strong>
+                        <p class="mb-2 small">
+                            Una factura rectificativa, una subsanació del registre i una anul·lació
+                            són operacions diferents. No s'edita mai una factura o registre ja emès.
+                        </p>
+                        <div id="sif-aeat-correction-actions" class="d-flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <h2 class="h6">Historial fiscal immutable</h2>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm">
+                            <thead><tr>
+                                <th>Ordre</th><th>Tipus</th><th>Estat AEAT</th><th>Hash</th><th>Creació</th>
+                            </tr></thead>
+                            <tbody id="sif-aeat-fiscal-history"></tbody>
+                        </table>
+                    </div>
+
+                    <h2 class="h6">Documents fiscals</h2>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm">
+                            <thead><tr>
+                                <th>Tipus</th><th>Estat job</th><th>Document</th><th>Intents</th><th>Error</th>
+                            </tr></thead>
+                            <tbody id="sif-aeat-documents"></tbody>
+                        </table>
+                    </div>
+
                     <h2 class="h6">Intents de remissió</h2>
                     <div class="table-responsive mb-4">
                         <table class="table table-sm">
@@ -166,6 +195,68 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
             </section>
         </div>
     </main>
+</div>
+
+<div class="modal fade" id="sif-aeat-subsanation-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="sif-aeat-subsanation-form">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5">Subsanar registre AEAT</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tancar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning small">
+                    Només s'ha d'usar quan la factura immutable és correcta i el registre AEAT
+                    necessita una nova alta de subsanació. Els camps es reconstruiran al servidor
+                    des del snapshot persistent; no s'edita XML manualment.
+                </div>
+                <label class="form-label" for="sif-subsanation-kind">Tipus</label>
+                <select id="sif-subsanation-kind" class="form-select mb-3" required>
+                    <option value="SUBSANACION">Subsanació habitual</option>
+                    <option value="RECHAZO_PREVIO">Alta prèvia rebutjada</option>
+                    <option value="SUBSANACION_RECHAZADA">Subsanació prèvia rebutjada</option>
+                    <option value="SIN_REGISTRO_PREVIO">Sense registre previ</option>
+                </select>
+                <label class="form-label" for="sif-subsanation-reason">Motiu</label>
+                <input id="sif-subsanation-reason" class="form-control mb-3" maxlength="120" required>
+                <label class="form-label" for="sif-subsanation-summary">Resum de correcció</label>
+                <textarea id="sif-subsanation-summary" class="form-control" rows="3" maxlength="500"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel·lar</button>
+                <button type="submit" class="btn btn-warning">Crear nou registre de subsanació</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="sif-aeat-cancellation-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="sif-aeat-cancellation-form">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5">Anul·lar registre AEAT</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tancar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger small">
+                    Aquesta acció crea un nou registre fiscal d'anul·lació i no es pot confondre
+                    amb una factura rectificativa. Cal haver classificat abans el cas.
+                </div>
+                <label class="form-label" for="sif-cancellation-mode">Mode</label>
+                <select id="sif-cancellation-mode" class="form-select mb-3" required>
+                    <option value="NORMAL">Anul·lació normal</option>
+                    <option value="RECHAZO_PREVIO">Registre previ rebutjat</option>
+                    <option value="SIN_REGISTRO_PREVIO">Sense registre previ AEAT</option>
+                </select>
+                <label class="form-label" for="sif-cancellation-reason">Motiu</label>
+                <input id="sif-cancellation-reason" class="form-control" maxlength="120" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel·lar</button>
+                <button type="submit" class="btn btn-danger">Crear registre d'anul·lació</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <div class="modal fade" id="sif-aeat-preflight-modal" tabindex="-1" aria-hidden="true">
