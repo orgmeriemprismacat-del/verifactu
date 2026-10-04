@@ -1,0 +1,357 @@
+<?php
+
+require dirname(__DIR__, 3) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\AcademicEconomicStateEventRepository;
+use Prisma\Sif\Repository\CreditBalanceRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\CreditBalancePayloadBuilder;
+use Prisma\Sif\Service\CreditBalanceService;
+use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
+use Prisma\Sif\Service\EnrollmentCancellationExecutionService;
+use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
+use Prisma\Sif\Service\EnrollmentCancellationFinalizeService;
+use Prisma\Sif\Service\EnrollmentCancellationPreviewService;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\ManualRefundPayloadBuilder;
+use Prisma\Sif\Service\ManualRefundService;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
+    return;
+}
+
+$rawBody = file_get_contents('php://input');
+if ($rawBody === false) {
+    JsonResponse::send(
+        ['ok' => false, 'error' => 'Could not read request body'],
+        400
+    );
+    return;
+}
+
+try {
+    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $db = ConnectionFactory::make($config);
+    $internalApi = $config['internal_api'] ?? [];
+
+    $actor = (new InternalApiAuthenticator(
+        $db,
+        new InternalApiRequestRepository(),
+        (string) ($internalApi['key_id'] ?? ''),
+        (string) ($internalApi['secret'] ?? ''),
+        (int) ($internalApi['max_clock_skew_seconds'] ?? 300)
+    ))->authenticate(
+        $_SERVER,
+        $rawBody,
+        'POST',
+        (string) (
+            $internalApi['enrollment_cancellation_signed_path']
+            ?? '/api/enrollment-cancellations/manage.php'
+        )
+    );
+
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) {
+        throw SifException::validation('Invalid JSON');
+    }
+
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $cancellationConfig = $config['enrollment_cancellation'] ?? [];
+    $previewRoles = (array) (
+        $cancellationConfig['preview_roles'] ?? []
+    );
+    $manageRoles = (array) (
+        $cancellationConfig['manage_roles'] ?? []
+    );
+
+    $cases = new EnrollmentCancellationCaseRepository(
+        new UuidGenerator()
+    );
+    $invoices = new InvoiceReadRepository();
+    $funds = new EnrollmentFundMovementRepository(
+        new UuidGenerator()
+    );
+    $validator = new EnrollmentCancellationDecisionValidator();
+
+    if ($action === 'preview') {
+        assertCancellationRole(
+            $actor,
+            array_merge($previewRoles, $manageRoles),
+            'preview'
+        );
+
+        JsonResponse::send(
+            (new EnrollmentCancellationPreviewService(
+                $db,
+                $cases,
+                $invoices,
+                $funds,
+                $validator
+            ))->preview(
+                requiredCancellationRequestId(
+                    $payload['request_id'] ?? null
+                ),
+                positiveCancellationInt(
+                    $payload['id_insc'] ?? null,
+                    'Invalid cancellation inscription ID'
+                ),
+                cancellationReasonCode(
+                    $payload['reason_code'] ?? 'ADMIN_CANCELLATION'
+                ),
+                (string) ($actor['actor_id'] ?? ''),
+                (array) ($actor['roles'] ?? [])
+            )
+        );
+        return;
+    }
+
+    assertCancellationRole($actor, $manageRoles, 'manage');
+
+    if ($action === 'status') {
+        $case = $cases->findByRequestId(
+            $db,
+            requiredCancellationRequestId(
+                $payload['request_id'] ?? null
+            )
+        );
+        if ($case === null) {
+            throw SifException::notFound(
+                'Cancellation case not found'
+            );
+        }
+        if ((string) $case['ACTOR_ID']
+            !== (string) ($actor['actor_id'] ?? '')
+        ) {
+            throw SifException::forbidden(
+                'Cancellation case belongs to another actor'
+            );
+        }
+
+        JsonResponse::send([
+            'ok' => true,
+            'case' => cancellationCaseResponse($case),
+        ]);
+        return;
+    }
+
+    if ($action === 'execute') {
+        $decision = $payload['decision'] ?? null;
+        if (!is_array($decision)) {
+            throw SifException::validation(
+                'Cancellation decision is required'
+            );
+        }
+
+        $paymentService = new PaymentService(
+            new TransactionRunner($db),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+
+        $refunds = new ManualRefundService(
+            new ManualPaymentInvoiceRepository(),
+            new ManualRefundPayloadBuilder(),
+            $paymentService,
+            $funds
+        );
+
+        $credits = new CreditBalanceService(
+            new TransactionRunner($db),
+            new CreditBalanceRepository(new UuidGenerator()),
+            new ManualPaymentInvoiceRepository(),
+            new CreditBalancePayloadBuilder(),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            ),
+            new PayloadIdempotencyValidator(),
+            $funds
+        );
+
+        JsonResponse::send(
+            (new EnrollmentCancellationExecutionService(
+                $db,
+                $cases,
+                $invoices,
+                $funds,
+                $validator,
+                new EnrollmentCancellationFundReconciliationService(
+                    $db,
+                    $invoices,
+                    $funds
+                ),
+                $refunds,
+                $credits,
+                new FiscalCorrectionDecisionRepository(),
+                new OperationalEventRepository(new UuidGenerator()),
+                new EnrollmentCancellationEventRepository(
+                    new UuidGenerator()
+                )
+            ))->execute(
+                requiredCancellationRequestId(
+                    $payload['request_id'] ?? null
+                ),
+                (string) ($actor['actor_id'] ?? ''),
+                (array) ($actor['roles'] ?? []),
+                $decision
+            )
+        );
+        return;
+    }
+
+    if ($action === 'finalize') {
+        $academic = $payload['academic'] ?? null;
+        if (!is_array($academic)) {
+            throw SifException::validation(
+                'Cancellation academic result is required'
+            );
+        }
+
+        JsonResponse::send(
+            (new EnrollmentCancellationFinalizeService(
+                $db,
+                $cases,
+                new AcademicEconomicStateEventRepository(
+                    new UuidGenerator()
+                ),
+                new NotificationOutboxRepository(new UuidGenerator())
+            ))->finalize(
+                requiredCancellationRequestId(
+                    $payload['request_id'] ?? null
+                ),
+                (string) ($actor['actor_id'] ?? ''),
+                $academic,
+                isset($payload['recipient_hash'])
+                    ? (string) $payload['recipient_hash']
+                    : null,
+                filter_var(
+                    $payload['suppress_student_notification'] ?? false,
+                    FILTER_VALIDATE_BOOL
+                )
+            )
+        );
+        return;
+    }
+
+    throw SifException::validation(
+        'Unknown enrollment cancellation action'
+    );
+} catch (\Throwable $exception) {
+    JsonResponse::fromThrowable($exception);
+}
+
+function assertCancellationRole(
+    array $actor,
+    array $allowedRoles,
+    string $scope
+): void {
+    $actorRoles = array_values(array_filter(array_map(
+        static fn (mixed $role): string =>
+            strtoupper(trim((string) $role)),
+        (array) ($actor['roles'] ?? [])
+    )));
+    $allowed = array_values(array_filter(array_map(
+        static fn (mixed $role): string =>
+            strtoupper(trim((string) $role)),
+        $allowedRoles
+    )));
+
+    if ($allowed === []
+        || array_intersect($actorRoles, $allowed) === []
+    ) {
+        throw SifException::forbidden(
+            'Enrollment cancellation ' . $scope
+            . ' role is not authorized'
+        );
+    }
+}
+
+function requiredCancellationRequestId(mixed $value): string
+{
+    $requestId = trim((string) $value);
+    if ($requestId === ''
+        || strlen($requestId) > 120
+        || preg_match('/^[A-Za-z0-9._:-]+$/D', $requestId) !== 1
+    ) {
+        throw SifException::validation(
+            'Invalid enrollment cancellation request id'
+        );
+    }
+    return $requestId;
+}
+
+function positiveCancellationInt(
+    mixed $value,
+    string $message
+): int {
+    if (!is_numeric($value) || (int) $value <= 0) {
+        throw SifException::validation($message);
+    }
+    return (int) $value;
+}
+
+function cancellationReasonCode(mixed $value): string
+{
+    $reason = strtoupper(trim((string) $value));
+    if ($reason === ''
+        || strlen($reason) > 80
+        || preg_match('/^[A-Z0-9_-]+$/D', $reason) !== 1
+    ) {
+        throw SifException::validation(
+            'Invalid cancellation reason code'
+        );
+    }
+    return $reason;
+}
+
+function cancellationCaseResponse(array $case): array
+{
+    $decode = static function (mixed $value): mixed {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $decoded = json_decode((string) $value, true);
+        return is_array($decoded) ? $decoded : null;
+    };
+
+    return [
+        'request_id' => (string) $case['REQUEST_ID'],
+        'enrollment_id' => (int) $case['ENROLLMENT_ID'],
+        'state' => (string) $case['STATE'],
+        'reason_code' => (string) $case['REASON_CODE'],
+        'snapshot' => $decode($case['SNAPSHOT_JSON'] ?? null),
+        'decision' => $decode($case['DECISION_JSON'] ?? null),
+        'result' => $decode($case['RESULT_JSON'] ?? null),
+        'review_reason' => $case['REVIEW_REASON'] ?? null,
+        'created_at' => (string) $case['CREATED_AT'],
+        'updated_at' => (string) $case['UPDATED_AT'],
+        'completed_at' => $case['COMPLETED_AT'] ?? null,
+    ];
+}
