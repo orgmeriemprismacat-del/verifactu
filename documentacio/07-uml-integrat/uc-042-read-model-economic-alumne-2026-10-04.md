@@ -55,8 +55,8 @@ Responsabilitats:
 1. resol la inscripció d’ancoratge al legacy;
 2. identifica totes les inscripcions de la mateixa persona amb una regla forta:
    - DNI exactament normalitzat si existeix;
-   - correu exactament normalitzat només si no hi ha DNI;
-   - si no hi ha cap identitat fiable, no agrupa i conserva només la inscripció d’ancoratge;
+   - correu + nom + cognoms exactament normalitzats només si no hi ha DNI;
+   - si no hi ha prou identitat fiable, no agrupa i conserva només la inscripció d’ancoratge;
 3. limita el nombre d’inscripcions per evitar lectures no acotades;
 4. obté factures relacionades tant per `fact_rels` com per `factura_linia.SOURCE_TYPE/SOURCE_ID`;
 5. expandeix el graf `factura_rectificacio` en ambdues direccions;
@@ -263,7 +263,7 @@ Per tant, “saldo comercial disponible” i “fons encara atribuïts a una ins
   - auditoria `sif_audit_event`;
   - auditoria `payment_action_event VIEW`;
   - projecció MINIMAL;
-  - identitat forta per DNI per evitar fusionar persones només perquè comparteixen correu.
+  - identitat forta per DNI i fallback restringit correu+nom+cognoms per evitar fusionar persones només perquè comparteixen correu.
 
 ## 10. Estat DOCUMENTAT / IMPLEMENTAT / VERIFICAT / PENDENT
 
