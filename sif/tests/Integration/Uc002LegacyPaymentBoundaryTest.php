@@ -29,6 +29,12 @@ final class Uc002LegacyPaymentBoundaryTest
         Assert::stringContainsString('function sifTodayLocal()', $js);
         Assert::stringContainsString('const today = sifTodayLocal();', $js);
         Assert::same(false, str_contains($js, 'toISOString().slice(0, 10)'));
+
+        $workspace = file_get_contents(
+            $root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php'
+        );
+        Assert::stringContainsString("getenv('SIF_BUSINESS_TIMEZONE')", $workspace);
+        Assert::stringContainsString("'Europe/Madrid'", $workspace);
         Assert::stringContainsString(
             'Factura SIF existent: SÍ',
             $js
@@ -40,6 +46,10 @@ final class Uc002LegacyPaymentBoundaryTest
         Assert::stringContainsString(
             'SifPaymentWorkspace::projectInvoiceView',
             $endpoint
+        );
+        Assert::stringContainsString(
+            "'source_type' => 'REGAL'",
+            file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/buscarInfomacioPagament.php')
         );
         Assert::stringContainsString(
             'registerPayment(',
