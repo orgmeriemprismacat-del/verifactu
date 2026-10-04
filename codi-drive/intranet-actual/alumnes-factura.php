@@ -8,6 +8,10 @@ if (!$configOk) {
 	<?php
 }
 else {
+    if (!isset($_SESSION['sif_aeat_csrf']) || !is_string($_SESSION['sif_aeat_csrf'])) {
+        $_SESSION['sif_aeat_csrf'] = bin2hex(random_bytes(32));
+    }
+    $sifFiscalCorrectionCsrf = (string) $_SESSION['sif_aeat_csrf'];
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -43,7 +47,13 @@ else {
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/alumnes-factura.css?ver=1.0"/>
 		<script src="https://intranet.prisma.cat/js/general.js?ver=1.0"></script>
 <?php if (getenv('SIF_INVOICE_QUERY_UI_ENABLED') === '1') { ?>
-		<script src="https://intranet.prisma.cat/js/alumnes-factura-sif.js?ver=1.0"></script>
+        <script>
+            window.sifFiscalCorrectionCsrf = <?= json_encode(
+                $sifFiscalCorrectionCsrf,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            ) ?>;
+        </script>
+		<script src="https://intranet.prisma.cat/js/alumnes-factura-sif.js?ver=1.1"></script>
 <?php } ?>
 		<script src="https://intranet.prisma.cat/js/alumnes-factura.js?ver=1.0"></script>
 	</body>
