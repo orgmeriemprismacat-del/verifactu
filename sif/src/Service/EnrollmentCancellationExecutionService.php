@@ -187,11 +187,15 @@ final class EnrollmentCancellationExecutionService
                 );
             }
             $credit = $this->credits->createCredit([
-                'holder_type' => 'ALUMNE',
+                // The economic creditor is the canonical invoice billing party.
+                // Do not assume that the enrolled student is the payer/creditor:
+                // it may be a company or another responsible person.
+                'holder_type' => 'BILLING_PARTY',
                 'holder_name' => (string) $invoice['billing_name'],
                 'holder_nif_cif' => (string) ($invoice['billing_nif'] ?? ''),
                 'amount' => $decision['credit_amount'],
                 'source_type' => 'CANCELLATION',
+                'source_id' => (int) $snapshot['enrollment_id'],
                 'source_enrollment_id' => (int) $snapshot['enrollment_id'],
                 'uuid_factura_origen' => $uuidFactura,
                 'idempotency_key' => 'CANCEL|' . $requestId . '|CREDIT',
@@ -283,6 +287,9 @@ final class EnrollmentCancellationExecutionService
                     'economic_impact' => $decision['economic_action'],
                     'status' => 'COMPLETED',
                     'reason_code' => (string) $case['REASON_CODE'],
+                    'metadata' => [
+                        'administrative_reason' => $decision['administrative_reason'],
+                    ],
                     'before_snapshot' => $snapshot,
                     'after_snapshot' => [
                         'decision' => $decision,
@@ -302,7 +309,7 @@ final class EnrollmentCancellationExecutionService
                 [
                     'uuid_operational_event' => $operationalUuid,
                     'enrollment_id' => (int) $snapshot['enrollment_id'],
-                    'cancellation_reason' => (string) $case['REASON_CODE'],
+                    'cancellation_reason' => (string) $decision['administrative_reason'],
                     'effective_at' => $now,
                     'economic_decision' => $decision['economic_action'],
                     'return_amount' => $decision['return_amount'],
