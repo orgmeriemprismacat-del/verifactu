@@ -178,6 +178,9 @@ function renderWorkspace($target, data) {
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
     const today = sifTodayLocal();
+    const enrollmentIds = Array.isArray(data.enrollment_ids)
+        ? data.enrollment_ids.map(Number).filter(function (id) { return Number.isInteger(id) && id > 0; })
+        : [];
 
     let warning = '';
     if (beforePayment) {
@@ -248,9 +251,23 @@ function renderWorkspace($target, data) {
         '</div>' +
         '<div class="form-row">' +
         '<div class="form-group col-md-3 form-check ml-1">' +
-        '<input type="checkbox" class="form-check-input sif-installment" id="installment-' + sifEscape(uuid) + '">' +
+        '<input type="checkbox" class="form-check-input sif-installment" id="installment-' + sifEscape(uuid) + '"' +
+        (enrollmentIds.length === 0 ? ' disabled' : '') + '>' +
         '<label class="form-check-label" for="installment-' + sifEscape(uuid) + '">Pagament parcial / fracció (UC-23)</label>' +
+        (enrollmentIds.length === 0
+            ? '<small class="form-text text-muted">No hi ha cap inscripció SIF resolta per aquesta factura.</small>'
+            : '') +
         '</div>' +
+        (enrollmentIds.length > 1
+            ? '<div class="form-group col-md-3 sif-installment-enrollment-group" style="display:none">' +
+              '<label>Inscripció del fraccionament</label>' +
+              '<select class="form-control sif-installment-enrollment">' +
+              '<option value="">Selecciona...</option>' +
+              enrollmentIds.map(function (id) {
+                  return '<option value="' + sifEscape(id) + '">#' + sifEscape(id) + '</option>';
+              }).join('') +
+              '</select></div>'
+            : '') +
         '<div class="form-group col-md-3 form-check ml-1">' +
         '<input type="checkbox" class="form-check-input sif-claim" id="claim-' + sifEscape(uuid) + '">' +
         '<label class="form-check-label" for="claim-' + sifEscape(uuid) + '">Cobrament de reclamació (UC-24)</label>' +
@@ -296,6 +313,17 @@ function registerWorkspacePayment($form) {
         is_installment: $form.find('.sif-installment').is(':checked'),
         is_claim: $form.find('.sif-claim').is(':checked')
     };
+
+    if (payload.is_installment) {
+        const $enrollment = $form.find('.sif-installment-enrollment');
+        if ($enrollment.length > 0) {
+            payload.inscription_id = Number($enrollment.val() || 0);
+            if (!payload.inscription_id) {
+                sifShowError('Selecciona la inscripció associada al pagament fraccionat.');
+                return $.Deferred().reject().promise();
+            }
+        }
+    }
 
     if (method === 'COMPENSACIO') {
         payload.uuid_credit = $form.find('.sif-credit').val().trim();
@@ -431,6 +459,11 @@ requestMain.done(function (message) {
                 const response = xhr.responseJSON || {};
                 sifShowError(response.error || "No s'ha pogut fer la cerca.");
             });
+    });
+
+    $('#resultats-cerca').on('change', '.sif-installment', function () {
+        const $form = $(this).closest('.sif-payment-form');
+        $form.find('.sif-installment-enrollment-group').toggle($(this).is(':checked'));
     });
 
     $('#resultats-cerca').on('click', '.sif-payment-open', function () {
