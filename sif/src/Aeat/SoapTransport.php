@@ -9,13 +9,21 @@ use Prisma\Sif\Exception\AeatDeliveryUncertainException;
 final class SoapTransport implements AeatTransport
 {
     public const TEST_ENDPOINT = 'https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP';
+    public const PRODUCTION_ENDPOINT = 'https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP';
 
     public function __construct(private ClientCertificate $certificate, private EvidenceStore $evidence,
-        private string $endpoint = self::TEST_ENDPOINT, private ?string $caFile = null)
+        private string $endpoint = self::TEST_ENDPOINT, private ?string $caFile = null,
+        private ?string $environment = null)
     {
-        // Deliberately limited to the external test service until release qualification.
-        if ($endpoint !== self::TEST_ENDPOINT) {
-            throw new \InvalidArgumentException('This candidate transport only supports the AEAT test endpoint.');
+        $this->environment = strtoupper(trim((string) ($this->environment ?: getenv('SIF_ENV') ?: 'LOCAL')));
+        $expected = in_array($this->environment, ['PROD', 'PRODUCTION'], true)
+            ? self::PRODUCTION_ENDPOINT
+            : self::TEST_ENDPOINT;
+
+        if ($this->endpoint !== $expected) {
+            throw new \InvalidArgumentException(
+                'AEAT endpoint does not match the active SIF environment.'
+            );
         }
     }
 
@@ -48,7 +56,9 @@ final class SoapTransport implements AeatTransport
         }
         $attempt = $this->evidence->beginWithId($evidenceId, $request, [
             'created_at_utc' => gmdate('c'),
-            'environment' => 'preproduction',
+            'environment' => in_array($this->environment, ['PROD', 'PRODUCTION'], true)
+                ? 'production'
+                : 'preproduction',
             'endpoint' => $this->endpoint,
             'fiscal_order' => $fiscalPayload['fiscal_order'] ?? null,
             'uuid_factura' => $fiscalPayload['uuid_factura'] ?? null,
