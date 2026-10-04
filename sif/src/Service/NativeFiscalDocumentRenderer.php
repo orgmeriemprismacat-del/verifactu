@@ -21,7 +21,8 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         private string $issuerName,
         private string $qrencodeBinary = 'qrencode',
         private string $zbarimgBinary = 'zbarimg',
-        private float $qrSizeMm = 36.0
+        private float $qrSizeMm = 36.0,
+        private float $qrQuietZoneMm = 6.0
     ) {
         $this->issuerNif = strtoupper(trim($this->issuerNif));
         $this->issuerName = trim($this->issuerName);
@@ -33,6 +34,11 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         }
         if ($this->qrSizeMm < 30.0 || $this->qrSizeMm > 40.0) {
             throw new \InvalidArgumentException('VERI*FACTU QR size must be between 30 and 40 mm');
+        }
+        if ($this->qrQuietZoneMm < 2.0) {
+            throw new \InvalidArgumentException(
+                'VERI*FACTU QR quiet zone must be at least 2 mm'
+            );
         }
     }
 
@@ -68,7 +74,7 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         );
 
         $matrix = $this->qrMatrix($qr['url']);
-        $png = $this->png($matrix, 8);
+        $png = $this->png($this->withQuietZone($matrix), 8);
         $this->assertDecodesTo($png, $qr['url']);
 
         if ($type === 'QR') {
@@ -92,7 +98,7 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
             $this->qrencodeBinary,
             '-t', 'XPM',
             '-l', 'M',
-            '-m', '4',
+            '-m', '0',
             '-o', '-',
             $url,
         ]);
@@ -144,6 +150,54 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         }
 
         return $matrix;
+    }
+
+    /**
+     * Add a standards-safe white border to the raster asset.
+     *
+     * qrencode is asked for the raw symbol (margin 0) so the configured
+     * 30-40 mm physical size refers to the QR itself.  The surrounding
+     * white area is then calculated independently, enforcing both the
+     * four-module QR quiet zone and the AEAT physical minimum.
+     *
+     * @return list<list<bool>>
+     */
+    private function withQuietZone(array $matrix): array
+    {
+        $modules = count($matrix);
+        if ($modules < 21) {
+            throw new \RuntimeException('Invalid VERI*FACTU QR matrix size');
+        }
+
+        $quietModules = max(
+            4,
+            (int) ceil(($this->qrQuietZoneMm / $this->qrSizeMm) * $modules)
+        );
+        $width = $modules + (2 * $quietModules);
+        $white = array_fill(0, $width, false);
+        $result = [];
+
+        for ($i = 0; $i < $quietModules; $i++) {
+            $result[] = $white;
+        }
+
+        foreach ($matrix as $row) {
+            if (count($row) !== $modules) {
+                throw new \RuntimeException('Invalid VERI*FACTU QR matrix geometry');
+            }
+
+            $result[] = array_merge(
+                array_fill(0, $quietModules, false),
+                $row,
+                array_fill(0, $quietModules, false)
+            );
+        }
+
+        for ($i = 0; $i < $quietModules; $i++) {
+            $result[] = $white;
+        }
+
+        return $result;
     }
 
     private function png(array $matrix, int $scale): string
@@ -219,13 +273,18 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         $pageWidth = 595.28;
         $pageHeight = 841.89;
         $qrPoints = $this->qrSizeMm * 72.0 / 25.4;
+        $quietPoints = $this->qrQuietZoneMm * 72.0 / 25.4;
         $qrX = 42.0;
         $qrY = 676.0;
+        $qrTop = $qrY + $qrPoints;
+        $labelY = $qrTop + $quietPoints + 8.0;
+        $legendY = $qrY - $quietPoints - 12.0;
         $module = $qrPoints / count($matrix);
 
         $commands = [];
         $commands[] = '0 g';
-        $commands[] = 'BT /F1 10 Tf 42 812 Td (' . $this->pdfText((string) $qr['label']) . ') Tj ET';
+        $commands[] = 'BT /F1 10 Tf 42 ' . $this->number($labelY)
+            . ' Td (' . $this->pdfText((string) $qr['label']) . ') Tj ET';
 
         foreach ($matrix as $rowIndex => $row) {
             foreach ($row as $colIndex => $black) {
@@ -239,7 +298,8 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
             }
         }
 
-        $commands[] = 'BT /F1 10 Tf 42 660 Td (' . $this->pdfText((string) $qr['verifactu_legend']) . ') Tj ET';
+        $commands[] = 'BT /F1 10 Tf 42 ' . $this->number($legendY)
+            . ' Td (' . $this->pdfText((string) $qr['verifactu_legend']) . ') Tj ET';
 
         $x = 210.0;
         $y = 785.0;
