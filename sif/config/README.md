@@ -416,3 +416,31 @@ Els secrets poden participar en el fingerprint de configuració calculat en mem�
 7. Retirar el fallback llegat quan l'E2E sigui estable.
 
 En producció el verificador d'evidència queda bloquejat excepte amb `SIF_UC023_EVIDENCE_ALLOW_PRODUCTION=1` explícit.
+
+## Mapper fiscal AEAT central
+
+La construcció de camps nadius AEAT està centralitzada i és **server-owned**:
+
+1. el flux comercial (curs, pack, regal, grup, USOC, Redsys, intranet o factura abans de cobrar) lliura només dades de negoci/fiscals normalitzades;
+2. `FiscalSnapshotFactory` congela un `fiscal_snapshot` immutable dins de la transacció d'emissió;
+3. `FiscalMapper` és l'única peça autoritzada a construir `aeat_header` i `aeat_fields` a partir d'aquest snapshot;
+4. `RecordFactory` completa encadenament, timestamp i huella, i `XmlCodec` valida contra els XSD AEAT versionats;
+5. `factura_registres.PAYLOAD_JSON` conserva `fiscal_snapshot`, `fiscal_snapshot_sha256` i el registre `aeat` congelat que entra a la cua.
+
+Els endpoints i builders **no poden enviar** `aeat_fields`, `aeat_header` ni `aeat`; aquestes claus es rebutgen abans de l'emissió.
+
+El mapper valida, com a mínim:
+
+- `Desglose` agrupat per impost/règim/qualificació, amb màxim de 12 detalls;
+- operacions exemptes `E1...E8`, subjectes `S1/S2` i no subjectes `N1/N2`;
+- coherència de base i quota entre línies i totals del snapshot;
+- data d'operació i dates de factures rectificades;
+- rectificatives `R1...R5`, modalitat incremental (`I`) o substitutiva (`S`), identitat de les factures rectificades i imports originals exigits en substitució;
+- identitat de l'emissor i del sistema informàtic.
+
+En `PREPROD/PREPRODUCTION/PROD/PRODUCTION` són obligatoris:
+`SIF_ISSUER_NIF`, `SIF_ISSUER_NAME`, `SIF_AEAT_SYSTEM_NAME`,
+`SIF_AEAT_SYSTEM_ID`, `SIF_AEAT_SYSTEM_VERSION` i
+`SIF_AEAT_INSTALLATION_ID`. El NIF placeholder `G00000000` queda bloquejat.
+Si productor i emissor no són la mateixa identitat, configurar també
+`SIF_AEAT_SYSTEM_PRODUCER_NIF` i `SIF_AEAT_SYSTEM_PRODUCER_NAME`.

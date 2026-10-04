@@ -18,6 +18,7 @@ final class ManualInvoicePayloadBuilder
         $payload['source_channel'] = 'INTRANET';
         $payload['source_type'] = 'MANUAL';
         $payload['created_by'] = $createdBy;
+        $payload = $this->completeTrainingExemptionClassification($payload);
 
         if (array_key_exists('payment', $payload) && $payload['payment'] !== null) {
             if (!is_array($payload['payment'])) {
@@ -25,6 +26,29 @@ final class ManualInvoicePayloadBuilder
             }
 
             $payload['payment'] = $this->paymentBlock($payload['payment'], $payload, $idempotencyKey);
+        }
+
+        return $payload;
+    }
+
+    private function completeTrainingExemptionClassification(array $payload): array
+    {
+        if (isset($payload['totals']) && is_array($payload['totals'])
+            && strtoupper(trim((string) ($payload['totals']['iva_regim'] ?? ''))) === 'EXEMPT'
+            && trim((string) ($payload['totals']['exemption_reason'] ?? '')) === ''
+        ) {
+            $payload['totals']['exemption_reason'] = 'E1';
+        }
+
+        foreach ($payload['lines'] ?? [] as $index => $line) {
+            if (!is_array($line)) {
+                continue;
+            }
+            if (strtoupper(trim((string) ($line['iva_regim'] ?? ''))) === 'EXEMPT'
+                && trim((string) ($line['exemption_reason'] ?? '')) === ''
+            ) {
+                $payload['lines'][$index]['exemption_reason'] = 'E1';
+            }
         }
 
         return $payload;
