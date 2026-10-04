@@ -16,7 +16,12 @@ use Prisma\Sif\Repository\SifVersionRepository;
 use Prisma\Sif\Service\RuntimeVersionInspector;
 use Prisma\Sif\Service\SifVersionService;
 
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    header('Allow: POST');
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
@@ -24,7 +29,10 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 try {
     $baseDir = dirname(__DIR__, 3);
     $config = require $baseDir . '/config/sif.php';
-    $session = new VersionPanelSession((string) ($config['panel']['session_name'] ?? 'SIFPANELSESSID'));
+    $session = new VersionPanelSession(
+        (string) ($config['panel']['session_name'] ?? 'SIFPANELSESSID'),
+        (int) ($config['panel']['version_session_ttl_seconds'] ?? 1800)
+    );
     $session->start();
     $actor = $session->actor();
     $session->assertCsrf((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
@@ -92,5 +100,11 @@ try {
 
     throw SifException::validation('Unknown SIF version action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    if ($exception instanceof SifException) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+
+    error_log('[UC-010] Internal version governance error: ' . $exception->getMessage());
+    JsonResponse::send(['ok' => false, 'error' => 'Internal SIF version governance error'], 500);
 }

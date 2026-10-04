@@ -51,6 +51,7 @@ final class SifVersionRepository
             'config_hash' => $configHash,
             'database_version' => $databaseVersion,
             'created_by' => $createdBy,
+            'reason_code' => strtoupper(trim((string) ($input['reason_code'] ?? ''))),
         ];
         $payloadHash = $this->idempotency->calculateHash($payload);
 
@@ -97,10 +98,28 @@ final class SifVersionRepository
         ];
     }
 
+    public function assertReplay(array $existing, array $input): void
+    {
+        $payload = [
+            'version_code' => trim((string) ($input['version_code'] ?? '')),
+            'git_revision' => strtolower((string) ($existing['GIT_REVISION'] ?? '')),
+            'artifact_hash' => strtolower((string) ($existing['ARTIFACT_HASH'] ?? '')),
+            'config_hash' => strtolower((string) ($existing['CONFIG_HASH'] ?? '')),
+            'database_version' => (string) ($existing['DATABASE_VERSION'] ?? ''),
+            'created_by' => trim((string) ($input['created_by'] ?? '')),
+            'reason_code' => strtoupper(trim((string) ($input['reason_code'] ?? ''))),
+        ];
+
+        $this->idempotency->assertMatches(
+            $payload,
+            (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
+        );
+    }
+
     public function findByUuid(\PDO $db, string $uuid, bool $forUpdate = false): ?array
     {
         $uuid = strtolower(trim($uuid));
-        if (preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1) {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuid) !== 1) {
             throw SifException::validation('Invalid SIF version UUID');
         }
 
@@ -120,6 +139,20 @@ final class SifVersionRepository
         $limit = max(1, min(200, $limit));
         return $db->query(
             'SELECT * FROM sif_version ORDER BY CREATED_AT DESC, ID DESC LIMIT ' . $limit
+        )->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function state(\PDO $db): ?array
+    {
+        $stmt = $db->query('SELECT * FROM sif_version_state WHERE ID = 1');
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function activeRows(\PDO $db): array
+    {
+        return $db->query(
+            "SELECT * FROM sif_version WHERE STATUS = 'ACTIVE' ORDER BY ACTIVATED_AT DESC, ID DESC"
         )->fetchAll(\PDO::FETCH_ASSOC);
     }
 
@@ -144,6 +177,14 @@ final class SifVersionRepository
 
     public function activate(\PDO $db, string $uuid): void
     {
+        $candidate = $this->findByUuid($db, $uuid, true);
+        if ($candidate === null) {
+            throw SifException::notFound('SIF version candidate not found');
+        }
+        if (strtoupper((string) ($candidate['STATUS'] ?? '')) !== 'DRAFT') {
+            throw SifException::conflict('Only a DRAFT SIF version can be activated');
+        }
+
         $db->prepare(
             "UPDATE sif_version
              SET STATUS = 'SUPERSEDED'
@@ -152,15 +193,12 @@ final class SifVersionRepository
 
         $stmt = $db->prepare(
             "UPDATE sif_version
-             SET STATUS = 'ACTIVE', ACTIVATED_AT = COALESCE(ACTIVATED_AT, NOW(6))
-             WHERE UUID_VERSION = ?"
+             SET STATUS = 'ACTIVE', ACTIVATED_AT = NOW(6)
+             WHERE UUID_VERSION = ? AND STATUS = 'DRAFT'"
         );
         $stmt->execute([$uuid]);
         if ($stmt->rowCount() !== 1) {
-            $row = $this->findByUuid($db, $uuid);
-            if ($row === null || (string) ($row['STATUS'] ?? '') !== 'ACTIVE') {
-                throw SifException::notFound('SIF version candidate not found');
-            }
+            throw SifException::conflict('SIF version candidate changed before activation');
         }
 
         $db->prepare(
@@ -170,7 +208,7 @@ final class SifVersionRepository
         )->execute([$uuid]);
     }
 
-    private function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
+    public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
     {
         $sql = 'SELECT * FROM sif_version WHERE IDEMPOTENCY_KEY = ? LIMIT 1';
         if ($forUpdate) {

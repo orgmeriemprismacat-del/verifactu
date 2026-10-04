@@ -29,26 +29,21 @@ final class InvoiceService
         private ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         private ?OperationalEventRepository $operationalEvents = null,
         private ?SifAuditEventRepository $auditEvents = null,
-        private ?CommercialOperationRepository $commercialOperations = null
+        private ?CommercialOperationRepository $commercialOperations = null,
+        private ?AeatFiscalMapper $aeatFiscalMapper = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
+        $this->aeatFiscalMapper ??= new AeatFiscalMapper();
     }
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
-
-        if ($this->requiresOfficialAeatSnapshot()
-            && (!isset($payload['aeat_fields']) || !is_array($payload['aeat_fields']))
-        ) {
-            throw SifException::validation(
-                'Official AEAT snapshot is required for invoice issue in this environment'
-            );
-        }
+        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(
@@ -411,15 +406,6 @@ final class InvoiceService
         $value = trim((string) ($value ?? ''));
 
         return $value === '' ? null : $value;
-    }
-
-    private function requiresOfficialAeatSnapshot(): bool
-    {
-        return in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
-            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
-            true
-        );
     }
 
     private function sourceEnvironment(): string
