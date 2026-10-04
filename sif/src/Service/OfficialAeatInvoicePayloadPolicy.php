@@ -53,7 +53,10 @@ final class OfficialAeatInvoicePayloadPolicy
             'NombreRazon' => $this->issuerName,
         ];
         $payload['aeat_header'] = $header;
-        $payload['aeat_fields']['SistemaInformatico'] = $this->serverSystemInformation();
+        $serverSystem = $this->serverSystemInformation();
+        if ($serverSystem !== null) {
+            $payload['aeat_fields']['SistemaInformatico'] = $serverSystem;
+        }
 
         return $payload;
     }
@@ -149,12 +152,22 @@ final class OfficialAeatInvoicePayloadPolicy
         ];
     }
 
-    private function serverSystemInformation(): array
+    private function serverSystemInformation(): ?array
     {
         $systemName = trim((string) ($this->systemInformation['system_name'] ?? ''));
         $systemId = trim((string) ($this->systemInformation['system_id'] ?? ''));
         $systemVersion = trim((string) ($this->systemInformation['system_version'] ?? ''));
         $installationId = trim((string) ($this->systemInformation['installation_id'] ?? ''));
+
+        $configured =
+            $systemName !== ''
+            || $systemId !== ''
+            || $systemVersion !== ''
+            || $installationId !== '';
+
+        if (!$configured && !$this->requireOfficialAeatSnapshot) {
+            return null;
+        }
 
         if ($systemName === '' || $systemId === '' || $systemVersion === '' || $installationId === '') {
             throw new \RuntimeException(
