@@ -91,7 +91,8 @@ final class FiscalDocumentJobProcessor
                     (string) $job['DOCUMENT_TYPE'],
                     (string) $stored['storage_key'],
                     $contents,
-                    'READY'
+                    'READY',
+                    (string) $stored['hash']
                 );
 
                 if (!hash_equals((string) $stored['hash'], (string) $registered['hash'])) {
