@@ -85,6 +85,37 @@ final class HistoricalInvoiceMigrationGovernanceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
     }
 
+    public function testRejectsSameHistoricalNumberForDifferentIssuerExplicitly(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+
+        $first = $this->input();
+        $first['idempotency_key'] = 'HISTORIC|ISSUER-A';
+        $first['issuer'] = [
+            'nif' => 'B11111111',
+            'name' => 'Issuer A',
+        ];
+        $service->importHistoricalInvoice($first);
+
+        $second = $this->input();
+        $second['idempotency_key'] = 'HISTORIC|ISSUER-B';
+        $second['issuer'] = [
+            'nif' => 'B22222222',
+            'name' => 'Issuer B',
+        ];
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn (): array => $service->importHistoricalInvoice($second),
+            409
+        );
+
+        Assert::stringContainsString('different issuer', $exception->getMessage());
+        Assert::stringContainsString('uniqueness is global', $exception->getMessage());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testRejectsHistoricalNumberAheadOfActiveFiscalSequence(): void
     {
         $db = TestDatabase::fresh();
