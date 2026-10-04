@@ -7,7 +7,6 @@ include ('../../Date.php');
 include ('../../Usuari.php');
 include ('../../Intranet.php');
 include ('../../inc/missatgesError.php');
-include ('../../LegacyInvoiceMutationAuthorization.php');
 include ('../../SifAuthenticatedActor.php');
 include ('../../SifInternalInstallmentClient.php');
 session_start();
@@ -61,12 +60,8 @@ try {
 		throw new RuntimeException('Error: token CSRF no vàlid.');
 	}
 
-	LegacyInvoiceMutationAuthorization::assertSameOrigin();
-	LegacyInvoiceMutationAuthorization::assertCanEdit(
-		$_SESSION['usuari'],
-		$_SESSION['intranet'],
-		'/alumnes-pagaments.php'
-	);
+	assertPaymentMutationSameOrigin();
+	assertPaymentMutationPermission($_SESSION['usuari'], $_SESSION['intranet']);
 
 	$idTipusRaw = $_POST['id'] ?? null;
 	if (filter_var($idTipusRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
@@ -90,7 +85,7 @@ try {
 		http_response_code(422);
 		throw new RuntimeException('Error: falta el tipus de cobrament.');
 	}
-	if (!is_numeric($pagament) || (float) $pagament <= 0) {
+	if (!is_numeric($pagament) || (float) $pagament <= 0.0) {
 		http_response_code(422);
 		throw new RuntimeException('Error: import del cobrament no vàlid.');
 	}
@@ -243,6 +238,67 @@ try {
 	}
 	if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
 		$_SESSION['intranet'] = serialize($_SESSION['intranet']);
+	}
+}
+
+
+function assertPaymentMutationPermission($user, $intranet): void
+{
+	if (!method_exists($user, 'tePermisVisualitzacio')
+		|| !method_exists($intranet, 'consultaRolsEdiicio')) {
+		throw new RuntimeException('No es pot validar el permís de pagaments', 403);
+	}
+
+	$roles = (string) $intranet->consultaRolsEdiicio('/alumnes/pagaments/');
+	if ($roles === '' || !$user->tePermisVisualitzacio($roles)) {
+		throw new RuntimeException('No tens permisos per registrar pagaments', 403);
+	}
+}
+
+function assertPaymentMutationSameOrigin(): void
+{
+	$fetchSite = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
+	if ($fetchSite === 'cross-site') {
+		throw new RuntimeException('Origen de petició no autoritzat', 403);
+	}
+
+	$configured = getenv('INTRANET_ALLOWED_ORIGINS') ?: 'https://intranet.prisma.cat';
+	$allowedOrigins = array_values(array_filter(array_map(
+		static fn (string $value): string => rtrim(trim($value), '/'),
+		preg_split('/[;,]/', $configured) ?: []
+	)));
+
+	if ($allowedOrigins === []) {
+		throw new RuntimeException('No hi ha orígens de la intranet configurats', 403);
+	}
+
+	$origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+	if ($origin !== '' && !in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
+		throw new RuntimeException('Origen de petició no autoritzat', 403);
+	}
+
+	$referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+	if ($origin === '' && $referer !== '') {
+		$scheme = (string) parse_url($referer, PHP_URL_SCHEME);
+		$host = (string) parse_url($referer, PHP_URL_HOST);
+		if ($scheme === '' || $host === '') {
+			throw new RuntimeException('Origen de petició no autoritzat', 403);
+		}
+
+		$refererOrigin = $scheme . '://' . $host;
+		$port = parse_url($referer, PHP_URL_PORT);
+		if ($port !== null) {
+			$refererOrigin .= ':' . $port;
+		}
+
+		if (!in_array($refererOrigin, $allowedOrigins, true)) {
+			throw new RuntimeException('Origen de petició no autoritzat', 403);
+		}
+	}
+
+	$requestedWith = strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
+	if ($requestedWith !== 'xmlhttprequest') {
+		throw new RuntimeException('Petició AJAX requerida', 403);
 	}
 }
 
