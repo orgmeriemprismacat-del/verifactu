@@ -331,11 +331,32 @@ final class UsocLifecycleExecutionRepository
         return hash(
             'sha256',
             json_encode(
-                $request,
+                $this->canonicalize($request),
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
                 | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
             )
         );
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map(
+                fn (mixed $item): mixed => $this->canonicalize($item),
+                $value
+            );
+        }
+
+        ksort($value, SORT_STRING);
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalize($item);
+        }
+
+        return $value;
     }
 
     private function normalizeRoles(array $roles): array
