@@ -1,0 +1,39 @@
+-- UC-027 / UC-072. Canonical, idempotent cancellation orchestration.
+-- The administrative request is registered here before the economic/fiscal
+-- snapshot is resolved. Academic/Moodle effects remain a later explicit phase.
+CREATE TABLE IF NOT EXISTS enrollment_cancellation_case (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    UUID_CASE CHAR(36) NOT NULL UNIQUE,
+    REQUEST_ID VARCHAR(120) NOT NULL UNIQUE,
+    CORRELATION_ID VARCHAR(120) NOT NULL,
+    ENROLLMENT_ID BIGINT NOT NULL,
+    STATE VARCHAR(40) NOT NULL,
+    REASON_CODE VARCHAR(80) NOT NULL,
+    ACTOR_ID VARCHAR(120) NOT NULL,
+    ACTOR_ROLES VARCHAR(255) NULL,
+    REQUEST_HASH CHAR(64) NOT NULL,
+    REQUEST_JSON JSON NOT NULL,
+    SNAPSHOT_HASH CHAR(64) NULL,
+    SNAPSHOT_JSON JSON NULL,
+    DECISION_HASH CHAR(64) NULL,
+    DECISION_JSON JSON NULL,
+    RESULT_JSON JSON NULL,
+    REVIEW_REASON VARCHAR(255) NULL,
+    CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    UPDATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    COMPLETED_AT DATETIME(6) NULL,
+    KEY idx_cancellation_case_enrollment (ENROLLMENT_ID, CREATED_AT),
+    KEY idx_cancellation_case_state (STATE, CREATED_AT),
+    CONSTRAINT chk_cancellation_case_state CHECK (
+        STATE IN (
+            'ADMIN_REGISTERED',
+            'DECISION_REQUIRED',
+            'ECONOMIC_FISCAL_APPLIED',
+            'ACADEMIC_APPLIED',
+            'COMMUNICATION_QUEUED',
+            'COMPLETED',
+            'REVIEW_REQUIRED'
+        )
+    )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
