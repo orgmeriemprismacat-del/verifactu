@@ -28,6 +28,12 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid invoice series');
         }
 
+        if ($payload['type'] === 'F3') {
+            throw SifException::validation(
+                'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
+            );
+        }
+
         if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
