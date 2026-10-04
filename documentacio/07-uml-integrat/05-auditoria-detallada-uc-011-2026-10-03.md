@@ -169,6 +169,14 @@ S'han afegit proves del `SifLegacyInvoiceMutationGuard`: 409 quan existeix factu
 
 `preflight-historical-invoices.php` comprova la font, imports existents, storage i flags de cut-over sense fer cap mutació.
 
+### A-011-15 · Política fiscal històrica — resolta
+
+El builder només admet sèries `A/R`, exigeix `R1…R5` explícit per rectificatives, valida any de número contra data d'emissió i reconcilia capçalera/línies a cèntims. L'inventari bloqueja discrepàncies `TIPUS`↔`NUM`.
+
+### A-011-16 · Multiemissor — continua estructuralment pendent
+
+El preflight retorna 409 específic quan un número ja està ocupat per un altre `EMISSOR_NIF`, però la BD manté unicitat global i `fiscal_sequence` no està segmentada per emissor. No es presenta com a suport multiemissor.
+
 ## 8. Estat documentat / implementat / verificat / pendent
 
 | Bloc | Documentat | Implementat | Verificat | Pendent |
