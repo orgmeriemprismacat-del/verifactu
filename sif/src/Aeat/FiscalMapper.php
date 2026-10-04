@@ -142,7 +142,7 @@ final class FiscalMapper
                 $detail['OperacionExenta'] = $reason;
                 $groupKey = implode('|', [$taxCode, $regimeKey, 'EXEMPT', $reason]);
                 $lineQuotaCents = 0;
-            } elseif (in_array($regime, ['TAXABLE', 'SUBJECT', 'VAT'], true)) {
+            } elseif (in_array($regime, ['TAXABLE', 'SUBJECT', 'VAT', 'GENERAL'], true)) {
                 $reason = trim((string) ($line['exemption_reason'] ?? ''));
                 if ($reason !== '') {
                     throw SifException::validation(
