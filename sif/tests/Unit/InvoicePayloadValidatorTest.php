@@ -35,6 +35,23 @@ final class InvoicePayloadValidatorTest
         Assert::same('Invalid invoice series', $exception->getMessage());
     }
 
+    public function testRejectsF3BecauseProcedureIsOutsideDeclaredScope(): void
+    {
+        $payload = $this->validPayload();
+        $payload['type'] = 'F3';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope',
+            $exception->getMessage()
+        );
+    }
+
     public function testRejectsRectificationTypeInOrdinarySeries(): void
     {
         $payload = $this->validPayload();

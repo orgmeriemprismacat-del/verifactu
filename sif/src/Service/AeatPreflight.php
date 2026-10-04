@@ -2,17 +2,29 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\{
+    AeatReleaseGate,
+    ClientCertificate,
+    EvidenceStore,
+    SchemaManifest,
+    SoapTransport
+};
+
 final class AeatPreflight
 {
     public function check(array $config): array
     {
+        $mode = strtolower(trim((string) ($config['transport_mode'] ?? '')));
+        $endpoint = trim((string) ($config['endpoint'] ?? ''));
+        $runtimeEnvironment = trim((string) ($config['runtime_environment'] ?? getenv('SIF_ENV') ?: ''));
+
         $checks = [
             'soap_extension' => extension_loaded('soap'),
             'curl_extension' => extension_loaded('curl'),
             'dom_extension' => extension_loaded('dom'),
             'openssl_extension' => extension_loaded('openssl'),
             'wsdl_https' => $this->isHttpsUrl($config['wsdl'] ?? null),
-            'endpoint_https' => $this->isHttpsUrl($config['endpoint'] ?? null),
+            'endpoint_https' => $this->isHttpsUrl($endpoint),
             'xsd_readable' => $this->isReadableFile($config['xsd_path'] ?? null),
             'certificate_readable' => $this->isReadableFile($config['certificate_path'] ?? null),
             'certificate_password_present' => $this->hasValue($config['certificate_password'] ?? null),
@@ -20,39 +32,77 @@ final class AeatPreflight
             'system_id_present' => $this->hasValue($config['system_id'] ?? null),
             'system_version_present' => $this->hasValue($config['system_version'] ?? null),
             'installation_id_present' => $this->hasValue($config['installation_id'] ?? null),
+            'transport_mode_valid' => in_array($mode, ['test', 'production'], true),
+            'test_endpoint_allowed' => $endpoint === SoapTransport::TEST_ENDPOINT,
+            'production_endpoint_allowed' => $endpoint === SoapTransport::PRODUCTION_ENDPOINT,
+            'endpoint_allowed_for_mode' => ($mode === 'test' && $endpoint === SoapTransport::TEST_ENDPOINT)
+                || ($mode === 'production' && $endpoint === SoapTransport::PRODUCTION_ENDPOINT),
         ];
 
-        $checks['test_endpoint_allowed'] = ($config['endpoint'] ?? '') === \Prisma\Sif\Aeat\SoapTransport::TEST_ENDPOINT;
         $checks['system_id_xsd_length'] = is_string($config['system_id'] ?? null)
-            && preg_match('/^[A-Za-z0-9]{1,2}$/D', $config['system_id']) === 1;
+            && preg_match('/^[A-Z0-9]{2}$/D', $config['system_id']) === 1;
         $checks['certificate_usable'] = false;
         $checks['evidence_directory_private'] = false;
         try {
-            (new \Prisma\Sif\Aeat\ClientCertificate((string) ($config['certificate_path'] ?? ''),
-                (string) ($config['certificate_password'] ?? '')))->inspect();
+            (new ClientCertificate(
+                (string) ($config['certificate_path'] ?? ''),
+                (string) ($config['certificate_password'] ?? '')
+            ))->inspect();
             $checks['certificate_usable'] = true;
         } catch (\Throwable) {
             // Never return certificate content, password, paths or exception traces.
         }
         try {
-            new \Prisma\Sif\Aeat\EvidenceStore((string) ($config['evidence_directory'] ?? ''));
+            new EvidenceStore((string) ($config['evidence_directory'] ?? ''));
             $checks['evidence_directory_private'] = true;
         } catch (\Throwable) {
         }
+
         $checks['bundled_schemas_readable'] = true;
-        foreach (['SuministroLR.xsd', 'SuministroInformacion.xsd', 'RespuestaSuministro.xsd', 'xmldsig-core-schema.xsd'] as $file) {
+        foreach ([
+            'SuministroLR.xsd',
+            'SuministroInformacion.xsd',
+            'RespuestaSuministro.xsd',
+            'xmldsig-core-schema.xsd',
+        ] as $file) {
             $checks['bundled_schemas_readable'] = $checks['bundled_schemas_readable']
                 && is_readable(dirname(__DIR__, 2) . '/resources/aeat/' . $file);
         }
         $checks['bundled_schemas_integrity'] = false;
         try {
-            (new \Prisma\Sif\Aeat\SchemaManifest())->verify(dirname(__DIR__, 2) . '/resources/aeat');
+            (new SchemaManifest())->verify(dirname(__DIR__, 2) . '/resources/aeat');
             $checks['bundled_schemas_integrity'] = true;
         } catch (\Throwable) {
         }
+
+        $gateChecks = AeatReleaseGate::fromConfig($config, $runtimeEnvironment)
+            ->checks(SoapTransport::PRODUCTION_ENDPOINT);
+        foreach ($gateChecks as $name => $value) {
+            $checks['release_gate_' . $name] = $value;
+        }
+        $checks['production_release_gate_ready'] = $mode !== 'production'
+            || !in_array(false, $gateChecks, true);
+
         // SOAP uses cURL and local pinned schemas. Retain legacy diagnostic keys,
         // but a remote WSDL and the PHP SOAP extension are not runtime dependencies.
-        $required = array_diff_key($checks, array_flip(['soap_extension', 'wsdl_https', 'xsd_readable']));
+        // Endpoint-specific and release-gate component keys are diagnostics; the
+        // unified mode/gate checks below are the fail-closed requirements.
+        $required = [];
+        foreach ($checks as $name => $value) {
+            if (in_array($name, [
+                'soap_extension',
+                'wsdl_https',
+                'xsd_readable',
+                'test_endpoint_allowed',
+                'production_endpoint_allowed',
+            ], true)) {
+                continue;
+            }
+            if (str_starts_with($name, 'release_gate_')) {
+                continue;
+            }
+            $required[$name] = $value;
+        }
 
         return [
             'ready' => !in_array(false, $required, true),

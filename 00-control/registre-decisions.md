@@ -1272,8 +1272,18 @@ L'AEAT contempla `F3` com una tipologia diferenciada, pero PrisMa no te previst 
 Impacte:
 La documentacio no pot afirmar cobertura completa del cataleg AEAT. La candidata 1.0.0 manté `F1`, `F2` i `R1`..`R5` dins del contracte tecnic actual i `F3` explicitament fora d'abast. Qualsevol necessitat futura de `F3` exigeix nova decisio de versio, implementacio, proves, actualitzacio de la declaracio/documentacio i porta de release abans de produccio.
 
+Control executable:
+- `InvoicePayloadValidator` rebutja `F3` de forma explicita.
+- `InvoiceTypeCoverageAuditService` comprova en mode read-only la distribucio de `factura.TIPUS_FACTURA`.
+- `preflight-aeat-worker.php` incorpora aquest control i genera `F3_OUT_OF_DECLARED_SCOPE` si detecta algun `F3`, deixant el worker en NO-GO.
+- La BD autoritativa del SIF nou s'ha de verificar amb `f3_count = 0`. Aquest control no reconstrueix per si sol la qualificacio fiscal de l'historic llegat, que no tenia classificacio F1/F2/F3; per al llegat es conserva declaracio funcional + revisio dels punts reals de generacio de factura.
+
 Traçabilitat:
 - `documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md`
 - `documentacio/01-compliment-aeat/documentacio-sif-aeat.md`
 - `documentacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md`
+- `documentacio/09-evidencies/AEAT-F3/README.md`
 - `sif/src/Service/InvoicePayloadValidator.php`
+- `sif/src/Service/InvoiceTypeCoverageAuditService.php`
+- `sif/scripts/audit-f3-scope.php`
+- `sif/scripts/preflight-aeat-worker.php`

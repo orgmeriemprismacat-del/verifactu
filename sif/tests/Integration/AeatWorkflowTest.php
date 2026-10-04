@@ -40,16 +40,24 @@ final class AeatWorkflowTest
         $last = json_decode($rows[1], true)['aeat'];
         $fields = $original['record'];
         $fields['DescripcionOperacion'] = 'Correccio de descripcio del registre';
+        // Both altas are still local PENDING records with zero delivery attempts.
+        // The only truthful AEAT correction mode at this point is X: the
+        // corrected record is known locally but has not been registered at AEAT.
         $input = ['reason' => 'REGISTRE_INCORRECTE', 'reference' => 'CORRECT-1',
-            'subsanation_kind' => 'SUBSANACION', 'corrected_fields' => $fields];
+            'subsanation_kind' => 'SIN_REGISTRO_PREVIO', 'corrected_fields' => $fields];
         $service = $this->service($db);
         $correction = $service->createSubsanationByUuid($first['uuid_factura'], $input);
         Assert::same(true, $service->createSubsanationByUuid($first['uuid_factura'], $input)['idempotency_reused']);
         $stored = json_decode($db->query('SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1')->fetchColumn(), true);
         Assert::same($last['record']['Huella'], $stored['aeat']['record']['Encadenamiento']['RegistroAnterior']['Huella']);
         Assert::same('S', $stored['aeat']['record']['Subsanacion']);
+        Assert::same('X', $stored['aeat']['record']['RechazoPrevio']);
         Assert::stringContainsString('RegistroAlta', (new XmlCodec())->request($stored['aeat']));
-        $service->createCancellationByUuid($first['uuid_factura'], ['reason' => 'ERROR', 'reference' => 'CANCEL-1']);
+        $service->createCancellationByUuid($first['uuid_factura'], [
+            'reason' => 'ERROR',
+            'reference' => 'CANCEL-1',
+            'cancellation_mode' => 'SIN_REGISTRO_PREVIO',
+        ]);
         $stored = json_decode($db->query('SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER DESC LIMIT 1')->fetchColumn(), true);
         Assert::stringContainsString('RegistroAnulacion', (new XmlCodec())->request($stored['aeat']));
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
