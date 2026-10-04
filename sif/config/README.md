@@ -387,3 +387,32 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 
 Els secrets poden participar en el fingerprint de configuració calculat en memòria, però **no es persisteix ni es retorna la configuració canònica**: només el SHA-256 final. El fingerprint exclou `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del mateix procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
 
+
+
+## Pagament fraccionat intranet — UC-023
+
+### SIF / pay.prisma.cat
+
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: default `/api/payments/installment.php`.
+- `SIF_INSTALLMENT_PAYMENT_WRITE_ROLES`: rols autoritzats; buit = fail-closed.
+- `SIF_INTERNAL_PAYMENT_SIGNED_PATH`: path signat del registre genèric de pagaments (default `/api/payments/register.php`).
+- `SIF_PAYMENT_WRITE_ROLES`: rols del registre genèric; buit = fail-closed.
+- `SIF_INTERNAL_API_KEY_ID`, `SIF_INTERNAL_API_SECRET`, `SIF_INTERNAL_API_MAX_SKEW`: autenticació HMAC compartida.
+
+### Intranet
+
+- `SIF_INTERNAL_INSTALLMENT_URL`: URL HTTPS server-to-server del nou endpoint.
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: mateix path canònic del SIF.
+- `SIF_INSTALLMENT_PAYMENT_ENFORCED=1`: activa la derivació real del cobrament a UC-023. Sense el flag, es conserva temporalment el fallback llegat, però la mutació ja exigeix POST, CSRF, same-origin i permís.
+
+### Evidència i desplegament
+
+1. Configurar HMAC i rols als dos servidors.
+2. Validar connectivitat i `internal_api_request` a `sif_test*`/preproducció.
+3. Executar `preview-manual-installment.php` amb `--operation-id`, `--reference` o `--ds-order` quan pertoqui.
+4. Executar el cobrament controlat amb `process-manual-installment.php` o el pont intranet.
+5. Conservar sortida read-only de `verify-manual-installment-evidence.php`.
+6. Activar `SIF_INSTALLMENT_PAYMENT_ENFORCED=1` només després de validar fracció parcial, reintent, complet, inscripció aliena, sobrepagament i reconciliació cross-channel.
+7. Retirar el fallback llegat quan l'E2E sigui estable.
+
+En producció el verificador d'evidència queda bloquejat excepte amb `SIF_UC023_EVIDENCE_ALLOW_PRODUCTION=1` explícit.

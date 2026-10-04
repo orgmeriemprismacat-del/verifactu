@@ -49,9 +49,16 @@ final class ManualRectificationPayloadBuilder
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
                 'relation_type' => 'RECTIFIES',
-                // Technical fiscal lineage is not a student-visibility grant.
+                // A fiscal cross-invoice link never grants participant visibility.
+                // Student/company visibility is resolved from the original origin relations.
                 'visible_alumne' => 0,
             ]],
+            'rectification' => [
+                'mode' => $mode,
+                'reason' => $reason,
+                'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+                'original_invoice_number' => $numVisible,
+            ],
         ];
 
         if (($totals['exemption_reason'] ?? null) !== null) {

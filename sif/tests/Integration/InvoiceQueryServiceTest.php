@@ -222,168 +222,6 @@ final class InvoiceQueryServiceTest
         Assert::same(true, $limited['has_more']);
     }
 
-    public function testEnrollmentSearchIncludesHistoricalRectificationThroughFiscalFamily(): void
-    {
-        $db = TestDatabase::fresh();
-        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
-            'idempotency_key' => 'QUERY|RECTIFICATION|FAMILY|ORIGINAL',
-            'relations' => [[
-                'source_type' => 'INSCRIPCIO',
-                'source_id' => 10,
-                'factura_relacionada' => 501,
-                'idpag' => 201,
-                'ds_order' => 'QUERYRECT001',
-                'visible_alumne' => 1,
-            ]],
-        ]));
-
-        $rectification = (new ManualRectificationService(
-            new ManualPaymentInvoiceRepository(),
-            new RectificationRepository(),
-            new ManualRectificationPayloadBuilder(),
-            IssueInvoiceTest::serviceFor($db)
-        ))->issueByUuid($db, $original['uuid_factura'], [
-            'amount' => '-40.00',
-            'reason' => 'DEVOLUCIO_PARCIAL',
-            'mode' => 'DIFERENCIES',
-        ]);
-
-        // Simulate a rectification created before traceability inheritance existed.
-        $db->prepare(
-            "DELETE FROM fact_rels
-             WHERE UUID_FACTURA = ?
-               AND RELATION_TYPE = 'RECTIFICATION_SCOPE'"
-        )->execute([$rectification['uuid_factura']]);
-
-        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $this->allowAllPolicy());
-        $byEnrollment = $query->search(
-            ['actor_id' => 'operator-test'],
-            ['source_type' => 'INSCRIPCIO', 'source_ids' => [10]]
-        );
-        $byLegacyRelation = $query->search(
-            ['actor_id' => 'operator-test'],
-            ['factura_relacionada' => 501]
-        );
-
-        Assert::same(2, $byEnrollment['count']);
-        Assert::same(2, $byLegacyRelation['count']);
-
-        $expected = [$original['uuid_factura'], $rectification['uuid_factura']];
-        sort($expected);
-
-        $enrollmentUuids = array_column($byEnrollment['results'], 'uuid_factura');
-        sort($enrollmentUuids);
-        Assert::same($expected, $enrollmentUuids);
-
-        $legacyUuids = array_column($byLegacyRelation['results'], 'uuid_factura');
-        sort($legacyUuids);
-        Assert::same($expected, $legacyUuids);
-    }
-
-    public function testMultiParticipantRectificationSearchStillHonoursResolvedInvoiceScope(): void
-    {
-        $db = TestDatabase::fresh();
-        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
-            'idempotency_key' => 'QUERY|RECTIFICATION|MULTI|ORIGINAL',
-            'billing' => [
-                'name' => 'Escola Exemple SL',
-                'nif' => 'B12345678',
-                'email' => 'administracio@escola.example.test',
-            ],
-            'relations' => [
-                [
-                    'source_type' => 'GRUP',
-                    'source_id' => 900,
-                    'idpag' => 300,
-                    'visible_alumne' => 0,
-                ],
-                [
-                    'source_type' => 'INSCRIPCIO',
-                    'source_id' => 10,
-                    'factura_relacionada' => 601,
-                    'idpag' => 300,
-                    'visible_alumne' => 0,
-                ],
-                [
-                    'source_type' => 'INSCRIPCIO',
-                    'source_id' => 11,
-                    'factura_relacionada' => 602,
-                    'idpag' => 300,
-                    'visible_alumne' => 0,
-                ],
-            ],
-        ]));
-
-        $rectification = (new ManualRectificationService(
-            new ManualPaymentInvoiceRepository(),
-            new RectificationRepository(),
-            new ManualRectificationPayloadBuilder(),
-            IssueInvoiceTest::serviceFor($db)
-        ))->issueByUuid($db, $original['uuid_factura'], [
-            'amount' => '-40.00',
-            'reason' => 'AJUST_GRUP',
-            'mode' => 'DIFERENCIES',
-        ]);
-
-        $operatorQuery = new InvoiceQueryService(
-            $db,
-            new InvoiceReadRepository(),
-            $this->allowAllPolicy()
-        );
-        $originalView = $operatorQuery->view(
-            ['actor_id' => 'operator-test'],
-            $original['uuid_factura']
-        );
-        $rectificationView = $operatorQuery->view(
-            ['actor_id' => 'operator-test'],
-            $rectification['uuid_factura']
-        );
-
-        Assert::same(
-            $rectification['uuid_factura'],
-            $originalView['rectifications'][0]['UUID_FACTURA_RECTIFICATIVA']
-        );
-        Assert::same(
-            $original['uuid_factura'],
-            $rectificationView['rectifications'][0]['UUID_FACTURA_RECTIFICADA']
-        );
-        Assert::same('Escola Exemple SL', $originalView['invoice']['billing']['name']);
-
-        $query = new InvoiceQueryService(
-            $db,
-            new InvoiceReadRepository(),
-            new ResolvedInvoiceVisibilityPolicy()
-        );
-
-        $actor = [
-            'actor_id' => 'participant-scope-test',
-            'invoice_scope' => [
-                'invoices' => [
-                    $rectification['uuid_factura'] => 'MINIMAL',
-                ],
-            ],
-        ];
-
-        $result = $query->search(
-            $actor,
-            ['source_type' => 'INSCRIPCIO', 'source_ids' => [10]]
-        );
-
-        Assert::same(1, $result['count']);
-        Assert::same($rectification['uuid_factura'], $result['results'][0]['uuid_factura']);
-        Assert::same(false, array_key_exists('billing', $result['results'][0]));
-        Assert::same(false, array_key_exists('totals', $result['results'][0]));
-
-        $inheritedVisibility = $db->query(
-            "SELECT GROUP_CONCAT(VISIBLE_ALUMNE ORDER BY SOURCE_ID SEPARATOR ',')
-             FROM fact_rels
-             WHERE UUID_FACTURA = " . $db->quote($rectification['uuid_factura']) . "
-               AND SOURCE_TYPE = 'INSCRIPCIO'
-               AND RELATION_TYPE = 'RECTIFICATION_SCOPE'"
-        )->fetchColumn();
-        Assert::same('0,0', (string) $inheritedVisibility);
-    }
-
     public function testViewKeepsPaymentsAndRectificationAsSeparateRelations(): void
     {
         $db = TestDatabase::fresh();
@@ -428,6 +266,170 @@ final class InvoiceQueryServiceTest
         Assert::same(0, count($rectificationView['payments']));
         Assert::same(1, count($rectificationView['rectifications']));
         Assert::same($original['uuid_factura'], $rectificationView['rectifications'][0]['UUID_FACTURA_RECTIFICADA']);
+    }
+
+    public function testRectificationResolvesOriginalEnrollmentRelationsForStudentEconomicSearch(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|RECTIFICATION|ORIGINAL-RELATIONS',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 777,
+                'factura_relacionada' => 90777,
+                'idpag' => 80777,
+                'ds_order' => 'RECTREL777',
+                'visible_alumne' => 0,
+            ]],
+        ]));
+
+        $rectification = (new ManualRectificationService(
+            new ManualPaymentInvoiceRepository(),
+            new RectificationRepository(),
+            new ManualRectificationPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db)
+        ))->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-20.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio amb origen resolt',
+        ]);
+
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $this->allowAllPolicy());
+
+        $byEnrollment = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [777]]
+        );
+        $byLegacyRelation = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['factura_relacionada' => 90777]
+        );
+        $rectificationView = $query->view(
+            ['actor_id' => 'operator-test'],
+            $rectification['uuid_factura']
+        );
+
+        Assert::same(2, $byEnrollment['count']);
+        $foundUuids = array_column($byEnrollment['results'], 'uuid_factura');
+        sort($foundUuids);
+        $expectedUuids = [$rectification['uuid_factura'], $original['uuid_factura']];
+        sort($expectedUuids);
+        Assert::same($expectedUuids, $foundUuids);
+        Assert::same(2, $byLegacyRelation['count']);
+
+        // fact_rels remains normalized: the rectification owns only its direct RECTIFIES link.
+        Assert::same(1, count($rectificationView['relations']));
+        Assert::same('RECTIFICATIVA', $rectificationView['relations'][0]['SOURCE_TYPE']);
+        Assert::same('RECTIFIES', $rectificationView['relations'][0]['RELATION_TYPE']);
+
+        // The read model resolves the original participant relation without copying it.
+        Assert::same(2, count($rectificationView['resolved_relations']));
+        $resolvedEnrollment = array_values(array_filter(
+            $rectificationView['resolved_relations'],
+            static fn (array $relation): bool => ($relation['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+        ));
+        Assert::same(1, count($resolvedEnrollment));
+        Assert::same(777, (int) $resolvedEnrollment[0]['SOURCE_ID']);
+        Assert::same(0, (int) $resolvedEnrollment[0]['VISIBLE_ALUMNE']);
+        Assert::same('RECTIFIED_ORIGIN', $resolvedEnrollment[0]['RELATION_RESOLUTION']);
+        Assert::same($rectification['uuid_factura'], $resolvedEnrollment[0]['RESOLVED_FOR_UUID']);
+        Assert::same($original['uuid_factura'], $resolvedEnrollment[0]['UUID_FACTURA']);
+    }
+
+    public function testRectificationAuthorizationUsesInheritedParticipantVisibility(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|RECTIFICATION|VISIBILITY',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 778,
+                'visible_alumne' => 0,
+            ]],
+        ]));
+
+        $rectification = (new ManualRectificationService(
+            new ManualPaymentInvoiceRepository(),
+            new RectificationRepository(),
+            new ManualRectificationPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db)
+        ))->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-10.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio factura grup no visible',
+        ]);
+
+        $participantPolicy = new class implements InvoiceVisibilityPolicyInterface {
+            public function canView(array $actor, array $invoice, array $relations): bool
+            {
+                foreach ($relations as $relation) {
+                    if (($relation['SOURCE_TYPE'] ?? '') === 'INSCRIPCIO'
+                        && (int) ($relation['SOURCE_ID'] ?? 0) === 778
+                        && (int) ($relation['VISIBLE_ALUMNE'] ?? 0) === 1
+                    ) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            public function project(array $actor, array $view): array
+            {
+                return $view;
+            }
+        };
+
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $participantPolicy);
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $query->view(
+                ['actor_id' => 'student-778'],
+                $rectification['uuid_factura']
+            ),
+            403
+        );
+
+        $search = $query->search(
+            ['actor_id' => 'student-778'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [778]]
+        );
+        Assert::same(0, $search['count']);
+    }
+
+    public function testInvoiceProjectionClassifiesHistoricalRectificationAndBeforePaymentStates(): void
+    {
+        $db = TestDatabase::fresh();
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $this->allowAllPolicy());
+
+        $historical = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|HISTORICAL|CLASSIFICATION',
+        ]));
+        $stmt = $db->prepare(
+            "UPDATE factura
+             SET ESTAT_FACTURA = 'HISTORICAL',
+                 ESTAT_AEAT = 'NO_VERIFACTU',
+                 SOURCE_CHANNEL = 'MIGRACIO'
+             WHERE UUID_FACTURA = ?"
+        );
+        $stmt->execute([$historical['uuid_factura']]);
+
+        $beforePayment = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|BEFORE-PAYMENT|CLASSIFICATION',
+            'emesa_abans_cobrament' => 1,
+        ]));
+
+        $historicalView = $query->view(['actor_id' => 'operator-test'], $historical['uuid_factura']);
+        $beforePaymentView = $query->view(['actor_id' => 'operator-test'], $beforePayment['uuid_factura']);
+
+        Assert::same(true, $historicalView['invoice']['is_historical']);
+        Assert::same('HISTORICAL', $historicalView['invoice']['estat_factura']);
+        Assert::same('NO_VERIFACTU', $historicalView['invoice']['estat_aeat']);
+        Assert::same(true, $beforePaymentView['invoice']['is_before_payment']);
+        Assert::same(1, $beforePaymentView['invoice']['emesa_abans_cobrament']);
     }
 
     public function testResolvedScopePolicyReturnsMinimalProjectionForScopedInvoice(): void
