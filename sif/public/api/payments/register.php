@@ -9,8 +9,11 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -64,8 +67,9 @@ try {
         throw SifException::forbidden('Payment registration role is not authorized');
     }
 
+    $transactions = new TransactionRunner($db);
     $service = new PaymentService(
-        new TransactionRunner($db),
+        $transactions,
         new PaymentPayloadValidator(),
         new PaymentRepository(
             new UuidGenerator(),
@@ -73,7 +77,23 @@ try {
         )
     );
 
-    $result = $service->registerPayment($payload);
+    $auditContext = (new PaymentAuditContextFactory())->build(
+        $config,
+        $actor,
+        $payload,
+        'CREATE'
+    );
+
+    $result = (new PaymentActionGateway(
+        $db,
+        $transactions,
+        new PaymentActionEventRepository(new UuidGenerator())
+    ))->run(
+        $auditContext,
+        static fn (\PDO $txDb): array =>
+            $service->registerPaymentInTransaction($txDb, $payload)
+    );
+
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
