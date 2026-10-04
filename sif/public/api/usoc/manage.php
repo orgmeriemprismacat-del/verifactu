@@ -27,6 +27,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
+use Prisma\Sif\Service\OfficialAeatInvoicePayloadPolicy;
 use Prisma\Sif\Service\ManualPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
@@ -371,7 +372,8 @@ try {
             new EnrollmentFundMovementRepository(new UuidGenerator()),
             $cases,
             new OperationalEventRepository(new UuidGenerator()),
-            $keys
+            $keys,
+            buildOfficialAeatPolicy($config)
         );
 
         JsonResponse::send([
@@ -644,6 +646,31 @@ function positiveInt(mixed $value, string $message): int
     }
 
     return $id;
+}
+
+function buildOfficialAeatPolicy(array $config): OfficialAeatInvoicePayloadPolicy
+{
+    $issuer = is_array($config['issuer'] ?? null) ? $config['issuer'] : [];
+    $aeat = is_array($config['aeat'] ?? null) ? $config['aeat'] : [];
+    $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+    $qualified = in_array(
+        $environment,
+        ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+        true
+    );
+
+    return new OfficialAeatInvoicePayloadPolicy(
+        (string) ($issuer['nif'] ?? ''),
+        (string) ($issuer['name'] ?? ''),
+        $qualified,
+        [
+            'system_name' => (string) ($aeat['system_name'] ?? ''),
+            'system_id' => (string) ($aeat['system_id'] ?? ''),
+            'system_version' => (string) ($aeat['system_version'] ?? ''),
+            'installation_id' => (string) ($aeat['installation_id'] ?? ''),
+        ],
+        true
+    );
 }
 
 function buildInvoiceService(\PDO $db): InvoiceService
