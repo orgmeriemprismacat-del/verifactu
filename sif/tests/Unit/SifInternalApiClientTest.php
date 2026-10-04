@@ -35,19 +35,12 @@ final class SifInternalApiClientTest
     public function testExplicitEndpointUrlStillWinsOverDerivedUrl(): void
     {
         $client = new \SifInternalApiClient(
-            'https://pay.prisma.cat/sif/public/api/factures/query.php',
-            '/api/factures/query.php',
-            'test-key',
-            str_repeat('x', 32),
-            10,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            'https://payments.internal.example/register',
-            '/api/payments/register.php'
+            url: 'https://pay.prisma.cat/sif/public/api/factures/query.php',
+            signedPath: '/api/factures/query.php',
+            keyId: 'test-key',
+            secret: str_repeat('x', 32),
+            paymentUrl: 'https://payments.internal.example/register',
+            paymentSignedPath: '/api/payments/register.php'
         );
 
         $reflection = new \ReflectionClass($client);
