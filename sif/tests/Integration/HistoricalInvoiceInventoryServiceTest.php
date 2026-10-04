@@ -41,6 +41,20 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::same(hash('sha256', '12345678Z'), $result['items'][0]['billing_nif_fingerprint']);
     }
 
+    public function testInventoryBlocksLegacySeriesMismatchBetweenTipusAndNumber(): void
+    {
+        $db = $this->fixture();
+        $db->exec("UPDATE factures SET TIPUS = 'R' WHERE id = 9123");
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+
+        Assert::same('INVALID_LEGACY_INVOICE', $result['items'][0]['status']);
+        Assert::same(1, $result['summary']['invalid_legacy']);
+        Assert::same(1, $result['summary']['blocking']);
+        Assert::same(false, $result['fully_reconciled']);
+        Assert::stringContainsString('TIPUS does not match NUM series', $result['items'][0]['reason']);
+    }
+
     public function testInventoryMarksMissingInvoiceWithoutWritingSif(): void
     {
         $db = $this->fixture();
@@ -145,6 +159,7 @@ final class HistoricalInvoiceInventoryServiceTest
             'CREATE TEMPORARY TABLE factures (
                 id INT PRIMARY KEY,
                 factura_relacionada INT NULL,
+                TIPUS CHAR(1) NULL,
                 any INT NOT NULL,
                 ordre INT NULL,
                 num VARCHAR(30) NOT NULL,
@@ -169,12 +184,12 @@ final class HistoricalInvoiceInventoryServiceTest
         );
         $db->prepare(
             'INSERT INTO factures (
-                id, factura_relacionada, any, ordre, num, data, data_pagament,
+                id, factura_relacionada, TIPUS, any, ordre, num, data, data_pagament,
                 generada, rao, cif, adreca, cp, poblacio, concepte1, concepte2,
                 import, entitat, forma_pagament, curs, hores, observacions, E_FACT
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
-            9123, 700, 2024, 123, 'A2024/000123', '2024-03-15 10:00:00', null,
+            9123, 700, 'A', 2024, 123, 'A2024/000123', '2024-03-15 10:00:00', null,
             null, 'Client Historic', '12345678Z', 'Carrer Historic 1', '08001',
             'Barcelona', 'Factura historica', null, '100.00', null, 'REDSYS',
             'CURS-TEST', 30, null, 0,
