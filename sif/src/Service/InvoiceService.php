@@ -39,9 +39,10 @@ final class InvoiceService
     {
         $payload = $this->validator->validate($payload);
 
-        if ($this->requiresOfficialAeatSnapshot() && !array_key_exists('aeat_fields', $payload)) {
+        if ($this->requiresOfficialAeatSnapshot()
+            && (array_key_exists('aeat_fields', $payload) || array_key_exists('aeat_header', $payload))) {
             throw SifException::validation(
-                'Official AEAT snapshot is required for invoice issue in this environment'
+                'AEAT fields are server-derived and cannot be supplied by invoice channels'
             );
         }
 
