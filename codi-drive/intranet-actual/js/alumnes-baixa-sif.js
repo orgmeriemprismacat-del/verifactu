@@ -456,6 +456,15 @@
 				suppress_student_notification: suppress
 			});
 
+			if (final.state === 'ACADEMIC_REVIEW_REQUIRED') {
+				setPanelStatus(
+					final.message ||
+					'La baixa administrativa està aplicada, però Moodle/accessos requereixen reconciliació. No es repetirà cap efecte econòmic o fiscal.',
+					'warning'
+				);
+				setConfirmEnabled(true);
+				return;
+			}
 			if (final.state !== 'COMPLETED') {
 				throw new Error('La baixa no ha arribat a l’estat COMPLETED.');
 			}
