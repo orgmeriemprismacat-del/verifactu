@@ -81,6 +81,31 @@ final class ManualRectificationServiceTest
         Assert::same('SUBSTITUCIO', (string) $db->query('SELECT MODE_RECTIFICACIO FROM factura_rectificacio')->fetchColumn());
     }
 
+    public function testCatalanAliasesAreNormalizedBeforeIssuingAndLinking(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|ALIASES|ORIGINAL',
+        ]));
+
+        $result = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'import' => '-15.00',
+            'motiu' => 'AJUST_IMPORT',
+            'mode_rectificacio' => 'DIFERENCIES',
+        ]);
+
+        Assert::same(true, $result['ok']);
+        Assert::same('R2026/000001', $result['num_visible']);
+
+        $stored = $db->query(
+            'SELECT MOTIU, MODE_RECTIFICACIO FROM factura_rectificacio LIMIT 1'
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('AJUST_IMPORT', $stored['MOTIU']);
+        Assert::same('DIFERENCIES', $stored['MODE_RECTIFICACIO']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
     public function testOfficialDifferenceBuildsValidAeatRectificationSnapshot(): void
     {
         $db = TestDatabase::fresh();

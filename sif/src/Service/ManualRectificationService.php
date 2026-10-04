@@ -48,6 +48,7 @@ final class ManualRectificationService
 
     private function issueForInvoice(\PDO $sifDb, array $invoice, array $input): array
     {
+        $input = $this->normalizeInput($input);
         $originalAeat = $this->rectifications->latestOfficialAeatAlta(
             $sifDb,
             (string) $invoice['UUID_FACTURA']
@@ -65,5 +66,17 @@ final class ManualRectificationService
         $result['num_visible_rectificada'] = $invoice['NUM_VISIBLE'];
 
         return $result;
+    }
+
+    private function normalizeInput(array $input): array
+    {
+        if (!array_key_exists('reason', $input) && array_key_exists('motiu', $input)) {
+            $input['reason'] = $input['motiu'];
+        }
+        if (!array_key_exists('mode', $input) && array_key_exists('mode_rectificacio', $input)) {
+            $input['mode'] = $input['mode_rectificacio'];
+        }
+
+        return $input;
     }
 }
