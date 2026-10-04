@@ -11,7 +11,10 @@ final class LegacyPrismaStudentPaymentStateBoundaryTest
     public function testDeniedDocumentalDiscountBecomingPrismaStudentIsMarkedPayable(): void
     {
         $source = $this->read('codi-drive/intranet-actual/Intranet.php');
-        $marker = strpos($source, '$tipus = 1;');
+        $boundary = strpos($source, 'UC-020/P05: després de denegar el dret documental');
+        Assert::same(true, $boundary !== false);
+
+        $marker = strpos($source, '$tipus = 1;', $boundary === false ? 0 : $boundary);
         Assert::same(true, $marker !== false);
 
         $flow = substr($source, $marker, 1000);
@@ -28,7 +31,7 @@ final class LegacyPrismaStudentPaymentStateBoundaryTest
         $flow = substr($source, $marker, 500);
 
         Assert::stringContainsString(
-            'if ( $this->validDesc == 1 )',
+            'if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) )',
             $flow
         );
         Assert::stringContainsString(
@@ -43,10 +46,17 @@ final class LegacyPrismaStudentPaymentStateBoundaryTest
 
         $marker = strpos($source, '$mostrar .= $this->__mostrarPagamentTargeta(1);');
         Assert::same(true, $marker !== false);
-        $flow = substr($source, $marker, 500);
 
+        $gate = strpos(
+            $source,
+            'if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) )',
+            $marker === false ? 0 : $marker
+        );
+        Assert::same(true, $gate !== false);
+
+        $flow = substr($source, $gate === false ? 0 : $gate, 250);
         Assert::stringContainsString(
-            'if ( $this->validDesc == 1 )',
+            'if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) )',
             $flow
         );
         Assert::stringContainsString(

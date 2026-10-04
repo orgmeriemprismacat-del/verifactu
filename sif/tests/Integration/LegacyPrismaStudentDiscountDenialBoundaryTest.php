@@ -56,7 +56,10 @@ final class LegacyPrismaStudentDiscountDenialBoundaryTest
     public function testDeniedDocumentalDiscountPromotesEligiblePrismaStudentToPayableState(): void
     {
         $source = $this->readIntranet();
-        $marker = strpos($source, '$tipus = 1;');
+        $boundary = strpos($source, 'UC-020/P05: després de denegar el dret documental');
+        Assert::same(true, $boundary !== false);
+
+        $marker = strpos($source, '$tipus = 1;', $boundary === false ? 0 : $boundary);
         Assert::same(true, $marker !== false);
 
         $flow = substr($source, $marker, 900);
