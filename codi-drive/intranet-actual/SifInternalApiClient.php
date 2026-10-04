@@ -36,7 +36,7 @@ class SifInternalApiClient
         $this->courseChangeUrl = trim((string) ($courseChangeUrl ?? getenv('SIF_COURSE_CHANGE_API_URL') ?: ''));
         $this->courseChangeSignedPath = trim((string) ($courseChangeSignedPath ?? getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php'));
         $defaultManageUrl = $this->courseChangeUrl !== ''
-            ? preg_replace('~/preview\\.php(?:$|\\?)~', '/manage.php$1', $this->courseChangeUrl)
+            ? preg_replace('~/preview\\.php$~', '/manage.php', $this->courseChangeUrl)
             : '';
         $this->courseChangeManageUrl = trim((string) (getenv('SIF_COURSE_CHANGE_MANAGE_API_URL') ?: $defaultManageUrl));
         $this->courseChangeManageSignedPath = trim((string) (getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php'));

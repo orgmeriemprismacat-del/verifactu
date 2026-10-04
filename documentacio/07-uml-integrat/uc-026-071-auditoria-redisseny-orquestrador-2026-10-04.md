@@ -111,9 +111,13 @@ Matriu obligatòria:
 14. fiscal pendent impedeix acadèmic;
 15. comunicació només després d'acadèmic.
 
-## 7. Pendent d'integració de runtime
+## 7. Integració de runtime
 
-La nova arquitectura separa autoritat SIF i efectes externs. Encara cal que la intranet deixi
-de cridar directament el monòlit legacy i utilitzi el comandament `manage.php`; l'adapter
-acadèmic/Moodle ha de retornar `target_enrollment_id` i després invocar `academic_complete`.
-Aquesta és una dependència de runtime de la intranet, no una decisió fiscal/econòmica.
+La intranet ja confirma contra `manage.php` abans de l'adapter acadèmic.
+`realitzarCanviCurs_modalCanviCurs()` queda en mode `sifManaged`: no és autoritat
+econòmica/fiscal, no envia comunicacions inline i retorna `target_enrollment_id`.
+Després la intranet invoca `academic_complete`, que encola comunicacions a l'outbox.
+
+**Pendent operatiu:** els events `FISCAL_PENDING` necessiten l'evidència/execució de la via
+UC-74/UC-05 abans de poder reprendre la fase acadèmica. No es fa cap rectificativa fictícia
+ni es deixa avançar Moodle mentre aquest pas sigui pendent.

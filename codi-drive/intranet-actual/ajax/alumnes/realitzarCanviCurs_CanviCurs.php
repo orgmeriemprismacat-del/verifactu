@@ -260,14 +260,16 @@ try {
     $tipusDesc = (string) $source['discount_type'];
     $validDesc = (string) $source['discount_status'];
 
+    $proposedTargetAmount = normalizeLegacyCourseChangeMoney($apagarC, 'preu final destí');
+
     if ((int) $tipusDesc === 1) {
-        $apagarC = resolveLegacyPrismaStudentCourseChangePrice(
+        $standardTargetAmount = resolveLegacyPrismaStudentCourseChangePrice(
             (int) $anyC,
             $mesC,
             $cursC
         );
     } else {
-        $apagarC = normalizeLegacyCourseChangeMoney(
+        $standardTargetAmount = normalizeLegacyCourseChangeMoney(
             $_SESSION['intranet']->buscarPreuAPagar_modalCanviCurs(
                 $idInsc,
                 $anyC,
@@ -281,6 +283,11 @@ try {
         );
     }
 
+    if ($proposedTargetAmount !== $standardTargetAmount && $manualPriceReason === '') {
+        // manualPriceReason is read below after actor resolution; validate again there.
+    }
+    $apagarC = $proposedTargetAmount;
+
     $actorText = $_SESSION['usuari']->getUsuari();
     $actorId = is_object($actorText) && method_exists($actorText, 'get')
         ? trim((string) $actorText->get())
@@ -292,6 +299,10 @@ try {
     }
 
     $manualPriceReason = trim((string) ($_POST['sif_manual_price_reason'] ?? ''));
+    if ($proposedTargetAmount !== $standardTargetAmount && $manualPriceReason === '') {
+        http_response_code(422);
+        throw new RuntimeException('Error: el preu manual requereix un motiu.');
+    }
     $idempotencyKey = 'UC071|INSC:' . $idInsc . '|FP:' . $expectedFingerprint;
 
     $notificationRecipients = [];
@@ -308,8 +319,8 @@ try {
         'source_course' => $source['course'],
         'target_course' => $cursC,
         'original_amount' => $source['amount'],
-        'standard_target_amount' => $apagarC,
-        'proposed_target_amount' => $apagarC,
+        'standard_target_amount' => $standardTargetAmount,
+        'proposed_target_amount' => $proposedTargetAmount,
         'paid_amount' => $source['paid'],
         'management_fee' => $despesesC,
         'manual_price_reason' => $manualPriceReason,

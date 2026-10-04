@@ -119,6 +119,7 @@ return [
                 ',',
                 getenv('SIF_COURSE_CHANGE_WRITE_ROLES')
                     ?: getenv('SIF_COURSE_CHANGE_PREVIEW_ROLES')
+                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
                     ?: ''
             )
         ))),
