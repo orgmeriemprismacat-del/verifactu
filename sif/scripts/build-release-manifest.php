@@ -2,6 +2,8 @@
 
 require dirname(__DIR__) . '/src/autoload.php';
 
+use Prisma\Sif\Service\ReleaseManifestVerifier;
+
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
     exit(1);
@@ -16,20 +18,17 @@ if ($baseDir === false || $destination === '') {
     exit(1);
 }
 
-$publicDir = realpath($baseDir . '/public');
 $destinationDir = realpath(dirname($destination));
 if ($destinationDir === false || !is_dir($destinationDir)) {
     fwrite(STDERR, "Release manifest directory does not exist.\n");
     exit(1);
 }
-if ($publicDir !== false
-    && ($destinationDir === $publicDir || str_starts_with($destinationDir, $publicDir . DIRECTORY_SEPARATOR))
-) {
-    fwrite(STDERR, "Release manifest must be outside the public webroot.\n");
+if ($destinationDir === $baseDir || str_starts_with($destinationDir, $baseDir . DIRECTORY_SEPARATOR)) {
+    fwrite(STDERR, "Release manifest must be outside the SIF release tree.\n");
     exit(1);
 }
 
-$roots = ['src', 'public', 'config', 'scripts', 'database/migrations'];
+$roots = ReleaseManifestVerifier::governedRoots();
 $files = [];
 
 foreach ($roots as $root) {
@@ -42,7 +41,11 @@ foreach ($roots as $root) {
         new RecursiveDirectoryIterator($absolute, FilesystemIterator::SKIP_DOTS)
     );
     foreach ($iterator as $file) {
-        if (!$file->isFile() || $file->isLink()) {
+        if ($file->isLink()) {
+            fwrite(STDERR, "Symlink inside governed release tree is not allowed: " . $file->getPathname() . "\n");
+            exit(1);
+        }
+        if (!$file->isFile()) {
             continue;
         }
         $path = $file->getRealPath();
