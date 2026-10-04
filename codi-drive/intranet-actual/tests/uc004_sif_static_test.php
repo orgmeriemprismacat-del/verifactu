@@ -34,6 +34,9 @@ foreach ([
     'sifFacturaAbansPagar.php',
     'expected_fingerprint',
     'X-CSRF-Token',
+    'document_status',
+    'document_job',
+    'No tornis a crear una factura nova',
 ] as $required) {
     assertTrue(str_contains($js, $required), "Missing secure UC-004 JS token: {$required}");
 }
@@ -78,6 +81,10 @@ foreach ([
     'InternalInvoiceBeforePaymentScopeResolver',
     'InvoiceBeforePaymentCommandService',
     'InvoiceBeforePaymentCoverageRepository',
+    'InvoiceBeforePaymentDocumentQueueService',
+    'DocumentJobRepository',
+    'uc004_enqueue_on_issue',
+    'uc004_generator_version',
     'UC004-V1',
     'contract_version',
 ] as $required) {
