@@ -1,6 +1,6 @@
 # UC-008 · Proves executades i pendents
 
-Aquest document separa la **suite automatitzada ja executada** de les proves que encara depenen de l'entorn real. L'evidència específica del bloc UC-008 continua sent el run `36664788129` amb **677 passed, 0 failed**. A més, la regressió completa de l'últim tall de codi SIF verificat `e2fd82215dc9dbd1a6938014c19985adceebd3ed`, run `36732555122`, ha finalitzat amb **740 passed, 0 failed** i inclou 61 proves PASS relacionades amb incidències/UC-008. `Intranet AO batch checks` run `36647777483` continua en **success**. La concurrència, preflight, deep-links i gate d'evidències ja estan coberts per tests; el pendent és executar-los amb configuració real de preproducció i conservar-ne les evidències.
+Aquest document separa la **suite automatitzada ja executada** de l'acceptació que encara depèn de l'entorn real. L'auditoria de codi queda tancada: el tall executable `5cc0410018929bed53d0e2e2078f4b4c4f2bf6f7`, run `36943995075`, ha finalitzat amb **844 passed, 0 failed** i inclou **74 proves PASS relacionades amb incidències/UC-008**. La comparació fins al `main` observat `f7fa0822f82be96e842d9f2d031e643ab07f617c` només afegeix documentació d'altres UC, sense canvis executables UC-008. `Intranet AO batch checks` run `36647777483` continua com a evidència històrica en **success**. La concurrència, preflight, deep-links i gate d'evidències estan coberts per tests; el pendent és exclusivament d'acceptació real de preproducció i conservació de les evidències.
 
 ## 1. Suite PHP/MySQL
 
@@ -117,7 +117,7 @@ php sif/scripts/preflight-sif.php
 - [x] verificació de 303, cookie, CSRF, actor sense controls de gestió i logout.
 - [x] test que impedeix introduir mutacions al script.
 - [x] E2E integrat al verificador agregat i sanitització d'evidència provada.
-- [ ] **ÚNIC PENDENT D'ENTORN:** executar i conservar **dos JSON** amb configuració real: (1) `php sif/scripts/verify-incidents-panel-preproduction.php | tee uc-008-preproduction-evidence.json`; (2) des de `codi-drive/intranet-actual`, `php preflight-sif-verifactu-menu.php | tee uc-008-menu-evidence.json`. El primer ha de donar `ok=true`; el segon ha de donar `ALREADY_PRESENT` o bé els candidats reals per confirmar `parent_id/roles/order` abans de l'alta.
+- [ ] **PENDENT D'ENTORN:** generar i conservar **tres JSON d'evidència** amb configuració real: (1) `uc-008-preproduction-evidence.json` amb preflight + E2E read-only; (2) `uc-008-menu-evidence.json` amb el menú en `ALREADY_PRESENT`; (3) `uc-008-manager-e2e-evidence.json` després d'exercitar el flux gestor real sobre la incidència sintètica. Només després es pot generar `uc-008-closure-validation.json`.
 
 ## 11. Procediment únic de tancament d'entorn
 
@@ -132,25 +132,40 @@ cd codi-drive/intranet-actual
 php preflight-sif-verifactu-menu.php   | tee uc-008-menu-evidence.json
 ```
 
-Després de generar els dos fitxers, executar:
+Després de generar els tres fitxers, executar:
 
 ```bash
 php sif/scripts/validate-uc008-evidence.php \
   uc-008-preproduction-evidence.json \
   uc-008-menu-evidence.json \
+  uc-008-manager-e2e-evidence.json \
   | tee uc-008-closure-validation.json
 ```
 
-El tancament d'entorn només és vàlid si aquest últim JSON retorna `ok=true`. El validador també rebutja evidències que continguin claus amb secrets/passwords/signatures i exigeix que el menú estigui realment en estat `ALREADY_PRESENT`.
+El tancament d'entorn només és vàlid si aquest últim JSON retorna `ok=true`. El validador falla tancat i exigeix, a més:
+
+- evidència superior amb `scope=uc-008-preproduction-verification`;
+- `environment=preproduction` — una execució amb `SIF_ENV=test` **no pot tancar** el cas;
+- `checks.preflight_ok=true`;
+- `checks.e2e_ok=true`;
+- `production_authorized=false`;
+- evidència de menú amb `ok=true` i `scope=uc-008-intranet-menu-discovery`;
+- `read_only=true`, `target_url=/sif-verifactu.php`, exactament una fila i `status=ALREADY_PRESENT`;
+- absència de claus amb secrets/passwords/signatures;
+- `uc-008-manager-e2e-evidence.json` acredita en lectura el flux gestor real `ASSIGN → ADD_EVIDENCE → RESOLVE` sobre una incidència sintètica `UC008_E2E_MANAGER / UC008_E2E`;
+- `uc-008-closure-validation.json` incorpora `validated_at` i els SHA-256 dels **tres** inputs, i el gate exigeix que tots tres hashes siguin vàlids.
+
+Això evita que un JSON parcial, d'un altre script o generat només en entorn de test es pugui interpretar com a tancament de preproducció.
 
 Criteri de tancament:
 
-1. `uc-008-preproduction-evidence.json` → `ok=true`;
+1. `uc-008-preproduction-evidence.json` → `ok=true` i `environment=preproduction`;
 2. el JSON no conté secrets ni passwords;
 3. `uc-008-menu-evidence.json` → `existing_target_count <= 1`;
 4. si `status=CONFIRM_PARENT_ROLES_ORDER_BEFORE_INSERT`, usar els candidats retornats per completar l'alta idempotent descrita a `07-alta-menu-intranet-uc-008.md`;
 5. després de l'alta, tornar a executar el preflight de menú i exigir `status=ALREADY_PRESENT`;
-6. comprovar amb un usuari read-only i un gestor que el deep-link de factura i AEAT obre el recurs esperat.
+6. executar el flux gestor real sobre una incidència sintètica i generar `uc-008-manager-e2e-evidence.json` amb `verify-incident-manager-evidence.php`; ha de donar `ok=true` i `environment=preproduction`;
+7. comprovar amb un usuari read-only i un gestor que els deep-links de factura i AEAT obren el recurs esperat.
 
 ## 12. Evidència de tancament
 
@@ -166,7 +181,7 @@ Per marcar UC-008 com PROVAT conservar:
 - prova de tancament amb evidència;
 - resultat preproducció.
 
-**Estat actual:** baseline específica UC-008 **677/0** (run `36664788129`) + regressió completa de l'últim tall de codi SIF verificat **740/0** (run `36732555122`) + INTRANET AO **SUCCESS**. El codi-side del UC-008 queda tancat; resta només executar els dos preflights reals d'entorn, completar l'alta de menú si cal i validar els JSON amb `validate-uc008-evidence.php`.
+**Estat actual (02/10/2026): AUDITORIA/CODI TANCATS.** Darrer tall executable aplicable `5cc0410018929bed53d0e2e2078f4b4c4f2bf6f7`, run `36943995075`: **844/0**, amb **74 PASS relacionats amb incidències/UC-008**. Resta executar únicament els controls reals d'acceptació d'entorn, completar l'alta de menú si cal, exercitar el flux gestor sobre la incidència sintètica i validar les tres evidències amb `validate-uc008-evidence.php`. Aquests passos condicionen `ENVIRONMENT-CLOSED`, no `AUDIT-CLOSED`.
 
 
 ## 13. Evidència CI
@@ -181,10 +196,15 @@ Per marcar UC-008 com PROVAT conservar:
 - Run **36664788129** després del validador final d'evidències i reconciliació de regressions paral·leles: **677 passed, 0 failed**.
 - Run **36647777483** · Intranet AO batch checks: **success**.
 - Run **36732555122** · regressió completa sobre `main` `e2fd82215...`: **740 passed, 0 failed**; 61 PASS relacionats amb incidències/UC-008.
+- Run **36942641296** · gate UC-008 de tres evidències + preparador/verificador E2E gestor: **837 passed, 0 failed**. Inclou 8 proves del validador final, 5 del preparador sintètic i 3 del verificador read-only del gestor.
+- Run **36943995075** · revalidació posterior al fix del journal multirol i regressió del tall executable aplicable a `main`: **844 passed, 0 failed**; **74 PASS relacionats amb incidències/UC-008**.
 ## 14. CI automatitzada
 
 S'ha afegit `.github/workflows/sif-tests.yml` per executar `php sif/tests/run-tests.php` amb PHP 8.4 i MySQL 8.4 en pull requests, canvis a `main` que afectin `sif/**` i execució manual (`workflow_dispatch`).
 
 La suite SIF i els checks d'intranet ja disposen d'evidència CI satisfactòria després de la implementació de la UI. Continuen pendents E2E/preproducció i configuració productiva abans de marcar el panell verificat en runtime.
 
-**Estat actual:** baseline UC-008 **677/0** + regressió completa del tall SIF verificat **740/0** (run `36732555122`) + INTRANET AO SUCCESS; backend/UI/preflight/E2E tècnic/concurrència/readiness/deep-links/evidence-gate VERIFICATS / EXECUCIÓ REAL DE PREPRODUCCIÓ + CONFIGURACIÓ MENÚ BD PENDENTS.
+**Estat actual:** `AUDIT_CLOSED + CODE_COMPLETE + CI_844_0`. Backend/UI/preflight/E2E tècnic/concurrència/readiness/deep-links/evidence-gate estan verificats al repositori. `ENVIRONMENT_ACCEPTANCE_PENDING`: execució real de preproducció, configuració/comprovació del menú BD i tres evidències reals.
+
+
+Vegeu també [Evidència E2E del flux gestor](08-evidencia-gestor-uc-008.md).

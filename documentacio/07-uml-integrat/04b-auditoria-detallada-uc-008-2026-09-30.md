@@ -323,9 +323,101 @@ No consten al repositori ni als artifacts:
 
 - `uc-008-preproduction-evidence.json`;
 - `uc-008-menu-evidence.json`;
+- `uc-008-manager-e2e-evidence.json`;
 - `uc-008-closure-validation.json`.
 
 Per tant, el resultat **740/0** acredita regressió de codi i contractes automatitzats, però **no acredita l'execució real de preproducció ni el tancament de l'entorn**. No s'ha fabricat ni inferit cap evidència absent.
+
+### 6 ter. Enduriment del gate de tancament — 02/10/2026
+
+En una revisió específica dels scripts de tancament s'ha detectat que el validador final podia acceptar una evidència amb `ok=true` generada sota `SIF_ENV=test`. Això era incompatible amb el criteri de tancament, que exigeix evidència de **preproducció real**.
+
+Canvis aplicats:
+
+- `validate-uc008-evidence.php` exigeix ara `environment=preproduction`;
+- exigeix `checks.preflight_ok=true`;
+- exigeix `checks.e2e_ok=true`;
+- exigeix `menu.ok=true`;
+- valida explícitament `scope=uc-008-intranet-menu-discovery`;
+- manté l'exigència d'una única entrada `/sif-verifactu.php` amb `status=ALREADY_PRESENT`;
+- s'han afegit proves negatives per impedir que `test`, un scope de menú incorrecte o un `ok=true` superior sense checks interns tanquin el gate;
+- la sanitització del verificador de preproducció s'ha alineat amb el validador final per eliminar també claus que continguin `signature`, `merchant_key` o `certificate_password`.
+
+També s'ha unificat el nom de l'evidència del menú a `uc-008-menu-evidence.json`.
+
+Aquest enduriment no canvia el lifecycle ni la UI del UC-008; reforça exclusivament la qualitat i traçabilitat de l'evidència necessària per declarar l'entorn tancat.
+
+A més, el resultat `uc-008-closure-validation.json` incorpora ara `validated_at` i els **SHA-256 dels tres fitxers d'entrada** (`preproduction_sha256`, `menu_sha256` i `manager_e2e_sha256`). El gate exigeix hashes vàlids de 64 caràcters, de manera que el resultat final queda lligat als JSON exactes que s'han validat sense exposar-ne el path ni el contingut.
+
+### 6 quater. Tancament del buit E2E de gestor — 02/10/2026
+
+La revisió del gate ha detectat que l'E2E automatitzat existent només acreditava un actor **read-only**, mentre que el criteri funcional de tancament també exigeix provar un gestor real.
+
+S'ha corregit així:
+
+- nou `sif/scripts/verify-incident-manager-evidence.php`, CLI-only i read-only;
+- exigeix una incidència sintètica `TIPUS_INCIDENCIA=UC008_E2E_MANAGER` i `SOURCE_TYPE=UC008_E2E`;
+- comprova estat final `RESOLVED`, assignee, `RESOLVED_AT`, notes i criteri de tancament;
+- comprova `ASSIGN`, `ADD_EVIDENCE` i `RESOLVE`;
+- comprova actor, rol gestor, correlació i evidència de les accions;
+- el gate final `validate-uc008-evidence.php` exigeix ara **tres** JSON: preproducció read-only, menú intranet i E2E gestor;
+- el closure JSON incorpora SHA-256 dels tres inputs.
+
+Per preparar la incidència sintètica sense improvisar SQL s'ha afegit també `sif/scripts/prepare-incident-manager-e2e.php`:
+
+- només `test/preproduction`;
+- confirmació explícita `SIF_UC008_MANAGER_E2E_PREPARE=YES`;
+- rol obligatòriament inclòs als `manage_roles`;
+- idempotent per `run_id`;
+- només crea/reutilitza la incidència sintètica;
+- no toca factura, pagament, Redsys ni cua fiscal.
+
+**Evidència CI del gate de tres fitxers:** run SIF del commit `7d7070f42c43d4461e68e1d141aefb2eb2ae1376` → **832 passed / 0 failed**.
+
+Després s'ha endurit encara més la traça interna del gestor (actor, correlació, camps de tancament i consulta BD) al commit `52ec4d8e6bb99ae4823d23c62da185feed8f1c52`; el seu run SIF també ha finalitzat en **success**, amb **832 passed / 0 failed**.
+
+Hi ha dos runs vermells intermedis esperables mentre el canvi es feia en commits successius:
+
+- `54d9078...`: el validador ja exigia el tercer fitxer però els tests encara passaven dos;
+- `848eb2b...`: el validador ja exigia la traça ampliada però el fixture de test encara no contenia tots els nous checks.
+
+Els commits posteriors corregeixen aquests desfasaments i els runs finals són verds.
+
+### 6 quinquies. Punt de control CI definitiu del bloc de tancament — 02/10/2026
+
+El tall `902b1c793687c77b3c089c8c5096708b5341de89` incorpora el gate final de tres evidències, el verificador read-only del gestor, el preparador sintètic idempotent i la protecció que exigeix que el rol gestor també disposi de lectura.
+
+**GitHub Actions · SIF PHP MySQL tests · run `36942641296`:**
+
+- **837 passed**
+- **0 failed**
+- conclusion: **success**
+
+Proves UC-008 específiques verificades dins del mateix run:
+
+- `IncidentPanelEvidenceValidationScriptTest`: 8 PASS;
+- `IncidentPanelManagerE2ePreparationScriptTest`: 5 PASS;
+- `IncidentPanelManagerEvidenceScriptTest`: 3 PASS.
+
+Això cobreix explícitament:
+
+- tancament vàlid només amb les tres evidències correctes;
+- bloqueig d'evidència de `test` per tancar preproducció;
+- bloqueig de scope de menú incorrecte;
+- bloqueig d'un `ok=true` superior sense preflight/E2E interns verds;
+- SHA-256 dels tres inputs;
+- preparació idempotent de la incidència sintètica;
+- ACK explícit abans de la mutació de prova;
+- bloqueig de producció;
+- rol gestor obligatòriament de gestió **i lectura**;
+- absència d'efectes sobre factures/pagaments;
+- verificació read-only del lifecycle gestor;
+- rebuig d'una incidència no sintètica;
+- `ASSIGN → ADD_EVIDENCE → RESOLVE` amb actor, rol, correlació i evidència.
+
+Després d'aquest tall, el `main` ha avançat per altres UC. Al punt de control `47f8f834ab3ee44db64d8e8987f8b371766329f9`, la comparació des de `902b1c7...` conté **17 commits / 10 fitxers** i cap canvi funcional en les dependències UC-008; només s'han modificat documents UC-008 d'aquesta mateixa auditoria.
+
+**Estat tècnic consolidat al tancament de l'auditoria (02/10/2026):** `AUDIT_CLOSED + CODE_COMPLETE + DOC_RECONCILED + CLOSURE_GATE_HARDENED + MANAGER_E2E_PREPARED + CI_844_0`. El tall executable `5cc0410018929bed53d0e2e2078f4b4c4f2bf6f7`, run `36943995075`, ha passat **844/0**, amb **74 PASS relacionats amb incidències/UC-008**.
 
 ### 7.1. Pendents obligatoris d'entorn
 
@@ -337,8 +429,8 @@ Per tant, el resultat **740/0** acredita regressió de codi i contractes automat
    `php preflight-sif-verifactu-menu.php`
 4. Si `/sif-verifactu.php` no existeix a `apartats`, confirmar pare, nivell, rols, ordre i icona abans de fer l'alta.
 5. Tornar a executar el preflight del menú fins obtenir `ALREADY_PRESENT`.
-6. Validar el parell:
-   `php sif/scripts/validate-uc008-evidence.php uc-008-preproduction-evidence.json uc-008-menu-evidence.json`
+6. Validar el trio d'evidències:
+   `php sif/scripts/validate-uc008-evidence.php uc-008-preproduction-evidence.json uc-008-menu-evidence.json uc-008-manager-e2e-evidence.json`
 7. Conservar `uc-008-closure-validation.json` amb `ok=true`.
 8. Fer una passada de navegador amb:
    - usuari read-only;
@@ -395,19 +487,32 @@ No cal afegir un `RepairRouter` genèric ni una reparació automàtica massiva. 
 
 ## 9. Canvis aplicats en aquesta auditoria
 
-1. Actualitzada `documentacio/06-fitxes-funcionals/uc-008.md` a versió 1.3.
-2. Reconciliat l'estat del cas: codi complet/verificat al repositori, entorn pendent.
+1. Actualitzada `documentacio/06-fitxes-funcionals/uc-008.md` a versió 1.4 i marcada com `AUDIT_CLOSED_CODE_COMPLETE_ENVIRONMENT_ACCEPTANCE_PENDING`.
+2. Reconciliat l'estat del cas: auditoria i codi tancats/verificats al repositori; acceptació d'entorn separada i pendent.
 3. Creat aquest document com a auditoria vigent del 2026-09-30.
 4. No s'ha modificat PHP/JS perquè l'auditoria no ha detectat un buit de codi justificat que calgui corregir ara.
 
 ## 10. Criteri de tancament
 
-El UC-008 es pot considerar **CODE-COMPLETE**.
+El UC-008 es considera **AUDIT-CLOSED + CODE-COMPLETE + DOCUMENTATION-RECONCILED + CI-GREEN**.
 
-No s'ha de considerar **ENVIRONMENT-CLOSED / PRODUCTION-VERIFIED** fins que:
+Això tanca l'auditoria del cas d'ús. Separadament, no s'ha de considerar **ENVIRONMENT-CLOSED / PRODUCTION-VERIFIED** fins que:
 
 - preproduction verifier → `ok=true`;
 - menu preflight → `ALREADY_PRESENT`;
 - evidence validator → `ok=true`;
 - passada funcional real amb rols autoritzats/read-only → satisfactòria.
 
+
+## 11. Revalidació final de tancament · 02/10/2026
+
+S'ha revalidat l'estat del UC-008 contra el `main` observat `f7fa0822f82be96e842d9f2d031e643ab07f617c`.
+
+- El darrer tall que modifica codi executable aplicable al UC-008 és `5cc0410018929bed53d0e2e2078f4b4c4f2bf6f7`.
+- El workflow **SIF PHP MySQL tests** run `36943995075` ha finalitzat en **success** amb **844 passed / 0 failed**.
+- Dins del mateix run s'han identificat **74 PASS** relacionats amb incidències/UC-008: esquema, lifecycle, HMAC/anti-replay, permisos read/manage, journal de rol gestor efectiu, idempotència, concurrència, panell, CSRF, E2E read-only, preflight, menú, gate de tres evidències, preparació/verificació E2E gestor, Redsys i AEAT.
+- La comparació `5cc041...main` conté **10 commits** i només modifica documentació UC-014 i el registre mestre; no modifica cap dependència executable UC-008. Per tant, el run 844/0 és aplicable al codi UC-008 present al `main` observat.
+- No s'ha detectat cap fitxa, diagrama de classes, seqüència, activitat, PHP, JS, migració, contracte ni prova obligatòria absent dins l'abast de l'auditoria.
+- No s'han fabricat evidències de preproducció: els tres JSON reals i el closure JSON només es poden obtenir sobre l'entorn corresponent.
+
+**Veredicte de l'auditoria:** `AUDIT_CLOSED`. El que queda és una **acceptació operativa d'entorn** i no una mancança de codi o documentació UC-008. El registre final queda resumit a [09-tancament-auditoria-uc-008-2026-10-02.md](09-tancament-auditoria-uc-008-2026-10-02.md).

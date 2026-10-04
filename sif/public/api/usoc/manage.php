@@ -18,6 +18,10 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocStudentInvoiceLinkRepository;
 use Prisma\Sif\Repository\UsocValidationDecisionRepository;
+use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\RectificationRepository;
+use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
@@ -32,6 +36,11 @@ use Prisma\Sif\Service\UsocEntityPaymentService;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
 use Prisma\Sif\Service\UsocValidationDecisionService;
+use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
+use Prisma\Sif\Service\ManualRectificationService;
+use Prisma\Sif\Service\ManualRefundPayloadBuilder;
+use Prisma\Sif\Service\ManualRefundService;
+use Prisma\Sif\Service\UsocCancellationExecutionService;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -175,6 +184,73 @@ try {
                 $legacyDb,
                 requiredRequestId($payload['request_id'] ?? null),
                 (string) ($actor['actor_id'] ?? '')
+            ),
+        ]);
+        return;
+    }
+
+    if ($action === 'cancellation_execution_status') {
+        $requestId = requiredRequestId($payload['request_id'] ?? null);
+        $execution = (new UsocLifecycleExecutionRepository(new UuidGenerator()))
+            ->findByRequestId($db, $requestId);
+
+        if ($execution === null) {
+            throw SifException::conflict('USOC cancellation execution not found');
+        }
+        if ((string) $execution['ACTOR_ID'] !== (string) ($actor['actor_id'] ?? '')) {
+            throw SifException::forbidden('USOC cancellation execution belongs to another actor');
+        }
+
+        JsonResponse::send([
+            'ok' => true,
+            'execution' => $execution,
+        ]);
+        return;
+    }
+
+    if ($action === 'execute_cancellation') {
+        $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid USOC inscription ID');
+        $idpag = positiveInt($payload['idpag'] ?? null, 'Invalid USOC IDPAG');
+        $input = $payload['input'] ?? null;
+        if (!is_array($input)) {
+            throw SifException::validation('Invalid USOC cancellation execution input');
+        }
+
+        $paymentService = new PaymentService(
+            new TransactionRunner($db),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        );
+        $guard = new UsocLifecycleGuardService($cases);
+
+        $service = new UsocCancellationExecutionService(
+            new UsocLifecyclePlanService($cases, $guard),
+            new UsocLifecycleExecutionRepository(new UuidGenerator()),
+            new ManualRectificationService(
+                new ManualPaymentInvoiceRepository(),
+                new RectificationRepository(),
+                new ManualRectificationPayloadBuilder(),
+                buildInvoiceService($db)
+            ),
+            new ManualRefundService(
+                new ManualPaymentInvoiceRepository(),
+                new ManualRefundPayloadBuilder(),
+                $paymentService
+            ),
+            new OperationalEventRepository(new UuidGenerator()),
+            new EnrollmentCancellationEventRepository(new UuidGenerator())
+        );
+
+        JsonResponse::send([
+            'ok' => true,
+            'execution' => $service->execute(
+                $db,
+                $idInsc,
+                $idpag,
+                requiredRequestId($payload['request_id'] ?? null),
+                (string) ($actor['actor_id'] ?? ''),
+                (array) ($actor['roles'] ?? []),
+                $input
             ),
         ]);
         return;

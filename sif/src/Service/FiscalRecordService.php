@@ -59,6 +59,14 @@ final class FiscalRecordService
             if ($previous === null) {
                 throw SifException::validation('Invoice has no fiscal registration record');
             }
+            $delivery = $this->records->queueStateForRecord(
+                $db,
+                (string) $invoice['UUID_FACTURA'],
+                (int) $previous['FISCAL_ORDER'],
+                true
+            );
+            $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
+            $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
 
             $payload = $recordType === 'ANULACIO'
                 ? $this->payloads->cancellation($invoice, $previous, $input)
@@ -94,6 +102,14 @@ final class FiscalRecordService
             if ($previous === null) {
                 throw new \RuntimeException('Duplicate key detected, but fiscal record could not be loaded.');
             }
+            $delivery = $this->records->queueStateForRecord(
+                $db,
+                (string) $invoice['UUID_FACTURA'],
+                (int) $previous['FISCAL_ORDER'],
+                true
+            );
+            $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
+            $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
 
             $payload = $recordType === 'ANULACIO'
                 ? $this->payloads->cancellation($invoice, $previous, $input)

@@ -17,3 +17,8 @@ Ha d'indicar, sempre que sigui possible:
 Una evidència antiga no valida canvis posteriors. No s'hi han de guardar secrets, credencials ni dades personals reals.
 
 Per logs locals o artefactes efímers, seguir el criteri de `sif/var/evidence/` quan no s'hagin de versionar.
+
+
+## Evidències de cobertura fiscal
+
+- [AEAT-F3](AEAT-F3/README.md): decisió d'exclusió funcional F3, prova de frontera, auditor read-only de `TIPUS_FACTURA` i criteri per convertir la declaració interna en evidència de dades.
