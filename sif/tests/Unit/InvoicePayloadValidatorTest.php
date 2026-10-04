@@ -339,7 +339,7 @@ final class InvoicePayloadValidatorTest
             $validated = (new InvoicePayloadValidator())->validate($this->validPayload());
 
             Assert::same('E1', $validated['totals']['exemption_reason']);
-            Assert::same('E1', $validated['lines'][0]['exemption_reason']);
+            Assert::same(false, array_key_exists('exemption_reason', $validated['lines'][0]));
         } finally {
             $previousEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previousEnv);
             $previousReason === false
