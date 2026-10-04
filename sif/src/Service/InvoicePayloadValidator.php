@@ -28,6 +28,9 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid invoice series');
         }
 
+        if (($payload['type'] ?? null) === 'F3') {
+            throw SifException::validation('F3 is intentionally outside the PrisMa SIF functional scope');
+        }
         if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
@@ -59,6 +62,7 @@ final class InvoicePayloadValidator
             }
         }
 
+        $payload['totals'] = $this->applyExemptionPolicy($payload['totals']);
         $this->assertExemptionReason($payload['totals']);
 
         if (!is_array($payload['lines']) || count($payload['lines']) < 1) {
@@ -87,8 +91,9 @@ final class InvoicePayloadValidator
                 }
             }
 
-            $this->assertExemptionReason($line);
-            $this->assertOperationLineUuid($line);
+            $payload['lines'][$index] = $this->applyExemptionPolicy($payload['lines'][$index]);
+            $this->assertExemptionReason($payload['lines'][$index]);
+            $this->assertOperationLineUuid($payload['lines'][$index]);
         }
 
         $this->assertLineTotalsMatchHeader($payload);
@@ -223,6 +228,34 @@ final class InvoicePayloadValidator
         ) !== 1) {
             throw SifException::validation('Invalid commercial operation line UUID');
         }
+    }
+
+    private function applyExemptionPolicy(array $block): array
+    {
+        $regime = strtoupper(trim((string) ($block['iva_regim'] ?? '')));
+        if ($regime !== 'EXEMPT') {
+            return $block;
+        }
+
+        $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
+        if ($reason === '') {
+            $reason = strtoupper(trim((string) (getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON') ?: '')));
+            if ($reason !== '') {
+                $block['exemption_reason'] = $reason;
+            }
+        }
+
+        if ($reason === '' && in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+            true
+        )) {
+            throw SifException::validation(
+                'EXEMPT IVA regime requires a persisted AEAT exemption reason in preproduction/production'
+            );
+        }
+
+        return $block;
     }
 
     private function assertExemptionReason(array $block): void
