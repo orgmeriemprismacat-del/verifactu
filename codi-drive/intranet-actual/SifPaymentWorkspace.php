@@ -65,6 +65,18 @@ final class SifPaymentWorkspace
 
     public static function decide(array $context, array $input): array
     {
+        $invoice = is_array($context['invoice'] ?? null) ? $context['invoice'] : [];
+        if (($invoice['is_rectified_original'] ?? false) === true
+            || ($invoice['is_rectificative'] ?? false) === true
+        ) {
+            return [
+                'action' => 'ROUTE_FISCAL_FAMILY',
+                'route' => 'UC-05',
+                'mutation_allowed' => false,
+                'reason' => 'La factura forma part d’una família fiscal rectificada; el cobrament s’ha de resoldre sobre la situació econòmica consolidada.',
+            ];
+        }
+
         $operation = strtoupper(trim((string) ($input['operation'] ?? 'PAY')));
         if (in_array($operation, ['REALLOCATE', 'SPLIT', 'UNALLOCATE'], true)) {
             return [
