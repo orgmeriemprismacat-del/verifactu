@@ -53,6 +53,12 @@ final class ManualRectificationPayloadBuilder
                 // Student/company visibility is resolved from the original origin relations.
                 'visible_alumne' => 0,
             ]],
+            'rectification' => [
+                'mode' => $mode,
+                'reason' => $reason,
+                'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+                'original_invoice_number' => $numVisible,
+            ],
         ];
 
         if (($totals['exemption_reason'] ?? null) !== null) {
