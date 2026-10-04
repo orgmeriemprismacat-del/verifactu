@@ -150,3 +150,10 @@ Note over S,Q: Cap mutació del total factura ni registre de moviment monetari.
 ## 6. Traçabilitat
 
 [UC-76 original](../06-fitxes-funcionals/uc-076.md) · [UC-74 classificador](uc-074-classificar-correccio-fiscal.md) · [UC-75 anul·lació](uc-075-crear-registre-anullacio.md) · [UC-77 cua original](../06-fitxes-funcionals/uc-077.md) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [FiscalRecordRepository](../../sif/src/Repository/FiscalRecordRepository.php) · [Model de fons](00-revisio-moviments-inscripcions.md).
+
+## Actualització executable · 2026-10-04
+
+`AeatFiscalCorrectionService::subsanateFromPersistedInvoice()` elimina el risc d'editar manualment el payload AEAT des d'intranet. Per a la nova alta de subsanació, els `corrected_fields` complets es reconstrueixen al servidor amb `AeatInvoiceRecordMapper` des de la factura i línies immutables persistides.
+
+Es mantenen els modes `SUBSANACION`, `RECHAZO_PREVIO`, `SIN_REGISTRO_PREVIO` i `SUBSANACION_RECHAZADA`; les transicions incompatibles continuen fallant al validador. L'operador només aporta classificació, motiu/resum i confirmació. Si la factura mateixa és incorrecta, aquesta via no és vàlida: cal UC-005.
+
