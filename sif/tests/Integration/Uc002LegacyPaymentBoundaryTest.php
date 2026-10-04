@@ -19,7 +19,7 @@ final class Uc002LegacyPaymentBoundaryTest
         }
 
         Assert::stringContainsString(
-            'url: path + "alumnes/efectuarPagament.php"',
+            'sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)',
             $js
         );
         Assert::stringContainsString(
@@ -115,7 +115,7 @@ final class Uc002LegacyPaymentBoundaryTest
             $workspace
         );
         Assert::stringContainsString(
-            "if ($action === 'ISSUE_AND_PAY')",
+            "if (\$action === 'ISSUE_AND_PAY')",
             $endpoint
         );
         Assert::stringContainsString(

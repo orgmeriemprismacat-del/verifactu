@@ -81,6 +81,27 @@ return [
         ))),
         'max_results' => (int) (getenv('SIF_INVOICE_QUERY_MAX_RESULTS') ?: 50),
     ],
+    'student_economics' => [
+        'full_read_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_STUDENT_ECONOMIC_FULL_READ_ROLES')
+                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
+                    ?: ''
+            )
+        ))),
+        'minimal_read_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES')
+                    ?: getenv('SIF_INVOICE_MINIMAL_READ_ROLES')
+                    ?: ''
+            )
+        ))),
+        'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
+    ],
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
@@ -101,6 +122,7 @@ return [
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
         'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'payment_reconciliation_signed_path' => getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH') ?: '/api/payments/reconcile.php',
         'credit_apply_signed_path' => getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH') ?: '/api/credits/apply.php',
@@ -159,6 +181,7 @@ return [
         'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
+        'version_session_ttl_seconds' => (int) (getenv('SIF_PANEL_VERSION_SESSION_TTL') ?: 1800),
     ],
     'redsys' => [
         'merchant_key' => getenv('SIF_REDSYS_MERCHANT_KEY') ?: '',
@@ -218,6 +241,10 @@ return [
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
         'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR') ?: '',
         'issuer_nif' => getenv('SIF_ISSUER_NIF') ?: '',
+        'system_producer_name' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NAME')
+            ?: getenv('SIF_ISSUER_NAME') ?: '',
+        'system_producer_nif' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NIF')
+            ?: getenv('SIF_ISSUER_NIF') ?: '',
         'system_name' => getenv('SIF_AEAT_SYSTEM_NAME') ?: '',
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',

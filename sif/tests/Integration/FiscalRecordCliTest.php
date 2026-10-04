@@ -2,19 +2,15 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
-use Prisma\Sif\Tests\Support\{Assert, TestDatabase, Fixtures, AeatFixtures, ScriptRunner};
+use Prisma\Sif\Tests\Support\{Assert, TestDatabase, Fixtures, ScriptRunner};
 
 final class FiscalRecordCliTest
 {
     private function issue(\PDO $db): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = ['DetalleDesglose' => [[
-            'Impuesto' => '01', 'ClaveRegimen' => '01', 'OperacionExenta' => 'E1',
-            'BaseImponibleOimporteNoSujeto' => '120.00']]];
-        return IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
-            'aeat_fields' => $fields, 'aeat_header' => $snapshot['header']]));
+        return IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'FISCAL-CLI|ORIGINAL'])
+        );
     }
 
     private function run(string $script, array $args): array

@@ -26,7 +26,7 @@ final class SifDeclarationRepository
         $approvedAt = trim((string) ($input['approved_at'] ?? ''));
         $idempotencyKey = trim((string) ($input['idempotency_key'] ?? ''));
 
-        if (preg_match('/^[0-9a-f-]{36}$/D', $uuidVersion) !== 1) {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuidVersion) !== 1) {
             throw SifException::validation('Invalid declaration version UUID');
         }
         if ($declarationVersion === '' || strlen($declarationVersion) > 40) {
@@ -51,6 +51,7 @@ final class SifDeclarationRepository
             'document_hash' => $documentHash,
             'storage_key' => $storageKey,
             'approved_by' => $approvedBy,
+            'reason_code' => strtoupper(trim((string) ($input['reason_code'] ?? ''))),
         ];
 
         $existing = $this->findByIdempotencyKey($db, $idempotencyKey);
@@ -98,6 +99,23 @@ final class SifDeclarationRepository
         ];
     }
 
+    public function assertReplay(array $existing, array $input): void
+    {
+        $payload = [
+            'uuid_version' => strtolower(trim((string) ($input['uuid_version'] ?? ''))),
+            'declaration_version' => trim((string) ($input['declaration_version'] ?? '')),
+            'document_hash' => strtolower((string) ($existing['DOCUMENT_HASH'] ?? '')),
+            'storage_key' => trim((string) ($input['storage_key'] ?? '')),
+            'approved_by' => trim((string) ($input['approved_by'] ?? '')),
+            'reason_code' => strtoupper(trim((string) ($input['reason_code'] ?? ''))),
+        ];
+
+        $this->idempotency->assertMatches(
+            $payload,
+            (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
+        );
+    }
+
     public function findLatestApprovedByVersion(\PDO $db, string $uuidVersion, bool $forUpdate = false): ?array
     {
         $sql = "SELECT * FROM sif_declaration
@@ -122,7 +140,7 @@ final class SifDeclarationRepository
         return is_array($row) ? $row : null;
     }
 
-    private function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
+    public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
     {
         $sql = 'SELECT * FROM sif_declaration WHERE IDEMPOTENCY_KEY = ? LIMIT 1';
         if ($forUpdate) {

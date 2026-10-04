@@ -43,7 +43,9 @@ final class HttpEndpointsTest
         Assert::stringContainsString('new PaymentPayloadValidator()', $source);
         Assert::stringContainsString('new PaymentRepository(', $source);
         Assert::stringContainsString('new PaymentStatusCalculator()', $source);
-        Assert::stringContainsString('$service->registerPayment($payload)', $source);
+        Assert::stringContainsString('PaymentActionGateway', $source);
+        Assert::stringContainsString('PaymentAuditContextFactory', $source);
+        Assert::stringContainsString('$service->registerPaymentInTransaction($txDb, $payload)', $source);
 
         if (str_contains($source, 'JsonResponse::fromInput()')) {
             Assert::fail('Payment register must authenticate the exact raw request body before decoding JSON');
