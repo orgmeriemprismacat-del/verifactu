@@ -40,6 +40,7 @@ try {
     }
 
     [$actorId, $roles] = SifAuthenticatedActor::fromUser($usuariObject);
+    assertUsocMenuRole($roles);
     $client = new SifInternalUsocClient();
     $action = strtolower(trim((string) ($_POST['action'] ?? '')));
 
@@ -144,6 +145,22 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
     LegacyUsocContext::persist($usuariObject, $intranetObject);
+}
+
+function assertUsocMenuRole(array $roles): void
+{
+    $allowed = array_values(array_filter(array_map(
+        static fn(mixed $role): string => strtoupper(trim((string) $role)),
+        explode(',', getenv('SIF_USOC_MENU_ROLES') ?: '')
+    )));
+    $actorRoles = array_values(array_filter(array_map(
+        static fn(mixed $role): string => strtoupper(trim((string) $role)),
+        $roles
+    )));
+
+    if ($allowed === [] || array_intersect($actorRoles, $allowed) === []) {
+        throw new RuntimeException('No tens permisos per gestionar finançament USOC', 403);
+    }
 }
 
 function sendResult(array $result): void
