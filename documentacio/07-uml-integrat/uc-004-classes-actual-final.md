@@ -2,7 +2,7 @@
 
 **Cas d'ús:** UC-004 — Emetre factura abans de cobrar  
 **Data d'auditoria reconciliada:** 2026-10-04  
-**Estat:** ACTUAL històric = codi llegat observat; ACTUAL versionat = bridge + SIF implementats; FINAL operatiu = mateix contracte amb `aeat_fields`, document UUID, cobertura transversal i E2E pendents.
+**Estat:** ACTUAL històric = codi llegat observat; ACTUAL versionat = bridge + SIF implementats; FINAL operatiu = mateix contracte amb builder AEAT server-side, cua documental post-COMMIT opt-in i cobertura de cobrament de servei. Resten mapping fiscal real, renderer/worker, cobertura transversal i E2E.
 
 ## 1. Fonts directes contrastades
 
@@ -193,7 +193,7 @@ EliminarArxiuEndpoint --> DompdfFilesystem : unlink(filename)
 
 ## 4. Classes FINAL — arquitectura objectiu UC-004
 
-El `main` del 2026-10-04 ja implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. En aquesta branca, a més, el mutador fiscal llegat queda retirat amb `410 Gone` i l'auditoria operacional és atòmica. Continuen pendents l'assembler `aeat_fields` oficial per PREPROD/PROD, el classificador de cobertura transversal, la integració documental per UUID i la sincronització llegada post-COMMIT si encara és necessària.
+El `main` del 2026-10-04 ja implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. En aquesta branca, a més, el mutador fiscal llegat queda retirat amb `410 Gone`, l'auditoria operacional és atòmica, el builder AEAT server-side és explícit i la cua documental post-COMMIT està wired darrere d'un flag opt-in. Continuen pendents el mapping fiscal real, el renderer/worker, el classificador de cobertura transversal i l'E2E/preproducció.
 
 ```mermaid
 classDiagram
@@ -269,6 +269,11 @@ class InvoiceBeforePaymentLegacyPreparationService {
   +prepare(legacyWebDb, legacyIntranetDb, ids, entityId, context)
 }
 
+class InvoiceBeforePaymentAeatInputPolicy {
+  <<IMPLEMENTAT A #166>>
+  +prepare(input) array
+}
+
 class CrossChannelCoverageClassifier {
   <<PROPOSAT>>
   +classifyExistingCoverage(sourceIds, billing)
@@ -310,7 +315,7 @@ class InvoiceBeforePaymentPayloadBuilder {
 }
 
 class InvoiceBeforePaymentService {
-  <<EXISTEIX AL MAIN>>
+  <<EXISTEIX AL MAIN · EXTENSIÓ POST-COMMIT A #166>>
   +issueBeforePayment(input) array
 }
 
@@ -397,12 +402,12 @@ class LegacySync {
 }
 
 class InvoiceBeforePaymentDocumentQueueService {
-  <<VERSIONAT A #166 · NO WIRED>>
+  <<VERSIONAT A #166 · WIRED OPT-IN POST-COMMIT>>
   +ensurePdf(uuidFactura, invoiceIdempotencyKey)
 }
 
 class DocumentJobRepository {
-  <<VERSIONAT A #166 · NO AL MAIN>>
+  <<VERSIONAT A #166>>
   +ensurePending(db, uuidFactura, type, version, correlation)
   +findByInvoiceAndType(db, uuidFactura, type)
 }
@@ -438,14 +443,15 @@ InvoiceBeforePaymentCommandService --> InvoiceBeforePaymentService
 InvoiceBeforePaymentLegacyPreparationService --> InvoiceBeforePaymentSelectionRepository
 InvoiceBeforePaymentLegacyPreparationService --> InvoiceBeforePaymentBillingPartyRepository
 InvoiceBeforePaymentLegacyPreparationService --> InvoiceBeforePaymentServerPayloadAssembler
+InvoiceBeforePaymentLegacyPreparationService --> InvoiceBeforePaymentAeatInputPolicy : PREPROD/PROD
 InvoiceBeforePaymentLegacyPreparationService --> InvoiceBeforePaymentPayloadBuilder
 InvoiceBeforePaymentLegacyPreparationService --> PayloadIdempotencyValidator
 
 InvoiceBeforePaymentService --> InvoiceBeforePaymentPayloadBuilder
 InvoiceBeforePaymentService --> InvoiceService
-InvoiceBeforePaymentService ..> InvoiceBeforePaymentDocumentQueueService : PENDENT post-COMMIT
-InvoiceBeforePaymentDocumentQueueService ..> DocumentJobRepository : PENDENT
-DocumentJobRepository ..> DocumentJob : repository PHP pendent; esquema SQL existent
+InvoiceBeforePaymentService --> InvoiceBeforePaymentDocumentQueueService : opt-in post-COMMIT
+InvoiceBeforePaymentDocumentQueueService --> DocumentJobRepository : ensurePending idempotent
+DocumentJobRepository --> DocumentJob : persistència job
 InvoiceService --> InvoicePayloadValidator
 InvoiceService --> PayloadIdempotencyValidator
 InvoiceService --> TransactionRunner
@@ -474,9 +480,9 @@ DocumentJobRepository ..> FiscalDocumentWorker : PENDENT consum/renderitzat/stor
 - `InvoicePayloadValidator` valida camps estructurals bàsics; no acredita tota la validació fiscal, comercial, de cobertura ni d'autorització necessària per UC-004.
 - `PayloadIdempotencyValidator` protegeix la repetició de **la mateixa clau** comparant el hash complet. `InvoiceBeforePaymentCoverageRepository` impedeix que dues operacions UC-004 amb claus diferents reclamin el mateix origen. Encara falta el classificador de cobertura **transversal** entre altres canals/pagadors, perquè no tota doble relació d'una inscripció és necessàriament il·legítima.
 - `OperationalEventRepository` i `SifAuditEventRepository` ja s'integren al `main` dins la mateixa transacció d'`InvoiceService`. Una emissió nova deixa `ISSUE_INVOICE/INVOICE_ISSUED`; un reús idempotent deixa un nou event d'auditoria `ISSUE_INVOICE/INVOICE_IDEMPOTENCY_REUSED`, sense duplicar factura ni registre fiscal.
-- L'**esquema** `document_job` sí és al `main` (`2026_09_15_000003_add_functional_audit_control.sql`) i `factura_documents` ja té lectura/descàrrega privada via UC-080. En #166 s'han recuperat `DocumentJobRepository`, `InvoiceDocumentSnapshotRepository`, `InvoiceBeforePaymentDocumentQueueService`, `FiscalDocumentJobProcessor` i `PrivateDocumentWriter`, però **no estan wired al runtime UC-004**. Continuen pendents el renderer concret, l'entrypoint/supervisió del worker i la connexió post-COMMIT.
-- `PaymentService` no forma part de l'emissió inicial UC-004. El cobrament posterior és UC-002/UC-022 segons canal.
+- L'**esquema** `document_job` sí és al `main` (`2026_09_15_000003_add_functional_audit_control.sql`) i `factura_documents` ja té lectura/descàrrega privada via UC-080. En #166 s'han recuperat `DocumentJobRepository`, `InvoiceDocumentSnapshotRepository`, `InvoiceBeforePaymentDocumentQueueService`, `FiscalDocumentJobProcessor` i `PrivateDocumentWriter`. La cua PDF ja està **wired post-COMMIT de forma opt-in** (`SIF_UC004_DOCUMENT_ENQUEUE`) i la fallada documental no desfà la factura. Continuen pendents el renderer concret i l'entrypoint/supervisió del worker.
+- `PaymentService` no forma part de l'emissió inicial UC-004. El cobrament posterior és UC-002/UC-022 segons canal. La branca UC-004 ja prova PENDING→PARTIAL→PAID sobre el mateix UUID sense segon ALTA; el bridge HMAC/rol de cobrament és dependència del PR #167 (UC-002).
 
 ## 6. Criteri de tancament del diagrama FINAL
 
-El camí principal `pantalla intranet → sessió/rol + CSRF → bridge HMAC → endpoint SIF → preparació autoritativa → fingerprint preview/confirm → InvoiceBeforePaymentService → InvoiceService → claim UC-004 + audit events + COMMIT SIF → resposta JSON` està **implementat al codi versionat per LOCAL/DEV/TEST**. L'estat global continua **PARCIAL**: abans de PREPROD/PROD cal construir `aeat_fields` oficials server-side; també falten document per UUID, classificador transversal, E2E/concurrència i sync llegada només si funcionalment continua necessària.
+El camí principal `pantalla intranet → sessió/rol + CSRF → bridge HMAC → endpoint SIF → preparació autoritativa → política AEAT server-side → fingerprint preview/confirm → InvoiceBeforePaymentService → InvoiceService → claim UC-004 + audit events + COMMIT SIF → cua documental opt-in → resposta JSON` està **implementat al codi versionat**. L'estat global continua **PARCIAL MOLT AVANÇAT**: falten mapping fiscal real + PREPROD/AEAT, renderer/worker documental, classificador transversal i E2E/concurrència.
