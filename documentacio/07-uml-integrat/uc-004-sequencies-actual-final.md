@@ -171,6 +171,7 @@ participant PREP as InvoiceBeforePaymentLegacyPreparationService
 participant SEL as InvoiceBeforePaymentSelectionRepository
 participant BILL as InvoiceBeforePaymentBillingPartyRepository
 participant ASM as InvoiceBeforePaymentServerPayloadAssembler
+participant AEAT as InvoiceBeforePaymentAeatInputPolicy
 participant FP as PayloadIdempotencyValidator
 participant WEB as BD web llegada
 participant INTRA as BD intranet llegada
@@ -183,6 +184,8 @@ participant SEQ as FiscalSequenceRepository
 participant IR as InvoiceRepository
 participant BPC as InvoiceBeforePaymentCoverageRepository
 participant OE as OperationalEventRepository
+participant DQ as InvoiceBeforePaymentDocumentQueueService
+participant DJ as DocumentJobRepository
 participant DB as BD SIF
 
 Op->>UI: Seleccionar inscripcions + entityId
@@ -207,6 +210,8 @@ BILL->>INTRA: SELECT entitat + responsable actiu
 INTRA-->>BILL: snapshot receptor
 PREP->>ASM: buildInput(selection,billing,context)
 ASM-->>PREP: línies + totals + relacions + K estable
+PREP->>AEAT: prepare(input) si entorn qualificat
+AEAT-->>PREP: aeat_header + aeat_fields o fail-closed
 PREP->>PB: build(input)
 PB-->>PREP: payload UC-004 sense payment
 PREP->>FP: calculateHash(payload)
@@ -241,7 +246,7 @@ else fingerprint coincideix
   PB-->>IBP: uc004_invoice_before_payment=1
   IBP->>IS: issueInvoice(payload)
   IS->>V: validate(payload)
-  Note over IS,V: PREPROD/PROD exigeix aeat_fields; l'UC-004 actual encara no els construeix.
+  Note over IS,V: PREPROD/PROD exigeix aeat_fields construïts al servidor; mapping fiscal absent/invàlid falla tancat.
   IS->>TR: run()
   TR->>DB: BEGIN
   IS->>IR: findByIdempotencyKey(key, FOR UPDATE)
@@ -261,11 +266,20 @@ else fingerprint coincideix
   end
   TR->>DB: COMMIT
   IS-->>IBP: CREATED/REUSED + UUID + número
-  IBP-->>CMD: factura PENDING
+  alt cua documental opt-in activada
+    IBP->>DQ: ensurePdf(UUID, idempotencyKey)
+    DQ->>DJ: ensurePending(PDF, generatorVersion)
+    DJ->>DB: INSERT/REUSE document_job
+    DJ-->>DQ: PENDING/REUSED
+    DQ-->>IBP: document_status=PENDING
+  else cua desactivada
+    IBP-->>IBP: document_status=NOT_ENQUEUED
+  end
+  IBP-->>CMD: factura PENDING + estat documental separat
   CMD-->>HTTP: JSON factura PENDING
   HTTP-->>BRG: resultat
   BRG-->>UI: número/UUID/estat
-  Note over UI,DB: Document SIF per UUID i sync llegada continuen pendents.
+  Note over UI,DB: La cua post-COMMIT ja és opt-in; renderer/worker i E2E documental continuen pendents.
 end
 ```
 
@@ -325,7 +339,7 @@ end
 ```
 
 **Implementat:** lectura per IDs, entityId, mateix curs/edició, total des de `A_PAGAR`, receptor fiscal, fingerprint i relectura abans de confirmar.  
-**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, contracte `UC004-V1`, preview i confirmació. **Encara pendent:** `aeat_fields` oficials per PREPROD/PROD, document SIF per UUID, classificador de cobertura transversal i E2E/preproducció. L'auditoria `ISSUE_INVOICE` + `sif_audit_event` és atòmica i el mutador llegat queda 410.
+**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, contracte `UC004-V1`, preview/confirmació, builder AEAT server-side i estat documental separat. **Encara pendent:** mapping fiscal real + PREPROD/AEAT, renderer/worker, classificador de cobertura transversal i E2E/preproducció. L'auditoria `ISSUE_INVOICE` + `sif_audit_event` és atòmica i el mutador llegat queda 410.
 
 ## 5. Seqüència FINAL — col·lisió concurrent de la mateixa clau
 
@@ -410,7 +424,7 @@ PS->>DB: recalcular estat de cobrament
 DB-->>PS: resultat
 PS-->>UC02: cobrament creat/reutilitzat
 UC02-->>Pay: factura original actualitzada econòmicament
-Note over UC02,DB: NO executar issueInvoice() de nou
+Note over UC02,DB: NO executar issueInvoice() de nou. La prova UC-004 cobreix PENDING→PARTIAL→PAID i un únic ALTA; el bridge segur real és dependència del PR #167 (UC-002).
 ```
 
 ## 7. Frontera amb l'endpoint genèric existent
@@ -431,6 +445,6 @@ Per tancar UC-004 cal un adaptador explícit o un endpoint específic que invoqu
 
 - **Documentat:** sí, ACTUAL i FINAL separats.
 - **Implementat:** circuit FINAL pantalla→bridge→SIF, emissió/idempotència/cobertura/auditoria i encolat PDF `PENDING` idempotent/versionat. El circuit llegat es conserva només com a traça ACTUAL i el mutador queda 410 en aquesta branca.
-- **Integrat:** **SÍ al codi versionat** per pantalla UC-004 → `InvoiceBeforePaymentService` en LOCAL/DEV/TEST; bloquejat en PREPROD/PROD fins construir `aeat_fields`; pendent E2E/preproducció.
+- **Integrat:** **SÍ al codi versionat** per pantalla UC-004 → `InvoiceBeforePaymentService`; PREPROD/PROD disposa de builder AEAT server-side però requereix mapping fiscal real configurat; cua documental post-COMMIT opt-in; pendent E2E/preproducció.
 - **Proves:** ampliades per cua/retry documental; cal validar el rerun CI de la punta actual.
 - **Producció/preproducció:** no verificada.
