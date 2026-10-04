@@ -128,6 +128,9 @@ final class InvoiceRepository
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
         $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
+        if ($this->requiresFiscalDocuments()) {
+            $this->insertFiscalDocumentJobs($db, $uuid, $payload);
+        }
 
         return [
             'uuid_factura' => $uuid,
@@ -301,6 +304,43 @@ final class InvoiceRepository
     {
         $db->prepare('INSERT INTO fiscal_queue (UUID_FACTURA, IDEMPOTENCY_KEY, PAYLOAD_JSON) VALUES (?, ?, ?)')
             ->execute([$uuid, 'AEAT|' . $idempotencyKey, $jsonPayload]);
+    }
+
+    private function insertFiscalDocumentJobs(\PDO $db, string $uuidFactura, array $payload): void
+    {
+        $generatorVersion = 'fiscal-document-v1';
+        $correlationId = trim((string) ($payload['correlation_id'] ?? $payload['idempotency_key'] ?? ''));
+        if ($correlationId === '') {
+            $correlationId = 'INVOICE:' . $uuidFactura;
+        }
+        $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+
+        $stmt = $db->prepare(
+            'INSERT INTO document_job (
+                UUID_JOB, UUID_FACTURA, DOCUMENT_TYPE, IDEMPOTENCY_KEY,
+                GENERATOR_VERSION, STATUS, CORRELATION_ID
+            ) VALUES (?, ?, ?, ?, ?, \'PENDING\', ?)'
+        );
+
+        foreach (['QR', 'PDF'] as $type) {
+            $stmt->execute([
+                $this->uuidGenerator->generate(),
+                $uuidFactura,
+                $type,
+                'DOC|' . $uuidFactura . '|' . $type . '|' . $generatorVersion,
+                $generatorVersion,
+                $correlationId,
+            ]);
+        }
+    }
+
+    private function requiresFiscalDocuments(): bool
+    {
+        return in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PREPROD', 'PREPRODUCTION', 'PROD', 'PRODUCTION'],
+            true
+        );
     }
 
     private function insertRelations(
