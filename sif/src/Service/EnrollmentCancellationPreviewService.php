@@ -93,6 +93,7 @@ final class EnrollmentCancellationPreviewService
         $invoiceSummaries = [];
         $netAllocated = 0;
         $allRectified = $rows !== [];
+        $attributionReviewRequired = false;
 
         foreach ($rows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
@@ -111,6 +112,12 @@ final class EnrollmentCancellationPreviewService
             ));
             if ($outgoingRectifications === []) {
                 $allRectified = false;
+            }
+
+            $exclusiveAttribution =
+                $this->isExclusiveEnrollmentInvoice($uuid, $idInsc);
+            if (!$exclusiveAttribution && $invoiceNet > 0) {
+                $attributionReviewRequired = true;
             }
 
             $invoiceSummaries[] = [
@@ -133,6 +140,9 @@ final class EnrollmentCancellationPreviewService
                     $invoice['BILLING_NIF_CIF'] ?? ''
                 ),
                 'net_paid' => $this->money($invoiceNet),
+                'enrollment_attribution' => $exclusiveAttribution
+                    ? 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+                    : 'REVIEW_REQUIRED',
                 'rectifications' => $outgoingRectifications,
             ];
         }
@@ -152,6 +162,12 @@ final class EnrollmentCancellationPreviewService
                 )
             );
             $fundSource = 'ENROLLMENT_FUND_LEDGER';
+        } elseif ($attributionReviewRequired) {
+            // payment_allocation is invoice-level. Without an enrollment ledger,
+            // a shared/group invoice cannot safely attribute the full payment to
+            // the participant being cancelled.
+            $available = 0;
+            $fundSource = 'ATTRIBUTION_REVIEW_REQUIRED';
         } else {
             $available = max(0, $netAllocated);
             $fundSource = 'SIF_PAYMENT_ALLOCATION_FALLBACK';
@@ -186,6 +202,7 @@ final class EnrollmentCancellationPreviewService
             'net_paid_allocated' => $this->money(max(0, $netAllocated)),
             'available_funds' => $this->money($available),
             'fund_source' => $fundSource,
+            'fund_attribution_review_required' => $attributionReviewRequired,
             'invoice_before_payment_detected' => $invoiceBeforePayment,
             'fiscal_status' => $rows === []
                 ? 'NO_ISSUED_INVOICE'
@@ -224,6 +241,35 @@ final class EnrollmentCancellationPreviewService
         }
 
         return max(0, $cents);
+    }
+
+    private function isExclusiveEnrollmentInvoice(
+        string $uuidFactura,
+        int $idInsc
+    ): bool {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(DISTINCT SOURCE_ID)
+             FROM factura_linia
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'INSCRIPCIO'"
+        );
+        $stmt->execute([$uuidFactura]);
+        $enrollmentCount = (int) $stmt->fetchColumn();
+
+        if ($enrollmentCount !== 1) {
+            return false;
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*)
+             FROM factura_linia
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND SOURCE_ID = ?"
+        );
+        $stmt->execute([$uuidFactura, $idInsc]);
+
+        return (int) $stmt->fetchColumn() > 0;
     }
 
     private function cents(mixed $value): int
