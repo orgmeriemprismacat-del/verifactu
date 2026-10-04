@@ -56,6 +56,13 @@ return [
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
+        // UC-004 document enqueue is opt-in until a production renderer/worker
+        // is deployed. Enabling it without a generator version fails closed.
+        'uc004_enqueue_on_issue' => filter_var(
+            getenv('SIF_UC004_DOCUMENT_ENQUEUE') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'uc004_generator_version' => getenv('SIF_UC004_DOCUMENT_GENERATOR_VERSION') ?: '',
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
