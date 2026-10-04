@@ -36,6 +36,14 @@ final class EnrollmentCancellationDecisionValidator
         $invoiceCount = (int) ($snapshot['invoice_count'] ?? 0);
         $economic = strtoupper(trim((string) ($input['economic_action'] ?? '')));
         $fiscal = strtoupper(trim((string) ($input['fiscal_action'] ?? '')));
+        $administrativeReason = trim((string) (
+            $input['administrative_reason'] ?? ''
+        ));
+        if ($administrativeReason === '' || mb_strlen($administrativeReason, 'UTF-8') > 500) {
+            throw SifException::validation(
+                'Cancellation administrative reason is required'
+            );
+        }
 
         $capabilities = $this->capabilities($snapshot);
         if (!in_array($economic, $capabilities['economic_actions'], true)) {
@@ -162,6 +170,7 @@ final class EnrollmentCancellationDecisionValidator
         }
 
         return [
+            'administrative_reason' => $administrativeReason,
             'economic_action' => $economic,
             'return_amount' => $this->money($return),
             'credit_amount' => $this->money($credit),
