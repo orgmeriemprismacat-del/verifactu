@@ -48,7 +48,10 @@ final class SifVersionService
         return [
             'ok' => true,
             'active_uuid_version' => is_array($state) ? ($state['ACTIVE_UUID_VERSION'] ?? null) : null,
-            'versions' => $this->versions->list($this->db, $limit),
+            'versions' => array_map(
+                fn (array $version): array => $this->versionOutput($version),
+                $this->versions->list($this->db, $limit)
+            ),
         ];
     }
 
@@ -62,9 +65,14 @@ final class SifVersionService
 
         return [
             'ok' => true,
-            'version' => $version,
-            'declaration' => $this->declarations->findLatestApprovedByVersion($this->db, $uuidVersion),
-            'activations' => $this->activations->listByVersion($this->db, $uuidVersion),
+            'version' => $this->versionOutput($version),
+            'declaration' => ($declaration = $this->declarations->findLatestApprovedByVersion($this->db, $uuidVersion))
+                ? $this->declarationOutput($declaration)
+                : null,
+            'activations' => array_map(
+                fn (array $activation): array => $this->activationOutput($activation),
+                $this->activations->listByVersion($this->db, $uuidVersion)
+            ),
         ];
     }
 
@@ -74,6 +82,19 @@ final class SifVersionService
         $actorId = $this->actorId($actor);
         $operation = $this->operationInput($input, 'REGISTER_VERSION');
         $versionCode = trim((string) ($input['version_code'] ?? ''));
+
+        $existingReplay = $this->versions->findByIdempotencyKey(
+            $this->db,
+            $operation['idempotency_key']
+        );
+        if ($existingReplay !== null) {
+            $this->versions->assertReplay($existingReplay, [
+                'version_code' => $versionCode,
+                'created_by' => $actorId,
+                'reason_code' => $operation['reason_code'],
+            ]);
+            return ['ok' => true, 'reused' => true, 'version' => $this->versionOutput($existingReplay)];
+        }
 
         $runtime = $this->runtimeInspector->inspect($this->db, $this->config);
         if (($runtime['complete'] ?? false) !== true) {
@@ -95,6 +116,7 @@ final class SifVersionService
                 'config_hash' => $runtime['config_hash'],
                 'database_version' => $runtime['database_version'],
                 'created_by' => $actorId,
+                'reason_code' => $operation['reason_code'],
                 'idempotency_key' => $operation['idempotency_key'],
             ]);
 
@@ -120,7 +142,11 @@ final class SifVersionService
                 );
             }
 
-            return ['ok' => true] + $result;
+            return [
+                'ok' => true,
+                'reused' => (bool) ($result['reused'] ?? false),
+                'version' => $this->versionOutput((array) $result['version']),
+            ];
         });
     }
 
@@ -132,9 +158,27 @@ final class SifVersionService
         $declarationVersion = trim((string) ($input['declaration_version'] ?? ''));
         $storageKey = trim((string) ($input['storage_key'] ?? ''));
 
+        $existingReplay = $this->declarations->findByIdempotencyKey(
+            $this->db,
+            $operation['idempotency_key']
+        );
+        if ($existingReplay !== null) {
+            $this->declarations->assertReplay($existingReplay, [
+                'uuid_version' => $uuidVersion,
+                'declaration_version' => $declarationVersion,
+                'storage_key' => $storageKey,
+                'approved_by' => $actorId,
+                'reason_code' => $operation['reason_code'],
+            ]);
+            return ['ok' => true, 'reused' => true, 'declaration' => $this->declarationOutput($existingReplay)];
+        }
+
         $version = $this->versions->findByUuid($this->db, $uuidVersion);
         if ($version === null) {
             throw SifException::notFound('SIF version not found');
+        }
+        if (strtoupper((string) ($version['STATUS'] ?? '')) !== 'DRAFT') {
+            throw SifException::conflict('Declarations can only be attached to a DRAFT SIF version');
         }
 
         $document = $this->inspectDeclarationFile($storageKey);
@@ -151,8 +195,29 @@ final class SifVersionService
             $document,
             $approvedAt
         ): array {
-            if ($this->versions->findByUuid($db, $uuidVersion, true) === null) {
+            $lockedVersion = $this->versions->findByUuid($db, $uuidVersion, true);
+            if ($lockedVersion === null) {
                 throw SifException::notFound('SIF version not found');
+            }
+
+            $existingReplay = $this->declarations->findByIdempotencyKey(
+                $db,
+                $operation['idempotency_key'],
+                true
+            );
+            if ($existingReplay !== null) {
+                $this->declarations->assertReplay($existingReplay, [
+                    'uuid_version' => $uuidVersion,
+                    'declaration_version' => $declarationVersion,
+                    'storage_key' => $storageKey,
+                    'approved_by' => $actorId,
+                    'reason_code' => $operation['reason_code'],
+                ]);
+                return ['ok' => true, 'reused' => true, 'declaration' => $this->declarationOutput($existingReplay)];
+            }
+
+            if (strtoupper((string) ($lockedVersion['STATUS'] ?? '')) !== 'DRAFT') {
+                throw SifException::conflict('Declarations can only be attached to a DRAFT SIF version');
             }
 
             $result = $this->declarations->appendApproved($db, [
@@ -162,6 +227,7 @@ final class SifVersionService
                 'storage_key' => $storageKey,
                 'approved_by' => $actorId,
                 'approved_at' => $approvedAt,
+                'reason_code' => $operation['reason_code'],
                 'idempotency_key' => $operation['idempotency_key'],
             ]);
 
@@ -186,7 +252,11 @@ final class SifVersionService
                 );
             }
 
-            return ['ok' => true] + $result;
+            return [
+                'ok' => true,
+                'reused' => (bool) ($result['reused'] ?? false),
+                'declaration' => $this->declarationOutput((array) $result['declaration']),
+            ];
         });
     }
 
@@ -196,7 +266,9 @@ final class SifVersionService
 
         return [
             'ok' => true,
-            'preflight' => $this->buildPreflight($uuidVersion, $backupEvidenceUuid),
+            'preflight' => $this->preflightOutput(
+                $this->buildPreflight($uuidVersion, $backupEvidenceUuid)
+            ),
         ];
     }
 
@@ -209,8 +281,15 @@ final class SifVersionService
 
         $existing = $this->activations->findByIdempotencyKey($this->db, $operation['idempotency_key']);
         if ($existing !== null) {
-            $this->assertActivationReplay($existing, $uuidVersion, $backupUuid, $actorId, $role, $operation);
-            return ['ok' => true, 'reused' => true, 'activation' => $existing];
+            $this->activations->assertReplay($existing, [
+                'uuid_version' => $uuidVersion,
+                'uuid_backup_evidence' => $backupUuid,
+                'actor_id' => $actorId,
+                'actor_role' => $role,
+                'reason_code' => $operation['reason_code'],
+                'correlation_id' => $operation['correlation_id'],
+            ]);
+            return ['ok' => true, 'reused' => true, 'activation' => $this->activationOutput($existing)];
         }
 
         $preflight = $this->buildPreflight($uuidVersion, $backupUuid);
@@ -228,18 +307,32 @@ final class SifVersionService
             $uuidVersion,
             $backupUuid
         ): array {
+            // Serialize all activation decisions before the authoritative replay
+            // lookup. This makes concurrent requests with the same key converge
+            // on the activation journal created by the first transaction.
+            $state = $this->versions->lockState($db);
+
             $existing = $this->activations->findByIdempotencyKey($db, $operation['idempotency_key'], true);
             if ($existing !== null) {
-                $this->assertActivationReplay($existing, $uuidVersion, $backupUuid, $actorId, $role, $operation);
-                return ['ok' => true, 'reused' => true, 'activation' => $existing];
+                $this->activations->assertReplay($existing, [
+                    'uuid_version' => $uuidVersion,
+                    'uuid_backup_evidence' => $backupUuid,
+                    'actor_id' => $actorId,
+                    'actor_role' => $role,
+                    'reason_code' => $operation['reason_code'],
+                    'correlation_id' => $operation['correlation_id'],
+                ]);
+                return ['ok' => true, 'reused' => true, 'activation' => $this->activationOutput($existing)];
             }
 
             $candidate = $this->versions->findByUuid($db, $uuidVersion, true);
             if ($candidate === null) {
                 throw SifException::notFound('SIF version candidate not found');
             }
+            if (strtoupper((string) ($candidate['STATUS'] ?? '')) !== 'DRAFT') {
+                throw SifException::conflict('Only a DRAFT SIF version can be activated');
+            }
 
-            $state = $this->versions->lockState($db);
             $activeRows = $this->versions->activeRowsForUpdate($db);
             if (count($activeRows) > 1) {
                 throw SifException::conflict('Multiple ACTIVE SIF versions detected');
@@ -252,14 +345,6 @@ final class SifVersionService
             }
 
             $previousUuid = $stateUuid !== null && $stateUuid !== '' ? (string) $stateUuid : $rowUuid;
-            if ($previousUuid === $uuidVersion && (string) ($candidate['STATUS'] ?? '') === 'ACTIVE') {
-                return [
-                    'ok' => true,
-                    'reused' => false,
-                    'already_active' => true,
-                    'version' => $candidate,
-                ];
-            }
 
             // Re-read physical/runtime evidence while holding the version-state lock.
             // No deployment is performed here: activation only records an already-observed runtime.
@@ -294,6 +379,14 @@ final class SifVersionService
                     'schema_checks' => $runtime['schema_checks'] ?? [],
                     'manifest' => $runtime['manifest'] ?? [],
                     'preflight_checks' => $preflight['checks'] ?? [],
+                    'declaration' => [
+                        'uuid_declaration' => $declaration['UUID_DECLARATION'] ?? null,
+                        'declaration_version' => $declaration['DECLARATION_VERSION'] ?? null,
+                        'document_hash' => $declaration['DOCUMENT_HASH'] ?? null,
+                        'approved_by' => $declaration['APPROVED_BY'] ?? null,
+                        'approved_at' => $declaration['APPROVED_AT'] ?? null,
+                    ],
+                    'backup' => $preflight['backup'] ?? null,
                 ],
             ]);
 
@@ -309,7 +402,9 @@ final class SifVersionService
                 [
                     'active_uuid_version' => $uuidVersion,
                     'uuid_declaration' => $declaration['UUID_DECLARATION'],
+                    'declaration_document_hash' => $declaration['DOCUMENT_HASH'] ?? null,
                     'uuid_backup_evidence' => $backupUuid,
+                    'backup_evidence' => $preflight['backup'] ?? null,
                     'runtime_git_revision' => $runtime['git_revision'],
                     'runtime_artifact_hash' => $runtime['artifact_hash'],
                     'runtime_config_hash' => $runtime['config_hash'],
@@ -317,7 +412,11 @@ final class SifVersionService
                 ]
             );
 
-            return ['ok' => true] + $activation;
+            return [
+                'ok' => true,
+                'reused' => (bool) ($activation['reused'] ?? false),
+                'activation' => $this->activationOutput((array) $activation['activation']),
+            ];
         });
     }
 
@@ -345,6 +444,19 @@ final class SifVersionService
             }
         }
 
+        $state = $this->versions->state($this->db);
+        $activeRows = $this->versions->activeRows($this->db);
+        $stateUuid = is_array($state) ? trim((string) ($state['ACTIVE_UUID_VERSION'] ?? '')) : '';
+        $activeUuid = count($activeRows) === 1
+            ? trim((string) ($activeRows[0]['UUID_VERSION'] ?? ''))
+            : '';
+        $activeStateCoherent = is_array($state)
+            && count($activeRows) <= 1
+            && (
+                (count($activeRows) === 0 && $stateUuid === '')
+                || (count($activeRows) === 1 && $stateUuid !== '' && hash_equals($stateUuid, $activeUuid))
+            );
+
         $governance = (array) ($this->config['version_governance'] ?? []);
         $activationEnabled = (bool) ($governance['activation_enabled'] ?? false);
         $backupRequired = (bool) ($governance['require_backup_evidence'] ?? true);
@@ -359,6 +471,9 @@ final class SifVersionService
 
         $checks = [
             'activation_enabled' => $activationEnabled,
+            'candidate_is_draft' => strtoupper((string) ($version['STATUS'] ?? '')) === 'DRAFT',
+            'version_state_singleton_present' => is_array($state),
+            'active_version_state_coherent' => $activeStateCoherent,
             'runtime_complete' => ($runtime['complete'] ?? false) === true,
             'git_revision_matches' => $this->same((string) ($version['GIT_REVISION'] ?? ''), $runtime['git_revision'] ?? null),
             'artifact_hash_matches' => $this->same((string) ($version['ARTIFACT_HASH'] ?? ''), $runtime['artifact_hash'] ?? null),
@@ -381,8 +496,103 @@ final class SifVersionService
             'declaration' => $declaration,
             'declaration_error' => $declarationError,
             'backup_required' => $backupRequired,
-            'backup' => $backup,
+            'backup' => $this->backupEvidenceSummary($backup),
         ];
+    }
+
+    private function preflightOutput(array $preflight): array
+    {
+        return [
+            'ok' => (bool) ($preflight['ok'] ?? false),
+            'checks' => (array) ($preflight['checks'] ?? []),
+            'failed' => array_values((array) ($preflight['failed'] ?? [])),
+            'version' => isset($preflight['version']) && is_array($preflight['version'])
+                ? $this->versionOutput($preflight['version'])
+                : null,
+            'runtime' => (array) ($preflight['runtime'] ?? []),
+            'declaration' => isset($preflight['declaration']) && is_array($preflight['declaration'])
+                ? $this->declarationOutput($preflight['declaration'])
+                : null,
+            'declaration_error' => $preflight['declaration_error'] ?? null,
+            'backup_required' => (bool) ($preflight['backup_required'] ?? false),
+            'backup' => isset($preflight['backup']) && is_array($preflight['backup'])
+                ? $this->backupEvidenceSummary($preflight['backup'])
+                : null,
+        ];
+    }
+
+    private function versionOutput(array $version): array
+    {
+        return array_intersect_key($version, array_fill_keys([
+            'UUID_VERSION',
+            'VERSION_CODE',
+            'GIT_REVISION',
+            'ARTIFACT_HASH',
+            'CONFIG_HASH',
+            'DATABASE_VERSION',
+            'STATUS',
+            'CREATED_BY',
+            'CREATED_AT',
+            'ACTIVATED_AT',
+        ], true));
+    }
+
+    private function declarationOutput(array $declaration): array
+    {
+        return array_intersect_key($declaration, array_fill_keys([
+            'UUID_DECLARATION',
+            'UUID_VERSION',
+            'DECLARATION_VERSION',
+            'DOCUMENT_HASH',
+            'STORAGE_KEY',
+            'APPROVED_BY',
+            'APPROVED_AT',
+            'STATUS',
+            'CREATED_AT',
+        ], true));
+    }
+
+    private function activationOutput(array $activation): array
+    {
+        return array_intersect_key($activation, array_fill_keys([
+            'UUID_ACTIVATION',
+            'UUID_VERSION',
+            'PREVIOUS_UUID_VERSION',
+            'UUID_DECLARATION',
+            'UUID_BACKUP_EVIDENCE',
+            'ACTOR_ID',
+            'ACTOR_ROLE',
+            'REASON_CODE',
+            'CORRELATION_ID',
+            'ENVIRONMENT',
+            'RUNTIME_GIT_REVISION',
+            'RUNTIME_ARTIFACT_HASH',
+            'RUNTIME_CONFIG_HASH',
+            'RUNTIME_DATABASE_VERSION',
+            'STATUS',
+            'CREATED_AT',
+        ], true));
+    }
+
+    private function backupEvidenceSummary(?array $backup): ?array
+    {
+        if ($backup === null) {
+            return null;
+        }
+
+        $allowed = [
+            'UUID_EVIDENCE',
+            'OPERATION_TYPE',
+            'ENVIRONMENT',
+            'STATUS',
+            'INTEGRITY_RESULT',
+            'RPO_MINUTES',
+            'RTO_MINUTES',
+            'STARTED_AT',
+            'FINISHED_AT',
+        ];
+
+        return array_intersect_key($backup, array_fill_keys($allowed, true));
     }
 
     private function inspectDeclarationFile(string $storageKey): array
@@ -395,6 +605,14 @@ final class SifVersionService
         $rootReal = realpath($root);
         if ($rootReal === false || !is_dir($rootReal)) {
             throw SifException::unavailable('SIF declaration storage is not available');
+        }
+
+        $releaseRoot = realpath(dirname(__DIR__, 2));
+        if ($releaseRoot !== false
+            && ($rootReal === $releaseRoot
+                || str_starts_with($rootReal, $releaseRoot . DIRECTORY_SEPARATOR))
+        ) {
+            throw SifException::validation('SIF declaration storage must be outside the release tree');
         }
 
         $storageKey = str_replace('\\', '/', trim($storageKey));
@@ -495,31 +713,6 @@ final class SifVersionService
         ];
     }
 
-    private function assertActivationReplay(
-        array $existing,
-        string $uuidVersion,
-        ?string $backupUuid,
-        string $actorId,
-        string $role,
-        array $operation
-    ): void {
-        $expected = [
-            'UUID_VERSION' => $uuidVersion,
-            'UUID_BACKUP_EVIDENCE' => $backupUuid,
-            'ACTOR_ID' => $actorId,
-            'ACTOR_ROLE' => $role,
-            'REASON_CODE' => $operation['reason_code'],
-            'CORRELATION_ID' => $operation['correlation_id'],
-        ];
-
-        foreach ($expected as $column => $value) {
-            $stored = $existing[$column] ?? null;
-            if (($stored === null ? null : (string) $stored) !== ($value === null ? null : (string) $value)) {
-                throw SifException::conflict('Activation idempotency key already exists with different payload');
-            }
-        }
-    }
-
     private function assertRead(array $actor): string
     {
         $read = $this->roles('read_roles');
@@ -583,7 +776,7 @@ final class SifVersionService
             return null;
         }
         $uuid = strtolower(trim((string) $value));
-        if (preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1) {
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuid) !== 1) {
             throw SifException::validation('Invalid backup evidence UUID');
         }
         return $uuid;
