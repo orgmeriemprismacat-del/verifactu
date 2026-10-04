@@ -54,4 +54,19 @@ final class AeatPreflightTest
             unlink($temporary);
         }
     }
+
+    public function testSystemIdRequiresExactlyTwoUppercaseAsciiLettersOrDigits(): void
+    {
+        $preflight = new AeatPreflight();
+
+        foreach (['AB', 'A0', '09', 'ZZ'] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(true, $result['checks']['system_id_xsd_length']);
+        }
+
+        foreach (['A', 'ABC', 'a1', 'Ab', 'Ñ1', 'A_', ' A', 'A '] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(false, $result['checks']['system_id_xsd_length']);
+        }
+    }
 }
