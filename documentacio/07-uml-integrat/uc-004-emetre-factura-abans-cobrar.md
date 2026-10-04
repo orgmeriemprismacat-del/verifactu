@@ -2,7 +2,7 @@
 
 **Revisió:** 2026-10-04  
 **Base auditada:** `main@6c8137ff1652ac89a1a81ad18cf79fc4689b1757`  
-**Estat:** **PARCIAL MOLT AVANÇAT / CODI VERSIONAT**. Pantalla, bridge segur, endpoint SIF, reconstrucció autoritativa, idempotència, cobertura UC-004, auditoria transaccional i builder AEAT server-side estan implementats. El pipeline documental també està avançat a #166. Resten validar/configurar el mapping fiscal real, completar renderer+wiring documental, cobertura transversal, cobrament posterior E2E i evidència de preproducció.
+**Estat:** **PARCIAL MOLT AVANÇAT / CODI VERSIONAT**. Pantalla, bridge segur, endpoint SIF, reconstrucció autoritativa, idempotència, cobertura UC-004, auditoria transaccional i builder AEAT server-side estan implementats. El pipeline documental també està avançat a #166. Resten validar/configurar el mapping fiscal real, completar renderer+worker documental, cobertura transversal, canal de cobrament UC-002 #167 i evidència E2E/preproducció.
 
 > Aquesta síntesi no substitueix els fitxers específics de classes, seqüències, activitats i auditoria; els enllaça i fixa el contracte funcional vigent.
 
@@ -153,13 +153,13 @@ La correlació operacional és estable i derivada de la clau idempotent sense co
 
 ## 7. Document fiscal per UUID
 
-**PARCIAL MOLT AVANÇAT a #166.** El `main` ja conté l'esquema `document_job`, `factura_documents` i lectura/descàrrega privada signada via UC-080. Aquesta branca afegeix job repository, snapshot fiscal amb verificació de hash, queue service idempotent, processor amb lease/retry/stale, storage writer immutable, tests i builder URL QR AEAT 0.5.0. Res d'això està encara wired automàticament després del COMMIT. Falta un renderer concret, l'entrypoint/supervisió del worker i l'E2E.
+**PARCIAL MOLT AVANÇAT a #166.** El `main` ja conté l'esquema `document_job`, `factura_documents` i lectura/descàrrega privada signada via UC-080. Aquesta branca afegeix job repository, snapshot fiscal amb verificació de hash, queue service idempotent, processor amb lease/retry/stale, storage writer immutable, tests i builder URL QR AEAT 0.5.0. La queue PDF està **wired post-COMMIT de forma opt-in**; una fallada de queue no desfà ni duplica la factura. Falta un renderer concret, l'entrypoint/supervisió del worker i l'E2E.
 
 El FINAL ha de garantir job idempotent per UUID+versió, snapshot fiscal immutable, storage privat verificat, estat `READY/PENDING/ERROR`, QR/XML/PDF versionats i reintent post-COMMIT sense reemetre la factura.
 
 ## 8. Cobrament posterior
 
-El cobrament és UC-002/UC-022 segons el canal.
+El cobrament és UC-002/UC-022 segons el canal. A #166 hi ha prova de lifecycle PENDING→PARTIAL→PAID sobre el mateix UUID sense segon ALTA. El bridge HMAC/rol de cobrament existent és dependència del PR #167 (UC-002).
 
 ```text
 UUID_FACTURA existent
@@ -218,11 +218,11 @@ Es pot considerar **verificat en CI** només quan els checks del HEAD reconcilia
 Es pot considerar **operativament verificat** només després de:
 
 1. validar/configurar el mapping fiscal real que alimenta l'assembler AEAT UC-004 ja implementat;
-2. circuit documental SIF per UUID + renderer fiscal concret;
+2. renderer fiscal concret + worker/entrypoint supervisat per completar el circuit documental SIF per UUID;
 3. configuració efectiva;
 4. preflight/migracions sobre `sif_test` / preproducció;
 5. E2E pantalla → SIF → document;
-6. E2E cobrament posterior sobre el mateix UUID;
+6. integrar/validar el bridge segur UC-002 #167 i fer E2E de cobrament posterior sobre el mateix UUID;
 7. prova concurrent;
 8. evidències conservades.
 
