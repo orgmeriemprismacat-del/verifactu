@@ -9118,7 +9118,6 @@ class Intranet
 			$stmt->execute();
 			$stmt->bind_result($any, $mes, $curs, $aula, $apagar, $pagament, $usuari,
 			$inscrit, $perenne, $nom, $correu);
-			echo $any;
 			$stmt->fetch();
 			$conWeb->closeStmt();
 		}
@@ -9173,6 +9172,140 @@ class Intranet
    * @return Dona de baixa el registre $idInsc amb el motiu de baixa $motiu de
 	* baixa i envia un correu a l'alumne si $noEnviarCoreu=="false"
    */
+	/**
+	 * Aplica exclusivament la fase acadèmica d'una baixa ja resolta pel SIF.
+	 * No decideix diners, no crea factures i no envia correus.
+	 */
+	public function aplicaBaixaAcademicaSif(
+		$idInsc,
+		$motiuBaixa,
+		$skipLegacyMutation = false
+	) {
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( $stmt=$conWeb->prepare(
+				$this->consultesBD_Web["buscarDadesBaixaInsc"]
+			) ) {
+				$stmt->bind_param("d", $idInsc);
+				$stmt->execute();
+				$stmt->store_result();
+				if ($stmt->num_rows() <= 0) {
+					$conWeb->closeStmt();
+					throw new RuntimeException(
+						'Inscripció no trobada per aplicar la baixa SIF',
+						404
+					);
+				}
+				$stmt->bind_result(
+					$any,
+					$mes,
+					$curs,
+					$aula,
+					$apagar,
+					$pagament,
+					$usuari,
+					$inscrit,
+					$perenne,
+					$nom,
+					$correu
+				);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception('',4117);
+			}
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+
+		$legacyStatus = $skipLegacyMutation
+			? 'ALREADY_CANCELLED'
+			: 'CANCELLED';
+
+		if ( !$skipLegacyMutation ) {
+			// Persistim la baixa local una sola vegada. Els reintents posteriors
+			// d'accés/Moodle no tornen a mutar la inscripció.
+			$this->__donarBaixaRegistreInscripcions(
+				$idInsc,
+				$motiuBaixa
+			);
+		}
+
+		$moodleStatus = 'NOT_APPLICABLE';
+		$academicReviewReason = null;
+
+		if ( $inscrit == '1' || $skipLegacyMutation ) {
+			$moodleStatus = 'NOT_ENROLLED';
+
+			try {
+				$revoked = false;
+				$shortname = $any.$curs.$mes.$aula;
+
+				if ( $this->__donarBaixaMoodleNou(
+					$shortname,
+					$usuari
+				) || $this->__donarBaixaMoodleAntic(
+					$shortname,
+					$usuari
+				) ) {
+					$revoked = true;
+				}
+
+				if ( $perenne == '1' ) {
+					if ( $this->__donarBaixaMoodleNou(
+						$curs,
+						$usuari
+					) || $this->__donarBaixaMoodleAntic(
+						$curs,
+						$usuari
+					) ) {
+						$revoked = true;
+					}
+				}
+
+				if ( $revoked ) {
+					$moodleStatus = 'REVOKED';
+				}
+			}
+			catch (Throwable $exception) {
+				// La baixa local pot haver quedat aplicada abans que Moodle falli.
+				// No fem rollback fictici ni repetim diners/fiscalitat: el SIF
+				// conservarà un estat recuperable específic.
+				$moodleStatus = 'REVIEW_REQUIRED';
+				$code = (int) $exception->getCode();
+				$academicReviewReason =
+					'MOODLE_TECHNICAL_FAILURE'
+					. ($code > 0 ? ':' . $code : '');
+			}
+		}
+
+		$normalizedEmail = strtolower(trim((string) $correu));
+
+		return [
+			'legacy_status' => $legacyStatus,
+			'moodle_status' => $moodleStatus,
+			'academic_state_before' => $skipLegacyMutation
+				? 'CANCELLED'
+				: ($inscrit == '1' ? 'ENROLLED' : 'NOT_ENROLLED'),
+			'access_state_before' => $skipLegacyMutation
+				? 'UNKNOWN_RETRY'
+				: ($inscrit == '1'
+					? 'ACTIVE_OR_UNKNOWN'
+					: 'NOT_APPLICABLE'),
+			'academic_review_reason' => $academicReviewReason,
+			'recipient_hash' => filter_var(
+				$normalizedEmail,
+				FILTER_VALIDATE_EMAIL
+			)
+				? hash('sha256', $normalizedEmail)
+				: null,
+		];
+	}
+
 	public function confirmaBaixa_modalDonarBaixa( $idInsc, $motiuBaixa, $noEnviarCoreu ) {
 		$mostrar = "confirma baixa";
 		$motiuBaixa2 = '';
@@ -9589,6 +9722,10 @@ class Intranet
 			else {
 				// throw new Exception('',4053);
 			}
+		}
+		else {
+			$conMoodleAntic->desconectarBD();
+			throw new Exception('',4053);
 		}
 
 		$conMoodleAntic->desconectarBD();

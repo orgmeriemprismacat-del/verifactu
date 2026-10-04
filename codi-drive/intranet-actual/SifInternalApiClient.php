@@ -13,6 +13,8 @@ class SifInternalApiClient
     private string $rectificationSignedPath;
     private string $studentEconomicsUrl;
     private string $studentEconomicsSignedPath;
+    private string $cancellationUrl;
+    private string $cancellationSignedPath;
     private int $timeout;
 
     public function __construct(
@@ -26,7 +28,9 @@ class SifInternalApiClient
         ?string $rectificationUrl = null,
         ?string $rectificationSignedPath = null,
         ?string $studentEconomicsUrl = null,
-        ?string $studentEconomicsSignedPath = null
+        ?string $studentEconomicsSignedPath = null,
+        ?string $cancellationUrl = null,
+        ?string $cancellationSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -55,6 +59,16 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
             ?: '/api/students/economics.php'
         ));
+        $this->cancellationUrl = trim((string) (
+            $cancellationUrl
+            ?? getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')
+            ?: $this->url
+        ));
+        $this->cancellationSignedPath = trim((string) (
+            $cancellationSignedPath
+            ?? getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')
+            ?: '/api/enrollment-cancellations/manage.php'
+        ));
         $this->timeout = max(1, min(30, $timeout));
 
         if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
@@ -70,6 +84,9 @@ class SifInternalApiClient
         }
         if ($this->studentEconomicsUrl !== '') {
             $this->assertSecureUrl($this->studentEconomicsUrl);
+        }
+        if ($this->cancellationUrl !== '') {
+            $this->assertSecureUrl($this->cancellationUrl);
         }
     }
 
@@ -211,6 +228,24 @@ class SifInternalApiClient
         return $this->requestTo(
             $this->courseChangeUrl,
             $this->courseChangeSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function manageEnrollmentCancellation(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        if ($this->cancellationUrl === '' || $this->cancellationSignedPath === '') {
+            throw new RuntimeException('SIF enrollment cancellation API is not configured');
+        }
+
+        return $this->requestTo(
+            $this->cancellationUrl,
+            $this->cancellationSignedPath,
             $actorId,
             $roles,
             $payload
