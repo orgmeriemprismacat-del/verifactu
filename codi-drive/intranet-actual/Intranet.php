@@ -9118,7 +9118,6 @@ class Intranet
 			$stmt->execute();
 			$stmt->bind_result($any, $mes, $curs, $aula, $apagar, $pagament, $usuari,
 			$inscrit, $perenne, $nom, $correu);
-			echo $any;
 			$stmt->fetch();
 			$conWeb->closeStmt();
 		}
