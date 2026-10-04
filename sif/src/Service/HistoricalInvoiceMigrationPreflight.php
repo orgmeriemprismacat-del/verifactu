@@ -10,6 +10,22 @@ final class HistoricalInvoiceMigrationPreflight
     {
         $claimed = $this->findClaimedNumber($db, $payload);
         if ($claimed !== null) {
+            $claimedIssuer = strtoupper(trim((string) ($claimed['EMISSOR_NIF'] ?? '')));
+            $requestedIssuer = strtoupper(trim((string) (
+                is_array($payload['issuer'] ?? null)
+                    ? ($payload['issuer']['nif'] ?? '')
+                    : ''
+            )));
+
+            if ($claimedIssuer !== ''
+                && $requestedIssuer !== ''
+                && $claimedIssuer !== $requestedIssuer
+            ) {
+                throw SifException::conflict(
+                    'Historical invoice number is already assigned to a different issuer; current invoice uniqueness is global'
+                );
+            }
+
             if ((string) $claimed['IDEMPOTENCY_KEY'] === (string) $payload['idempotency_key']) {
                 return;
             }
