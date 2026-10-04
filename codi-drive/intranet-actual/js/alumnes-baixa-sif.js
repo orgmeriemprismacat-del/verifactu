@@ -327,7 +327,13 @@
 		const economicAction = value('sif-baixa-economic-action');
 		const fiscalAction = value('sif-baixa-fiscal-action');
 
+		const reasonNode = document.querySelector('#dades-baixa-motiu #motiu-baixa');
+		const administrativeReason = reasonNode
+			? String(reasonNode.value || '').trim()
+			: '';
+
 		const decision = {
+			administrative_reason: administrativeReason,
 			economic_action: economicAction,
 			economic_reason: value('sif-baixa-economic-reason'),
 			fiscal_action: fiscalAction
