@@ -41,6 +41,7 @@ try {
         (float) ($documents['qr_size_mm'] ?? 36.0),
         (float) ($documents['qr_quiet_zone_mm'] ?? 6.0)
     );
+    $renderer->assertRuntimeReady();
 
     $processor = new FiscalDocumentJobProcessor(
         $db,
