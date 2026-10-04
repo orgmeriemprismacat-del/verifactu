@@ -431,7 +431,6 @@ final class StudentEconomicReadRepository
                AND (
                     IS_TERMINAL = 0
                     OR RESULT IN ('REQUESTED', 'QUEUED', 'PARTIAL')
-                    OR ACTION = 'MARK_PENDING_REVIEW'
                )
              ORDER BY RECORDED_AT ASC, ID ASC"
         );
