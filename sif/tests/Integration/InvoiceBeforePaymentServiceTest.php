@@ -91,21 +91,25 @@ final class InvoiceBeforePaymentServiceTest
         Assert::same('INSCRIPCIO', $payload['relations'][0]['source_type']);
         Assert::same(900, $payload['relations'][0]['source_id']);
         Assert::same('ORIGIN', $payload['relations'][0]['relation_type']);
-        Assert::same('E1', $payload['totals']['exemption_reason']);
-        Assert::same('E1', $payload['lines'][0]['exemption_reason']);
+        Assert::same(false, array_key_exists('exemption_reason', $payload['totals']));
+        Assert::same(false, array_key_exists('exemption_reason', $payload['lines'][0]));
     }
 
-    public function testRejectsDifferentExemptionReasonForCurrentTrainingFlow(): void
+    public function testBuilderPreservesButDoesNotChooseServerProvidedExemptionReason(): void
     {
-        $builder = new InvoiceBeforePaymentPayloadBuilder();
-
-        Assert::throws(SifException::class, function () use ($builder): void {
-            $builder->build(Fixtures::invoicePayload([
+        $payload = (new InvoiceBeforePaymentPayloadBuilder())->build(
+            Fixtures::invoicePayload([
                 'totals' => [
                     'exemption_reason' => 'E6',
                 ],
-            ]));
-        }, 422);
+                'lines' => [[
+                    'exemption_reason' => 'E6',
+                ]],
+            ])
+        );
+
+        Assert::same('E6', $payload['totals']['exemption_reason']);
+        Assert::same('E6', $payload['lines'][0]['exemption_reason']);
     }
 
     public function testRejectsPaymentBlockBeforeIssuingInvoice(): void
