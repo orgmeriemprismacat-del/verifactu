@@ -1,7 +1,7 @@
 # Auditoria i refactorització SIF de `/alumnes/pagaments/`
 
 Data: 2026-10-04  
-Base auditada: `main` @ `881758426d45c7b1e214cf3edfb9d1cf2f7490d3`
+Base auditada i resincronitzada: `main` @ `890a6b29eb023d73911c4133008df5f26ace6dd3`
 
 ## Decisió arquitectònica
 
@@ -103,17 +103,36 @@ La conciliació:
 |---|---|---|---|---|
 | UC-02 cobrament | sí | registre SIF + pantalla adaptadora | proves de codi incloses; CI per executar | E2E preproducció |
 | UC-22 transferència | sí | ruta de pagament existent | estàtic | E2E |
-| UC-23 fraccionat | sí | mateixa factura + assignació específica | serveis/proves SIF existents | E2E multifracció |
+| UC-23 fraccionat | sí | mateixa factura + assignació específica + resolució/selecció explícita d'inscripció | contractes/unitaris inclosos; CI pendent d'execució real | E2E multifracció |
 | UC-24 reclamació | sí | variant `CLAIM_PAYMENT` | estàtic | validar flux complet de reclamació |
 | UC-25 TPV | sí | reconciliador i ledger diagnòstic | proves a executar | validar CSV productiu real |
 | UC-25a | sí | conserva IDPAG/DS_ORDER sense dedupe destructiva | estàtic | diagnosi universal específica |
 | UC-50 enllaç | sí | separat de la mutació de cobrament | n/a | integrar CTA quan pertoqui |
 | UC-86 auditoria | sí | `PaymentActionGateway` al registre genèric | proves a executar | E2E |
-| UC-104 excés | sí | detecció i bloqueig fail-closed | unitari workspace | servei executable de decisió del sobrant si encara no existeix al flux d'origen |
+| UC-104 excés | sí | detecció UI + bloqueig transaccional sota `FOR UPDATE` abans de crear el cobrament | unitari/integració inclosos; CI pendent d'execució real | servei executable de decisió del sobrant si encara no existeix al flux d'origen |
 | UC-105 reassignació | sí | detecció i bloqueig fail-closed | unitari workspace | orquestrador append-only complet |
 | factura abans de cobrament | sí | projecció explícita + només cobrament contra factura existent | estàtic | E2E |
-| compensació/saldo | sí | endpoint cap a `CreditBalanceService` | serveis SIF ja tenen proves | selector/UX de saldo complet |
+| compensació/saldo | sí | endpoint cap a `CreditBalanceService` + aïllament per titular fiscal | proves d'aïllament afegides; CI pendent d'execució real | selector/UX de saldo complet |
 | emissió + cobrament | sí | usa endpoint d'emissió SIF existent amb `payment` atòmic | `InvoiceService` ja té proves | productors server-side de draft per tots els orígens |
+
+## Enduriments detectats en la revisió manual posterior
+
+- **Data local del cobrament**: la UI ja no usa `toISOString()`; evita enviar el dia UTC anterior durant la franja nocturna local.
+- **Rectificatives**: es preserven totals signats i es consumeixen `resolved_relations` per no perdre la vinculació amb inscripcions/packs de l'original.
+- **Família fiscal**: una original amb `ESTAT_FACTURA=RECTIFIED` o una factura `R*` queda bloquejada per a CHARGE/COMPENSATION aïllat. El cobrament s'ha de resoldre amb situació econòmica consolidada; no es pot usar el total antic de l'original.
+- **UC-104 concurrent**: el pendent es recalcula dins la mateixa transacció i amb bloqueig de factura; dos cobraments simultanis no poden superar silenciosament el pendent.
+- **UC-23**: el fraccionament exigeix una `inscription_id` resolta. Si hi ha múltiples inscripcions la UI obliga a seleccionar-ne una; si no se'n pot resoldre cap, desactiva el fraccionament.
+- **Saldo/crèdit**: una compensació no pot consumir un `credit_balance` d'un titular fiscal diferent del receptor de la factura.
+- **URLs internes**: els endpoints de pagament derivats conserven el prefix real del desplegament (per exemple `/sif/public`) i no redueixen la URL accidentalment a `https://host/api/...`.
+- **CI**: els intents de GitHub Actions del 2026-10-05 han fallat abans d'executar cap step (`step_count=0`); per això aquestes comprovacions consten com a revisió estàtica/proves afegides, no com a runtime verificat.
+
+### Pendent funcional que continua explícit
+
+- construir els productors server-side de draft per a `issueInvoice(payment)` quan encara no existeix factura;
+- implementar l'orquestrador executable complet d'UC-104 i UC-105;
+- calcular/exposar una situació econòmica **consolidada de família fiscal** per permetre, quan pertoqui, cobrar correctament després d'una rectificació en lloc de limitar-se al bloqueig fail-closed;
+- validar el parser de conciliació contra CSV TPV productiu real (capçalera, variants i semàntica de devolucions);
+- completar el selector/UX de saldo disponible en lloc d'introduir manualment l'UUID del crèdit.
 
 ## Diagrama final
 
