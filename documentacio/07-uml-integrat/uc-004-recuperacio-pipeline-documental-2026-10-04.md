@@ -79,7 +79,7 @@ Això **augmenta la confiança per recuperar peces**, però no converteix #134 e
 
 ## 6. Estat de recuperació en aquesta branca
 
-A la branca `audit/uc-004-revalidacio-v2-2026-10-04` ja s'han recuperat, de manera **no connectada al runtime UC-004**:
+A la branca `audit/uc-004-revalidacio-v2-2026-10-04` ja s'han recuperat i reconciliat:
 
 - `DocumentJobRepository`;
 - `InvoiceDocumentSnapshotRepository`;
@@ -168,7 +168,7 @@ La via segura és **port selectiu per responsabilitat + proves verdes sobre main
 | download privat | Sí, UC-080 | no és el gap principal | conservar main |
 | job repository PHP | No al main; **sí a #166** | Sí | D1 versionat, CI pendent |
 | snapshot verificat | No al main; **sí a #166** | Sí | D1 versionat, CI pendent |
-| queue UC-004 | No al main; **servei sí a #166, no wired** | Sí | D3 connexió pendent |
+| queue UC-004 | **servei + wiring post-COMMIT opt-in a #166** | Sí | D3 implementat; activació després de D4 |
 | lease/retry processor service | No al main; **sí a #166** | Sí | D2 versionat, CI pendent |
 | storage writer immutable | No al main; **sí a #166** | Sí | D2 versionat, CI pendent |
 | renderer concret | No acreditat | interface/model, no renderer final | D4 |
