@@ -114,6 +114,7 @@ final class InvoiceQueryService
             'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
             'lines' => $this->invoices->findLines($this->db, $uuid),
             'relations' => $relations,
+            'resolved_relations' => $this->invoices->findResolvedRelations($this->db, $uuid),
             'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
             'payments' => $this->invoices->findPayments($this->db, $uuid),
             'fiscal_record' => $fiscalRecord,
@@ -256,6 +257,17 @@ final class InvoiceQueryService
             && $recordAeat !== ''
             && $invoiceAeat !== $recordAeat;
 
+        $invoiceStatus = strtoupper((string) ($invoice['ESTAT_FACTURA'] ?? ''));
+        $invoiceType = strtoupper((string) ($invoice['TIPUS_FACTURA'] ?? ''));
+        $series = strtoupper((string) ($invoice['TIPUS_SERIE'] ?? ''));
+        $sourceChannel = strtoupper((string) ($invoice['SOURCE_CHANNEL'] ?? ''));
+        $isHistorical = $invoiceStatus === 'HISTORICAL'
+            || strtoupper((string) $invoiceAeat) === 'NO_VERIFACTU'
+            || $sourceChannel === 'MIGRACIO';
+        $isRectificative = $series === 'R' || str_starts_with($invoiceType, 'R');
+        $isRectifiedOriginal = $invoiceStatus === 'RECTIFIED';
+        $isBeforePayment = (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) === 1;
+
         return [
             'uuid_factura' => $invoice['UUID_FACTURA'],
             'num_visible' => $invoice['NUM_VISIBLE'],
@@ -266,6 +278,10 @@ final class InvoiceQueryService
             'data_emissio' => $invoice['DATA_EMISSIO'],
             'data_operacio' => $invoice['DATA_OPERACIO'],
             'emesa_abans_cobrament' => (int) $invoice['EMESA_ABANS_COBRAMENT'],
+            'is_before_payment' => $isBeforePayment,
+            'is_rectificative' => $isRectificative,
+            'is_rectified_original' => $isRectifiedOriginal,
+            'is_historical' => $isHistorical,
             'e_fact' => (int) $invoice['E_FACT'],
             'estat_factura' => $invoice['ESTAT_FACTURA'],
             'estat_cobrament' => $invoice['ESTAT_COBRAMENT'],
