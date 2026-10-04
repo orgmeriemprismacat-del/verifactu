@@ -42,7 +42,10 @@ try {
         new PrivateDocumentStore($root, (int) ($documents['max_bytes'] ?? 20971520)),
         new QrCodeRenderer((string) ($documents['qrencode_bin'] ?? 'qrencode')),
         new QrCodeDecoderVerifier((string) ($documents['zbarimg_bin'] ?? 'zbarimg')),
-        new FiscalInvoiceHtmlBuilder(),
+        new FiscalInvoiceHtmlBuilder(
+            (string) ($config['issuer']['name'] ?? ''),
+            (string) ($config['issuer']['nif'] ?? '')
+        ),
         new CommandPdfRenderer((string) ($documents['wkhtmltopdf_bin'] ?? 'wkhtmltopdf')),
         new VerifactuQrUrlBuilder(),
         (int) ($documents['base_retry_seconds'] ?? 60),
