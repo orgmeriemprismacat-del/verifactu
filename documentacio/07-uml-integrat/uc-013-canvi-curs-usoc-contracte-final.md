@@ -27,6 +27,9 @@ Per tant una inscripció amb `TIPUS_DESC=4` i `VALID_DESC=1` continua sent USOC 
 
 ### 2.2. El preu USOC del curs destí es recalcula
 
+
+**Data d'efectivitat observada al legacy:** la regla `descomptes` USOC es valida contra la `DATA_INSC` de la inscripció origen. El resolver nou conserva aquesta semàntica de compatibilitat. En canvi, el preu estàndard de `preu` es resol entre les files actives en el moment de l'operació. Aquesta asimetria queda documentada com a comportament legacy reproduït, no com una nova regla comercial del SIF.
+
 `Intranet::buscarPreuAPagar_modalCanviCurs()` no copia necessàriament el preu anterior.
 
 Quan:
