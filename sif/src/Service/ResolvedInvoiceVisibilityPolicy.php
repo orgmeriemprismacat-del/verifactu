@@ -72,6 +72,7 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
             ],
             'lines' => [],
             'relations' => [],
+            'resolved_relations' => [],
             'rectifications' => [],
             'payments' => [],
             'fiscal_record' => null,
