@@ -50,6 +50,8 @@ final class FiscalRecordServiceTest
             'idempotency_key' => 'FISCAL|SUBSANATION|ORIGINAL',
         ]));
 
+        $db->exec("UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura']));
+
         $result = $this->service($db)->createSubsanationByNumVisible($invoice['num_visible'], [
             'reason' => 'REBUIG_AEAT',
             'subsanation_kind' => 'RECHAZO_PREVIO',
@@ -116,6 +118,20 @@ final class FiscalRecordServiceTest
         $service = $this->service($db);
 
         foreach (['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO'] as $index => $kind) {
+            if ($kind === 'SUBSANACION') {
+                $db->exec(
+                    "UPDATE factura_registres SET ESTAT_AEAT = 'ACCEPTED'
+                     WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
+                    . " ORDER BY FISCAL_ORDER DESC LIMIT 1"
+                );
+            } elseif ($kind === 'RECHAZO_PREVIO') {
+                $db->exec(
+                    "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED'
+                     WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
+                    . " ORDER BY FISCAL_ORDER DESC LIMIT 1"
+                );
+            }
+
             $service->createSubsanationByUuid($invoice['uuid_factura'], [
                 'reason' => 'CORRECTION_' . ($index + 1),
                 'subsanation_kind' => $kind,
