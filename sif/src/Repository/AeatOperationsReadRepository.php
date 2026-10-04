@@ -107,9 +107,44 @@ final class AeatOperationsReadRepository
         );
         $incidents->execute([$item['UUID_FACTURA']]);
 
+        $invoiceStmt = $db->prepare(
+            'SELECT UUID_FACTURA, NUM_VISIBLE, TIPUS_FACTURA, ESTAT_FACTURA,
+                    ESTAT_COBRAMENT, ESTAT_AEAT, DATA_EMISSIO, TOTAL
+             FROM factura
+             WHERE UUID_FACTURA = ?
+             LIMIT 1'
+        );
+        $invoiceStmt->execute([$item['UUID_FACTURA']]);
+        $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+
+        $history = $db->prepare(
+            'SELECT ID, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT,
+                    ESTAT_AEAT, DATE_CREATED, DATE_SENT
+             FROM factura_registres
+             WHERE UUID_FACTURA = ?
+             ORDER BY FISCAL_ORDER ASC'
+        );
+        $history->execute([$item['UUID_FACTURA']]);
+
+        $documents = $db->prepare(
+            'SELECT j.UUID_JOB, j.DOCUMENT_TYPE, j.GENERATOR_VERSION, j.STATUS,
+                    j.ATTEMPTS, j.NEXT_ATTEMPT_AT, j.OUTPUT_HASH, j.LAST_ERROR,
+                    j.CREATED_AT, j.FINISHED_AT,
+                    d.ID AS DOCUMENT_ID, d.ESTAT AS DOCUMENT_STATUS,
+                    d.HASH_FITXER AS DOCUMENT_HASH
+             FROM document_job j
+             LEFT JOIN factura_documents d ON d.ID = j.FACTURA_DOCUMENT_ID
+             WHERE j.UUID_FACTURA = ?
+             ORDER BY j.CREATED_AT ASC, j.ID ASC'
+        );
+        $documents->execute([$item['UUID_FACTURA']]);
+
         return [
             'queue' => $item,
+            'invoice' => $invoice,
             'record' => $record,
+            'fiscal_records' => $history->fetchAll(\PDO::FETCH_ASSOC),
+            'documents' => $documents->fetchAll(\PDO::FETCH_ASSOC),
             'attempts' => $attempts->fetchAll(\PDO::FETCH_ASSOC),
             'incidents' => $incidents->fetchAll(\PDO::FETCH_ASSOC),
         ];
