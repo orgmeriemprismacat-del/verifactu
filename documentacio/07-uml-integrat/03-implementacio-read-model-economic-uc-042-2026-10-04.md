@@ -83,6 +83,7 @@ Els camps llegats `A_PAGAR`, `PAGAMENT`, `IDPAG`, `FACTURA_RELACIONADA` poden se
 - El SIF exigeix rol de lectura completa configurat.
 - Cada factura de la família passa per `InvoiceQueryService` i la política de visibilitat.
 - No es retornen relacions de participants.
+- En factures amb més d’una inscripció participant, un cobrament només entra al read model de l’alumne si `enrollment_fund_movement` l’atribueix explícitament a una de les seves inscripcions; l’assignació genèrica a factura no és suficient.
 - En moviments entre inscripcions, un ID origen/destí fora de l’abast de l’alumne es redacciona.
 
 ## 7. Operacions
