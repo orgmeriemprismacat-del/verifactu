@@ -242,3 +242,8 @@ Note over P,Mail: La compra i el bescanvi són fases diferents, aquesta seqüèn
 ## 6. Traçabilitat
 
 [UC-17 original](../06-fitxes-funcionals/uc-017.md) · [UC-18 bescanvi original](../06-fitxes-funcionals/uc-018.md) · [UC-18a excepcional](../06-fitxes-funcionals/uc-018a.md) · [UC-03 Redsys](uc-003-processar-cobrament-redsys-asincron.md) · [UC-63 intenció](uc-063-crear-intencio-redsys.md) · [RedsysGiftInvoiceService](../../sif/src/Service/RedsysGiftInvoiceService.php) · [LegacyGiftInvoicePayloadBuilder](../../sif/src/Service/LegacyGiftInvoicePayloadBuilder.php) · [RedsysGiftInvoiceServiceTest](../../sif/tests/Integration/RedsysGiftInvoiceServiceTest.php).
+
+## Actualització fiscal transversal · 2026-10-04
+
+La compra de regal usa el mateix pipeline fiscal central. Comprador/beneficiari i efecte acadèmic continuen sent conceptes comercials separats del receptor de factura; el registre AEAT es construeix només des del snapshot de factura persistent i no des del codi de regal o dades canviants posteriors.
+
