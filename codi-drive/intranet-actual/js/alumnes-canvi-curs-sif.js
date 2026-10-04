@@ -371,6 +371,11 @@
             }
 
             renderPreview(result);
+            $('#uc071-excess-resolution').val(data.excess_resolution || '');
+            $('#uc071-credit-uuid').val(data.uuid_credit || '');
+            if ($('#uc071-compensation-amount').length) {
+                $('#uc071-compensation-amount').val(data.compensation_amount || '0.00');
+            }
             state.preview = result;
             state.previewFingerprint = fingerprint(payload());
             state.serverPreviewFingerprint = result.preview_fingerprint || null;

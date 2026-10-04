@@ -280,6 +280,9 @@ final class CourseChangeCommandService
             'idempotency_reused' => $reused,
             'economic_action' => (string) $row['ECONOMIC_ACTION'],
             'fiscal_action' => (string) $row['FISCAL_ACTION'],
+            'source_enrollment_id' => (int) $row['SOURCE_ENROLLMENT_ID'],
+            'target_enrollment_id' => $row['TARGET_ENROLLMENT_ID'] === null ? null : (int) $row['TARGET_ENROLLMENT_ID'],
+            'parent_uuid_event' => $row['PARENT_UUID_EVENT'] === null ? null : (string) $row['PARENT_UUID_EVENT'],
             'movements' => $this->events->movements($this->db, $uuid),
             'phases' => $this->events->phases($this->db, $uuid),
         ];

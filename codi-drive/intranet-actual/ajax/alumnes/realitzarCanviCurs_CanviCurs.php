@@ -160,6 +160,71 @@ function resolveLegacyPrismaStudentCourseChangePrice(int $any, string $mes, stri
     }
 }
 
+function findLegacyCourseChangeTargetByEvent(string $uuidEvent): ?array
+{
+    $uuidEvent = strtolower(trim($uuidEvent));
+    if ($uuidEvent === '') {
+        return null;
+    }
+
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $needle = '%[SIF_EVENT:' . $uuidEvent . ']%';
+        $stmt = $conWeb->prepare(
+            "SELECT ID, OBS FROM inscripcions WHERE OBS LIKE ? ORDER BY ID DESC LIMIT 3"
+        );
+        $stmt->bind_param("s", $needle);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() > 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: hi ha més d’una projecció acadèmica per al mateix event SIF.',
+                409
+            );
+        }
+        if ($stmt->num_rows() === 0) {
+            $conWeb->closeStmt();
+            return null;
+        }
+
+        $stmt->bind_result($id, $obs);
+        $stmt->fetch();
+        $conWeb->closeStmt();
+
+        return [
+            'id' => (int) $id,
+            'completed' => str_contains(
+                (string) $obs,
+                '[SIF_ACADEMIC_COMPLETE:' . $uuidEvent . ']'
+            ),
+        ];
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
+function markLegacyCourseChangeAcademicComplete(int $targetEnrollmentId, string $uuidEvent): void
+{
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $marker = ' [SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']';
+        $stmt = $conWeb->prepare(
+            "UPDATE inscripcions
+             SET OBS = CONCAT(COALESCE(OBS, ''), ?)
+             WHERE ID = ? AND OBS NOT LIKE ?"
+        );
+        $needle = '%[SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']%';
+        $stmt->bind_param("sis", $marker, $targetEnrollmentId, $needle);
+        $stmt->execute();
+        $conWeb->closeStmt();
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
 function sifCourseChangeResponseOk(array $response): bool
 {
     $status = (int) ($response['_http_status'] ?? 0);
@@ -283,9 +348,6 @@ try {
         );
     }
 
-    if ($proposedTargetAmount !== $standardTargetAmount && $manualPriceReason === '') {
-        // manualPriceReason is read below after actor resolution; validate again there.
-    }
     $apagarC = $proposedTargetAmount;
 
     $actorText = $_SESSION['usuari']->getUsuari();
@@ -381,35 +443,49 @@ try {
         ''
     );
 
-    ob_start();
-    try {
-        $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
-            $idInsc,
-            $anyC,
-            $mesC,
-            $cursC,
-            $numeroCanvi,
-            $apagarC,
-            $source['paid'],
-            $pendentC,
-            $despesesC,
-            $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
-            $motiuCanvi,
-            'true',
-            $tipusDesc,
-            $validDesc,
-            true
+    $existingProjection = findLegacyCourseChangeTargetByEvent($uuidEvent);
+    if ($existingProjection !== null && !$existingProjection['completed']) {
+        http_response_code(409);
+        throw new RuntimeException(
+            'Error: existeix una execució acadèmica parcial o ambigua per aquest event SIF. '
+            . 'No es repetirà automàticament. Cal reconciliació manual. Event: ' . $uuidEvent
         );
-    } finally {
-        ob_end_clean();
     }
 
-    if (!is_int($targetEnrollmentId) && !ctype_digit((string) $targetEnrollmentId)) {
-        throw new RuntimeException(
-            'Error: l\'adapter acadèmic no ha retornat la inscripció destí.'
-        );
+    if ($existingProjection !== null) {
+        $targetEnrollmentId = (int) $existingProjection['id'];
+    } else {
+        ob_start();
+        try {
+            $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
+                $idInsc,
+                $anyC,
+                $mesC,
+                $cursC,
+                $numeroCanvi,
+                $apagarC,
+                $source['paid'],
+                $pendentC,
+                $despesesC,
+                $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
+                $motiuCanvi,
+                'true',
+                $tipusDesc,
+                $validDesc,
+                true
+            );
+        } finally {
+            ob_end_clean();
+        }
+
+        if (!is_int($targetEnrollmentId) && !ctype_digit((string) $targetEnrollmentId)) {
+            throw new RuntimeException(
+                'Error: l\'adapter acadèmic no ha retornat la inscripció destí.'
+            );
+        }
+        $targetEnrollmentId = (int) $targetEnrollmentId;
+        markLegacyCourseChangeAcademicComplete($targetEnrollmentId, $uuidEvent);
     }
-    $targetEnrollmentId = (int) $targetEnrollmentId;
 
     $completed = $client->completeCourseChangeAcademic($actorId, $roles, [
         'uuid_event' => $uuidEvent,
