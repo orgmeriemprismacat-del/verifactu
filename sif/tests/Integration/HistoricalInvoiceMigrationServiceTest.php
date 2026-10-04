@@ -86,6 +86,23 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testPreservesLegacyInvoiceBeforePaymentFlag(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['E_FACT'] = 1;
+
+        $this->service($db)->importHistoricalInvoice($input);
+
+        $row = $db->query(
+            'SELECT E_FACT, EMESA_ABANS_COBRAMENT FROM factura'
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same(1, (int) $row['E_FACT']);
+        Assert::same(1, (int) $row['EMESA_ABANS_COBRAMENT']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testStoresIdempotencyPayloadHash(): void
     {
         $db = TestDatabase::fresh();
