@@ -16,9 +16,12 @@ final class RedsysGiftCutoverBoundaryTest
         Assert::stringContainsString('SIF_REDSYS_GIFT_CUTOVER_ENABLED', $source);
         Assert::stringContainsString('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED', $source);
         Assert::stringContainsString('SIF_REDSYS_CALLBACK_URL', $source);
+        Assert::stringContainsString('if (!$giftCutoverEnabled || !$legacyDrainConfirmed)', $source);
         Assert::stringContainsString('$urlPag = $sifMerchantUrl;', $source);
-        Assert::stringContainsString('$urlPag = $legacyMerchantUrl;', $source);
         Assert::stringContainsString('DS_MERCHANT_MERCHANTDATA', $source);
+        if (str_contains($source, '$legacyMerchantUrl')) {
+            Assert::fail('Final pay checkout must not route gift callbacks to a legacy merchant URL.');
+        }
     }
 
     public function testGiftCheckoutDoesNotTrustPostedAmountOrHardcodeRedsysSecrets(): void
@@ -70,45 +73,29 @@ final class RedsysGiftCutoverBoundaryTest
         }
     }
 
-    public function testGiftLegacyFallbackValidatesSignedContextBeforeEconomicEffects(): void
+    public function testPayLegacyCallbackIsPermanentTombstoneWithoutEconomicEffects(): void
     {
         $source = $this->read(
             'codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php'
         );
 
-        Assert::stringContainsString('createMerchantSignatureNotifForVersion', $source);
-        Assert::stringContainsString('hash_equals(', $source);
-        Assert::stringContainsString('INVALID_REDSYS_SIGNATURE', $source);
-        Assert::stringContainsString('INVALID_REDSYS_MERCHANT_CONTEXT', $source);
-        Assert::stringContainsString('REDSYS_AMOUNT_MISMATCH', $source);
-        Assert::stringContainsString('REDSYS_CURRENCY_MISMATCH', $source);
-        Assert::stringContainsString('REDSYS_TERMINAL_MISMATCH', $source);
-        Assert::stringContainsString('REDSYS_MERCHANT_CODE_MISMATCH', $source);
-        Assert::stringContainsString('REDSYS_TRANSACTION_TYPE_MISMATCH', $source);
-        Assert::stringContainsString("getenv('REDSYS_MERCHANT_KEY')", $source);
-        Assert::stringContainsString("SELECT CODI, NOM_CURS", $source);
-        Assert::stringContainsString('FROM regal WHERE ID=?', $source);
+        Assert::stringContainsString('http_response_code(410)', $source);
+        Assert::stringContainsString('Callback legacy de regal retirat', $source);
 
         foreach ([
-            "\$_GET['order']",
-            "\$_GET['codiCurs']",
-            "\$_GET['codiRegal']",
-            "\$_GET['dni']",
-            "\$_GET['import']",
+            'INSERT INTO factures',
+            'UPDATE regal SET FACT_REL',
+            'new Mail(',
+            'new MailSMTP',
+            '\$_GET[',
+            '\$_POST[',
+            'RedsysAPI',
+            'hash_hmac(',
         ] as $forbidden) {
             if (str_contains($source, $forbidden)) {
-                Assert::fail('Gift legacy fallback still trusts unsigned query context: ' . $forbidden);
+                Assert::fail('Pay legacy callback tombstone still contains executable legacy behavior: ' . $forbidden);
             }
         }
-
-        if (preg_match('/\$kc\s*=\s*[\'"][A-Za-z0-9+\/=]{16,}[\'"]/', $source) === 1) {
-            Assert::fail('Gift legacy callback still embeds a Redsys key.');
-        }
-
-        $signatureCheck = strpos($source, 'hash_equals(');
-        $invoiceInsert = strpos($source, 'INSERT INTO factures');
-        Assert::same(true, $signatureCheck !== false && $invoiceInsert !== false);
-        Assert::same(true, $signatureCheck < $invoiceInsert);
     }
 
     public function testGiftInternalClientRequiresHttpsAndTlsVerification(): void
@@ -147,20 +134,18 @@ final class RedsysGiftCutoverBoundaryTest
         }
     }
 
-    public function testGiftLegacyCallbackFailsClosedAfterCutoverDrain(): void
+    public function testPayLegacyCallbackIsClosedIndependentlyOfRuntimeFlags(): void
     {
         $source = $this->read(
             'codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php'
         );
 
-        Assert::stringContainsString('SIF_REDSYS_GIFT_CUTOVER_ENABLED', $source);
-        Assert::stringContainsString('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED', $source);
-        Assert::stringContainsString('if ($giftCutoverEnabled && $legacyDrainConfirmed)', $source);
         Assert::stringContainsString('http_response_code(410)', $source);
-
-        $guard = strpos($source, 'SIF_REDSYS_GIFT_CUTOVER_ENABLED');
-        $firstInclude = strpos($source, 'include(');
-        Assert::same(true, $guard !== false && $firstInclude !== false && $guard < $firstInclude);
+        if (str_contains($source, 'SIF_REDSYS_GIFT_CUTOVER_ENABLED')
+            || str_contains($source, 'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED')
+        ) {
+            Assert::fail('Pay callback retirement must not depend on mutable runtime flags.');
+        }
     }
 
     public function testGiftPaymentFormPostsSignedCheckoutTokenWithoutMutableGiftContext(): void
