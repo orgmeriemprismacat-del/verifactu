@@ -147,7 +147,7 @@ Manté imports, estats i identificadors funcionals necessaris però elimina o no
 - referències bancàries/proveïdor;
 - notes de pagament;
 - NIF/nom del titular del saldo;
-- `fact_rels` i detall cru de `factura_rectificacio`;
+- camps sensibles de `fact_rels` (`IDPAG`, `DS_ORDER`, relació legacy) i motius/detalls crus de `factura_rectificacio`; es conserven només els identificadors necessaris per navegar relacions i original↔rectificativa;
 - totals fiscals de factura que la pròpia política d’InvoiceQuery ja oculta.
 
 La política és **fail closed**: sense rol resolt no es construeix la projecció.
