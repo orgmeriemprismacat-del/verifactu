@@ -17,23 +17,146 @@ final class EnrollmentCancellationFinalizeService
     ) {
     }
 
-    public function finalize(
+    /**
+     * Persist the outcome of the legacy/Moodle phase independently from
+     * notification delivery. External academic side effects cannot participate
+     * in the SIF transaction, so a technical Moodle failure is represented as
+     * ACADEMIC_REVIEW_REQUIRED instead of rolling the case back to the
+     * economic/fiscal phase.
+     */
+    public function recordAcademic(
         string $requestId,
         string $actorId,
-        array $academic,
-        ?string $recipientHash,
-        bool $suppressStudentNotification
+        array $academic
     ): array {
-        $case = $this->cases->findByRequestId($this->db, $requestId);
-        if ($case === null) {
-            throw SifException::conflict('Cancellation case not found');
+        $case = $this->caseForActor($requestId, $actorId);
+        $state = (string) $case['STATE'];
+
+        if (in_array(
+            $state,
+            ['ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED', 'COMPLETED'],
+            true
+        )) {
+            $result = $this->decode(
+                (string) ($case['RESULT_JSON'] ?? '{}')
+            );
+
+            return [
+                'ok' => true,
+                'request_id' => $requestId,
+                'state' => $state,
+                'academic' => $result['academic'] ?? null,
+                'can_communicate' => $state !== 'ACADEMIC_REVIEW_REQUIRED',
+                'idempotency_reused' => true,
+            ];
         }
-        if ((string) $case['ACTOR_ID'] !== $actorId) {
-            throw SifException::forbidden(
-                'Cancellation case belongs to another actor'
+
+        if (!in_array(
+            $state,
+            ['ECONOMIC_FISCAL_APPLIED', 'ACADEMIC_REVIEW_REQUIRED'],
+            true
+        )) {
+            throw SifException::conflict(
+                'Cancellation academic phase cannot start from current state'
             );
         }
-        if ((string) $case['STATE'] === 'COMPLETED') {
+
+        $academicResult = $this->normalizeAcademic($academic);
+        $economic = $this->decode(
+            (string) ($case['RESULT_JSON'] ?? '{}')
+        );
+        $reviewRequired =
+            $academicResult['moodle_status'] === 'REVIEW_REQUIRED';
+
+        $this->db->beginTransaction();
+        try {
+            $uuidAcademicEvent = $this->academicEvents->append(
+                $this->db,
+                [
+                    'enrollment_key' => (string) $case['ENROLLMENT_ID'],
+                    'action' => $reviewRequired
+                        ? 'CANCELLATION_ACCESS_RECONCILIATION_REQUIRED'
+                        : 'CANCELLATION_APPLIED',
+                    'result' => $reviewRequired
+                        ? 'REVIEW_REQUIRED'
+                        : 'SUCCEEDED',
+                    'academic_state_before' => $academicResult[
+                        'academic_state_before'
+                    ],
+                    'academic_state_after' => 'CANCELLED',
+                    'access_state_before' => $academicResult[
+                        'access_state_before'
+                    ],
+                    'access_state_after' => $academicResult[
+                        'access_state_after'
+                    ],
+                    'economic_state_snapshot' => 'CANCELLATION_RESOLVED',
+                    'economic_snapshot' => $economic,
+                    'rule_version' => 'UC095-CANCELLATION-V1',
+                    'actor_type' => 'INTERNAL_USER',
+                    'actor_id' => $actorId,
+                    'correlation_id' => 'CANCELLATION|' . $requestId,
+                    'reason_code' => (string) $case['REASON_CODE'],
+                    'metadata' => [
+                        'moodle_status' => $academicResult['moodle_status'],
+                        'legacy_status' => $academicResult['legacy_status'],
+                        'academic_review_reason' => $academicResult[
+                            'academic_review_reason'
+                        ],
+                    ],
+                    'occurred_at' => $this->now(),
+                ]
+            );
+
+            $academicResult['uuid_academic_event'] = $uuidAcademicEvent;
+
+            if ($reviewRequired) {
+                $case = $this->cases->markAcademicReviewRequired(
+                    $this->db,
+                    $requestId,
+                    $academicResult,
+                    (string) $academicResult['academic_review_reason']
+                );
+            } else {
+                $case = $this->cases->markAcademicApplied(
+                    $this->db,
+                    $requestId,
+                    $academicResult
+                );
+            }
+
+            $this->db->commit();
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+
+        return [
+            'ok' => true,
+            'request_id' => $requestId,
+            'state' => (string) $case['STATE'],
+            'academic' => $academicResult,
+            'can_communicate' => !$reviewRequired,
+            'idempotency_reused' => false,
+        ];
+    }
+
+    /**
+     * Queue the communication only after the academic/access outcome has been
+     * persisted. If the outbox write fails, a retry starts from
+     * ACADEMIC_APPLIED and never repeats Moodle or any economic/fiscal effect.
+     */
+    public function communicate(
+        string $requestId,
+        string $actorId,
+        bool $suppressStudentNotification
+    ): array {
+        $case = $this->caseForActor($requestId, $actorId);
+        $state = (string) $case['STATE'];
+
+        if ($state === 'COMPLETED') {
             return [
                 'ok' => true,
                 'request_id' => $requestId,
@@ -44,70 +167,44 @@ final class EnrollmentCancellationFinalizeService
                 'idempotency_reused' => true,
             ];
         }
-        if ((string) $case['STATE'] !== 'ECONOMIC_FISCAL_APPLIED'
-            && (string) $case['STATE'] !== 'ACADEMIC_APPLIED'
-            && (string) $case['STATE'] !== 'COMMUNICATION_QUEUED'
-        ) {
+
+        if ($state === 'ACADEMIC_REVIEW_REQUIRED') {
             throw SifException::conflict(
-                'Cancellation cannot finalize before economic/fiscal resolution'
+                'Cancellation access/Moodle reconciliation is still pending'
             );
         }
 
-        $enrollmentId = (int) $case['ENROLLMENT_ID'];
-        $academicResult = $this->normalizeAcademic($academic);
-        $economic = $this->decode(
-            (string) ($case['RESULT_JSON'] ?? '{}')
-        );
-
-        $owns = !$this->db->inTransaction();
-        if ($owns) {
-            $this->db->beginTransaction();
+        if (!in_array(
+            $state,
+            ['ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED'],
+            true
+        )) {
+            throw SifException::conflict(
+                'Cancellation communication cannot start before academic state is applied'
+            );
         }
 
-        try {
-            if ((string) $case['STATE'] === 'ECONOMIC_FISCAL_APPLIED') {
-                $uuidAcademicEvent = $this->academicEvents->append(
-                    $this->db,
-                    [
-                        'enrollment_key' => (string) $enrollmentId,
-                        'action' => 'CANCELLATION_APPLIED',
-                        'result' => $academicResult['result'],
-                        'academic_state_before' => $academicResult[
-                            'academic_state_before'
-                        ],
-                        'academic_state_after' => 'CANCELLED',
-                        'access_state_before' => $academicResult[
-                            'access_state_before'
-                        ],
-                        'access_state_after' => $academicResult[
-                            'access_state_after'
-                        ],
-                        'economic_state_snapshot' => 'CANCELLATION_RESOLVED',
-                        'economic_snapshot' => $economic,
-                        'rule_version' => 'UC095-CANCELLATION-V1',
-                        'actor_type' => 'INTERNAL_USER',
-                        'actor_id' => $actorId,
-                        'correlation_id' => 'CANCELLATION|' . $requestId,
-                        'reason_code' => (string) $case['REASON_CODE'],
-                        'metadata' => [
-                            'moodle_status' => $academicResult['moodle_status'],
-                            'legacy_status' => $academicResult['legacy_status'],
-                        ],
-                        'occurred_at' => $this->now(),
-                    ]
-                );
-                $academicResult['uuid_academic_event'] = $uuidAcademicEvent;
-                $case = $this->cases->markAcademicApplied(
-                    $this->db,
-                    $requestId,
-                    $academicResult
-                );
-            }
+        $result = $this->decode(
+            (string) ($case['RESULT_JSON'] ?? '{}')
+        );
+        $academic = is_array($result['academic'] ?? null)
+            ? $result['academic']
+            : [];
 
-            $notification = null;
-            if ((string) $case['STATE'] === 'ACADEMIC_APPLIED') {
-                if (!$suppressStudentNotification) {
-                    $recipientHash = strtolower(trim((string) $recipientHash));
+        $this->db->beginTransaction();
+        try {
+            $notification = $result['communication'] ?? null;
+
+            if ($state === 'ACADEMIC_APPLIED') {
+                if ($suppressStudentNotification) {
+                    $notification = [
+                        'status' => 'SUPPRESSED',
+                        'idempotency_reused' => false,
+                    ];
+                } else {
+                    $recipientHash = strtolower(trim((string) (
+                        $academic['recipient_hash'] ?? ''
+                    )));
                     if (preg_match('/^[a-f0-9]{64}$/D', $recipientHash) !== 1) {
                         throw SifException::validation(
                             'Cancellation student recipient hash is required'
@@ -119,68 +216,106 @@ final class EnrollmentCancellationFinalizeService
                         [
                             'idempotency_key' =>
                                 'NOTIFY|ENROLLMENT_CANCELLATION|' . $requestId,
-                            'template_code' => 'ENROLLMENT_CANCELLATION_RESULT',
+                            'template_code' =>
+                                'ENROLLMENT_CANCELLATION_RESULT',
                             'template_version' => 'v1',
                             'recipient_type' => 'ALUMNE',
                             'recipient_hash' => $recipientHash,
-                            'correlation_id' => 'CANCELLATION|' . $requestId,
+                            'correlation_id' =>
+                                'CANCELLATION|' . $requestId,
                             'payload' => [
-                                'enrollment_id' => $enrollmentId,
+                                'enrollment_id' =>
+                                    (int) $case['ENROLLMENT_ID'],
                                 'request_id' => $requestId,
                                 'case_state' => 'ACADEMIC_APPLIED',
-                                'economic_decision' => $this->decisionField(
-                                    $case,
-                                    'economic_action'
-                                ),
-                                'fiscal_decision' => $this->decisionField(
-                                    $case,
-                                    'fiscal_action'
-                                ),
-                                'legacy_status' => $academicResult[
-                                    'legacy_status'
-                                ],
-                                'moodle_status' => $academicResult[
-                                    'moodle_status'
-                                ],
+                                'economic_decision' =>
+                                    $this->decisionField(
+                                        $case,
+                                        'economic_action'
+                                    ),
+                                'fiscal_decision' =>
+                                    $this->decisionField(
+                                        $case,
+                                        'fiscal_action'
+                                    ),
+                                'legacy_status' =>
+                                    $academic['legacy_status'] ?? null,
+                                'moodle_status' =>
+                                    $academic['moodle_status'] ?? null,
                                 'recipient_resolution' =>
                                     'LEGACY_INSCRIPTION_EMAIL_HASH',
                             ],
                         ]
                     );
-                } else {
-                    $notification = [
-                        'status' => 'SUPPRESSED',
-                        'idempotency_reused' => false,
-                    ];
                 }
 
                 $case = $this->cases->markCommunicationQueued(
                     $this->db,
                     $requestId,
-                    $notification
+                    is_array($notification)
+                        ? $notification
+                        : ['status' => 'UNKNOWN']
                 );
             }
 
-            $case = $this->cases->complete($this->db, $requestId);
-
-            if ($owns) {
-                $this->db->commit();
+            $case = $this->cases->complete(
+                $this->db,
+                $requestId
+            );
+            if ((string) $case['STATE'] !== 'COMPLETED') {
+                throw SifException::conflict(
+                    'Cancellation communication was not durably completed'
+                );
             }
 
-            return [
-                'ok' => true,
-                'request_id' => $requestId,
-                'state' => (string) $case['STATE'],
-                'academic' => $academicResult,
-                'communication' => $notification,
-                'idempotency_reused' => false,
-            ];
+            $this->db->commit();
         } catch (\Throwable $exception) {
-            if ($owns && $this->db->inTransaction()) {
+            if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $exception;
         }
+
+        return [
+            'ok' => true,
+            'request_id' => $requestId,
+            'state' => 'COMPLETED',
+            'communication' => $notification,
+            'idempotency_reused' => $state === 'COMMUNICATION_QUEUED',
+        ];
+    }
+
+    /**
+     * Compatibility wrapper for callers that still provide both phases in one
+     * call. New code should call recordAcademic() and communicate() separately.
+     */
+    public function finalize(
+        string $requestId,
+        string $actorId,
+        array $academic,
+        ?string $recipientHash,
+        bool $suppressStudentNotification
+    ): array {
+        if ($recipientHash !== null
+            && !array_key_exists('recipient_hash', $academic)
+        ) {
+            $academic['recipient_hash'] = $recipientHash;
+        }
+
+        $recorded = $this->recordAcademic(
+            $requestId,
+            $actorId,
+            $academic
+        );
+        if (($recorded['can_communicate'] ?? false) !== true) {
+            return $recorded;
+        }
+
+        return $this->communicate(
+            $requestId,
+            $actorId,
+            $suppressStudentNotification
+        );
     }
 
     private function normalizeAcademic(array $input): array
@@ -191,35 +326,93 @@ final class EnrollmentCancellationFinalizeService
         $moodle = strtoupper(trim((string) (
             $input['moodle_status'] ?? ''
         )));
-        if (!in_array($legacy, ['CANCELLED', 'ALREADY_CANCELLED'], true)) {
+
+        if (!in_array(
+            $legacy,
+            ['CANCELLED', 'ALREADY_CANCELLED'],
+            true
+        )) {
             throw SifException::validation(
                 'Legacy enrollment cancellation was not confirmed'
             );
         }
         if (!in_array(
             $moodle,
-            ['REVOKED', 'NOT_ENROLLED', 'NOT_APPLICABLE'],
+            [
+                'REVOKED',
+                'NOT_ENROLLED',
+                'NOT_APPLICABLE',
+                'REVIEW_REQUIRED',
+            ],
             true
         )) {
             throw SifException::validation(
-                'Moodle/access cancellation was not confirmed'
+                'Invalid Moodle/access cancellation result'
+            );
+        }
+
+        $reviewReason = trim((string) (
+            $input['academic_review_reason'] ?? ''
+        ));
+        if ($moodle === 'REVIEW_REQUIRED' && $reviewReason === '') {
+            throw SifException::validation(
+                'Academic review requires a reconciliation reason'
+            );
+        }
+
+        $recipientHash = strtolower(trim((string) (
+            $input['recipient_hash'] ?? ''
+        )));
+        if ($recipientHash !== ''
+            && preg_match('/^[a-f0-9]{64}$/D', $recipientHash) !== 1
+        ) {
+            throw SifException::validation(
+                'Invalid cancellation recipient hash'
             );
         }
 
         return [
-            'result' => 'SUCCEEDED',
-            'academic_state_before' => $input[
-                'academic_state_before'
-            ] ?? null,
-            'access_state_before' => $input[
-                'access_state_before'
-            ] ?? null,
-            'access_state_after' => $moodle === 'NOT_APPLICABLE'
-                ? 'NOT_APPLICABLE'
-                : 'REVOKED',
+            'result' => $moodle === 'REVIEW_REQUIRED'
+                ? 'REVIEW_REQUIRED'
+                : 'SUCCEEDED',
+            'academic_state_before' =>
+                $input['academic_state_before'] ?? null,
+            'access_state_before' =>
+                $input['access_state_before'] ?? null,
+            'access_state_after' => match ($moodle) {
+                'NOT_APPLICABLE' => 'NOT_APPLICABLE',
+                'REVIEW_REQUIRED' => 'UNKNOWN_REQUIRES_REVIEW',
+                default => 'REVOKED',
+            },
             'legacy_status' => $legacy,
             'moodle_status' => $moodle,
+            'academic_review_reason' =>
+                $reviewReason !== '' ? $reviewReason : null,
+            'recipient_hash' =>
+                $recipientHash !== '' ? $recipientHash : null,
         ];
+    }
+
+    private function caseForActor(
+        string $requestId,
+        string $actorId
+    ): array {
+        $case = $this->cases->findByRequestId(
+            $this->db,
+            $requestId
+        );
+        if ($case === null) {
+            throw SifException::conflict(
+                'Cancellation case not found'
+            );
+        }
+        if ((string) $case['ACTOR_ID'] !== $actorId) {
+            throw SifException::forbidden(
+                'Cancellation case belongs to another actor'
+            );
+        }
+
+        return $case;
     }
 
     private function decisionField(array $case, string $field): ?string
@@ -228,12 +421,14 @@ final class EnrollmentCancellationFinalizeService
             (string) ($case['DECISION_JSON'] ?? '{}')
         );
         $value = trim((string) ($decision[$field] ?? ''));
+
         return $value === '' ? null : $value;
     }
 
     private function decode(string $json): array
     {
         $value = json_decode($json, true);
+
         return is_array($value) ? $value : [];
     }
 
