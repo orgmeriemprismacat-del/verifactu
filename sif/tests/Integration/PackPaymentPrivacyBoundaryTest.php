@@ -120,6 +120,7 @@ final class PackPaymentPrivacyBoundaryTest
             Assert::stringContainsString('Referrer-Policy: no-referrer', $source);
             Assert::same(false, str_contains($source, "\$_GET['email']"));
             Assert::same(false, str_contains($source, 'FILTER_VALIDATE_EMAIL'));
+            Assert::same(false, str_contains(strtolower($source), 'emailhint'));
         }
 
         $shared = file_get_contents(
@@ -133,6 +134,8 @@ final class PackPaymentPrivacyBoundaryTest
         Assert::stringContainsString("\$_GET['idPag']", $shared);
         Assert::same(false, str_contains($shared, "\$_GET['email']"));
         Assert::same(false, str_contains($shared, 'FILTER_VALIDATE_EMAIL'));
+        Assert::stringContainsString('htmlspecialchars($view[\'title\']', $shared);
+        Assert::stringContainsString('htmlspecialchars($view[\'message\']', $shared);
 
         foreach ([
             $root . '/codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentAutomatic.php',

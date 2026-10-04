@@ -61,6 +61,7 @@ final class PackPublicEnrollmentBoundaryTest
         );
         Assert::stringContainsString('HTTP_SEC_FETCH_SITE', $source);
         Assert::stringContainsString('WEB_ALLOWED_ORIGINS', $authorization);
+        Assert::stringContainsString('https://www.prisma.cat;https://prisma.cat', $authorization);
         Assert::stringContainsString('HTTP_ORIGIN', $authorization);
         Assert::stringContainsString('HTTP_REFERER', $authorization);
         Assert::stringContainsString('HTTP_X_REQUESTED_WITH', $authorization);
