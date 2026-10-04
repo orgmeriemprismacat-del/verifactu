@@ -19,6 +19,20 @@ Famílies que s'han de mantenir documentades a mesura que creix el projecte:
 
 Una variable documentada no acredita que estigui configurada en preproducció o producció.
 
+## Entorns i càrrega de secrets
+
+La topologia DEV/TEST/PRE/PROD, els dominis i el runbook de desplegament són a [ENVIRONMENTS.md](ENVIRONMENTS.md).
+
+`sif.php` carrega centralment `load-runtime-secrets.php` abans de llegir qualsevol variable. Això fa que els endpoints HTTP, els scripts CLI i els workers puguin compartir el mateix fitxer privat `private/config/runtime-secrets.ini` quan el hosting no injecta variables globals.
+
+Ordre de resolució del fitxer privat:
+
+1. `SIF_RUNTIME_SECRETS_FILE`, si s'ha configurat externament;
+2. `private/config/runtime-secrets.ini` relatiu a l'arrel desplegada.
+
+L'absència del fitxer és tolerada per entorns locals/test; els fluxos sensibles continuen fallant tancats si els valors obligatoris no estan disponibles.
+
+
 ## Consulta interna de factures — UC-007
 
 La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'ha d'activar el pont de la intranet.
