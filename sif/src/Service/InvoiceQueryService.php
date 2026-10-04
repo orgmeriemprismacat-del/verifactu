@@ -28,11 +28,15 @@ final class InvoiceQueryService
         }
 
         $relations = $this->invoices->findRelations($this->db, $uuidFactura);
-        if (!$this->visibility->canView($actor, $invoice, $relations)) {
+        $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuidFactura);
+        if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
             throw SifException::forbidden('Invoice access denied');
         }
 
-        $projected = $this->visibility->project($actor, $this->buildView($invoice, $relations));
+        $projected = $this->visibility->project(
+            $actor,
+            $this->buildView($invoice, $relations, $resolvedRelations)
+        );
         if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
             throw SifException::forbidden('Invoice projection is not authorized');
         }
@@ -49,9 +53,9 @@ final class InvoiceQueryService
 
         foreach ($rows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
-            $relations = $this->invoices->findRelations($this->db, $uuid);
+            $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuid);
 
-            if (!$this->visibility->canView($actor, $invoice, $relations)) {
+            if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
                 continue;
             }
 
@@ -59,7 +63,7 @@ final class InvoiceQueryService
             $summary = [
                 'ok' => true,
                 'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
-                'relations' => $relations,
+                'relations' => $resolvedRelations,
             ];
             $projected = $this->visibility->project($actor, $summary);
             if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
@@ -82,7 +86,11 @@ final class InvoiceQueryService
         ];
     }
 
-    private function buildView(array $invoice, array $relations): array
+    private function buildView(
+        array $invoice,
+        array $relations,
+        array $resolvedRelations
+    ): array
     {
         $uuid = (string) $invoice['UUID_FACTURA'];
 
@@ -114,7 +122,7 @@ final class InvoiceQueryService
             'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
             'lines' => $this->invoices->findLines($this->db, $uuid),
             'relations' => $relations,
-            'resolved_relations' => $this->invoices->findResolvedRelations($this->db, $uuid),
+            'resolved_relations' => $resolvedRelations,
             'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
             'payments' => $this->invoices->findPayments($this->db, $uuid),
             'fiscal_record' => $fiscalRecord,
