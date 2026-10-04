@@ -32,6 +32,41 @@ final class LegacyUsocCourseChangePricingResolverTest
         Assert::same(true, $result['invariants']['management_fee_uses_source_hours']);
     }
 
+    public function testUsesSourceEnrollmentDateAsLegacyUsocPricingEffectiveDate(): void
+    {
+        $source = new LegacyUsocCourseChangePricingFakeSource();
+        $resolver = new \LegacyUsocCourseChangePricingResolver($source);
+
+        $resolver->resolve(
+            880,
+            '2027',
+            '01',
+            'CURS-B',
+            1
+        );
+
+        Assert::same(
+            '2026-09-01 10:00:00',
+            $source->usocEffectiveDate
+        );
+    }
+
+    public function testRejectsMoreThanTwoDecimalsInsteadOfRoundingPricing(): void
+    {
+        $source = new LegacyUsocCourseChangePricingFakeSource();
+        $source->studentPrice = '75.005';
+
+        Assert::throws(\RuntimeException::class, static function () use ($source): void {
+            (new \LegacyUsocCourseChangePricingResolver($source))->resolve(
+                880,
+                '2027',
+                '01',
+                'CURS-B',
+                1
+            );
+        }, 409);
+    }
+
     public function testNonFeeChangeDoesNotReadManagementFee(): void
     {
         $source = new LegacyUsocCourseChangePricingFakeSource();
@@ -110,6 +145,7 @@ final class LegacyUsocCourseChangePricingFakeSource
 
     public string $studentPrice = '75.00';
     public ?string $managementFeeHours = null;
+    public ?string $usocEffectiveDate = null;
     public int $editionCalls = 0;
 
     public function enrollment(int $idInsc): array
@@ -149,6 +185,7 @@ final class LegacyUsocCourseChangePricingFakeSource
         string $month,
         string $effectiveDate
     ): string {
+        $this->usocEffectiveDate = $effectiveDate;
         return $this->studentPrice;
     }
 
