@@ -59,7 +59,7 @@ Los canales de venta y gestión solicitan la operación al SIF. El SIF valida la
 
 ### Alcance funcional de tipos de factura
 
-La versión candidata 1.0.0 no ofrece el procedimiento `F3` de sustitución o canje de facturas simplificadas previamente expedidas y declaradas. Associació PrisMa declara que este procedimiento no forma parte de sus flujos ordinarios previstos para esta versión. Por tanto, `F3` queda fuera del alcance funcional declarado y se rechaza en el validador de entrada. Esta exclusión no debe describirse como cobertura completa del catálogo AEAT. Cualquier incorporación futura de `F3` requerirá una nueva decisión de alcance, implementación, pruebas y actualización documental previa a su activación.
+La versión candidata 1.0.0 no ofrece el procedimiento `F3` de sustitución o canje de facturas simplificadas previamente expedidas y declaradas. Associació PrisMa declara que, según la operativa de facturación conocida y declarada a 4 de octubre de 2026, no ha emitido facturas `F3` y que este procedimiento no forma parte de sus flujos ordinarios previstos para esta versión. Por tanto, `F3` queda fuera del alcance funcional declarado y se rechaza en el validador de entrada. Esta exclusión no debe describirse como cobertura completa del catálogo AEAT. Cualquier incorporación futura de `F3` requerirá una nueva decisión de alcance, implementación, pruebas y actualización documental previa a su activación.
 
 Véase [`abast-tipus-factura-aeat.md`](abast-tipus-factura-aeat.md).
 
