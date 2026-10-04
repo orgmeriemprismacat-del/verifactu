@@ -126,9 +126,13 @@
 				NO_RETURN: 'No retorn',
 				PENDING: 'Pendent de decisió'
 			};
-			const selected = available <= 0
-				? action === 'NO_RETURN'
-				: action === 'PENDING';
+			const onlyPending = (caps.economic_actions || []).length === 1
+				&& (caps.economic_actions || [])[0] === 'PENDING';
+			const selected = onlyPending
+				? action === 'PENDING'
+				: (available <= 0
+					? action === 'NO_RETURN'
+					: action === 'PENDING');
 			economicOptions += option(action, labels[action] || action, selected);
 		});
 
@@ -151,6 +155,13 @@
 				'Encara que el cobrament sigui 0, la factura forma part de la decisió fiscal.' +
 			  '</div>'
 			: '';
+		const attributionWarning = snapshot.fund_attribution_review_required
+			? '<div class="alert alert-danger text-start py-2">' +
+				'<strong>Factura compartida / atribució econòmica no resolta.</strong> ' +
+				'No es pot atribuir tot el cobrament de la factura a aquesta inscripció. ' +
+				'Cal reconciliar el ledger per participant abans de decidir retorn, saldo o compensació.' +
+			  '</div>'
+			: '';
 
 		const panel = document.createElement('div');
 		panel.id = 'sif-baixa-panel';
@@ -161,6 +172,7 @@
 				'no decideixen la baixa. La font econòmica és el ledger/assignacions SIF.' +
 			'</div>' +
 			beforePaymentWarning +
+			attributionWarning +
 			'<div class="border rounded p-3 mb-3 text-start">' +
 				'<div><strong>Situació econòmica canònica</strong></div>' +
 				'<div>Fons disponibles: <strong>' + esc(money(snapshot.available_funds)) + '</strong></div>' +
@@ -204,6 +216,26 @@
 		setConfirmEnabled(true);
 	}
 
+	function refundEvidenceHtml() {
+		return '<div class="border rounded p-2 mt-2">' +
+			'<div class="form-check mb-2">' +
+			'<input id="sif-baixa-refund-confirmed" class="form-check-input" type="checkbox">' +
+			'<label class="form-check-label" for="sif-baixa-refund-confirmed">' +
+			'El retorn extern ja s’ha executat i està confirmat</label></div>' +
+			'<label class="form-label" for="sif-baixa-refund-method">Canal del retorn confirmat</label>' +
+			'<select id="sif-baixa-refund-method" class="form-select mb-2">' +
+			'<option value="TRANSFERENCIA">Transferència</option>' +
+			'<option value="REDSYS">Redsys</option>' +
+			'<option value="MANUAL">Manual / altre confirmat</option>' +
+			'</select>' +
+			'<label class="form-label" for="sif-baixa-refund-reference">Referència externa</label>' +
+			'<input id="sif-baixa-refund-reference" class="form-control mb-2" maxlength="120">' +
+			'<label class="form-label" for="sif-baixa-refund-date">Data i hora del retorn</label>' +
+			'<input id="sif-baixa-refund-date" type="datetime-local" step="60" class="form-control">' +
+			'<div class="form-text">Si el retorn encara no s’ha executat, tria “Pendent” i no es crearà cap REFUND.</div>' +
+			'</div>';
+	}
+
 	function bindDecisionControls(snapshot) {
 		const economic = document.getElementById('sif-baixa-economic-action');
 		const fiscal = document.getElementById('sif-baixa-fiscal-action');
@@ -216,6 +248,10 @@
 				target.innerHTML =
 					'<label class="form-label" for="sif-baixa-target-enrollment">Inscripció destí</label>' +
 					'<input id="sif-baixa-target-enrollment" type="number" min="1" class="form-control">';
+				return;
+			}
+			if (value === 'RETURN') {
+				target.innerHTML = refundEvidenceHtml();
 				return;
 			}
 			if (value === 'PARTIAL') {
@@ -231,7 +267,8 @@
 					'<input id="sif-baixa-nonreturn-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>' +
 					'<div class="col-12"><label class="form-label" for="sif-baixa-target-enrollment">Inscripció destí (si hi ha compensació)</label>' +
 					'<input id="sif-baixa-target-enrollment" type="number" min="1" class="form-control"></div>' +
-					'</div>';
+					'</div>' +
+					refundEvidenceHtml();
 				return;
 			}
 			target.innerHTML = '';
@@ -279,6 +316,13 @@
 		return raw === '' ? '0.00' : raw.replace(',', '.');
 	}
 
+	function refundMovementDate() {
+		const raw = value('sif-baixa-refund-date');
+		if (!raw) return '';
+		const normalized = raw.replace('T', ' ');
+		return normalized.length === 16 ? normalized + ':00' : normalized;
+	}
+
 	function buildDecision() {
 		const economicAction = value('sif-baixa-economic-action');
 		const fiscalAction = value('sif-baixa-fiscal-action');
@@ -298,6 +342,20 @@
 		if (economicAction === 'COMPENSATE' || Number(decision.compensation_amount || 0) > 0) {
 			decision.target_enrollment_id = Number(value('sif-baixa-target-enrollment') || 0);
 		}
+
+		const returnAmount = economicAction === 'RETURN'
+			? Number((previewState && previewState.snapshot
+				? previewState.snapshot.available_funds
+				: 0) || 0)
+			: Number(decision.return_amount || 0);
+		if (returnAmount > 0) {
+			const confirmation = document.getElementById('sif-baixa-refund-confirmed');
+			decision.refund_confirmed = !!(confirmation && confirmation.checked);
+			decision.refund_method = value('sif-baixa-refund-method');
+			decision.refund_reference = value('sif-baixa-refund-reference');
+			decision.refund_movement_date = refundMovementDate();
+		}
+
 		if (fiscalAction === 'NO_FISCAL_EFFECT') {
 			const uuid = value('sif-baixa-classification-event');
 			if (uuid) decision.classification_event_uuid = uuid;
@@ -379,7 +437,7 @@
 
 			if (execution.can_apply_academic !== true) {
 				setPanelStatus(
-					'Baixa administrativa registrada al SIF. La baixa acadèmica queda bloquejada fins resoldre la decisió econòmica/fiscal.',
+					'Baixa administrativa registrada al SIF. La baixa acadèmica queda bloquejada. Resol UC-74/UC-05 o l’atribució econòmica pendent, tanca el modal i torna’l a obrir per obtenir un snapshot nou.',
 					'warning'
 				);
 				return;
