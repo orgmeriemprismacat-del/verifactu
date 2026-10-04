@@ -89,12 +89,22 @@ final class CourseChangeCommandServiceTest
             ]);
         }, 409);
 
+        Assert::throws(SifException::class, static function () use ($service, $actor, $confirmed): void {
+            $service->completeFiscal($actor, [
+                'uuid_event' => $confirmed['uuid_event'],
+                'classification_event_uuid' => '11111111-1111-4111-8111-111111111111',
+                'rectification_invoice_uuid' => '22222222-2222-4222-8222-222222222222',
+                'replacement_invoice_uuid' => '33333333-3333-4333-8333-333333333333',
+            ]);
+        }, 409);
+
+        $this->insertFiscalEvidence($db);
+
         $fiscal = $service->completeFiscal($actor, [
             'uuid_event' => $confirmed['uuid_event'],
-            'fiscal_evidence' => [
-                'classification_event_uuid' => '11111111-1111-4111-8111-111111111111',
-                'rectification_uuid' => '22222222-2222-4222-8222-222222222222',
-            ],
+            'classification_event_uuid' => '11111111-1111-4111-8111-111111111111',
+            'rectification_invoice_uuid' => '22222222-2222-4222-8222-222222222222',
+            'replacement_invoice_uuid' => '33333333-3333-4333-8333-333333333333',
         ]);
         Assert::same('ACADEMIC_PENDING', $fiscal['status']);
     }
@@ -221,4 +231,80 @@ final class CourseChangeCommandServiceTest
              ) VALUES (?, ?, ?, ?)'
         )->execute([$paymentUuid, $uuid, '100.00', 'INVOICE_PAYMENT']);
     }
+
+    private function insertFiscalEvidence(\PDO $db): void
+    {
+        $original = '00000000-0000-4000-8000-000000000071';
+        foreach ([
+            ['22222222-2222-4222-8222-222222222222', 72, 'R1'],
+            ['33333333-3333-4333-8333-333333333333', 73, 'F1'],
+        ] as [$uuid, $seq, $type]) {
+            $db->prepare(
+                'INSERT INTO factura (
+                    UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT, NUM_SEQ, NUM_VISIBLE,
+                    TIPUS_FACTURA, DATA_EMISSIO, ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT,
+                    BILLING_NOM_RAO, BILLING_NIF_CIF, IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                    SOURCE_CHANNEL, CREATED_BY
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                $uuid,
+                'UC071-EVIDENCE-' . $seq,
+                $type === 'F1' ? 'A' : 'R',
+                2026,
+                $seq,
+                ($type === 'F1' ? 'A' : 'R') . '2026/' . str_pad((string) $seq, 6, '0', STR_PAD_LEFT),
+                $type,
+                '2026-10-04 10:02:00',
+                'PENDING',
+                'ISSUED',
+                'PENDING',
+                'Client Test',
+                '12345678Z',
+                '100.00',
+                '100.00',
+                '100.00',
+                'TEST',
+                'test',
+            ]);
+        }
+
+        $db->prepare(
+            'INSERT INTO factura_rectificacio (
+                UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA,
+                MOTIU, MODE_RECTIFICACIO, DETAILS
+             ) VALUES (?, ?, ?, ?, ?)'
+        )->execute([
+            '22222222-2222-4222-8222-222222222222',
+            $original,
+            'COURSE_CHANGE',
+            'DIFERENCIES',
+            'UC-071 test',
+        ]);
+
+        $db->prepare(
+            'INSERT INTO sif_audit_event (
+                UUID_EVENT, REQUEST_ID, CORRELATION_ID, ACTION, RESULT,
+                RESOURCE_TYPE, RESOURCE_ID, SOURCE_ENVIRONMENT, SOURCE_CHANNEL,
+                ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE, REASON_CODE,
+                CHANGESET_JSON, OCCURRED_AT
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            'req-uc071-test',
+            'corr-uc071-test',
+            'FISCAL_CORRECTION_CLASSIFIED',
+            'SUCCEEDED',
+            'FACTURA',
+            $original,
+            'TEST',
+            'INTERNAL_API',
+            'INTERNAL_USER',
+            'operator-1',
+            'GESTIO',
+            'COURSE_CHANGE',
+            json_encode(['classification' => ['decision' => 'RECTIFY_AND_REISSUE']]),
+            '2026-10-04 10:01:00.000000',
+        ]);
+    }
+
 }

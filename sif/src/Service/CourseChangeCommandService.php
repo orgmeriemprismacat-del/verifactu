@@ -153,19 +153,129 @@ final class CourseChangeCommandService
     {
         $resolved = $this->assertActor($actor, true);
         $uuid = strtolower($this->required($input, 'uuid_event', 36));
-        $fiscalEvidence = $input['fiscal_evidence'] ?? null;
-        if (!is_array($fiscalEvidence) || $fiscalEvidence === []) {
-            throw SifException::validation('Fiscal completion evidence is required');
-        }
+        $classificationEventUuid = strtolower(
+            $this->required($input, 'classification_event_uuid', 36)
+        );
+        $rectificationUuid = strtolower(
+            $this->required($input, 'rectification_invoice_uuid', 36)
+        );
+        $replacementUuid = strtolower(trim((string) (
+            $input['replacement_invoice_uuid'] ?? ''
+        )));
 
         $this->db->beginTransaction();
         try {
+            $event = $this->events->findByUuid($this->db, $uuid, true);
+            if ($event === null) {
+                throw SifException::notFound('Course change event not found');
+            }
+            if (strtoupper((string) $event['STATUS']) !== 'FISCAL_PENDING') {
+                throw SifException::conflict(
+                    'Course change is not waiting for fiscal completion'
+                );
+            }
+
+            $preview = json_decode((string) $event['PREVIEW_JSON'], true);
+            if (!is_array($preview)) {
+                throw SifException::conflict('Course change preview snapshot is malformed');
+            }
+            $invoice = is_array($preview['invoice'] ?? null) ? $preview['invoice'] : [];
+            $originalUuid = strtolower(trim((string) ($invoice['uuid_factura'] ?? '')));
+            if ($originalUuid === '') {
+                throw SifException::conflict(
+                    'Fiscal course change has no unique original SIF invoice'
+                );
+            }
+
+            $classification = $this->one(
+                'SELECT ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID
+                 FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 1',
+                [$classificationEventUuid]
+            );
+            if ($classification === null
+                || strtoupper((string) $classification['ACTION']) !== 'FISCAL_CORRECTION_CLASSIFIED'
+                || strtoupper((string) $classification['RESULT']) !== 'SUCCEEDED'
+                || strtoupper((string) $classification['RESOURCE_TYPE']) !== 'FACTURA'
+                || strtolower(trim((string) $classification['RESOURCE_ID'])) !== $originalUuid
+            ) {
+                throw SifException::conflict(
+                    'Fiscal completion is not backed by an approved UC-74 decision for the original invoice'
+                );
+            }
+
+            $rectification = $this->one(
+                'SELECT fr.UUID_FACTURA_RECTIFICATIVA
+                 FROM factura_rectificacio fr
+                 JOIN factura f
+                   ON f.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICATIVA
+                 WHERE fr.UUID_FACTURA_RECTIFICATIVA = ?
+                   AND fr.UUID_FACTURA_RECTIFICADA = ?
+                 LIMIT 1',
+                [$rectificationUuid, $originalUuid]
+            );
+            if ($rectification === null) {
+                throw SifException::conflict(
+                    'Fiscal completion requires a committed rectification linked to the original invoice'
+                );
+            }
+
+            $fiscalAction = strtoupper((string) $event['FISCAL_ACTION']);
+            if ($fiscalAction === 'RECTIFY_AND_REISSUE') {
+                if ($replacementUuid === '') {
+                    throw SifException::validation(
+                        'Replacement invoice UUID is required for RECTIFY_AND_REISSUE'
+                    );
+                }
+                if ($replacementUuid === $originalUuid || $replacementUuid === $rectificationUuid) {
+                    throw SifException::conflict(
+                        'Replacement invoice must be a distinct SIF invoice'
+                    );
+                }
+                if ($this->one(
+                    'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA = ? LIMIT 1',
+                    [$replacementUuid]
+                ) === null) {
+                    throw SifException::conflict('Replacement SIF invoice was not found');
+                }
+            } else {
+                $replacementUuid = '';
+            }
+
+            $evidence = [
+                'classification_event_uuid' => $classificationEventUuid,
+                'original_invoice_uuid' => $originalUuid,
+                'rectification_invoice_uuid' => $rectificationUuid,
+                'replacement_invoice_uuid' => $replacementUuid !== '' ? $replacementUuid : null,
+                'fiscal_action' => $fiscalAction,
+            ];
+
+            $this->db->prepare(
+                'INSERT INTO course_change_fiscal_effect (
+                    UUID_EVENT, CLASSIFICATION_EVENT_UUID,
+                    UUID_FACTURA_ORIGINAL, UUID_FACTURA_RECTIFICATIVA,
+                    UUID_FACTURA_REEMESA, STATUS
+                 ) VALUES (?, ?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                    CLASSIFICATION_EVENT_UUID = VALUES(CLASSIFICATION_EVENT_UUID),
+                    UUID_FACTURA_ORIGINAL = VALUES(UUID_FACTURA_ORIGINAL),
+                    UUID_FACTURA_RECTIFICATIVA = VALUES(UUID_FACTURA_RECTIFICATIVA),
+                    UUID_FACTURA_REEMESA = VALUES(UUID_FACTURA_REEMESA),
+                    STATUS = VALUES(STATUS)'
+            )->execute([
+                $uuid,
+                $classificationEventUuid,
+                $originalUuid,
+                $rectificationUuid,
+                $replacementUuid !== '' ? $replacementUuid : null,
+                'VERIFIED',
+            ]);
+
             $this->events->transition(
                 $this->db, $uuid, ['FISCAL_PENDING'], 'ACADEMIC_PENDING'
             );
             $this->events->appendPhase(
                 $this->db, $uuid, 'FISCAL', 'COMPLETED',
-                $fiscalEvidence, $resolved['actor_id']
+                $evidence, $resolved['actor_id']
             );
             $this->db->commit();
             return $this->statusResult($uuid, false);
@@ -307,6 +417,14 @@ final class CourseChangeCommandService
             $stable,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
         ));
+    }
+
+    private function one(string $sql, array $params): ?array
+    {
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
     }
 
     private function sortRecursive(array &$value): void

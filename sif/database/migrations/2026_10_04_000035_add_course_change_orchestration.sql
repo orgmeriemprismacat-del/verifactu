@@ -97,3 +97,27 @@ CREATE TABLE IF NOT EXISTS course_change_phase_event (
         )
     )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+CREATE TABLE IF NOT EXISTS course_change_fiscal_effect (
+    UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY,
+    CLASSIFICATION_EVENT_UUID CHAR(36) NOT NULL,
+    UUID_FACTURA_ORIGINAL CHAR(36) NOT NULL,
+    UUID_FACTURA_RECTIFICATIVA CHAR(36) NOT NULL,
+    UUID_FACTURA_REEMESA CHAR(36) NULL,
+    STATUS VARCHAR(30) NOT NULL DEFAULT 'VERIFIED',
+    VERIFIED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    KEY idx_course_change_fiscal_original (UUID_FACTURA_ORIGINAL),
+    KEY idx_course_change_fiscal_rectification (UUID_FACTURA_RECTIFICATIVA),
+    KEY idx_course_change_fiscal_reissued (UUID_FACTURA_REEMESA),
+
+    CONSTRAINT fk_course_change_fiscal_event
+        FOREIGN KEY (UUID_EVENT) REFERENCES course_change_event(UUID_EVENT),
+    CONSTRAINT fk_course_change_fiscal_original
+        FOREIGN KEY (UUID_FACTURA_ORIGINAL) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_course_change_fiscal_rectification
+        FOREIGN KEY (UUID_FACTURA_RECTIFICATIVA) REFERENCES factura(UUID_FACTURA),
+    CONSTRAINT fk_course_change_fiscal_reissued
+        FOREIGN KEY (UUID_FACTURA_REEMESA) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

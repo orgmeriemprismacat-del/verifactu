@@ -6,7 +6,7 @@
         preview: null,
         previewFingerprint: null,
         serverPreviewFingerprint: null,
-        allowLegacyClick: false
+        allowConfirmationClick: false
     };
 
     function normalizedMoney(value) {
@@ -229,7 +229,9 @@
 
         var list = $('<div>', {'class': 'uc071-preview-result'});
         list.append(
-            $('<div>', {'class': 'fw-bold mb-2'}).text('Previsualització del canvi'),
+            $('<div>', {'class': 'fw-bold mb-2'}).text('Previsualització SIF del canvi'),
+            $('<div>').text('Curs origen: ' + (result.source_course || '—')),
+            $('<div>').text('Curs destí: ' + (result.target_course || '—')),
             $('<div>').text('Preu origen: ' + (impact.original_amount || '—') + ' €'),
             $('<div>').text('Preu calculat destí: ' + (impact.standard_target_amount || '—') + ' €'),
             $('<div>').text('Preu final destí: ' + (impact.effective_target_amount || '—') + ' €'
@@ -389,27 +391,62 @@
             return;
         }
 
-        body.find('#uc071-confirmacio-sif').remove();
         var impact = result.impact;
+        var plan = result.economic_plan || {};
+        body.empty();
+
         var box = $('<div>', {
             id: 'uc071-confirmacio-sif',
-            'class': 'alert alert-info mt-3'
+            'class': 'uc071-confirmacio-sif'
         });
-
         box.append(
-            $('<div>', {'class': 'fw-bold'}).text('Impacte fiscal i econòmic'),
-            $('<div>').text('Preu: ' + priceRelationLabel(impact.price_relation)),
-            $('<div>').text('Fiscal: ' + fiscalLabel(impact.fiscal_decision)),
-            $('<div>').text('Econòmic: ' + economicLabel(impact))
+            $('<h5>', {'class': 'mb-3'}).text('Confirmació SIF del canvi de curs'),
+            $('<div>').text('Curs origen: ' + (result.source_course || '—')),
+            $('<div>').text('Curs destí: ' + (result.target_course || '—')),
+            $('<div>').text('Preu origen: ' + (impact.original_amount || '—') + ' €'),
+            $('<div>').text('Preu destí: ' + (impact.effective_target_amount || '—') + ' €'),
+            $('<div>').text('Despeses: ' + (impact.management_fee || '0.00') + ' €'),
+            $('<div>').text('Cobrat real: ' + (impact.paid_amount || '0.00') + ' €'),
+            $('<div>').text('Saldo disponible: ' + (((result.balance || {}).available) || '0.00') + ' €'),
+            $('<div>').text('Diferència: ' + (impact.difference || '0.00') + ' €'),
+            $('<hr>'),
+            $('<div>', {'class': 'fw-bold'}).text('Acció econòmica: ' + (plan.action || impact.economic_action || '—')),
+            $('<div>', {'class': 'fw-bold'}).text('Acció fiscal prevista: ' + fiscalLabel(impact.fiscal_action || impact.fiscal_decision))
         );
 
-        if (impact.pricing_mode === 'MANUAL') {
+        var invoices = Array.isArray(result.invoices) ? result.invoices : [];
+        if (invoices.length) {
+            var invoiceBlock = $('<div>', {'class': 'mt-3'});
+            invoiceBlock.append($('<div>', {'class': 'fw-bold'}).text('Factures existents'));
+            invoices.forEach(function (invoice) {
+                invoiceBlock.append(
+                    $('<div>', {'class': 'small'}).text(
+                        (invoice.num_visible || invoice.uuid_factura)
+                        + ' · cobrat ' + (invoice.paid_amount || '0.00') + ' €'
+                        + ' · ' + (invoice.estat_cobrament || '—')
+                        + (invoice.before_payment ? ' · factura abans de cobrament' : '')
+                    )
+                );
+            });
+            box.append(invoiceBlock);
+        }
+
+        var discounts = Array.isArray(result.discounts) ? result.discounts : [];
+        if (discounts.length) {
             box.append(
-                $('<div>').text('Preu manual: ' + impact.effective_target_amount + ' €'),
-                $('<div>').text('Motiu: ' + (impact.manual_price_reason || '—'))
+                $('<div>', {'class': 'mt-2'}).text(
+                    'Descomptes: ' + discounts.map(function (d) {
+                        return (d.label || d.type || 'descompte')
+                            + (d.amount ? ' · ' + d.amount + ' €' : '');
+                    }).join(' · ')
+                )
             );
         }
 
+        box.append(
+            $('<div>', {'class': 'alert alert-warning mt-3 mb-0'})
+                .text('Ordre executable: confirmació → event → moviment econòmic → efecte fiscal → acadèmic/Moodle → comunicacions. Si l’efecte fiscal queda pendent, no es modifica ni la inscripció ni Moodle.')
+        );
         body.append(box);
     }
 
@@ -419,8 +456,8 @@
             return;
         }
 
-        if (state.allowLegacyClick) {
-            state.allowLegacyClick = false;
+        if (state.allowConfirmationClick) {
+            state.allowConfirmationClick = false;
             return;
         }
 
@@ -446,7 +483,7 @@
                 return;
             }
 
-            state.allowLegacyClick = true;
+            state.allowConfirmationClick = true;
             $(button).trigger('click');
             window.setTimeout(function () {
                 appendPreviewToConfirmation(result);
