@@ -19,10 +19,10 @@ final class PaymentService
 
     public function registerPayment(array $payload): array
     {
-        $payload = $this->validator->validate($payload);
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
 
         try {
-            return $this->createOrReusePayment($payload);
+            return $this->createOrReusePayment($payload, $idempotencyKey);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -40,10 +40,10 @@ final class PaymentService
             );
         }
 
-        $payload = $this->validator->validate($payload);
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         $existing = $this->payments->findByIdempotencyKey(
             $db,
-            $payload['idempotency_key'],
+            $idempotencyKey,
             true
         );
         if ($existing !== null) {
@@ -51,6 +51,8 @@ final class PaymentService
 
             return $this->existingResult($existing);
         }
+
+        $payload = $this->validator->validate($payload);
 
         try {
             $created = $this->payments->createPayment($db, $payload);
@@ -80,15 +82,16 @@ final class PaymentService
         }
     }
 
-    private function createOrReusePayment(array $payload): array
+    private function createOrReusePayment(array $payload, string $idempotencyKey): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload): array {
-            $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
+        return $this->transactions->run(function (\PDO $db) use ($payload, $idempotencyKey): array {
+            $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
             if ($existing !== null) {
                 $this->assertSamePayload($payload, $existing);
                 return $this->existingResult($existing);
             }
 
+            $payload = $this->validator->validate($payload);
             $created = $this->payments->createPayment($db, $payload);
 
             return [
