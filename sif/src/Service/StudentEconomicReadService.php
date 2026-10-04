@@ -193,8 +193,8 @@ final class StudentEconomicReadService
             ],
             'enrollments' => $this->projectEnrollments($enrollments, $projection),
             'invoices' => $invoiceViews,
-            'fact_rels' => $projection === 'FULL' ? $factRelations : [],
-            'invoice_rectifications' => $projection === 'FULL' ? $rectifications : [],
+            'fact_rels' => $this->projectFactRelations($factRelations, $projection),
+            'invoice_rectifications' => $this->projectRectifications($rectifications, $projection),
             'before_payment_invoices' => $beforePayment,
             'payments' => $this->projectPayments($payments, $projection),
             'payment_allocations' => $this->projectAllocations($allocations, $projection),
@@ -475,6 +475,38 @@ final class StudentEconomicReadService
             'NOM' => $row['NOM'] ?? null,
             'COGNOMS' => $row['COGNOMS'] ?? null,
             'PERFIL' => $row['PERFIL'] ?? null,
+        ], $rows);
+    }
+
+    private function projectFactRelations(array $rows, string $projection): array
+    {
+        if ($projection === 'FULL') {
+            return $rows;
+        }
+
+        return array_map(static fn (array $row): array => [
+            'UUID_FACTURA' => $row['UUID_FACTURA'] ?? null,
+            'SOURCE_TYPE' => $row['SOURCE_TYPE'] ?? null,
+            'SOURCE_ID' => $row['SOURCE_ID'] ?? null,
+            'RELATION_TYPE' => $row['RELATION_TYPE'] ?? null,
+            'VISIBLE_ALUMNE' => isset($row['VISIBLE_ALUMNE'])
+                ? (int) $row['VISIBLE_ALUMNE']
+                : null,
+        ], $rows);
+    }
+
+    private function projectRectifications(array $rows, string $projection): array
+    {
+        if ($projection === 'FULL') {
+            return $rows;
+        }
+
+        return array_map(static fn (array $row): array => [
+            'UUID_FACTURA_RECTIFICATIVA' => $row['UUID_FACTURA_RECTIFICATIVA'] ?? null,
+            'UUID_FACTURA_RECTIFICADA' => $row['UUID_FACTURA_RECTIFICADA'] ?? null,
+            'RECTIFICATIVA_NUM_VISIBLE' => $row['RECTIFICATIVA_NUM_VISIBLE'] ?? null,
+            'RECTIFICADA_NUM_VISIBLE' => $row['RECTIFICADA_NUM_VISIBLE'] ?? null,
+            'CREATED_AT' => $row['CREATED_AT'] ?? null,
         ], $rows);
     }
 
