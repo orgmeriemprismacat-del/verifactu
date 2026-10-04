@@ -188,10 +188,10 @@ No es torna a executar UC-004 i no es crea un segon registre fiscal `ALTA`.
 | Cobertura UC-004 | implementada |
 | Auditoria operacional | implementada i atòmica (`ISSUE_INVOICE` + `sif_audit_event`) |
 | Mutador llegat | retirat amb 410 |
-| Infraestructura documental | **PARCIAL MOLT AVANÇAT A #166** · schema/download al main + jobs/snapshot/queue/processor/storage/QR a la branca; no wired |
+| Infraestructura documental | **PARCIAL MOLT AVANÇAT A #166** · schema/download + jobs/snapshot/queue/processor/storage/QR + **wiring post-COMMIT opt-in** |
 | Renderer PDF/QR/XML | **pendent el renderer concret**; URL QR AEAT builder versionat |
 | Cobertura transversal | pendent |
-| Cobrament posterior E2E | pendent |
+| Cobrament posterior | **domini provat PENDING→PARTIAL→PAID sense segon ALTA**; canal segur/E2E pendent via PR #167 |
 | Preproducció | pendent d'evidència |
 
 ## 10. Diagrames i traçabilitat
