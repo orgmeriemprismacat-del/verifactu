@@ -16,6 +16,10 @@ on:
       - "codi-drive/intranet-actual/js/alumnes-usoc-financament.js"
       - "codi-drive/intranet-actual/alumnes-validar-descomptes.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifEconomiaAlumne.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economia-sif.js"
       - "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js"
       - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
       - "codi-drive/web-actual/BescanviaRegal.php"
@@ -110,6 +114,15 @@ jobs:
 
       - name: JavaScript syntax UC-009 intranet
         run: node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
+
+      - name: PHP syntax UC-042 student economy
+        run: |
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifEconomiaAlumne.php
+
+      - name: JavaScript syntax UC-042 student economy
+        run: node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economia-sif.js
 
       - name: PHP syntax UC-013 USOC intranet
         run: |

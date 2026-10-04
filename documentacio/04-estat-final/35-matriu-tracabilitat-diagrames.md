@@ -357,3 +357,22 @@ Aquesta secció complementa la regla de 142 casos: els nous fitxers UC-111 són 
 ### Nota de revalidació UC-001 — 04/10/2026
 
 La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
+
+
+### Revalidació UC-042 — 04/10/2026
+
+La fotografia específica més recent de `/alumnes/mostrar-alumne/` és [`07-uml-integrat/uc-042-economia-sif-actual-final-2026-10-04.md`](../07-uml-integrat/uc-042-economia-sif-actual-final-2026-10-04.md).
+
+| Cadena de traçabilitat | Estat |
+| --- | --- |
+| pantalla → read model econòmic | IMPLEMENTAT darrere `SIF_UC042_ECONOMY_UI_ENABLED` |
+| read model → factures/rectificatives/AEAT/docs | IMPLEMENTAT |
+| read model → payment_transaction/payment_allocation | IMPLEMENTAT |
+| read model → enrollment_fund_movement/credit_balance | IMPLEMENTAT |
+| read model → incidències | IMPLEMENTAT |
+| camps legacy A_PAGAR/PAGAMENT/IDPAG/FACTURA_RELACIONADA com a font econòmica | REBUTJAT pel contracte nou |
+| edició lliure de #dades-pagament a la nova UI | BLOQUEJADA al client; tall server-side legacy definitiu PENDENT |
+| canvi curs/baixa/pagament/saldo/devolució/rectificació | han de derivar als fluxos SIF existents; launchers finals PENDENTS |
+| proves | escrites; contracte revisat estàticament; MySQL/PRE PENDENT |
+
+No s'ha creat cap UC nou: UC-042 assumeix la consulta conjunta i delega les mutacions als casos econòmics ja catalogats.

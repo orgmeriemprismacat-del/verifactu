@@ -118,3 +118,28 @@ En la reintegració del 30/09/2026: **la capa SIF inicial i les proves han estat
 ## 9. Nota de reintegració 30/09/2026
 
 La branca antiga estava 22 commits per davant però 1.228 commits per darrere de `main`. Per evitar regressions, s'han recuperat selectivament els fitxers UC-042 de codi/proves i els fragments documentals específics. No s'han importat recomptes globals ni contingut aliè al UC-042 procedent de l'estat antic del repositori.
+
+
+## 10. Revalidació 04/10/2026 — economia unificada de l'alumne
+
+Aquesta secció actualitza el punt 7 sense reescriure la fotografia històrica del 29/09.
+
+El backend transversal de lectura econòmica que faltava **ja s'ha implementat a la branca d'auditoria**:
+
+- `StudentEconomyReadRepository`;
+- `StudentEconomyQueryService`;
+- `POST /api/students/economy.php` signat;
+- `SifInternalApiClient::viewStudentEconomy()`;
+- `ajax/alumnes/sifEconomiaAlumne.php`;
+- `alumnes-mostrar-alumne-economia-sif.js`.
+
+La nova projecció no usa `A_PAGAR`, `PAGAMENT`, `IDPAG` o `FACTURA_RELACIONADA` per determinar facturat, cobrat, pendent o saldo. La traça completa i els diagrames són a [uc-042-economia-sif-actual-final-2026-10-04.md](uc-042-economia-sif-actual-final-2026-10-04.md).
+
+| Control | Estat 04/10 |
+| --- | --- |
+| DOCUMENTAT | **Sí** — contracte, fonts canòniques, ACTUAL/FINAL i frontera de mutacions |
+| IMPLEMENTAT | **Sí, lectura** — backend + proxy + primera UI canònica darrere feature flag |
+| VERIFICAT | **Parcial** — revisió de codi i proves de contracte escrites; sense execució MySQL/PRE |
+| PENDENT | suite real, PRE, permisos reals, navegador, launchers finals dels fluxos de mutació i cutover dels endpoints legacy |
+
+`StudentEconomyQueryServiceTest` cobreix factura, cobrament, rectificativa, document, ledger, saldo, incidència i no-mutació amb dades sintètiques. `StudentEconomyIntranetBoundaryTest` fixa el contracte de frontera i impedeix que la nova UI cridi les mutacions econòmiques legacy. En aquest document **no es marca cap d'aquestes proves com executada** fins que hi hagi evidència de la suite oficial.

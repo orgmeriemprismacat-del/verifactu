@@ -216,6 +216,7 @@ jobs:
           php -l codi-drive/intranet-actual/SifAuthenticatedActor.php
           php -l codi-drive/intranet-actual/SifInternalUsocClient.php
           php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifEconomiaAlumne.php
           php -l codi-drive/intranet-actual/Intranet.php
           php -l codi-drive/intranet-actual/IntranetProva.php
           php -l codi-drive/intranet-actual/alumnes-factura.php
@@ -225,6 +226,7 @@ jobs:
           php -l codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifDocument.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economia-sif.js
           php -l codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php
           php -l codi-drive/intranet-actual/SifInternalDocumentClient.php
           node --check codi-drive/intranet-actual/js/alumnes-factura.js

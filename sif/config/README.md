@@ -387,3 +387,24 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 
 Els secrets poden participar en el fingerprint de configuració calculat en memòria, però **no es persisteix ni es retorna la configuració canònica**: només el SHA-256 final. El fingerprint exclou `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del mateix procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
 
+
+
+## Mostrar alumne · read model econòmic — UC-042
+
+La nova àrea econòmica de `/alumnes/mostrar-alumne/` és una consulta read-only server-to-server. No s'ha d'activar fins que HMAC, rols i connectivitat estiguin configurats.
+
+### SIF / pay.prisma.cat
+
+- `SIF_STUDENT_ECONOMY_READ_ROLES`: rols interns autoritzats a consultar la projecció completa. Si és buit, pot reutilitzar `SIF_INVOICE_FULL_READ_ROLES`; si ambdós són buits, el servei falla tancat.
+- `SIF_INTERNAL_STUDENT_ECONOMY_SIGNED_PATH`: path HMAC canònic; default `/api/students/economy.php`.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial comuna del canal intern.
+- Connexions `SIF_DB_*` i `SIF_LEGACY_DB_*`: necessàries perquè el read model combina identitat/inscripcions legacy amb l'economia SIF.
+
+### Intranet
+
+- `SIF_UC042_ECONOMY_UI_ENABLED=1`: activa la zona econòmica canònica i bloqueja l'edició normal de `#dades-pagament`. Per defecte ha de quedar desactivada fins a PRE.
+- `SIF_STUDENT_ECONOMY_API_URL`: URL HTTPS server-to-server de `sif/public/api/students/economy.php`.
+- `SIF_INTERNAL_STUDENT_ECONOMY_SIGNED_PATH`: mateix path canònic del SIF.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: mateix parell HMAC, només server-side.
+
+La nova UI **no** usa `A_PAGAR`, `PAGAMENT`, `IDPAG` ni `FACTURA_RELACIONADA` com a font de veritat i no ha de fer fallback econòmic a aquests camps si el SIF és inaccessible.

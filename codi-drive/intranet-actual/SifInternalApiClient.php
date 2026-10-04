@@ -73,6 +73,36 @@ class SifInternalApiClient
         ]);
     }
 
+    public function viewStudentEconomy(string $actorId, array $roles, int $idInsc): array
+    {
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid student economy enrollment id');
+        }
+
+        $url = trim((string) (getenv('SIF_STUDENT_ECONOMY_API_URL') ?: ''));
+        $signedPath = trim((string) (
+            getenv('SIF_INTERNAL_STUDENT_ECONOMY_SIGNED_PATH')
+            ?: '/api/students/economy.php'
+        ));
+
+        if ($url === '') {
+            throw new RuntimeException('SIF student economy API is not configured');
+        }
+
+        $this->assertSecureUrl($url);
+
+        return $this->requestTo(
+            $url,
+            $signedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'view',
+                'id_insc' => $idInsc,
+            ]
+        );
+    }
+
     public function previewInvoiceBeforePayment(
         string $actorId,
         array $roles,
