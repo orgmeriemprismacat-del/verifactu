@@ -151,6 +151,31 @@ final class UsocCourseChangeContractTest
         );
     }
 
+    public function testDestinationInvoicesArePrevalidatedBeforeSourceRectification(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $executor = file_get_contents(
+            $root . '/sif/src/Service/UsocCourseChangeExecutionService.php'
+        );
+        $policy = file_get_contents(
+            $root . '/sif/src/Service/OfficialAeatInvoicePayloadPolicy.php'
+        );
+
+        if ($executor === false || $policy === false) {
+            Assert::fail('Could not read official AEAT course-change contract files');
+        }
+
+        $validateAt = strpos($executor, 'validateIssuePayload($studentPayload)');
+        $rectifyAt = strpos($executor, '$studentRectification = $this->rectifySource(');
+
+        Assert::same(true, is_int($validateAt));
+        Assert::same(true, is_int($rectifyAt));
+        Assert::same(true, $validateAt < $rectifyAt);
+        Assert::stringContainsString('assertDerivedSnapshotShape', $policy);
+        Assert::stringContainsString('RecordFactory', $policy);
+        Assert::stringContainsString('OperacionExenta', $policy);
+    }
+
     public function testCourseChangeFundsMustUseAuditableCompensationInsteadOfCopiedLegacyPayment(): void
     {
         $root = dirname(__DIR__, 3);
