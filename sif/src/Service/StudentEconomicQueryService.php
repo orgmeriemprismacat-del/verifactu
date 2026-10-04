@@ -42,16 +42,16 @@ final class StudentEconomicQueryService
         }
 
         $payments = $this->repository->findPayments($this->db, $invoiceUuids, $enrollmentIds);
-        $allocations = $this->repository->findAllocations($this->db, $invoiceUuids);
+        $paymentUuids = array_values(array_filter(array_map(
+            static fn (array $row): string => trim((string) ($row['UUID_PAYMENT'] ?? '')),
+            $payments
+        )));
+        $allocations = $this->repository->findAllocations($this->db, $invoiceUuids, $paymentUuids);
         $fundMovements = $this->projectFundMovements(
             $this->repository->findFundMovements($this->db, $enrollmentIds),
             $enrollmentIds
         );
         $credits = $this->repository->findCredits($this->db, $invoiceUuids, $enrollmentIds);
-        $paymentUuids = array_values(array_filter(array_map(
-            static fn (array $row): string => trim((string) ($row['UUID_PAYMENT'] ?? '')),
-            $payments
-        )));
         $incidents = $this->repository->findIncidents(
             $this->db,
             $invoiceUuids,
@@ -219,7 +219,9 @@ final class StudentEconomicQueryService
                 'uuid_operation' => $row['UUID_OPERATION'] ?? null,
                 'correlation_id' => $row['CORRELATION_ID'] ?? null,
                 'reverses_uuid_movement' => $row['REVERSES_UUID_MOVEMENT'] ?? null,
-                'notes' => $row['NOTES'] ?? null,
+                'notes' => ($originInScope && $destinationInScope) || ($origin === null || $destination === null)
+                    ? ($row['NOTES'] ?? null)
+                    : null,
                 'created_at' => $row['CREATED_AT'] ?? null,
             ];
         }
