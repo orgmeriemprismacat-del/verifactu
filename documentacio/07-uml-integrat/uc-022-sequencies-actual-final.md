@@ -82,7 +82,7 @@ autonumber
 actor O as Operador
 participant UI as Pagaments
 participant Auth as InternalApiAuthenticator [IMPLEMENTAT]
-participant Bank as BankReceiptResolver [CANAL PENDENT]
+participant Bank as ID bancari de l'extracte [MANUAL IMPLEMENTAT]
 participant M as ManualPaymentService
 participant PS as PaymentService
 participant Audit as PaymentActionAudit [IMPLEMENTAT]
@@ -90,8 +90,9 @@ participant Sync as ManualTransferLegacyProjectionService [IMPLEMENTAT]
 O->>UI: Selecciona entrada bancària i factura
 UI->>Auth: POST signat HMAC + request UUID + actor/roles
 Auth-->>UI: actor autenticat + anti-replay
-UI->>Bank: resolve(external_bank_event_id)
-Bank-->>UI: import/titular/ref verificats
+O->>UI: Copia external_bank_event_id de l'extracte/detall/export
+UI->>Bank: Conserva banc + ID com identitat externa
+Bank-->>UI: identitat bancària namespaced
 UI->>M: registerByUuid(uuidFactura,input normalitzat)
 M->>PS: registerPayment()
 alt reintent equivalent
@@ -132,7 +133,7 @@ UI-->>O: Resultat sense duplicar l'ingrés
 ```
 
 
-**Nota d'implementació:** el SIF ja exigeix `external_bank_event_id` i el persisteix com `PROVIDER_REF`; la resolució/obtenció d'aquest identificador des del banc encara pertany a la integració de la intranet.
+**Nota d'implementació:** el SIF exigeix `external_bank_event_id` i el persisteix com `PROVIDER_REF`. La UI d'intranet ja el captura manualment; la política exigeix copiar l'ID únic del banc de l'extracte/detall/export. L'automatització de la importació bancària queda fora del tall.
 
 
 ## FINAL implementat en branca — factura ja generada
