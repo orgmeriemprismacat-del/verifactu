@@ -15,7 +15,7 @@
 | Moviments entre inscripcions | Sí | `enrollment_fund_movement` | Prova d’integració afegida | Evidència d’entorn |
 | Saldo | Sí | `credit_balance` | Prova d’integració afegida | Validar dades reals anonimitzades |
 | Incidències | Sí | lectura resumida d’`errors_verifactu` | Prova d’integració afegida | Validar volum i filtres d’operació |
-| UI econòmica UC-042 | Sí | panell SIF només lectura darrere flag | Estàtic | Prova navegador/preproducció |
+| UI econòmica UC-042 | Sí | panell SIF només lectura darrere flag; família fiscal i descàrrega PDF/QR/XML | Estàtic | Prova navegador/preproducció |
 | Mutació econòmica lliure | Prohibida | interceptada a `#dades-pagament` quan el panell SIF està actiu | Estàtic | Substituir definitivament el modal llegat quan tots els fluxos SIF estiguin desplegats |
 
 ## 2. Arquitectura ACTUAL
@@ -70,10 +70,14 @@ La pantalla ha de tractar com a canònic:
 - `payment_transaction`, `payment_allocation`;
 - `enrollment_fund_movement`;
 - `credit_balance`;
-- metadades de documents;
+- metadades de documents i lliurament autoritzat PDF/QR/XML via `sifDocument.php`;
 - incidències SIF relacionades.
 
 Els camps llegats `A_PAGAR`, `PAGAMENT`, `IDPAG`, `FACTURA_RELACIONADA` poden servir com a dada històrica o de reconciliació, però no com a font econòmica autoritativa ni com a camps d’edició lliure.
+
+### 5.1 Lectura de documents
+
+El read model només retorna `ID`, tipus, estat i data del document. La UI no rep `PATH_FITXER` ni accedeix directament a storage: la descàrrega passa per `sifDocument.php`, que delega al servei intern de documents i conserva els controls de permís, disponibilitat i integritat. Això cobreix PDF, QR i XML sense convertir la fitxa d’alumne en un accés al filesystem fiscal.
 
 ## 6. Seguretat i visibilitat
 
