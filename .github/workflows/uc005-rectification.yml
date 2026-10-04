@@ -26,7 +26,7 @@ on:
       - "codi-drive/intranet-actual/SifRectificationAccess.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
-      - "codi-drive/intranet-actual/js/alumnes-factura-sif.js"
+      - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "sif/config/sif.php"
       - "sif/tests/Integration/ManualRectification*Test.php"
       - "sif/tests/Support/ConcurrentRectificationWorker.php"
@@ -108,7 +108,7 @@ jobs:
           php -l codi-drive/intranet-actual/SifRectificationAccess.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php
           php -l codi-drive/intranet-actual/alumnes-factura.php
-          node --check codi-drive/intranet-actual/js/alumnes-factura-sif.js
+          node --check codi-drive/intranet-actual/js/alumnes-factura.js
           php -l sif/tests/Unit/AeatRectificationProtocolTest.php
           php -l sif/tests/Integration/RectificationHttpEndpointTest.php
           php -l sif/tests/Integration/RectificationPreflightScriptTest.php
