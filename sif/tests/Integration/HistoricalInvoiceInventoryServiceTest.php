@@ -68,6 +68,24 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testInventoryBlocksClosureWhenLegacyWasRenderedButNoDocumentIsCustodied(): void
+    {
+        $db = $this->fixture();
+        $db->exec("UPDATE factures SET generada = '2024-03-16' WHERE id = 9123");
+        $this->import($db);
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+
+        Assert::same('IMPORTED_MATCH', $result['items'][0]['status']);
+        Assert::same(
+            'LEGACY_RENDERED_NO_SIF_DOCUMENT',
+            $result['items'][0]['document_evidence']
+        );
+        Assert::same(1, $result['summary']['document_evidence_missing']);
+        Assert::same(1, $result['summary']['blocking']);
+        Assert::same(false, $result['fully_reconciled']);
+    }
+
     public function testInventoryDetectsMaterialMismatchWithoutLeakingNif(): void
     {
         $db = $this->fixture();
