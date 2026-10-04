@@ -42,6 +42,7 @@ final class HistoricalInvoicePayloadBuilder
             $this->requiredString($input, ['issue_date', 'data_emissio'], 'historical invoice issue date'),
             'historical invoice issue date'
         );
+        $this->assertIssueYearConsistency($payload['year'], $payload['issue_date']);
         $operationDate = $this->optionalString($input, ['operation_date', 'data_operacio']);
         $payload['operation_date'] = $operationDate === null
             ? null
@@ -237,6 +238,16 @@ final class HistoricalInvoicePayloadBuilder
     {
         if ($value === null || $value === '' || !is_numeric($value)) {
             throw SifException::validation("Invalid {$label}");
+        }
+    }
+
+    private function assertIssueYearConsistency(int $year, string $issueDate): void
+    {
+        $issueYear = (int) substr($issueDate, 0, 4);
+        if ($issueYear !== $year) {
+            throw SifException::validation(
+                'Historical invoice issue date year does not match invoice number year'
+            );
         }
     }
 
