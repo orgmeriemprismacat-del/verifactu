@@ -60,6 +60,33 @@ final class RegistrationSnapshot
             throw new \RuntimeException('Incomplete AEAT issuer identity.');
         }
 
+        if ($official) {
+            if ($number === '' || strlen($number) > 60
+                || preg_match('/^[\\x20-\\x7E]+$/D', $number) !== 1) {
+                throw new \RuntimeException(
+                    'AEAT invoice number must contain 1..60 printable ASCII characters.'
+                );
+            }
+            if ($issuedAt < new \DateTimeImmutable('2024-10-28T00:00:00+02:00')) {
+                throw new \RuntimeException('AEAT invoice issue date predates the VERI*FACTU order.');
+            }
+            if (isset($fields['FechaOperacion'])) {
+                $operationDate = \DateTimeImmutable::createFromFormat(
+                    '!d-m-Y',
+                    (string) $fields['FechaOperacion'],
+                    new \DateTimeZone('Europe/Madrid')
+                );
+                if ($operationDate === false) {
+                    throw new \RuntimeException('Invalid AEAT operation date.');
+                }
+                if ($issuedAt->format('Y-m-d') < $operationDate->format('Y-m-d')) {
+                    throw new \RuntimeException(
+                        'Operation date after issue date requires an AEAT regime not enabled in the PrisMa scope.'
+                    );
+                }
+            }
+        }
+
         $fields['IDFactura'] = [
             'IDEmisorFactura' => $issuerNif,
             'NumSerieFactura' => $number,
