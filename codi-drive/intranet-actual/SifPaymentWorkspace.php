@@ -170,6 +170,8 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('Mètode de cobrament manual no admès');
         }
 
+        self::assertManualReceiptMetadata($method, $input);
+
         $movementDate = self::movementDate((string) ($input['movement_date'] ?? ''));
         $isInstallment = (bool) ($input['is_installment'] ?? false);
         $isClaim = (bool) ($input['is_claim'] ?? false);
@@ -253,6 +255,8 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('Mètode de cobrament manual no admès');
         }
 
+        self::assertManualReceiptMetadata($method, $input);
+
         $payment = [
             'idempotency_key' => 'INTRANET|ISSUE_AND_PAY|COMMAND:' . $commandId,
             'movement_type' => 'CHARGE',
@@ -278,6 +282,30 @@ final class SifPaymentWorkspace
         }
 
         return $payment;
+    }
+
+    private static function assertManualReceiptMetadata(string $method, array $input): void
+    {
+        $bank = trim((string) ($input['bank'] ?? ''));
+        $reference = trim((string) ($input['reference'] ?? ''));
+
+        if (mb_strlen($bank, 'UTF-8') > 120) {
+            throw new InvalidArgumentException('El banc supera la longitud admesa');
+        }
+        if (mb_strlen($reference, 'UTF-8') > 120) {
+            throw new InvalidArgumentException('La referència supera la longitud admesa');
+        }
+
+        if ($method === 'TRANSFERENCIA') {
+            if ($bank === '') {
+                throw new InvalidArgumentException('Cal indicar el banc de la transferència');
+            }
+            if ($reference === '') {
+                throw new InvalidArgumentException(
+                    'Cal indicar una referència bancària estable per evitar cobraments duplicats'
+                );
+            }
+        }
     }
 
     private static function enrollmentIds(array $relations): array
