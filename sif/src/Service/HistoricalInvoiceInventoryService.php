@@ -18,7 +18,7 @@ final class HistoricalInvoiceInventoryService
             throw SifException::validation('Invalid historical invoice legacy ID');
         }
 
-        $sql = 'SELECT id, factura_relacionada, any, ordre, num, data, data_pagament,
+        $sql = 'SELECT id, factura_relacionada, TIPUS, any, ordre, num, data, data_pagament,
                        generada, rao, cif, adreca, cp, poblacio, concepte1, concepte2,
                        import, entitat, forma_pagament, curs, hores, observacions, E_FACT
                 FROM factures';
@@ -106,6 +106,7 @@ final class HistoricalInvoiceInventoryService
         $total = $this->moneyOrNull($legacy['import'] ?? null);
         $relation = $this->nullablePositiveInt($legacy['factura_relacionada'] ?? null);
         $number = $this->numberIdentity($numVisible, $legacy['any'] ?? null, $legacy['ordre'] ?? null);
+        $legacySeriesHint = strtoupper(trim((string) ($legacy['TIPUS'] ?? $legacy['tipus'] ?? '')));
 
         $base = [
             'legacy_id' => $legacyId,
@@ -113,6 +114,7 @@ final class HistoricalInvoiceInventoryService
             'year' => $number['year'],
             'series' => $number['series'],
             'num_seq' => $number['num_seq'],
+            'legacy_series_hint' => $legacySeriesHint === '' ? null : $legacySeriesHint,
             'issue_date' => $issueDate,
             'billing_nif_fingerprint' => $billingNif === '' ? null : hash('sha256', $billingNif),
             'total' => $total,
@@ -129,6 +131,25 @@ final class HistoricalInvoiceInventoryService
             return $base + [
                 'status' => 'INVALID_LEGACY_INVOICE',
                 'reason' => 'Legacy invoice is missing identity, date, billing NIF or amount.',
+                'documents' => [],
+            ];
+        }
+
+        if ($legacySeriesHint !== '' && !in_array($legacySeriesHint, ['A', 'R'], true)) {
+            return $base + [
+                'status' => 'INVALID_LEGACY_INVOICE',
+                'reason' => 'Legacy invoice TIPUS is not a supported A/R series.',
+                'documents' => [],
+            ];
+        }
+
+        if ($legacySeriesHint !== ''
+            && $number['series'] !== null
+            && $legacySeriesHint !== $number['series']
+        ) {
+            return $base + [
+                'status' => 'INVALID_LEGACY_INVOICE',
+                'reason' => 'Legacy invoice TIPUS does not match NUM series.',
                 'documents' => [],
             ];
         }
