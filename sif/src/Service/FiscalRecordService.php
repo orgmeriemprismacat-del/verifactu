@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\AeatPersistedInvoiceSnapshotBuilder;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\FiscalRecordRepository;
@@ -13,8 +14,10 @@ final class FiscalRecordService
         private TransactionRunner $transactions,
         private ManualPaymentInvoiceRepository $invoices,
         private FiscalRecordRepository $records,
-        private FiscalRecordPayloadBuilder $payloads
+        private FiscalRecordPayloadBuilder $payloads,
+        private ?AeatPersistedInvoiceSnapshotBuilder $subsanations = null
     ) {
+        $this->subsanations ??= new AeatPersistedInvoiceSnapshotBuilder();
     }
 
     public function createCancellationByUuid(string $uuidFactura, array $input): array
@@ -60,6 +63,8 @@ final class FiscalRecordService
                 throw SifException::validation('Invoice has no fiscal registration record');
             }
 
+            $input = $this->serverFiscalInput($db, $recordType, $invoice, $previous, $input);
+            $input = $this->serverFiscalInput($db, $recordType, $invoice, $previous, $input);
             $payload = $recordType === 'ANULACIO'
                 ? $this->payloads->cancellation($invoice, $previous, $input)
                 : $this->payloads->subsanation($invoice, $previous, $input);
@@ -106,6 +111,44 @@ final class FiscalRecordService
 
             return $existing;
         });
+    }
+
+    private function serverFiscalInput(
+        \PDO $db,
+        string $recordType,
+        array $invoice,
+        array $previous,
+        array $input
+    ): array {
+        if ($recordType !== 'SUBSANACIO' || !$this->officialEnvironment()) {
+            return $input;
+        }
+
+        if (array_key_exists('corrected_fields', $input)) {
+            throw SifException::validation(
+                'Raw AEAT corrected_fields are server-derived and cannot be supplied by clients'
+            );
+        }
+
+        $previousPayload = json_decode((string) ($previous['PAYLOAD_JSON'] ?? '{}'), true);
+        if (!is_array($previousPayload) || !isset($previousPayload['aeat'])) {
+            throw SifException::conflict(
+                'Official subsanation requires a previous immutable AEAT snapshot'
+            );
+        }
+
+        $input['corrected_fields'] = $this->subsanations->correctedFields($db, $invoice);
+
+        return $input;
+    }
+
+    private function officialEnvironment(): bool
+    {
+        return in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PREPROD', 'PREPRODUCTION', 'PROD', 'PRODUCTION'],
+            true
+        );
     }
 
     private function loadInvoice(\PDO $db, string $selectorType, string $selector, bool $forUpdate): array
