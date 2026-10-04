@@ -89,6 +89,23 @@ final class SifPaymentWorkspaceTest
         Assert::same('0.00', $workspace['financial']['outstanding']);
     }
 
+
+    public function testRectifiedFiscalFamilyBlocksIsolatedCharge(): void
+    {
+        $context = $this->context('80.00');
+        $context['invoice']['is_rectified_original'] = true;
+
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '20.00',
+            'method' => 'MANUAL',
+        ]);
+
+        Assert::same('ROUTE_FISCAL_FAMILY', $decision['action']);
+        Assert::same('UC-05', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
     public function testOverpaymentIsRoutedToUc104WithoutMutation(): void
     {
         $decision = \SifPaymentWorkspace::decide(
