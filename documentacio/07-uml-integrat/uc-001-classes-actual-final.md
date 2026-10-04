@@ -47,7 +47,7 @@ RecordFactory --> RecordHash
 InvoiceRepository --> HashCalculator
 ```
 
-**Límits ACTUAL:** l'autenticador acredita petició interna i anti-replay; el resolver comprova rol; la policy impedeix bypass Redsys/UC-004 i fixa actor/emissor servidor al generic endpoint. `InvoiceService` retorna projecció d’estats, persisteix events i, si rep `uuid_operation`, enllaça l'operació comercial transaccionalment. `InvoiceRepository` persisteix `factura_registre_control` i materialitza `operation_line_invoice_link` quan existeix `uuid_operation_line`. `HashCalculator` i `RecordHash` són empremtes diferents.
+**Límits ACTUAL:** l'autenticador acredita petició interna i anti-replay; el resolver comprova rol; la policy impedeix bypass Redsys/UC-004 i fixa actor/emissor servidor al generic endpoint. `InvoiceService` retorna projecció d’estats, persisteix events i, si rep `uuid_operation`, enllaça l'operació comercial transaccionalment. `InvoiceRepository` persisteix `factura_registre_control` i materialitza `operation_line_invoice_link` quan existeix `uuid_operation_line`; a la revalidació 04/10 també valida que la línia pertanyi al mateix `uuid_operation` i que el seu import net coincideixi amb la línia fiscal. `HashCalculator` i `RecordHash` són empremtes diferents.
 
 ## 1.1. Frontera intranet ACTUAL relacionada
 
@@ -132,3 +132,69 @@ InvoiceService --> CommercialOperationRepository : operació origen
 ## 3. Revalidació 03/10
 
 `InvoiceService` exigeix ara una `movement_date` explícita i no buida per al payment inicial. Aquesta dada forma part del payload econòmic material i evita que un mateix reintent de negoci generi fingerprints diferents només pel rellotge del servidor.
+
+
+## 4. Revalidació 04/10 — AEAT postcommit i invariant comercial
+
+### 4.1. Classes ACTUAL del worker AEAT
+
+```mermaid
+classDiagram
+direction LR
+class FiscalQueueProcessor {
+ +processNext() array
+ +recoverStaleLocks(seconds,now) int
+}
+class FiscalQueueRepository
+class AeatSubmissionAttemptRepository {
+ +begin(db,item,payload) array
+ +anchorEvidenceResponse(...) void
+ +markStartedUncertain(...) void
+ +completeUncertainFromEvidence(...) void
+}
+class AeatTransportInterface
+class AeatEvidenceReconciliationService {
+ +reconcile(queueId,attemptUuid,actor,correlation) array
+}
+class AeatReviewReconciliationService {
+ +reconcile(queueId,attemptUuid,actor,correlation) array
+}
+class EvidenceStore
+class EvidenceVerifier
+class IncidentRepository
+
+FiscalQueueProcessor --> FiscalQueueRepository
+FiscalQueueProcessor --> AeatSubmissionAttemptRepository
+FiscalQueueProcessor --> AeatTransportInterface
+FiscalQueueProcessor --> IncidentRepository
+AeatEvidenceReconciliationService --> AeatSubmissionAttemptRepository
+AeatEvidenceReconciliationService --> EvidenceVerifier
+AeatEvidenceReconciliationService --> EvidenceStore
+AeatEvidenceReconciliationService --> FiscalQueueRepository
+AeatReviewReconciliationService --> AeatSubmissionAttemptRepository
+AeatReviewReconciliationService --> FiscalQueueRepository
+```
+
+**ACTUAL:** un resultat remot incert passa a `REVIEW/UNCERTAIN`; un resultat terminal només es consolida amb evidència ancorada. La reconciliació d'evidència verifica payload immutable, request hash, evidence id, response hash i HTTP 200 abans de tancar l'intent.
+
+### 4.2. Invariant comercial afegida
+
+```mermaid
+classDiagram
+direction LR
+class InvoicePayloadValidator { +validate(payload) array }
+class InvoiceRepository { -assertOperationLineMaterialization(db,payload,line,uuidLine) void }
+class commercial_operation
+class commercial_operation_line
+class factura_linia
+class operation_line_invoice_link
+
+InvoicePayloadValidator --> InvoiceRepository : uuid_operation + uuid_operation_line
+commercial_operation "1" --> "*" commercial_operation_line
+InvoiceRepository --> commercial_operation_line : lock + comprova operació/import
+InvoiceRepository --> factura_linia : crea línia
+commercial_operation_line --> operation_line_invoice_link
+factura_linia --> operation_line_invoice_link
+```
+
+La FK sola no acreditava que una línia comercial pertanyés a la mateixa operació enllaçada a la factura. F-111 corregeix aquest buit en codi; el coverage guard comercial global entre claus continua sent FINAL pendent.
