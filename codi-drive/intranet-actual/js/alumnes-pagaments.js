@@ -150,7 +150,7 @@ function paymentRowsHtml(payments) {
 
     let html = '<div class="table-responsive"><table class="table table-sm table-striped">' +
         '<thead><tr>' +
-        '<th>Data</th><th>Moviment</th><th>Mètode</th><th>Import assignat</th><th>Assignació</th><th>Referència</th>' +
+        '<th>Data</th><th>Moviment</th><th>Mètode</th><th>Banc</th><th>Import assignat</th><th>Assignació</th><th>Referència</th>' +
         '</tr></thead><tbody>';
 
     payments.forEach(function (payment) {
@@ -158,6 +158,7 @@ function paymentRowsHtml(payments) {
             '<td>' + sifEscape(payment.DATA_MOVIMENT || '—') + '</td>' +
             '<td>' + sifEscape(payment.TIPUS_MOVIMENT || '—') + '</td>' +
             '<td>' + sifEscape(payment.METODE || '—') + '</td>' +
+            '<td>' + sifEscape(payment.BANK_NAME || '—') + '</td>' +
             '<td>' + sifMoney(payment.IMPORT_ASSIGNAT) + '</td>' +
             '<td>' + sifEscape(payment.TIPUS_ASSIGNACIO || '—') + '</td>' +
             '<td>' + sifEscape(payment.REFERENCIA_BANCARIA || payment.DS_ORDER || '—') + '</td>' +
