@@ -5,7 +5,7 @@
 **Base:** `main@6c8137ff1652ac89a1a81ad18cf79fc4689b1757`
 
 Aquest inventari respon una pregunta concreta: **tenim totes les fitxes, tots els tipus de diagrama i el codi necessari per considerar UC-004 tancat?**  
-Resposta: **sí, tenim totes les peces documentals demanades i el codi principal del flux segur. El bridge pantalla→SIF, HMAC/anti-replay/rol, preview/confirm, idempotència, coverage UC-004 i auditoria transaccional existeixen. En aquesta branca es retira el mutador llegat. Continuen pendents `aeat_fields` oficials per PREPROD/PROD, document SIF per UUID, classificació transversal i E2E/preproducció.**
+Resposta: **sí, tenim totes les peces documentals demanades i el codi principal del flux segur. El bridge pantalla→SIF, HMAC/anti-replay/rol, preview/confirm, idempotència, coverage UC-004, auditoria transaccional, builder AEAT server-side i cua documental post-COMMIT opt-in existeixen. En aquesta branca es retira el mutador llegat. Continuen pendents mapping fiscal real, renderer/worker documental, classificació transversal i E2E/preproducció.**
 
 ## 1. Artefactes documentals
 
@@ -120,9 +120,23 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir a
 - dues claus diferents sobre la mateixa inscripció → 409;
 - verificació que el segon intent no deixa una segona factura, registre, cua o relació.
 
+### 4.5 AEAT, documents i cobrament posterior
+
+També s'han versionat/reconciliat:
+
+- `InvoiceBeforePaymentAeatInputPolicy`: construeix `aeat_header`, `DescripcionOperacion`, `Desglose` i `SistemaInformatico` exclusivament server-side en entorns qualificats;
+- configuració explícita `SIF_UC004_AEAT_TAX_CODE`, `SIF_UC004_AEAT_REGIME_KEY`, `SIF_UC004_AEAT_EXEMPTION_REASON`, sense defaults fiscals;
+- `InvoiceBeforePaymentAeatSnapshotTest`: genera `RegistroAlta` i valida contra XSD local;
+- `InvoiceBeforePaymentDocumentQueueService` + `DocumentJobRepository`: queue idempotent;
+- wiring post-COMMIT opt-in amb `SIF_UC004_DOCUMENT_ENQUEUE` i versió explícita del generador;
+- `InvoiceBeforePaymentServiceTest`: comprova que una fallada de queue no desfà ni duplica la factura;
+- UI UC-004: separa estat fiscal, cobrament i document;
+- `InvoiceBeforePaymentPaymentLifecycleTest`: PENDING → PARTIAL → PAID sobre el mateix `UUID_FACTURA`, amb retry idempotent i un únic ALTA fiscal;
+- dependència de canal real: bridge segur de cobrament UC-002 al PR #167, no duplicat dins UC-004.
+
 ## 5. Codi / evidència que ENCARA falta després del tall 2026-10-04
 
-**Nou bloqueig P0 detectat:** el `InvoiceService` compartit exigeix `aeat_fields` en PREPROD/PROD i l'assembler UC-004 encara no els construeix.
+**Estat actual del P0 AEAT:** el builder server-side ja està implementat; el bloqueig operatiu és validar/configurar el mapping fiscal real i acreditar PREPROD/AEAT.
 
 | ID | Peça necessària | Estat |
 | --- | --- | --- |
@@ -132,15 +146,15 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir a
 | C-03b | Protecció de la pantalla intranet abans de signar/enviar el command | **IMPLEMENTADA AL MAIN** · sessió/rol vigent + CSRF |
 | C-04 | Loader servidor per IDs d'inscripció i deduplicació contra BD llegada | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentSelectionRepository` |
 | C-04b | Classificador de cobertura transversal entre canals/pagadors | **FALTA; el guard actual és només UC-004** |
-| C-04c | Assembler `aeat_fields` oficial UC-004 per PREPROD/PROD | **FALTA · BLOQUEIG P0** |
+| C-04c | Assembler `aeat_fields` oficial UC-004 per PREPROD/PROD | **IMPLEMENTAT A #166** · server-side + XSD; **PENDENT mapping fiscal real/configuració + PREPROD** |
 | C-05 | Resolver de receptor per ID intern i snapshot fiscal | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentBillingPartyRepository` |
 | C-06 | Recalculador servidor de línies i total autoritatiu | **IMPLEMENTAT PARCIALMENT A LA BRANCA** · `InvoiceBeforePaymentServerPayloadAssembler`; usa `A_PAGAR` i IVA exempt del contracte vigent, però el classificador comercial/fiscal transversal de descomptes continua pendent |
 | C-07 | Preview servidor amb fingerprint/versió abans de confirmar | **IMPLEMENTAT EN CLI + HTTP + UI** · en aquesta branca comprova també coverage UC-004 abans de retornar preview |
 | C-08 | Registre `operational_event` / auditoria dins del flux UC-004 | **IMPLEMENTAT EN AQUESTA BRANCA dins la mateixa transacció** |
 | C-09 | Compatibilitat llegada post-COMMIT | **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar lectures a SIF/read-model. Projeccions futures només no fiscals, idempotents i recuperables |
-| C-10 | Document PDF/QR/XML per UUID/snapshot i estat READY/PENDING/ERROR | **FALTA AL MAIN UC-004** · job/worker/snapshot/storage/renderer |
+| C-10 | Document PDF/QR/XML per UUID/snapshot i estat READY/PENDING/ERROR | **PARCIAL MOLT AVANÇAT A #166** · job/snapshot/queue/processor/storage/wiring opt-in; **PENDENT renderer + worker entrypoint/E2E** |
 | C-11 | Endpoint HTTP UC-004 segur | **IMPLEMENTAT AL MAIN** · `public/api/factures/before-payment.php` |
-| C-12 | E2E pantalla → SIF → document → cobrament posterior | **FALTA PROVA** |
+| C-12 | E2E pantalla → SIF → document → cobrament posterior | **PARCIAL** · lifecycle de servei PENDING→PARTIAL→PAID provat; **PENDENT canal segur #167 + document renderer/worker + E2E entorn** |
 | C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **FALTA EXECUCIÓ** |
 
 ## 6. Contracte HTTP UC-004 existent
@@ -167,7 +181,7 @@ La frontera és servidor-servidor, no browser-direct:
 **Diagrames exigits:** COMPLETS.  
 **Codi llegat:** LOCALITZAT.  
 **Backend SIF UC-004:** IMPLEMENTAT per autenticació interna, preview/confirmació, preparació autoritativa, emissió i cobertura; aquesta branca afegeix auditoria operacional atòmica.  
-**Integració de la pantalla real:** **IMPLEMENTADA AL CODI VERSIONAT · preview amb coverage inclòs en aquesta branca · PENDENT `aeat_fields` PREPROD/PROD + E2E/PREPRODUCCIÓ.**  
+**Integració de la pantalla real:** **IMPLEMENTADA AL CODI VERSIONAT · preview amb coverage + builder AEAT server-side + estat documental separat · PENDENT mapping fiscal PREPROD/AEAT + renderer/worker + E2E/PREPRODUCCIÓ.**  
 **Tests al repositori:** DEFINITS/AMPLIATS.  
 **Tests executats:** PR #70 va tenir tots els checks rellevants verds; PR #134 va tenir el check específic UC-004 verd però checks globals vermells. **La punta 04/10 necessita el seu propi rerun CI.**  
 **Producció:** NO MODIFICADA / NO VERIFICADA.
