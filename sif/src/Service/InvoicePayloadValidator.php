@@ -89,6 +89,7 @@ final class InvoicePayloadValidator
 
             $this->assertExemptionReason($line);
             $this->assertOperationLineUuid($line);
+            $this->assertOperationLineHasOperation($payload, $line);
         }
 
         $this->assertLineTotalsMatchHeader($payload);
@@ -222,6 +223,25 @@ final class InvoicePayloadValidator
             $uuid
         ) !== 1) {
             throw SifException::validation('Invalid commercial operation line UUID');
+        }
+    }
+
+    private function assertOperationLineHasOperation(array $payload, array $line): void
+    {
+        if (!array_key_exists('uuid_operation_line', $line)
+            || $line['uuid_operation_line'] === null
+            || $line['uuid_operation_line'] === ''
+        ) {
+            return;
+        }
+
+        if (!array_key_exists('uuid_operation', $payload)
+            || $payload['uuid_operation'] === null
+            || trim((string) $payload['uuid_operation']) === ''
+        ) {
+            throw SifException::validation(
+                'Commercial operation line requires commercial operation UUID'
+            );
         }
     }
 

@@ -136,7 +136,7 @@ Les 192 files de `03-canvis-pendents/12-matriu-pantalles-abans-despres.md` es co
 | Peça | Situació documentada | Impacte |
 |---|---|---|
 | Client real d'enviament a l'AEAT i gestió de certificat | Pendent | La seqüència AEAT és el contracte objectiu, no una integració productiva certificada |
-| Treballador complet de `fiscal_queue` | Pendent | No es pot tancar el cicle `PENDING` a `ACCEPTED`/`REJECTED` en producció |
+| Treballador de `fiscal_queue` | Implementat al core; acceptació d'entorn pendent | Té claim/fencing, intents, evidència ancorada, `REVIEW/UNCERTAIN` i reconciliació; falta acreditar transport/certificat i execució real de preproducció |
 | Registres d'anul·lació i subsanació | Pendent | Cal modelar i implementar les operacions fiscals addicionals |
 | Panell SIF, autorització i auditoria | Parcial o pendent | Els casos d'ús descriuen el comportament requerit, no una pantalla final disponible |
 | Generació, custòdia i lliurament segur de PDF/QR/XML | Parcial o pendent | El model de documents existeix però falta el circuit productiu complet |
@@ -144,12 +144,12 @@ Les 192 files de `03-canvis-pendents/12-matriu-pantalles-abans-despres.md` es co
 | Orquestració de canvi de curs i baixa | Pendent d'integració | Cal connectar les accions del llegat amb cobrament, factura i rectificació |
 | Bescanvi complet de regals | Pendent d'integració | Compra i bescanvi s'han de distingir en la integració final |
 | Integració definitiva amb ecommerce i intranet | Pendent | Els adaptadors i serveis SIF no substitueixen encara tots els fluxos llegats |
-| Cua Redsys asíncrona | Implementada en branca, no integrada a la base | Requereix revisió, merge i desplegament controlat abans de considerar-la operativa |
+| Cua Redsys asíncrona | Integrada al `main`; hardening operatiu parcial | Claim/retry/incident existeixen; continua pendent fencing fort per evitar finalització d'un worker antic després de recuperar un lock i l'acceptació d'entorn |
 | Endpoint/adaptador per crear intencions Redsys | Pendent d'integració | `RedsysPaymentIntentService` existeix a la branca, però no hi ha un endpoint públic nou |
 | Outbox de correus i notificacions | Pendent | Els enviaments legacy directes no aporten persistència, retry i auditoria SIF |
 | Reconciliació automàtica SIF-llegat | Pendent | Cal detectar divergències sense convertir la BD antiga en font fiscal |
 | Backup/restauració executable i provat | Pendent | El procediment documental no equival a una restauració amb evidència |
-| Capa comuna d'autenticació, CSRF i auditoria dels endpoints | Pendent | Els tres entrypoints actuals componen serveis però no mostren aquest control transversal |
+| Capa comuna d'autenticació, CSRF i auditoria dels endpoints | Parcial | UC-001/UC-004 interns tenen HMAC, anti-replay, rol i actor server-side; les superfícies llegades continuen amb guards endpoint-specific i no s'ha d'extrapolar cobertura a tot el sistema |
 | Reconciliació entre `*-actual` i `*-canvis-verifactu` | Pendent i bloquejant | La candidata d'intranet té menys codi que l'actual i no es pot desplegar com a substitució directa |
 | Adaptadors de pagament d'intranet, web i intranet alumne | Pendent | El pagament amb efecte fiscal s'ha de programar a `pay.prisma.cat`; els candidats encara no invoquen els endpoints SIF |
 | Secrets incorporats a còpies de codi | Pendent i bloquejant | Cal sanejar, externalitzar i rotar abans de commit o desplegament |
@@ -335,3 +335,8 @@ Aquesta secció complementa la regla de 142 casos: els nous fitxers UC-111 són 
 - Proves reintegrades: `ResolvedStudentProfileAuthorizationPolicyTest`, `PersonalDataChangeRepositoryTest` i `StudentProfileServiceTest`.
 - Estat: **[PARCIAL]**. Consulta i proposta idempotent implementades; adaptador d'intranet, aplicador/propagació i evidència d'entorn continuen pendents.
 - No s'importen els recomptes globals de la branca antiga perquè havia divergit 1.228 commits de `main`.
+
+
+### Nota de revalidació UC-001 — 04/10/2026
+
+La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
