@@ -55,7 +55,11 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if (in_array($action, ['reconcile', 'reconcile_evidence'], true)) {
+    if (in_array(
+        $action,
+        ['reconcile', 'reconcile_evidence', 'subsanate_record', 'cancel_record'],
+        true
+    )) {
         $csrf = (string) ($payload['csrf_token'] ?? '');
         $stored = (string) ($_SESSION['sif_aeat_csrf'] ?? '');
         if ($stored === '' || $csrf === '' || !hash_equals($stored, $csrf)) {
