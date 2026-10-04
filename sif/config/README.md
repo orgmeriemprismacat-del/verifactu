@@ -111,8 +111,9 @@ El checkout PACK és fail-closed i no reutilitza imports, titular, correu ni end
 
 ### Evidència
 
-- `php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER>`: orquestració de preflight/preview i execució controlada.
-- `php sif/scripts/verify-redsys-pack-evidence.php <DS_ORDER>`: verificació read-only de la cadena persistent completa UC-015 després de l'execució.
+- **Acceptació productiva de preproducció:** després que el callback i `process-redsys-callback-queue.php` hagin processat el `DS_ORDER`, executar `php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence`. L'orquestrador combina preflight PACK, preflight de cua, preview read-only i verificació persistent completa.
+- **Diagnòstic manual:** `php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --execute [--sync-legacy]` usa el processor manual PACK. És útil per diagnòstic controlat, però no substitueix l'evidència de callback/cua/worker.
+- `php sif/scripts/verify-redsys-pack-evidence.php <DS_ORDER>`: verificació read-only directa de la cadena persistent completa UC-015.
 - En producció el verificador d'evidència queda bloquejat per defecte; només es pot habilitar explícitament amb `SIF_UC015_EVIDENCE_ALLOW_PRODUCTION=1`.
 - La sortida d'evidència no inclou PII, signatures ni snapshots comercials complets.
 
@@ -123,3 +124,103 @@ El checkout PACK és fail-closed i no reutilitza imports, titular, correu ni end
 - Default UC-015: `https://www.prisma.cat;https://prisma.cat`.
 - `enviarInscripcioPack.php` exigeix POST, `X-Requested-With: XMLHttpRequest`, allowlist d'origen/referer i conserva també la comprovació `Sec-Fetch-Site` com a defensa addicional.
 - Aquest control redueix CSRF cross-site i peticions directes no-AJAX; no substitueix rate limiting o controls anti-bot.
+
+
+## Promoció docent novell — UC-111
+
+UC-111 té dues fronteres diferents a la intranet i s'han de configurar totes dues en preproducció.
+
+### SIF / pay.prisma.cat
+
+Variables obligatòries o bloquejants:
+
+- `SIF_ENV=preproduction`: entorn SIF de preproducció.
+- `SIF_DB_DSN`, `SIF_DB_USER`, `SIF_DB_PASSWORD`: BD SIF de preproducció.
+- `SIF_LEGACY_DB_DSN`, `SIF_LEGACY_DB_USER`, `SIF_LEGACY_DB_PASSWORD`: lectura controlada de la BD legacy necessària per projectar la decisió docent novell.
+- `SIF_NOVICE_PROMO_WRAP_KEY_HEX`: clau de wrapping AES de **32 bytes codificada com 64 caràcters hexadecimals**. Secret; no guardar-la a Git, Trello ni documentació.
+- `SIF_NOVICE_PROMO_KEY_VERSION`: versió lògica de la clau; permet rotació i traçabilitat.
+- `SIF_NOVICE_PROMOTION_MANAGE_ROLES`: rols interns autoritzats a projectar decisions. Sense rols configurats, l'API falla tancada.
+- `SIF_INTERNAL_API_KEY_ID` i `SIF_INTERNAL_API_SECRET`: credencial HMAC compartida amb la intranet.
+- `SIF_INTERNAL_API_MAX_SKEW`: desviació màxima admesa del rellotge.
+- `SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH`: path canònic signat; default `/api/novice-promotion/manage.php`.
+
+L'endpoint `sif/public/api/novice-promotion/manage.php` exigeix POST, autenticació HMAC, actor/rols signats i un rol inclòs a `SIF_NOVICE_PROMOTION_MANAGE_ROLES`.
+
+### Intranet
+
+#### Consulta / Modifica alumne · lectura del dret
+
+- `SIF_NOVICE_PROMOTION_UI_ENABLED=1`: activa la targeta «Promoció docent novell». Per defecte queda desactivada.
+- `SIF_APP_ROOT`: ruta local al desplegament del codi SIF que conté `src/autoload.php` i `config/sif.php`.
+- Les variables `SIF_DB_*` han de ser accessibles des del procés PHP de la intranet perquè el bridge actual obre la BD SIF per construir el read model.
+
+**Arquitectura actual:** aquesta consulta no usa l'API HMAC; el bridge de la intranet carrega el SIF localment amb `SIF_APP_ROOT`. Si el servidor de la intranet no té aquest codi o no pot connectar a la BD SIF, l'endpoint respon fail-closed amb `PROMOTION_SUMMARY_UNAVAILABLE`.
+
+Controls ja implementats: sessió intranet, permís de visualització de `/alumnes/mostrar-alumne/`, POST, same-origin/XHR, CSRF, feature flag i resposta `no-store`.
+
+#### Validar docent novell · projecció de la decisió
+
+- `SIF_INTERNAL_NOVICE_PROMOTION_URL`: URL HTTPS server-to-server de `/api/novice-promotion/manage.php`.
+- `SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH`: mateix path canònic configurat al SIF.
+- `SIF_INTERNAL_API_KEY_ID` i `SIF_INTERNAL_API_SECRET`: mateix parell HMAC que al SIF.
+- `INTRANET_ALLOWED_ORIGINS`: allowlist per a les mutacions sensibles de la intranet.
+- `SIF_INTERNAL_API_ALLOW_HTTP=1` només és acceptable per localhost/127.0.0.1/::1 en desenvolupament local; no usar-lo per preproducció.
+
+La identitat i els rols no els envia el navegador: `SifAuthenticatedActor` els deriva de la sessió i `SifInternalNovicePromotionClient` els signa server-side.
+
+### Ordre recomanat d'activació UC-111 en preproducció
+
+1. Aplicar migracions SIF a la BD de preproducció i executar la suite en una BD `sif_test*` separada.
+2. Configurar `SIF_NOVICE_PROMO_WRAP_KEY_HEX`, versió de clau, HMAC i rols al SIF.
+3. Configurar a la intranet `SIF_APP_ROOT` + accés read-only/necessari a la BD SIF i mantenir `SIF_NOVICE_PROMOTION_UI_ENABLED=0`.
+4. Verificar server-to-server `SIF_INTERNAL_NOVICE_PROMOTION_URL` amb HMAC i una decisió sintètica/controlada.
+5. Activar `SIF_NOVICE_PROMOTION_UI_ENABLED=1` només en preproducció.
+6. Verificar amb usuari autoritzat i usuari sense permís: lectura, POST directe, CSRF incorrecte i same-origin.
+7. Executar el cas 50 € + 70 € + callback/reintent duplicat amb dades sintètiques.
+8. Verificar a Consulta / Modifica alumne el saldo i historial i confirmar que el JSON no conté token, ciphertext ni identificadors interns innecessaris.
+9. Guardar commit, versions PHP/MySQL, captures anonimitzades, log de proves i resultat GO/NO-GO abans de qualsevol activació de producció.
+
+## Redsys CURS — UC-014 / UC-020
+
+El checkout de curs amb Alumne PrisMa reutilitza el tall Redsys de CURS i ha de quedar preparat abans d'activar el cutover. El codi de pagament actiu genera peticions amb `Ds_SignatureVersion=HMAC_SHA512_V2`; `HMAC_SHA256_V1` només es manté al validador com a compatibilitat per notificacions iniciades amb la versió antiga.
+
+### Web / pay.prisma.cat
+
+- `REDSYS_MERCHANT_CODE`: FUC del comerç.
+- `REDSYS_TERMINAL`: terminal Redsys.
+- `REDSYS_MERCHANT_KEY`: clau de signatura del terminal; secret d'entorn, mai al repositori.
+- `REDSYS_GATEWAY_URL`: URL HTTPS del TPV Redsys utilitzada pel checkout de curs.
+- `SIF_REDSYS_CALLBACK_URL`: MerchantURL HTTPS del callback SIF.
+- `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1`: envia el flux CURS al callback/intenció SIF.
+- `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1`: confirma que no queden callbacks llegats de curs pendents abans de retirar el receptor antic.
+- `SIF_INTERNAL_API_BASE_URL`: base HTTPS de l'API server-to-server del SIF.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial HMAC compartida amb el SIF.
+
+### SIF
+
+- `SIF_REDSYS_MERCHANT_KEY`: mateixa clau de terminal que utilitza el bridge de pagament.
+- `SIF_REDSYS_MERCHANT_CODE`: mateix FUC; si no s'informa, `sif.php` pot llegir `REDSYS_MERCHANT_CODE`.
+- `SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH`: default `/api/redsys/course-intent.php`.
+- `SIF_INTERNAL_REDSYS_COURSE_STATUS_SIGNED_PATH`: default `/api/redsys/course-status.php`.
+
+`preflight-redsys-course.php` falla tancat si falten claus/codis/terminal, si bridge i SIF no coincideixen, si les URLs server-to-server/callback/gateway no són HTTPS, si el cutover s'activa sense drain confirmat o si falten BD/taules/endpoints/workers necessaris.
+
+### Signatura i callback
+
+- Les peticions noves de curs es generen amb `HMAC_SHA512_V2`.
+- El callback SIF exigeix `SIF_REDSYS_MERCHANT_CODE`, valida signatura abans de qualsevol efecte i compara ordre, import, moneda i terminal amb la intenció persistent.
+- `PAYLOAD_HASH` de la notificació és SHA-256 sobre el valor exacte de `Ds_MerchantParameters` rebut i signat; no sobre el JSON descodificat.
+- No registrar ni exposar `REDSYS_MERCHANT_KEY`, signatures completes ni payloads sensibles a documentació, Trello o logs de suport.
+
+### Gate UC-020
+
+Abans de considerar desplegat el flux Alumne PrisMa cal conservar evidència de:
+
+1. `preflight-redsys-course.php` sense checks fallits a preproducció;
+2. alta AP amb import server-authoritative;
+3. creació d'intenció CURS;
+4. notificació Redsys signada `HMAC_SHA512_V2`;
+5. callback → cua → worker;
+6. cobrament/factura/sync legacy/outbox coherents;
+7. callback duplicat idempotent;
+8. cap fallback llegat inesperat després del cutover.
