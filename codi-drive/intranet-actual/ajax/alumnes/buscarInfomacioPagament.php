@@ -86,8 +86,24 @@ try {
             throw new InvalidArgumentException('Codi regal massa llarg', 422);
         }
 
-        $facturaRelacionada = paymentGiftInvoiceRelation($giftCode);
+        $gift = paymentGiftLookup($giftCode);
+        $facturaRelacionada = $gift['factura_relacionada'] ?? null;
+        $giftId = (int) ($gift['id'] ?? 0);
+        $legacyContext['gift_id'] = $giftId > 0 ? $giftId : null;
         $legacyContext['gift_factura_relacionada'] = $facturaRelacionada;
+
+        if ($giftId > 0) {
+            $responses[] = $client->searchInvoices(
+                $actorId,
+                $roles,
+                [
+                    'source_type' => 'REGAL',
+                    'source_ids' => [$giftId],
+                ],
+                50
+            );
+        }
+
         if ($facturaRelacionada !== null) {
             $responses[] = $client->searchInvoices(
                 $actorId,
@@ -180,14 +196,14 @@ function paymentEnrollmentIdsByDocument(string $document): array
     return array_keys($ids);
 }
 
-function paymentGiftInvoiceRelation(string $giftCode): ?int
+function paymentGiftLookup(string $giftCode): array
 {
     $connection = new ConnexioWeb();
 
     try {
         $connection->connectarBD();
         $stmt = $connection->prepare(
-            'SELECT FACT_REL FROM regal WHERE CODI = ? LIMIT 1'
+            'SELECT ID, FACT_REL FROM regal WHERE CODI = ? LIMIT 1'
         );
         $stmt->bind_param('s', $giftCode);
         $stmt->execute();
@@ -195,15 +211,25 @@ function paymentGiftInvoiceRelation(string $giftCode): ?int
 
         if ($stmt->num_rows() === 0) {
             $connection->closeStmt();
-            return null;
+            return [
+                'id' => null,
+                'factura_relacionada' => null,
+            ];
         }
 
-        $stmt->bind_result($facturaRelacionada);
+        $stmt->bind_result($giftId, $facturaRelacionada);
         $stmt->fetch();
         $connection->closeStmt();
 
-        $id = (int) $facturaRelacionada;
-        return $id > 0 ? $id : null;
+        $giftId = (int) $giftId;
+        $facturaRelacionada = (int) $facturaRelacionada;
+
+        return [
+            'id' => $giftId > 0 ? $giftId : null,
+            'factura_relacionada' => $facturaRelacionada > 0
+                ? $facturaRelacionada
+                : null,
+        ];
     } finally {
         if (isset($connection->connexio) && $connection->connexio instanceof mysqli) {
             $connection->desconectarBD();
