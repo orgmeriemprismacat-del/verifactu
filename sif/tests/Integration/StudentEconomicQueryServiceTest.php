@@ -60,6 +60,46 @@ final class StudentEconomicQueryServiceTest
             'concept' => 'Ajust economic alumne',
         ]);
 
+        $allocatedPaymentUuid = (string) $db->query(
+            "SELECT UUID_PAYMENT FROM payment_transaction WHERE PROVIDER_REF = 'UC042-PAY-1' LIMIT 1"
+        )->fetchColumn();
+
+        $db->prepare(
+            "INSERT INTO enrollment_fund_movement (
+                UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                UUID_PAYMENT, UUID_FACTURA, ID_INSC_ORIGEN, ID_INSC_DESTI,
+                IMPORT, CURRENCY, CORRELATION_ID
+             ) VALUES (?, ?, 'EXTERNAL_ALLOCATION', 1, ?, ?, NULL, 10, 50.00, 'EUR', ?)"
+        )->execute([
+            '66666666-6666-4666-8666-666666666666',
+            'UC042|FUND|ALLOCATED-GROUP',
+            $allocatedPaymentUuid,
+            $issued['uuid_factura'],
+            'UC042:GROUP-ATTRIBUTION',
+        ]);
+
+        $db->prepare(
+            "INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE,
+                SOURCE_CHANNEL, IMPORT, DATA_MOVIMENT, PROVIDER_REF,
+                PAYLOAD_HASH, ESTAT
+             ) VALUES (?, ?, 'CHARGE', 'TRANSFER', 'INTRANET', 40.00, ?, ?, ?, 'CONFIRMED')"
+        )->execute([
+            '77777777-7777-4777-8777-777777777777',
+            'UC042|PAYMENT|OTHER-PARTICIPANT',
+            '2026-10-04 10:30:00',
+            'UC042-PAY-OTHER',
+            str_repeat('c', 64),
+        ]);
+        $db->prepare(
+            "INSERT INTO payment_allocation (
+                UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+             ) VALUES (?, ?, 40.00, 'INVOICE_PAYMENT')"
+        )->execute([
+            '77777777-7777-4777-8777-777777777777',
+            $issued['uuid_factura'],
+        ]);
+
         $db->prepare(
             "INSERT INTO payment_transaction (
                 UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE,
@@ -138,7 +178,12 @@ final class StudentEconomicQueryServiceTest
         Assert::same(2, $result['summary']['invoice_count']);
         Assert::same('25.00', $result['summary']['saldo_disponible']);
         Assert::same(2, count($result['payments']));
-        Assert::same(2, count($result['fund_movements']));
+        Assert::same(false, in_array(
+            '77777777-7777-4777-8777-777777777777',
+            array_column($result['payments'], 'uuid_payment'),
+            true
+        ));
+        Assert::same(3, count($result['fund_movements']));
         Assert::same(1, count($result['credits']));
         Assert::same(1, count($result['incidents']));
 
