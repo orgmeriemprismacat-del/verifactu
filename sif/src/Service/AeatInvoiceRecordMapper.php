@@ -102,7 +102,11 @@ final class AeatInvoiceRecordMapper
             $fields['FechaOperacion'] = $this->issueDate((string) $invoice['DATA_OPERACIO']);
         }
 
-        $fields['Desglose'] = ['DetalleDesglose' => $this->breakdown($lines)];
+        $fields['Desglose'] = ['DetalleDesglose' => $this->breakdown(
+            $lines,
+            $this->normaliseOptional($invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null)
+                ?? $this->defaultExemptionReason
+        )];
         $fields['CuotaTotal'] = $this->money((string) $invoice['IVA_IMPORT']);
         $fields['ImporteTotal'] = $this->money((string) $invoice['TOTAL']);
         $fields['SistemaInformatico'] = $this->systemBlock();
@@ -170,7 +174,7 @@ final class AeatInvoiceRecordMapper
         return $row;
     }
 
-    private function breakdown(array $lines): array
+    private function breakdown(array $lines, ?string $invoiceExemptionReason = null): array
     {
         $groups = [];
 
@@ -178,6 +182,7 @@ final class AeatInvoiceRecordMapper
             $regime = strtoupper(trim((string) ($line['IVA_REGIM'] ?? '')));
             $rate = $this->money((string) ($line['IVA_PCT'] ?? '0.00'));
             $exemption = $this->normaliseOptional($line['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null)
+                ?? $invoiceExemptionReason
                 ?? $this->defaultExemptionReason;
 
             if ($regime === 'EXEMPT') {
