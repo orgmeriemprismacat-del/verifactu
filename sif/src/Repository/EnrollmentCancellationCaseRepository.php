@@ -104,9 +104,38 @@ final class EnrollmentCancellationCaseRepository
         if ($row === null) {
             throw SifException::conflict('Cancellation case not found');
         }
-        if ($row['DECISION_HASH'] !== null && (string) $row['DECISION_HASH'] !== $decisionHash) {
-            throw SifException::conflict('Cancellation request already has a different decision');
+        if ($row['DECISION_HASH'] !== null
+            && (string) $row['DECISION_HASH'] !== $decisionHash
+            && (string) $row['STATE'] !== 'REVIEW_REQUIRED'
+        ) {
+            throw SifException::conflict(
+                'Cancellation request already has a different final decision'
+            );
         }
+
+        $revisionNo = (int) $db->query(
+            "SELECT COALESCE(MAX(REVISION_NO), 0) + 1
+             FROM enrollment_cancellation_case_revision
+             WHERE REQUEST_ID = " . $db->quote($requestId)
+        )->fetchColumn();
+
+        $db->prepare(
+            'INSERT INTO enrollment_cancellation_case_revision (
+                UUID_REVISION, REQUEST_ID, REVISION_NO,
+                DECISION_HASH, DECISION_JSON, RESULT_JSON,
+                REVIEW_REQUIRED, REVIEW_REASON, ACTOR_ID
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $this->uuids->generate(),
+            $requestId,
+            $revisionNo,
+            $decisionHash,
+            $this->json($decision),
+            $this->json($result),
+            $reviewRequired ? 1 : 0,
+            $reviewRequired ? $reviewReason : null,
+            (string) $row['ACTOR_ID'],
+        ]);
 
         $state = $reviewRequired ? 'REVIEW_REQUIRED' : 'ECONOMIC_FISCAL_APPLIED';
         $db->prepare(
