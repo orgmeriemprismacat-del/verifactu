@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/load-runtime-secrets.php';
+
 return [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
