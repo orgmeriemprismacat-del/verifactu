@@ -43,6 +43,10 @@ final class AeatInvoiceQrUrlBuilder
             throw SifException::validation('Invalid issuer NIF for AEAT invoice QR');
         }
 
+        // AEAT QR spec 0.5.0 requires URL-encoding using UTF-8, while the
+        // textual parameter values themselves are limited to printable
+        // ASCII bytes 32-126. RFC3986 below therefore percent-encodes every
+        // reserved byte without relaxing the parameter character contract.
         if (
             $invoiceNumber === ''
             || strlen($invoiceNumber) > 60
