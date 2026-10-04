@@ -95,8 +95,8 @@ final class RecordFactory
         $fields['Subsanacion'] = 'S';
         $fields['RechazoPrevio'] = match ($mode) {
             'SUBSANACION' => 'N',
-            'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO' => 'X',
-            'SUBSANACION_RECHAZADA' => 'S',
+            'RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA' => 'S',
+            'SIN_REGISTRO_PREVIO' => 'X',
             default => throw new \InvalidArgumentException('Unknown subsanation mode.'),
         };
         return $this->freeze('RegistroAlta', $original['header'], $fields, $previous, $generatedAt);
@@ -128,37 +128,11 @@ final class RecordFactory
                 throw new \InvalidArgumentException('AEAT totals require decimal strings with two places.');
             }
         }
-        $invoiceType = (string) ($record['TipoFactura'] ?? '');
-        $isRectification = preg_match('/^R[1-5]$/D', $invoiceType) === 1;
-
-        if ($isRectification) {
-            $method = (string) ($record['TipoRectificativa'] ?? '');
-            if (!in_array($method, ['S', 'I'], true)) {
-                throw new \InvalidArgumentException('Rectification method is required.');
-            }
-
-            if ($method === 'S' && empty($record['ImporteRectificacion'])) {
-                throw new \InvalidArgumentException(
-                    'Substitutive rectification requires ImporteRectificacion.'
-                );
-            }
-
-            if ($method === 'I' && array_key_exists('ImporteRectificacion', $record)) {
-                throw new \InvalidArgumentException(
-                    'Incremental rectification cannot include ImporteRectificacion.'
-                );
-            }
-        } elseif (
-            array_key_exists('TipoRectificativa', $record)
-            || array_key_exists('FacturasRectificadas', $record)
-            || array_key_exists('ImporteRectificacion', $record)
-        ) {
-            throw new \InvalidArgumentException(
-                'Rectification fields are only valid for invoice types R1 to R5.'
-            );
+        if (str_starts_with($record['TipoFactura'] ?? '', 'R')
+            && !in_array($record['TipoRectificativa'] ?? '', ['S', 'I'], true)) {
+            throw new \InvalidArgumentException('Rectification method is required.');
         }
-
-        if ($invoiceType === 'F1' && empty($record['Destinatarios'])) {
+        if (($record['TipoFactura'] ?? '') === 'F1' && empty($record['Destinatarios'])) {
             throw new \InvalidArgumentException('Complete invoice requires its recipient.');
         }
     }

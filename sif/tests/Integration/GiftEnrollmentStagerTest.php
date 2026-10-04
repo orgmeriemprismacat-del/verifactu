@@ -76,6 +76,52 @@ final class GiftEnrollmentStagerTest
         Assert::same(false, str_contains((string) $party['SNAPSHOT_JSON'], $code));
     }
 
+    public function testGenericHoursGiftStagesChosenCourseWhenEditionHoursMatch(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseEdition($db, 30);
+        $db->exec("UPDATE regal SET CCURS='30'");
+        $this->setImmutableGiftTarget($db, '30');
+
+        $result = $this->stager()->stage(
+            $db,
+            $db,
+            501,
+            $code,
+            $holder,
+            $this->price()
+        );
+
+        Assert::same('RESERVED', $result['status']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation
+             WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID='501'"
+        )->fetchColumn());
+    }
+
+    public function testGenericHoursGiftRejectsChosenCourseWithDifferentEditionHours(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseEdition($db, 30);
+        $db->exec("UPDATE regal SET CCURS='40'");
+        $this->setImmutableGiftTarget($db, '40');
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        )->fetchColumn());
+    }
+
     public function testSecondEnrollmentCannotStageSameReservedGift(): void
     {
         [$db, $code, $holder] = $this->fixture();
@@ -379,6 +425,22 @@ final class GiftEnrollmentStagerTest
         )->fetchColumn());
     }
 
+    private function createLegacyCourseEdition(\PDO $db, int $hours): void
+    {
+        $db->exec(
+            'CREATE TEMPORARY TABLE curs (
+                CURS VARCHAR(80) NOT NULL,
+                ANY INT NOT NULL,
+                MES VARCHAR(12) NOT NULL,
+                HORES INT NOT NULL
+            )'
+        );
+        $statement = $db->prepare(
+            'INSERT INTO curs (CURS, ANY, MES, HORES) VALUES (?, ?, ?, ?)'
+        );
+        $statement->execute(['COURSE-TEST', 2026, '09', $hours]);
+    }
+
     private function stager(): GiftEnrollmentStager
     {
         return new GiftEnrollmentStager(
@@ -410,6 +472,25 @@ final class GiftEnrollmentStagerTest
                 'reason' => 'GIFT_REDEMPTION_NON_BILLABLE',
             ],
         ];
+    }
+
+    private function setImmutableGiftTarget(\PDO $db, string $target): void
+    {
+        $statement = $db->prepare(
+            'UPDATE commercial_entitlement SET RULE_SNAPSHOT_JSON = ?'
+        );
+        $statement->execute([$this->giftRuleSnapshot($target)]);
+    }
+
+    private function giftRuleSnapshot(string $target): string
+    {
+        return json_encode([
+            'source' => 'uc017_gift_purchase',
+            'legacy_gift_id' => 77,
+            'legacy_course_code' => $target,
+            'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
+            'holder_state' => 'UNCLAIMED',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 
     private function fixture(): array
@@ -568,7 +649,7 @@ final class GiftEnrollmentStagerTest
             $holder,
             $origin,
             'GIFT_V1',
-            '{}',
+            $this->giftRuleSnapshot('COURSE-TEST'),
             '120.00',
             'EUR',
             'ACTIVE',

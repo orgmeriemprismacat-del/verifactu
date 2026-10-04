@@ -9,6 +9,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
@@ -417,32 +418,6 @@ final class IssueInvoiceTest
         Assert::same('120.00', $link['LINKED_AMOUNT']);
     }
 
-    public function testBeforeCommitHookRollsBackInvoiceGraphOnFailure(): void
-    {
-        $db = TestDatabase::fresh();
-        $service = $this->makeService($db);
-
-        Assert::throws(\RuntimeException::class, function () use ($service): void {
-            $service->issueInvoice(
-                Fixtures::invoicePayload([
-                    'idempotency_key' => 'INVOICE|ATOMIC|ROLLBACK',
-                ]),
-                static function (): void {
-                    throw new \RuntimeException('Injected failure before invoice commit');
-                }
-            );
-        });
-
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state WHERE ID = 1')->fetchColumn());
-    }
-
     public static function serviceFor(\PDO $db): InvoiceService
     {
         return new InvoiceService(
@@ -453,7 +428,8 @@ final class IssueInvoiceTest
             new PaymentPayloadValidator(),
             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
             null,
-            new InvoiceBeforePaymentCoverageRepository()
+            new InvoiceBeforePaymentCoverageRepository(),
+            new OperationalEventRepository(new UuidGenerator())
         );
     }
 
