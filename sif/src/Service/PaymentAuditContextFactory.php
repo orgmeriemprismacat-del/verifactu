@@ -51,7 +51,9 @@ final class PaymentAuditContextFactory
                 (string) ($config['env'] ?? 'local')
             ),
             'source_channel' => $channel,
-            'actor_type' => 'HUMAN',
+            'actor_type' => in_array($channel, ['INTRANET', 'ADMIN_TOOL'], true)
+                ? 'HUMAN'
+                : 'PROCESS',
             'actor_id' => trim((string) ($actor['actor_id'] ?? '')),
             'actor_role' => $roles[0] ?? null,
             'reason_code' => $reasonCode,
