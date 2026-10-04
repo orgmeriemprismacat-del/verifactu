@@ -8,9 +8,8 @@ if (!$configOk) {
 	<?php
 }
 else {
-    $sifInvoiceQueryUiEnabled = getenv('SIF_INVOICE_QUERY_UI_ENABLED') === '1';
-    $sifUc005RectificationUiEnabled = $sifInvoiceQueryUiEnabled
-        && getenv('SIF_UC005_RECTIFICATION_UI_ENABLED') === '1';
+    $sifUc005RectificationUiEnabled =
+        getenv('SIF_UC005_RECTIFICATION_UI_ENABLED') === '1';
     $sifUc005Csrf = '';
 
     if ($sifUc005RectificationUiEnabled) {

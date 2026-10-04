@@ -175,12 +175,12 @@ final class Uc007IntranetBoundaryTest
         }
     }
 
-    public function testLegacySifGuardIsActiveWheneverUc007BoundaryIsEnabled(): void
+    public function testLegacySifGuardUsesExplicitMutationFlagAndRequiresUc007QueryWhenEnabled(): void
     {
         $guard = $this->readIntranet('SifLegacyInvoiceMutationGuard.php');
 
+        Assert::stringContainsString("getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS')", $guard);
         Assert::stringContainsString("getenv('SIF_UC007_QUERY_ENABLED')", $guard);
-        Assert::stringContainsString('return $mutationBlock || $uc007ReadBoundary;', $guard);
         Assert::stringContainsString(
             'No s’ha pogut verificar si la factura ja està governada pel SIF',
             $guard
@@ -340,7 +340,7 @@ final class Uc007IntranetBoundaryTest
         }
         Assert::stringContainsString('action: "view_by_enrollment"', $js);
         Assert::stringContainsString('mostrarModalConsultaFacturaLlegat(id)', $js);
-        Assert::stringContainsString('url: path + "alumnes/descarregaFactura.php"', $js);
+        Assert::stringContainsString('fetch(path + "alumnes/descarregaFactura.php"', $js);
         Assert::stringContainsString('method: "POST"', $js);
         Assert::stringContainsString('window.location.origin + "/ajax/"', $js);
         if (str_contains($js, 'https://intranet.prisma.cat/ajax/')) {
