@@ -315,3 +315,22 @@ Per tant, ja no és vàlida de forma aïllada la frase “l'únic bloqueig és d
 el mapping de superfície i la retirada/hardening de l'entrada llegada formen part del
 criteri tècnic de tancament. Estat vigent:
 **CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
+
+## 12. Findings F-017-24…F-017-30 — continuació 2026-10-04
+
+Aquesta secció substitueix l'estat anterior de F-017-21/F-017-22 quan hi hagi
+contradicció.
+
+| Troballa | Estat actual | Evidència de codi | Pendent |
+| --- | --- | --- | --- |
+| F-017-24 mapping `www -> pay` | **IMPLEMENTAT** | `SIF_GIFT_CHECKOUT_URL`, `GiftCheckoutToken`, web preflight | verificar DocumentRoot/URL real |
+| F-017-25 CBC/IV llegat | **RESOLT NOUS TOKENS** | `GiftLegacyLinkToken` v2 AES-256-GCM | drenar i retirar decoder v1 |
+| F-017-26 bypass checkout/callback `www` | **HARDENIT + 410 EN CUTOVER** | guards, MerchantData signat, GET_LOCK | prova rollback/preprod |
+| F-017-27 callback fiscal llegat a `pay` | **RETIRAT** | tombstone 410 permanent | desplegament |
+| F-017-28 email a retorn llegat | **HARDENIT/RETIRAT EN CUTOVER** | retorns 410 + escaping | navegador/pre |
+| F-017-29 intent pendent etern | **RESOLT** | EXPIRES_AT + REVIEW/reconciliació | prova MySQL/entorn |
+| F-017-30 errors classe pagament | **RESOLT** | ID/títol/template corregits | CI |
+
+Per tant, els bloquejos de programació coneguts detectats en aquesta auditoria han
+quedat tractats en candidata. Els bloquejos restants són verificació CI, configuració,
+desplegament, valors AEAT reals i evidència E2E.
