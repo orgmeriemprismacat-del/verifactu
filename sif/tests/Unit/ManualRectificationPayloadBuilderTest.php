@@ -38,6 +38,7 @@ final class ManualRectificationPayloadBuilderTest
         Assert::same('RECTIFICATIVA', $payload['relations'][0]['source_type']);
         Assert::same(100, $payload['relations'][0]['source_id']);
         Assert::same('RECTIFIES', $payload['relations'][0]['relation_type']);
+        Assert::same(0, $payload['relations'][0]['visible_alumne']);
         Assert::same(false, array_key_exists('aeat_fields', $payload));
     }
 
