@@ -173,7 +173,7 @@ try {
                 'result' => 'FAILED',
                 'is_terminal' => true,
                 'error_code' => substr(
-                    strtoupper(str_replace('\\\\', '_', $exception::class)),
+                    strtoupper(str_replace('\\', '_', $exception::class)),
                     0,
                     80
                 ),
@@ -189,7 +189,7 @@ try {
                 'result' => 'FAILED',
                 'is_terminal' => true,
                 'error_code' => substr(
-                    strtoupper(str_replace('\\\\', '_', $exception::class)),
+                    strtoupper(str_replace('\\', '_', $exception::class)),
                     0,
                     80
                 ),
