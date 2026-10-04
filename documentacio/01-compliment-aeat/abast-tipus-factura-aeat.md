@@ -68,3 +68,8 @@ Si PrisMa decideix oferir en el futur la substitució/canje de factures simplifi
 8. superar la porta de release abans d'habilitar el procediment en producció.
 
 Fins que aquests passos no s'hagin completat, `F3` continuarà rebutjat pel SIF PrisMa.
+
+
+## 6. Relació amb rectificatives i subsanacions
+
+La separació entre F3, factures rectificatives R1–R5, subsanacions de registre i anul·lacions queda fixada a [decisio-rectificatives-subsanacions-i-recuperacio.md](decisio-rectificatives-subsanacions-i-recuperacio.md). F3 no s'utilitza com a via de correcció d'una factura ni d'un registre AEAT.
