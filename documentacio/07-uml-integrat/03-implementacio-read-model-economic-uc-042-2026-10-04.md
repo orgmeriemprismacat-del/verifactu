@@ -18,7 +18,21 @@
 | UI econòmica UC-042 | Sí | panell SIF només lectura darrere flag | Estàtic | Prova navegador/preproducció |
 | Mutació econòmica lliure | Prohibida | interceptada a `#dades-pagament` quan el panell SIF està actiu | Estàtic | Substituir definitivament el modal llegat quan tots els fluxos SIF estiguin desplegats |
 
-## 2. Arquitectura FINAL
+## 2. Arquitectura ACTUAL
+
+```mermaid
+flowchart LR
+    A[Mostrar alumne legacy] --> B[mostrarInformacioUsuari.php]
+    B --> C[Intranet.php / inscripcions]
+    A --> D[mostraModalConsultaInformacio.php]
+    D --> E[A_PAGAR / PAGAMENT / IDPAG / FACTURA_RELACIONADA]
+    A --> F[mostraModalConsultaFactura.php]
+    F --> G[Factura llegat]
+```
+
+**Problema ACTUAL:** dades personals, acadèmiques, econòmiques i fiscals es barregen a la mateixa superfície; el resum econòmic llegat pot editar camps que ja no poden representar la realitat SIF.
+
+## 3. Arquitectura FINAL
 
 ```mermaid
 flowchart LR
@@ -38,7 +52,7 @@ flowchart LR
 
 `InvoiceQueryService` es conserva com a read model fiscal d’una factura. El nou `StudentEconomicQueryService` és l’agregador de persona/inscripcions i **no** es redueix a un JOIN factura→pagament.
 
-## 3. Resolució de factures rectificatives
+## 4. Resolució de factures rectificatives
 
 La selecció comença només per factures relacionades directament amb les inscripcions de l’alumne mitjançant `fact_rels(SOURCE_TYPE='INSCRIPCIO')`. A partir d’aquest conjunt es resol iterativament la família fiscal amb `factura_rectificacio`, en ambdós sentits:
 
@@ -48,7 +62,7 @@ La selecció comença només per factures relacionades directament amb les inscr
 
 Això permet recuperar una rectificativa des de la situació econòmica de l’alumne encara que la rectificativa no hagi heretat físicament totes les relacions de l’original. La resposta no exposa el conjunt complet de `fact_rels`, evitant revelar identificadors d’altres participants en una factura de grup.
 
-## 4. Fonts canòniques
+## 5. Fonts canòniques
 
 La pantalla ha de tractar com a canònic:
 
@@ -61,7 +75,7 @@ La pantalla ha de tractar com a canònic:
 
 Els camps llegats `A_PAGAR`, `PAGAMENT`, `IDPAG`, `FACTURA_RELACIONADA` poden servir com a dada històrica o de reconciliació, però no com a font econòmica autoritativa ni com a camps d’edició lliure.
 
-## 5. Seguretat i visibilitat
+## 6. Seguretat i visibilitat
 
 - El navegador envia només el document de l’alumne seleccionat.
 - L’adaptador intranet resol al servidor les seves inscripcions.
@@ -71,7 +85,7 @@ Els camps llegats `A_PAGAR`, `PAGAMENT`, `IDPAG`, `FACTURA_RELACIONADA` poden se
 - No es retornen relacions de participants.
 - En moviments entre inscripcions, un ID origen/destí fora de l’abast de l’alumne es redacciona.
 
-## 6. Operacions
+## 7. Operacions
 
 UC-042 queda principalment com a consulta. Les mutacions es deriven als UC existents:
 
@@ -83,14 +97,14 @@ UC-042 queda principalment com a consulta. Les mutacions es deriven als UC exist
 
 No es crea cap UC nou.
 
-## 7. Flags i desplegament
+## 8. Flags i desplegament
 
 - Backend intranet: `SIF_UC042_ECONOMIC_READ_ENABLED=1`.
 - UI: `SIF_UC042_ECONOMIC_UI_ENABLED=1`.
 - API SIF: configurar `SIF_STUDENT_ECONOMIC_API_URL` i, si no s’usa el valor per defecte, `SIF_INTERNAL_STUDENT_ECONOMIC_SIGNED_PATH`.
 - Els rols de lectura provenen de `SIF_STUDENT_ECONOMIC_READ_ROLES`; si no s’informen, la configuració reutilitza els rols de lectura completa de factures.
 
-## 8. Proves obligatòries pendents d’evidència
+## 9. Proves obligatòries pendents d’evidència
 
 1. Alumne amb factura normal i pagament parcial.
 2. Factura emesa abans de cobrament amb zero pagaments.
