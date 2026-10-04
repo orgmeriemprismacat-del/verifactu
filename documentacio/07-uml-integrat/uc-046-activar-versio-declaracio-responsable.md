@@ -171,3 +171,18 @@ Note over S,R: Els repositoris i l'orquestrador d'activació són disseny, el SQ
 ## 6. Traçabilitat
 
 [UC-46 original](../06-fitxes-funcionals/uc-046.md) · [UC-83 governança original](../06-fitxes-funcionals/uc-083.md) · [UC-38 certificat](uc-038-configurar-sif-certificat.md) · [UC-39 proves](uc-039-proves-gate-go-no-go.md) · [UC-40 backup](uc-040-backup-restauracio.md) · [Migració sif_version/sif_declaration](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [SoapTransport limitat a proves](../../sif/src/Aeat/SoapTransport.php).
+
+## Actualització de gate productiu · 2026-10-04
+
+El transport ja no està codificat com a “només proves”: `SoapTransport` admet **exactament un endpoint segons l'entorn**. PREPROD només pot usar l'endpoint extern de proves; PROD només pot usar el productiu. Això **no converteix la producció en autoritzada**.
+
+El worker productiu exigeix simultàniament:
+
+- `SIF_ENV=production`;
+- `--send-production`;
+- `SIF_AEAT_PRODUCTION_RELEASE_APPROVED=1`.
+
+Aquesta variable és una porta tècnica de release, no una aprovació jurídica. UC-46 continua exigint evidències de la candidata, certificat/representació, documentació, PDF/QR/XML, restauració i resultat real de preproducció abans de permetre que la porta es configuri a 1.
+
+La declaració responsable continua en BORRADOR fins que les evidències de la [matriu AEAT de 04/10/2026](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md) quedin tancades.
+
