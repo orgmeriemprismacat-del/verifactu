@@ -268,6 +268,8 @@ final class PaymentRepository
                 + $requestedCents;
         }
 
+        ksort($requestedByInvoice, SORT_STRING);
+
         foreach ($requestedByInvoice as $uuidFactura => $requestedCents) {
             $invoiceStmt = $db->prepare(
                 'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
