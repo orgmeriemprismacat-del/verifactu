@@ -420,3 +420,12 @@ El nucli d'UC-001 accepta ara `uuid_operation` validat i el vincula transacciona
 Per al flux Alumne PrisMa, `PrismaStudentCourseCheckoutService` crea/reutilitza una `commercial_operation_line` a partir del snapshot trusted de preu/impost, congela `operation.line_uuid` a l'intent, `LegacyCourseInvoicePayloadBuilder` el propaga i `InvoiceRepository` crea `operation_line_invoice_link`. La prova d'integració cobreix la cadena checkout → intent → callback validat → factura → operació → línia de factura.
 
 Aquesta cobertura **no és encara universal**: pack, grup, regal, USOC, manual i altres fluxos que no creen una operació/línia comercial autoritativa continuen marcats com a FINAL pendent. Igualment, `aeat_fields` continua sent fail-closed en entorns qualificats però falta un assembler fiscal transversal server-side.
+
+## Actualització transversal AEAT · 2026-10-04
+
+L'emissió oficial en PREPROD/PROD ja no accepta que el canal construeixi `aeat_fields`. Després de persistir `factura`, `factura_linia` i `fact_rels` dins la mateixa transacció, `InvoiceRepository` reconstrueix el snapshot persistent i `AeatInvoiceRecordMapper` genera el registre oficial AEAT. El mapper deriva `IDFactura`, destinatari, `Desglose`, totals i `SistemaInformatico` des de dades persistides; després `RecordFactory` congela encadenament i huella.
+
+En factures exemptes, la causa AEAT queda congelada al payload validat. En PREPROD/PROD una exempció sense `exemption_reason` ni política `SIF_AEAT_DEFAULT_EXEMPTION_REASON` falla tancada. F3 queda explícitament fora de l'abast funcional PrisMa.
+
+Quan el registre AEAT oficial existeix, la mateixa emissió deixa pendents jobs idempotents de PDF, QR i XML. Vegeu [matriu d'integració fiscal 2026-10-04](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
+
