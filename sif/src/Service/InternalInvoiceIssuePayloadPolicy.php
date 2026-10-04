@@ -65,6 +65,13 @@ final class InternalInvoiceIssuePayloadPolicy
             );
         }
 
+        if ($this->requireOfficialAeatSnapshot) {
+            // Fail before persistence if the server-side identity required by the
+            // central mapper is incomplete. The returned block is deliberately
+            // not attached to the channel payload.
+            $this->serverSystemInformation();
+        }
+
         if (!$this->requireOfficialAeatSnapshot && array_key_exists('aeat_fields', $payload)) {
             if ($this->issuerNif === '' || $this->issuerName === '' || $this->issuerNif === 'G00000000') {
                 throw new \RuntimeException('Configured non-placeholder SIF issuer is required for official AEAT payloads');
