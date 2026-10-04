@@ -46,9 +46,34 @@ final class PrivateDocumentStore
             throw SifException::forbidden('Document path escapes private storage');
         }
 
+        $hash = hash('sha256', $bytes);
+        if (is_file($target)) {
+            $stored = $this->readVerified($relativePath, $hash);
+            if (!hash_equals($hash, hash('sha256', $stored))) {
+                throw SifException::conflict('Existing document does not match retry bytes');
+            }
+
+            return [
+                'path' => $relativePath,
+                'hash' => $hash,
+                'size' => strlen($stored),
+                'reused' => true,
+            ];
+        }
+
         $file = @fopen($target, 'xb');
         if ($file === false) {
-            throw SifException::conflict('Document already exists or cannot be created');
+            // A concurrent writer may have won after the is_file() check.
+            if (is_file($target)) {
+                $stored = $this->readVerified($relativePath, $hash);
+                return [
+                    'path' => $relativePath,
+                    'hash' => $hash,
+                    'size' => strlen($stored),
+                    'reused' => true,
+                ];
+            }
+            throw SifException::unavailable('Document cannot be created in private storage');
         }
 
         try {
@@ -62,7 +87,6 @@ final class PrivateDocumentStore
         }
 
         @chmod($target, 0600);
-        $hash = hash('sha256', $bytes);
         $stored = $this->readVerified($relativePath, $hash);
         if (!hash_equals($hash, hash('sha256', $stored))) {
             throw SifException::conflict('Document verification failed after write');
@@ -72,6 +96,7 @@ final class PrivateDocumentStore
             'path' => $relativePath,
             'hash' => $hash,
             'size' => $length,
+            'reused' => false,
         ];
     }
 
