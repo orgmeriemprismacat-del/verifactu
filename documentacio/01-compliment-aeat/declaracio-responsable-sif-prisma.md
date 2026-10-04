@@ -23,7 +23,8 @@ Antes de retirar la indicación de borrador deben quedar completados estos punto
 - incidencias bloqueantes cerradas;
 - visto bueno técnico emitido;
 - persona con representación suficiente confirmada por la entidad;
-- declaración accesible dentro del propio SIF.
+- declaración accesible dentro del propio SIF;
+- alcance funcional de los tipos de factura contrastado, incluida la exclusión expresa de `F3` mientras el sistema no ofrezca el canje/sustitución de facturas simplificadas.
 
 ## 1.a Nombre del sistema informático
 
@@ -55,6 +56,12 @@ El SIF PrisMa es una aplicación web centralizada para la facturación propia de
 10. integración con los flujos internos y con las notificaciones de Redsys.
 
 Los canales de venta y gestión solicitan la operación al SIF. El SIF valida la petición, impide duplicidades, asigna la numeración fiscal, genera la factura y el registro de facturación, calcula la huella, conserva la información y gestiona la remisión a la AEAT.
+
+### Alcance funcional de tipos de factura
+
+La versión candidata 1.0.0 no ofrece el procedimiento `F3` de sustitución o canje de facturas simplificadas previamente expedidas y declaradas. Associació PrisMa declara que este procedimiento no forma parte de sus flujos ordinarios previstos para esta versión. Por tanto, `F3` queda fuera del alcance funcional declarado y se rechaza en el validador de entrada. Esta exclusión no debe describirse como cobertura completa del catálogo AEAT. Cualquier incorporación futura de `F3` requerirá una nueva decisión de alcance, implementación, pruebas y actualización documental previa a su activación.
+
+Véase [`abast-tipus-factura-aeat.md`](abast-tipus-factura-aeat.md).
 
 ## 1.e Funcionamiento exclusivo como VERI FACTU
 
