@@ -144,6 +144,11 @@ return [
     'aeat' => [
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
+        'transport_mode' => strtolower(trim(getenv('SIF_AEAT_TRANSPORT_MODE') ?: '')),
+        'production_enabled' => getenv('SIF_AEAT_PRODUCTION_ENABLED') === '1',
+        'release_id' => getenv('SIF_AEAT_RELEASE_ID') ?: '',
+        'release_gate_file' => getenv('SIF_AEAT_RELEASE_GATE_FILE') ?: '',
+        'runtime_environment' => getenv('SIF_ENV') ?: 'local',
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
