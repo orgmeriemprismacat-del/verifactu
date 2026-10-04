@@ -268,8 +268,9 @@ final class AeatInvoiceRecordMapper
             }
         }
 
-        $systemId = strtoupper(trim((string) $this->systemInformation['system_id']));
-        if (preg_match('/^[A-Z0-9]{2}$/D', $systemId) !== 1) {
+        $rawSystemId = trim((string) $this->systemInformation['system_id']);
+        $systemId = strtoupper($rawSystemId);
+        if ($rawSystemId !== $systemId || preg_match('/^[A-Z0-9]{2}$/D', $systemId) !== 1) {
             throw new \RuntimeException(
                 'IdSistemaInformatico must contain exactly two uppercase letters/digits'
             );
