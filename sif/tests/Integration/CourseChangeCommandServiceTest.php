@@ -63,6 +63,31 @@ final class CourseChangeCommandServiceTest
         Assert::same(99, $reused['target_enrollment_id']);
     }
 
+    public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(51, 'A', 'B', '100.00', '80.00', '100.00');
+        $preview = $service->preview($actor, $input);
+
+        $base = array_merge($input, [
+            'idempotency_key' => 'UC071-TEST-EXCESS-DECISION',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi amb excés',
+        ]);
+
+        $service->confirm($actor, array_merge($base, [
+            'excess_resolution' => 'CREDIT',
+        ]));
+
+        Assert::throws(SifException::class, static function () use ($service, $actor, $base): void {
+            $service->confirm($actor, array_merge($base, [
+                'excess_resolution' => 'REFUND',
+            ]));
+        }, 409);
+    }
+
     public function testIssuedInvoiceBlocksAcademicUntilFiscalEvidence(): void
     {
         $db = TestDatabase::fresh();

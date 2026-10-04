@@ -24,6 +24,38 @@ final class CourseChangeEconomicPlanner
                     'Invalid course-change credit compensation amount'
                 );
             }
+
+            $uuidCredit = strtolower(trim((string) ($selection['uuid_credit'] ?? '')));
+            if ($uuidCredit === '') {
+                throw SifException::validation(
+                    'Course-change compensation requires a selected credit'
+                );
+            }
+
+            $selectedCredit = null;
+            foreach ((array) ($preview['balance']['credits'] ?? []) as $credit) {
+                if (!is_array($credit)) {
+                    continue;
+                }
+                if (strtolower(trim((string) ($credit['UUID_CREDIT'] ?? ''))) === $uuidCredit) {
+                    $selectedCredit = $credit;
+                    break;
+                }
+            }
+            if ($selectedCredit === null) {
+                throw SifException::conflict(
+                    'Selected course-change credit is not part of the current holder balance'
+                );
+            }
+
+            $creditAvailable = $this->cents(
+                $selectedCredit['IMPORT_DISPONIBLE'] ?? '0.00'
+            );
+            if ($compensation > $creditAvailable) {
+                throw SifException::validation(
+                    'Course-change compensation exceeds selected credit balance'
+                );
+            }
         }
 
         $remainingDue = max(0, $due - $compensation);

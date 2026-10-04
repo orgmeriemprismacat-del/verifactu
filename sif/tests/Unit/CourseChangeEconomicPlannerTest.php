@@ -21,6 +21,10 @@ final class CourseChangeEconomicPlannerTest
     public function testHigherPriceCanUseBalanceAndCollectRemainder(): void
     {
         $preview = $this->preview('100.00', '140.00', '25.00');
+        $preview['balance']['credits'] = [[
+            'UUID_CREDIT' => 'credit-1',
+            'IMPORT_DISPONIBLE' => '25.00',
+        ]];
         $plan = (new CourseChangeEconomicPlanner())->plan(
             $preview,
             ['compensation_amount' => '20.00', 'uuid_credit' => 'credit-1'],
@@ -46,6 +50,23 @@ final class CourseChangeEconomicPlannerTest
         $credit = $planner->plan($preview, ['excess_resolution' => 'CREDIT'], true);
         Assert::same('REALLOCATE_AND_CREATE_CREDIT', $credit['action']);
         Assert::same('20.00', $credit['excess_amount']);
+    }
+
+    public function testCompensationRejectsCreditOutsideCurrentBalance(): void
+    {
+        $preview = $this->preview('100.00', '140.00', '25.00');
+        $preview['balance']['credits'] = [[
+            'UUID_CREDIT' => 'credit-a',
+            'IMPORT_DISPONIBLE' => '25.00',
+        ]];
+
+        Assert::throws(SifException::class, static function () use ($preview): void {
+            (new CourseChangeEconomicPlanner())->plan(
+                $preview,
+                ['compensation_amount' => '20.00', 'uuid_credit' => 'credit-b'],
+                true
+            );
+        }, 409);
     }
 
     private function preview(string $paid, string $target, string $balance = '0.00'): array
