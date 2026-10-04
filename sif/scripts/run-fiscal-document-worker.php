@@ -46,7 +46,9 @@ try {
         new CommandPdfRenderer((string) ($documents['wkhtmltopdf_bin'] ?? 'wkhtmltopdf')),
         new VerifactuQrUrlBuilder(),
         (int) ($documents['base_retry_seconds'] ?? 60),
-        (int) ($documents['max_retry_seconds'] ?? 3600)
+        (int) ($documents['max_retry_seconds'] ?? 3600),
+        (string) ($config['env'] ?? $environment),
+        (string) ($config['issuer']['nif'] ?? getenv('SIF_ISSUER_NIF') ?: '')
     );
 
     $recover = in_array('--recover-stale', $argv, true);
