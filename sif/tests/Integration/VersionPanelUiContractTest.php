@@ -37,6 +37,41 @@ final class VersionPanelUiContractTest
         }
         Assert::stringContainsString('X-CSRF-Token', $app);
         Assert::stringContainsString('assertCsrf', $actions);
+        Assert::stringContainsString("Cache-Control: private, no-store", $actions);
+        Assert::stringContainsString("header('Allow: POST')", $actions);
+        Assert::stringContainsString('$exception instanceof SifException', $actions);
+        Assert::stringContainsString('Internal SIF version governance error', $actions);
+        Assert::stringContainsString('window.confirm', $app);
+        Assert::stringContainsString('dataset.operationId', $app);
+    }
+
+    public function testTechnicalPreflightRequiresPanelSecurityAndExternalStorage(): void
+    {
+        $script = $this->read('scripts/preflight-version-governance.php');
+
+        Assert::stringContainsString('panel_launch_key_id_configured', $script);
+        Assert::stringContainsString('panel_launch_secret_configured', $script);
+        Assert::stringContainsString('version_session_ttl_valid', $script);
+        Assert::stringContainsString("declarationRootConfig === ''", $script);
+        Assert::stringContainsString('outsideRelease', $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+    }
+
+    public function testEvidenceCliIsReadOnlyAndProductionGuarded(): void
+    {
+        $script = $this->read('scripts/verify-version-governance-evidence.php');
+        $verifier = $this->read('src/Service/SifVersionEvidenceVerifier.php');
+
+        Assert::stringContainsString('SIF_UC010_EVIDENCE_ALLOW_PRODUCTION', $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString("'production_authorized' => false", $verifier);
+        Assert::stringContainsString("SELECT COUNT(*) FROM sif_version WHERE STATUS = 'ACTIVE'", $verifier);
+
+        foreach (['INSERT INTO', 'UPDATE sif_version', 'DELETE FROM'] as $forbidden) {
+            if (str_contains($verifier, $forbidden)) {
+                Assert::fail('UC-010 evidence verifier must remain read-only: ' . $forbidden);
+            }
+        }
     }
 
     public function testIntranetLaunchIsAllowlistedForVersions(): void
@@ -50,6 +85,8 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("['incidents', 'versions']", $launcher);
         Assert::stringContainsString("SIF_PANEL_VERSIONS_URL", $launcher);
         Assert::stringContainsString("SIF_PANEL_VERSIONS_PATH", $launcher);
+        Assert::stringContainsString('SIF versions panel URL is not configured', $launcher);
+        Assert::stringContainsString("pay(?:-(?:dev|test|pre))?", $this->read('../codi-drive/intranet-actual/SifPanelLaunchToken.php'));
     }
 
     private function read(string $relativePath): string
