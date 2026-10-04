@@ -167,7 +167,7 @@ Per tant l'estat autoritatiu és:
 - producer/queue UC-004 post-COMMIT: **WIRED OPT-IN A #166**; `SIF_UC004_DOCUMENT_ENQUEUE` + `SIF_UC004_DOCUMENT_GENERATOR_VERSION`;
 - repository PHP de jobs: **VERSIONAT A #166**, amb primitives de lease/retry/stale; CI del HEAD pendent;
 - snapshot documental immutable verificat: **VERSIONAT A #166**, amb prova de tamper/hash mismatch; CI del HEAD pendent;
-- processor/lease/retry + storage writer privat/hash: **VERSIONATS A #166**, no wired; CI pendent;
+- processor/lease/retry + storage writer privat/hash: **VERSIONATS A #166**; queue post-COMMIT wired opt-in; renderer/worker executable encara pendent; CI pendent;
 - renderer fiscal PDF/QR/XML concret: **PENDENT**;
 - worker executable/supervisat: **PENDENT**. El wiring post-COMMIT ja existeix i queda desactivat per defecte fins disposar del renderer/worker.
 
