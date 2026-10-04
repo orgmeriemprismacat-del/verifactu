@@ -161,8 +161,48 @@ final class SifPaymentWorkspaceTest
             $payload['idempotency_key']
         );
         Assert::same('INSTALLMENT_PAYMENT', $payload['allocations'][0]['allocation_type']);
+        Assert::same(10, $payload['inscription_id']);
         Assert::same('25.00', $payload['amount']);
         Assert::same('INTRANET', $payload['source_channel']);
+    }
+
+
+    public function testInstallmentWithMultipleEnrollmentsRequiresExplicitSelection(): void
+    {
+        $context = $this->context('100.00');
+        $context['enrollment_ids'] = [10, 20];
+
+        Assert::throws(
+            \InvalidArgumentException::class,
+            fn () => \SifPaymentWorkspace::buildPaymentPayload(
+                $context,
+                [
+                    'operation' => 'PAY',
+                    'command_id' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+                    'amount' => '25.00',
+                    'movement_date' => '2026-10-01',
+                    'method' => 'MANUAL',
+                    'is_installment' => true,
+                ],
+                'meriem'
+            )
+        );
+
+        $payload = \SifPaymentWorkspace::buildPaymentPayload(
+            $context,
+            [
+                'operation' => 'PAY',
+                'command_id' => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+                'amount' => '25.00',
+                'movement_date' => '2026-10-01',
+                'method' => 'MANUAL',
+                'is_installment' => true,
+                'inscription_id' => 20,
+            ],
+            'meriem'
+        );
+
+        Assert::same(20, $payload['inscription_id']);
     }
 
     public function testCompensationUsesSpecificCreditRoute(): void
@@ -212,6 +252,7 @@ final class SifPaymentWorkspaceTest
             ],
             'flow_variant' => 'CURS',
             'invoice_before_payment' => false,
+            'enrollment_ids' => [10],
         ];
     }
 }
