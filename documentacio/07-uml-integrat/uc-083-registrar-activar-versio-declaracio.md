@@ -175,3 +175,12 @@ Note over S,R: Les taules SQL no despleguen codi ni validen conformitat per si s
 ## 6. Traçabilitat
 
 [UC-83 original](../06-fitxes-funcionals/uc-083.md) · [UC-46 activació](uc-046-activar-versio-declaracio-responsable.md) · [UC-39 gate](uc-039-proves-gate-go-no-go.md) · [UC-38 certificat](uc-038-configurar-sif-certificat.md) · [UC-40 backup](uc-040-backup-restauracio.md) · [MigrationRunner](../../sif/src/Database/MigrationRunner.php) · [Esquema de versions i declaracions](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+## Actualització de versió/entorn · 2026-10-04
+
+La identitat de la candidata ha d'incloure també la configuració material següent sense secrets: endpoint AEAT esperat per entorn, `IdSistemaInformatico`, versió/instal·lació SIF, política d'exempció, versió del generador documental i mida QR. Un canvi d'aquests valors modifica `CONFIG_HASH` i exigeix requalificació de la candidata.
+
+El transport disposa ara de dues rutes oficials però falla tancat si endpoint i `SIF_ENV` no coincideixen. La producció requereix, a més, el gate explícit `SIF_AEAT_PRODUCTION_RELEASE_APPROVED=1`. El registre de versió no ha de marcar una candidata com a activa si aquest gate no està justificat per evidències de preproducció i la declaració continua en borrador.
+
+Vegeu [matriu d'integració fiscal 2026-10-04](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
+
