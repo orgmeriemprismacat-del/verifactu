@@ -232,7 +232,52 @@ try {
         return;
     }
 
-    if ($action === 'finalize') {
+    if (in_array($action, ['academic', 'communicate', 'finalize'], true)) {
+        $finalizer = new EnrollmentCancellationFinalizeService(
+            $db,
+            $cases,
+            new AcademicEconomicStateEventRepository(
+                new UuidGenerator()
+            ),
+            new NotificationOutboxRepository(new UuidGenerator())
+        );
+        $requestId = requiredCancellationRequestId(
+            $payload['request_id'] ?? null
+        );
+        $actorId = (string) ($actor['actor_id'] ?? '');
+
+        if ($action === 'academic') {
+            $academic = $payload['academic'] ?? null;
+            if (!is_array($academic)) {
+                throw SifException::validation(
+                    'Cancellation academic result is required'
+                );
+            }
+
+            JsonResponse::send(
+                $finalizer->recordAcademic(
+                    $requestId,
+                    $actorId,
+                    $academic
+                )
+            );
+            return;
+        }
+
+        if ($action === 'communicate') {
+            JsonResponse::send(
+                $finalizer->communicate(
+                    $requestId,
+                    $actorId,
+                    filter_var(
+                        $payload['suppress_student_notification'] ?? false,
+                        FILTER_VALIDATE_BOOL
+                    )
+                )
+            );
+            return;
+        }
+
         $academic = $payload['academic'] ?? null;
         if (!is_array($academic)) {
             throw SifException::validation(
@@ -241,18 +286,9 @@ try {
         }
 
         JsonResponse::send(
-            (new EnrollmentCancellationFinalizeService(
-                $db,
-                $cases,
-                new AcademicEconomicStateEventRepository(
-                    new UuidGenerator()
-                ),
-                new NotificationOutboxRepository(new UuidGenerator())
-            ))->finalize(
-                requiredCancellationRequestId(
-                    $payload['request_id'] ?? null
-                ),
-                (string) ($actor['actor_id'] ?? ''),
+            $finalizer->finalize(
+                $requestId,
+                $actorId,
                 $academic,
                 isset($payload['recipient_hash'])
                     ? (string) $payload['recipient_hash']
