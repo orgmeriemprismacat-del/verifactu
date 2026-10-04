@@ -260,3 +260,8 @@ Note over UI,F: La consulta comercial, els permisos i el classificador postemiss
 ## 6. Traçabilitat
 
 [Fitxa base UC-16](../06-fitxes-funcionals/uc-016.md) · [UC-21 factura a responsable](uc-021-empresa-responsable-paga-inscripcions.md) · [UC-07 consulta](uc-007-consultar-factura-estat-document.md) · [Revisió de fons](00-revisio-moviments-inscripcions.md) · [RedsysGroupInvoiceService](../../sif/src/Service/RedsysGroupInvoiceService.php) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualGroupInvoiceService](../../sif/src/Service/ManualGroupInvoiceService.php) · [RedsysGroupInvoiceServiceTest](../../sif/tests/Integration/RedsysGroupInvoiceServiceTest.php).
+
+## Actualització fiscal transversal · 2026-10-04
+
+En grup/empresa, el receptor fiscal i les línies per participant persistides governen el registre AEAT. No es reconstrueix el destinatari des de dades mestres després de l'emissió. El mapper central i els jobs PDF/QR/XML s'apliquen igual que a la resta de canals.
+
