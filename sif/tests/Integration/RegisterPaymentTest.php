@@ -50,6 +50,54 @@ final class RegisterPaymentTest
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
 
+
+    public function testGenericPaymentCannotRacePastOutstandingBalance(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $paymentService = self::paymentServiceFor($db);
+        $paymentService->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            [
+                'idempotency_key' => 'TRANSFERENCIA|REF:PARTIAL-100',
+                'reference' => 'PARTIAL-100',
+                'amount' => '100.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '100.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ]
+        ));
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            function () use ($paymentService, $invoice): void {
+                $paymentService->registerPayment($this->paymentPayload(
+                    $invoice['uuid_factura'],
+                    [
+                        'idempotency_key' => 'TRANSFERENCIA|REF:OVERPAY-30',
+                        'reference' => 'OVERPAY-30',
+                        'amount' => '30.00',
+                        'allocations' => [[
+                            'uuid_factura' => $invoice['uuid_factura'],
+                            'amount' => '30.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ]
+                ));
+            },
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same('PARTIAL', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+    }
+
     public function testAuditHookFailureRollsBackPaymentAndExternalReceiptClaim(): void
     {
         $db = TestDatabase::fresh();
