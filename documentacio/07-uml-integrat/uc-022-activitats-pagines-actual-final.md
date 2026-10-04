@@ -122,7 +122,8 @@ start
 :Validar HMAC, timestamp, request UUID, actor i rols;
 :Bloquejar replay a internal_api_request;
  :Exigir external_bank_event_id del caller;
-:Font/resolució bancària real encara pendent a intranet;
+:Operador copia l'ID únic de l'extracte/detall/export bancari;
+:Import automàtic d'extractes pendent fora d'UC-022;
 if (Entrada bancària no demostrada?) then (Sí)
  :REJECT/REVIEW;
  stop
@@ -174,9 +175,9 @@ stop
 
 | Pàgina/apartat | ACTUAL documentat | FINAL documentat | Implementat | Verificat execució |
 | --- | --- | --- | --- | --- |
-| P01 cerca | sí | sí | llegat | no en aquesta auditoria |
-| P02 validació/confirmació | sí | sí | llegat | no |
-| P03 endpoint mutació | sí | sí | llegat | no |
+| P01 cerca | sí | sí | llegat + adaptació UI UC-022 | verificació estructural CI; E2E preproducció pendent |
+| P02 validació/confirmació | sí | sí | canal segur implementat per efact=1 | contract tests CI; E2E preproducció pendent |
+| P03 endpoint mutació | sí | sí | GET històric + POST UC-022 implementat | contract tests CI; E2E preproducció pendent |
 | P04 servei SIF | sí | sí | sí | CI UC-022 amb PASS específics |
 | P05 adaptador autoritzat | n/a | sí | sí en branca | contract tests/CI; preproducció pendent |
 | P06 multifactura | n/a | sí | no | no |
