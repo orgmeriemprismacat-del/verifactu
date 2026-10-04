@@ -313,7 +313,7 @@ final class IssueInvoiceTest
         Assert::same(null, $rows[0]['PREVIOUS_REGISTRE_ID']);
         Assert::same((int) $rows[0]['FACTURA_REGISTRE_ID'], (int) $rows[1]['PREVIOUS_REGISTRE_ID']);
         Assert::same('ALTA', $rows[1]['RECORD_ACTION']);
-        Assert::same('invoice-repository-v1', $rows[1]['GENERATOR_VERSION']);
+        Assert::same('invoice-repository-v2-aeat-central-mapper', $rows[1]['GENERATOR_VERSION']);
         Assert::same('UC001-CONTROL-SECOND', $rows[1]['CORRELATION_ID']);
     }
 

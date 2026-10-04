@@ -149,6 +149,10 @@ return [
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
         'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR') ?: '',
         'issuer_nif' => getenv('SIF_ISSUER_NIF') ?: '',
+        'system_producer_name' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NAME')
+            ?: getenv('SIF_ISSUER_NAME') ?: '',
+        'system_producer_nif' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NIF')
+            ?: getenv('SIF_ISSUER_NIF') ?: '',
         'system_name' => getenv('SIF_AEAT_SYSTEM_NAME') ?: '',
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',

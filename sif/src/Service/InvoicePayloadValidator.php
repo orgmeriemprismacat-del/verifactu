@@ -8,6 +8,14 @@ final class InvoicePayloadValidator
 {
     public function validate(array $payload): array
     {
+        foreach (['aeat_fields', 'aeat_header', 'aeat'] as $forbidden) {
+            if (array_key_exists($forbidden, $payload)) {
+                throw SifException::validation(
+                    'Caller-supplied AEAT structures are forbidden; the central fiscal mapper owns them'
+                );
+            }
+        }
+
         foreach (['idempotency_key', 'series', 'type', 'source_channel', 'billing', 'totals', 'lines'] as $key) {
             if (!array_key_exists($key, $payload)) {
                 throw SifException::validation("Missing invoice field {$key}");

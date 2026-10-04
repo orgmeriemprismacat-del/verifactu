@@ -15,13 +15,7 @@ final class AeatWorkflowTest
 {
     private function payload(string $key = 'AEAT-TEST'): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = ['DetalleDesglose' => [[
-            'Impuesto' => '01', 'ClaveRegimen' => '01', 'OperacionExenta' => 'E1',
-            'BaseImponibleOimporteNoSujeto' => '120.00']]];
-        return Fixtures::invoicePayload(['idempotency_key' => $key,
-            'aeat_fields' => $fields, 'aeat_header' => $snapshot['header']]);
+        return Fixtures::invoicePayload(['idempotency_key' => $key]);
     }
 
     private function service(\PDO $db): FiscalRecordService
@@ -56,12 +50,14 @@ final class AeatWorkflowTest
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
-    public function testCannotMixPrototypeChainOrReuseReferenceForAnotherInvoice(): void
+    public function testAllInvoicesUseCentralAeatSnapshotAndReferenceCannotBeReusedForAnotherInvoice(): void
     {
         $db = TestDatabase::fresh();
         $first = IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload());
-        Assert::throws(\RuntimeException::class,
-            fn () => IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload()));
+        $plain = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => 'AEAT-CENTRAL-PLAIN'])
+        );
+        Assert::notSame($first['uuid_factura'], $plain['uuid_factura']);
         $second = IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-OTHER'));
         $input = ['reference' => 'SAME-REFERENCE', 'reason' => 'ERROR'];
         $this->service($db)->createCancellationByUuid($first['uuid_factura'], $input);

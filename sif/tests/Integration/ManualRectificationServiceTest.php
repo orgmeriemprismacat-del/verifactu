@@ -8,7 +8,6 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
-use Prisma\Sif\Tests\Support\AeatFixtures;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -161,21 +160,8 @@ final class ManualRectificationServiceTest
 
     private function officialOriginalPayload(string $key): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = [
-            'DetalleDesglose' => [[
-                'Impuesto' => '01',
-                'ClaveRegimen' => '01',
-                'OperacionExenta' => 'E1',
-                'BaseImponibleOimporteNoSujeto' => '120.00',
-            ]],
-        ];
-
         return Fixtures::invoicePayload([
             'idempotency_key' => $key,
-            'aeat_fields' => $fields,
-            'aeat_header' => $snapshot['header'],
             'totals' => [
                 'exemption_reason' => 'E1',
             ],
