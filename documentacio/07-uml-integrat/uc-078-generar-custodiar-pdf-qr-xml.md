@@ -162,3 +162,12 @@ Note over S,R: registerDocument() no escriu bytes, la custòdia real és disseny
 ## 6. Traçabilitat
 
 [UC-78 original](../06-fitxes-funcionals/uc-078.md) · [UC-36 documents](uc-036-generar-consultar-documents.md) · [UC-55 custòdia](uc-055-custodiar-reintentar-documents.md) · [UC-77 AEAT](uc-077-operar-enviament-aeat-retry-dead-letter.md) · [UC-123 lliurament electrònic](uc-123-lliurar-factura-electronica.md) · [DocumentRepository](../../sif/src/Repository/DocumentRepository.php) · [EvidenceStore AEAT](../../sif/src/Aeat/EvidenceStore.php) · [Esquema document_job](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql).
+
+## Actualització d'implementació · 2026-10-04
+
+S'ha afegit un renderer executable `NativeFiscalDocumentRenderer` i el worker `sif/scripts/run-document-worker.php`. Quan existeix snapshot AEAT oficial s'encuen de forma idempotent PDF, QR i XML.
+
+El QR es genera localment amb `qrencode`, nivell M i mida configurada entre 30 i 40 mm; la URL usa RFC3986 i els quatre paràmetres VERI*FACTU. El PNG es torna a decodificar amb `zbarimg` i s'exigeix coincidència exacta abans de publicar-lo. El PDF dibuixa la mateixa matriu QR verificada i inclou `QR tributario:` i `VERI*FACTU`. `PrivateDocumentWriter` escriu en storage privat, rellegeix bytes i comprova SHA-256 abans de registrar `READY`.
+
+Dependències pendents de demostrar a l'entorn real: presència/versions de `qrencode` i `zbarimg`, `proc_open` habilitat, storage privat configurat i una prova end-to-end amb lectura real del QR produït. Per tant, aquesta actualització eleva el bloc de “només disseny” a “implementat en codi / pendent d'evidència d'entorn”.
+
