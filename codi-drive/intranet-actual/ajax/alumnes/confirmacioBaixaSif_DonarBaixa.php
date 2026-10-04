@@ -22,7 +22,6 @@ $intranetDeserialitzada = false;
 try {
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
         header('Allow: POST');
-        http_response_code(405);
         throw new RuntimeException('Mètode no permès.', 405);
     }
 
@@ -35,7 +34,9 @@ try {
     $_SESSION['intranet'] = unserialize($_SESSION['intranet']);
     $intranetDeserialitzada = true;
 
-    if (!is_object($_SESSION['usuari']) || !is_object($_SESSION['intranet'])) {
+    if (!is_object($_SESSION['usuari'])
+        || !is_object($_SESSION['intranet'])
+    ) {
         throw new RuntimeException('Sessió no vàlida.', 401);
     }
 
@@ -46,16 +47,24 @@ try {
         '/alumnes/mostrar-alumne/'
     );
 
-    $csrfSession = (string) ($_SESSION['csrf_alumnes_lifecycle'] ?? '');
-    $csrfHeader = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-    if ($csrfSession === '' || $csrfHeader === ''
+    $csrfSession = (string) (
+        $_SESSION['csrf_alumnes_lifecycle'] ?? ''
+    );
+    $csrfHeader = trim((string) (
+        $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''
+    ));
+    if ($csrfSession === ''
+        || $csrfHeader === ''
         || !hash_equals($csrfSession, $csrfHeader)
     ) {
         throw new RuntimeException('Token CSRF no vàlid.', 403);
     }
 
     $rawBody = file_get_contents('php://input');
-    $payload = json_decode($rawBody === false ? '' : $rawBody, true);
+    $payload = json_decode(
+        $rawBody === false ? '' : $rawBody,
+        true
+    );
     if (!is_array($payload)) {
         throw new RuntimeException('JSON no vàlid.', 400);
     }
@@ -66,17 +75,24 @@ try {
         FILTER_VALIDATE_INT,
         ['options' => ['min_range' => 1]]
     ) === false) {
-        throw new RuntimeException('Inscripció no vàlida.', 422);
+        throw new RuntimeException(
+            'Inscripció no vàlida.',
+            422
+        );
     }
     $idInsc = (int) $idInscRaw;
 
     $motiu = trim((string) ($payload['motiu'] ?? ''));
     if ($motiu === '') {
-        throw new RuntimeException('Cal indicar el motiu de baixa.', 422);
+        throw new RuntimeException(
+            'Cal indicar el motiu de baixa.',
+            422
+        );
     }
 
     $requestId = trim((string) (
-        $_SESSION['sif_enrollment_cancellation'][$idInsc] ?? ''
+        $_SESSION['sif_enrollment_cancellation'][$idInsc]
+        ?? ''
     ));
     if ($requestId === '') {
         throw new RuntimeException(
@@ -87,22 +103,28 @@ try {
 
     $usuari = $_SESSION['usuari'];
     $actorText = $usuari->getUsuari();
-    $actorId = is_object($actorText) && method_exists($actorText, 'get')
+    $actorId = is_object($actorText)
+        && method_exists($actorText, 'get')
         ? trim((string) $actorText->get())
         : '';
     $roles = $usuari->getRols();
-    if ($actorId === '' || !is_array($roles) || $roles === []) {
+    if ($actorId === ''
+        || !is_array($roles)
+        || $roles === []
+    ) {
         throw new RuntimeException(
             'L’actor autenticat no té identitat o rols utilitzables.',
             403
         );
     }
 
-    $client = new SifInternalApiClient();
+    $suppress = filter_var(
+        $payload['suppress_student_notification'] ?? false,
+        FILTER_VALIDATE_BOOL
+    );
 
-    // Fail closed: abans de mutar legacy/Moodle, el SIF ha d'haver tancat
-    // explícitament tota la fase econòmica i fiscal.
-    $status = $client->manageEnrollmentCancellation(
+    $client = new SifInternalApiClient();
+    $statusResponse = $client->manageEnrollmentCancellation(
         $actorId,
         $roles,
         [
@@ -111,111 +133,216 @@ try {
             'id_insc' => $idInsc,
         ]
     );
-    $httpStatus = (int) ($status['_http_status'] ?? 200);
-    unset($status['_http_status']);
+    $statusCode = (int) (
+        $statusResponse['_http_status'] ?? 200
+    );
+    unset($statusResponse['_http_status']);
 
-    if ($httpStatus < 200 || $httpStatus >= 300) {
+    if ($statusCode < 200 || $statusCode >= 300) {
         throw new RuntimeException(
             'No s’ha pogut verificar l’estat de la baixa SIF.',
-            $httpStatus >= 400 && $httpStatus <= 599
-                ? $httpStatus
+            $statusCode >= 400 && $statusCode <= 599
+                ? $statusCode
                 : 502
         );
     }
 
-    $case = $status['case'] ?? null;
-    if (!is_array($case)
-        || !in_array(
-            (string) ($case['state'] ?? ''),
-            ['ECONOMIC_FISCAL_APPLIED', 'ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED'],
-            true
-        )
-    ) {
+    $case = $statusResponse['case'] ?? null;
+    if (!is_array($case)) {
         throw new RuntimeException(
-            'La baixa econòmica/fiscal encara no està resolta; no es pot tocar l’estat acadèmic.',
+            'Resposta d’estat de baixa no vàlida.',
+            502
+        );
+    }
+
+    $state = (string) ($case['state'] ?? '');
+    $allowedStates = [
+        'ECONOMIC_FISCAL_APPLIED',
+        'ACADEMIC_REVIEW_REQUIRED',
+        'ACADEMIC_APPLIED',
+        'COMMUNICATION_QUEUED',
+        'COMPLETED',
+    ];
+    if (!in_array($state, $allowedStates, true)) {
+        throw new RuntimeException(
+            'La baixa econòmica/fiscal encara no està resolta; '
+            . 'no es pot tocar l’estat acadèmic.',
             409
         );
     }
 
-    if ((string) ($case['state'] ?? '') === 'ECONOMIC_FISCAL_APPLIED') {
+    if ($state === 'COMPLETED') {
+        unset($_SESSION['sif_enrollment_cancellation'][$idInsc]);
+        http_response_code(200);
+        echo json_encode(
+            [
+                'ok' => true,
+                'request_id' => $requestId,
+                'state' => 'COMPLETED',
+                'idempotency_reused' => true,
+            ],
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+        );
+        return;
+    }
+
+    if (in_array(
+        $state,
+        [
+            'ECONOMIC_FISCAL_APPLIED',
+            'ACADEMIC_REVIEW_REQUIRED',
+        ],
+        true
+    )) {
+        // In ACADEMIC_REVIEW_REQUIRED the local enrollment was already
+        // cancelled. Retry only access/Moodle reconciliation.
         $academic = $_SESSION['intranet']->aplicaBaixaAcademicaSif(
             $idInsc,
-            $motiu
+            $motiu,
+            $state === 'ACADEMIC_REVIEW_REQUIRED'
         );
-    } else {
-        // Reintent després d'una resposta ambigua: el SIF ja havia acceptat
-        // la fase acadèmica. No repetim la mutació legacy/Moodle.
-        $academic = [
-            'legacy_status' => 'ALREADY_CANCELLED',
-            'moodle_status' => 'NOT_ENROLLED',
-            'academic_state_before' => 'UNKNOWN',
-            'access_state_before' => 'UNKNOWN',
-            'recipient_hash' => null,
-        ];
+
+        $academicResponse =
+            $client->manageEnrollmentCancellation(
+                $actorId,
+                $roles,
+                [
+                    'action' => 'academic',
+                    'request_id' => $requestId,
+                    'id_insc' => $idInsc,
+                    'academic' => $academic,
+                ]
+            );
+        $academicCode = (int) (
+            $academicResponse['_http_status'] ?? 200
+        );
+        unset($academicResponse['_http_status']);
+
+        if ($academicCode < 200 || $academicCode >= 300) {
+            throw new RuntimeException(
+                'La baixa local s’ha aplicat, però no s’ha pogut '
+                . 'registrar/reconciliar l’estat acadèmic al SIF.',
+                409
+            );
+        }
+
+        $state = (string) (
+            $academicResponse['state'] ?? ''
+        );
+
+        if ($state === 'ACADEMIC_REVIEW_REQUIRED') {
+            http_response_code(200);
+            echo json_encode(
+                [
+                    'ok' => true,
+                    'request_id' => $requestId,
+                    'state' => $state,
+                    'can_complete' => false,
+                    'academic' =>
+                        $academicResponse['academic'] ?? $academic,
+                    'message' =>
+                        'La baixa administrativa està aplicada, '
+                        . 'però Moodle/accessos requereixen reconciliació. '
+                        . 'No s’ha repetit cap moviment econòmic ni fiscal.',
+                ],
+                JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+            );
+            return;
+        }
+
+        if ($state !== 'ACADEMIC_APPLIED') {
+            throw new RuntimeException(
+                'La fase acadèmica no ha arribat a ACADEMIC_APPLIED.',
+                409
+            );
+        }
     }
 
-    $recipientHash = $academic['recipient_hash'] ?? null;
-    unset($academic['recipient_hash']);
-
-    $suppress = filter_var(
-        $payload['suppress_student_notification'] ?? false,
-        FILTER_VALIDATE_BOOL
-    );
-
-    if (!$suppress && ($recipientHash === null || $recipientHash === '')) {
-        throw new RuntimeException(
-            'No es pot resoldre el destinatari del correu de baixa.',
-            409
+    // From this point, never mutate the legacy enrollment or Moodle again.
+    if (in_array(
+        $state,
+        ['ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED'],
+        true
+    )) {
+        $communication =
+            $client->manageEnrollmentCancellation(
+                $actorId,
+                $roles,
+                [
+                    'action' => 'communicate',
+                    'request_id' => $requestId,
+                    'id_insc' => $idInsc,
+                    'suppress_student_notification' =>
+                        $suppress,
+                ]
+            );
+        $communicationCode = (int) (
+            $communication['_http_status'] ?? 200
         );
-    }
+        unset($communication['_http_status']);
 
-    $final = $client->manageEnrollmentCancellation(
-        $actorId,
-        $roles,
-        [
-            'action' => 'finalize',
-            'request_id' => $requestId,
-            'id_insc' => $idInsc,
-            'academic' => $academic,
-            'recipient_hash' => $recipientHash,
-            'suppress_student_notification' => $suppress,
-        ]
-    );
+        if ($communicationCode < 200
+            || $communicationCode >= 300
+        ) {
+            throw new RuntimeException(
+                'La baixa acadèmica està aplicada. '
+                . 'La comunicació queda pendent de reconciliació; '
+                . 'no es repetirà Moodle ni cap efecte econòmic/fiscal.',
+                409
+            );
+        }
 
-    $finalStatus = (int) ($final['_http_status'] ?? 200);
-    unset($final['_http_status']);
+        if (($communication['state'] ?? '') !== 'COMPLETED') {
+            throw new RuntimeException(
+                'La comunicació no ha deixat la baixa en estat COMPLETED.',
+                409
+            );
+        }
 
-    if ($finalStatus < 200 || $finalStatus >= 300) {
-        throw new RuntimeException(
-            'L’estat acadèmic s’ha aplicat però el tancament SIF necessita reconciliació.',
-            409
-        );
-    }
-
-    if (($final['state'] ?? '') === 'COMPLETED') {
         unset($_SESSION['sif_enrollment_cancellation'][$idInsc]);
+
+        http_response_code(200);
+        echo json_encode(
+            $communication,
+            JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES
+        );
+        return;
     }
 
-    http_response_code(200);
-    echo json_encode(
-        $final,
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    throw new RuntimeException(
+        'Estat de baixa no recuperable des de la intranet.',
+        409
     );
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
-    $status = $code >= 400 && $code <= 599 ? $code : 500;
+    $status = $code >= 400 && $code <= 599
+        ? $code
+        : 500;
     http_response_code($status);
-    echo json_encode([
-        'ok' => false,
-        'error' => $status >= 500
-            ? 'No s’ha pogut completar la fase acadèmica de la baixa.'
-            : $exception->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(
+        [
+            'ok' => false,
+            'error' => $status >= 500
+                ? 'No s’ha pogut completar la fase acadèmica de la baixa.'
+                : $exception->getMessage(),
+        ],
+        JSON_UNESCAPED_UNICODE
+        | JSON_UNESCAPED_SLASHES
+    );
 } finally {
-    if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
-        $_SESSION['usuari'] = serialize($_SESSION['usuari']);
+    if ($usuariDeserialitzat
+        && is_object($_SESSION['usuari'] ?? null)
+    ) {
+        $_SESSION['usuari'] =
+            serialize($_SESSION['usuari']);
     }
-    if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
-        $_SESSION['intranet'] = serialize($_SESSION['intranet']);
+    if ($intranetDeserialitzada
+        && is_object($_SESSION['intranet'] ?? null)
+    ) {
+        $_SESSION['intranet'] =
+            serialize($_SESSION['intranet']);
     }
 }
