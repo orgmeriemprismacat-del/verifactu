@@ -124,4 +124,6 @@ La suite sif/tests/Unit/AeatCorrectionPolicyTest.php cobreix, a més:
 
 **Tancat a nivell de disseny/codi/prova automatitzada** quan aquestes suites passen a MySQL sif_test*.
 
+**Evidència actual:** el workflow `SIF PHP MySQL tests` executat sobre `main` al commit `d0318f79736700d5d2129129b2279a205683380a` (run `37221113786`) va completar la suite amb **1099 passed, 0 failed**, incloses les proves específiques de rectificativa oficial per diferències i substitució i la validació XML/XSD.
+
 **No equival encara a validació de producció.** Abans d'habilitar enviament real han de conservar-se evidències de PRE/AEAT amb certificat i transport configurats, incloent com a mínim una alta, una rectificativa/subsanació aplicable, una anul·lació i la conciliació d'un cas de resposta no neta.
