@@ -179,6 +179,52 @@ final class StudentEconomicReadServiceTest
         Assert::same([42, 43], $result['person']['enrollment_ids']);
     }
 
+    public function testEmailFallbackRequiresMatchingNameAndSurname(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec(
+            'CREATE TEMPORARY TABLE inscripcions (
+                ID INT NOT NULL PRIMARY KEY,
+                NOM VARCHAR(100) NULL,
+                COGNOMS VARCHAR(150) NULL,
+                CORREU VARCHAR(190) NULL,
+                DNI VARCHAR(30) NULL,
+                TELEFON VARCHAR(30) NULL,
+                ADRECA VARCHAR(255) NULL,
+                Codi_Postal VARCHAR(20) NULL,
+                Poblacio VARCHAR(120) NULL,
+                PERFIL VARCHAR(120) NULL,
+                Titulacio VARCHAR(180) NULL
+            )'
+        );
+        $insert = $db->prepare(
+            'INSERT INTO inscripcions
+             (ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $insert->execute([
+            50, 'Persona', 'Sense DNI', 'shared@example.test', '',
+            '600000050', 'Carrer 50', '08050', 'Barcelona', 'DOCENT', 'GRAU',
+        ]);
+        $insert->execute([
+            51, 'Persona', 'Sense DNI', 'shared@example.test', '',
+            '600000051', 'Carrer 51', '08051', 'Barcelona', 'DOCENT', 'GRAU',
+        ]);
+        $insert->execute([
+            52, 'Familiar', 'Diferent', 'shared@example.test', '',
+            '600000052', 'Carrer 52', '08052', 'Barcelona', 'DOCENT', 'GRAU',
+        ]);
+
+        $result = $this->service($db)->view(
+            $this->actor('FULL'),
+            50,
+            $this->auditContext('economic-email-name')
+        );
+
+        Assert::same('EMAIL_NAME', $result['person']['identity_basis']);
+        Assert::same([50, 51], $result['person']['enrollment_ids']);
+    }
+
     private function service(\PDO $db): StudentEconomicReadService
     {
         $uuid = new UuidGenerator();
