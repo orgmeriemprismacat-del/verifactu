@@ -1264,7 +1264,7 @@ Preferència expressa: revisar primer tot el codi disponible i la documentació 
 ## 2026-10-04 — DEC-AEAT-F3-2026-10-04: F3 fora de l'abast funcional de SIF PrisMa 1.0.0
 
 Decisio:
-Associacio PrisMa declara que la versio candidata 1.0.0 no ofereix el procediment AEAT `F3` de substitucio/canje de factures simplificades previament expedides i declarades. `F3` queda fora de l'abast funcional declarat. No s'afegeix al validador: el rebuig actual de `F3` es intencionat mentre aquesta decisio sigui vigent.
+Associacio PrisMa declara que, segons l'operativa de facturacio coneguda a 2026-10-04, no ha emes factures `F3` i que la versio candidata 1.0.0 no ofereix el procediment AEAT `F3` de substitucio/canje de factures simplificades previament expedides i declarades. `F3` queda fora de l'abast funcional declarat. No s'afegeix al validador: el rebuig actual de `F3` es intencionat mentre aquesta decisio sigui vigent.
 
 Motiu:
 L'AEAT contempla `F3` com una tipologia diferenciada, pero PrisMa no te previst aquest procediment en els fluxos web, intranet, Redsys ni processos interns de la versio 1.0.0. Afegir el codi al validador sense modelar les factures substituides, el mapper fiscal, l'XML i les proves crearia una falsa aparenca de cobertura.
