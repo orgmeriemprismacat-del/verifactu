@@ -149,6 +149,14 @@ final class InvoiceRepository
         $this->insertFiscalRecordControl($db, $fiscalRecordId, $chainState, $payload);
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
+        if ($this->requiresOfficialAeatSnapshot() && isset($recordPayload['aeat'])) {
+            $jobs = new DocumentJobRepository($this->uuidGenerator);
+            $version = trim((string) (getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'sif-fiscal-doc-v1'));
+            $correlation = trim((string) ($payload['correlation_id'] ?? $payload['idempotency_key']));
+            foreach (['PDF', 'QR', 'XML'] as $documentType) {
+                $jobs->ensurePending($db, $uuid, $documentType, $version, mb_substr($correlation, 0, 120, 'UTF-8'));
+            }
+        }
 
         return [
             'uuid_factura' => $uuid,
