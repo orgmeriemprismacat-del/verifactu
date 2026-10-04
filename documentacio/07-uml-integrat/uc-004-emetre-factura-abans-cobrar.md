@@ -309,3 +309,10 @@ Note over PS,DB: No s'emet una altra factura en aquesta seqüència
 - [Inventari d'artefactes](uc-004-inventari-artefactes.md).
 
 **Criteri de revisió:** «classe executable», «flux documental previst» i «integració acreditada» són afirmacions diferents. Aquesta fitxa acredita l'existència de codi i de proves al repositori; **no afirma haver executat les proves ni haver verificat el desplegament**.
+
+## Actualització AEAT/documents · 2026-10-04
+
+UC-004 no ha de fabricar camps VERI*FACTU des de la pantalla ni des de l'assembler llegat. La selecció, receptor, línies i imports es persisteixen primer; el mapper AEAT central genera després el registre oficial des del snapshot persistent. Això cobreix també el `Desglose` i la causa d'exempció congelada.
+
+En PREPROD/PROD, després de congelar el registre oficial, es creen jobs PDF/QR/XML. L'estat “factura emesa” i l'estat “document disponible” continuen sent estats diferents; un job documental fallit no autoritza reemetre factura ni consumir un altre número. Vegeu [matriu transversal](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
+
