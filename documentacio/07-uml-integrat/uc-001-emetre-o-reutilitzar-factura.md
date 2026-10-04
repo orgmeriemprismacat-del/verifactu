@@ -422,7 +422,7 @@ Per al flux Alumne PrisMa, `PrismaStudentCourseCheckoutService` crea/reutilitza 
 Aquesta cobertura **no és encara universal**: pack, grup, regal, USOC, manual i altres fluxos que no creen una operació/línia comercial autoritativa continuen marcats com a FINAL pendent. Igualment, `aeat_fields` continua sent fail-closed en entorns qualificats però falta un assembler fiscal transversal server-side.
 
 
-## 7. Revalidació 04/10/2026 — `main@464cd16…`
+## 7. Revalidació 04/10/2026 — base final `main@53975091…`
 
 La fotografia exhaustiva actual és [UC-001 · Revalidació 04/10](uc-001-revalidacio-2026-10-04.md).
 
