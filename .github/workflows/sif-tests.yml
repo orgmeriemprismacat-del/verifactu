@@ -36,6 +36,7 @@ on:
       - "codi-drive/web-actual/js1619773569/mostrarPagamentRegal.min.js"
       - "codi-drive/web-actual/js1619773569/mostrarConfirmacioRegal.min.js"
       - "codi-drive/web-actual/realitzaPagamentRegalAutomatic.php"
+      - "codi-drive/web-actual/preflight-uc017-gift-web.php"
       - "codi-drive/web-actual/pagina_regal.php"
       - "codi-drive/web-actual/RegalCurs.php"
       - "codi-drive/web-actual/BescanviaRegal.php"
@@ -102,6 +103,7 @@ on:
       - "codi-drive/web-actual/js1619773569/mostrarPagamentRegal.min.js"
       - "codi-drive/web-actual/js1619773569/mostrarConfirmacioRegal.min.js"
       - "codi-drive/web-actual/realitzaPagamentRegalAutomatic.php"
+      - "codi-drive/web-actual/preflight-uc017-gift-web.php"
       - "codi-drive/web-actual/pagina_regal.php"
       - "codi-drive/web-actual/RegalCurs.php"
       - "codi-drive/web-actual/BescanviaRegal.php"
@@ -201,6 +203,7 @@ jobs:
           node --check codi-drive/web-actual/js1619773569/mostrarPagamentRegal.min.js
           node --check codi-drive/web-actual/js1619773569/mostrarConfirmacioRegal.min.js
           php -l codi-drive/web-actual/realitzaPagamentRegalAutomatic.php
+          php -l codi-drive/web-actual/preflight-uc017-gift-web.php
           php -l codi-drive/web-actual/pagina_regal.php
           php -l codi-drive/web-actual/RegalCurs.php
           php -l codi-drive/web-actual/BescanviaRegal.php
