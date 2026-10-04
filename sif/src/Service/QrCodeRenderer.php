@@ -2,11 +2,13 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Contract\QrRendererInterface;
+
 /**
  * Runtime QR renderer backed by the standard qrencode CLI.
  * It is invoked without a shell, always at error-correction level M.
  */
-final class QrCodeRenderer
+final class QrCodeRenderer implements QrRendererInterface
 {
     public function __construct(private ?string $binary = null)
     {
