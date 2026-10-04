@@ -41,6 +41,10 @@
 | operational_event | sí | sí | governance test | CI pendent |
 | sif_audit_event | sí | sí | governance test | CI pendent |
 | Emissor/fiscalitat ampliada | sí | sí si font ho aporta | tests | implementat |
+| Sèrie ↔ tipus fiscal històric | sí | sí | builder + unit tests | implementat |
+| Any NUM_VISIBLE ↔ DATA_EMISSIO | sí | sí | builder + unit test | implementat |
+| Totals capçalera ↔ suma línies | sí | sí, a cèntims | builder + unit test | implementat |
+| TIPUS llegat ↔ prefix NUM | sí | sí, inventari read-only | inventory test | implementat |
 | Metadata document | sí | sí | integration | implementat |
 | Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests nous | CI/sif_pre pendent |
 | Inventari complet lot | sí | sí read-only | inventory tests + agrupació any/sèrie | execució real pendent |
@@ -99,7 +103,7 @@ No hi ha JS executor. `alumnes-factura-sif.js` és consulta/cut-over.
 1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
 2. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
 3. **Producció:** no hi ha canal productiu autoritzat.
-4. **Política fiscal històrica:** decidir sèrie↔tipus i tolerància totals↔línies.
+4. **Política fiscal històrica:** RESOLTA fail-closed; veure `uc-011-politica-fiscal-historica-i-multiemissor.md`.
 
 ## 7. Estat global
 
