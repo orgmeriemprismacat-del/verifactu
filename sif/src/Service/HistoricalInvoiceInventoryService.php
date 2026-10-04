@@ -113,6 +113,7 @@ final class HistoricalInvoiceInventoryService
         $relation = $this->nullablePositiveInt($legacy['factura_relacionada'] ?? null);
         $number = $this->numberIdentity($numVisible, $legacy['any'] ?? null, $legacy['ordre'] ?? null);
         $legacySeriesHint = strtoupper(trim((string) ($legacy['TIPUS'] ?? $legacy['tipus'] ?? '')));
+        $legacyEFact = $this->binaryFlagOrNull($legacy['E_FACT'] ?? null);
 
         $base = [
             'legacy_id' => $legacyId,
@@ -125,7 +126,7 @@ final class HistoricalInvoiceInventoryService
             'billing_nif_fingerprint' => $billingNif === '' ? null : hash('sha256', $billingNif),
             'total' => $total,
             'factura_relacionada' => $relation,
-            'legacy_e_fact' => $legacy['E_FACT'] ?? null,
+            'legacy_e_fact' => $legacyEFact,
             'legacy_document_generated' => trim((string) ($legacy['generada'] ?? '')) !== '',
         ];
 
@@ -138,6 +139,17 @@ final class HistoricalInvoiceInventoryService
             return $base + [
                 'status' => 'INVALID_LEGACY_INVOICE',
                 'reason' => 'Legacy invoice is missing identity, date, billing NIF or amount.',
+                'documents' => [],
+            ];
+        }
+
+        if (($legacy['E_FACT'] ?? null) !== null
+            && ($legacy['E_FACT'] ?? '') !== ''
+            && $legacyEFact === null
+        ) {
+            return $base + [
+                'status' => 'INVALID_LEGACY_INVOICE',
+                'reason' => 'Legacy invoice E_FACT is not a valid 0/1 flag.',
                 'documents' => [],
             ];
         }
@@ -217,6 +229,21 @@ final class HistoricalInvoiceInventoryService
             strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')))
         );
 
+        if ($legacyEFact !== null) {
+            $this->compare(
+                $differences,
+                'legacy_e_fact',
+                $legacyEFact,
+                (int) ($invoice['E_FACT'] ?? 0)
+            );
+            $this->compare(
+                $differences,
+                'emesa_abans_cobrament',
+                $legacyEFact,
+                (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0)
+            );
+        }
+
         $sifRelation = $this->nullablePositiveInt($invoice['FACTURA_RELACIONADA'] ?? null);
         if ($relation !== null || $sifRelation !== null) {
             $this->compare($differences, 'factura_relacionada', $relation, $sifRelation);
@@ -249,7 +276,7 @@ final class HistoricalInvoiceInventoryService
             "SELECT DISTINCT
                     f.UUID_FACTURA, f.NUM_VISIBLE, f.DATA_EMISSIO,
                     f.BILLING_NIF_CIF, f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_AEAT,
-                    fr.FACTURA_RELACIONADA
+                    f.E_FACT, f.EMESA_ABANS_COBRAMENT, fr.FACTURA_RELACIONADA
              FROM fact_rels fr
              INNER JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
              WHERE fr.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
@@ -442,6 +469,19 @@ final class HistoricalInvoiceInventoryService
             'legacy_fingerprint' => hash('sha256', $legacy),
             'sif_fingerprint' => hash('sha256', $sif),
         ];
+    }
+
+    private function binaryFlagOrNull(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (!in_array($value, [0, 1, '0', '1', false, true], true)) {
+            return null;
+        }
+
+        return (int) (bool) $value;
     }
 
     private function positiveInt(mixed $value): int
