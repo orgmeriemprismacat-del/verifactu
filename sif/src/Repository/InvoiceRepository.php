@@ -354,6 +354,7 @@ final class InvoiceRepository
             'totals' => $payload['totals'],
             'lines' => $payload['lines'],
             'relations' => $payload['relations'] ?? [],
+            'fiscal_snapshot' => $payload['fiscal_snapshot'] ?? null,
         ];
     }
 
