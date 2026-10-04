@@ -42,11 +42,11 @@
 | Descompte comercial per component | El web congela `PACK_BASE`, `PACK_DISCOUNT`, `PACK_DISCOUNT_PCT` i `PACK_TOTAL` per cada ordinal. El builder fiscal exigeix aquestes dades explícites i coherents; no aplica ni reconstrueix cap percentatge fix. |
 | Una sola persona fa totes les inscripcions del pack | La factura pot ser una, però els `ID_INSC` de cada curs/edició continuen independents per permetre canvis, baixes i consulta. |
 
-**Proves localitzades:** `RedsysPackInvoiceServiceTest`, `PackPaymentGateTest`, `LegacyPackInvoicePayloadBuilderTest`, `LegacyPackCallbackBoundaryTest` i scripts de preflight/preview. El paquet UC-015 fusionat a `41d6968...` té `SIF PHP MySQL tests` en **success** (run `36741186555`). La revisió de codi del PR a `0b32fa2...` va passar els quatre workflows del repositori, inclòs `SIF PHP MySQL tests` (run `36943484891`). Qualsevol commit o resincronització posterior ha de tornar a passar CI abans del merge.
+**Proves localitzades:** `RedsysPackInvoiceServiceTest`, `PackPaymentGateTest`, `LegacyPackInvoicePayloadBuilderTest`, `LegacyPackCallbackBoundaryTest`, boundaries web/Redsys i scripts de preflight/preview. La reconciliació del 04/10 pren com a evidència posterior el PR #149: `SIF checks` i `SIF PHP MySQL tests` en **success**, amb **971 passed / 0 failed**. S'afegeix `sif/tests/run-uc015-tests.php` + `UC-015 SIF pack checks` com a gate específic.
 
 ### 1.3. Regla comercial executable — PACK N
 
-**Contracte vigent:** un PACK té **N components (N ≥ 2)**. Les edicions es presenten i processen en l'ordre canònic `c.DATAI, p.ID_CURS`, que es congela com `PACK_ORDINAL`. El servidor rellegeix el preu del pack i els preus base dels components abans de persistir l'alta.
+**Contracte i composició executable actual:** un PACK té **N components (N ≥ 2)**, amb inscripcions independents relacionades pel mateix `IDPAG`. Les edicions es presenten i processen en l'ordre canònic `c.DATAI, p.ID_CURS`, congelat com `PACK_ORDINAL`. El servidor rellegeix el preu del pack i les bases dels components abans de persistir l'alta. Base, descompte, percentatge i total es congelen **per component** al snapshot (`PACK_BASE`, `PACK_DISCOUNT`, `PACK_DISCOUNT_PCT`, `PACK_TOTAL`); no s'ha de pressuposar que el descompte pertanyi sempre a un «segon curs». Abans d'emetre es valida el snapshot complet, els ordinals i la suma final.
 
 La distribució legacy de l'import és determinista i queda congelada al moment de l'alta:
 
@@ -92,10 +92,10 @@ El checkout continua obligat a contrastar `ID_INSC`, curs/edició, ordinal, base
 
 | ID | Escenari | Resultat exigible |
 | --- | --- | --- |
-| PK-08 | Dos o més components comparteixen `DATAI` | Desempat estable per `ID_CURS`; `PACK_ORDINAL` 1..N sense duplicats ni buits. |
-| PK-09 | Després de l'alta canvien saldos o `A_PAGAR` legacy | Snapshot original manté ordinal, base, descompte i total; no es reordena ni es reconstrueix la factura. |
-| PK-10 | Components del mateix `IDPAG` presenten receptor fiscal divergent | Bloqueig abans d'emetre; el receptor fiscal de l'operació ha de ser coherent. |
-| PK-11 | Falta base/descompte/percentatge/total explícit d'un component | Conflicte i no emissió; el builder no infereix imports amb fórmules o percentatges implícits. |
+| PK-08 | Dos o més components comparteixen `DATAI`, o una oferta concreta congela imports/descompte sobre un component determinat | Desempat estable per `ID_CURS`; `PACK_ORDINAL` 1..N sense duplicats ni buits. Respectar sempre l'ordinal i els imports/descompte congelats; no inferir el component descomptat a partir d'`A_PAGAR`. |
+| PK-09 | Després de l'alta canvien saldos o `A_PAGAR` legacy | Snapshot original manté ordinal, base, descompte, total i receptor; no es reordena ni es reconstrueix la factura. |
+| PK-10 | Components del mateix `IDPAG` presenten receptor fiscal divergent | Bloqueig abans d'emetre fins que el receptor fiscal de l'operació sigui coherent i estigui seleccionat/confirmat; mai s'escull arbitràriament la primera fila. |
+| PK-11 | Falta base/descompte/percentatge/total explícit d'un component | Conflicte i no emissió; el builder no infereix imports amb fórmules, percentatges implícits ni divisions automàtiques com `/ 0.75`. |
 
 ## 2. Diagrama UML de casos d'ús
 
@@ -193,6 +193,18 @@ class PublicWebMutationAuthorization {
  <<IMPLEMENTAT>>
  +assertSameOriginAjax()
 }
+class PackConfirmationToken {
+ <<IMPLEMENTAT · V2>>
+ +encode(idInsc,key,issuedAt) token
+ +decode(token,key,now) idInsc
+}
+class ConfirmacioPackEndpoint {
+ <<IMPLEMENTAT · FAIL-CLOSED>>
+}
+class PagamentGrupAutomatic {
+ <<IMPLEMENTAT>>
+ +mostrarPaginaConfirmacio()
+}
 class EnviarInscripcioPack {
  <<IMPLEMENTAT>>
  +POST + REQUEST_ID
@@ -211,6 +223,10 @@ class NotificationOutboxRepository {
  +enqueue(db,message) array
 }
 EnviarInscripcioPack --> PublicWebMutationAuthorization : WEB_ALLOWED_ORIGINS
+EnviarInscripcioPack --> PackConfirmationToken : token temporal v2
+PackConfirmationToken --> ConfirmacioPackEndpoint : fragment + GET codificat
+ConfirmacioPackEndpoint --> PagamentGrupAutomatic : ID_INSC validat
+PagamentGrupAutomatic --> PackPaymentGate : continuacio checkout
 EnviarInscripcioPack --> PackPaymentGate : IDPAG/snapshot
 PackPaymentGate --> SifPaymentIntentClient : intent HMAC
 SifPaymentIntentClient --> RedsysPackInvoiceService : via callback/worker
@@ -231,6 +247,25 @@ InvoiceService --> PaymentRepository : CHARGE inicial si payment
 
 `PublicWebMutationAuthorization` és l'única font d'autoritat per Origin/Referer i llegeix `WEB_ALLOWED_ORIGINS`; exigeix `X-Requested-With: XMLHttpRequest`. `enviarInscripcioPack.php` conserva `Sec-Fetch-Site` com a defensa complementària. No existeix una segona allowlist fixa a l'endpoint.
 
+### 3.2. Frontera de confirmació PACK
+
+La continuació de l'auditoria del 04/10 ha identificat i corregit **SEC-015-01**. El token legacy autenticava només el ciphertext AES-CBC i deixava l'IV fora de la MAC; a més es desxifrava abans de verificar i el token quedava al path.
+
+Contracte FINAL implementat al PR #171:
+- `PackConfirmationToken v2`;
+- AES-256-CBC amb clau derivada;
+- HMAC SHA-256 amb clau separada sobre domini + IV + ciphertext;
+- MAC abans de decrypt;
+- Base64URL;
+- `ID_INSC|issued_at`, TTL 24 h;
+- redirect `/packs/confirmacio/#TOKEN`;
+- no-store/no-referrer/noindex;
+- `send_page_view=false`;
+- token legacy rebutjat fail-closed;
+- fallback temporal només per token v2 al path durant el desplegament.
+
+Vegeu [activitat PK-A04b](uc-015-activitats-pagines-pack-actual-final.md), [seqüències ACTUAL/FINAL](uc-015-sequencies-actual-final.md) i [reconciliació 04/10](uc-015-reconciliacio-main-2026-10-04.md).
+
 ## 4. Diagrama de seqüència — pack pagat, factura i distribució
 
 ```mermaid
@@ -238,6 +273,8 @@ sequenceDiagram
 autonumber
 actor A as Alumne/pagador
 participant Web as Ecommerce PACK
+participant Token as PackConfirmationToken
+participant Confirm as Confirmació PACK
 participant Intent as RedsysPaymentIntentService
 participant Bank as Redsys
 participant Callback as RedsysCallbackService
@@ -250,6 +287,14 @@ participant I as InvoiceService
 participant O as NotificationOutbox
 participant L as EnrollmentFundMovementRepository
 A->>Web: Comprar pack amb N inscripcions
+Web->>Token: encode(ID_INSC, key)
+Token-->>Web: token v2 temporal
+Web-->>A: /packs/confirmacio/#TOKEN
+A->>Confirm: obrir confirmació
+Confirm->>Token: decode + MAC + TTL
+Token-->>Confirm: ID_INSC validat
+Confirm-->>A: vista i continuació de pagament
+A->>Web: confirmar pagament
 Web->>Intent: create(PACK, DS_ORDER, import, snapshot N línies)
 Intent-->>Web: UUID_INTENT
 Web->>Bank: TPV
@@ -275,7 +320,7 @@ W->>Q: PROCESSED i UUIDs
 Note over H,O: Un pagament bancari, N atribucions internes. L'outbox queda PENDING fins al worker UC-58.
 ```
 
-### 4.1. Frontera del cas — variants de gestió fora del flux nominal
+### 4.1. Frontera del cas — variant excepcional de divisió fora del flux nominal
 
 El flux executable UC-015 ecommerce és **pagament complet únic del PACK**: N inscripcions, una intenció/cobrament Redsys, una factura amb N línies i N atribucions internes.
 
@@ -288,15 +333,23 @@ actor P as Pagador
 participant E as Ecommerce PACK
 participant S as SIF
 actor G as Gestió interna
-P->>E: Comprar PACK N
-E->>S: Intenció per l'import complet
+participant Fiscal as Classificació variant dividida [PENDENT]
+P->>E: Comprar PACK de N components
+E->>S: Validar ID_PACK, N inscripcions, PACK_ORDINAL i imports/descompte congelats
+E->>S: Crear intenció per l'import complet
 S-->>E: DS_ORDER / snapshot congelat
-E->>S: cobrament complet confirmat
-S-->>E: una factura + un CHARGE + N atribucions
-opt Gestió necessita una variant comercial diferent
- G->>G: obrir cas de gestió separat
- Note over G,S: Fora del flux nominal UC-015; no dividir ni reescriure la factura PACK existent.
+E->>S: Cobrament complet confirmat
+S-->>E: Un CHARGE i una factura amb N línies/atribucions
+opt Gestió necessita una variant comercial dividida
+ G->>G: Obrir cas de gestió separat abans de qualsevol reescriptura
+ G->>Fiscal: Justificar imports i validar línies/servei de cada factura de la variant
+ loop Cada cobrament real diferent
+  G->>S: Processar DS_ORDER/transferència pròpia sense duplicats
+  S-->>G: Factura/part assignada segons decisió aprovada
+ end
 end
+end
+Note over G,Fiscal: El flux normal de pagament únic està implementat. La variant dividida queda fora del flux nominal UC-015, no és UC-23, exigeix classificació/orquestració pròpia i no pot dividir ni reescriure una factura PACK ja existent.
 ```
 
 ## 5. Traçabilitat
@@ -318,7 +371,7 @@ Auditoria canònica: [uc-015-auditoria-tracabilitat-2026-10-02.md](uc-015-audito
 Punts nous incorporats:
 - el formulari d'alta pública s'ha migrat a POST-only amb frontera same-site/origin;
 - idempotència server-side implementada: UUID v4 persistent al navegador, named lock, `RID/RH1`, replay equivalent i 409 per payload divergent;
-- el bundle puja a `mostrarInscripcioPack.min.js?ver=7.5` per evitar caché del GET antic;
+- el bundle puja a `mostrarInscripcioPack.min.js?ver=7.6` per evitar caché del GET antic;
 - corregida la disponibilitat: `EdicioPack` compara una data límit amb signe real i llistat/fitxa/POST exigeixen tots els components oberts;
 - les N inscripcions del pack es creen dins una única transacció, amb rollback en error i alliberament garantit del lock `IDPAG`; abans del commit la suma dels imports congelats ha de coincidir exactament amb el preu PACK en cèntims;
 - `pagFrac` ja no és entrada client: l'ecommerce fixa no fraccionament al servidor;
@@ -328,4 +381,21 @@ Punts nous incorporats:
 - el text intern del descompte fiscal ja no pressuposa una línia/ordinal concreta;
 - el verificador canònic `verify-redsys-pack-preproduction.php` ja suporta `--verify-evidence`; resta executar callback+worker real i aquesta verificació amb un `DS_ORDER` de preproducció;
 - les dues còpies productives del callback legacy estan eliminades físicament; només queda el harness `Prova`, restringit a test/preproduction + flag explícit;
-- el nucli PACK conserva evidència CI històrica i el HEAD final d'aquesta auditoria ha de tornar a passar la CI després dels enduriments web/idempotència/preproducció.
+- el nucli PACK conserva evidència CI històrica; la reconciliació 04/10 afegeix evidència posterior del PR #149 (**971 passed / 0 failed**) i un gate selectiu UC-015 per a regressions futures.
+
+
+## Reconciliació amb main — 2026-10-04
+
+La fitxa/UML integrada s'ha reconciliat amb `main@6c8137f...` i el PR #171. La continuació pàgina per pàgina sí ha detectat una nova classe/responsabilitat necessària per fer explícita la frontera de confirmació: `PackConfirmationToken`, incorporada arran de SEC-015-01. No reapareix cap segon callback fiscal PACK.
+
+Actualitzacions de governança:
+- [inventari PHP/JS ACTUAL/FINAL](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md);
+- [reconciliació completa amb main](uc-015-reconciliacio-main-2026-10-04.md);
+- gate selectiu `sif/tests/run-uc015-tests.php` + `.github/workflows/uc015-sif-checks.yml`.
+
+Notificacions: enqueue PACK i gate genèric `NotificationOutboxDeliveryService` implementats; transport/cutover SMTP real encara pendent d'acceptació operativa.
+
+
+### Estat del fix SEC-015-01
+
+El baseline anterior al fix continua acreditat pel PR #149 amb **971 passed / 0 failed**. Aquesta xifra no s'utilitza com a prova del nou codi de confirmació. `PackConfirmationTokenTest` i `PackConfirmationTokenBoundaryTest` estan incorporats al gate selectiu, però la **CI del PR #171** continua pendent mentre GitHub Actions mantingui els jobs en cua.
