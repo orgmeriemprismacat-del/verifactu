@@ -93,3 +93,18 @@ El pas FINAL ha d'acabar a l'overlay `pay-prisma-cat-canvis-verifactu`, on:
 
 **Gate de desplegament:** conservar les dues còpies al repositori no prova quin codi
 executa el domini. Cal evidència del DocumentRoot/routing de test i preproducció.
+
+## Activitat FINAL consolidada de les pantalles de pagament
+
+1. La URL de regal de `www` valida token v2 de pagament.
+2. La vista de pagament resol el regal a BD.
+3. Amb cutover actiu, genera `giftToken` i envia el formulari a
+   `SIF_GIFT_CHECKOUT_URL` al domini `pay`.
+4. `pay` només funciona si cutover+drain estan actius.
+5. `pay` crea/reutilitza la intenció SIF; no accepta import del navegador.
+6. Redsys envia el callback només a `SIF_REDSYS_CALLBACK_URL`.
+7. Els retorns OK/KO consulten estat SIF.
+8. Les pàgines/callbacks llegats de `www` queden 410 quan el tall és definitiu.
+
+La comprovació de preproducció ha d'incloure URL final, DocumentRoot, codi desplegat,
+status HTTP dels tombstones i traça completa fins al worker.
