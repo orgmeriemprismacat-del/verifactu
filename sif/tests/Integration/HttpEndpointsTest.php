@@ -36,7 +36,7 @@ final class HttpEndpointsTest
         Assert::stringContainsString("file_get_contents('php://input')", $source);
         Assert::stringContainsString('InternalApiAuthenticator', $source);
         Assert::stringContainsString('InternalApiRequestRepository', $source);
-        Assert::stringContainsString('payment_register_signed_path', $source);
+        Assert::stringContainsString('payment_signed_path', $source);
         Assert::stringContainsString('write_roles', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new PaymentService(', $source);

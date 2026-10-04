@@ -32,6 +32,86 @@ final class PaymentService
         }
     }
 
+
+    public function registerPaymentInTransaction(
+        \PDO $db,
+        array $payload,
+        ?callable $afterPersist = null
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \RuntimeException(
+                'registerPaymentInTransaction requires an active transaction'
+            );
+        }
+
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
+        if ($existing !== null) {
+            $this->assertSamePayload($payload, $existing);
+            return $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing),
+                $afterPersist
+            );
+        }
+
+        $payload = $this->validator->validate($payload);
+
+        $external = $this->payments->findByExternalReceipt($db, $payload, true);
+        if ($external !== null) {
+            $this->assertSameEconomicReceipt($db, $payload, $external);
+            return $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($external, true),
+                $afterPersist
+            );
+        }
+
+        try {
+            $created = $this->payments->createPayment($db, $payload);
+
+            return $this->finalizeResult($db, $payload, [
+                'ok' => true,
+                'idempotency_reused' => false,
+                'uuid_payment' => $created['uuid_payment'],
+            ], $afterPersist);
+        } catch (\PDOException $exception) {
+            if (!$this->isDuplicateKeyException($exception)) {
+                throw $exception;
+            }
+
+            $existing = $this->payments->findByIdempotencyKey(
+                $db,
+                $payload['idempotency_key'],
+                true
+            );
+            if ($existing !== null) {
+                $this->assertSamePayload($payload, $existing);
+                return $this->finalizeResult(
+                    $db,
+                    $payload,
+                    $this->existingResult($existing),
+                    $afterPersist
+                );
+            }
+
+            $external = $this->payments->findByExternalReceipt($db, $payload, true);
+            if ($external !== null) {
+                $this->assertSameEconomicReceipt($db, $payload, $external);
+                return $this->finalizeResult(
+                    $db,
+                    $payload,
+                    $this->existingResult($external, true),
+                    $afterPersist
+                );
+            }
+
+            throw $exception;
+        }
+    }
+
     private function createOrReusePayment(array $payload, ?callable $afterPersist): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload, $afterPersist): array {

@@ -12,6 +12,8 @@ include ('../../SifAuthenticatedActor.php');
 include ('../../SifInternalInstallmentClient.php');
 session_start();
 
+header('Cache-Control: no-store');
+
 $useSif = filter_var(
 	getenv('SIF_INSTALLMENT_PAYMENT_ENFORCED') ?: '0',
 	FILTER_VALIDATE_BOOLEAN
@@ -34,6 +36,12 @@ try {
 	if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
 		http_response_code(401);
 		throw new RuntimeException('Error: sessió no vàlida.');
+	}
+
+	$requestedWith = strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')));
+	if ($requestedWith !== 'xmlhttprequest') {
+		http_response_code(403);
+		throw new RuntimeException('Error: petició AJAX requerida.');
 	}
 
 	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);

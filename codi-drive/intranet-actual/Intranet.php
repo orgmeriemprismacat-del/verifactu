@@ -4677,6 +4677,7 @@ class Intranet
 		$i = 0;
 		$dniUsuaris = "";
 		$vectDniProvsional = "";
+		$existeixCerca = false;
 
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
@@ -9661,7 +9662,7 @@ class Intranet
 	* @return Retorna l'HTML de la factura $factura segons si s'ha de visualitzar per
 	* pantalla o s'ha de descarregar. Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaFactura($factura, $descarrega) {
+	public function generaFactura($factura, $descarrega, $marcaGenerada = true) {
 		if ( $descarrega ) {
 			$widthPantalla = "width: 700px; margin: 0 auto;";
 			$mostrar = "<html><head>
@@ -9699,11 +9700,11 @@ class Intranet
 						$dadesFacturaPrisma .= "<div style='vertical-align:bottom !important;
 						color: #597bb8; font-weight:bold;'>ÉS CÒPIA</div>";
 					}
-					$dadesFacturaPrisma .= "Número factura: ".$num."<br />";
+					$dadesFacturaPrisma .= "Número factura: ".$this->__escapeHtmlValue($num)."<br />";
 
 					$dataForm = date_create($data);
 					$dataForm = date_format($dataForm, 'd/m/Y');
-					$dadesFacturaPrisma .= "Data d'emissió: ".$dataForm."<br />";
+					$dadesFacturaPrisma .= "Data d'emissió: ".$this->__escapeHtmlValue($dataForm)."<br />";
 
 					/* Construim les dades del pagador */
 					$dadesFacturaPagador = "";
@@ -9711,23 +9712,23 @@ class Intranet
 					if ( $rao!= '' ) {
 						$objRao = new Text($rao);
 						$objRao->setMaj();
-						$dadesFacturaPagador .= "<strong>".$objRao->get()."</strong><br />";
+						$dadesFacturaPagador .= "<strong>".$this->__escapeHtmlValue($objRao->get())."</strong><br />";
 					}
 					if ( $cif!= '' ) {
 						$objCif = new Text($cif);
 						$objCif->setMaj();
-						$dadesFacturaPagador .= $objCif->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objCif->get())."<br />";
 					}
 					if ( $adreca!= '' ) {
 						$objAdreca = new Text($adreca);
 						$objAdreca->setMaj();
-						$dadesFacturaPagador .= $objAdreca->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objAdreca->get())."<br />";
 					}
 					if ( $cp!= '' or $poblacio!='' ) {
 						$cpPobl = $cp." ".$poblacio;
 						$objPobl = new Text($cp." ".$poblacio);
 						$objPobl->setMaj();
-						$dadesFacturaPagador .= $objPobl->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objPobl->get())."<br />";
 					}
 
 					$visible = "";
@@ -9769,14 +9770,14 @@ class Intranet
 									<td style='width:80%; height:300px; vertical-align:top !important;
 									border-left:1px solid #597bb8; border-right:1px solid #597bb8;
 									border-bottom:1px solid #597bb8; padding:50px 10px;'>
-										<p>".$concepte1."</p>
+										<p>".$this->__escapeHtmlValue($concepte1)."</p>
 
-										<p style='padding-top:50px;'>".$concepte2."</p>
+										<p style='padding-top:50px;'>".$this->__escapeHtmlValue($concepte2)."</p>
 
 									</td>
 									<td style='width:20%; vertical-align:top !important; padding:50px 10px;
 									border-right:1px solid #597bb8; border-bottom:1px solid #597bb8; text-align:center;'>
-										<p>".$import." €</p>
+										<p>".$this->__escapeHtmlValue($import)." €</p>
 									</td>
 								</tr>
 								<tr>
@@ -9794,7 +9795,7 @@ class Intranet
 									</td>
 									<td style='width:20%; padding:10px; border-right:1px solid #597bb8;
 									border-bottom:1px solid #597bb8; text-align:center;'>
-										".$import." €
+										".$this->__escapeHtmlValue($import)." €
 									</td>
 								</tr>
 								<tr>
@@ -9847,7 +9848,7 @@ class Intranet
 				throw new RuntimeException('No s’ha pogut escriure el PDF temporal', 500);
 			}
 
-			if ( $generada == null || $generada == '' ) {
+			if ( $marcaGenerada && ( $generada == null || $generada == '' ) ) {
 				if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updGeneratFactura"] ) ) {
 					$date = new DateTime("now");
 					$dataGenerada = date_format($date, 'Y-m-d');
@@ -14178,6 +14179,7 @@ class Intranet
 
 		$dnisProvisionals = [];
 		$dniDefinitius = [];
+		$existeixCerca = false;
 
 		/* Busco totes les inscripcions on el dni correspont a $dni */
 		if ( $dni != '' ) {
@@ -14412,8 +14414,8 @@ class Intranet
 							$j++;
 						}
 						if ( !$trobat ) {
+							if ( count($dniDefinitius) > 0 ) $dniUsuaris .= "|";
 							$dniDefinitius[] = $dniRes;
-							if ( $i > 0 ) $dniUsuaris .= "|";
 							$dniUsuaris .= $dniRes;
 						}
 
@@ -14663,7 +14665,7 @@ class Intranet
 			<div class='d-flex flex-column justify-content-center align-items-center
 				w-100 text-center border-bottom card-header '>
 				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center
-				justify-content-center d-flex'>".$cercaPer."</p>
+				justify-content-center d-flex'>".$this->__escapeHtmlValue($cercaPer)."</p>
 			</div>
 			<div class='card-body px-0'>
 				<div id='totes-factures' class='regCursos flex-column
@@ -15752,21 +15754,38 @@ class Intranet
 			}
 		}
 		else {
-			$validDesc = 2;
-			//Buscar si és exalumne.
-			$tipus = 1;
-			$stmt->execute();
-			$stmt->bind_result($preuDescAlumne);
-			$stmt->fetch();
-			$alumnePrisma = 0;
+			/*
+			 * UC-020/P05: després de denegar el dret documental, Alumne PrisMa
+			 * es reavalua amb la policy de compatibilitat v2:
+			 * - no autoacreditar la matrícula actual;
+			 * - no usar historial posterior a DATA_INSC;
+			 * - pagament positiu, curs regal o GENERAT=1;
+			 * - D/M exclosos.
+			 *
+			 * El preu AP també es resol de manera autoritativa per
+			 * ID_PREU + curs/hores + mes + vigència i exigeix unicitat.
+			 */
 			$conWeb->closeStmt();
+			$validDesc = 2;
+			$tipus = 0;
+			$alumnePrisma = 0;
 
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAlumnePrisMa"] ) ) {
-				$stmt->bind_param("s", $dni);
+			$cnsAlumnePrisMaV2 = "SELECT ID FROM inscripcions
+				WHERE DNI = ? AND ID <> ? AND DATA_INSC <= ?
+				AND (
+					(A_PAGAR > 0 AND PAGAMENT > 0)
+					OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%')
+					OR GENERAT = 1
+				)
+				AND UPPER(\`INSC CURS\`) != 'D'
+				AND UPPER(\`INSC CURS\`) != 'M'
+				LIMIT 1";
+			if ( $stmt=$conWeb->prepare($cnsAlumnePrisMaV2) ) {
+				$stmt->bind_param("sds", $dni, $idInsc, $dataInsc);
 				$stmt->execute();
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0)
-				   $alumnePrisma = 1;
+					$alumnePrisma = 1;
 			}
 			else {
 				throw new Exception('',4583);
@@ -15774,14 +15793,53 @@ class Intranet
 			$conWeb->closeStmt();
 
 			if ( $alumnePrisma ) {
+				$cnsTarifaApV2 = "SELECT PREU FROM descomptes
+					WHERE ID_PREU = ? AND TIPUS = 1
+					AND DATAI <= CURRENT_TIMESTAMP
+					AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)
+					AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
+					AND (MES = 'TOTS' OR MES = ?)";
+				if ( $stmt=$conWeb->prepare($cnsTarifaApV2) ) {
+					$horesSelector = (string) $hores;
+					$stmt->bind_param("dsss", $idPreu, $curs, $horesSelector, $mes);
+					$stmt->execute();
+					$stmt->store_result();
+					if ($stmt->num_rows() !== 1) {
+						$conWeb->closeStmt();
+						throw new RuntimeException(
+							'Error: tarifa Alumne PrisMa inexistent o ambigua després de la denegació.',
+							409
+						);
+					}
+					$stmt->bind_result($preuDescAlumne);
+					$stmt->fetch();
+				}
+				else {
+					throw new Exception('',4584);
+				}
+				$conWeb->closeStmt();
+
+				if (
+					!is_numeric($preuCar)
+					|| !is_numeric($preuDescAlumne)
+					|| (float) $preuCar <= 0
+					|| (float) $preuDescAlumne <= 0
+					|| (float) $preuDescAlumne >= (float) $preuCar
+				) {
+					throw new RuntimeException(
+						'Error: tarifa Alumne PrisMa incoherent amb la tarifa base.',
+						409
+					);
+				}
+
+				$tipus = 1;
+				// UC-020: Alumne PrisMa és un dret automàtic ja revalidat; queda pagable.
+				$validDesc = 1;
 				$preuDescompte = $preuDescAlumne;
 				$textAlumne = " (per ser alumne/a de PrisMa)";
 			}
-			else {
-				$tipus = 0;
-			}
 
-			//update amb el nou preu
+			// update amb el nou preu autoritatiu
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updValidDescByInscPreu"] ) ) {
 				$stmt->bind_param("dddd", $tipus, $validDesc, $preuDescompte, $idInsc);
 				$stmt->execute();

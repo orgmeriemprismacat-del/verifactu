@@ -5,6 +5,20 @@ on:
     paths:
       - "sif/**"
       - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
+      - "codi-drive/web-actual/BescanviaRegal.php"
+      - "codi-drive/web-actual/RegalCurs.php"
+      - "codi-drive/web-actual/pagina_bescanvia.php"
+      - "codi-drive/web-actual/pagina_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/inc/SifGiftRedemptionClient.php"
+      - "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php"
+      - "codi-drive/web-actual/ajax/codiRegalValid.php"
+      - "codi-drive/web-actual/ajax/buscarCursRegalat.php"
+      - "codi-drive/web-actual/ajax/bescanviaUnCurs.php"
+      - "codi-drive/web-actual/ajax/inscripcioDuplicada.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php"
+      - "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js"
+      - "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js"
       - "codi-drive/web-actual/EdicioPack.php"
       - "codi-drive/web-actual/Pack.php"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
@@ -20,6 +34,16 @@ on:
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
+      - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
+      - "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+      - "codi-drive/intranet-actual/sif-registres-aeat.php"
+      - "codi-drive/intranet-actual/SifInternalAeatClient.php"
+      - "codi-drive/intranet-actual/ajax/sif/sifAeat.php"
+      - "codi-drive/intranet-actual/js/sif-registres-aeat.js"
+      - "codi-drive/intranet-actual/js/general_v5.js"
+      - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
+      - "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php"
       - "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php"
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
@@ -30,6 +54,18 @@ on:
       - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
       - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/IntranetProva.php"
+      - "codi-drive/intranet-actual/alumnes-factura.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php"
+      - "codi-drive/intranet-actual/SifInternalDocumentClient.php"
+      - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
       - "codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php"
@@ -42,6 +78,20 @@ on:
     paths:
       - "sif/**"
       - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
+      - "codi-drive/web-actual/BescanviaRegal.php"
+      - "codi-drive/web-actual/RegalCurs.php"
+      - "codi-drive/web-actual/pagina_bescanvia.php"
+      - "codi-drive/web-actual/pagina_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/inc/SifGiftRedemptionClient.php"
+      - "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php"
+      - "codi-drive/web-actual/ajax/codiRegalValid.php"
+      - "codi-drive/web-actual/ajax/buscarCursRegalat.php"
+      - "codi-drive/web-actual/ajax/bescanviaUnCurs.php"
+      - "codi-drive/web-actual/ajax/inscripcioDuplicada.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php"
+      - "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js"
+      - "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js"
       - "codi-drive/web-actual/EdicioPack.php"
       - "codi-drive/web-actual/Pack.php"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
@@ -57,6 +107,16 @@ on:
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
+      - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
+      - "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+      - "codi-drive/intranet-actual/sif-registres-aeat.php"
+      - "codi-drive/intranet-actual/SifInternalAeatClient.php"
+      - "codi-drive/intranet-actual/ajax/sif/sifAeat.php"
+      - "codi-drive/intranet-actual/js/sif-registres-aeat.js"
+      - "codi-drive/intranet-actual/js/general_v5.js"
+      - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
+      - "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php"
       - "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php"
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
@@ -67,6 +127,18 @@ on:
       - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
       - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/IntranetProva.php"
+      - "codi-drive/intranet-actual/alumnes-factura.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php"
+      - "codi-drive/intranet-actual/SifInternalDocumentClient.php"
+      - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
       - "codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php"
@@ -141,6 +213,12 @@ jobs:
           php -l codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php
           php -l codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php
 
+      - name: Lint UC-002 intranet payment boundary
+        run: |
+          php -l codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php
+          php -l codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php
+          node --check codi-drive/intranet-actual/js/alumnes-pagaments.js
+
       - name: Lint UC-013 intranet USOC
         run: |
           php -l codi-drive/intranet-actual/LegacyDiscountValidationLookup.php
@@ -148,12 +226,50 @@ jobs:
           php -l codi-drive/intranet-actual/SifAuthenticatedActor.php
           php -l codi-drive/intranet-actual/SifInternalUsocClient.php
           php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/Intranet.php
+          php -l codi-drive/intranet-actual/IntranetProva.php
+          php -l codi-drive/intranet-actual/alumnes-factura.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifFactures.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifDocument.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php
+          php -l codi-drive/intranet-actual/SifInternalDocumentClient.php
+          node --check codi-drive/intranet-actual/js/alumnes-factura.js
           php -l codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php
           php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
           php -l codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.min.js
 
+      - name: Lint UC-009 intranet AEAT
+        run: |
+          php -l codi-drive/intranet-actual/sif-registres-aeat.php
+          php -l codi-drive/intranet-actual/SifInternalAeatClient.php
+          php -l codi-drive/intranet-actual/ajax/sif/sifAeat.php
+          php -l codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php
+          node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
+          node --check codi-drive/intranet-actual/js/general_v5.js
+
+
+      - name: Lint UC-018 gift redemption web flow
+        run: |
+          php -l codi-drive/web-actual/BescanviaRegal.php
+          php -l codi-drive/web-actual/RegalCurs.php
+          php -l codi-drive/web-actual/pagina_bescanvia.php
+          php -l codi-drive/web-actual/pagina_confirmacio_bescanvia.php
+          php -l codi-drive/web-actual/inc/SifGiftRedemptionClient.php
+          php -l codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php
+          php -l codi-drive/web-actual/ajax/codiRegalValid.php
+          php -l codi-drive/web-actual/ajax/buscarCursRegalat.php
+          php -l codi-drive/web-actual/ajax/bescanviaUnCurs.php
+          php -l codi-drive/web-actual/ajax/inscripcioDuplicada.php
+          php -l codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php
+          php -l codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php
+          node --check codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js
+          node --check codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js
       - name: Lint UC-023 intranet installment flow
         run: |
           php -l codi-drive/intranet-actual/SifInternalInstallmentClient.php

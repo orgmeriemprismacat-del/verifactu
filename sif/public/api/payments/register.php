@@ -34,44 +34,34 @@ try {
     $db = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
-    $authenticator = new InternalApiAuthenticator(
+    $actor = (new InternalApiAuthenticator(
         $db,
         new InternalApiRequestRepository(),
         (string) ($internalApi['key_id'] ?? ''),
         (string) ($internalApi['secret'] ?? ''),
         (int) ($internalApi['max_clock_skew_seconds'] ?? 300)
-    );
-
-    $actor = $authenticator->authenticate(
+    ))->authenticate(
         $_SERVER,
         $rawBody,
         'POST',
-        (string) ($internalApi['payment_register_signed_path'] ?? '/api/payments/register.php')
+        (string) ($internalApi['payment_signed_path'] ?? '/api/payments/register.php')
     );
-
-    $allowed = [];
-    foreach ((array) (($config['payment_register'] ?? [])['write_roles'] ?? []) as $role) {
-        $value = strtoupper(trim((string) $role));
-        if ($value !== '') {
-            $allowed[$value] = true;
-        }
-    }
-
-    $actorRoles = [];
-    foreach ((array) ($actor['roles'] ?? []) as $role) {
-        $value = strtoupper(trim((string) $role));
-        if ($value !== '') {
-            $actorRoles[$value] = true;
-        }
-    }
-
-    if ($allowed === [] || array_intersect(array_keys($actorRoles), array_keys($allowed)) === []) {
-        throw SifException::forbidden('Payment register role is not authorized');
-    }
 
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
+    }
+
+    $roles = array_values(array_filter(array_map(
+        static fn (mixed $role): string => strtoupper(trim((string) $role)),
+        (array) ($actor['roles'] ?? [])
+    )));
+    $allowedRoles = array_values(array_filter(array_map(
+        static fn (mixed $role): string => strtoupper(trim((string) $role)),
+        (array) ($config['payments']['write_roles'] ?? [])
+    )));
+    if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+        throw SifException::forbidden('Payment registration role is not authorized');
     }
 
     $service = new PaymentService(
@@ -83,7 +73,11 @@ try {
         )
     );
 
-    JsonResponse::send($service->registerPayment($payload));
+    $result = $service->registerPayment($payload);
+    $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
+    $result['request_id'] = (string) ($actor['request_id'] ?? '');
+
+    JsonResponse::send($result);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }

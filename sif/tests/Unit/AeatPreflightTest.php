@@ -54,4 +54,36 @@ final class AeatPreflightTest
             unlink($temporary);
         }
     }
+
+    public function testProductionModeRequiresPrivateReleaseGate(): void
+    {
+        $result = (new AeatPreflight())->check([
+            'runtime_environment' => 'production',
+            'transport_mode' => 'production',
+            'endpoint' => \Prisma\Sif\Aeat\SoapTransport::PRODUCTION_ENDPOINT,
+        ]);
+
+        Assert::same(true, $result['checks']['transport_mode_valid']);
+        Assert::same(true, $result['checks']['production_endpoint_allowed']);
+        Assert::same(true, $result['checks']['endpoint_allowed_for_mode']);
+        Assert::same(false, $result['checks']['production_release_gate_ready']);
+        Assert::same(false, $result['ready']);
+    }
+
+
+    public function testSystemIdRequiresExactlyTwoUppercaseAsciiLettersOrDigits(): void
+    {
+        $preflight = new AeatPreflight();
+
+        foreach (['AB', 'A0', '09', 'ZZ'] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(true, $result['checks']['system_id_xsd_length']);
+        }
+
+        foreach (['A', 'ABC', 'a1', 'Ab', 'Ñ1', 'A_', ' A', 'A '] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(false, $result['checks']['system_id_xsd_length']);
+        }
+    }
+
 }
