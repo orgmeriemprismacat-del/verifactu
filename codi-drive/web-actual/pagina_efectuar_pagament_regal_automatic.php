@@ -25,12 +25,12 @@
    <header></header>
    <?php include('inc/analitics.html'); ?>
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
-		<div id='codiCurs' style='display:none'><?php echo $_POST['codiCurs']?></div>
-		<div id='codiRegal' style='display:none'><?php echo $_POST['codiRegal']?></div>
-		<div id='titol' style='display:none'><?php echo $_POST['titol']?></div>
-      <div id='nom-titular' style='display:none'><?php echo $_POST['nom-titular']?></div>
-		<div id='dni' style='display:none'><?php echo $_POST['dni']?></div>
-		<div id='import' style='display:none'><?php echo $_POST['import']?></div>
+		<div id='codiCurs' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiCurs'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+		<div id='codiRegal' style='display:none'><?php echo htmlspecialchars((string) ($_POST['codiRegal'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+		<div id='titol' style='display:none'><?php echo htmlspecialchars((string) ($_POST['titol'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+      <div id='nom-titular' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-titular'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+		<div id='dni' style='display:none'><?php echo htmlspecialchars((string) ($_POST['dni'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+		<div id='import' style='display:none'><?php echo htmlspecialchars((string) ($_POST['import'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
 
       <?php
 
@@ -40,24 +40,35 @@
       include("./inc/apiRedsys.php");
       include("./Mail.php");
 
-      $codiCurs = $_POST['codiCurs'];
-      $codiRegal = $_POST['codiRegal'];
-      $titolPag = $_POST['titol'];
-      $email= $_POST['email'];
-      $nomTitularPag = $_POST['nom-titular'];
-      $dniTitularPag = $_POST['dni'];
-      $importPag = $_POST['import'];
+      $codiCurs = trim((string) ($_POST['codiCurs'] ?? ''));
+      $codiRegal = trim((string) ($_POST['codiRegal'] ?? ''));
+      $titolPag = trim((string) ($_POST['titol'] ?? ''));
+      $email = trim((string) ($_POST['email'] ?? ''));
+      $nomTitularPag = trim((string) ($_POST['nom-titular'] ?? ''));
+      $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
+      $importPag = trim(str_replace(',', '.', (string) ($_POST['import'] ?? '')));
+      if ($codiRegal === '' || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $importPag)) {
+         throw new RuntimeException('INVALID_LEGACY_GIFT_CHECKOUT_INPUT');
+      }
 
       $miObj = new RedsysAPI;
 
-      // Valores de entrada
-      $fuc="11250743";
-      $terminal="1";
-		// $terminal="001";
+      // Valors de configuració: cap secret o codi comerciant queda versionat.
+      $fuc = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+      $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+      $kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+      $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+      if ($fuc === '' || !preg_match('/^[0-9]{1,3}$/D', $terminal) || $kc === '') {
+         throw new RuntimeException('REDSYS_LEGACY_CONFIG_NOT_AVAILABLE');
+      }
+      if (!str_starts_with($gatewayUrl, 'https://')) {
+         throw new RuntimeException('REDSYS_GATEWAY_URL_MUST_USE_HTTPS');
+      }
       $moneda="978";
       $trans="0";
-      $id=time();
-      $amount=$importPag * 100;
+      $id = random_int(100000000000, 999999999999);
+      [$legacyEuros, $legacyDecimals] = array_pad(explode('.', $importPag, 2), 2, '');
+      $amount = ((int) $legacyEuros * 100) + (int) str_pad($legacyDecimals, 2, '0');
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
@@ -82,10 +93,8 @@
       $miObj->setParameter("DS_MERCHANT_URLOK",$urlOK);
       $miObj->setParameter("DS_MERCHANT_URLKO",$urlKO);
 
-      //Datos de configuración
+      // Dades de configuració
       $version="HMAC_SHA256_V1";
-		$kc = 'N5LhVEkBj0Btcimodf7F+6Pj6ZJTydPb';//Clave recuperada de CANALES
-		// $kc = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7';//Clave recuperada de CANALES prova
 
       // Se generan los parámetros de la petición
       $request = "";
@@ -96,12 +105,11 @@
       <h1>Pagament amb targeta</h1>
       <div class='d-flex flex-column tota-pagina'><div class='container'><div class='row'>
          <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
-            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo $nomTitularPag; ?></p>
-            <p><span class='font-weight-bold'>DNI: </span><?php echo $dniTitularPag; ?></p>
-            <p><span class='font-weight-bold'>Import a pagar: </span><?php echo $importPag; ?> euros</p>
+            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars($nomTitularPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></p>
+            <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars($dniTitularPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></p>
+            <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?> euros</p>
          </div>
-         <form id='frm' name='frm' action='https://sis.redsys.es/sis/realizarPago' method='post'>
-   		<!-- <form id='frm' name='frm' action='https://sis-t.redsys.es:25443/sis/realizarPago' method='post'> -->
+         <form id='frm' name='frm' action='<?php echo htmlspecialchars($gatewayUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>' method='post'>
    		   <input type="hidden" name="producto" value="<?php echo $producto; ?>"/>
             <input type="hidden" name="rebut" value="<?php echo $id; ?>"/>
             <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
