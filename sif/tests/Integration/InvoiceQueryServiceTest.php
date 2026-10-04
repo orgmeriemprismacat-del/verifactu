@@ -3,11 +3,14 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Contract\InvoiceVisibilityPolicyInterface;
+use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\DocumentRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\RectificationRepository;
+use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
 use Prisma\Sif\Service\InvoiceQueryService;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
@@ -50,6 +53,53 @@ final class InvoiceQueryServiceTest
         Assert::same(1, count($result['documents']));
         Assert::same(false, array_key_exists('PATH_FITXER', $result['documents'][0]));
         Assert::same($before, $after);
+    }
+
+    public function testViewExposesPendingDocumentJobOnlyInFullProjection(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|DOC-JOB|PENDING',
+        ]));
+
+        (new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        ))->ensurePdf(
+            $issued['uuid_factura'],
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:QUERY-DOC'
+        );
+
+        $full = new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            $this->allowAllPolicy()
+        );
+        $fullView = $full->view(['actor_id' => 'operator-test'], $issued['uuid_factura']);
+
+        Assert::same(1, count($fullView['document_jobs']));
+        Assert::same('PDF', $fullView['document_jobs'][0]['DOCUMENT_TYPE']);
+        Assert::same('PENDING', $fullView['document_jobs'][0]['STATUS']);
+        Assert::same('uc004-fiscal-pdf-v1', $fullView['document_jobs'][0]['GENERATOR_VERSION']);
+        Assert::same(false, array_key_exists('IDEMPOTENCY_KEY', $fullView['document_jobs'][0]));
+        Assert::same(false, array_key_exists('STORAGE_KEY', $fullView['document_jobs'][0]));
+
+        $minimal = new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            new ResolvedInvoiceVisibilityPolicy()
+        );
+        $minimalView = $minimal->view([
+            'actor_id' => 'student-test',
+            'invoice_scope' => [
+                'invoices' => [
+                    $issued['uuid_factura'] => 'MINIMAL',
+                ],
+            ],
+        ], $issued['uuid_factura']);
+
+        Assert::same([], $minimalView['document_jobs']);
     }
 
     public function testViewFailsClosedWhenVisibilityPolicyDeniesInvoice(): void
@@ -104,6 +154,72 @@ final class InvoiceQueryServiceTest
         Assert::same($issued['uuid_factura'], $byNumber['results'][0]['uuid_factura']);
         Assert::same(0, $wildcardLiteral['count']);
         Assert::same(0, $deniedSearch['count']);
+    }
+
+    public function testSearchByEnrollmentSourceIdsCanReturnMultipleInvoicesAndCombinesCriteriaWithAnd(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+
+        $first = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|ENROLLMENT|FIRST',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 10,
+                'factura_relacionada' => 501,
+                'idpag' => 201,
+                'ds_order' => 'QUERYENR001',
+                'visible_alumne' => 1,
+            ]],
+        ]));
+        $second = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'QUERY|ENROLLMENT|SECOND',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 10,
+                'factura_relacionada' => 502,
+                'idpag' => 202,
+                'ds_order' => 'QUERYENR002',
+                'visible_alumne' => 1,
+            ]],
+        ]));
+
+        $query = new InvoiceQueryService($db, new InvoiceReadRepository(), $this->allowAllPolicy());
+        $all = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [10]]
+        );
+        $one = $query->search(
+            ['actor_id' => 'operator-test'],
+            [
+                'source_type' => 'INSCRIPCIO',
+                'source_ids' => [10],
+                'num_visible' => $first['num_visible'],
+            ]
+        );
+        $none = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [999]]
+        );
+        $limited = $query->search(
+            ['actor_id' => 'operator-test'],
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [10]],
+            1
+        );
+
+        Assert::same(2, $all['count']);
+        Assert::same(false, $all['has_more']);
+        Assert::same(
+            [$second['uuid_factura'], $first['uuid_factura']],
+            array_column($all['results'], 'uuid_factura')
+        );
+        Assert::same(1, $one['count']);
+        Assert::same($first['uuid_factura'], $one['results'][0]['uuid_factura']);
+        Assert::same(false, $one['has_more']);
+        Assert::same(0, $none['count']);
+        Assert::same(false, $none['has_more']);
+        Assert::same(1, $limited['count']);
+        Assert::same(true, $limited['has_more']);
     }
 
     public function testViewKeepsPaymentsAndRectificationAsSeparateRelations(): void
@@ -176,6 +292,7 @@ final class InvoiceQueryServiceTest
         Assert::same(false, array_key_exists('billing', $result['invoice']));
         Assert::same(false, array_key_exists('totals', $result['invoice']));
         Assert::same([], $result['documents']);
+        Assert::same([], $result['document_jobs']);
         Assert::same([], $result['payments']);
     }
 
@@ -195,6 +312,33 @@ final class InvoiceQueryServiceTest
             static fn () => $service->search(
                 ['actor_id' => 'operator-test'],
                 ['factura_relacionada' => '500 OR 1=1']
+            ),
+            422
+        );
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $service->search(
+                ['actor_id' => 'operator-test'],
+                ['source_ids' => [10]]
+            ),
+            422
+        );
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $service->search(
+                ['actor_id' => 'operator-test'],
+                ['source_type' => 'INSCRIPCIO']
+            ),
+            422
+        );
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $service->search(
+                ['actor_id' => 'operator-test'],
+                ['unexpected' => 'value']
             ),
             422
         );

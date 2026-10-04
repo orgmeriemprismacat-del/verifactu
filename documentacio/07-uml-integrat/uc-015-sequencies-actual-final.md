@@ -271,7 +271,7 @@ end
 
 - Seqüència ACTUAL web: documentada.
 - Seqüència callback legacy: **retirada del sistema productiu**; l'històric queda preservat a Git/auditoria.
-- Seqüència FINAL: **implementada** per l'abast de codi UC-015; resta acceptació runtime de preproducció.
+- Seqüència FINAL: **implementada** per l'abast de codi UC-015; el pendent és únicament l'acceptació runtime/preproducció.
 - Control total factura/import Redsys: implementat.
 - Checkout → intenció SIF: implementat.
 - Ledger per inscripció: implementat i cablejat al worker.

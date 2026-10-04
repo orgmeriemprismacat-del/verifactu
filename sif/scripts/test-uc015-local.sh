@@ -87,6 +87,8 @@ fi
   echo "  PackEnrollmentAtomicityBoundaryTest"
   echo "  PackEnrollmentIdempotencyBoundaryTest"
   echo "  PackComponentAvailabilityBoundaryTest"
+  echo "  PackDocumentationConsistencyTest::testIntegratedPackDocumentationMatchesExecutablePackNContract"
+  echo "  RedsysPackPreproductionBoundaryTest::testVerifierCanRequirePersistedEndToEndEvidence"
   echo "  PackDeploymentParityBoundaryTest::testCriticalPackAdaptersStayByteIdenticalAcrossWebAndPayCopies"
   echo "  PackDeploymentParityBoundaryTest::testCheckoutCopiesKeepSamePackBusinessBoundaryDespitePresentationDifferences"
   echo "  PackDeploymentParityBoundaryTest::testPackReturnUrlsRemainOnPublicWebBoundary"

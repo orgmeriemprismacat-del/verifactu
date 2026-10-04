@@ -65,6 +65,8 @@ try {
     $lines.Add('PackEnrollmentAtomicityBoundaryTest')
     $lines.Add('PackEnrollmentIdempotencyBoundaryTest')
     $lines.Add('PackComponentAvailabilityBoundaryTest')
+    $lines.Add('PackDocumentationConsistencyTest::testIntegratedPackDocumentationMatchesExecutablePackNContract')
+    $lines.Add('RedsysPackPreproductionBoundaryTest::testVerifierCanRequirePersistedEndToEndEvidence')
     $lines.Add('PackDeploymentParityBoundaryTest::testCriticalPackAdaptersStayByteIdenticalAcrossWebAndPayCopies')
     $lines.Add('PackDeploymentParityBoundaryTest::testCheckoutCopiesKeepSamePackBusinessBoundaryDespitePresentationDifferences')
     $lines.Add('PackDeploymentParityBoundaryTest::testPackReturnUrlsRemainOnPublicWebBoundary')

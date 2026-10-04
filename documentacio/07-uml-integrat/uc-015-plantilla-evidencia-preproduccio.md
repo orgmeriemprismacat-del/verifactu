@@ -80,7 +80,9 @@ Configuració esperada per preproducció:
 
 ## 4. Execució del worker / diagnòstic manual
 
-Flux asíncron preferit:
+### Flux productiu d'acceptació (asíncron)
+
+El pagament real ha d'entrar pel callback SIF i ser processat per la cua/worker:
 
 ```bash
 php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=uc015-preproduction
@@ -88,21 +90,34 @@ php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=uc015-p
 
 Processor manual controlat, només per diagnosticar un `DS_ORDER` ja validat:
 
+Aquest camí pot acreditar `callback_processed`, `ATTEMPTS`, `RESULT_JSON`, identitats de factura/payment i sincronització legacy dins el contracte real del worker.
+
+### Processor manual — només diagnòstic
+
 ```bash
 php sif/scripts/process-redsys-pack.php <DS_ORDER> --sync-legacy
+# o bé, via orquestrador:
+php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --execute --sync-legacy
 ```
 
 Tant `preview-redsys-pack.php` com `process-redsys-pack.php` rebutgen `SIF_ENV=production`.
 
+El processor manual consumeix una notificació ja validada i és útil per diagnòstic controlat. **No és suficient per acceptar el flux productiu**, perquè no substitueix l'evidència de `redsys_callback_queue`/worker.
+
 ## 5. Verificació persistent post-execució
 
-Després de l'execució, comprovar l'estat persistit:
+Després del callback + worker real, executar l'orquestrador amb evidència persistent:
+```bash
+php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence
+```
+
+Aquesta ordre executa preflight PACK, preflight de cua, preview read-only i `verify-redsys-pack-evidence.php`. També es pot executar directament el verificador persistent:
 
 ```bash
 php sif/scripts/verify-redsys-pack-evidence.php <DS_ORDER>
 ```
 
-La sortida ha de tenir `ok=true` i tots els checks a `true`:
+La sortida d'evidència ha de tenir `ok=true` i tots els checks a `true`:
 
 - `intent_pack`;
 - `notification_validated`;
@@ -189,7 +204,7 @@ No considerar mai l'existència de la fila outbox com a prova d'enviament.
 
 ## 8. Evidències a conservar
 
-- sortida JSON sanititzada de `verify-redsys-pack-evidence.php`;
+- sortida JSON sanititzada de `verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence` (inclou l'evidència persistent) o de `verify-redsys-pack-evidence.php`;
 - identificadors tècnics de la prova;
 - run GitHub Actions del commit desplegat;
 - captures BD només si no inclouen PII/secrets;
@@ -204,7 +219,7 @@ No considerar mai l'existència de la fila outbox com a prova d'enviament.
 - [ ] PK-E2E-03 PASS
 - [ ] PK-E2E-04 PASS
 - [ ] PK-E2E-05 PASS
-- [ ] verificador post-execució `ok=true`
+- [ ] `verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence` amb `ok=true` i `evidence.ok=true`
 - [x] callbacks fiscals PACK legacy de producció retirats físicament
 - [x] ordre comercial v1 documentat: `DATAI, ID_CURS` → `PACK_ORDINAL`
 - [ ] enqueue PACK acreditat
