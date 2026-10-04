@@ -38,6 +38,39 @@ final class EnrollmentCancellationPreviewServiceTest
         );
     }
 
+    public function testRectificativeInReadModelStaysInSameFiscalFamily(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertPendingInvoice($db, 42);
+        $this->insertRectificativeInvoice(
+            $db,
+            42,
+            '00000000-0000-4000-8000-000000000042'
+        );
+
+        $result = $this->service($db)->preview(
+            'CANCEL-TEST-FISCAL-FAMILY-1',
+            42,
+            'ADMIN_CANCELLATION',
+            'operator-1',
+            ['GESTIO']
+        );
+
+        Assert::same(1, $result['snapshot']['invoice_count']);
+        Assert::same(
+            2,
+            $result['snapshot']['related_invoice_count']
+        );
+        Assert::same(
+            'ROOT',
+            $result['snapshot']['fiscal_roots'][0]['fiscal_role']
+        );
+        Assert::same(
+            'RECTIFICATION_PRESENT',
+            $result['snapshot']['fiscal_status']
+        );
+    }
+
     public function testPreviewRegistersAdministrativeCaseBeforeDecision(): void
     {
         $db = TestDatabase::fresh();
@@ -175,6 +208,90 @@ final class EnrollmentCancellationPreviewServiceTest
             $uuidFactura,
             $amount,
             'INVOICE_PAYMENT',
+        ]);
+    }
+
+    private function insertRectificativeInvoice(
+        \PDO $db,
+        int $idInsc,
+        string $originalUuid
+    ): void {
+        $uuid = '20000000-0000-4000-8000-000000000042';
+
+        $db->prepare(
+            'INSERT INTO factura (
+                UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT,
+                NUM_SEQ, NUM_VISIBLE, TIPUS_FACTURA, DATA_EMISSIO,
+                ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT,
+                BILLING_NOM_RAO, BILLING_NIF_CIF, IMPORT_BASE,
+                BASE_IMPOSABLE, TOTAL, SOURCE_CHANNEL, CREATED_BY
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            'TEST-UC072-RECT',
+            'R',
+            2026,
+            43,
+            'R2026/000043',
+            'R1',
+            '2026-10-05 00:20:00',
+            'PENDING',
+            'ISSUED',
+            'PENDING',
+            'Client Test',
+            '12345678Z',
+            '100.00',
+            '100.00',
+            '100.00',
+            'TEST',
+            'test',
+        ]);
+
+        $db->prepare(
+            'INSERT INTO factura_linia (
+                UUID_FACTURA, ORDRE, CONCEPTE, QUANTITAT,
+                PREU_UNITARI, IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                SOURCE_TYPE, SOURCE_ID
+             ) VALUES (?, 1, ?, 1.00, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            'Rectificativa de baixa',
+            '100.00',
+            '100.00',
+            '100.00',
+            '100.00',
+            'RECTIFICATIVA',
+            42,
+        ]);
+        $lineId = (int) $db->lastInsertId();
+
+        // Simulate the final read-model strategy where the rectificative
+        // inherits enrollment visibility from the original invoice.
+        $db->prepare(
+            'INSERT INTO fact_rels (
+                UUID_FACTURA, SOURCE_TYPE, SOURCE_ID,
+                RELATION_TYPE, ID_FACTURA_LINIA
+             ) VALUES (?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            'INSCRIPCIO',
+            $idInsc,
+            'INHERITED_ORIGIN',
+            $lineId,
+        ]);
+
+        $db->prepare(
+            'INSERT INTO factura_rectificacio (
+                UUID_FACTURA_RECTIFICATIVA,
+                UUID_FACTURA_RECTIFICADA,
+                MOTIU,
+                MODE_RECTIFICACIO
+             ) VALUES (?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            $originalUuid,
+            'BAIXA',
+            'DIFERENCIES',
         ]);
     }
 
