@@ -129,8 +129,8 @@ El navegador no és autoritat fiscal dels imports ni del receptor.
 | Auditoria transaccional | Sí | **Sí al main** | codi/suite | inspecció evidència |
 | Mutador llegat | Sí | **RETIRAT 410 en aquesta branca** | static test nou | desplegament |
 | `aeat_fields` oficials UC-004 | Sí | **SÍ A #166 · server-side i configurables** | prova XSD versionada, CI HEAD pendent | mapping fiscal real + PREPROD/AEAT |
-| Document SIF per UUID | Sí FINAL | **PARCIAL MOLT AVANÇAT A #166**: schema/download + jobs/snapshot/queue/processor/storage writer; no wired | proves D1/D2 versionades, CI HEAD pendent | **P0/P1** renderer + worker entrypoint/wiring + E2E |
-| Cobrament posterior mateix UUID | Sí | servei existeix | test de servei | E2E canal |
+| Document SIF per UUID | Sí FINAL | **PARCIAL MOLT AVANÇAT A #166**: schema/download + jobs/snapshot/queue/processor/storage + wiring post-COMMIT opt-in | proves D1/D2/D3 versionades, CI HEAD pendent | renderer + worker entrypoint/supervisió + E2E |
+| Cobrament posterior mateix UUID | Sí | **Sí a nivell domini** | `InvoiceBeforePaymentPaymentLifecycleTest`: PENDING→PARTIAL→PAID + retry, un únic ALTA | canal segur PR #167 + E2E |
 | E2E pantalla→SIF→document→cobrament | Sí | parcial | no | **PENDENT** |
 
 ## 7. P0 AEAT reclassificat: builder implementat, configuració fiscal pendent
@@ -164,12 +164,12 @@ Per tant l'estat autoritatiu és:
 
 - schema `document_job` / `factura_documents` / `fiscal_document_access`: **IMPLEMENTAT AL MAIN**;
 - lectura i descàrrega privada signada: **IMPLEMENTADA AL MAIN via UC-080**;
-- producer/queue UC-004 post-COMMIT: **servei de queue versionat a #166, wiring PENDENT**;
+- producer/queue UC-004 post-COMMIT: **WIRED OPT-IN A #166**; `SIF_UC004_DOCUMENT_ENQUEUE` + `SIF_UC004_DOCUMENT_GENERATOR_VERSION`;
 - repository PHP de jobs: **VERSIONAT A #166**, amb primitives de lease/retry/stale; CI del HEAD pendent;
 - snapshot documental immutable verificat: **VERSIONAT A #166**, amb prova de tamper/hash mismatch; CI del HEAD pendent;
 - processor/lease/retry + storage writer privat/hash: **VERSIONATS A #166**, no wired; CI pendent;
 - renderer fiscal PDF/QR/XML concret: **PENDENT**;
-- worker executable/supervisat i wiring post-COMMIT: **PENDENT**.
+- worker executable/supervisat: **PENDENT**. El wiring post-COMMIT ja existeix i queda desactivat per defecte fins disposar del renderer/worker.
 
 No s'ha recuperat aquest subsistema a cegues dins d'aquesta auditoria.
 
@@ -211,15 +211,15 @@ UC-004 només pot passar a **VERIFICAT** quan:
 4. dos operadors concurrents no dupliquen factura/cobertura;
 5. manipulació del DOM/receptor/import provoca nou preview o conflicte;
 6. document PDF/QR/XML es genera/custodia pel mateix UUID sense reemetre;
-7. cobrament posterior s'assigna al mateix UUID i no crea segon ALTA;
+7. cobrament posterior s'assigna al mateix UUID i no crea segon ALTA (**cobert a nivell domini; falta E2E del canal segur UC-002 #167**);
 8. E2E pantalla → bridge → SIF → document → cobrament queda guardat com a evidència;
 9. configuració real de secrets, rols i workers queda documentada.
 
 ## 12. Veredicte
 
 - **DOCUMENTAT:** **SÍ · COMPLET per l'abast demanat.**
-- **IMPLEMENTAT:** **PARCIAL MOLT AVANÇAT.** Ruta segura d'emissió, idempotència, coverage, auditoria i construcció AEAT server-side sí; pipeline documental avançat versionat però encara sense renderer/wiring complet.
+- **IMPLEMENTAT:** **PARCIAL MOLT AVANÇAT.** Ruta segura d'emissió, idempotència, coverage, auditoria, construcció AEAT server-side, queue documental post-COMMIT opt-in i lifecycle de cobrament de domini sí; pipeline documental encara sense renderer/worker final.
 - **VERIFICAT:** **PARCIAL.** Inspecció estàtica + evidència històrica; no hi ha encara CI del nou HEAD ni E2E/preproducció.
-- **PENDENT:** validar/configurar mapping fiscal AEAT real, renderer/wiring documental, cobertura transversal, E2E/concurrència, cobrament real i evidència d'entorn.
+- **PENDENT:** validar/configurar mapping fiscal AEAT real, renderer/worker documental, cobertura transversal, E2E/concurrència, integrar/validar canal segur UC-002 #167 i evidència d'entorn.
 
 Per tant UC-004 queda **tancat com a auditoria documental/de repositori**, però **NO tancat com a acceptació operativa o de producció**.
