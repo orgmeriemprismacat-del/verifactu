@@ -307,3 +307,8 @@ Note over S,I: La recuperació per K és PHP real, el guard d'equivalència i l'
 ## 5. Traçabilitat
 
 [Fitxa original UC-19b](../06-fitxes-funcionals/uc-019b.md) · [UC-13 doble facturació](uc-013-orquestrar-doble-facturacio-usoc.md) · [UC-19a part alumne](uc-019a-facturar-part-alumne-usoc.md) · [UC-02 cobrament](uc-002-registrar-cobrament-factura.md) · [Revisió de fons](00-revisio-moviments-inscripcions.md) · [UsocEntityInvoiceService](../../sif/src/Service/UsocEntityInvoiceService.php) · [LegacyUsocInvoicePayloadBuilder](../../sif/src/Service/LegacyUsocInvoicePayloadBuilder.php) · [LegacyUsocSnapshotRepository](../../sif/src/Repository/LegacyUsocSnapshotRepository.php) · [UsocEntityInvoiceServiceTest](../../sif/tests/Integration/UsocEntityInvoiceServiceTest.php).
+
+## Actualització fiscal transversal · 2026-10-04
+
+La factura de l'entitat USOC té receptor i snapshot fiscal propis i passa independentment pel mapper AEAT central. No es deriva el registre oficial de la factura de l'alumne ni d'una agregació posterior.
+
