@@ -43,6 +43,25 @@ final class PaymentPayloadValidator
             throw SifException::validation('Invalid payment method');
         }
 
+        foreach ([
+            'provider_ref' => 80,
+            'ds_order' => 40,
+            'reference' => 120,
+            'bank' => 120,
+        ] as $field => $maxLength) {
+            if (!array_key_exists($field, $payload)
+                || $payload[$field] === null
+                || $payload[$field] === ''
+            ) {
+                continue;
+            }
+            if (!is_string($payload[$field])
+                || mb_strlen(trim($payload[$field]), 'UTF-8') > $maxLength
+            ) {
+                throw SifException::validation('Invalid payment field ' . $field);
+            }
+        }
+
         $paymentCents = $this->positiveMoneyToCents($payload['amount'], 'Invalid payment amount');
 
         if (!is_array($payload['allocations']) || count($payload['allocations']) < 1) {
