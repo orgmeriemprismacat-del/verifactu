@@ -133,3 +133,40 @@ sequenceDiagram
 
 La factura REGAL conserva `LEGACY|REGAL|ID:<giftId>`; per tant una notificació
 validada amb un segon `DS_ORDER` no pot materialitzar una segona factura/CHARGE SIF.
+
+## 6. FINAL consolidat — routing, caducitat i callback únic
+
+```mermaid
+sequenceDiagram
+  actor C as Comprador
+  participant W as www.prisma.cat
+  participant L as GiftLegacyLinkToken
+  participant T as GiftCheckoutToken
+  participant P as pay.prisma.cat
+  participant I as GiftIntentService
+  participant R as Redsys
+  participant S as Callback SIF
+  participant Q as Worker
+
+  C->>W: regal/pagament/token-v2
+  W->>L: verify(payment)
+  L-->>W: codi/ID autoritzat
+  W->>T: issue(giftId)
+  T-->>W: giftToken
+  W->>P: POST giftToken
+  P->>T: verify
+  P->>I: create/reuse intent
+  alt intent vigent
+    I-->>P: mateix DS_ORDER
+  else intent caducat
+    I--xP: REVIEW / reconciliació
+  end
+  P->>R: formulari Redsys
+  R-->>S: callback signat
+  S->>Q: enqueue
+  Q->>Q: factura + payment + entitlement + outbox
+```
+
+No existeix callback fiscal alternatiu a `pay`: la ruta llegat és un tombstone 410.
+El rollback anterior al cutover només resideix a `web-actual` i queda desactivat en
+cutover+drain.
