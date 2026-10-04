@@ -28,6 +28,10 @@ final class RegisterPaymentTest
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(
+            'Banc Prova',
+            (string) $db->query('SELECT BANK_NAME FROM payment_transaction')->fetchColumn()
+        );
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
@@ -200,6 +204,7 @@ final class RegisterPaymentTest
             'amount' => '120.00',
             'movement_date' => '2026-06-02 10:00:00',
             'reference' => 'ABC123',
+            'bank' => 'Banc Prova',
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => '120.00',
