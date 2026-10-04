@@ -41,7 +41,7 @@ final class InvoiceDocumentAccessService
         }
 
         $status = strtoupper((string) ($document['ESTAT'] ?? ''));
-        if (!in_array($status, ['CREATED', 'READY', 'ARCHIVED'], true)) {
+        if (!in_array($status, ['READY', 'ARCHIVED'], true)) {
             $this->audit($actor, $document, 'FAILED', 'DOCUMENT_STATUS');
             throw SifException::unavailable('Document is not available');
         }
