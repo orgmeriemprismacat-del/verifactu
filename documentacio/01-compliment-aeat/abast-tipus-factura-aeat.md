@@ -44,7 +44,7 @@ Per tant:
 | Tipus | Estat 1.0.0 | Observació |
 | --- | --- | --- |
 | F1 | En abast | Factura ordinària/completa segons el flux aplicable. |
-| F2 | En abast tècnic | Factura simplificada quan el flux aplicable ho requereixi. |
+| F2 | Admesa pel contracte tècnic, ús funcional no acreditat | El validador admet `F2`, però els builders ordinaris revisats generen `F1`; el builder manual pot rebre un `type` explícit. No es declara un flux ordinari F2 com a implantat sense prova específica. |
 | F3 | **Fora d'abast** | Substitució/canje de factures simplificades ja expedides/declarades. |
 | R1 | En abast tècnic | Rectificativa, subjecta al mapper fiscal i proves finals. |
 | R2 | En abast tècnic | Rectificativa, subjecta al mapper fiscal i proves finals. |
@@ -53,6 +53,14 @@ Per tant:
 | R5 | En abast tècnic | Rectificativa de factura simplificada; no equival a F3. |
 
 “En abast tècnic” no equival a “verificat en producció”: cada tipus continua sotmès a les proves, evidències i porta de release corresponents.
+
+### 4.1. Precisió sobre F2
+
+La revisió dels builders de negoci mostra que `LegacyCourseInvoicePayloadBuilder`, `LegacyGiftInvoicePayloadBuilder`, `LegacyGroupInvoicePayloadBuilder`, `LegacyPackInvoicePayloadBuilder`, `LegacyUsocInvoicePayloadBuilder` i `InvoiceBeforePaymentServerPayloadAssembler` construeixen `F1`. Les rectificatives utilitzen `R*`.
+
+`ManualInvoicePayloadBuilder` té `F1` com a valor per defecte, però permet un `type` explícit que després passa per `InvoicePayloadValidator`, el qual admet `F2`.
+
+Per tant, aquesta versió **no ha de documentar F2 com un flux de negoci ordinari ja verificat**. El fet que el contracte tècnic admeti el codi `F2` no acredita per si sol tota la semàntica de factura simplificada ni l'existència d'un procediment productiu que la generi. Aquesta observació és independent de la decisió F3: F3 continua fora d'abast mentre PrisMa no ofereixi la substitució/canje de factures simplificades.
 
 ## 5. Condició per incorporar F3 en el futur
 
