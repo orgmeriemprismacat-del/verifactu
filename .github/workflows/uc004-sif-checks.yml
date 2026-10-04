@@ -13,6 +13,7 @@ on:
       - "sif/src/**"
       - "sif/public/api/factures/before-payment.php"
       - "sif/scripts/*invoice-before-payment*"
+      - "sif/scripts/*uc004-document*"
       - "sif/database/migrations/*internal_api*"
       - "sif/database/migrations/*uc004*"
       - ".github/workflows/uc004-sif-checks.yml"
