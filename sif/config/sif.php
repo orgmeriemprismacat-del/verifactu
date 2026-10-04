@@ -172,5 +172,9 @@ return [
             'trim',
             explode(',', getenv('SIF_AEAT_RECONCILE_ROLES') ?: '')
         ))),
+        'record_manage_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_AEAT_RECORD_MANAGE_ROLES') ?: '')
+        ))),
     ],
 ];
