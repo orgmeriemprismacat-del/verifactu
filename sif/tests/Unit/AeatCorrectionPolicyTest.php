@@ -6,6 +6,7 @@ use Prisma\Sif\Aeat\RecordFactory;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\FiscalRecordTransitionValidator;
 use Prisma\Sif\Service\InvoicePayloadValidator;
+use Prisma\Sif\Tests\Support\AeatFixtures;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 
