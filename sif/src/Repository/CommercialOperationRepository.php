@@ -177,6 +177,15 @@ final class CommercialOperationRepository
         if ($stmt->rowCount() > 1) {
             throw new \RuntimeException('Commercial operation status update affected multiple rows');
         }
+
+        if ($stmt->rowCount() !== 1) {
+            $current = $this->findByUuid($db, $uuidOperation, true);
+            if ($current !== null && (string) $current['STATUS'] === $status) {
+                return;
+            }
+
+            throw SifException::conflict('Commercial operation status could not be updated');
+        }
     }
 
     private function findOne(\PDO $db, string $sql, array $params, bool $forUpdate): ?array
