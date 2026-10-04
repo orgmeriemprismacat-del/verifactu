@@ -263,3 +263,42 @@ Executar:
 Registrar si la URL AES-CBC llegada continua habilitada. Si continua activa, UC-017 no
 es considera superfície web sanejada definitivament fins que l'IV quedi autenticat
 o el mecanisme sigui retirat.
+
+## 14. Evidència addicional obligatòria després del hardening final
+
+### 14.1 Enllaços de regal
+- crear un enllaç nou i acreditar prefix `v2.`;
+- manipular un byte/caràcter i acreditar rebuig;
+- provar que un token `payment` no és vàlid com a `confirmation`;
+- comprovar que no es genera cap token CBC v1 nou;
+- inventariar temporalment enllaços v1 encara en circulació abans de retirar el decoder.
+
+### 14.2 Tall `www -> pay`
+Executar:
+```bash
+php codi-drive/web-actual/preflight-uc017-gift-web.php
+php sif/scripts/preflight-redsys-gift.php
+php sif/scripts/go-no-go-preproduction.php
+```
+
+Els tres han de ser coherents en URL, host, path, secrets i flags.
+
+### 14.3 Tombstones
+Comprovar:
+- checkout llegat de `www`: 410 amb cutover actiu;
+- callback llegat de `www`: 410 després de drain;
+- callback llegat de `pay`: 410 sempre;
+- retorns llegats de `www`: 410 després de cutover+drain.
+
+### 14.4 Intents caducats
+- crear un intent i deixar-lo superar el TTL en entorn controlat;
+- confirmar `REVIEW / INTENT_EXPIRED`;
+- confirmar que no apareix un segon DS_ORDER automàtic;
+- reconciliar-lo explícitament abans d'autoritzar una nova prova.
+
+### 14.5 Fallback anterior al tall
+Si es prova el rollback amb cutover desactivat:
+- MerchantURL no ha de contenir codi, DNI o import;
+- `Ds_MerchantData` ha d'incloure el context UC017G signat;
+- callback ha de resoldre el regal per ID i no per GET;
+- callback duplicat no ha de crear una segona factura del mateix regal.
