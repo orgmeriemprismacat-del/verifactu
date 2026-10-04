@@ -110,8 +110,12 @@ final class StudentEconomicReadServiceTest
         Assert::same(false, array_key_exists('CORREU', $result['enrollments'][0]));
         Assert::same(false, array_key_exists('PROVIDER_REF', $result['payments'][0]));
         Assert::same(false, array_key_exists('HOLDER_NIF_CIF', $result['credit_balances'][0]));
-        Assert::same([], $result['fact_rels']);
-        Assert::same([], $result['invoice_rectifications']);
+        Assert::same(true, count($result['fact_rels']) >= 2);
+        Assert::same(false, array_key_exists('IDPAG', $result['fact_rels'][0]));
+        Assert::same(false, array_key_exists('DS_ORDER', $result['fact_rels'][0]));
+        Assert::same(true, count($result['invoice_rectifications']) >= 1);
+        Assert::same(false, array_key_exists('MOTIU', $result['invoice_rectifications'][0]));
+        Assert::same(false, array_key_exists('DETAILS', $result['invoice_rectifications'][0]));
         Assert::same([], $result['invoice_outstanding']);
         Assert::same(null, $result['summary']['invoice_outstanding_total']);
 
