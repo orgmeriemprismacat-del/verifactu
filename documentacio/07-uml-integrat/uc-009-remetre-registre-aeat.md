@@ -497,3 +497,10 @@ La prova `testPostResponsePersistenceFailureKeepsEvidenceReferenceAndBlocksResen
 - `detail` retorna només `capabilities.reconcile`, no la llista de rols;
 - el JS oculta accions de conciliació a perfils només-lectura;
 - HMAC, anti-replay i CSRF continuen sent controls obligatoris independents.
+
+## Actualització entorns AEAT · 2026-10-04
+
+El transport queda lligat a l'entorn: PREPROD només admet l'endpoint de proves i PROD només l'endpoint productiu. El worker exigeix `--send-test` en preproducció i `--send-production` + `SIF_AEAT_PRODUCTION_RELEASE_APPROVED=1` en producció. Aquesta porta evita habilitar producció abans de completar les evidències de release.
+
+El preflight també exigeix `IdSistemaInformatico` exactament de dues posicions `[A-Z0-9]`. Vegeu [matriu transversal](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
+
