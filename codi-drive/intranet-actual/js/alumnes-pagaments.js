@@ -39,6 +39,15 @@ function sifMoney(value) {
     return Number.isFinite(amount) ? amount.toFixed(2) + ' €' : '—';
 }
 
+function sifTodayLocal() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return year + '-' + month + '-' + day;
+}
+
 function sifAjaxJson(url, payload, options) {
     const settings = $.extend({
         url: url,
@@ -168,7 +177,7 @@ function renderWorkspace($target, data) {
     const financial = data.financial || {};
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = sifTodayLocal();
 
     let warning = '';
     if (beforePayment) {
