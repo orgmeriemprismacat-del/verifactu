@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class UsocCourseChangeTargetResolver
@@ -70,23 +71,19 @@ final class UsocCourseChangeTargetResolver
             throw SifException::validation('Missing USOC course change field: ' . $field);
         }
 
-        $text = str_replace(',', '.', trim((string) $value));
-        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $text) !== 1) {
+        try {
+            return DecimalAmount::cents(
+                str_replace(',', '.', trim((string) $value))
+            );
+        } catch (\InvalidArgumentException) {
             throw SifException::validation(
                 'Invalid USOC course change monetary field: ' . $field
             );
         }
-
-        [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
-        $decimals = str_pad($decimals, 2, '0');
-
-        return ((int) $whole * 100) + (int) substr($decimals, 0, 2);
     }
 
     private function format(int $cents): string
     {
-        return intdiv($cents, 100)
-            . '.'
-            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+        return DecimalAmount::format($cents);
     }
 }
