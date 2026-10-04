@@ -24,6 +24,7 @@ use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
 use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
 use Prisma\Sif\Service\EnrollmentCancellationExecutionService;
+use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\EnrollmentCancellationFinalizeService;
 use Prisma\Sif\Service\EnrollmentCancellationPreviewService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -201,6 +202,11 @@ try {
                 $invoices,
                 $funds,
                 $validator,
+                new EnrollmentCancellationFundReconciliationService(
+                    $db,
+                    $invoices,
+                    $funds
+                ),
                 $refunds,
                 $credits,
                 new FiscalCorrectionDecisionRepository(),
