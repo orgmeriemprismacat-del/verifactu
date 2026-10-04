@@ -35,7 +35,7 @@ final class InvoiceService
         $this->commercialOperations ??= new CommercialOperationRepository();
     }
 
-    public function issueInvoice(array $payload): array
+    public function validateIssuePayload(array $payload): array
     {
         $payload = $this->validator->validate($payload);
 
@@ -50,6 +50,13 @@ final class InvoiceService
                 'Invoice-before-payment payload requires the UC-004 coverage repository.'
             );
         }
+
+        return $payload;
+    }
+
+    public function issueInvoice(array $payload): array
+    {
+        $payload = $this->validateIssuePayload($payload);
 
         try {
             return $this->createOrReuseInvoice($payload);
