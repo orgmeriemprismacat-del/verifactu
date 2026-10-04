@@ -110,6 +110,28 @@ final class PaymentPayloadValidatorTest
         Assert::same('Payment allocations must equal payment amount', $exception->getMessage());
     }
 
+
+    public function testRejectsPaymentMetadataLongerThanStorageContract(): void
+    {
+        foreach ([
+            'provider_ref' => 81,
+            'ds_order' => 41,
+            'reference' => 121,
+            'bank' => 121,
+        ] as $field => $length) {
+            $payload = $this->validPayload();
+            $payload[$field] = str_repeat('X', $length);
+
+            $exception = Assert::throws(
+                SifException::class,
+                static fn () => (new PaymentPayloadValidator())->validate($payload),
+                422
+            );
+
+            Assert::same('Invalid payment field ' . $field, $exception->getMessage());
+        }
+    }
+
     public function testAmountsWithMoreThanTwoDecimalsAreRejected(): void
     {
         $payload = $this->validPayload();
