@@ -69,7 +69,7 @@ final class ManualInstallmentIntranetContractTest
             $workspace
         );
         Assert::stringContainsString(
-            "$payload['inscription_id'] = $inscriptionId",
+            '$payload[\'inscription_id\'] = $inscriptionId',
             $workspace
         );
 
