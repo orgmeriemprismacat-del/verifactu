@@ -49,6 +49,14 @@ $checks = [
     'usoc_manage_roles' => false,
     'usoc_entity_billing_name' => false,
     'usoc_entity_billing_nif' => false,
+    'usoc_aeat_exemption_reason' => false,
+    'issuer_nif_non_placeholder' => false,
+    'issuer_name' => false,
+    'aeat_system_name' => false,
+    'aeat_system_id' => false,
+    'aeat_system_version' => false,
+    'aeat_installation_id' => false,
+    'official_aeat_payload_policy' => false,
     'target_resolver_service' => false,
     'fund_plan_service' => false,
     'preview_service' => false,
@@ -154,6 +162,27 @@ $checks['usoc_entity_billing_name'] =
     trim((string) ($billing['name'] ?? '')) !== '';
 $checks['usoc_entity_billing_nif'] =
     trim((string) ($billing['nif'] ?? '')) !== '';
+$exemptionReason = strtoupper(trim((string) ($usoc['aeat_exemption_reason'] ?? '')));
+$checks['usoc_aeat_exemption_reason'] = in_array(
+    $exemptionReason,
+    ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'],
+    true
+);
+
+$issuer = is_array($config['issuer'] ?? null) ? $config['issuer'] : [];
+$issuerNif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
+$checks['issuer_nif_non_placeholder'] =
+    $issuerNif !== '' && $issuerNif !== 'G00000000';
+$checks['issuer_name'] = trim((string) ($issuer['name'] ?? '')) !== '';
+
+$aeat = is_array($config['aeat'] ?? null) ? $config['aeat'] : [];
+$checks['aeat_system_name'] = trim((string) ($aeat['system_name'] ?? '')) !== '';
+$checks['aeat_system_id'] = trim((string) ($aeat['system_id'] ?? '')) !== '';
+$checks['aeat_system_version'] = trim((string) ($aeat['system_version'] ?? '')) !== '';
+$checks['aeat_installation_id'] = trim((string) ($aeat['installation_id'] ?? '')) !== '';
+$checks['official_aeat_payload_policy'] =
+    class_exists(\Prisma\Sif\Service\OfficialAeatInvoicePayloadPolicy::class);
+
 
 $checks['target_resolver_service'] =
     class_exists(UsocCourseChangeTargetResolver::class);
@@ -235,6 +264,13 @@ $result = [
         'SIF_USOC_MANAGE_ROLES',
         'SIF_USOC_ENTITY_NAME',
         'SIF_USOC_ENTITY_NIF',
+        'SIF_USOC_AEAT_EXEMPTION_REASON',
+        'SIF_ISSUER_NIF',
+        'SIF_ISSUER_NAME',
+        'SIF_AEAT_SYSTEM_NAME',
+        'SIF_AEAT_SYSTEM_ID',
+        'SIF_AEAT_SYSTEM_VERSION',
+        'SIF_AEAT_INSTALLATION_ID',
         'SIF_INTERNAL_USOC_SIGNED_PATH',
         'SIF_INTERNAL_API_KEY_ID',
         'SIF_INTERNAL_API_SECRET',
