@@ -5,12 +5,14 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
 final class HistoricalInvoiceMigrationService
 {
     private HistoricalInvoiceMigrationPreflight $preflight;
+    private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
 
@@ -19,10 +21,13 @@ final class HistoricalInvoiceMigrationService
         private HistoricalInvoicePayloadBuilder $payloadBuilder,
         private HistoricalInvoiceMigrationRepository $historicalInvoices,
         ?HistoricalInvoiceMigrationPreflight $preflight = null,
+        ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         ?OperationalEventRepository $operationalEvents = null,
         ?SifAuditEventRepository $auditEvents = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
+        $this->beforePaymentCoverage = $beforePaymentCoverage
+            ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents = $auditEvents ?? new SifAuditEventRepository(new UuidGenerator());
     }
@@ -34,9 +39,110 @@ final class HistoricalInvoiceMigrationService
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
+            $this->reconcileBeforePaymentCoverage($db, $payload, $result);
 
             return $this->appendAudit($db, $payload, $result);
         });
+    }
+
+    private function reconcileBeforePaymentCoverage(
+        \PDO $db,
+        array $payload,
+        array $result
+    ): void {
+        if ((int) ($payload['legacy_e_fact'] ?? 0) !== 1) {
+            return;
+        }
+
+        $expectedOrigins = $this->inscriptionOriginIds($payload['relations'] ?? []);
+        if ($expectedOrigins === []) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical E_FACT invoice requires at least one INSCRIPCIO/ORIGIN relation'
+            );
+        }
+
+        $claims = $this->beforePaymentCoverage->findClaims(
+            $db,
+            $payload['relations'] ?? []
+        );
+
+        if ($claims === []) {
+            try {
+                $this->beforePaymentCoverage->claim(
+                    $db,
+                    $payload['relations'] ?? [],
+                    (string) $result['uuid_factura'],
+                    (string) $payload['idempotency_key']
+                );
+            } catch (\PDOException $exception) {
+                if ((string) $exception->getCode() === '23000') {
+                    throw \Prisma\Sif\Exception\SifException::conflict(
+                        'Historical invoice before-payment origin is already claimed by another invoice'
+                    );
+                }
+                throw $exception;
+            }
+
+            return;
+        }
+
+        if (count($claims) !== count($expectedOrigins)) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Historical invoice before-payment coverage is incomplete'
+            );
+        }
+
+        $claimedOrigins = [];
+        foreach ($claims as $claim) {
+            $sourceId = (int) ($claim['SOURCE_ID'] ?? 0);
+            $claimedOrigins[] = $sourceId;
+
+            if ((string) ($claim['UUID_FACTURA'] ?? '') !== (string) $result['uuid_factura']
+                || (string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']
+            ) {
+                throw \Prisma\Sif\Exception\SifException::conflict(
+                    'Historical invoice before-payment origin is owned by another invoice'
+                );
+            }
+        }
+
+        sort($claimedOrigins);
+        sort($expectedOrigins);
+        if ($claimedOrigins !== $expectedOrigins) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Historical invoice before-payment coverage does not match inscription origins'
+            );
+        }
+    }
+
+    private function inscriptionOriginIds(array $relations): array
+    {
+        $ids = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)
+                || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO'
+                || strtoupper(trim((string) ($relation['relation_type'] ?? ''))) !== 'ORIGIN'
+            ) {
+                continue;
+            }
+
+            $sourceId = $relation['source_id'] ?? null;
+            if (is_string($sourceId) && ctype_digit($sourceId)) {
+                $sourceId = (int) $sourceId;
+            }
+            if (!is_int($sourceId) || $sourceId <= 0) {
+                throw \Prisma\Sif\Exception\SifException::validation(
+                    'Historical invoice before-payment origin requires a positive INSCRIPCIO source_id'
+                );
+            }
+
+            $ids[$sourceId] = true;
+        }
+
+        $result = array_map('intval', array_keys($ids));
+        sort($result);
+
+        return $result;
     }
 
     private function appendAudit(\PDO $db, array $payload, array $result): array
