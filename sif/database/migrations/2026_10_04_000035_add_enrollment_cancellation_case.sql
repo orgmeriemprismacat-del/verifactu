@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS enrollment_cancellation_case (
             'DECISION_REQUIRED',
             'ECONOMIC_FISCAL_APPLIED',
             'ACADEMIC_APPLIED',
+            'ACADEMIC_REVIEW_REQUIRED',
             'COMMUNICATION_QUEUED',
             'COMPLETED',
             'REVIEW_REQUIRED'
