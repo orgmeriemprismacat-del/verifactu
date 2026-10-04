@@ -360,3 +360,22 @@ i el mapping de desplegament encara no està acreditat. A més, l'entrada AES-CB
 queda pendent de retirada/hardening. Estat: **CANDIDATE_IMPLEMENTED /
 VERIFICATION_PENDING / PRODUCTION_NO_GO** fins a CI verd, configuració, routing
 test/preproducció i prova E2E amb evidència.
+
+### 16.1 Revalidació UC-017 ampliada — 2026-10-04
+
+La segona passada amplia els findings fins a F-017-30.
+
+**Implementat ara:**
+- mapping executable `www -> pay` amb URL HTTPS configurada i token HMAC;
+- enllaços nous v2 AES-256-GCM;
+- compatibilitat v1 només de lectura;
+- callback llegat de `pay` retirat definitivament;
+- circuit llegat de `www` fail-closed en cutover i hardenit abans del tall;
+- intents REGAL amb TTL i reconciliació en caducitat;
+- gates UC-017 integrats al `go-no-go-preproduction.php`.
+
+**Pendent de verificació, no de disseny conegut:** CI verd, desplegament als dominis
+test/preproducció, configuració de secrets/URLs, prova Redsys E2E, valors fiscals AEAT,
+PDF/QR/outbox i retirada final del decoder v1.
+
+Estat: **CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
