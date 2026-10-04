@@ -38,7 +38,8 @@ try {
         (string) ($issuer['name'] ?? ''),
         (string) ($documents['qrencode_binary'] ?? 'qrencode'),
         (string) ($documents['zbarimg_binary'] ?? 'zbarimg'),
-        (float) ($documents['qr_size_mm'] ?? 36.0)
+        (float) ($documents['qr_size_mm'] ?? 36.0),
+        (float) ($documents['qr_quiet_zone_mm'] ?? 6.0)
     );
 
     $processor = new FiscalDocumentJobProcessor(
@@ -48,7 +49,8 @@ try {
         $renderer,
         new PrivateDocumentWriter(
             (string) ($documents['root'] ?? ''),
-            (int) ($documents['max_bytes'] ?? 20971520)
+            (int) ($documents['max_bytes'] ?? 20971520),
+            (string) ($documents['public_root'] ?? '')
         ),
         new DocumentRepository()
     );
