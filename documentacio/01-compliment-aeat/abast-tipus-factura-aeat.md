@@ -77,6 +77,24 @@ La separació entre F3, factures rectificatives R1–R5, subsanacions de registr
 
 ## 6. Evidència reproduïble de l'absència de F3
 
-La verificació de dades es realitza amb `sif/scripts/audit-f3-scope.php`, que consulta en mode només lectura la distribució de `factura.TIPUS_FACTURA`. El tancament probatori de l'absència històrica requereix executar-lo sobre la BD autoritativa o una còpia completa i controlada i conservar el JSON amb `f3_count = 0` i `f3_absent = true`.
+La verificació de dades del **SIF nou** es realitza amb `sif/scripts/audit-f3-scope.php`, que consulta en mode només lectura la distribució de `factura.TIPUS_FACTURA`. Executar-lo sobre la BD autoritativa o una còpia completa i controlada, amb `f3_count = 0` i `f3_absent = true`, acredita que el SIF versionat no conté registres F3.
+
+Aquest resultat **no acredita per si sol tot l'històric llegat**, perquè la taula antiga `factures` no utilitzava la classificació AEAT `F1/F2/F3`. Per a l'etapa llegada, l'evidència disponible és funcional: revisió del generador i de tots els punts `insertFactura*` del snapshot principal, més la declaració de l'entitat que no operava el procediment de substitució/canje de factures simplificades. Si es requerís una auditoria comptable històrica independent, caldria definir criteris addicionals sobre els registres llegats i contrastar-los amb l'operativa/documentació original.
 
 Vegeu `documentacio/09-evidencies/AEAT-F3/README.md`.
+
+
+### 6.1. Contrast funcional del sistema llegat
+
+La revisió del snapshot `codi-drive/intranet-actual/Intranet.php` identifica com a únics punts de creació de files de factura:
+
+- `efectuarPagamentRegal()`;
+- `efectuarPagamentGrupal()`;
+- `efectuarPagamentPack()`;
+- `efectuarPagamentInscripcio()`;
+- `generarFacturaElectronica_Alumnes()`;
+- `anularFactura()`.
+
+El coordinador `efectuarPagament()` assigna sèrie/tipus intern `A` als imports positius i `R` als negatius. `generarFacturaElectronica_Alumnes()` genera explícitament sèrie `A`; `anularFactura()` genera explícitament sèrie `R`. En els snapshots revisats no apareixen literals `F2` o `F3`, ni terminologia de factura simplificada/ticket, ni un procés que rebi factures simplificades anteriors i emeti una nova factura substitutiva.
+
+Aquesta revisió demostra **absència d'un procediment F3 implementat al codi llegat revisat**. No converteix automàticament cada factura antiga en `F1`, perquè el model llegat no guardava la classificació AEAT moderna i la qualificació jurídica de cada document històric no es pot reconstruir només a partir d'un literal de tipus inexistent.
