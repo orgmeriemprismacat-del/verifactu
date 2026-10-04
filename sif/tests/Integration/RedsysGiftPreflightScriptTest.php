@@ -23,6 +23,8 @@ final class RedsysGiftPreflightScriptTest
         Assert::stringContainsString('gift_checkout_path_is_candidate_if_cutover', $source);
         Assert::stringContainsString('pagina_efectuar_pagament_regal_automatic.php', $source);
         Assert::stringContainsString('gift_checkout_hmac_secret_strong_if_cutover', $source);
+        Assert::stringContainsString('gift_intent_ttl_bounded', $source);
+        Assert::stringContainsString('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS', $source);
         Assert::stringContainsString('SIF_GIFT_CHECKOUT_URL', $source);
         Assert::stringContainsString('UC017_GIFT_CHECKOUT_HMAC_SECRET', $source);
         Assert::stringContainsString('legacy_db_configured', $source);
