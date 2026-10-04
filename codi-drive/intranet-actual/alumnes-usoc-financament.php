@@ -1,7 +1,30 @@
 <?php
 include("inc/comprovarSessio.php");
 
-if (!$configOk || getenv('SIF_USOC_UI_ENABLED') !== '1') {
+$usocPageAllowed = false;
+if (
+    $configOk
+    && getenv('SIF_USOC_UI_ENABLED') === '1'
+    && isset($_SESSION['usuari'])
+) {
+    $sessionUser = unserialize($_SESSION['usuari']);
+    $userRoles = is_object($sessionUser) && method_exists($sessionUser, 'getRols')
+        ? (array) $sessionUser->getRols()
+        : [];
+    $allowedRoles = array_values(array_filter(array_map(
+        static fn($role) => strtoupper(trim((string) $role)),
+        explode(',', getenv('SIF_USOC_MENU_ROLES') ?: '')
+    )));
+    foreach ($userRoles as $userRole) {
+        if (in_array(strtoupper(trim((string) $userRole)), $allowedRoles, true)) {
+            $usocPageAllowed = true;
+            break;
+        }
+    }
+    $_SESSION['usuari'] = serialize($sessionUser);
+}
+
+if (!$usocPageAllowed) {
     ?>
     <script>window.location.href = "/"</script>
     <?php
