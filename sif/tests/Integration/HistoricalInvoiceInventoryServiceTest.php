@@ -173,7 +173,7 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
         Assert::stringContainsString("'read_only' => true", $source);
-        Assert::stringContainsString("'production_authorized' => false", $source);
+        Assert::stringContainsString("\$result['production_authorized'] = false;", $source);
 
         foreach ([
             'importHistoricalInvoice(',
