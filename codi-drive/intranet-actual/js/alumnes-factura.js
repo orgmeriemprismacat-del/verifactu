@@ -364,13 +364,14 @@ function uc007RenderResultatsSif(resultats, titol, hasMore) {
 		html += '</div>';
 	}
 	html += '<div class="table-responsive"><table class="table table-hover">';
-	html += '<thead><tr><th>Factura</th><th>Data</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
+	html += '<thead><tr><th>Factura</th><th>Tipus</th><th>Data</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
 
 	resultats.forEach(function(invoice) {
 		var billing = invoice.billing || {};
 		var totals = invoice.totals || {};
 		html += '<tr>';
 		html += '<td>' + uc007EscapeHtml(invoice.num_visible || '') + '</td>';
+		html += '<td>' + uc007InvoiceKindHtml(invoice) + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.data_emissio || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(billing.name || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(totals.total || '') + '</td>';
@@ -422,6 +423,13 @@ function uc007MostrarFacturaSif(uuid) {
 			.off('click.uc007Document')
 			.on('click.uc007Document', '.uc007-sif-document-download', function() {
 				uc007DescarregarDocumentSif(parseInt($(this).attr('data-document-id'), 10));
+			})
+			.off('click.uc007RelatedInvoice')
+			.on('click.uc007RelatedInvoice', '.uc007-related-invoice', function() {
+				var relatedUuid = String($(this).attr('data-uuid') || '');
+				if (relatedUuid !== '') {
+					uc007MostrarFacturaSif(relatedUuid);
+				}
 			});
 		$("#modalConsultaInformacio").modal('show');
 	});
@@ -440,12 +448,13 @@ function uc007RenderFacturaSif(res) {
 	var billing = invoice.billing || {};
 	var totals = invoice.totals || {};
 	var html = '<div class="uc007-sif-readonly">';
-	html += '<p><span class="label label-info">SIF · només lectura</span></p>';
+	html += '<p><span class="label label-info">SIF · només lectura</span> ' + uc007InvoiceKindHtml(invoice) + '</p>';
 	html += '<h4>' + uc007EscapeHtml(invoice.num_visible || '') + '</h4>';
 	html += '<dl class="dl-horizontal">';
 	html += uc007Dl('UUID', invoice.uuid_factura);
 	html += uc007Dl('Tipus', invoice.tipus_factura);
 	html += uc007Dl('Data emissió', invoice.data_emissio);
+	html += uc007Dl('Emesa abans de cobrament', invoice.is_before_payment === true ? 'Sí' : 'No');
 	html += uc007Dl('Estat factura', invoice.estat_factura);
 	html += uc007Dl('Estat cobrament', invoice.estat_cobrament);
 	html += uc007Dl('Estat AEAT factura', invoice.estat_aeat_factura || invoice.estat_aeat);
@@ -485,6 +494,24 @@ function uc007RenderFacturaSif(res) {
 		html += '</tbody></table></div>';
 	}
 
+	if (Array.isArray(res.resolved_relations) && res.resolved_relations.length > 0) {
+		html += '<h5>Relacions SIF</h5><div class="table-responsive"><table class="table table-condensed">';
+		html += '<thead><tr><th>Origen</th><th>ID</th><th>Relació</th><th>Factura relacionada</th><th>IDPAG</th><th>DS_ORDER</th><th>Visible alumne</th><th>Resolució</th></tr></thead><tbody>';
+		res.resolved_relations.forEach(function(rel) {
+			html += '<tr>';
+			html += '<td>' + uc007EscapeHtml(rel.SOURCE_TYPE || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.SOURCE_ID || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.RELATION_TYPE || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.FACTURA_RELACIONADA || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.IDPAG || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.DS_ORDER || '') + '</td>';
+			html += '<td>' + ((parseInt(rel.VISIBLE_ALUMNE, 10) === 1) ? 'Sí' : 'No') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.RELATION_RESOLUTION || 'DIRECT') + '</td>';
+			html += '</tr>';
+		});
+		html += '</tbody></table></div>';
+	}
+
 	if (Array.isArray(res.payments) && res.payments.length > 0) {
 		html += '<h5>Moviments econòmics</h5><div class="table-responsive"><table class="table table-condensed">';
 		html += '<thead><tr><th>Data</th><th>Tipus</th><th>Mètode</th><th>Import</th><th>Assignat</th><th>Estat</th></tr></thead><tbody>';
@@ -502,10 +529,21 @@ function uc007RenderFacturaSif(res) {
 	}
 
 	if (Array.isArray(res.rectifications) && res.rectifications.length > 0) {
-		html += '<h5>Rectificatives</h5><ul>';
+		html += '<h5>Original ↔ rectificatives</h5><ul>';
 		res.rectifications.forEach(function(rect) {
-			html += '<li>' + uc007EscapeHtml(rect.RECTIFICATIVA_NUM_VISIBLE || rect.UUID_FACTURA_RECTIFICATIVA || '') +
-				' → ' + uc007EscapeHtml(rect.RECTIFICADA_NUM_VISIBLE || rect.UUID_FACTURA_RECTIFICADA || '') + '</li>';
+			var originalUuid = String(rect.UUID_FACTURA_RECTIFICADA || '');
+			var rectificationUuid = String(rect.UUID_FACTURA_RECTIFICATIVA || '');
+			var currentUuid = String(invoice.uuid_factura || '');
+			var relatedUuid = currentUuid === rectificationUuid ? originalUuid : rectificationUuid;
+			var relatedLabel = currentUuid === rectificationUuid ? 'Obrir original' : 'Obrir rectificativa';
+
+			html += '<li>' + uc007EscapeHtml(rect.RECTIFICADA_NUM_VISIBLE || originalUuid) +
+				' → ' + uc007EscapeHtml(rect.RECTIFICATIVA_NUM_VISIBLE || rectificationUuid);
+			if (relatedUuid !== '') {
+				html += ' <button type="button" class="btn btn-default btn-xs uc007-related-invoice" data-uuid="' +
+					uc007EscapeHtml(relatedUuid) + '">' + relatedLabel + '</button>';
+			}
+			html += '</li>';
 		});
 		html += '</ul>';
 	}
@@ -591,6 +629,22 @@ function uc007DescarregarDocumentSif(documentId) {
 	});
 }
 
+function uc007InvoiceKindHtml(invoice) {
+	var labels = [];
+	if (invoice && invoice.is_historical === true)
+		labels.push('<span class="label label-default">Històrica · no VERI*FACTU</span>');
+	if (invoice && invoice.is_rectificative === true)
+		labels.push('<span class="label label-warning">Rectificativa</span>');
+	else if (invoice && invoice.is_rectified_original === true)
+		labels.push('<span class="label label-warning">Original rectificada</span>');
+	else if (invoice && invoice.is_before_payment === true)
+		labels.push('<span class="label label-primary">Abans de cobrament</span>');
+	else if (!invoice || invoice.is_historical !== true)
+		labels.push('<span class="label label-success">Normal</span>');
+
+	return labels.join(' ');
+}
+
 function uc007Dl(label, value) {
 	if (value === null || typeof value === 'undefined' || value === '')
 		return '';
@@ -671,6 +725,7 @@ function cercarUSuari(dniUser) {
 	request.done(function( res ) {
 		if ( !res.toLowerCase().includes("error") ) {
 			$('#resultats-cerca').html(res);
+			$('#resultats-cerca .anula-factura').remove();
 			$('#resultats-cerca').show();
 			amagarLoadingModal();
 		}
@@ -731,6 +786,7 @@ function mostrarModalConsultaInformacio( id ) {
 	request.done(function( res ) {
 		if ( !res.toLowerCase().includes("error") ) {
 			$("#modalConsultaInformacio .modal-body").html(res);
+			$("#modalConsultaInformacio .editar-apartat, #modalConsultaInformacio .save-result, #modalConsultaInformacio .cancelar-apartat").remove();
 			$("#modalConsultaInformacio").modal('show');
 
 			/*Si es clica el botó d'.editar-apartat', s'habilita l'edició en els
