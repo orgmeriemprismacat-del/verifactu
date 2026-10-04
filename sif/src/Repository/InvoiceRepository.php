@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Aeat\RegistrationSnapshot;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -9,13 +11,17 @@ use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
 final class InvoiceRepository
 {
-    private const REGISTER_CONTROL_GENERATOR_VERSION = 'invoice-repository-v1';
+    private const REGISTER_CONTROL_GENERATOR_VERSION = 'invoice-repository-v2-aeat-central-mapper';
     public function __construct(
         private UuidGenerator $uuidGenerator,
         private HashCalculator $hashCalculator,
-        private ?OperationLineInvoiceLinkRepository $operationLineLinks = null
+        private ?OperationLineInvoiceLinkRepository $operationLineLinks = null,
+        private ?FiscalSnapshotFactory $fiscalSnapshots = null,
+        private ?RegistrationSnapshot $registrationSnapshots = null
     ) {
         $this->operationLineLinks ??= new OperationLineInvoiceLinkRepository();
+        $this->fiscalSnapshots ??= new FiscalSnapshotFactory();
+        $this->registrationSnapshots ??= new RegistrationSnapshot();
     }
 
     public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
@@ -104,14 +110,21 @@ final class InvoiceRepository
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
-        $recordPayload = $this->recordPayload($payload, $uuid, $numVisible, $fiscalOrder);
         $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
-        $aeat = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->invoice(
-            $db, $chainState, $payload, $numVisible, $issuedAt
+        $fiscalSnapshot = $this->fiscalSnapshots->freeze($payload, $numVisible, $issuedAt);
+        $recordPayload = $this->recordPayload(
+            $payload,
+            $uuid,
+            $numVisible,
+            $fiscalOrder,
+            $fiscalSnapshot
         );
-        if ($aeat !== null) {
-            $recordPayload['aeat'] = $aeat;
-        }
+        $recordPayload['aeat'] = $this->registrationSnapshots->invoice(
+            $db,
+            $chainState,
+            $fiscalSnapshot,
+            $issuedAt
+        );
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
 
@@ -392,8 +405,13 @@ final class InvoiceRepository
         return $type . '|' . trim((string) $sourceId);
     }
 
-    private function recordPayload(array $payload, string $uuid, string $numVisible, int $fiscalOrder): array
-    {
+    private function recordPayload(
+        array $payload,
+        string $uuid,
+        string $numVisible,
+        int $fiscalOrder,
+        array $fiscalSnapshot
+    ): array {
         return [
             'uuid_factura' => $uuid,
             'num_visible' => $numVisible,
@@ -403,7 +421,8 @@ final class InvoiceRepository
             'totals' => $payload['totals'],
             'lines' => $payload['lines'],
             'relations' => $payload['relations'] ?? [],
-            'fiscal_snapshot' => $payload['fiscal_snapshot'] ?? null,
+            'fiscal_snapshot' => $fiscalSnapshot,
+            'fiscal_snapshot_sha256' => (new PayloadIdempotencyValidator())->calculateHash($fiscalSnapshot),
         ];
     }
 

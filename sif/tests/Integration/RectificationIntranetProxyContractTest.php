@@ -60,7 +60,7 @@ final class RectificationIntranetProxyContractTest
             $root . '/codi-drive/intranet-actual/alumnes-factura.php'
         );
         $javascript = (string) file_get_contents(
-            $root . '/codi-drive/intranet-actual/js/alumnes-factura-sif.js'
+            $root . '/codi-drive/intranet-actual/js/alumnes-factura.js'
         );
 
         Assert::stringContainsString('SIF_UC005_RECTIFICATION_UI_ENABLED', $page);

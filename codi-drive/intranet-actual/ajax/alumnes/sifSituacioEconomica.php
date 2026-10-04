@@ -9,13 +9,17 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $enabled = filter_var(
-    getenv('SIF_UC042_ECONOMIC_READ_ENABLED') ?: '0',
+    getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
 );
 
 if (!$enabled) {
-    http_response_code(503);
-    echo json_encode(['ok' => false, 'error' => 'SIF economic read model is disabled']);
+    http_response_code(200);
+    echo json_encode([
+        'ok' => true,
+        'resolution' => 'FEATURE_DISABLED',
+        'read_only' => true,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     return;
 }
 
@@ -41,42 +45,30 @@ try {
     $rawBody = file_get_contents('php://input');
     $payload = json_decode($rawBody === false ? '' : $rawBody, true);
     if (!is_array($payload)) {
-        throw new InvalidArgumentException('Invalid JSON', 400);
-    }
-
-    $document = strtoupper(trim((string) ($payload['student_document'] ?? '')));
-    if ($document === '' || strlen($document) > 32) {
-        throw new InvalidArgumentException('Invalid student document', 422);
-    }
-
-    $enrollmentIds = uc042EnrollmentIdsByDocument($document);
-    if ($enrollmentIds === []) {
-        echo json_encode([
-            'ok' => true,
-            'enrollment_ids' => [],
-            'summary' => [
-                'facturat' => '0.00',
-                'cobrat_assignat' => '0.00',
-                'pendent_calculat' => '0.00',
-                'saldo_disponible' => '0.00',
-                'invoice_count' => 0,
-                'credit_count' => 0,
-            ],
-            'invoices' => [],
-            'payments' => [],
-            'allocations' => [],
-            'fund_movements' => [],
-            'credits' => [],
-            'incidents' => [],
-            'resolution' => 'NO_ENROLLMENTS',
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Invalid JSON']);
         return;
     }
 
-    $response = (new SifInternalApiClient())->viewStudentEconomicPosition(
+    $idInsc = $payload['id_insc'] ?? null;
+    if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Invalid enrollment id']);
+        return;
+    }
+
+    $correlationId = trim((string) ($payload['correlation_id'] ?? ''));
+    if (mb_strlen($correlationId, 'UTF-8') > 120) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Correlation id is too long']);
+        return;
+    }
+
+    $response = (new SifInternalApiClient())->viewStudentEconomics(
         $actorId,
         $roles,
-        $enrollmentIds
+        (int) $idInsc,
+        $correlationId === '' ? null : $correlationId
     );
 
     $status = (int) ($response['_http_status'] ?? 200);
@@ -84,7 +76,10 @@ try {
 
     if ($status === 401 || $status >= 500 || $status === 0) {
         http_response_code(502);
-        echo json_encode(['ok' => false, 'error' => 'SIF internal service unavailable']);
+        echo json_encode([
+            'ok' => false,
+            'error' => 'SIF student economic service unavailable',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return;
     }
 
@@ -96,44 +91,10 @@ try {
     http_response_code($status);
     echo json_encode([
         'ok' => false,
-        'error' => $status >= 500 ? 'SIF economic query failed' : $exception->getMessage(),
+        'error' => $status >= 500
+            ? 'SIF student economic query failed'
+            : $exception->getMessage(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
     LegacyInvoiceReadContext::persist($usuariObject, $intranetObject);
-}
-
-function uc042EnrollmentIdsByDocument(string $document): array
-{
-    $connection = new ConnexioWeb();
-    $ids = [];
-
-    try {
-        $connection->connectarBD();
-        $stmt = $connection->prepare(
-            'SELECT ID FROM inscripcions WHERE DNI = ? ORDER BY ID DESC LIMIT 201'
-        );
-        $stmt->bind_param('s', $document);
-        $stmt->execute();
-        $stmt->store_result();
-        $stmt->bind_result($id);
-
-        while ($stmt->fetch()) {
-            $ids[(int) $id] = true;
-            if (count($ids) > 200) {
-                $connection->closeStmt();
-                throw new InvalidArgumentException(
-                    'Massa inscripcions coincideixen amb l’alumne; cal revisar la identitat',
-                    422
-                );
-            }
-        }
-
-        $connection->closeStmt();
-    } finally {
-        if (isset($connection->connexio) && $connection->connexio instanceof mysqli) {
-            $connection->desconectarBD();
-        }
-    }
-
-    return array_keys($ids);
 }

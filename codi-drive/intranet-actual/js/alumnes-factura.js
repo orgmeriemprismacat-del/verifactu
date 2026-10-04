@@ -4,6 +4,47 @@ let path = window.location.origin + "/ajax/";
 let uc007SearchGeneration = 0;
 let uc007SifSearchRequest = null;
 let uc007LegacySearchRequest = null;
+let uc005RectificationConfig = window.sifUc005RectificationConfig || { enabled: false, csrf: '' };
+
+window.uc005SifRectificationPreview = function(request) {
+	return uc005RectificationRequest('preview', request || {});
+};
+
+window.uc005SifRectificationConfirm = function(request) {
+	return uc005RectificationRequest('confirm', request || {});
+};
+
+function uc005RectificationRequest(action, request) {
+	if (uc005RectificationConfig.enabled !== true ||
+		!/^[a-f0-9]{64}$/i.test(String(uc005RectificationConfig.csrf || ''))) {
+		return $.Deferred().reject({
+			status: 403,
+			responseJSON: { error: 'El flux UC-005 no està habilitat en aquesta pantalla.' }
+		}).promise();
+	}
+
+	var payload = {
+		action: action,
+		uuid_factura: String(request.uuid_factura || ''),
+		correction: request.correction || {},
+		classification_event_uuid: String(request.classification_event_uuid || '')
+	};
+
+	if (action === 'confirm')
+		payload.expected_fingerprint = String(request.expected_fingerprint || '');
+
+	return $.ajax({
+		url: path + "alumnes/sifRectificarFactura.php",
+		method: "POST",
+		contentType: "application/json; charset=utf-8",
+		dataType: "json",
+		headers: {
+			"X-CSRF-Token": uc005RectificationConfig.csrf,
+			"X-Requested-With": "XMLHttpRequest"
+		},
+		data: JSON.stringify(payload)
+	});
+}
 
 let hashUrl = null;
 let tipusCerca = null;
@@ -364,13 +405,14 @@ function uc007RenderResultatsSif(resultats, titol, hasMore) {
 		html += '</div>';
 	}
 	html += '<div class="table-responsive"><table class="table table-hover">';
-	html += '<thead><tr><th>Factura</th><th>Data</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
+	html += '<thead><tr><th>Factura</th><th>Tipus</th><th>Data</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
 
 	resultats.forEach(function(invoice) {
 		var billing = invoice.billing || {};
 		var totals = invoice.totals || {};
 		html += '<tr>';
 		html += '<td>' + uc007EscapeHtml(invoice.num_visible || '') + '</td>';
+		html += '<td>' + uc007InvoiceKindHtml(invoice) + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.data_emissio || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(billing.name || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(totals.total || '') + '</td>';
@@ -418,10 +460,18 @@ function uc007MostrarFacturaSif(uuid) {
 		}
 
 		$("#modalConsultaInformacio .modal-body").html(uc007RenderFacturaSif(res));
+		uc005BindRectificationPanel(res);
 		$("#modalConsultaInformacio")
 			.off('click.uc007Document')
 			.on('click.uc007Document', '.uc007-sif-document-download', function() {
 				uc007DescarregarDocumentSif(parseInt($(this).attr('data-document-id'), 10));
+			})
+			.off('click.uc007RelatedInvoice')
+			.on('click.uc007RelatedInvoice', '.uc007-related-invoice', function() {
+				var relatedUuid = String($(this).attr('data-uuid') || '');
+				if (relatedUuid !== '') {
+					uc007MostrarFacturaSif(relatedUuid);
+				}
 			});
 		$("#modalConsultaInformacio").modal('show');
 	});
@@ -440,12 +490,13 @@ function uc007RenderFacturaSif(res) {
 	var billing = invoice.billing || {};
 	var totals = invoice.totals || {};
 	var html = '<div class="uc007-sif-readonly">';
-	html += '<p><span class="label label-info">SIF · només lectura</span></p>';
+	html += '<p><span class="label label-info">SIF · només lectura</span> ' + uc007InvoiceKindHtml(invoice) + '</p>';
 	html += '<h4>' + uc007EscapeHtml(invoice.num_visible || '') + '</h4>';
 	html += '<dl class="dl-horizontal">';
 	html += uc007Dl('UUID', invoice.uuid_factura);
 	html += uc007Dl('Tipus', invoice.tipus_factura);
 	html += uc007Dl('Data emissió', invoice.data_emissio);
+	html += uc007Dl('Emesa abans de cobrament', invoice.is_before_payment === true ? 'Sí' : 'No');
 	html += uc007Dl('Estat factura', invoice.estat_factura);
 	html += uc007Dl('Estat cobrament', invoice.estat_cobrament);
 	html += uc007Dl('Estat AEAT factura', invoice.estat_aeat_factura || invoice.estat_aeat);
@@ -485,6 +536,24 @@ function uc007RenderFacturaSif(res) {
 		html += '</tbody></table></div>';
 	}
 
+	if (Array.isArray(res.resolved_relations) && res.resolved_relations.length > 0) {
+		html += '<h5>Relacions SIF</h5><div class="table-responsive"><table class="table table-condensed">';
+		html += '<thead><tr><th>Origen</th><th>ID</th><th>Relació</th><th>Factura relacionada</th><th>IDPAG</th><th>DS_ORDER</th><th>Visible alumne</th><th>Resolució</th></tr></thead><tbody>';
+		res.resolved_relations.forEach(function(rel) {
+			html += '<tr>';
+			html += '<td>' + uc007EscapeHtml(rel.SOURCE_TYPE || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.SOURCE_ID || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.RELATION_TYPE || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.FACTURA_RELACIONADA || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.IDPAG || '') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.DS_ORDER || '') + '</td>';
+			html += '<td>' + ((parseInt(rel.VISIBLE_ALUMNE, 10) === 1) ? 'Sí' : 'No') + '</td>';
+			html += '<td>' + uc007EscapeHtml(rel.RELATION_RESOLUTION || 'DIRECT') + '</td>';
+			html += '</tr>';
+		});
+		html += '</tbody></table></div>';
+	}
+
 	if (Array.isArray(res.payments) && res.payments.length > 0) {
 		html += '<h5>Moviments econòmics</h5><div class="table-responsive"><table class="table table-condensed">';
 		html += '<thead><tr><th>Data</th><th>Tipus</th><th>Mètode</th><th>Import</th><th>Assignat</th><th>Estat</th></tr></thead><tbody>';
@@ -502,13 +571,26 @@ function uc007RenderFacturaSif(res) {
 	}
 
 	if (Array.isArray(res.rectifications) && res.rectifications.length > 0) {
-		html += '<h5>Rectificatives</h5><ul>';
+		html += '<h5>Original ↔ rectificatives</h5><ul>';
 		res.rectifications.forEach(function(rect) {
-			html += '<li>' + uc007EscapeHtml(rect.RECTIFICATIVA_NUM_VISIBLE || rect.UUID_FACTURA_RECTIFICATIVA || '') +
-				' → ' + uc007EscapeHtml(rect.RECTIFICADA_NUM_VISIBLE || rect.UUID_FACTURA_RECTIFICADA || '') + '</li>';
+			var originalUuid = String(rect.UUID_FACTURA_RECTIFICADA || '');
+			var rectificationUuid = String(rect.UUID_FACTURA_RECTIFICATIVA || '');
+			var currentUuid = String(invoice.uuid_factura || '');
+			var relatedUuid = currentUuid === rectificationUuid ? originalUuid : rectificationUuid;
+			var relatedLabel = currentUuid === rectificationUuid ? 'Obrir original' : 'Obrir rectificativa';
+
+			html += '<li>' + uc007EscapeHtml(rect.RECTIFICADA_NUM_VISIBLE || originalUuid) +
+				' → ' + uc007EscapeHtml(rect.RECTIFICATIVA_NUM_VISIBLE || rectificationUuid);
+			if (relatedUuid !== '') {
+				html += ' <button type="button" class="btn btn-default btn-xs uc007-related-invoice" data-uuid="' +
+					uc007EscapeHtml(relatedUuid) + '">' + relatedLabel + '</button>';
+			}
+			html += '</li>';
 		});
 		html += '</ul>';
 	}
+
+	html += uc005RenderRectificationPanel(res);
 
 	if (Array.isArray(res.documents) && res.documents.length > 0) {
 		html += '<h5>Documents</h5><ul>';
@@ -532,6 +614,154 @@ function uc007RenderFacturaSif(res) {
 
 	html += '</div>';
 	return html;
+}
+
+function uc005RenderRectificationPanel(view) {
+	if (uc005RectificationConfig.enabled !== true)
+		return '';
+
+	var decision = view.fiscal_correction_decision || null;
+	var html = '<div class="uc005-rectification-panel">';
+	html += '<h5>Rectificació fiscal · UC-005</h5>';
+
+	if (!decision) {
+		html += '<div class="alert alert-warning">Pendent de classificació fiscal UC-74. No es pot previsualitzar ni emetre cap rectificativa.</div>';
+		return html + '</div>';
+	}
+
+	if (decision.executed === true) {
+		html += '<div class="alert alert-success">Aquesta decisió UC-74 ja s’ha executat.';
+		if (decision.execution && decision.execution.uuid_factura_rectificativa) {
+			html += ' Rectificativa: ' + uc007EscapeHtml(decision.execution.uuid_factura_rectificativa) + '.';
+		}
+		html += '</div>';
+		return html + '</div>';
+	}
+
+	if (decision.eligible_for_uc005 !== true) {
+		html += '<div class="alert alert-secondary">La decisió fiscal vigent no deriva a UC-005.</div>';
+		return html + '</div>';
+	}
+
+	if (decision.ready_for_uc005_ui !== true || !decision.correction) {
+		html += '<div class="alert alert-warning">La decisió UC-74 no conté el snapshot executable de la correcció. Cal reclassificar abans de continuar.</div>';
+		return html + '</div>';
+	}
+
+	var classification = decision.classification || {};
+	var correction = decision.correction || {};
+	html += '<dl class="dl-horizontal">';
+	html += uc007Dl('Via fiscal', classification.decision);
+	html += uc007Dl('Tipus fiscal', classification.invoice_type);
+	html += uc007Dl('Mode', classification.rectification_mode || correction.mode);
+	html += uc007Dl('Motiu', classification.reason_code || decision.reason_code || correction.reason);
+	html += uc007Dl('Import', correction.amount);
+	html += uc007Dl('Event UC-74', decision.event_uuid);
+	html += '</dl>';
+	html += '<button type="button" class="btn btn-warning btn-sm uc005-preview-rectification">Previsualitzar rectificativa</button>';
+	html += '<div class="uc005-rectification-result mt-2"></div>';
+	html += '</div>';
+
+	return html;
+}
+
+function uc005BindRectificationPanel(view) {
+	if (uc005RectificationConfig.enabled !== true)
+		return;
+
+	var invoice = view.invoice || {};
+	var decision = view.fiscal_correction_decision || null;
+	if (!decision || decision.executed === true ||
+		decision.eligible_for_uc005 !== true ||
+		decision.ready_for_uc005_ui !== true ||
+		!decision.correction) {
+		return;
+	}
+
+	var modal = $("#modalConsultaInformacio");
+	modal.off('click.uc005Preview', '.uc005-preview-rectification');
+	modal.on('click.uc005Preview', '.uc005-preview-rectification', function() {
+		var button = $(this);
+		var resultBox = modal.find('.uc005-rectification-result');
+		button.prop('disabled', true);
+
+		window.uc005SifRectificationPreview({
+			uuid_factura: invoice.uuid_factura,
+			correction: decision.correction,
+			classification_event_uuid: decision.event_uuid
+		}).done(function(response) {
+			if (!response || response.ok !== true) {
+				resultBox.html('<div class="alert alert-danger">' +
+					uc007EscapeHtml((response && response.error) || 'No s’ha pogut previsualitzar la rectificativa.') +
+					'</div>');
+				return;
+			}
+
+			var previewHtml = '<div class="alert alert-info"><strong>Preview validat pel SIF</strong>';
+			previewHtml += '<br>Factura original: ' + uc007EscapeHtml(response.num_visible_rectificada || invoice.num_visible || '');
+			previewHtml += '<br>Tipus: ' + uc007EscapeHtml((response.classification || {}).invoice_type || '');
+			previewHtml += '<br>Mode: ' + uc007EscapeHtml((response.classification || {}).rectification_mode || '');
+			previewHtml += '<br>Total rectificativa: ' + uc007EscapeHtml((response.totals || {}).total || '');
+			previewHtml += '<br>Fingerprint: ' + uc007EscapeHtml(response.fingerprint || '');
+			previewHtml += '</div>';
+			previewHtml += '<button type="button" class="btn btn-danger btn-sm uc005-confirm-rectification" data-fingerprint="' +
+				uc007EscapeHtml(response.fingerprint || '') + '">Confirmar i emetre rectificativa</button>';
+			resultBox.html(previewHtml);
+		}).fail(function(jqXHR) {
+			resultBox.html('<div class="alert alert-danger">' +
+				uc007EscapeHtml(uc005RectificationError(jqXHR, 'No s’ha pogut previsualitzar la rectificativa.')) +
+				'</div>');
+		}).always(function() {
+			button.prop('disabled', false);
+		});
+	});
+
+	modal.off('click.uc005Confirm', '.uc005-confirm-rectification');
+	modal.on('click.uc005Confirm', '.uc005-confirm-rectification', function() {
+		var button = $(this);
+		var resultBox = modal.find('.uc005-rectification-result');
+		var fingerprint = String(button.attr('data-fingerprint') || '');
+		if (fingerprint === '' ||
+			!window.confirm('Confirmes l’emissió de la factura rectificativa? La factura original no es modificarà.')) {
+			return;
+		}
+
+		button.prop('disabled', true);
+		window.uc005SifRectificationConfirm({
+			uuid_factura: invoice.uuid_factura,
+			correction: decision.correction,
+			classification_event_uuid: decision.event_uuid,
+			expected_fingerprint: fingerprint
+		}).done(function(response) {
+			if (!response || response.ok !== true) {
+				resultBox.html('<div class="alert alert-danger">' +
+					uc007EscapeHtml((response && response.error) || 'No s’ha pogut emetre la rectificativa.') +
+					'</div>');
+				button.prop('disabled', false);
+				return;
+			}
+
+			resultBox.html('<div class="alert alert-success">Rectificativa emesa: ' +
+				uc007EscapeHtml(response.num_visible || response.uuid_factura || '') +
+				'. Actualitzant la consulta…</div>');
+			uc007MostrarFacturaSif(String(invoice.uuid_factura || ''));
+		}).fail(function(jqXHR) {
+			button.prop('disabled', false);
+			resultBox.html('<div class="alert alert-danger">' +
+				uc007EscapeHtml(uc005RectificationError(jqXHR, 'No s’ha pogut emetre la rectificativa.')) +
+				'</div>');
+		});
+	});
+}
+
+function uc005RectificationError(jqXHR, fallback) {
+	if (jqXHR && jqXHR.responseJSON && jqXHR.responseJSON.error)
+		return String(jqXHR.responseJSON.error);
+	if (jqXHR && jqXHR.status === 403)
+		return 'No tens autorització per executar aquesta rectificació.';
+	if (jqXHR && jqXHR.status === 409)
+		return 'La factura o la decisió fiscal han canviat. Cal tornar a classificar i previsualitzar.';
+	return fallback;
 }
 
 function uc007DescarregarDocumentSif(documentId) {
@@ -589,6 +819,22 @@ function uc007DescarregarDocumentSif(documentId) {
 		amagarLoadingModal();
 		uc007MostrarError(error.message || "No s'ha pogut descarregar el document");
 	});
+}
+
+function uc007InvoiceKindHtml(invoice) {
+	var labels = [];
+	if (invoice && invoice.is_historical === true)
+		labels.push('<span class="label label-default">Històrica · no VERI*FACTU</span>');
+	if (invoice && invoice.is_rectificative === true)
+		labels.push('<span class="label label-warning">Rectificativa</span>');
+	else if (invoice && invoice.is_rectified_original === true)
+		labels.push('<span class="label label-warning">Original rectificada</span>');
+	else if (invoice && invoice.is_before_payment === true)
+		labels.push('<span class="label label-primary">Abans de cobrament</span>');
+	else if (!invoice || invoice.is_historical !== true)
+		labels.push('<span class="label label-success">Normal</span>');
+
+	return labels.join(' ');
 }
 
 function uc007Dl(label, value) {
@@ -671,6 +917,7 @@ function cercarUSuari(dniUser) {
 	request.done(function( res ) {
 		if ( !res.toLowerCase().includes("error") ) {
 			$('#resultats-cerca').html(res);
+			$('#resultats-cerca .anula-factura').remove();
 			$('#resultats-cerca').show();
 			amagarLoadingModal();
 		}
@@ -691,18 +938,6 @@ function cercarUSuari(dniUser) {
 		$('.regCursos').on('click', '.cns-informacio', function() {
 			var id = $(this).attr('id').split('-')[1];
 			mostrarModalConsultaInformacio(id);
-		});
-		/*Si es clica el botó d'.anula-factura' als apartats '.regCursos',
-		es mostra el modal amb la informació de la factura amb una id
-		de factura igual a l'id del botó */
-		$('.regCursos').on('click', '.anula-factura', function() {
-			if ( tePermisEdicio ) {
-				var id = $(this).attr('id').split('-')[1];
-				mostrarModalAnulaFactura(id);
-			}
-			else {
-			   mostrarModalNoTensPermisos();
-			}
 		});
 		/*Si es clica el botó d'.prev-factura' als apartats '.regCursos',
 		es mostra el modal amb la informació de la factura amb una id
@@ -731,162 +966,10 @@ function mostrarModalConsultaInformacio( id ) {
 	request.done(function( res ) {
 		if ( !res.toLowerCase().includes("error") ) {
 			$("#modalConsultaInformacio .modal-body").html(res);
+			// UC-007 final: el fallback històric és consulta. Cap edició ni anul·lació
+			// s'exposa des d'aquesta pantalla; les correccions deriven als UC fiscals.
+			$("#modalConsultaInformacio .editar-apartat, #modalConsultaInformacio .save-result, #modalConsultaInformacio .cancelar-apartat").remove();
 			$("#modalConsultaInformacio").modal('show');
-
-			/*Si es clica el botó d'.editar-apartat', s'habilita l'edició en els
-			inputs de l'apartat, s'amaga el botó d'edita i s'afageix el botó de
-			guardar resultat i cancel·lar */
-			$('#modalConsultaInformacio #dades-factura').on('click', '.editar-apartat', function() {
-				if ( tePermisEdicio ) {
-					editarApartat('#modalConsultaInformacio #dades-factura');
-				}
-				else {
-				   mostrarModalNoTensPermisos();
-				}
-			});
-			/*Si es clica el botó d'.cancelar-apartat' a l'apartat #dades-factura',
-			es deshabilita l'edició en els inputs de l'apartat, s'amaga el botó de
-			guardar resultat i cancelar i s'afageix el botó d'edició */
-			$('#modalConsultaInformacio #dades-factura').on('click', '.cancelar-apartat', function() {
-				if ( tePermisEdicio ) {
-					var invoiceId = $('#id-cns-fact').html().trim();
-					if (invoiceId !== '') {
-						mostrarModalLoading();
-						mostrarModalConsultaInformacio(invoiceId);
-					}
-					else {
-						$("#modalConsultaInformacio").modal('hide');
-					}
-				}
-				else {
-				   mostrarModalNoTensPermisos();
-				}
-			});
-			/*Si es clica el botó d'.save-result' a l'apartat #dades-factura',
-			es guarden els resultats a la BD a, s'amaga el botó de
-			guardar resultat i cancelar i s'afageix el botó d'edició */
-			$('#modalConsultaInformacio #dades-factura').on('click', '.save-result', function() {
-				if ( tePermisEdicio ) {
-					let idFact = $('#id-cns-fact').html().trim();
-					let facturaFact = $('#factura-cns-fact').html().trim();
-					let raoFact = $('#rao-cns-fact').val().trim();
-					let cifFact = $('#cif-cns-fact').val().trim();
-					let cpFact = $('#codipostal-cns-fact').val().trim();
-					let poblacioFact = $('#poblacio-cns-fact').val().trim();
-					let adrecaFact = $('#adreca-cns-fact').val().trim();
-					let concepte1Fact = $('#concepte1-cns-fact').val().trim();
-					let concepte2Fact = $('#concepte2-cns-fact').val().trim();
-					let obsFact = $('#obs-cns-fact').val().trim();
-
-					if ( !campBuit(raoFact) && !campBuit(cifFact) && !campBuit(concepte1Fact) ) {
-						$('#modalConsultaInformacio #dades-factura .apartat').addClass('opacity-02');
-						$('#modalConsultaInformacio #dades-factura .loading-wrapper').removeClass('hide');
-
-						var requestSavePag = $.ajax({
-							url: path + "alumnes/guardarDadesFactura_Factures.php",
-							global: false,
-							method: "POST",
-							data: {
-								id: idFact,
-								factura: facturaFact,
-								rao: raoFact,
-								cif: cifFact,
-								cp: cpFact,
-								poblacio: poblacioFact,
-								adreca: adrecaFact,
-								concepte1: concepte1Fact,
-								concepte2: concepte2Fact,
-								obs: obsFact
-							},
-							dataType: "html"
-						});
-
-						requestSavePag.done(function(res) {
-							var saveSucceeded = !res.includes("Error") && !res.includes("error");
-							$('#modalConsultaInformacio #dades-factura .loading-wrapper').addClass('hide');
-							$('#modalConsultaInformacio #dades-factura .apartat').removeClass('opacity-02');
-
-							if (saveSucceeded) {
-								var msgOK = "<div class='alert alert-success alert-with-icon w-100 mb-2'>";
-								msgOK += "<i class='material-icons' data-notify='icon'>notifications</i>";
-								msgOK += "<button type='button' data-dismiss='alert' aria-label='Close' class='close'>";
-								msgOK += "<i class='material-icons'>close</i></button>";
-								msgOK += "<span>Els canvis s'han guardat correctament</span></div>";
-								$('#modalConsultaInformacio #dades-factura .result-success').html(msgOK);
-								$('#modalConsultaInformacio #dades-factura .result-success')
-									.removeClass('hide danger');
-
-								setTimeout(function() {
-									$('#modalConsultaInformacio #dades-factura .result-success').fadeOut('slow', function() {
-										$('#modalConsultaInformacio #dades-factura .result-success').addClass('hide');
-										$("#modalConsultaInformacio #dades-factura .apartat .form-group .form-control.editables").each(function() {
-											var id = $(this).attr('id');
-											var text = $(this).val();
-											var parent = $(this).parent();
-											$(this).remove();
-											$('<div>', {
-												'class': 'form-control no-edit editables',
-												id: id
-											}).text(text).appendTo(parent);
-										});
-										$('#modalConsultaInformacio #dades-factura .save-result').html("edit");
-										$('#modalConsultaInformacio #dades-factura .save-result').addClass("editar-apartat");
-										$('#modalConsultaInformacio #dades-factura .save-result').removeClass("save-result");
-										$('#modalConsultaInformacio #dades-factura .cancelar-apartat').remove();
-									});
-								}, 1500);
-								return;
-							}
-
-							var msgError = "<div class='alert alert-danger alert-with-icon w-100 mb-2'>";
-							msgError += "<i class='material-icons' data-notify='icon'>notifications</i>";
-							msgError += "<button type='button' data-dismiss='alert' aria-label='Close' class='close'>";
-							msgError += "<i class='material-icons'>close</i></button>";
-							msgError += "<span>Hi ha hagut un error amb el registre</span></div>";
-							$('#modalConsultaInformacio #dades-factura .result-success').html(msgError);
-							$('#modalConsultaInformacio #dades-factura .result-success')
-								.addClass('danger')
-								.removeClass('hide');
-						});
-
-						requestSavePag.fail(function(jqXHR, textStatus, errorThrown) {
-							$('#modalConsultaInformacio #dades-factura .loading-wrapper').addClass('hide');
-							$('#modalConsultaInformacio #dades-factura .apartat').removeClass('opacity-02');
-							errorFunction(jqXHR, textStatus, errorThrown,
-								"Hi ha hagut un error a l'hora de guardar les dades de la factura: ");
-						});
-					}
-					else {
-						var missatgeError="";
-						if (raoFact == '') {
-							missatgeError += "<span>" + missatgeNoPotEstarBuit("RAÓ") + "</span>";
-							$('#modalConsultaInformacio #dades-factura #rao-cns-fact').addClass('error');
-						}
-						if (cifFact == '') {
-							missatgeError += "<span>" + missatgeNoPotEstarBuit("CIF") + "</span>";
-							$('#modalConsultaInformacio #dades-factura #cif-cns-fact').addClass('error');
-						}
-						if (concepte1Fact == '') {
-							missatgeError += "<span>" + missatgeNoPotEstarBuit("CONCEPTE1") + "</span>";
-							$('#modalConsultaInformacio #dades-factura #concepte1-cns-fact').addClass('error');
-						}
-						if (missatgeError != '') {
-							var htmlMsgError = "<div class='alert alert-danger alert-with-icon w-100 mb-2'>";
-							htmlMsgError += "<i class='material-icons' data-notify='icon'>notifications</i>";
-							htmlMsgError += "<button type='button' data-dismiss='alert' aria-label='Close' class='close'>";
-							htmlMsgError += "<i class='material-icons'>close</i></button>";
-							htmlMsgError += missatgeError + "</div>";
-
-							$('#modalAnulaFactura #dades-factura').append(htmlMsgError);
-						}
-					}
-				}
-				else {
-				   mostrarModalNoTensPermisos();
-				}
-
-
-			});
 		}
 		else {
 			afegirHeaderModalError("Alerta");

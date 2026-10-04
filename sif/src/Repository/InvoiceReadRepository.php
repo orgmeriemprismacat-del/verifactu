@@ -39,6 +39,43 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Returns the relation graph effective for a queried invoice without rewriting fact_rels.
+     *
+     * Rectifying invoices keep their own direct RECTIFIES relation. Participant/origin
+     * relations remain owned by the original invoice and are resolved through
+     * factura_rectificacio so historical rectifications created before this read model
+     * can still be found from the student's economic history.
+     */
+    public function findResolvedRelations(\PDO $db, string $uuidFactura): array
+    {
+        $stmt = $db->prepare(
+            "SELECT rel.ID, rel.UUID_FACTURA, rel.FACTURA_RELACIONADA, rel.SOURCE_TYPE,
+                    rel.SOURCE_ID, rel.RELATION_TYPE, rel.ID_FACTURA_LINIA, rel.IDPAG,
+                    rel.DS_ORDER, rel.VISIBLE_ALUMNE, rel.CREATED_AT,
+                    ? AS RESOLVED_FOR_UUID, 'DIRECT' AS RELATION_RESOLUTION
+             FROM fact_rels rel
+             WHERE rel.UUID_FACTURA = ?
+
+             UNION ALL
+
+             SELECT inherited.ID, inherited.UUID_FACTURA, inherited.FACTURA_RELACIONADA,
+                    inherited.SOURCE_TYPE, inherited.SOURCE_ID, inherited.RELATION_TYPE,
+                    inherited.ID_FACTURA_LINIA, inherited.IDPAG, inherited.DS_ORDER,
+                    inherited.VISIBLE_ALUMNE, inherited.CREATED_AT,
+                    ? AS RESOLVED_FOR_UUID, 'RECTIFIED_ORIGIN' AS RELATION_RESOLUTION
+             FROM factura_rectificacio rect
+             JOIN fact_rels inherited
+               ON inherited.UUID_FACTURA = rect.UUID_FACTURA_RECTIFICADA
+             WHERE rect.UUID_FACTURA_RECTIFICATIVA = ?
+               AND inherited.RELATION_TYPE <> 'RECTIFIES'
+             ORDER BY RELATION_RESOLUTION ASC, ID ASC"
+        );
+        $stmt->execute([$uuidFactura, $uuidFactura, $uuidFactura, $uuidFactura]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function findRectifications(\PDO $db, string $uuidFactura): array
     {
         $stmt = $db->prepare(
@@ -188,12 +225,27 @@ final class InvoiceReadRepository
             }
 
             $placeholders = implode(',', array_fill(0, count($sourceIds), '?'));
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel_source
-                WHERE rel_source.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel_source.SOURCE_TYPE = ?
-                  AND rel_source.SOURCE_ID IN (' . $placeholders . ')
+            $where[] = '(
+                EXISTS (
+                    SELECT 1 FROM fact_rels rel_source
+                    WHERE rel_source.UUID_FACTURA = f.UUID_FACTURA
+                      AND rel_source.SOURCE_TYPE = ?
+                      AND rel_source.SOURCE_ID IN (' . $placeholders . ')
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM factura_rectificacio rect_source
+                    JOIN fact_rels rel_original
+                      ON rel_original.UUID_FACTURA = rect_source.UUID_FACTURA_RECTIFICADA
+                    WHERE rect_source.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
+                      AND rel_original.SOURCE_TYPE = ?
+                      AND rel_original.SOURCE_ID IN (' . $placeholders . ')
+                )
             )';
+            $params[] = $sourceType;
+            foreach ($sourceIds as $sourceId) {
+                $params[] = (int) $sourceId;
+            }
             $params[] = $sourceType;
             foreach ($sourceIds as $sourceId) {
                 $params[] = (int) $sourceId;
@@ -208,11 +260,22 @@ final class InvoiceReadRepository
                 throw SifException::validation('Invalid legacy invoice relation');
             }
 
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel
-                WHERE rel.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel.FACTURA_RELACIONADA = ?
+            $where[] = '(
+                EXISTS (
+                    SELECT 1 FROM fact_rels rel
+                    WHERE rel.UUID_FACTURA = f.UUID_FACTURA
+                      AND rel.FACTURA_RELACIONADA = ?
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM factura_rectificacio rect_legacy
+                    JOIN fact_rels rel_original
+                      ON rel_original.UUID_FACTURA = rect_legacy.UUID_FACTURA_RECTIFICADA
+                    WHERE rect_legacy.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA
+                      AND rel_original.FACTURA_RELACIONADA = ?
+                )
             )';
+            $params[] = (int) $criteria['factura_relacionada'];
             $params[] = (int) $criteria['factura_relacionada'];
         }
 

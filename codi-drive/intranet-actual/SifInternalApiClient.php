@@ -11,8 +11,8 @@ class SifInternalApiClient
     private string $courseChangeSignedPath;
     private string $rectificationUrl;
     private string $rectificationSignedPath;
-    private string $studentEconomicUrl;
-    private string $studentEconomicSignedPath;
+    private string $studentEconomicsUrl;
+    private string $studentEconomicsSignedPath;
     private int $timeout;
 
     public function __construct(
@@ -25,8 +25,8 @@ class SifInternalApiClient
         ?string $courseChangeSignedPath = null,
         ?string $rectificationUrl = null,
         ?string $rectificationSignedPath = null,
-        ?string $studentEconomicUrl = null,
-        ?string $studentEconomicSignedPath = null
+        ?string $studentEconomicsUrl = null,
+        ?string $studentEconomicsSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -45,13 +45,15 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
             ?: '/api/factures/rectify.php'
         ));
-        $this->studentEconomicUrl = trim((string) (
-            $studentEconomicUrl ?? getenv('SIF_STUDENT_ECONOMIC_API_URL') ?: ''
+        $this->studentEconomicsUrl = trim((string) (
+            $studentEconomicsUrl
+            ?? getenv('SIF_STUDENT_ECONOMIC_API_URL')
+            ?: ''
         ));
-        $this->studentEconomicSignedPath = trim((string) (
-            $studentEconomicSignedPath
-            ?? getenv('SIF_INTERNAL_STUDENT_ECONOMIC_SIGNED_PATH')
-            ?: '/api/students/economic-summary.php'
+        $this->studentEconomicsSignedPath = trim((string) (
+            $studentEconomicsSignedPath
+            ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
+            ?: '/api/students/economics.php'
         ));
         $this->timeout = max(1, min(30, $timeout));
 
@@ -66,8 +68,8 @@ class SifInternalApiClient
         if ($this->rectificationUrl !== '') {
             $this->assertSecureUrl($this->rectificationUrl);
         }
-        if ($this->studentEconomicUrl !== '') {
-            $this->assertSecureUrl($this->studentEconomicUrl);
+        if ($this->studentEconomicsUrl !== '') {
+            $this->assertSecureUrl($this->studentEconomicsUrl);
         }
     }
 
@@ -88,20 +90,33 @@ class SifInternalApiClient
         ]);
     }
 
-    public function viewStudentEconomicPosition(string $actorId, array $roles, array $enrollmentIds): array
-    {
-        if ($this->studentEconomicUrl === '') {
+    public function viewStudentEconomics(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        ?string $correlationId = null
+    ): array {
+        if ($this->studentEconomicsUrl === '') {
             throw new RuntimeException('SIF student economic API is not configured');
+        }
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid student enrollment id');
+        }
+
+        $payload = [
+            'id_insc' => $idInsc,
+        ];
+        $correlationId = trim((string) $correlationId);
+        if ($correlationId !== '') {
+            $payload['correlation_id'] = $correlationId;
         }
 
         return $this->requestTo(
-            $this->studentEconomicUrl,
-            $this->studentEconomicSignedPath,
+            $this->studentEconomicsUrl,
+            $this->studentEconomicsSignedPath,
             $actorId,
             $roles,
-            [
-                'enrollment_ids' => array_values($enrollmentIds),
-            ]
+            $payload
         );
     }
 

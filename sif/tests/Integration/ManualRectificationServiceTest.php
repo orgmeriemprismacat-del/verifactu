@@ -8,7 +8,6 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
-use Prisma\Sif\Tests\Support\AeatFixtures;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -259,6 +258,7 @@ final class ManualRectificationServiceTest
                 'import_base' => '100.00',
                 'taxable_base' => '100.00',
                 'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
                 'iva_pct' => '21.00',
                 'iva_import' => '21.00',
                 'total' => '121.00',
@@ -273,6 +273,7 @@ final class ManualRectificationServiceTest
                 'discount_amount' => '0.00',
                 'taxable_base' => '100.00',
                 'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
                 'iva_pct' => '21.00',
                 'iva_import' => '21.00',
                 'total' => '121.00',
@@ -289,6 +290,7 @@ final class ManualRectificationServiceTest
                 'import_base' => '-50.00',
                 'taxable_base' => '-50.00',
                 'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
                 'iva_pct' => '21.00',
                 'iva_import' => '-10.50',
                 'total' => '-60.50',
@@ -337,21 +339,8 @@ final class ManualRectificationServiceTest
 
     private function officialOriginalPayload(string $key): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = [
-            'DetalleDesglose' => [[
-                'Impuesto' => '01',
-                'ClaveRegimen' => '01',
-                'OperacionExenta' => 'E1',
-                'BaseImponibleOimporteNoSujeto' => '120.00',
-            ]],
-        ];
-
         return Fixtures::invoicePayload([
             'idempotency_key' => $key,
-            'aeat_fields' => $fields,
-            'aeat_header' => $snapshot['header'],
             'totals' => [
                 'exemption_reason' => 'E1',
             ],
