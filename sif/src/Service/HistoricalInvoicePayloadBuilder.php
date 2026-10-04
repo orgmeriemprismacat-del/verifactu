@@ -16,8 +16,14 @@ final class HistoricalInvoicePayloadBuilder
         $payload['num_visible'] = $numVisible;
         $payload['series'] = strtoupper($this->optionalString($input, ['series', 'tipus_serie'], $parsed['series']));
         $this->assertHistoricalSeries($payload['series']);
-        $payload['year'] = (int) ($this->optional($input, ['year', 'any_fact']) ?? $parsed['year']);
-        $payload['num_seq'] = (int) ($this->optional($input, ['num_seq', 'numero', 'num']) ?? $parsed['num_seq']);
+        $year = $this->optional($input, ['year', 'any_fact']);
+        $payload['year'] = $year === null
+            ? $parsed['year']
+            : $this->positiveInteger($year, 'historical invoice year', 9999);
+        $numSeq = $this->optional($input, ['num_seq', 'numero', 'num']);
+        $payload['num_seq'] = $numSeq === null
+            ? $parsed['num_seq']
+            : $this->positiveInteger($numSeq, 'historical invoice sequence', 2147483647);
         $this->assertVisibleNumberConsistency($payload, $parsed);
 
         $explicitType = $this->optionalString($input, ['type', 'tipus_factura']);
@@ -37,7 +43,10 @@ final class HistoricalInvoicePayloadBuilder
         $this->assertMaxLength($payload['created_by'], 80, 'historical invoice created_by');
         $payload['invoice_status'] = 'HISTORICAL';
         $payload['aeat_status'] = 'NO_VERIFACTU';
-        $payload['payment_status'] = $this->optionalString($input, ['payment_status', 'estat_cobrament'], 'UNKNOWN');
+        $payload['payment_status'] = strtoupper(
+            $this->optionalString($input, ['payment_status', 'estat_cobrament'], 'UNKNOWN')
+        );
+        $this->assertPaymentStatus($payload['payment_status']);
         $payload['issue_date'] = $this->normalizeDate(
             $this->requiredString($input, ['issue_date', 'data_emissio'], 'historical invoice issue date'),
             'historical invoice issue date'
@@ -79,10 +88,16 @@ final class HistoricalInvoicePayloadBuilder
             throw SifException::validation('Invalid historical invoice visible number');
         }
 
+        $year = (int) $matches[2];
+        $numSeq = (int) $matches[3];
+        if ($year <= 0 || $numSeq <= 0) {
+            throw SifException::validation('Invalid historical invoice year or sequence');
+        }
+
         return [
             'series' => $matches[1],
-            'year' => (int) $matches[2],
-            'num_seq' => (int) $matches[3],
+            'year' => $year,
+            'num_seq' => $numSeq,
         ];
     }
 
@@ -118,7 +133,15 @@ final class HistoricalInvoicePayloadBuilder
                 throw SifException::validation("Invalid historical invoice line {$index}");
             }
 
-            $this->requiredString($line, ['concept'], "historical invoice line {$index} concept");
+            $concept = $this->requiredString($line, ['concept'], "historical invoice line {$index} concept");
+            $this->assertMaxLength($concept, 180, "historical invoice line {$index} concept");
+            if (isset($line['source_type']) && trim((string) $line['source_type']) !== '') {
+                $this->assertMaxLength(
+                    trim((string) $line['source_type']),
+                    30,
+                    "historical invoice line {$index} source type"
+                );
+            }
             foreach (['quantity', 'unit_price', 'total'] as $field) {
                 $this->assertNumeric($line[$field] ?? null, "historical invoice line {$index} {$field}");
             }
@@ -141,8 +164,30 @@ final class HistoricalInvoicePayloadBuilder
     private function billing(array $input): array
     {
         $billing = $this->requiredArray($input, ['billing'], 'historical invoice billing');
-        $this->requiredString($billing, ['name'], 'historical invoice billing name');
-        $this->requiredString($billing, ['nif'], 'historical invoice billing nif');
+        $name = $this->requiredString($billing, ['name'], 'historical invoice billing name');
+        $nif = $this->requiredString($billing, ['nif'], 'historical invoice billing nif');
+        $this->assertMaxLength($name, 180, 'historical invoice billing name');
+        $this->assertMaxLength($nif, 20, 'historical invoice billing nif');
+
+        foreach ([
+            'address' => 180,
+            'cp' => 10,
+            'city' => 120,
+            'province' => 120,
+            'email' => 180,
+        ] as $field => $maxLength) {
+            if (isset($billing[$field]) && $billing[$field] !== '') {
+                $this->assertMaxLength(trim((string) $billing[$field]), $maxLength, "historical invoice billing {$field}");
+            }
+        }
+
+        if (isset($billing['country']) && trim((string) $billing['country']) !== '') {
+            $country = strtoupper(trim((string) $billing['country']));
+            if (preg_match('/^[A-Z]{2}$/D', $country) !== 1) {
+                throw SifException::validation('Invalid historical invoice billing country');
+            }
+            $billing['country'] = $country;
+        }
 
         return $billing;
     }
@@ -171,10 +216,19 @@ final class HistoricalInvoicePayloadBuilder
                 throw SifException::validation('Invalid historical invoice issuer');
             }
 
-            return [
-                'nif' => $this->requiredString($issuer, ['nif'], 'historical invoice issuer nif'),
-                'name' => $this->optionalString($issuer, ['name']),
-            ];
+            $nif = $this->requiredString($issuer, ['nif'], 'historical invoice issuer nif');
+            $name = $this->optionalString($issuer, ['name']);
+            $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
+            if ($name !== null) {
+                $this->assertMaxLength($name, 180, 'historical invoice issuer name');
+            }
+
+            $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
+        if ($name !== null) {
+            $this->assertMaxLength($name, 180, 'historical invoice issuer name');
+        }
+
+        return ['nif' => $nif, 'name' => $name];
         }
 
         $nif = $this->optionalString($input, ['issuer_nif', 'emissor_nif']);
@@ -356,15 +410,31 @@ final class HistoricalInvoicePayloadBuilder
                     ['source_type'],
                     "historical invoice relation {$index} source type"
                 );
+                $this->assertMaxLength(
+                    $sourceType,
+                    30,
+                    "historical invoice relation {$index} source type"
+                );
+                $relationType = $this->optionalString(
+                    $relation,
+                    ['relation_type'],
+                    'HISTORIC_LINK'
+                );
+                $this->assertMaxLength(
+                    $relationType,
+                    30,
+                    "historical invoice relation {$index} relation type"
+                );
                 $visible = $this->optionalInt($relation, ['visible_alumne']) ?? 0;
                 if (!in_array($visible, [0, 1], true)) {
                     throw SifException::validation("Invalid historical invoice relation {$index} visibility");
                 }
 
                 $relations[$index]['source_type'] = $sourceType;
-                $relations[$index]['source_id'] = $this->optionalInt($relation, ['source_id']);
-                $relations[$index]['factura_relacionada'] = $this->optionalInt($relation, ['factura_relacionada']);
-                $relations[$index]['idpag'] = $this->optionalInt($relation, ['idpag']);
+                $relations[$index]['relation_type'] = $relationType;
+                $relations[$index]['source_id'] = $this->optionalPositiveInt($relation, ['source_id']);
+                $relations[$index]['factura_relacionada'] = $this->optionalPositiveInt($relation, ['factura_relacionada']);
+                $relations[$index]['idpag'] = $this->optionalPositiveInt($relation, ['idpag']);
                 $relations[$index]['visible_alumne'] = $visible;
             }
 
@@ -376,9 +446,9 @@ final class HistoricalInvoicePayloadBuilder
 
         return [[
             'source_type' => 'HISTORIC_WEB_FACTURES',
-            'source_id' => $this->optionalInt($input, ['legacy_id', 'source_id', 'id_factura_web']),
+            'source_id' => $this->optionalPositiveInt($input, ['legacy_id', 'source_id', 'id_factura_web']),
             'relation_type' => 'HISTORIC_LINK',
-            'factura_relacionada' => $this->optionalInt($input, ['factura_relacionada']),
+            'factura_relacionada' => $this->optionalPositiveInt($input, ['factura_relacionada']),
             'visible_alumne' => $this->optionalInt($input, ['visible_alumne']) ?? 0,
         ]];
     }
@@ -435,6 +505,48 @@ final class HistoricalInvoicePayloadBuilder
         $string = trim((string) $value);
 
         return $string === '' ? $default : $string;
+    }
+
+    private function assertPaymentStatus(string $status): void
+    {
+        if (!in_array($status, [
+            'UNKNOWN',
+            'PENDING',
+            'PARTIAL',
+            'PAID',
+            'OVERPAID',
+            'PARTIALLY_REFUNDED',
+            'REFUNDED',
+        ], true)) {
+            throw SifException::validation('Invalid historical invoice payment status');
+        }
+    }
+
+    private function positiveInteger(mixed $value, string $label, int $max): int
+    {
+        if (is_int($value)) {
+            $integer = $value;
+        } elseif (is_string($value) && preg_match('/^\d+$/D', $value) === 1) {
+            $integer = (int) $value;
+        } else {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        if ($integer <= 0 || $integer > $max) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return $integer;
+    }
+
+    private function optionalPositiveInt(array $data, array $keys): ?int
+    {
+        $value = $this->optional($data, $keys);
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return $this->positiveInteger($value, 'historical relation value', 2147483647);
     }
 
     private function optionalInt(array $data, array $keys): ?int
