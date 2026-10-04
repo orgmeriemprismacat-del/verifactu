@@ -1080,13 +1080,12 @@ class RegalCurs{
    	$stmt->fetch();
    	$connexio->closeStmt();
 
-      $cipher = "AES-128-CBC";
-
-      $ivlen = openssl_cipher_iv_length($cipher);
-   	$iv = openssl_random_pseudo_bytes($ivlen);
-   	$ciphertext_raw = openssl_encrypt($codiRegal, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-   	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-   	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+      require_once __DIR__ . '/GiftLegacyLinkToken.php';
+      $hashIdPag = GiftLegacyLinkToken::issue(
+         (string) $codiRegal,
+         (string) $keyEncr,
+         'payment'
+      );
 
    	$urlIdPag = "https://www.prisma.cat/regal/pagament/".$hashIdPag;
 
@@ -1737,11 +1736,12 @@ class RegalCurs{
          file_put_contents($filename_digital, $pdf_digital);
       }
 
-      $ivlen = openssl_cipher_iv_length($cipher);
-   	$iv = openssl_random_pseudo_bytes($ivlen);
-   	$ciphertext_raw = openssl_encrypt($idInserit, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-   	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-   	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
+      require_once __DIR__ . '/GiftLegacyLinkToken.php';
+      $hashIdInserit = GiftLegacyLinkToken::issue(
+         (string) $idInserit,
+         (string) $keyEncr,
+         'confirmation'
+      );
 
       echo $hashIdInserit;
    }
