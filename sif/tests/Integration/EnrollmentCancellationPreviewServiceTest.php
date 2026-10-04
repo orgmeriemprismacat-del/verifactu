@@ -8,6 +8,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
 use Prisma\Sif\Service\EnrollmentCancellationPreviewService;
+use Prisma\Sif\Service\EnrollmentCancellationSnapshotService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -62,6 +63,40 @@ final class EnrollmentCancellationPreviewServiceTest
         Assert::same('CANCEL-TEST-ADMIN-1', $row['REQUEST_ID']);
     }
 
+    public function testPendingPreviewRefreshesAfterLatePayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertPendingInvoice($db, 42);
+
+        $service = $this->service($db);
+        $first = $service->preview(
+            'CANCEL-TEST-LATE-PAYMENT-1',
+            42,
+            'ADMIN_CANCELLATION',
+            'operator-1',
+            ['GESTIO']
+        );
+        Assert::same('0.00', $first['snapshot']['available_funds']);
+
+        $this->insertConfirmedPayment(
+            $db,
+            '00000000-0000-4000-8000-000000000042',
+            '100.00'
+        );
+
+        $second = $service->preview(
+            'CANCEL-TEST-LATE-PAYMENT-1',
+            42,
+            'ADMIN_CANCELLATION',
+            'operator-1',
+            ['GESTIO']
+        );
+
+        Assert::same('100.00', $second['snapshot']['available_funds']);
+        Assert::same('DECISION_REQUIRED', $second['state']);
+        Assert::notSame($first['snapshot_hash'], $second['snapshot_hash']);
+    }
+
     public function testSameRequestReusesFrozenCanonicalSnapshot(): void
     {
         $db = TestDatabase::fresh();
@@ -91,13 +126,56 @@ final class EnrollmentCancellationPreviewServiceTest
 
     private function service(\PDO $db): EnrollmentCancellationPreviewService
     {
+        $invoices = new InvoiceReadRepository();
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+
         return new EnrollmentCancellationPreviewService(
             $db,
             new EnrollmentCancellationCaseRepository(new UuidGenerator()),
-            new InvoiceReadRepository(),
-            new EnrollmentFundMovementRepository(new UuidGenerator()),
+            new EnrollmentCancellationSnapshotService(
+                $db,
+                $invoices,
+                $funds
+            ),
             new EnrollmentCancellationDecisionValidator()
         );
+    }
+
+    private function insertConfirmedPayment(
+        \PDO $db,
+        string $uuidFactura,
+        string $amount
+    ): void {
+        $uuidPayment = '10000000-0000-4000-8000-000000000042';
+
+        $db->prepare(
+            'INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT,
+                METODE, SOURCE_CHANNEL, IMPORT, DATA_MOVIMENT,
+                PAYLOAD_HASH, ESTAT
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuidPayment,
+            'TEST-UC072-LATE-PAYMENT',
+            'CHARGE',
+            'TRANSFERENCIA',
+            'TEST',
+            $amount,
+            '2026-10-05 00:10:00',
+            str_repeat('4', 64),
+            'CONFIRMED',
+        ]);
+
+        $db->prepare(
+            'INSERT INTO payment_allocation (
+                UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+             ) VALUES (?, ?, ?, ?)'
+        )->execute([
+            $uuidPayment,
+            $uuidFactura,
+            $amount,
+            'INVOICE_PAYMENT',
+        ]);
     }
 
     private function insertPendingInvoice(\PDO $db, int $idInsc): void
