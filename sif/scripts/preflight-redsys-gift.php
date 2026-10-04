@@ -20,6 +20,9 @@ $callbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
 $internalBase = trim((string) getenv('SIF_INTERNAL_API_BASE_URL'));
 $internalKeyId = trim((string) getenv('SIF_INTERNAL_API_KEY_ID'));
 $internalSecret = trim((string) getenv('SIF_INTERNAL_API_SECRET'));
+$giftCheckoutUrl = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
+$giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOST) ?: ''));
+$giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
 $giftCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -52,6 +55,12 @@ $checks = [
     ) === '/api/gifts/reservation/notifications.php',
     'cutover_configuration_consistent' => !$legacyDrainConfirmed || $giftCutoverEnabled,
     'legacy_drain_confirmed_if_cutover' => !$giftCutoverEnabled || $legacyDrainConfirmed,
+    'gift_checkout_url_https_if_cutover' => !$giftCutoverEnabled
+        || str_starts_with($giftCheckoutUrl, 'https://'),
+    'gift_checkout_host_is_pay_domain_if_cutover' => !$giftCutoverEnabled
+        || preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $giftCheckoutHost) === 1,
+    'gift_checkout_hmac_secret_strong_if_cutover' => !$giftCutoverEnabled
+        || strlen($giftCheckoutSecret) >= 32,
     'environment_not_production' => $env !== 'production',
     'redsys_merchant_key_configured' => (string) ($config['redsys']['merchant_key'] ?? '') !== '',
     'aeat_issuer_name_present' => trim((string) ($config['issuer']['name'] ?? '')) !== '',
@@ -165,6 +174,7 @@ $result = [
     'environment' => $env,
     'cutover_enabled' => $giftCutoverEnabled,
     'legacy_drain_confirmed' => $legacyDrainConfirmed,
+    'gift_checkout_host' => $giftCheckoutHost,
     'checks' => $checks,
 ];
 
