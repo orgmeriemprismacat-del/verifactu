@@ -203,7 +203,8 @@ final class SifLegacyInvoiceMutationGuard
     private function blocked(): never
     {
         throw new RuntimeException(
-            'Factura governada pel SIF: el flux llegat està bloquejat',
+            'Factura governada pel SIF: no es pot editar ni anul·lar pel flux llegat. '
+            . 'Utilitza Consulta de factures SIF > Correccions fiscals.',
             409
         );
     }
