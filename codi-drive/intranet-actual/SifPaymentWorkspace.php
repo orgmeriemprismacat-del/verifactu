@@ -327,9 +327,19 @@ final class SifPaymentWorkspace
             if ($date instanceof DateTimeImmutable
                 && $date->format($format) === $value
             ) {
-                return $format === 'Y-m-d'
+                $normalized = $format === 'Y-m-d'
                     ? $date->format('Y-m-d 00:00:00')
                     : $date->format('Y-m-d H:i:s');
+                $movement = new DateTimeImmutable($normalized);
+                $today = new DateTimeImmutable('today');
+
+                if ($movement > $today->setTime(23, 59, 59)) {
+                    throw new InvalidArgumentException(
+                        'La data del cobrament no pot ser futura'
+                    );
+                }
+
+                return $normalized;
             }
         }
 
