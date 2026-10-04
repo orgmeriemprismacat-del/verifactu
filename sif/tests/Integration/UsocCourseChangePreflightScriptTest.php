@@ -58,6 +58,7 @@ final class UsocCourseChangePreflightScriptTest
             'intranet_course_change_endpoint_file',
             'intranet_course_change_ui_file',
             'intranet_runtime_preflight_file',
+            'preflight_evidence_comparator_file',
         ] as $check) {
             Assert::stringContainsString("'" . $check . "'", $script);
         }
@@ -76,6 +77,14 @@ final class UsocCourseChangePreflightScriptTest
         );
         Assert::stringContainsString(
             "'COURSE_CHANGE'",
+            $script
+        );
+        Assert::stringContainsString(
+            'compare-usoc-preflight-evidence.php',
+            $script
+        );
+        Assert::stringContainsString(
+            "'required_evidence_comparator'",
             $script
         );
 
