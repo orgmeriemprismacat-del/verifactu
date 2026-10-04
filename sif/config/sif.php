@@ -31,10 +31,26 @@ return [
             explode(',', getenv('SIF_INVOICE_ISSUE_WRITE_ROLES') ?: '')
         ))),
     ],
+    'payments' => [
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_PAYMENT_WRITE_ROLES') ?: '')
+        ))),
+    ],
     'invoice_before_payment' => [
         'write_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_INVOICE_BEFORE_PAYMENT_WRITE_ROLES') ?: '')
+        ))),
+    ],
+    'rectification' => [
+        'enabled' => filter_var(
+            getenv('SIF_UC005_RECTIFICATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
     ],
     'invoice_query' => [
@@ -58,14 +74,20 @@ return [
                 : 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
         ),
         'qr_spec_version' => getenv('SIF_VERIFACTU_QR_SPEC_VERSION') ?: '0.5.0',
+        'qr_size_mm' => (int) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 35),
+        'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
+        'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
+        'dompdf_autoload' => getenv('SIF_DOMPDF_AUTOLOAD') ?: '',
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
+        'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',
         'aeat_operations_signed_path' => getenv('SIF_INTERNAL_AEAT_OPERATIONS_SIGNED_PATH') ?: '/api/aeat/operations.php',
@@ -114,6 +136,7 @@ return [
         'launch_key_id' => getenv('SIF_PANEL_LAUNCH_KEY_ID') ?: '',
         'launch_secret' => getenv('SIF_PANEL_LAUNCH_SECRET') ?: '',
         'launch_path' => getenv('SIF_PANEL_INCIDENTS_PATH') ?: '/sif/incidencies/',
+        'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
     ],
@@ -141,9 +164,35 @@ return [
             explode(',', getenv('SIF_NOVICE_PROMOTION_MANAGE_ROLES') ?: '')
         ))),
     ],
+    'version_governance' => [
+        'read_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_VERSION_READ_ROLES') ?: '')
+        ))),
+        'manage_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_VERSION_MANAGE_ROLES') ?: '')
+        ))),
+        'runtime_git_revision' => getenv('SIF_RUNTIME_GIT_REVISION') ?: '',
+        'release_manifest_path' => getenv('SIF_RELEASE_MANIFEST_PATH') ?: '',
+        'declaration_root' => getenv('SIF_DECLARATION_ROOT') ?: '',
+        'activation_enabled' => filter_var(
+            getenv('SIF_VERSION_ACTIVATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+        'require_backup_evidence' => filter_var(
+            getenv('SIF_VERSION_REQUIRE_BACKUP_EVIDENCE') ?: '1',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+    ],
     'aeat' => [
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
+        'transport_mode' => strtolower(trim(getenv('SIF_AEAT_TRANSPORT_MODE') ?: '')),
+        'production_enabled' => getenv('SIF_AEAT_PRODUCTION_ENABLED') === '1',
+        'release_id' => getenv('SIF_AEAT_RELEASE_ID') ?: '',
+        'release_gate_file' => getenv('SIF_AEAT_RELEASE_GATE_FILE') ?: '',
+        'runtime_environment' => getenv('SIF_ENV') ?: 'local',
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',

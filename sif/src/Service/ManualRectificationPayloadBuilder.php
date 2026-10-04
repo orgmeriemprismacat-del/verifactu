@@ -17,12 +17,15 @@ final class ManualRectificationPayloadBuilder
             );
         }
 
-        $amount = $this->amount($this->required($input, ['amount', 'import'], 'rectification amount'));
+        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
+        $amount = $totals['total'];
         $reason = strtoupper($this->requiredString($input, ['reason', 'motiu'], 'rectification reason'));
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $tax = $this->taxData($invoice, $input, $amount, $originalAeat);
+        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
+        $amount = $totals['total'];
+        $billing = $this->billing($invoice, $input, $mode);
 
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
@@ -37,7 +40,7 @@ final class ManualRectificationPayloadBuilder
                 ['operation_description', 'aeat_description', 'concept', 'concepte'],
                 'Rectificacio factura ' . $numVisible . ': ' . $reason
             ),
-            'billing' => $this->billing($invoice),
+            'billing' => $this->billing($invoice, $input, $mode),
             'totals' => [
                 'import_base' => $tax['taxable_base'],
                 'discount' => '0.00',
@@ -55,15 +58,15 @@ final class ManualRectificationPayloadBuilder
                 ),
                 'detail' => $this->optionalString($input, ['detail', 'details', 'detall'], $reason . ' / ' . $mode),
                 'quantity' => '1.00',
-                'unit_price' => $tax['taxable_base'],
-                'base' => $tax['taxable_base'],
-                'import_base' => $tax['taxable_base'],
+                'unit_price' => $totals['import_base'],
+                'base' => $totals['import_base'],
+                'import_base' => $totals['import_base'],
                 'discount_amount' => '0.00',
-                'taxable_base' => $tax['taxable_base'],
-                'iva_regim' => $tax['iva_regim'],
-                'iva_pct' => $tax['iva_pct'],
-                'iva_import' => $tax['iva_import'],
-                'total' => $amount,
+                'taxable_base' => $totals['taxable_base'],
+                'iva_regim' => $totals['iva_regim'],
+                'iva_pct' => $totals['iva_pct'],
+                'iva_import' => $totals['iva_import'],
+                'total' => $totals['total'],
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
             ]],
@@ -80,9 +83,15 @@ final class ManualRectificationPayloadBuilder
             ]],
         ];
 
-        if ($tax['exemption_reason'] !== null) {
-            $payload['totals']['exemption_reason'] = $tax['exemption_reason'];
-            $payload['lines'][0]['exemption_reason'] = $tax['exemption_reason'];
+        if (($totals['exemption_reason'] ?? null) !== null) {
+            $payload['totals']['exemption_reason'] = $totals['exemption_reason'];
+            $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
+        }
+
+        $hasAeatHeader = array_key_exists('aeat_header', $input);
+        $hasAeatFields = array_key_exists('aeat_fields', $input);
+        if ($hasAeatHeader !== $hasAeatFields) {
+            throw SifException::validation('Incomplete server-side AEAT rectification block');
         }
         foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
             if ($tax[$field] !== null) {
@@ -334,9 +343,9 @@ final class ManualRectificationPayloadBuilder
         return $this->fromCents($cents);
     }
 
-    private function billing(array $invoice): array
+    private function billing(array $invoice, array $input, string $mode): array
     {
-        return [
+        $original = [
             'name' => $this->requiredString($invoice, ['BILLING_NOM_RAO'], 'billing name'),
             'nif' => $this->requiredString($invoice, ['BILLING_NIF_CIF'], 'billing NIF'),
             'address' => $invoice['BILLING_ADRECA'] ?? null,
@@ -346,6 +355,140 @@ final class ManualRectificationPayloadBuilder
             'country' => $invoice['BILLING_PAIS'] ?? 'ES',
             'email' => $invoice['BILLING_EMAIL'] ?? null,
         ];
+
+        $correction = $input['billing'] ?? null;
+        if ($correction === null) {
+            return $original;
+        }
+        if (!is_array($correction)) {
+            throw SifException::validation('Invalid rectification billing block');
+        }
+        if ($mode !== 'SUBSTITUCIO') {
+            throw SifException::validation('Billing data can only be corrected in SUBSTITUCIO mode');
+        }
+
+        $aliases = [
+            'name' => ['name', 'nom_rao', 'billing_name'],
+            'nif' => ['nif', 'nif_cif', 'billing_nif'],
+            'address' => ['address', 'adreca'],
+            'cp' => ['cp', 'postal_code'],
+            'city' => ['city', 'poblacio'],
+            'province' => ['province', 'provincia'],
+            'country' => ['country', 'pais'],
+            'email' => ['email', 'correu'],
+        ];
+
+        $result = $original;
+        foreach ($aliases as $target => $keys) {
+            $value = $this->optional($correction, $keys);
+            if ($value === null) {
+                continue;
+            }
+
+            $result[$target] = trim((string) $value);
+        }
+
+        if ($result['name'] === '' || $result['nif'] === '') {
+            throw SifException::validation('Corrected billing requires name and NIF');
+        }
+
+        return $result;
+    }
+
+    private function fiscalTotals(array $invoice, array $input, ?array $originalAeat = null): array
+    {
+        $explicit = $input['fiscal'] ?? null;
+        if ($explicit !== null) {
+            if (!is_array($explicit)) {
+                throw SifException::validation('Invalid rectification fiscal block');
+            }
+
+            $totals = [
+                'import_base' => $this->money($this->required($explicit, ['import_base'], 'rectification fiscal import_base')),
+                'discount' => '0.00',
+                'taxable_base' => $this->money($this->required($explicit, ['taxable_base'], 'rectification fiscal taxable_base')),
+                'iva_regim' => strtoupper($this->requiredString($explicit, ['iva_regim'], 'rectification IVA regime')),
+                'iva_pct' => $this->money($this->required($explicit, ['iva_pct'], 'rectification IVA percentage')),
+                'iva_import' => $this->money($this->required($explicit, ['iva_import'], 'rectification IVA amount')),
+                'total' => $this->money($this->required($explicit, ['total'], 'rectification fiscal total')),
+            ];
+
+            $exemptionReason = $this->optionalString($explicit, ['exemption_reason', 'causa_exempcio_no_subjecta']);
+            if ($exemptionReason !== null) {
+                $totals['exemption_reason'] = strtoupper($exemptionReason);
+            }
+
+            $this->assertFiscalConsistency($totals);
+            if (abs((float) $totals['total']) < 0.005) {
+                throw SifException::validation('Invalid rectification amount');
+            }
+
+            $requestedAmount = $this->optional($input, ['amount', 'import']);
+            if ($requestedAmount !== null && $this->money($requestedAmount) !== $totals['total']) {
+                throw SifException::validation('Rectification amount does not match fiscal total');
+            }
+
+            return $totals;
+        }
+
+        $amount = $this->amount($this->required($input, ['amount', 'import'], 'rectification amount'));
+        $ivaRegim = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+        $ivaPct = $this->money($invoice['IVA_PCT'] ?? '0.00');
+        $ivaImport = $this->money($invoice['IVA_IMPORT'] ?? '0.00');
+
+        if ($ivaRegim !== 'EXEMPT' || $ivaPct !== '0.00' || $ivaImport !== '0.00') {
+            throw SifException::validation(
+                'Taxed rectification requires an explicit fiscal block; amount alone is ambiguous'
+            );
+        }
+
+        $totals = [
+            'import_base' => $amount,
+            'discount' => '0.00',
+            'taxable_base' => $amount,
+            'iva_regim' => $ivaRegim,
+            'iva_pct' => $ivaPct,
+            'iva_import' => '0.00',
+            'total' => $amount,
+        ];
+
+        $exemptionReason = $this->optionalString(
+            $invoice,
+            ['CAUSA_EXEMPCIO_NO_SUBJECTA']
+        );
+
+        if ($exemptionReason === null && $originalAeat !== null) {
+            $details = $this->originalDetails((array) ($originalAeat['record'] ?? []));
+            if (count($details) === 1 && is_array($details[0])) {
+                $candidate = $details[0]['OperacionExenta'] ?? null;
+                if (is_string($candidate) && trim($candidate) !== '') {
+                    $exemptionReason = strtoupper(trim($candidate));
+                }
+            }
+        }
+
+        if ($exemptionReason !== null) {
+            $totals['exemption_reason'] = strtoupper($exemptionReason);
+        }
+
+        return $totals;
+    }
+
+    private function assertFiscalConsistency(array $totals): void
+    {
+        $base = $this->toCents($totals['taxable_base']);
+        $tax = $this->toCents($totals['iva_import']);
+        $total = $this->toCents($totals['total']);
+
+        if (abs(($base + $tax) - $total) > 1) {
+            throw SifException::validation('Rectification fiscal total is inconsistent with taxable base and IVA');
+        }
+
+        if ($totals['iva_regim'] === 'EXEMPT') {
+            if ($totals['iva_pct'] !== '0.00' || $totals['iva_import'] !== '0.00') {
+                throw SifException::validation('EXEMPT rectification cannot carry IVA percentage or amount');
+            }
+        }
     }
 
     private function idempotencyKey(string $numVisible, string $mode, string $reason, string $amount, array $input): string
@@ -382,7 +525,7 @@ final class ManualRectificationPayloadBuilder
         return $amount;
     }
 
-    private function money(mixed $value, string $label): string
+    private function money(mixed $value, string $label = 'rectification monetary value'): string
     {
         if (!is_numeric($value)) {
             throw SifException::validation('Invalid ' . $label);

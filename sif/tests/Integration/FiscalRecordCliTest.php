@@ -30,7 +30,7 @@ final class FiscalRecordCliTest
         try {
             file_put_contents($file, json_encode($fields, JSON_THROW_ON_ERROR));
             $args = ['--type=SUBSANACIO', '--uuid=' . $invoice['uuid_factura'], '--reason=ERROR_REGISTRE',
-                '--reference=CLI-CORRECTION', '--subsanation-kind=SUBSANACION', '--corrected-fields=' . $file];
+                '--reference=CLI-CORRECTION', '--subsanation-kind=SIN_REGISTRO_PREVIO', '--corrected-fields=' . $file];
             $chain = $db->query('SELECT * FROM fiscal_chain_state')->fetchAll(\PDO::FETCH_ASSOC);
             [$exit, $preview] = $this->run('preview', $args);
             Assert::same(0, $exit);
@@ -72,7 +72,7 @@ final class FiscalRecordCliTest
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
     }
 
-    public function testAbsentRegistrationAliasCannotBypassPreviousRejectionCheck(): void
+    public function testAbsentRegistrationAliasIsAllowedOnlyBeforeAnyDeliveryAttempt(): void
     {
         $db = TestDatabase::fresh();
         $invoice = $this->issue($db);
@@ -82,8 +82,18 @@ final class FiscalRecordCliTest
             file_put_contents($file, json_encode($fields));
             $args = ['--type=SUBSANACIO', '--uuid=' . $invoice['uuid_factura'], '--reason=ERROR',
                 '--subsanation-kind=SIN_REGISTRO_PREVIO', '--corrected-fields=' . $file];
+
+            [$exit, $preview] = $this->run('preview', $args);
+            Assert::same(0, $exit);
+            Assert::stringContainsString('<sf:RechazoPrevio>X</sf:RechazoPrevio>', $preview['xml_preview']);
+
+            // Once a delivery attempt exists, X can no longer truthfully mean
+            // that the record is known not to exist at AEAT.
+            $db->exec('UPDATE fiscal_queue SET ATTEMPTS = 1');
             foreach (['preview', 'process'] as $script) {
-                Assert::same(409, $this->run($script, $args)[1]['code']);
+                [$exit, $result] = $this->run($script, $args);
+                Assert::same(1, $exit);
+                Assert::same(409, $result['code']);
             }
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         } finally {
