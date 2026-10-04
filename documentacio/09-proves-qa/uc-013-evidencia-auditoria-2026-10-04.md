@@ -118,6 +118,13 @@ S'ha afegit un comparador dels JSON de preflight perquè dos hosts puguin estar 
 
 ## Sisena troballa · aïllament del target SIF per entorn
 
+
+## Setena troballa · arrodoniment a la frontera intranet
+
+`ajax/alumnes/usocFinancament.php` normalitzava imports amb `number_format((float)...)` abans de signar la petició, de manera que un valor com `25.005` podia arribar al SIF ja convertit en `25.01`. El controlador usa ara parser decimal estricte i la pantalla/controlador autònoms exigeixen també `SIF_USOC_MENU_ROLES`.
+
+La branca USOC reservada de `Intranet::realitzarCanviCurs_modalCanviCurs()` calcula total, pendent, `FRACCIONAT` i textos en cèntims enters. El flux genèric no-USOC s'ha mantingut fora d'aquest canvi.
+
 El runtime intranet disposa ara de `SIF_INTERNAL_USOC_EXPECTED_HOST`. El preflight falla si `SIF_INTERNAL_USOC_URL` apunta a un host diferent, encara que HTTPS, path i HMAC estiguin configurats correctament. Això evita que una intranet de preproducció pugui validar accidentalment contra un SIF d'un altre entorn.
 
 També s'ha alineat `SIF_USOC_UI_ENABLED=1` entre pantalla i menú, amb rols normalitzats de forma consistent.
