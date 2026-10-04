@@ -105,7 +105,7 @@ No s'utilitza `FACTURA_RELACIONADA` com a identitat fiscal de la família; és n
 - `alumnes-factura.php` carrega una única implementació canònica.
 - la UI mostra explícitament `SIF · només lectura`;
 - es mostren classificació, relacions, pagaments, estats, documents i navegació entre factures relacionades;
-- no s'afegeix cap mutació SIF a la consulta.
+- no hi ha edició directa ni anul·lació legacy; l'única acció fiscal excepcional és UC-005, separada de la lectura i condicionada a feature flag, CSRF, autorització, decisió UC-74 executable, preview i confirmació per fingerprint.
 
 ### Fallback llegat
 
@@ -118,7 +118,7 @@ El fallback continua sent necessari mentre quedin factures no migrades.
 - es mantenen consulta, previsualització i descàrrega;
 - la descàrrega legacy continua generant una representació temporal amb `marcaGenerada=false`, sense convertir una lectura en emissió.
 
-El fitxer obsolet `js/alumnes-factura-sif.js`, que contenia una segona implementació i lògica de rectificació, s'elimina perquè ja no era carregat per la pàgina i contradeia el límit read-only.
+El fitxer obsolet `js/alumnes-factura-sif.js` s'elimina perquè duplicava tota la consulta i ja no era carregat per la pàgina. La part funcional encara necessària d'UC-005 (`preview/confirm`) es migra al mòdul canònic `alumnes-factura.js`, sense reintroduir edició directa.
 
 ## 7. Documents i UC-080
 
@@ -173,6 +173,10 @@ S'afegeix cobertura perquè:
 6. `VISIBLE_ALUMNE=0` es conservi;
 7. històriques i factures abans de cobrament es classifiquin explícitament.
 
+### Contractes UI UC-007 / UC-005
+
+Els contractes `RectificationIntranetProxyContractTest` i `IncidentPanelUiContractTest` passen a validar el mòdul canònic `alumnes-factura.js`, evitant dependències sobre el JS duplicat eliminat.
+
 ### Uc007IntranetBoundaryTest
 
 S'afegeix cobertura estàtica perquè la pantalla:
@@ -195,7 +199,7 @@ S'afegeix l'assert que el vincle tècnic `RECTIFIES` és `VISIBLE_ALUMNE=0`.
 
 ### IMPLEMENTAT
 
-**Sí per la consulta interna SIF, amb les correccions d'aquesta branca.** La rectificativa queda resoluble des de la inscripció original, la UI mostra relacions i família fiscal, i el fallback legacy queda funcionalment read-only.
+**Sí per la consulta interna SIF, amb les correccions d'aquesta branca.** La rectificativa queda resoluble des de la inscripció original, la UI mostra relacions i família fiscal, el fallback legacy queda funcionalment read-only i UC-005 queda com a acció fiscal separada/gated, no com a edició de factura.
 
 ### VERIFICAT
 
