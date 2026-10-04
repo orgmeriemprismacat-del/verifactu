@@ -15,11 +15,20 @@ final class HistoricalInvoicePayloadBuilder
         $payload = $input;
         $payload['num_visible'] = $numVisible;
         $payload['series'] = strtoupper($this->optionalString($input, ['series', 'tipus_serie'], $parsed['series']));
+        $this->assertHistoricalSeries($payload['series']);
         $payload['year'] = (int) ($this->optional($input, ['year', 'any_fact']) ?? $parsed['year']);
         $payload['num_seq'] = (int) ($this->optional($input, ['num_seq', 'numero', 'num']) ?? $parsed['num_seq']);
         $this->assertVisibleNumberConsistency($payload, $parsed);
-        $payload['type'] = strtoupper($this->optionalString($input, ['type', 'tipus_factura'], 'F1'));
+
+        $explicitType = $this->optionalString($input, ['type', 'tipus_factura']);
+        if ($explicitType === null && $payload['series'] === 'R') {
+            throw SifException::validation(
+                'Historical rectifying invoice requires explicit type R1-R5'
+            );
+        }
+        $payload['type'] = strtoupper($explicitType ?? 'F1');
         $this->assertInvoiceType($payload['type']);
+        $this->assertSeriesTypeConsistency($payload['series'], $payload['type']);
         $payload['idempotency_key'] = $this->idempotencyKey($input, $numVisible);
         $this->assertMaxLength($payload['idempotency_key'], 100, 'historical invoice idempotency key');
         $payload['source_channel'] = 'MIGRACIO';
@@ -49,6 +58,7 @@ final class HistoricalInvoicePayloadBuilder
         $payload['billing'] = $this->billing($input);
         $payload['totals'] = $this->totals($input);
         $payload['lines'] = $this->lines($input);
+        $this->assertTotalsMatchLines($payload['totals'], $payload['lines']);
         $payload['relations'] = $this->relations($input);
 
         if (array_key_exists('document', $input) && $input['document'] !== null) {
@@ -228,6 +238,74 @@ final class HistoricalInvoicePayloadBuilder
         if ($value === null || $value === '' || !is_numeric($value)) {
             throw SifException::validation("Invalid {$label}");
         }
+    }
+
+    private function assertHistoricalSeries(string $series): void
+    {
+        if (!in_array($series, ['A', 'R'], true)) {
+            throw SifException::validation('Invalid historical invoice series');
+        }
+    }
+
+    private function assertSeriesTypeConsistency(string $series, string $type): void
+    {
+        $ordinary = in_array($type, ['F1', 'F2'], true);
+        if (($series === 'A') !== $ordinary) {
+            throw SifException::validation(
+                'Historical invoice series does not match invoice type'
+            );
+        }
+    }
+
+    private function assertTotalsMatchLines(array $totals, array $lines): void
+    {
+        $sums = [
+            'import_base' => 0,
+            'discount' => 0,
+            'taxable_base' => 0,
+            'iva_import' => 0,
+            'rec_equivalence_import' => 0,
+            'total' => 0,
+        ];
+
+        foreach ($lines as $line) {
+            $sums['import_base'] += $this->toCents($line['import_base'] ?? $line['base'] ?? null);
+            $sums['discount'] += $this->toCents($line['discount_amount'] ?? '0.00');
+            $sums['taxable_base'] += $this->toCents($line['taxable_base'] ?? $line['base'] ?? null);
+            $sums['iva_import'] += $this->toCents($line['iva_import'] ?? '0.00');
+            $sums['rec_equivalence_import'] += $this->toCents(
+                $line['rec_equivalence_import'] ?? '0.00'
+            );
+            $sums['total'] += $this->toCents($line['total'] ?? null);
+        }
+
+        $expected = [
+            'import_base' => $this->toCents($totals['import_base'] ?? null),
+            'discount' => $this->toCents($totals['discount'] ?? '0.00'),
+            'taxable_base' => $this->toCents($totals['taxable_base'] ?? null),
+            'iva_import' => $this->toCents($totals['iva_import'] ?? '0.00'),
+            'rec_equivalence_import' => $this->toCents(
+                $totals['rec_equivalence_import'] ?? '0.00'
+            ),
+            'total' => $this->toCents($totals['total'] ?? null),
+        ];
+
+        foreach ($expected as $field => $value) {
+            if ($sums[$field] !== $value) {
+                throw SifException::validation(
+                    "Historical invoice {$field} does not match line totals"
+                );
+            }
+        }
+    }
+
+    private function toCents(mixed $value): int
+    {
+        if (!is_numeric($value)) {
+            throw SifException::validation('Invalid historical invoice monetary value');
+        }
+
+        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
     }
 
     private function assertInvoiceType(string $type): void
