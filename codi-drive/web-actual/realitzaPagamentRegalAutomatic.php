@@ -21,28 +21,10 @@
 	include("./MailSMTP.php");
 	include("./Mail.php");
 
-	$order = $_GET['order'];
-	$cursPag = $_GET['codiCurs'];
-	$codiRegal = $_GET['codiRegal'];
-	$dniTitularPag = $_GET['dni'];
-	$nomTitularPag = $_GET['nom'];
-	$importPag = floatval($_GET['import']);
-
-	include('inc/analitics.html');
-
-	$nomMe = 'Meriem';
-	$correuMe = "meriem.prisma.cat@gmail.com";
-	$subjectMe = "pagament automatic ".$order;
-	$missatge = "<p>DNI: ".$dniTitularPag."</p>
-	<p>IMPORT: ".$importPag."</p>
-	<p>CODI REGAL: ".$codiRegal."</p>
-	<p>ORDER: ".$order."</p>";
-	$mailMe = new Mail();
-	$mailMe->addHeaders($nomMe, $correuMe, $correuMe);
-	$mailMe->addSubject($subjectMe);
-	$mailMe->addTo($correuMe);
-	$mailMe->addMissatgeTiquet("<p>Hola</p>", $missatge, '');
-	$mailMe->sendMessage();
+	$order = '';
+	$giftId = 0;
+	$codiRegal = '';
+	$importPag = '0.00';
 
 	try {
 		// Se crea Objeto
@@ -60,7 +42,7 @@
 		if ($kc === '') {
 			throw new RuntimeException('REDSYS_MERCHANT_KEY_NOT_CONFIGURED');
 		}
-		$firma = $miObj->createMerchantSignatureNotif($kc,$datos);
+		$firma = $miObj->createMerchantSignatureNotifForVersion($kc, $datos, $version);
 		$normalizeSignature = static function (string $value): string {
 			return rtrim(strtr(trim($value), '-_', '+/'), '=');
 		};
@@ -75,15 +57,40 @@
 		$dateComanda = $miObj->getParameter('Ds_Date');
 		$horaComanda = $miObj->getParameter('Ds_Hour');
 		$preu = $miObj->getParameter('Ds_Amount');
+		$merchantData = trim((string) $miObj->getParameter('Ds_MerchantData'));
 	   $codiResposta = $miObj->getParameter("Ds_Response");
+		$currency = trim((string) $miObj->getParameter('Ds_Currency'));
+		$callbackTerminal = trim((string) $miObj->getParameter('Ds_Terminal'));
+		$callbackMerchantCode = trim((string) $miObj->getParameter('Ds_MerchantCode'));
+		$transactionType = trim((string) $miObj->getParameter('Ds_TransactionType'));
 
-		if ((string) $ordre !== (string) $order) {
-			throw new RuntimeException('REDSYS_ORDER_MISMATCH');
+		$order = trim((string) $ordre);
+		if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order)) {
+			throw new RuntimeException('INVALID_REDSYS_ORDER');
 		}
-		$expectedCents = (int) round($importPag * 100);
+		if (!preg_match('/^UC017G([1-9][0-9]*)A([1-9][0-9]*)$/D', $merchantData, $context)) {
+			throw new RuntimeException('INVALID_REDSYS_MERCHANT_CONTEXT');
+		}
+		$giftId = (int) $context[1];
+		$expectedCents = (int) $context[2];
 		if (!ctype_digit((string) $preu) || (int) $preu !== $expectedCents) {
 			throw new RuntimeException('REDSYS_AMOUNT_MISMATCH');
 		}
+		if ($currency !== '978') {
+			throw new RuntimeException('REDSYS_CURRENCY_MISMATCH');
+		}
+		$expectedTerminal = trim((string) getenv('REDSYS_TERMINAL'));
+		if ($expectedTerminal === '' || $callbackTerminal !== $expectedTerminal) {
+			throw new RuntimeException('REDSYS_TERMINAL_MISMATCH');
+		}
+		$expectedMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+		if ($expectedMerchantCode === '' || $callbackMerchantCode !== $expectedMerchantCode) {
+			throw new RuntimeException('REDSYS_MERCHANT_CODE_MISMATCH');
+		}
+		if ($transactionType !== '0') {
+			throw new RuntimeException('REDSYS_TRANSACTION_TYPE_MISMATCH');
+		}
+		$importPag = number_format($expectedCents / 100, 2, '.', '');
 
 		if (intval($codiResposta)>=0 && intval($codiResposta)<=99) {
 			$tipusError =  "Transacció autoritzada per a pagaments i preautoritzacions";
@@ -92,16 +99,36 @@
 			$connexio = new ConnexioBBDDSTMT();
 			$connexio->connectarBD();
 
-			// Busquem les dades de la inscripció del regal a partir del codi del regal
-			$cnsRegal = "SELECT NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
-				POBLEC, CPC, FACT_REL FROM regal WHERE CODI=?";
+			// El regal es resol exclusivament des de l'ID inclòs al MerchantData signat.
+			$lockName = 'uc017_legacy_gift_' . $giftId;
+			$stmtLock = $connexio->prepare('SELECT GET_LOCK(?, 5)');
+			$stmtLock->bind_param("s", $lockName);
+			$stmtLock->execute();
+			$stmtLock->bind_result($lockAcquired);
+			$stmtLock->fetch();
+			$connexio->closeStmt();
+			if ((int) $lockAcquired !== 1) {
+				throw new RuntimeException('LEGACY_GIFT_CALLBACK_LOCK_UNAVAILABLE');
+			}
+
+			$cnsRegal = "SELECT CODI, IMPORT, NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
+				POBLEC, CPC, FACT_REL FROM regal WHERE ID=? LIMIT 2";
 			$stmtRegal=$connexio->prepare($cnsRegal);
-			$stmtRegal->bind_param("s", $codiRegal);
+			$stmtRegal->bind_param("i", $giftId);
 			$stmtRegal->execute();
-			$stmtRegal->bind_result($nomCurs, $codiCurs, $nomC, $nifC,
+			$stmtRegal->store_result();
+			if ($stmtRegal->num_rows() !== 1) {
+				$connexio->closeStmt();
+				throw new RuntimeException('LEGACY_GIFT_CALLBACK_TARGET_INVALID');
+			}
+			$stmtRegal->bind_result($codiRegal, $authoritativeAmount, $nomCurs, $codiCurs, $nomC, $nifC,
 				$mailC, $adrecaC, $pobleC, $cpC, $factRel);
 			$stmtRegal->fetch();
 			$connexio->closeStmt();
+			$authoritativeCents = (int) round((float) $authoritativeAmount * 100);
+			if ($authoritativeCents !== $expectedCents) {
+				throw new RuntimeException('LEGACY_GIFT_AUTHORITATIVE_AMOUNT_MISMATCH');
+			}
 
 			// Calculem la data de pagament de la comanda
 			$textDataPag = new Text($dateComanda);
@@ -197,9 +224,9 @@
 				$connexio->closeStmt();
 
 				//actualitzar el registre del regal amb la factura utilitzada
-				$updateBD = "UPDATE regal SET FACT_REL=? WHERE CODI=?";
+				$updateBD = "UPDATE regal SET FACT_REL=? WHERE ID=?";
 				$stmtUpdate=$connexio->prepare($updateBD);
-				$stmtUpdate->bind_param("ds", $factura, $codiRegal);
+				$stmtUpdate->bind_param("di", $factura, $giftId);
 				$stmtUpdate->execute();
 				$stmtUpdate->fetch();
 				$connexio->closeStmt();
@@ -260,6 +287,10 @@
 													$subject, $missatge);
 			}
 
+			$stmtUnlock = $connexio->prepare('SELECT RELEASE_LOCK(?)');
+			$stmtUnlock->bind_param("s", $lockName);
+			$stmtUnlock->execute();
+			$connexio->closeStmt();
 			$connexio->desconectarBD();
 		}
 	   else {
@@ -380,16 +411,17 @@
 			$connexio = new ConnexioBBDDSTMT();
 			$connexio->connectarBD();
 
-			require_once 'ConnexioBBDD_PreparedStatment.php';
-			$connexio = new ConnexioBBDDSTMT();
-			$connexio->connectarBD();
-
-			$cnsRegal = "SELECT NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
-				POBLEC, CPC, FACT_REL FROM regal WHERE CODI=?";
+			$cnsRegal = "SELECT CODI, NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
+				POBLEC, CPC, FACT_REL FROM regal WHERE ID=? LIMIT 2";
 			$stmtRegal=$connexio->prepare($cnsRegal);
-			$stmtRegal->bind_param("s", $codiRegal);
+			$stmtRegal->bind_param("i", $giftId);
 			$stmtRegal->execute();
-			$stmtRegal->bind_result($nomCurs, $codiCurs, $nomC, $nifC,
+			$stmtRegal->store_result();
+			if ($stmtRegal->num_rows() !== 1) {
+				$connexio->closeStmt();
+				throw new RuntimeException('LEGACY_GIFT_CALLBACK_TARGET_INVALID');
+			}
+			$stmtRegal->bind_result($codiRegal, $nomCurs, $codiCurs, $nomC, $nifC,
 				$mailC, $adrecaC, $pobleC, $cpC, $factRel);
 			$stmtRegal->fetch();
 			$connexio->closeStmt();
