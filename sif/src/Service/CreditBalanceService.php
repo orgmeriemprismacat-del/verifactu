@@ -587,7 +587,7 @@ final class CreditBalanceService
                 . substr(hash('sha256', $key), 0, 32);
         }
 
-        $this->funds->insertOrReuseCompensationAllocation(
+        $this->funds->insertOrReuseCreditCompensationAllocation(
             $db,
             [
                 'idempotency_key' => 'FUND|COMPENSATION|'
