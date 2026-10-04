@@ -51,6 +51,12 @@ return [
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
+        'qrencode_bin' => getenv('SIF_QRENCODE_BIN') ?: 'qrencode',
+        'zbarimg_bin' => getenv('SIF_ZBARIMG_BIN') ?: 'zbarimg',
+        'wkhtmltopdf_bin' => getenv('SIF_WKHTMLTOPDF_BIN') ?: 'wkhtmltopdf',
+        'base_retry_seconds' => (int) (getenv('SIF_DOCUMENT_BASE_RETRY_SECONDS') ?: 60),
+        'max_retry_seconds' => (int) (getenv('SIF_DOCUMENT_MAX_RETRY_SECONDS') ?: 3600),
+        'stale_lock_seconds' => (int) (getenv('SIF_DOCUMENT_STALE_LOCK_SECONDS') ?: 900),
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
