@@ -26,6 +26,9 @@ final class Uc002LegacyPaymentBoundaryTest
             'contentType: "application/json; charset=utf-8"',
             $js
         );
+        Assert::stringContainsString('function sifTodayLocal()', $js);
+        Assert::stringContainsString('const today = sifTodayLocal();', $js);
+        Assert::same(false, str_contains($js, 'toISOString().slice(0, 10)'));
         Assert::stringContainsString(
             'Factura SIF existent: SÍ',
             $js
