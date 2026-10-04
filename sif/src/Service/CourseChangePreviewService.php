@@ -23,43 +23,64 @@ final class CourseChangePreviewService
         $invoiceRows = $this->invoices->search($this->db, [
             'source_type' => 'INSCRIPCIO',
             'source_ids' => [$idInsc],
-        ], 20);
+        ], 100);
         $invoiceResolution = count($invoiceRows) === 0
             ? 'NONE'
             : (count($invoiceRows) === 1 ? 'ONE' : 'MULTIPLE');
+
+        $beforePayment = $this->beforePaymentInvoices($idInsc);
+        $beforeSet = [];
+        foreach ($beforePayment as $row) {
+            $beforeSet[(string) $row['UUID_FACTURA']] = true;
+        }
 
         $originalAmount = trim((string) ($input['original_amount'] ?? ''));
         $paidAmount = trim((string) ($input['paid_amount'] ?? '0.00'));
         $originalAmountSource = 'LEGACY_PREVIEW';
         $paidAmountSource = 'LEGACY_PREVIEW';
         $invoiceContext = null;
+        $invoiceContexts = [];
+        $aggregatePaidCents = 0;
 
-        if ($invoiceResolution === 'ONE') {
-            $invoice = $invoiceRows[0];
+        foreach ($invoiceRows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
             $relations = $this->invoices->findRelations($this->db, $uuid);
             $lines = $this->invoices->findLines($this->db, $uuid);
             $payments = $this->invoices->findPayments($this->db, $uuid);
+            $netPaid = $this->netPaid($payments);
+            $aggregatePaidCents += $this->toCents($netPaid);
 
-            $lineAmount = $this->resolveEnrollmentAmount($idInsc, $relations, $lines);
-            if ($lineAmount !== null) {
-                $originalAmount = $lineAmount;
-                $originalAmountSource = 'SIF_INVOICE_LINE';
-            } elseif ($this->singleEnrollmentRelation($idInsc, $relations)) {
-                $originalAmount = (string) $invoice['TOTAL'];
-                $originalAmountSource = 'SIF_INVOICE_TOTAL';
-            }
-
-            $paidAmount = $this->netPaid($payments);
-            $paidAmountSource = 'SIF_PAYMENT_ALLOCATION';
-
-            $invoiceContext = [
+            $context = [
                 'uuid_factura' => $uuid,
                 'num_visible' => (string) $invoice['NUM_VISIBLE'],
                 'estat_factura' => (string) $invoice['ESTAT_FACTURA'],
                 'estat_cobrament' => (string) $invoice['ESTAT_COBRAMENT'],
                 'estat_aeat' => (string) $invoice['ESTAT_AEAT'],
+                'total' => (string) $invoice['TOTAL'],
+                'paid_amount' => $netPaid,
+                'before_payment' => isset($beforeSet[$uuid]),
+                'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
             ];
+            $invoiceContexts[] = $context;
+
+            if ($invoiceResolution === 'ONE') {
+                $lineAmount = $this->resolveEnrollmentAmount($idInsc, $relations, $lines);
+                if ($lineAmount !== null) {
+                    $originalAmount = $lineAmount;
+                    $originalAmountSource = 'SIF_INVOICE_LINE';
+                } elseif ($this->singleEnrollmentRelation($idInsc, $relations)) {
+                    $originalAmount = (string) $invoice['TOTAL'];
+                    $originalAmountSource = 'SIF_INVOICE_TOTAL';
+                }
+                $paidAmount = $netPaid;
+                $paidAmountSource = 'SIF_PAYMENT_ALLOCATION';
+                $invoiceContext = $context;
+            }
+        }
+
+        if ($invoiceResolution === 'MULTIPLE') {
+            $paidAmount = $this->fromCents(max(0, $aggregatePaidCents));
+            $paidAmountSource = 'SIF_PAYMENT_ALLOCATIONS_REVIEW_REQUIRED';
         }
 
         if ($originalAmount === '') {
@@ -79,8 +100,13 @@ final class CourseChangePreviewService
 
         if ($invoiceResolution === 'MULTIPLE') {
             $result['fiscal_decision'] = 'REVIEW_REQUIRED';
+            $result['fiscal_action'] = 'REVIEW_REQUIRED';
             $result['fiscal_reason_code'] = 'MULTIPLE_SIF_INVOICES_FOR_ENROLLMENT';
         }
+
+        $balance = $this->balance($input);
+        $discounts = $this->discounts($input);
+        $history = $this->courseChangeHistory($idInsc);
 
         return [
             'ok' => true,
@@ -89,19 +115,127 @@ final class CourseChangePreviewService
             'target_course' => $targetCourse,
             'invoice_resolution' => $invoiceResolution,
             'invoice' => $invoiceContext,
+            'invoices' => $invoiceContexts,
+            'invoice_before_payment' => $beforePayment,
+            'has_invoice_before_payment' => $beforePayment !== [],
             'original_amount_source' => $originalAmountSource,
             'paid_amount_source' => $paidAmountSource,
+            'balance' => $balance,
+            'discounts' => $discounts,
+            'successive_change' => [
+                'is_successive' => $history !== [],
+                'previous_events' => $history,
+            ],
             'impact' => $result,
-            'can_confirm_legacy_change' => $invoiceResolution !== 'MULTIPLE',
+            'can_confirm' => $invoiceResolution !== 'MULTIPLE'
+                && $result['fiscal_decision'] !== 'REVIEW_REQUIRED',
+            'can_confirm_legacy_change' => false,
         ];
+    }
+
+    private function beforePaymentInvoices(int $idInsc): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT c.UUID_FACTURA, c.IDEMPOTENCY_KEY,
+                        f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT,
+                        f.ESTAT_AEAT, f.TOTAL
+                 FROM invoice_before_payment_coverage c
+                 JOIN factura f ON f.UUID_FACTURA = c.UUID_FACTURA
+                 WHERE c.SOURCE_TYPE = ? AND c.SOURCE_ID = ?
+                 ORDER BY f.DATE_CREATED, f.ID'
+            );
+            $stmt->execute(['INSCRIPCIO', $idInsc]);
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException) {
+            return [];
+        }
+    }
+
+    private function balance(array $input): array
+    {
+        $nif = trim((string) ($input['holder_nif_cif'] ?? ''));
+        $holderId = $input['holder_id'] ?? null;
+        if ($nif === '' && (!is_numeric($holderId) || (int) $holderId <= 0)) {
+            return ['available' => '0.00', 'credits' => [], 'source' => 'UNRESOLVED_HOLDER'];
+        }
+
+        $where = ["ESTAT = 'ACTIVE'", 'IMPORT_DISPONIBLE > 0'];
+        $params = [];
+        if ($nif !== '') {
+            $where[] = 'HOLDER_NIF_CIF = ?';
+            $params[] = $nif;
+        } else {
+            $where[] = 'HOLDER_ID = ?';
+            $params[] = (int) $holderId;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT UUID_CREDIT, IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID,
+                    UUID_FACTURA_ORIGEN, UUID_FACTURA_RECTIFICATIVA, ESTAT
+             FROM credit_balance WHERE ' . implode(' AND ', $where) . '
+             ORDER BY CREATED_AT, ID'
+        );
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        $total = 0;
+        foreach ($rows as $row) {
+            $total += $this->toCents((string) $row['IMPORT_DISPONIBLE']);
+        }
+        return [
+            'available' => $this->fromCents($total),
+            'credits' => $rows,
+            'source' => $nif !== '' ? 'HOLDER_NIF_CIF' : 'HOLDER_ID',
+        ];
+    }
+
+    private function discounts(array $input): array
+    {
+        $discounts = $input['discounts'] ?? [];
+        if (!is_array($discounts)) {
+            throw SifException::validation('Course-change discounts must be an array');
+        }
+        $safe = [];
+        foreach ($discounts as $discount) {
+            if (!is_array($discount)) {
+                continue;
+            }
+            $safe[] = [
+                'scope' => strtoupper(trim((string) ($discount['scope'] ?? 'TARGET'))),
+                'type' => trim((string) ($discount['type'] ?? '')),
+                'status' => trim((string) ($discount['status'] ?? '')),
+                'label' => mb_substr(trim((string) ($discount['label'] ?? '')), 0, 180, 'UTF-8'),
+                'amount' => isset($discount['amount'])
+                    ? $this->fromCents($this->toCents((string) $discount['amount']))
+                    : null,
+            ];
+        }
+        return $safe;
+    }
+
+    private function courseChangeHistory(int $idInsc): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT UUID_EVENT, SOURCE_ENROLLMENT_ID, TARGET_ENROLLMENT_ID,
+                        SOURCE_COURSE, TARGET_COURSE, ECONOMIC_ACTION,
+                        FISCAL_ACTION, STATUS, CREATED_AT
+                 FROM course_change_event
+                 WHERE SOURCE_ENROLLMENT_ID = ? OR TARGET_ENROLLMENT_ID = ?
+                 ORDER BY CREATED_AT, UUID_EVENT'
+            );
+            $stmt->execute([$idInsc, $idInsc]);
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException) {
+            return [];
+        }
     }
 
     private function resolveEnrollmentAmount(int $idInsc, array $relations, array $lines): ?string
     {
         $lineIds = [];
         foreach ($relations as $relation) {
-            if (
-                strtoupper((string) ($relation['SOURCE_TYPE'] ?? '')) === 'INSCRIPCIO'
+            if (strtoupper((string) ($relation['SOURCE_TYPE'] ?? '')) === 'INSCRIPCIO'
                 && (int) ($relation['SOURCE_ID'] ?? 0) === $idInsc
                 && (int) ($relation['ID_FACTURA_LINIA'] ?? 0) > 0
             ) {
@@ -113,17 +247,13 @@ final class CourseChangePreviewService
         $matches = 0;
         foreach ($lines as $line) {
             $lineMatches = isset($lineIds[(int) ($line['ID'] ?? 0)])
-                || (
-                    strtoupper((string) ($line['SOURCE_TYPE'] ?? '')) === 'INSCRIPCIO'
-                    && (int) ($line['SOURCE_ID'] ?? 0) === $idInsc
-                );
-
+                || (strtoupper((string) ($line['SOURCE_TYPE'] ?? '')) === 'INSCRIPCIO'
+                    && (int) ($line['SOURCE_ID'] ?? 0) === $idInsc);
             if ($lineMatches) {
                 $cents += $this->toCents((string) $line['TOTAL']);
                 $matches++;
             }
         }
-
         return $matches > 0 ? $this->fromCents($cents) : null;
     }
 
@@ -138,7 +268,6 @@ final class CourseChangePreviewService
                 }
             }
         }
-
         return count($ids) === 1 && isset($ids[$idInsc]);
     }
 
@@ -149,17 +278,14 @@ final class CourseChangePreviewService
             if (strtoupper((string) ($payment['ESTAT'] ?? '')) !== 'CONFIRMED') {
                 continue;
             }
-
             $amount = $this->toCents((string) ($payment['IMPORT_ASSIGNAT'] ?? '0.00'));
             $type = strtoupper((string) ($payment['TIPUS_MOVIMENT'] ?? ''));
-
             if (in_array($type, ['CHARGE', 'COMPENSATION'], true)) {
                 $cents += $amount;
             } elseif ($type === 'REFUND') {
                 $cents -= $amount;
             }
         }
-
         return $this->fromCents(max(0, $cents));
     }
 
@@ -169,7 +295,6 @@ final class CourseChangePreviewService
         if (!ctype_digit($text) || (int) $text <= 0) {
             throw SifException::validation('Invalid ' . $field);
         }
-
         return (int) $text;
     }
 
@@ -179,7 +304,6 @@ final class CourseChangePreviewService
         if ($text === '' || mb_strlen($text, 'UTF-8') > $maxLength) {
             throw SifException::validation('Invalid ' . $field);
         }
-
         return $text;
     }
 
@@ -196,7 +320,6 @@ final class CourseChangePreviewService
         }
         [$whole, $decimals] = array_pad(explode('.', $value, 2), 2, '');
         $decimals = str_pad($decimals, 2, '0');
-
         return ((int) $whole * 100) + (int) substr($decimals, 0, 2);
     }
 
