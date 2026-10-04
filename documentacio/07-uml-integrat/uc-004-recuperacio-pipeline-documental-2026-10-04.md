@@ -88,7 +88,7 @@ A la branca `audit/uc-004-revalidacio-v2-2026-10-04` ja s'han recuperat, de mane
 - `InvoiceBeforePaymentDocumentQueueServiceTest`;
 - `InvoiceDocumentSnapshotRepositoryTest` (nova prova focalitzada en snapshot vàlid i tamper/hash mismatch).
 
-Aquesta recuperació deixa preparades les primitives de job/snapshot/queue però **no programa cap job després de l'emissió**. La connexió post-COMMIT queda deliberadament bloquejada fins tenir processor/storage/renderer i CI del HEAD.
+Aquesta recuperació ja deixa el **wiring post-COMMIT implementat de forma opt-in**. Per defecte no programa jobs (`SIF_UC004_DOCUMENT_ENQUEUE=0`); quan s'activa exigeix `SIF_UC004_DOCUMENT_GENERATOR_VERSION` i encola de manera idempotent. La fallada de queue és independent de la factura ja confirmada.
 
 ## 7. Recuperació recomanada
 
@@ -126,7 +126,7 @@ Criteris:
 - hash de bytes verificat;
 - idempotència davant crash entre storage/metadada/complete.
 
-### Fase D3 — productor UC-004 post-COMMIT · **SERVEI DE QUEUE VERSIONAT, CONNEXIÓ PENDENT**
+### Fase D3 — productor UC-004 post-COMMIT · **IMPLEMENTAT / ACTIVACIÓ PENDENT**
 
 Només després de D1/D2:
 
