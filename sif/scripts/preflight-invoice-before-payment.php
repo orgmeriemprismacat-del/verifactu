@@ -2,6 +2,7 @@
 
 require dirname(__DIR__) . '/src/autoload.php';
 
+use Prisma\Sif\Contract\FiscalDocumentRendererFactoryInterface;
 use Prisma\Sif\Database\ConnectionFactory;
 
 if (PHP_SAPI !== 'cli') {
@@ -41,6 +42,10 @@ $checks = [
         !$enqueueDocuments || $documentGeneratorVersion !== '',
     'document_root_ready_if_queue_enabled' =>
         !$enqueueDocuments || documentRootReady($documentRoot),
+    'document_renderer_factory_ready_if_queue_enabled' =>
+        !$enqueueDocuments || rendererFactoryReady(
+            (string) ($documents['uc004_renderer_factory_class'] ?? '')
+        ),
     'aeat_mapping_ready_if_qualified' =>
         !$qualified || aeatMappingReady($uc004),
     'aeat_identity_ready_if_qualified' =>
@@ -153,4 +158,17 @@ function aeatIdentityReady(array $issuer, array $aeat): bool
     }
 
     return true;
+}
+
+
+function rendererFactoryReady(string $factoryClass): bool
+{
+    $factoryClass = trim($factoryClass);
+
+    return $factoryClass !== ''
+        && class_exists($factoryClass)
+        && is_subclass_of(
+            $factoryClass,
+            FiscalDocumentRendererFactoryInterface::class
+        );
 }
