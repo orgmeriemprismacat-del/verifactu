@@ -72,10 +72,15 @@ final class AeatInvoiceRecordMapper
         ];
 
         $recipient = $this->recipient($billing);
-        if ($recipient !== null) {
+        if (in_array($type, ['F1', 'R1', 'R2', 'R3', 'R4'], true)) {
+            if ($recipient === null) {
+                throw SifException::validation(
+                    'AEAT F1/R1-R4 invoice requires at least one recipient'
+                );
+            }
             $fields['Destinatarios'] = ['IDDestinatario' => [$recipient]];
-        } elseif ($type === 'F1' || str_starts_with($type, 'R')) {
-            throw SifException::validation('AEAT complete/rectifying invoice requires recipient identity');
+        } elseif (in_array($type, ['F2', 'R5'], true)) {
+            // AEAT explicitly forbids Destinatarios for simplified invoices F2/R5.
         }
 
         if (str_starts_with($type, 'R')) {
@@ -124,6 +129,15 @@ final class AeatInvoiceRecordMapper
             $regimeKey = strtoupper(trim((string) (
                 $line['clave_regimen'] ?? $totals['clave_regimen'] ?? '01'
             )));
+
+            // Current PrisMa fiscal scope is Spanish VAT (Impuesto 01), general
+            // regime key 01. Other AEAT regimes remain fail-closed until a use
+            // case, accounting rule and test vector explicitly activate them.
+            if ($tax !== '01' || $regimeKey !== '01') {
+                throw SifException::validation(
+                    "AEAT tax/regime on line {$index} is outside the approved PrisMa fiscal scope"
+                );
+            }
             $base = $this->money(
                 $line['taxable_base'] ?? $line['base'] ?? null,
                 "AEAT taxable base line {$index}"
@@ -137,9 +151,9 @@ final class AeatInvoiceRecordMapper
                 $reason = $this->nullableUpper(
                     $line['exemption_reason'] ?? $totals['exemption_reason'] ?? $this->defaultExemptionReason
                 );
-                if ($reason === null || !in_array($reason, ['E1','E2','E3','E4','E5','E6','E7','E8'], true)) {
+                if ($reason === null || !in_array($reason, ['E1','E4','E5','E6'], true)) {
                     throw SifException::validation(
-                        "AEAT exempt line {$index} requires an explicit valid exemption_reason"
+                        "AEAT exempt line {$index} requires an exemption reason compatible with IVA/ClaveRegimen 01"
                     );
                 }
                 if ($this->toCents($quota) !== 0) {
@@ -182,6 +196,31 @@ final class AeatInvoiceRecordMapper
                     $line['iva_pct'] ?? $totals['iva_pct'] ?? null,
                     "AEAT tax rate line {$index}"
                 );
+                $allowedRates = ['0.00', '2.00', '4.00', '7.50', '10.00', '21.00'];
+                if (!in_array($rate, $allowedRates, true)) {
+                    throw SifException::validation(
+                        "AEAT IVA rate on line {$index} is not enabled for the current fiscal scope"
+                    );
+                }
+                if ($qualification === 'S2') {
+                    if (!in_array(strtoupper((string) $payload['type']), ['F1','R1','R2','R3','R4'], true)
+                        || $rate !== '0.00' || $this->toCents($quota) !== 0) {
+                        throw SifException::validation(
+                            "AEAT S2 qualification on line {$index} is incompatible with invoice type/rate/quota"
+                        );
+                    }
+                } else {
+                    $expectedQuota = (int) round(
+                        $this->toCents($base) * ((float) $rate / 100),
+                        0,
+                        PHP_ROUND_HALF_UP
+                    );
+                    if (abs($expectedQuota - $this->toCents($quota)) > 1) {
+                        throw SifException::validation(
+                            "AEAT tax quota on line {$index} does not match base and rate"
+                        );
+                    }
+                }
                 $detail = [
                     'Impuesto' => $tax,
                     'ClaveRegimen' => $regimeKey,
@@ -232,6 +271,21 @@ final class AeatInvoiceRecordMapper
             'AEAT invoice tax quota'
         ))) {
             throw SifException::validation('AEAT Desglose tax quota does not match immutable invoice total');
+        }
+
+        $invoiceTotal = $this->toCents($this->money(
+            $totals['total'] ?? null,
+            'AEAT invoice total'
+        ));
+        if ($baseCents + $quotaCents !== $invoiceTotal) {
+            throw SifException::validation(
+                'AEAT invoice total does not equal taxable/non-subject base plus tax quota in the approved scope'
+            );
+        }
+        if (strtoupper((string) $payload['type']) === 'F2' && abs($invoiceTotal) > 300000) {
+            throw SifException::validation(
+                'AEAT F2 simplified invoice exceeds the supported 3000 EUR threshold'
+            );
         }
 
         return $details;
