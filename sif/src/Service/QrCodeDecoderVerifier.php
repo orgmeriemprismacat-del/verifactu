@@ -2,8 +2,10 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Contract\QrDecoderVerifierInterface;
+
 /** Decodes generated QR PNG bytes with zbarimg and verifies the exact fiscal URL round-trip. */
-final class QrCodeDecoderVerifier
+final class QrCodeDecoderVerifier implements QrDecoderVerifierInterface
 {
     public function __construct(private ?string $binary = null)
     {
