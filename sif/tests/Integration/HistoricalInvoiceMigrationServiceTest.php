@@ -91,6 +91,21 @@ final class HistoricalInvoiceMigrationServiceTest
         $db = TestDatabase::fresh();
         $input = $this->input();
         $input['E_FACT'] = 1;
+        $input['relations'] = [
+            [
+                'source_type' => 'HISTORIC_WEB_FACTURES',
+                'source_id' => 9123,
+                'relation_type' => 'HISTORIC_LINK',
+                'factura_relacionada' => 700,
+                'visible_alumne' => 1,
+            ],
+            [
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 8123,
+                'relation_type' => 'ORIGIN',
+                'visible_alumne' => 0,
+            ],
+        ];
 
         $this->service($db)->importHistoricalInvoice($input);
 
