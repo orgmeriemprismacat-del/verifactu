@@ -39,6 +39,10 @@ final class ManualRectificationPayloadBuilderTest
         Assert::same(100, $payload['relations'][0]['source_id']);
         Assert::same('RECTIFIES', $payload['relations'][0]['relation_type']);
         Assert::same(0, $payload['relations'][0]['visible_alumne']);
+        Assert::same('DIFERENCIES', $payload['rectification']['mode']);
+        Assert::same('DEVOLUCIO_PARCIAL', $payload['rectification']['reason']);
+        Assert::same('original-uuid', $payload['rectification']['original_invoice_uuid']);
+        Assert::same('A2026/000001', $payload['rectification']['original_invoice_number']);
         Assert::same(false, array_key_exists('aeat_fields', $payload));
     }
 
