@@ -118,6 +118,74 @@ final class RedsysGiftPaymentIntentServiceTest
         );
     }
 
+    public function testExpiredPendingIntentRequiresReconciliationInsteadOfNewOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([
+            $this->giftRow(),
+            $this->giftRow(),
+        ]);
+
+        $this->service()->create($sifDb, $legacyDb, [
+            'gift_id' => 77,
+            'terminal' => '1',
+            'ds_order' => '770000000013',
+            'expires_at' => (new \DateTimeImmutable('+10 minutes'))->format('Y-m-d H:i:s'),
+        ]);
+
+        $sifDb->exec(
+            "UPDATE redsys_payment_intent
+             SET EXPIRES_AT = '2000-01-01 00:00:00'
+             WHERE DS_ORDER = '770000000013'"
+        );
+
+        $exception = Assert::throws(
+            SifException::class,
+            function () use ($sifDb, $legacyDb): void {
+                $this->service()->create($sifDb, $legacyDb, [
+                    'gift_id' => 77,
+                    'terminal' => '1',
+                ]);
+            },
+            409
+        );
+
+        Assert::stringContainsString('requires reconciliation', $exception->getMessage());
+        Assert::same(
+            1,
+            (int) $sifDb->query(
+                "SELECT COUNT(*) FROM redsys_payment_intent
+                 WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID='77'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testNewGiftIntentGetsBoundedExpiryByDefault(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $before = new \DateTimeImmutable('now');
+
+        $this->service()->create(
+            $sifDb,
+            new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
+            [
+                'gift_id' => 77,
+                'terminal' => '1',
+                'ds_order' => '770000000014',
+            ]
+        );
+
+        $raw = (string) $sifDb->query(
+            "SELECT EXPIRES_AT FROM redsys_payment_intent
+             WHERE DS_ORDER='770000000014'"
+        )->fetchColumn();
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+
+        Assert::same(true, $expiry instanceof \DateTimeImmutable);
+        Assert::same(true, $expiry > $before);
+        Assert::same(true, $expiry <= $before->modify('+31 minutes'));
+    }
+
     public function testRejectsAlreadyInvoicedGift(): void
     {
         $sifDb = TestDatabase::fresh();
