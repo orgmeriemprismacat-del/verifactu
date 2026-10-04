@@ -2,7 +2,7 @@
 
 final class LegacyInvoiceReadContext
 {
-    public static function open(): array
+    public static function open(string $page = '/alumnes/factura/'): array
     {
         $root = __DIR__;
         if (!chdir($root)) {
@@ -27,7 +27,7 @@ final class LegacyInvoiceReadContext
             throw new RuntimeException('Sessió no vàlida', 401);
         }
 
-        LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
+        LegacyInvoiceReadAuthorization::assertCanView($user, $page);
 
         return [$user, $intranet, $root];
     }
