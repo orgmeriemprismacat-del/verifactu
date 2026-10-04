@@ -8,13 +8,32 @@ final class ManualRectificationPayloadBuilder
 {
     public function forOriginalInvoice(array $invoice, array $input, ?array $originalAeat = null): array
     {
+        if (array_key_exists('aeat_desglose', $input)
+            || array_key_exists('aeat_fields', $input)
+            || array_key_exists('aeat_header', $input)
+        ) {
+            throw SifException::validation(
+                'Native AEAT rectification fields are not accepted; provide normalized fiscal data'
+            );
+        }
+
+        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
+        $amount = $totals['total'];
         $reason = strtoupper($this->requiredString($input, ['reason', 'motiu'], 'rectification reason'));
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $totals = $this->fiscalTotals($invoice, $input, $originalAeat);
-        $amount = $totals['total'];
         $billing = $this->billing($invoice, $input, $mode);
+
+        $taxInput = $input;
+        $taxInput['iva_regim'] = $totals['iva_regim'];
+        $taxInput['iva_pct'] = $totals['iva_pct'];
+        $taxInput['taxable_base'] = $totals['taxable_base'];
+        $taxInput['iva_import'] = $totals['iva_import'];
+        if (array_key_exists('exemption_reason', $totals)) {
+            $taxInput['exemption_reason'] = $totals['exemption_reason'];
+        }
+        $tax = $this->taxData($invoice, $taxInput, $amount, $originalAeat);
 
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
@@ -22,7 +41,13 @@ final class ManualRectificationPayloadBuilder
             'year' => (int) ($input['year'] ?? $invoice['ANY_FACT'] ?? date('Y')),
             'type' => strtoupper($this->optionalString($input, ['type', 'tipus_factura'], 'R1')),
             'source_channel' => 'INTRANET',
+            'source_type' => 'RECTIFICATIVA',
             'created_by' => $this->optionalString($input, ['created_by', 'user', 'usuari']),
+            'operation_description' => $this->optionalString(
+                $input,
+                ['operation_description', 'aeat_description', 'concept', 'concepte'],
+                'Rectificacio factura ' . $numVisible . ': ' . $reason
+            ),
             'billing' => $billing,
             'totals' => $totals,
             'lines' => [[
@@ -45,6 +70,12 @@ final class ManualRectificationPayloadBuilder
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
             ]],
+            'rectification' => $this->rectificationSnapshot(
+                $invoice,
+                $originalAeat,
+                $mode,
+                $reason
+            ),
             'relations' => [[
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
@@ -53,12 +84,6 @@ final class ManualRectificationPayloadBuilder
                 // Student/company visibility is resolved from the original origin relations.
                 'visible_alumne' => 0,
             ]],
-            'rectification' => [
-                'mode' => $mode,
-                'reason' => $reason,
-                'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
-                'original_invoice_number' => $numVisible,
-            ],
         ];
 
         if (($totals['exemption_reason'] ?? null) !== null) {
@@ -66,163 +91,87 @@ final class ManualRectificationPayloadBuilder
             $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
         }
 
-        $hasAeatHeader = array_key_exists('aeat_header', $input);
-        $hasAeatFields = array_key_exists('aeat_fields', $input);
-        if ($hasAeatHeader !== $hasAeatFields) {
-            throw SifException::validation('Incomplete server-side AEAT rectification block');
-        }
-
-        if ($hasAeatHeader) {
-            if (!is_array($input['aeat_header']) || !is_array($input['aeat_fields'])) {
-                throw SifException::validation('Invalid server-side AEAT rectification block');
+        foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
+            if ($tax[$field] !== null) {
+                $payload['lines'][0][$field] = $tax[$field];
             }
-            $payload['aeat_header'] = $input['aeat_header'];
-            $payload['aeat_fields'] = $input['aeat_fields'];
-        } elseif ($originalAeat !== null) {
-            $payload += $this->officialAeatPayload(
-                $invoice,
-                $input,
-                $originalAeat,
-                $mode,
-                $reason,
-                $numVisible,
-                $totals
-            );
         }
 
         return $payload;
     }
 
-    private function officialAeatPayload(
+    private function rectificationSnapshot(
         array $invoice,
-        array $input,
-        array $originalAeat,
+        ?array $originalAeat,
         string $mode,
-        string $reason,
-        string $numVisible,
-        array $tax
+        string $reason
     ): array {
+        $record = $originalAeat === null ? null : $this->officialOriginalRecord($originalAeat);
+        $identity = is_array($record) ? ($record['IDFactura'] ?? null) : null;
+
+        if (is_array($identity)) {
+            foreach (['IDEmisorFactura', 'NumSerieFactura', 'FechaExpedicionFactura'] as $field) {
+                if (!is_string($identity[$field] ?? null) || trim($identity[$field]) === '') {
+                    throw SifException::validation('Original AEAT invoice identity is incomplete');
+                }
+            }
+            $original = [
+                'issuer_nif' => strtoupper(trim($identity['IDEmisorFactura'])),
+                'number' => trim($identity['NumSerieFactura']),
+                'issue_date' => trim($identity['FechaExpedicionFactura']),
+            ];
+        } else {
+            $original = [
+                'number' => $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number'),
+                'issue_date' => $this->requiredString(
+                    $invoice,
+                    ['DATA_EMISSIO'],
+                    'original invoice issue date'
+                ),
+            ];
+        }
+
+        $snapshot = [
+            'mode' => $mode,
+            'reason' => $reason,
+            'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+            'original_invoice_number' => $this->requiredString(
+                $invoice,
+                ['NUM_VISIBLE'],
+                'original invoice number'
+            ),
+            'invoices' => [$original],
+        ];
+
+        if ($mode === 'SUBSTITUCIO') {
+            if (is_array($record)) {
+                $snapshot['original_amounts'] = $this->rectifiedAmounts($invoice, $record);
+            } else {
+                $snapshot['original_amounts'] = [
+                    'taxable_base' => $this->money(
+                        $invoice['BASE_IMPOSABLE'] ?? null,
+                        'original invoice taxable base'
+                    ),
+                    'iva_import' => $this->money(
+                        $invoice['IVA_IMPORT'] ?? '0.00',
+                        'original invoice VAT amount'
+                    ),
+                ];
+            }
+        }
+
+        return $snapshot;
+    }
+
+    private function officialOriginalRecord(array $originalAeat): array
+    {
         if (($originalAeat['type'] ?? null) !== 'RegistroAlta'
-            || !is_array($originalAeat['header'] ?? null)
             || !is_array($originalAeat['record'] ?? null)
         ) {
             throw SifException::validation('Original invoice has no valid immutable AEAT alta snapshot');
         }
 
-        $record = $originalAeat['record'];
-        $identity = $record['IDFactura'] ?? null;
-        if (!is_array($identity)) {
-            throw SifException::validation('Original AEAT invoice identity is missing');
-        }
-
-        foreach (['IDEmisorFactura', 'NumSerieFactura', 'FechaExpedicionFactura'] as $field) {
-            if (!is_string($identity[$field] ?? null) || trim($identity[$field]) === '') {
-                throw SifException::validation('Original AEAT invoice identity is incomplete');
-            }
-        }
-
-        $fields = $record;
-        foreach ([
-            'IDVersion',
-            'IDFactura',
-            'RefExterna',
-            'NombreRazonEmisor',
-            'Subsanacion',
-            'RechazoPrevio',
-            'TipoFactura',
-            'TipoRectificativa',
-            'FacturasRectificadas',
-            'FacturasSustituidas',
-            'ImporteRectificacion',
-            'DescripcionOperacion',
-            'Destinatarios',
-            'Desglose',
-            'CuotaTotal',
-            'ImporteTotal',
-            'Encadenamiento',
-            'FechaHoraHusoGenRegistro',
-            'TipoHuella',
-            'Huella',
-        ] as $field) {
-            unset($fields[$field]);
-        }
-
-        $fields['TipoRectificativa'] = $mode === 'SUBSTITUCIO' ? 'S' : 'I';
-        $fields['FacturasRectificadas'] = [
-            'IDFacturaRectificada' => [[
-                'IDEmisorFactura' => trim($identity['IDEmisorFactura']),
-                'NumSerieFactura' => trim($identity['NumSerieFactura']),
-                'FechaExpedicionFactura' => trim($identity['FechaExpedicionFactura']),
-            ]],
-        ];
-
-        if ($mode === 'SUBSTITUCIO') {
-            $fields['ImporteRectificacion'] = $this->rectifiedAmounts($invoice, $record);
-        }
-
-        $fields['DescripcionOperacion'] = $this->aeatDescription($input, $reason, $numVisible);
-        $fields['Desglose'] = $this->aeatDesglose($input, $record, $tax);
-
-        return [
-            'aeat_fields' => $fields,
-            'aeat_header' => $originalAeat['header'],
-        ];
-    }
-
-    private function aeatDesglose(array $input, array $originalRecord, array $tax): array
-    {
-        if (array_key_exists('aeat_desglose', $input)) {
-            if (!is_array($input['aeat_desglose'])
-                || !is_array($input['aeat_desglose']['DetalleDesglose'] ?? null)
-                || $input['aeat_desglose']['DetalleDesglose'] === []
-            ) {
-                throw SifException::validation('Invalid explicit AEAT rectification breakdown');
-            }
-
-            return $input['aeat_desglose'];
-        }
-
-        $details = $this->originalDetails($originalRecord);
-        if (count($details) !== 1) {
-            throw SifException::validation(
-                'Original invoice has multiple or missing AEAT tax breakdowns; aeat_desglose is required'
-            );
-        }
-
-        $original = $details[0];
-        if (!is_array($original)) {
-            throw SifException::validation('Invalid original AEAT tax breakdown');
-        }
-
-        if (array_key_exists('BaseImponibleACoste', $original)
-            || array_key_exists('TipoRecargoEquivalencia', $original)
-            || array_key_exists('CuotaRecargoEquivalencia', $original)
-        ) {
-            throw SifException::validation(
-                'Original AEAT tax breakdown requires explicit aeat_desglose for rectification'
-            );
-        }
-
-        $detail = [];
-        foreach ([
-            'Impuesto',
-            'ClaveRegimen',
-            'CalificacionOperacion',
-            'OperacionExenta',
-            'TipoImpositivo',
-        ] as $field) {
-            if (array_key_exists($field, $original)) {
-                $detail[$field] = $original[$field];
-            }
-        }
-
-        $detail['BaseImponibleOimporteNoSujeto'] = $tax['taxable_base'];
-
-        if (array_key_exists('CuotaRepercutida', $original)) {
-            $detail['CuotaRepercutida'] = $tax['iva_import'];
-        }
-
-        return ['DetalleDesglose' => [$detail]];
+        return $originalAeat['record'];
     }
 
     private function rectifiedAmounts(array $invoice, array $originalRecord): array
@@ -244,13 +193,13 @@ final class ManualRectificationPayloadBuilder
         }
 
         $result = [
-            'BaseRectificada' => $base,
-            'CuotaRectificada' => $quota,
+            'taxable_base' => $base,
+            'iva_import' => $quota,
         ];
 
         $recargo = $this->sumOriginalField($details, 'CuotaRecargoEquivalencia', false);
         if ($recargo !== null) {
-            $result['CuotaRecargoRectificado'] = $recargo;
+            $result['surcharge_import'] = $recargo;
         }
 
         return $result;
@@ -258,14 +207,42 @@ final class ManualRectificationPayloadBuilder
 
     private function taxData(array $invoice, array $input, string $total, ?array $originalAeat): array
     {
-        $regime = strtoupper(trim((string) (
-            $this->optional($input, ['iva_regim']) ?? ($invoice['IVA_REGIM'] ?? 'EXEMPT')
-        )));
+        $originalDetail = null;
+        if ($originalAeat !== null) {
+            $record = $this->officialOriginalRecord($originalAeat);
+            $details = $this->originalDetails($record);
+            if (count($details) !== 1 || !is_array($details[0])) {
+                throw SifException::validation(
+                    'Original invoice has multiple or missing AEAT tax breakdowns; normalized rectification lines are required'
+                );
+            }
+            $originalDetail = $details[0];
+        }
+
+        $explicitRegime = $this->optional($input, ['iva_regim']);
+        if ($explicitRegime !== null) {
+            $regime = strtoupper(trim((string) $explicitRegime));
+        } elseif (is_array($originalDetail)) {
+            $qualification = strtoupper(trim((string) ($originalDetail['CalificacionOperacion'] ?? '')));
+            if (isset($originalDetail['OperacionExenta'])) {
+                $regime = 'EXEMPT';
+            } elseif (in_array($qualification, ['N1', 'N2'], true)) {
+                $regime = 'NOT_SUBJECT';
+            } elseif (in_array($qualification, ['S1', 'S2'], true)) {
+                $regime = 'TAXABLE';
+            } else {
+                $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+            }
+        } else {
+            $regime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
+        }
         if ($regime === '') {
             $regime = 'EXEMPT';
         }
 
-        $pctRaw = $this->optional($input, ['iva_pct']) ?? ($invoice['IVA_PCT'] ?? '0.00');
+        $pctRaw = $this->optional($input, ['iva_pct'])
+            ?? ($originalDetail['TipoImpositivo'] ?? null)
+            ?? ($invoice['IVA_PCT'] ?? '0.00');
         if (!is_numeric($pctRaw)) {
             throw SifException::validation('Invalid rectification VAT percentage');
         }
@@ -278,7 +255,9 @@ final class ManualRectificationPayloadBuilder
         $vat = $vatRaw === null ? null : $this->money($vatRaw, 'rectification VAT amount');
 
         if ($base === null && $vat === null) {
-            if ($regime === 'EXEMPT' || abs((float) $pct) < 0.005) {
+            if (in_array($regime, ['EXEMPT', 'NOT_SUBJECT', 'NON_SUBJECT'], true)
+                || abs((float) $pct) < 0.005
+            ) {
                 $base = $total;
                 $vat = '0.00';
             } else {
@@ -296,21 +275,33 @@ final class ManualRectificationPayloadBuilder
             throw SifException::validation('Rectification taxable base and VAT do not match total');
         }
 
-        $exemptionReason = $this->optionalString(
-            $input,
-            ['exemption_reason', 'causa_exempcio']
-        ) ?? $this->optionalString(
-            $invoice,
-            ['CAUSA_EXEMPCIO_NO_SUBJECTA']
-        );
+        $exemptionReason = null;
+        if (in_array($regime, ['EXEMPT', 'NOT_SUBJECT', 'NON_SUBJECT'], true)) {
+            $exemptionReason = $this->optionalString(
+                $input,
+                ['exemption_reason', 'causa_exempcio']
+            ) ?? $this->optionalString(
+                $invoice,
+                ['CAUSA_EXEMPCIO_NO_SUBJECTA']
+            );
 
-        if ($exemptionReason === null && $originalAeat !== null) {
-            $details = $this->originalDetails((array) ($originalAeat['record'] ?? []));
-            if (count($details) === 1 && is_array($details[0])) {
-                $candidate = $details[0]['OperacionExenta'] ?? null;
-                if (is_string($candidate) && trim($candidate) !== '') {
+            if ($exemptionReason === null && is_array($originalDetail)) {
+                $candidate = $originalDetail['OperacionExenta']
+                    ?? $originalDetail['CalificacionOperacion']
+                    ?? null;
+                if (is_string($candidate)
+                    && in_array(strtoupper(trim($candidate)), ['E1','E2','E3','E4','E5','E6','E7','E8','N1','N2'], true)
+                ) {
                     $exemptionReason = strtoupper(trim($candidate));
                 }
+            }
+        }
+
+        $taxQualification = $this->optionalString($input, ['tax_qualification']);
+        if ($taxQualification === null && is_array($originalDetail)) {
+            $candidate = strtoupper(trim((string) ($originalDetail['CalificacionOperacion'] ?? '')));
+            if (in_array($candidate, ['S1', 'S2'], true)) {
+                $taxQualification = $candidate;
             }
         }
 
@@ -320,6 +311,11 @@ final class ManualRectificationPayloadBuilder
             'iva_pct' => $pct,
             'iva_regim' => $regime,
             'exemption_reason' => $exemptionReason === null ? null : strtoupper($exemptionReason),
+            'tax_code' => $this->optionalString($input, ['tax_code'])
+                ?? (is_array($originalDetail) ? ($originalDetail['Impuesto'] ?? null) : null),
+            'tax_regime_key' => $this->optionalString($input, ['tax_regime_key'])
+                ?? (is_array($originalDetail) ? ($originalDetail['ClaveRegimen'] ?? null) : null),
+            'tax_qualification' => $taxQualification === null ? null : strtoupper($taxQualification),
         ];
     }
 
@@ -354,21 +350,6 @@ final class ManualRectificationPayloadBuilder
         }
 
         return $this->fromCents($cents);
-    }
-
-    private function aeatDescription(array $input, string $reason, string $numVisible): string
-    {
-        $description = $this->optionalString(
-            $input,
-            ['aeat_description', 'concept', 'concepte'],
-            'Rectificacio factura ' . $numVisible . ': ' . $reason
-        );
-
-        if ($description === null || mb_strlen($description, 'UTF-8') > 500) {
-            throw SifException::validation('Invalid AEAT rectification description');
-        }
-
-        return $description;
     }
 
     private function billing(array $invoice, array $input, string $mode): array

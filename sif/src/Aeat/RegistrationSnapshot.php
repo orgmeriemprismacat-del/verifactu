@@ -1,44 +1,58 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Prisma\Sif\Aeat;
 
-/** Call only inside the transaction holding fiscal_chain_state row 1. */
+/**
+ * Freezes the mapped AEAT registration while the global fiscal chain is locked.
+ *
+ * Native AEAT fields are generated only by FiscalMapper from the immutable
+ * fiscal snapshot. Commercial callers cannot inject or override aeat_fields.
+ */
 final class RegistrationSnapshot
 {
-    public function previous(\PDO $db, array $chain, bool $requested): ?array
+    public function __construct(private ?FiscalMapper $mapper = null)
+    {
+        $this->mapper ??= new FiscalMapper();
+    }
+
+    public function previous(\PDO $db, array $chain): ?array
     {
         if ((int) $chain['LAST_FISCAL_ORDER'] === 0) {
             return null;
         }
+
         $stmt = $db->prepare('SELECT PAYLOAD_JSON FROM factura_registres WHERE FISCAL_ORDER = ?');
         $stmt->execute([$chain['LAST_FISCAL_ORDER']]);
         $payload = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
         $previous = $payload['aeat'] ?? null;
-        if ($requested !== is_array($previous)) {
-            throw new \RuntimeException('Cannot mix internal prototype and official AEAT chains. Use an empty test database.');
+
+        if (!is_array($previous)) {
+            throw new \RuntimeException(
+                'Cannot append an official AEAT record to a legacy/prototype chain without immutable AEAT snapshots. '
+                . 'Use a clean test chain or perform an explicit migration/reconciliation.'
+            );
         }
+
         return $previous;
     }
 
-    public function invoice(\PDO $db, array $chain, array $payload, string $number,
-        \DateTimeImmutable $issuedAt): ?array
-    {
-        $requested = isset($payload['aeat_fields']);
-        $previous = $this->previous($db, $chain, $requested);
-        if (!$requested) {
-            return null;
-        }
-        $fields = $payload['aeat_fields'];
-        $header = $payload['aeat_header'] ?? [];
-        $fields['IDFactura'] = ['IDEmisorFactura' => $header['ObligadoEmision']['NIF'] ?? '',
-            'NumSerieFactura' => $number, 'FechaExpedicionFactura' => $issuedAt->format('d-m-Y')];
-        $fields['NombreRazonEmisor'] = $header['ObligadoEmision']['NombreRazon'] ?? '';
-        $fields['TipoFactura'] = $payload['type'];
-        $fields['CuotaTotal'] = $payload['totals']['iva_import'] ?? '0.00';
-        $fields['ImporteTotal'] = $payload['totals']['total'];
-        $fields['Destinatarios'] = ['IDDestinatario' => [[
-            'NombreRazon' => $payload['billing']['name'], 'NIF' => $payload['billing']['nif']]]];
-        unset($fields['Subsanacion'], $fields['RechazoPrevio']);
-        return (new RecordFactory())->freeze('RegistroAlta', $header, $fields, $previous, $issuedAt);
+    public function invoice(
+        \PDO $db,
+        array $chain,
+        array $fiscalSnapshot,
+        \DateTimeImmutable $generatedAt
+    ): array {
+        $previous = $this->previous($db, $chain);
+        $mapped = $this->mapper->map($fiscalSnapshot);
+
+        return (new RecordFactory())->freeze(
+            'RegistroAlta',
+            $mapped['aeat_header'],
+            $mapped['aeat_fields'],
+            $previous,
+            $generatedAt
+        );
     }
 }

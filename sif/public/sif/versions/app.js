@@ -57,8 +57,17 @@
         return text.length > 16 ? text.slice(0, 12) + '…' : text || '—';
     }
 
-    function operationBase(action, reasonCode) {
-        const id = uid();
+    function operationId(form) {
+        if (!form.dataset.operationId) form.dataset.operationId = uid();
+        return form.dataset.operationId;
+    }
+
+    function clearOperationId(form) {
+        delete form.dataset.operationId;
+    }
+
+    function operationBase(action, reasonCode, form) {
+        const id = operationId(form);
         return {
             action,
             uuid_version: currentVersion,
@@ -67,6 +76,16 @@
             idempotency_key: 'UC010|' + action.toUpperCase() + '|' + id,
             reason_code: reasonCode
         };
+    }
+
+    function handleMutationError(form, error) {
+        // A 4xx is a definitive rejection and can use a new operation id after
+        // the user corrects the input. For network/5xx failures we retain the
+        // id because the server may already have committed the mutation.
+        if (Number(error.status || 0) >= 400 && Number(error.status || 0) < 500) {
+            clearOperationId(form);
+        }
+        showAlert(error.message || 'Operació SIF fallida');
     }
 
     async function loadRuntime() {
@@ -175,30 +194,42 @@
     if (canManage) {
         document.getElementById('register-form').addEventListener('submit', async event => {
             event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const id = uid();
-            const response = await call({
-                action: 'register_current',
-                version_code: String(data.get('version_code') || '').trim(),
-                reason_code: String(data.get('reason_code') || '').trim(),
-                request_id: id,
-                correlation_id: id,
-                idempotency_key: 'UC010|REGISTER|' + id
-            });
-            showAlert(response.reused ? 'Candidata reutilitzada.' : 'Candidata registrada des del runtime verificat.', 'success');
-            await refreshAll();
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const id = operationId(form);
+            try {
+                const response = await call({
+                    action: 'register_current',
+                    version_code: String(data.get('version_code') || '').trim(),
+                    reason_code: String(data.get('reason_code') || '').trim(),
+                    request_id: id,
+                    correlation_id: id,
+                    idempotency_key: 'UC010|REGISTER|' + id
+                });
+                clearOperationId(form);
+                showAlert(response.reused ? 'Candidata reutilitzada.' : 'Candidata registrada des del runtime verificat.', 'success');
+                await refreshAll();
+            } catch (error) {
+                handleMutationError(form, error);
+            }
         });
 
         document.getElementById('declaration-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentVersion) return;
-            const data = new FormData(event.currentTarget);
-            const payload = operationBase('attach_declaration', String(data.get('reason_code') || 'DECLARATION_APPROVAL'));
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const payload = operationBase('attach_declaration', String(data.get('reason_code') || 'DECLARATION_APPROVAL'), form);
             payload.declaration_version = String(data.get('declaration_version') || '').trim();
             payload.storage_key = String(data.get('storage_key') || '').trim();
-            const response = await call(payload);
-            showAlert(response.reused ? 'Declaració ja vinculada.' : 'Declaració verificada i vinculada.', 'success');
-            await loadDetail(currentVersion);
+            try {
+                const response = await call(payload);
+                clearOperationId(form);
+                showAlert(response.reused ? 'Declaració ja vinculada.' : 'Declaració verificada i vinculada.', 'success');
+                await loadDetail(currentVersion);
+            } catch (error) {
+                handleMutationError(form, error);
+            }
         });
 
         document.getElementById('preflight-form').addEventListener('submit', async event => {
@@ -220,13 +251,20 @@
         document.getElementById('activate-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentVersion) return;
-            const data = new FormData(event.currentTarget);
-            const payload = operationBase('activate', String(data.get('reason_code') || 'APPROVED_RELEASE'));
+            if (!window.confirm('Confirmes que vols registrar com a activa aquesta versió ja desplegada i verificada?')) return;
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const payload = operationBase('activate', String(data.get('reason_code') || 'APPROVED_RELEASE'), form);
             payload.backup_evidence_uuid = String(data.get('backup_evidence_uuid') || '').trim();
-            const response = await call(payload);
-            showAlert(response.already_active ? 'La versió ja era activa.' :
-                (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'), 'success');
-            await refreshAll();
+            try {
+                const response = await call(payload);
+                clearOperationId(form);
+                showAlert(response.already_active ? 'La versió ja era activa.' :
+                    (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'), 'success');
+                await refreshAll();
+            } catch (error) {
+                handleMutationError(form, error);
+            }
         });
     }
 

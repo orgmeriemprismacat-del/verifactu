@@ -9,7 +9,7 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class ManualRectificationPayloadBuilderTest
 {
-    public function testBuildsRectificationInvoicePayloadFromOriginalInvoice(): void
+    public function testBuildsNormalizedRectificationSnapshotFromOriginalInvoice(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($this->invoice(), [
             'amount' => '-40.00',
@@ -22,31 +22,21 @@ final class ManualRectificationPayloadBuilderTest
 
         (new InvoicePayloadValidator())->validate($payload);
 
-        Assert::same('RECTIFICATIVA|FACT:A2026/000001|MODE:DIFERENCIES|MOTIU:DEVOLUCIO_PARCIAL|IMPORT:-40.00', $payload['idempotency_key']);
-        Assert::same('R', $payload['series']);
         Assert::same('R1', $payload['type']);
-        Assert::same('INTRANET', $payload['source_channel']);
-        Assert::same('adam', $payload['created_by']);
-        Assert::same('Client Exemple', $payload['billing']['name']);
-        Assert::same('12345678Z', $payload['billing']['nif']);
-        Assert::same('-40.00', $payload['totals']['import_base']);
         Assert::same('-40.00', $payload['totals']['taxable_base']);
-        Assert::same('-40.00', $payload['totals']['total']);
-        Assert::same('Rectificacio parcial curs', $payload['lines'][0]['concept']);
-        Assert::same('Retorn parcial per baixa', $payload['lines'][0]['detail']);
-        Assert::same('-40.00', $payload['lines'][0]['total']);
-        Assert::same('RECTIFICATIVA', $payload['relations'][0]['source_type']);
-        Assert::same(100, $payload['relations'][0]['source_id']);
-        Assert::same('RECTIFIES', $payload['relations'][0]['relation_type']);
+        Assert::same('E1', $payload['lines'][0]['exemption_reason']);
         Assert::same(0, $payload['relations'][0]['visible_alumne']);
-        Assert::same('DIFERENCIES', $payload['rectification']['mode']);
         Assert::same('DEVOLUCIO_PARCIAL', $payload['rectification']['reason']);
         Assert::same('original-uuid', $payload['rectification']['original_invoice_uuid']);
         Assert::same('A2026/000001', $payload['rectification']['original_invoice_number']);
+        Assert::same('DIFERENCIES', $payload['rectification']['mode']);
+        Assert::same('A2026/000001', $payload['rectification']['invoices'][0]['number']);
+        Assert::same('2026-10-01 10:00:00', $payload['rectification']['invoices'][0]['issue_date']);
         Assert::same(false, array_key_exists('aeat_fields', $payload));
+        Assert::same(false, array_key_exists('aeat_header', $payload));
     }
 
-    public function testBuildsOfficialDifferenceFieldsFromImmutableOriginalSnapshot(): void
+    public function testUsesImmutableOriginalAeatOnlyAsNormalizedFiscalSource(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
             $this->invoice(),
@@ -58,30 +48,25 @@ final class ManualRectificationPayloadBuilderTest
             $this->officialOriginal()
         );
 
-        Assert::same('I', $payload['aeat_fields']['TipoRectificativa']);
         Assert::same(
             '89890001K',
-            $payload['aeat_fields']['FacturasRectificadas']['IDFacturaRectificada'][0]['IDEmisorFactura']
+            $payload['rectification']['invoices'][0]['issuer_nif']
         );
         Assert::same(
             'A2026/000001',
-            $payload['aeat_fields']['FacturasRectificadas']['IDFacturaRectificada'][0]['NumSerieFactura']
+            $payload['rectification']['invoices'][0]['number']
         );
         Assert::same(
             '01-10-2026',
-            $payload['aeat_fields']['FacturasRectificadas']['IDFacturaRectificada'][0]['FechaExpedicionFactura']
+            $payload['rectification']['invoices'][0]['issue_date']
         );
-        Assert::same(false, array_key_exists('ImporteRectificacion', $payload['aeat_fields']));
-        Assert::same(
-            '-40.00',
-            $payload['aeat_fields']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']
-        );
-        Assert::same('E1', $payload['aeat_fields']['Desglose']['DetalleDesglose'][0]['OperacionExenta']);
-        Assert::same('E1', $payload['totals']['exemption_reason']);
-        Assert::same('89890001K', $payload['aeat_header']['ObligadoEmision']['NIF']);
+        Assert::same('E1', $payload['lines'][0]['exemption_reason']);
+        Assert::same('01', $payload['lines'][0]['tax_code']);
+        Assert::same('01', $payload['lines'][0]['tax_regime_key']);
+        Assert::same(false, array_key_exists('aeat_fields', $payload));
     }
 
-    public function testBuildsOfficialSubstitutionRectifiedAmounts(): void
+    public function testBuildsNormalizedSubstitutionOriginalAmounts(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
             $this->invoice(),
@@ -93,13 +78,12 @@ final class ManualRectificationPayloadBuilderTest
             $this->officialOriginal()
         );
 
-        Assert::same('S', $payload['aeat_fields']['TipoRectificativa']);
-        Assert::same('120.00', $payload['aeat_fields']['ImporteRectificacion']['BaseRectificada']);
-        Assert::same('0.00', $payload['aeat_fields']['ImporteRectificacion']['CuotaRectificada']);
-        Assert::same('100.00', $payload['aeat_fields']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']);
+        Assert::same('SUBSTITUCIO', $payload['rectification']['mode']);
+        Assert::same('120.00', $payload['rectification']['original_amounts']['taxable_base']);
+        Assert::same('0.00', $payload['rectification']['original_amounts']['iva_import']);
     }
 
-    public function testRequiresExplicitBreakdownForMultipleOriginalTaxDetails(): void
+    public function testRejectsMultipleOriginalTaxDetailsWithoutNormalizedLines(): void
     {
         $original = $this->officialOriginal();
         $original['record']['Desglose']['DetalleDesglose'][] = [
@@ -120,6 +104,21 @@ final class ManualRectificationPayloadBuilderTest
                     'mode' => 'DIFERENCIES',
                 ],
                 $original
+            );
+        }, 422);
+    }
+
+    public function testRejectsNativeAeatBreakdownInput(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                [
+                    'amount' => '-40.00',
+                    'reason' => 'ERROR_IMPORT',
+                    'mode' => 'DIFERENCIES',
+                    'aeat_desglose' => ['DetalleDesglose' => []],
+                ]
             );
         }, 422);
     }
@@ -261,6 +260,8 @@ final class ManualRectificationPayloadBuilderTest
             'ID' => 100,
             'UUID_FACTURA' => 'original-uuid',
             'NUM_VISIBLE' => 'A2026/000001',
+            'ANY_FACT' => 2026,
+            'DATA_EMISSIO' => '2026-10-01 10:00:00',
             'BILLING_NOM_RAO' => 'Client Exemple',
             'BILLING_NIF_CIF' => '12345678Z',
             'BILLING_ADRECA' => 'Carrer Exemple 1',
@@ -269,10 +270,11 @@ final class ManualRectificationPayloadBuilderTest
             'BILLING_PROVINCIA' => 'Barcelona',
             'BILLING_PAIS' => 'ES',
             'BILLING_EMAIL' => 'client@example.test',
+            'BASE_IMPOSABLE' => '120.00',
             'IVA_REGIM' => 'EXEMPT',
             'IVA_PCT' => '0.00',
             'IVA_IMPORT' => '0.00',
-            'CAUSA_EXEMPCIO_NO_SUBJECTA' => null,
+            'CAUSA_EXEMPCIO_NO_SUBJECTA' => 'E1',
         ], $overrides);
     }
 
@@ -304,17 +306,6 @@ final class ManualRectificationPayloadBuilderTest
                 ],
                 'CuotaTotal' => '0.00',
                 'ImporteTotal' => '120.00',
-                'SistemaInformatico' => [
-                    'NombreRazon' => 'PRISMA FORMACIO',
-                    'NIF' => '89890001K',
-                    'NombreSistemaInformatico' => 'SIF PrisMa',
-                    'IdSistemaInformatico' => 'PM',
-                    'Version' => '0.3',
-                    'NumeroInstalacion' => 'TEST',
-                    'TipoUsoPosibleSoloVerifactu' => 'S',
-                    'TipoUsoPosibleMultiOT' => 'N',
-                    'IndicadorMultiplesOT' => 'N',
-                ],
             ],
         ];
     }

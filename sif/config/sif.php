@@ -170,6 +170,7 @@ return [
         'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
+        'version_session_ttl_seconds' => (int) (getenv('SIF_PANEL_VERSION_SESSION_TTL') ?: 1800),
     ],
     'redsys' => [
         'merchant_key' => getenv('SIF_REDSYS_MERCHANT_KEY') ?: '',
@@ -229,6 +230,10 @@ return [
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
         'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR') ?: '',
         'issuer_nif' => getenv('SIF_ISSUER_NIF') ?: '',
+        'system_producer_name' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NAME')
+            ?: getenv('SIF_ISSUER_NAME') ?: '',
+        'system_producer_nif' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NIF')
+            ?: getenv('SIF_ISSUER_NIF') ?: '',
         'system_name' => getenv('SIF_AEAT_SYSTEM_NAME') ?: '',
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',
