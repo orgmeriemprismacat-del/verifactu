@@ -14,7 +14,7 @@ final class AeatCorrectionPolicyTest
     public function testSubsanationSeparatesRejectedFromMissingRemoteRecord(): void
     {
         $factory = new RecordFactory();
-        $original = $this->officialSnapshot($factory);
+        $original = AeatFixtures::snapshot();
         $fields = $original['record'];
         $fields['DescripcionOperacion'] = 'Operacio corregida';
 
@@ -130,55 +130,4 @@ final class AeatCorrectionPolicyTest
         Assert::stringContainsString('outside', $exception->getMessage());
     }
 
-    private function officialSnapshot(RecordFactory $factory): array
-    {
-        return $factory->freeze(
-            'RegistroAlta',
-            [
-                'ObligadoEmision' => [
-                    'NombreRazon' => 'Associacio PrisMa',
-                    'NIF' => 'G17881988',
-                ],
-            ],
-            [
-                'IDFactura' => [
-                    'IDEmisorFactura' => 'G17881988',
-                    'NumSerieFactura' => 'A2026/000001',
-                    'FechaExpedicionFactura' => '04-10-2026',
-                ],
-                'NombreRazonEmisor' => 'Associacio PrisMa',
-                'TipoFactura' => 'F1',
-                'DescripcionOperacion' => 'Curs formatiu',
-                'Destinatarios' => [
-                    'IDDestinatario' => [[
-                        'NombreRazon' => 'Client Exemple',
-                        'NIF' => '12345678Z',
-                    ]],
-                ],
-                'Desglose' => [
-                    'DetalleDesglose' => [[
-                        'Impuesto' => '01',
-                        'ClaveRegimen' => '01',
-                        'OperacionExenta' => 'E1',
-                        'BaseImponibleOimporteNoSujeto' => '120.00',
-                    ]],
-                ],
-                'CuotaTotal' => '0.00',
-                'ImporteTotal' => '120.00',
-                'SistemaInformatico' => [
-                    'NombreRazon' => 'Associacio PrisMa',
-                    'NIF' => 'G17881988',
-                    'NombreSistemaInformatico' => 'SIF PrisMa',
-                    'IdSistemaInformatico' => '01',
-                    'Version' => '1.0.0-test',
-                    'NumeroInstalacion' => 'TEST-01',
-                    'TipoUsoPosibleSoloVerifactu' => 'S',
-                    'TipoUsoPosibleMultiOT' => 'N',
-                    'IndicadorMultiplesOT' => 'N',
-                ],
-            ],
-            null,
-            new \DateTimeImmutable('2026-10-04T18:00:00+02:00')
-        );
-    }
 }
