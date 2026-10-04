@@ -59,67 +59,13 @@ final class InternalInvoiceIssuePayloadPolicy
             : (is_array($roles) && $roles !== [] ? (string) reset($roles) : null);
         $payload['actor_type'] = 'SYSTEM';
 
-        if ($this->requireOfficialAeatSnapshot && !array_key_exists('aeat_fields', $payload)) {
-            throw SifException::validation(
-                'Official AEAT snapshot is required for invoice issue in this environment'
-            );
-        }
-
-        if (array_key_exists('aeat_fields', $payload)) {
-            if ($this->issuerNif === '' || $this->issuerName === '' || $this->issuerNif === 'G00000000') {
-                throw new \RuntimeException('Configured non-placeholder SIF issuer is required for official AEAT payloads');
-            }
-
-            $header = $payload['aeat_header'] ?? [];
-            if (!is_array($header)) {
-                throw SifException::validation('Invalid AEAT header');
-            }
-
-            $header['ObligadoEmision'] = [
-                'NIF' => $this->issuerNif,
-                'NombreRazon' => $this->issuerName,
-            ];
-            $payload['aeat_header'] = $header;
-
-            $serverSystem = $this->serverSystemInformation();
-            if ($serverSystem !== null) {
-                if (!is_array($payload['aeat_fields'])) {
-                    throw SifException::validation('Invalid AEAT fields');
-                }
-                $payload['aeat_fields']['SistemaInformatico'] = $serverSystem;
-            }
-        }
-
-        return $payload;
+        return (new OfficialAeatInvoicePayloadPolicy(
+            $this->issuerNif,
+            $this->issuerName,
+            $this->requireOfficialAeatSnapshot,
+            $this->systemInformation,
+            false
+        ))->prepare($payload);
     }
 
-    private function serverSystemInformation(): ?array
-    {
-        $systemName = trim((string) ($this->systemInformation['system_name'] ?? ''));
-        $systemId = trim((string) ($this->systemInformation['system_id'] ?? ''));
-        $systemVersion = trim((string) ($this->systemInformation['system_version'] ?? ''));
-        $installationId = trim((string) ($this->systemInformation['installation_id'] ?? ''));
-
-        $configured = $systemName !== '' || $systemId !== '' || $systemVersion !== '' || $installationId !== '';
-        if (!$configured && !$this->requireOfficialAeatSnapshot) {
-            return null;
-        }
-        if ($systemName === '' || $systemId === '' || $systemVersion === '' || $installationId === '') {
-            throw new \RuntimeException(
-                'Complete server-side SIF identity is required for official AEAT payloads'
-            );
-        }
-
-        return [
-            'NombreRazon' => $this->issuerName,
-            'NIF' => $this->issuerNif,
-            'NombreSistemaInformatico' => $systemName,
-            'IdSistemaInformatico' => $systemId,
-            'Version' => $systemVersion,
-            'NumeroInstalacion' => $installationId,
-            'TipoUsoPosibleSoloVerifactu' => 'S',
-            'TipoUsoPosibleMultiOT' => 'N',
-            'IndicadorMultiplesOT' => 'N',
-        ];
-    }
 }
