@@ -152,12 +152,13 @@ final class UsocCourseChangeExecutionPreparationService
         }
 
         if (array_key_exists('price_id', $result)) {
-            if (!is_numeric($result['price_id']) || (int) $result['price_id'] <= 0) {
+            $priceId = trim((string) $result['price_id']);
+            if (preg_match('/^[1-9]\d{0,18}$/D', $priceId) !== 1) {
                 throw SifException::validation(
                     'Invalid USOC course change target price id'
                 );
             }
-            $result['price_id'] = (int) $result['price_id'];
+            $result['price_id'] = (int) $priceId;
         }
 
         return $result;
