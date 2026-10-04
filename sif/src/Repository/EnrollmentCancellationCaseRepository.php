@@ -206,23 +206,89 @@ final class EnrollmentCancellationCaseRepository
             ?? throw SifException::conflict('Cancellation case disappeared');
     }
 
-    public function markAcademicApplied(\PDO $db, string $requestId, array $academicResult): array
-    {
+    public function markAcademicApplied(
+        \PDO $db,
+        string $requestId,
+        array $academicResult
+    ): array {
+        return $this->recordAcademicState(
+            $db,
+            $requestId,
+            $academicResult,
+            'ACADEMIC_APPLIED',
+            null
+        );
+    }
+
+    public function markAcademicReviewRequired(
+        \PDO $db,
+        string $requestId,
+        array $academicResult,
+        string $reviewReason
+    ): array {
+        $reviewReason = trim($reviewReason);
+        if ($reviewReason === '') {
+            throw SifException::validation(
+                'Academic cancellation review requires a reason'
+            );
+        }
+
+        return $this->recordAcademicState(
+            $db,
+            $requestId,
+            $academicResult,
+            'ACADEMIC_REVIEW_REQUIRED',
+            $reviewReason
+        );
+    }
+
+    private function recordAcademicState(
+        \PDO $db,
+        string $requestId,
+        array $academicResult,
+        string $targetState,
+        ?string $reviewReason
+    ): array {
         $row = $this->findByRequestId($db, $requestId, true);
         if ($row === null) {
             throw SifException::conflict('Cancellation case not found');
         }
-        if (!in_array((string) $row['STATE'], ['ECONOMIC_FISCAL_APPLIED', 'ACADEMIC_APPLIED'], true)) {
-            throw SifException::conflict('Economic/fiscal cancellation phase is not complete');
+        if (!in_array(
+            (string) $row['STATE'],
+            [
+                'ECONOMIC_FISCAL_APPLIED',
+                'ACADEMIC_REVIEW_REQUIRED',
+                'ACADEMIC_APPLIED',
+            ],
+            true
+        )) {
+            throw SifException::conflict(
+                'Economic/fiscal cancellation phase is not complete'
+            );
+        }
+
+        if ((string) $row['STATE'] === 'ACADEMIC_APPLIED'
+            && $targetState === 'ACADEMIC_REVIEW_REQUIRED'
+        ) {
+            throw SifException::conflict(
+                'Applied academic cancellation cannot return to review'
+            );
         }
 
         $current = $this->decode((string) ($row['RESULT_JSON'] ?? '{}'));
         $current['academic'] = $academicResult;
         $db->prepare(
-            "UPDATE enrollment_cancellation_case
-             SET RESULT_JSON = ?, STATE = 'ACADEMIC_APPLIED'
-             WHERE REQUEST_ID = ?"
-        )->execute([$this->json($current), $requestId]);
+            'UPDATE enrollment_cancellation_case
+             SET RESULT_JSON = ?, STATE = ?, REVIEW_REASON = ?
+             WHERE REQUEST_ID = ?'
+        )->execute([
+            $this->json($current),
+            $targetState,
+            $targetState === 'ACADEMIC_REVIEW_REQUIRED'
+                ? $reviewReason
+                : null,
+            $requestId,
+        ]);
 
         return $this->findByRequestId($db, $requestId, true)
             ?? throw SifException::conflict('Cancellation case disappeared');
@@ -253,7 +319,7 @@ final class EnrollmentCancellationCaseRepository
             "UPDATE enrollment_cancellation_case
              SET STATE = 'COMPLETED', COMPLETED_AT = COALESCE(COMPLETED_AT, CURRENT_TIMESTAMP(6))
              WHERE REQUEST_ID = ?
-               AND STATE IN ('ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED', 'COMPLETED')"
+               AND STATE IN ('COMMUNICATION_QUEUED', 'COMPLETED')"
         )->execute([$requestId]);
 
         return $this->findByRequestId($db, $requestId, true)
