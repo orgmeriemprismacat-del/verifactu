@@ -38,6 +38,19 @@
       include("./inc/apiRedsys.php");
       include("./Mail.php");
 
+      $giftCutoverEnabled = filter_var(
+         getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+         FILTER_VALIDATE_BOOLEAN
+      );
+      $legacyDrainConfirmed = filter_var(
+         getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0',
+         FILTER_VALIDATE_BOOLEAN
+      );
+      if (!$giftCutoverEnabled || !$legacyDrainConfirmed) {
+         http_response_code(503);
+         exit('El checkout SIF de regal encara no està activat.');
+      }
+
       require_once __DIR__ . '/GiftCheckoutToken.php';
       $giftIdInput = GiftCheckoutToken::verify((string) ($_POST['giftToken'] ?? ''));
       $nomTitularPag = trim((string) ($_POST['nom-titular'] ?? ''));
@@ -80,30 +93,14 @@
       $amount = ((int) $amountEuros * 100) + (int) $amountDecimals;
       $id = $order;
 
-      $legacyMerchantUrl = "https://pay.prisma.cat/regal/doit.php";
-      $giftCutoverEnabled = filter_var(
-         getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
-         FILTER_VALIDATE_BOOLEAN
-      );
-      $legacyDrainConfirmed = filter_var(
-         getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0',
-         FILTER_VALIDATE_BOOLEAN
-      );
       $sifMerchantUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
-      if ($giftCutoverEnabled && !$legacyDrainConfirmed) {
-         throw new RuntimeException('SIF_REDSYS_GIFT_LEGACY_DRAIN_NOT_CONFIRMED');
+      if ($sifMerchantUrl === '') {
+         throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_REQUIRED_FOR_CUTOVER');
       }
-      if ($giftCutoverEnabled) {
-         if ($sifMerchantUrl === '') {
-            throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_REQUIRED_FOR_CUTOVER');
-         }
-         if (!str_starts_with($sifMerchantUrl, 'https://')) {
-            throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_MUST_USE_HTTPS');
-         }
-         $urlPag = $sifMerchantUrl;
-      } else {
-         $urlPag = $legacyMerchantUrl;
+      if (!str_starts_with($sifMerchantUrl, 'https://')) {
+         throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_MUST_USE_HTTPS');
       }
+      $urlPag = $sifMerchantUrl;
 
       $returnQuery = http_build_query(['order' => $order], '', '&', PHP_QUERY_RFC3986);
       $urlOK = "https://pay.prisma.cat/respostaOkPagamentRegal.php?" . $returnQuery;
