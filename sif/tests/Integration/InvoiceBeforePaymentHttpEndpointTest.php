@@ -36,6 +36,9 @@ final class InvoiceBeforePaymentHttpEndpointTest
         Assert::stringContainsString('DocumentJobRepository', $source);
         Assert::stringContainsString('uc004_enqueue_on_issue', $source);
         Assert::stringContainsString('uc004_generator_version', $source);
+        Assert::stringContainsString('uc004_renderer_factory_class', $source);
+        Assert::stringContainsString('FiscalDocumentRendererFactoryInterface', $source);
+        Assert::stringContainsString('is_subclass_of', $source);
         Assert::stringContainsString("['aeat_fields', 'aeat_header']", $source);
         Assert::stringContainsString(
             'Invoice-before-payment AEAT fields are server-owned',
