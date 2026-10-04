@@ -443,6 +443,11 @@ Les pàgines UC-013 podien carregar JavaScript de `intranet.prisma.cat` mentre s
 
 ## Troballa compatibilitat cross-host · 04/10/2026
 
+
+### Precisió pricing legacy
+
+`LegacyUsocCourseChangePricingResolver` conserva la data d'efectivitat observada a `Intranet::buscarPreuAPagar_modalCanviCurs()`: la regla USOC es consulta amb `DATA_INSC` origen. S'ha afegit una prova que fixa aquesta semàntica i una prova que rebutja imports de pricing amb més de dues decimals.
+
 **ID:** `UC13-GAP-CROSS-HOST-CONFIG`  
 **Severitat:** P1 operativa/seguretat  
 **Estat:** TANCAT EN CODI · EVIDÈNCIA PREPRODUCCIÓ PENDENT
