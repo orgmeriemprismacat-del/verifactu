@@ -68,6 +68,21 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testInventoryDetectsLostLegacyBeforePaymentSemantics(): void
+    {
+        $db = $this->fixture();
+        $db->exec('UPDATE factures SET E_FACT = 1 WHERE id = 9123');
+        $this->import($db);
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+
+        Assert::same('IMPORTED_MISMATCH', $result['items'][0]['status']);
+        Assert::same('legacy_e_fact', $result['items'][0]['differences'][0]['field']);
+        Assert::same('emesa_abans_cobrament', $result['items'][0]['differences'][1]['field']);
+        Assert::same(1, $result['summary']['mismatch']);
+        Assert::same(false, $result['fully_reconciled']);
+    }
+
     public function testInventoryBlocksClosureWhenLegacyWasRenderedButNoDocumentIsCustodied(): void
     {
         $db = $this->fixture();
