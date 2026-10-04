@@ -147,6 +147,44 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testRejectsZeroOrFractionalHistoricalSequenceValues(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_visible' => 'A2024/0000',
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_seq' => 123.9,
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'legacy_id' => -10,
+            ]));
+        }, 422);
+    }
+
+    public function testRejectsUnsupportedPaymentStatusAndOversizedBillingIdentity(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'payment_status' => 'WHATEVER',
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'billing' => [
+                    'nif' => str_repeat('9', 21),
+                ],
+            ]));
+        }, 422);
+    }
+
     public function testRejectsVisibleNumberComponentMismatch(): void
     {
         Assert::throws(SifException::class, function (): void {
