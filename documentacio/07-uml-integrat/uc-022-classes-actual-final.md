@@ -3,7 +3,7 @@
 **Data:** 03/10/2026  
 **Regla:** ACTUAL = codi executable inspeccionat. FINAL = arquitectura objectiu; cada peça indica si existeix o és pendent.
 
-## 1. ACTUAL — canal intranet llegat
+## 1. ACTUAL HISTÒRIC — canal intranet llegat
 
 ```mermaid
 classDiagram
@@ -36,7 +36,7 @@ EfectuarPagamentEndpoint --> IntranetLegacy : delega
 
 **Riscos verificats:** dades econòmiques enviades pel client, verb GET per mutació, endpoint sense comprovació CSRF específica localitzada i sense adaptador SIF acreditat.
 
-## 2. ACTUAL — nucli SIF disponible però desconnectat del canal
+## 2. ACTUAL BASE — nucli SIF inicial (posteriorment connectat pel tall FINAL)
 
 ```mermaid
 classDiagram
@@ -88,7 +88,7 @@ class InternalApiAuthenticator {
  +authenticate(server,rawBody,method,path)
 }
 class ExternalBankReceiptResolver {
- <<PENDENT FONT BANCÀRIA>>
+ <<POLÍTICA FONT DECIDIDA / IMPORT AUTOMÀTIC PENDENT>>
  +resolve(externalEventId,reference,amount,bank,holder) BankReceipt
 }
 class ManualPaymentService {
@@ -116,7 +116,8 @@ class ManualTransferLegacyProjectionService {
 }
 ManualTransferCommandService --> ManualPaymentService
 InternalApiAuthenticator --> ManualTransferCommandService : actor signat + anti-replay
-ExternalBankReceiptResolver --> ManualTransferCommandService : external_bank_event_id [CANAL PENDENT]
+ExternalBankReceiptResolver --> ManualTransferCommandService : import automàtic futur
+ManualTransferCommandService --> ManualPaymentService : external_bank_event_id manual verificat
 ManualTransferCommandService --> MultiInvoiceTransferService : UC-105 futur
 ManualPaymentService --> PaymentService
 MultiInvoiceTransferService --> PaymentService
@@ -135,7 +136,7 @@ ManualTransferCommandService --> ManualTransferLegacyProjectionService : post-co
 - auditar actor, request/correlation id, factura/es, import, identitat externa i resultat.
 
 
-**Tall nou:** l'endpoint `POST /api/payments/manual-transfer.php` i `ManualTransferCommandService` estan implementats en aquesta branca; la intranet que genera la signatura i l'event bancari continua pendent.
+**Tall vigent:** endpoint SIF, `ManualTransferCommandService`, caller intranet, CSRF i signatura HMAC estan implementats. La font manual de l'event bancari està definida com l'ID únic de l'extracte/detall/export; només l'import automàtic d'extractes resta pendent.
 
 
 ## Components implementats en la continuació
