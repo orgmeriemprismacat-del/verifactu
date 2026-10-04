@@ -198,6 +198,8 @@ final class NativeFiscalDocumentRendererTest
                 29.9
             );
         });
+    }
+
     public function testRejectsQrQuietZoneBelowAeatMinimum(): void
     {
         Assert::throws(\InvalidArgumentException::class, static function (): void {
@@ -213,7 +215,5 @@ final class NativeFiscalDocumentRendererTest
                 1.9
             );
         });
-    }
-
     }
 }
