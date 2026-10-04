@@ -2,6 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
+use Prisma\Sif\Contract\FiscalDocumentRendererFactoryInterface;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
@@ -158,6 +159,22 @@ try {
     $documentsConfig = $config['documents'] ?? [];
     $documentQueue = null;
     if (!empty($documentsConfig['uc004_enqueue_on_issue'])) {
+        $rendererFactoryClass = trim(
+            (string) ($documentsConfig['uc004_renderer_factory_class'] ?? '')
+        );
+        if (
+            $rendererFactoryClass === ''
+            || !class_exists($rendererFactoryClass)
+            || !is_subclass_of(
+                $rendererFactoryClass,
+                FiscalDocumentRendererFactoryInterface::class
+            )
+        ) {
+            throw new \RuntimeException(
+                'UC-004 document enqueue requires a configured renderer factory'
+            );
+        }
+
         $documentQueue = new InvoiceBeforePaymentDocumentQueueService(
             new TransactionRunner($sifDb),
             new DocumentJobRepository(),
