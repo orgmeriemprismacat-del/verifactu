@@ -72,6 +72,23 @@ final class GiftCheckoutWebCutoverBoundaryTest
         }
     }
 
+    public function testLegacyWwwBrowserReturnsFailClosedAfterCutoverAndEscapeLegacyEmail(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/respostaOkPagamentRegal.php',
+            'codi-drive/web-actual/respostaKoPagamentRegal.php',
+        ] as $path) {
+            $source = $this->read($path);
+            Assert::stringContainsString('SIF_REDSYS_GIFT_CUTOVER_ENABLED', $source);
+            Assert::stringContainsString('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED', $source);
+            Assert::stringContainsString('http_response_code(410)', $source);
+            Assert::stringContainsString('htmlspecialchars(', $source);
+            if (str_contains($source, "\$email = \$_GET['email'];")) {
+                Assert::fail('Legacy gift browser return still renders raw email from query string.');
+            }
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
