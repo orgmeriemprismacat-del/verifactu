@@ -132,6 +132,7 @@ final class PaymentRepository
             $payload['ds_order'] ?? null,
             $payload['idpag'] ?? null,
             $payload['reference'] ?? null,
+            $payload['bank'] ?? null,
             $this->hashPayload($payload),
             $payload['notes'] ?? null,
         ]);
