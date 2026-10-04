@@ -54,6 +54,12 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('SifAuthenticatedActor::fromUser', $controller);
         Assert::stringContainsString('assertUsocMenuRole($roles)', $controller);
         Assert::stringContainsString('SIF_USOC_MENU_ROLES', $controller);
+        // strict identifier validation: no decimal/scientific notation casts
+        Assert::stringContainsString("preg_match('/^[1-9]\\d{0,18}$/D'", $controller);
+        Assert::same(
+            false,
+            str_contains($controller, 'if (!is_numeric($value) || (int) $value <= 0)')
+        );
         Assert::stringContainsString('issueEntityInvoice', $controller);
         Assert::stringContainsString('registerEntityPayment', $controller);
         Assert::stringContainsString('lifecycle_plan', $controller);
@@ -86,6 +92,7 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('register_entity_payment', $modalJs);
         Assert::stringContainsString('LegacyUsocContext::open()', $modalBridge);
         Assert::stringContainsString('assertSameOrigin', $modalBridge);
+        Assert::stringContainsString("preg_match('/^[1-9]\\d{0,18}$/D'", $modalBridge);
         Assert::stringContainsString("'/alumnes/mostrar-alumne/'", $context);
 
         if (str_contains($js, 'X-SIF-Signature') || str_contains($page, 'SIF_INTERNAL_API_SECRET')) {
