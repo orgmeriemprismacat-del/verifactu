@@ -72,6 +72,27 @@ return [
         ))),
         'max_results' => (int) (getenv('SIF_INVOICE_QUERY_MAX_RESULTS') ?: 50),
     ],
+    'student_economics' => [
+        'full_read_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_STUDENT_ECONOMIC_FULL_READ_ROLES')
+                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
+                    ?: ''
+            )
+        ))),
+        'minimal_read_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES')
+                    ?: getenv('SIF_INVOICE_MINIMAL_READ_ROLES')
+                    ?: ''
+            )
+        ))),
+        'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
+    ],
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
@@ -92,6 +113,7 @@ return [
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
+        'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
         'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
         'installment_payment_signed_path' => getenv('SIF_INTERNAL_INSTALLMENT_SIGNED_PATH') ?: '/api/payments/installment.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
