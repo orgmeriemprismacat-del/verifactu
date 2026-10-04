@@ -34,7 +34,7 @@ final class HttpEndpointsTest
         Assert::stringContainsString('/src/autoload.php', $source);
         Assert::stringContainsString("file_get_contents('php://input')", $source);
         Assert::stringContainsString('InternalApiAuthenticator', $source);
-        Assert::stringContainsString("json_decode($rawBody, true)", $source);
+        Assert::stringContainsString('json_decode($rawBody, true)', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new PaymentService(', $source);
         Assert::stringContainsString('new PaymentPayloadValidator()', $source);
