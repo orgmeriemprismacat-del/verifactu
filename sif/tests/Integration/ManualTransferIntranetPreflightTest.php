@@ -34,6 +34,6 @@ final class ManualTransferIntranetPreflightTest
         }
 
         Assert::stringContainsString("'/api/payments/manual-transfer.php'", $source);
-        Assert::stringContainsString("strlen($secret) >= 32", $source);
+        Assert::stringContainsString('strlen($secret) >= 32', $source);
     }
 }
