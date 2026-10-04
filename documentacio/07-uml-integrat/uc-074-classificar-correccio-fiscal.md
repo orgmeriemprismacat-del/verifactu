@@ -152,3 +152,17 @@ Note over C,Funds: Executar una via no equival a decidir-la ni a moure diners.
 ## 5. Traçabilitat
 
 [UC-74 original](../06-fitxes-funcionals/uc-074.md) · [UC-05 rectificativa](uc-005-rectificar-factura.md) · [UC-75 original](../06-fitxes-funcionals/uc-075.md) · [UC-76 original](../06-fitxes-funcionals/uc-076.md) · [UC-105 fons](uc-105-reassignar-repartir-pagament.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [Fluxos de facturació](../03-canvis-pendents/04-fluxos-facturacio.md).
+
+## Actualització d'execució segura i intranet · 2026-10-04
+
+No s'ha implementat un classificador jurídic automàtic i **no s'ha d'automatitzar aquesta decisió** sense criteri fiscal aprovat. Sí que s'ha tancat la frontera d'execució:
+
+- el panell AEAT mostra explícitament que **rectificativa ≠ subsanació ≠ anul·lació**;
+- el llegat continua protegit per `SifLegacyInvoiceMutationGuard`: una factura SIF no passa per l'antic `anularFactura()`;
+- les accions de subsanació/anul·lació exigeixen rol `SIF_AEAT_RECORD_MANAGE_ROLES`, sessió/autenticació HMAC interna i CSRF;
+- la subsanació no permet editar XML ni enviar `corrected_fields` des del navegador: `AeatFiscalCorrectionService` els reconstrueix amb `AeatInvoiceRecordMapper` a partir de la factura/línies persistides;
+- l'anul·lació crea sempre un registre nou; no modifica el registre original;
+- si el problema és de la factura (receptor, import, prestació o altra dada fiscal que exigeixi nova factura), l'operador s'ha de derivar a UC-005 i **no** usar “subsanar registre”.
+
+El detall d'intranet incorpora historial fiscal immutable i estat de PDF/QR/XML, perquè l'operador pugui classificar el fet mirant factura, registres i documents sense confondre'ls.
+
