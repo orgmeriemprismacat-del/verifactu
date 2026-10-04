@@ -91,6 +91,45 @@ final class EnrollmentCancellationCaseRepository
             ?? throw SifException::conflict('Cancellation case disappeared');
     }
 
+    public function refreshSnapshotBeforeExecution(
+        \PDO $db,
+        string $requestId,
+        array $snapshot
+    ): array {
+        $row = $this->findByRequestId($db, $requestId, true);
+        if ($row === null) {
+            throw SifException::conflict('Cancellation case not found');
+        }
+        if (!in_array(
+            (string) $row['STATE'],
+            ['DECISION_REQUIRED', 'REVIEW_REQUIRED'],
+            true
+        )) {
+            throw SifException::conflict(
+                'Cancellation snapshot cannot change after execution has started'
+            );
+        }
+
+        $json = $this->json($snapshot);
+        $hash = $this->hash($snapshot);
+
+        if ((string) ($row['SNAPSHOT_HASH'] ?? '') === $hash) {
+            return $row;
+        }
+
+        $db->prepare(
+            "UPDATE enrollment_cancellation_case
+             SET SNAPSHOT_HASH = ?, SNAPSHOT_JSON = ?,
+                 DECISION_HASH = NULL, DECISION_JSON = NULL,
+                 RESULT_JSON = NULL, REVIEW_REASON = NULL,
+                 STATE = 'DECISION_REQUIRED'
+             WHERE REQUEST_ID = ?"
+        )->execute([$hash, $json, $requestId]);
+
+        return $this->findByRequestId($db, $requestId, true)
+            ?? throw SifException::conflict('Cancellation case disappeared');
+    }
+
     public function recordDecision(
         \PDO $db,
         string $requestId,
@@ -113,11 +152,22 @@ final class EnrollmentCancellationCaseRepository
             );
         }
 
-        $revisionNo = (int) $db->query(
-            "SELECT COALESCE(MAX(REVISION_NO), 0) + 1
+        $targetState = $reviewRequired
+            ? 'REVIEW_REQUIRED'
+            : 'ECONOMIC_FISCAL_APPLIED';
+        if ((string) ($row['DECISION_HASH'] ?? '') === $decisionHash
+            && (string) $row['STATE'] === $targetState
+        ) {
+            return $row;
+        }
+
+        $revisionStmt = $db->prepare(
+            'SELECT COALESCE(MAX(REVISION_NO), 0) + 1
              FROM enrollment_cancellation_case_revision
-             WHERE REQUEST_ID = " . $db->quote($requestId)
-        )->fetchColumn();
+             WHERE REQUEST_ID = ?'
+        );
+        $revisionStmt->execute([$requestId]);
+        $revisionNo = (int) $revisionStmt->fetchColumn();
 
         $db->prepare(
             'INSERT INTO enrollment_cancellation_case_revision (
@@ -137,7 +187,7 @@ final class EnrollmentCancellationCaseRepository
             (string) $row['ACTOR_ID'],
         ]);
 
-        $state = $reviewRequired ? 'REVIEW_REQUIRED' : 'ECONOMIC_FISCAL_APPLIED';
+        $state = $targetState;
         $db->prepare(
             'UPDATE enrollment_cancellation_case
              SET DECISION_HASH = ?, DECISION_JSON = ?, RESULT_JSON = ?,
