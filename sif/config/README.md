@@ -295,6 +295,127 @@ Abans de considerar desplegat el flux Alumne PrisMa cal conservar evidència de:
 7. callback duplicat idempotent;
 8. cap fallback llegat inesperat després del cutover.
 
+## Transport AEAT TEST / PROD i porta de release
+
+L'enviament VERI*FACTU queda separat en dos objectius canònics i **no s'admeten endpoints arbitraris**:
+
+- TEST: `https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+- PROD: `https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+
+Variables:
+
+- `SIF_AEAT_TRANSPORT_MODE=test|production`: objectiu explícit del transport.
+- `SIF_AEAT_ENDPOINT`: ha de coincidir exactament amb l'endpoint canònic del mode.
+- `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat.
+- `SIF_AEAT_RELEASE_ID`: identificador auditable de la release autoritzada, per exemple `REL-20261004-d3fcc829`.
+- `SIF_AEAT_RELEASE_GATE_FILE`: fitxer JSON privat, fora de `sif/`, no symlink i amb permisos privats en sistemes POSIX.
+- `SIF_AEAT_CA_FILE`: CA opcional per cURL quan sigui necessària.
+
+El fitxer privat ha de seguir `config/aeat-production-release.example.json` i contenir exactament una aprovació de producció coherent amb `release_id`, entorn i endpoint. No conté secrets, però es tracta com a material privat de release perquè és una autorització operativa.
+
+### TEST
+
+Requisits mínims:
+
+```text
+SIF_ENV=preproduction
+SIF_AEAT_TRANSPORT_MODE=test
+SIF_AEAT_ENDPOINT=https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
+```
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-test
+```
+
+### PROD
+
+PROD queda bloquejat fins que tots aquests punts siguin certs alhora:
+
+1. `SIF_ENV=production`.
+2. `SIF_AEAT_TRANSPORT_MODE=production`.
+3. `SIF_AEAT_ENDPOINT` coincideix exactament amb l'endpoint productiu.
+4. `SIF_AEAT_PRODUCTION_ENABLED=1`.
+5. `SIF_AEAT_RELEASE_ID` és vàlid.
+6. `SIF_AEAT_RELEASE_GATE_FILE` existeix, és privat, és fora del codi i aprova el mateix `release_id` i endpoint.
+7. el preflight AEAT és verd i no hi ha alertes de cua bloquejants;
+8. la BD SIF no conté cap factura `F3` mentre sigui vigent `DEC-AEAT-F3-2026-10-04`. Si `f3_count > 0`, el preflight afegeix `F3_OUT_OF_DECLARED_SCOPE` i bloqueja l'arrencada del worker.
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-production
+```
+
+El worker valida la porta abans d'arrencar i `SoapTransport` la torna a validar abans de construir un transport productiu. Això evita que una crida directa al transport pugui saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
+
+
+
+### Guard de cobertura F3
+
+`preflight-aeat-worker.php` executa també `InvoiceTypeCoverageAuditService` en mode només lectura. La sortida inclou `invoice_type_scope` amb recompte per `TIPUS_FACTURA`, `f3_count` i `f3_absent`. Aquest control no implementa F3: comprova que la BD real continua sent coherent amb la decisió documental que F3 queda fora d'abast.
+
+Si algun dia PrisMa decideix incorporar F3, no s'ha de desactivar simplement aquesta alerta. Cal reobrir la decisió d'abast, implementar el procediment, actualitzar proves/documentació i substituir el guard per la nova política de versió.
+
+## Governança de versió i declaració — UC-010
+
+UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, però cap versió queda activable fins que el runtime observat, els rols i l'emmagatzematge privat de declaracions estiguin configurats explícitament.
+
+### Variables de runtime
+
+- `SIF_VERSION_READ_ROLES`: rols que poden consultar runtime, candidates, declaracions i historial.
+- `SIF_VERSION_MANAGE_ROLES`: rols que poden registrar la candidata observada, aprovar/vincular la declaració i registrar l'activació. Els rols de gestió també poden llegir.
+- `SIF_RUNTIME_GIT_REVISION`: SHA-1 de 40 caràcters del commit executable desplegat. No es dedueix de la branca Git remota.
+- `SIF_RELEASE_MANIFEST_PATH`: JSON privat de manifest de release, fora del webroot. Cada entrada conté path relatiu dins de `sif/` i SHA-256 dels bytes desplegats.
+- `SIF_DECLARATION_ROOT`: directori privat que conté els documents de declaració responsable. La UI només referencia un `STORAGE_KEY`; no publica ni serveix el document.
+- `SIF_VERSION_ACTIVATION_ENABLED=1`: gate explícit d'activació. Per defecte és 0.
+- `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat i integritat satisfactoris.
+- `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
+- A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa (default `https://pay.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat.
+
+### Contracte
+
+1. `build-release-manifest.php` genera un manifest determinista dels fitxers seleccionats del release.
+2. `RuntimeVersionInspector` verifica físicament cada hash, calcula `ARTIFACT_HASH`, calcula `CONFIG_HASH` en memòria i valida el ledger complet de migracions.
+3. `registerCurrentRuntime` **no accepta hashes del navegador**: registra exclusivament els valors observats pel servidor.
+4. La declaració només es vincula si el fitxer existeix sota `SIF_DECLARATION_ROOT`; el SHA-256 es calcula sobre els bytes reals.
+5. L'activació no desplega codi. Primer exigeix que la candidata coincideixi amb el runtime ja desplegat i verificat; després serialitza la decisió amb `sif_version_state` i escriu `sif_version_activation`.
+6. Cap canvi de versió modifica factures, registres fiscals, pagaments o cues existents. Un tall incompatible s'ha de resoldre amb els UC de desplegament/reconciliació corresponents.
+
+Els secrets poden participar en el fingerprint de configuració calculat en memòria, però **no es persisteix ni es retorna la configuració canònica**: només el SHA-256 final. El fingerprint exclou `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del mateix procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
+
+
+
+## Pagament fraccionat intranet — UC-023
+
+### SIF / pay.prisma.cat
+
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: default `/api/payments/installment.php`.
+- `SIF_INSTALLMENT_PAYMENT_WRITE_ROLES`: rols autoritzats; buit = fail-closed.
+- `SIF_INTERNAL_PAYMENT_SIGNED_PATH`: path signat del registre genèric de pagaments (default `/api/payments/register.php`).
+- `SIF_PAYMENT_WRITE_ROLES`: rols del registre genèric; buit = fail-closed.
+- `SIF_INTERNAL_API_KEY_ID`, `SIF_INTERNAL_API_SECRET`, `SIF_INTERNAL_API_MAX_SKEW`: autenticació HMAC compartida.
+
+### Intranet
+
+- `SIF_INTERNAL_INSTALLMENT_URL`: URL HTTPS server-to-server del nou endpoint.
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: mateix path canònic del SIF.
+- `SIF_INSTALLMENT_PAYMENT_ENFORCED=1`: activa la derivació real del cobrament a UC-023. Sense el flag, es conserva temporalment el fallback llegat, però la mutació ja exigeix POST, CSRF, same-origin i permís.
+
+### Evidència i desplegament
+
+1. Configurar HMAC i rols als dos servidors.
+2. Validar connectivitat i `internal_api_request` a `sif_test*`/preproducció.
+3. Executar `preview-manual-installment.php` amb `--operation-id`, `--reference` o `--ds-order` quan pertoqui.
+4. Executar el cobrament controlat amb `process-manual-installment.php` o el pont intranet.
+5. Conservar sortida read-only de `verify-manual-installment-evidence.php`.
+6. Activar `SIF_INSTALLMENT_PAYMENT_ENFORCED=1` només després de validar fracció parcial, reintent, complet, inscripció aliena, sobrepagament i reconciliació cross-channel.
+7. Retirar el fallback llegat quan l'E2E sigui estable.
+
+En producció el verificador d'evidència queda bloquejat excepte amb `SIF_UC023_EVIDENCE_ALLOW_PRODUCTION=1` explícit.
 
 ## Mapper fiscal AEAT central
 

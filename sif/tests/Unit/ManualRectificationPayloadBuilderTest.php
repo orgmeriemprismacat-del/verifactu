@@ -25,6 +25,10 @@ final class ManualRectificationPayloadBuilderTest
         Assert::same('R1', $payload['type']);
         Assert::same('-40.00', $payload['totals']['taxable_base']);
         Assert::same('E1', $payload['lines'][0]['exemption_reason']);
+        Assert::same(0, $payload['relations'][0]['visible_alumne']);
+        Assert::same('DEVOLUCIO_PARCIAL', $payload['rectification']['reason']);
+        Assert::same('original-uuid', $payload['rectification']['original_invoice_uuid']);
+        Assert::same('A2026/000001', $payload['rectification']['original_invoice_number']);
         Assert::same('DIFERENCIES', $payload['rectification']['mode']);
         Assert::same('A2026/000001', $payload['rectification']['invoices'][0]['number']);
         Assert::same('2026-10-01 10:00:00', $payload['rectification']['invoices'][0]['issue_date']);

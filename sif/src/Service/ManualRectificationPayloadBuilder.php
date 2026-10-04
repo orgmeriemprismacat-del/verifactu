@@ -73,13 +73,16 @@ final class ManualRectificationPayloadBuilder
             'rectification' => $this->rectificationSnapshot(
                 $invoice,
                 $originalAeat,
-                $mode
+                $mode,
+                $reason
             ),
             'relations' => [[
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
                 'relation_type' => 'RECTIFIES',
-                'visible_alumne' => 1,
+                // A fiscal cross-invoice link never grants participant visibility.
+                // Student/company visibility is resolved from the original origin relations.
+                'visible_alumne' => 0,
             ]],
         ];
 
@@ -100,7 +103,8 @@ final class ManualRectificationPayloadBuilder
     private function rectificationSnapshot(
         array $invoice,
         ?array $originalAeat,
-        string $mode
+        string $mode,
+        string $reason
     ): array {
         $record = $originalAeat === null ? null : $this->officialOriginalRecord($originalAeat);
         $identity = is_array($record) ? ($record['IDFactura'] ?? null) : null;
@@ -129,6 +133,13 @@ final class ManualRectificationPayloadBuilder
 
         $snapshot = [
             'mode' => $mode,
+            'reason' => $reason,
+            'original_invoice_uuid' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+            'original_invoice_number' => $this->requiredString(
+                $invoice,
+                ['NUM_VISIBLE'],
+                'original invoice number'
+            ),
             'invoices' => [$original],
         ];
 
