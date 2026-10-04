@@ -223,12 +223,7 @@ final class HistoricalInvoicePayloadBuilder
                 $this->assertMaxLength($name, 180, 'historical invoice issuer name');
             }
 
-            $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
-        if ($name !== null) {
-            $this->assertMaxLength($name, 180, 'historical invoice issuer name');
-        }
-
-        return ['nif' => $nif, 'name' => $name];
+            return ['nif' => $nif, 'name' => $name];
         }
 
         $nif = $this->optionalString($input, ['issuer_nif', 'emissor_nif']);
@@ -238,6 +233,11 @@ final class HistoricalInvoicePayloadBuilder
         }
         if ($nif === null) {
             throw SifException::validation('Missing historical invoice issuer nif');
+        }
+
+        $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
+        if ($name !== null) {
+            $this->assertMaxLength($name, 180, 'historical invoice issuer name');
         }
 
         return ['nif' => $nif, 'name' => $name];
