@@ -24,6 +24,8 @@ final class StudentEconomicReadRepository
 
         $document = mb_strtoupper(trim((string) ($anchor['DNI'] ?? '')), 'UTF-8');
         $email = mb_strtolower(trim((string) ($anchor['CORREU'] ?? '')), 'UTF-8');
+        $name = mb_strtoupper(trim((string) ($anchor['NOM'] ?? '')), 'UTF-8');
+        $surname = mb_strtoupper(trim((string) ($anchor['COGNOMS'] ?? '')), 'UTF-8');
 
         if ($document !== '') {
             $stmt = $legacyDb->prepare(
@@ -37,18 +39,20 @@ final class StudentEconomicReadRepository
             );
             $stmt->execute([$document]);
             $basis = 'DNI';
-        } elseif ($email !== '') {
+        } elseif ($email !== '' && $name !== '' && $surname !== '') {
             $stmt = $legacyDb->prepare(
                 'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
                         Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
                         PERFIL, Titulacio AS TITULACIO
                  FROM inscripcions
                  WHERE LOWER(TRIM(CORREU)) = ?
+                   AND UPPER(TRIM(NOM)) = ?
+                   AND UPPER(TRIM(COGNOMS)) = ?
                  ORDER BY ID ASC
                  LIMIT ' . ($this->maxEnrollments + 1)
             );
-            $stmt->execute([$email]);
-            $basis = 'EMAIL';
+            $stmt->execute([$email, $name, $surname]);
+            $basis = 'EMAIL_NAME';
         } else {
             return [
                 'identity_basis' => 'ENROLLMENT_ONLY',
