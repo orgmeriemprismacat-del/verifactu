@@ -58,6 +58,9 @@ return [
                 : 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
         ),
         'qr_spec_version' => getenv('SIF_VERIFACTU_QR_SPEC_VERSION') ?: '0.5.0',
+        'qrencode_binary' => getenv('SIF_QRENCODE_BIN') ?: 'qrencode',
+        'zbarimg_binary' => getenv('SIF_ZBARIMG_BIN') ?: 'zbarimg',
+        'qr_size_mm' => (float) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 36),
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
