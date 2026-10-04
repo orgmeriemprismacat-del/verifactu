@@ -1,4 +1,18 @@
 <?php
+	$giftCutoverEnabled = filter_var(
+		getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+		FILTER_VALIDATE_BOOLEAN
+	);
+	$legacyDrainConfirmed = filter_var(
+		getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0',
+		FILTER_VALIDATE_BOOLEAN
+	);
+	if ($giftCutoverEnabled && $legacyDrainConfirmed) {
+		http_response_code(410);
+		header('Content-Type: text/plain; charset=utf-8');
+		exit('Callback legacy de regal retirat. El pagament es processa pel SIF.');
+	}
+
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
 	include("./Text.php");
@@ -34,19 +48,42 @@
 		// Se crea Objeto
 		$miObj = new RedsysAPI;
 
-		$version = $_POST["Ds_SignatureVersion"];
-		$datos = $_POST["Ds_MerchantParameters"];
-		$signatureRecibida = $_POST["Ds_Signature"];
+		$version = trim((string) ($_POST["Ds_SignatureVersion"] ?? ''));
+		$datos = (string) ($_POST["Ds_MerchantParameters"] ?? '');
+		$signatureRecibida = (string) ($_POST["Ds_Signature"] ?? '');
+		if ($version === '' || $datos === '' || $signatureRecibida === '') {
+			throw new RuntimeException('INVALID_REDSYS_SIGNATURE_ENVELOPE');
+		}
 
 		$decodec = $miObj->decodeMerchantParameters($datos);
-		$kc = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7'; //Clave recuperada de CANALES
+		$kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+		if ($kc === '') {
+			throw new RuntimeException('REDSYS_MERCHANT_KEY_NOT_CONFIGURED');
+		}
 		$firma = $miObj->createMerchantSignatureNotif($kc,$datos);
+		$normalizeSignature = static function (string $value): string {
+			return rtrim(strtr(trim($value), '-_', '+/'), '=');
+		};
+		if (!hash_equals(
+			$normalizeSignature((string) $firma),
+			$normalizeSignature($signatureRecibida)
+		)) {
+			throw new RuntimeException('INVALID_REDSYS_SIGNATURE');
+		}
 
 	   $ordre = $miObj->getParameter('Ds_Order');
 		$dateComanda = $miObj->getParameter('Ds_Date');
 		$horaComanda = $miObj->getParameter('Ds_Hour');
 		$preu = $miObj->getParameter('Ds_Amount');
 	   $codiResposta = $miObj->getParameter("Ds_Response");
+
+		if ((string) $ordre !== (string) $order) {
+			throw new RuntimeException('REDSYS_ORDER_MISMATCH');
+		}
+		$expectedCents = (int) round($importPag * 100);
+		if (!ctype_digit((string) $preu) || (int) $preu !== $expectedCents) {
+			throw new RuntimeException('REDSYS_AMOUNT_MISMATCH');
+		}
 
 		if (intval($codiResposta)>=0 && intval($codiResposta)<=99) {
 			$tipusError =  "Transacció autoritzada per a pagaments i preautoritzacions";
