@@ -38,6 +38,9 @@ final class UsocInternalApiContractTest
         Assert::stringContainsString("course_change_execution_status", $api);
         Assert::stringContainsString("execute_course_change", $api);
         Assert::stringContainsString("UsocCourseChangeExecutionService", $api);
+        Assert::stringContainsString("OfficialAeatInvoicePayloadPolicy", $api);
+        Assert::stringContainsString("buildOfficialAeatPolicy", $api);
+        Assert::stringContainsString("usocCourseChangeExemptionReason", $api);
         Assert::stringContainsString("execute_cancellation", $api);
         Assert::stringContainsString("cancellation_execution_status", $api);
         Assert::stringContainsString("UsocLifecycleGuardService", $api);
@@ -85,6 +88,7 @@ final class UsocInternalApiContractTest
 
         Assert::stringContainsString("SIF_USOC_READ_ROLES", $config);
         Assert::stringContainsString("SIF_USOC_MANAGE_ROLES", $config);
+        Assert::stringContainsString("SIF_USOC_AEAT_EXEMPTION_REASON", $config);
         Assert::stringContainsString("SIF_USOC_ENTITY_NAME", $config);
         Assert::stringContainsString("SIF_USOC_ENTITY_NIF", $config);
         Assert::stringContainsString("SIF_INTERNAL_USOC_SIGNED_PATH", $config);
