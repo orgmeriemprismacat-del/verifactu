@@ -1,0 +1,7 @@
+{
+  "schema": "sif-aeat-production-release/v1",
+  "approved": true,
+  "environment": "production",
+  "endpoint": "https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP",
+  "release_id": "REL-YYYYMMDD-COMMIT"
+}
