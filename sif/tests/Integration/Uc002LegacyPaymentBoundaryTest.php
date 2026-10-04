@@ -6,56 +6,159 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class Uc002LegacyPaymentBoundaryTest
 {
-    public function testLegacyPaymentMutationUsesPostInsteadOfGet(): void
+    public function testPaymentScreenUsesJsonPostAndSifMutationBoundary(): void
     {
         $root = dirname(__DIR__, 3);
         $js = file_get_contents($root . '/codi-drive/intranet-actual/js/alumnes-pagaments.js');
-        $endpoint = file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php');
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
 
         if (!is_string($js) || !is_string($endpoint)) {
-            Assert::fail('Could not load UC-002 legacy payment boundary');
+            Assert::fail('Could not load UC-002 payment boundary');
         }
 
-        $call = strpos($js, 'url: path + "alumnes/efectuarPagament.php"');
-        $post = strpos($js, 'method: "POST"', $call === false ? 0 : $call);
-
-        Assert::same(true, $call !== false);
-        Assert::same(true, $post !== false && $post - $call < 200);
-        Assert::stringContainsString("REQUEST_METHOD", $endpoint);
-        Assert::stringContainsString("!== 'POST'", $endpoint);
-        Assert::stringContainsString("header('Allow: POST')", $endpoint);
-        Assert::stringContainsString("\$_POST['pagament']", $endpoint);
+        Assert::stringContainsString(
+            'url: path + "alumnes/efectuarPagament.php"',
+            $js
+        );
+        Assert::stringContainsString(
+            'contentType: "application/json; charset=utf-8"',
+            $js
+        );
+        Assert::stringContainsString(
+            'Factura SIF existent: SÍ',
+            $js
+        );
+        Assert::stringContainsString(
+            'Emesa abans del cobrament:',
+            $js
+        );
+        Assert::stringContainsString(
+            'SifPaymentWorkspace::projectInvoiceView',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'registerPayment(',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'issueInvoiceWithPayment(',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'applyCredit(',
+            $endpoint
+        );
+        Assert::same(false, str_contains($endpoint, '$intranetObject->efectuarPagament'));
         Assert::same(false, str_contains($endpoint, '$_GET'));
+        Assert::same(false, str_contains($js, 'efactPagament'));
     }
 
-    public function testLegacyPaymentMutationChecksSessionOriginRoleAndServerAmount(): void
+    public function testExistingInvoiceIsReloadedBeforeEveryPaymentMutation(): void
     {
         $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php');
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
 
         if (!is_string($endpoint)) {
             Assert::fail('Could not load UC-002 payment endpoint');
         }
 
-        Assert::stringContainsString("isset(\$_SESSION['usuari'], \$_SESSION['intranet'])", $endpoint);
-        Assert::stringContainsString('HTTP_SEC_FETCH_SITE', $endpoint);
-        Assert::stringContainsString('HTTP_ORIGIN', $endpoint);
-        Assert::stringContainsString('HTTP_REFERER', $endpoint);
-        Assert::stringContainsString('HTTP_X_REQUESTED_WITH', $endpoint);
-        Assert::stringContainsString("consultaRolsEdiicio('/alumnes/pagaments/')", $endpoint);
-        Assert::stringContainsString('tePermisVisualitzacio', $endpoint);
-        Assert::stringContainsString("(float) \$pagament <= 0.0", $endpoint);
-        Assert::stringContainsString("Cache-Control: no-store", $endpoint);
+        Assert::stringContainsString(
+            "LegacyInvoiceReadContext::open('/alumnes/pagaments/')",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'LegacyInvoiceMutationAuthorization::assertSameOrigin()',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            "LegacyInvoiceMutationAuthorization::assertCanEdit",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            '$view = $client->viewInvoice',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            "ROUTE_UC104",
+            file_get_contents($root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php')
+        );
+        Assert::stringContainsString(
+            "ROUTE_UC105",
+            file_get_contents($root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php')
+        );
+        Assert::stringContainsString(
+            "RECONCILIATION_REQUIRED",
+            file_get_contents($root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php')
+        );
     }
 
-    public function testLegacyAndVerifactuCopiesKeepTheSamePaymentMutationBoundary(): void
+    public function testInvoiceBeforePaymentCannotCreateAnotherInvoice(): void
     {
         $root = dirname(__DIR__, 3);
-        $current = file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php');
-        $verifactu = file_get_contents($root . '/codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php');
+        $workspace = file_get_contents(
+            $root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php'
+        );
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
+
+        if (!is_string($workspace) || !is_string($endpoint)) {
+            Assert::fail('Could not load payment workspace');
+        }
+
+        Assert::stringContainsString(
+            "'invoice_before_payment'",
+            $workspace
+        );
+        Assert::stringContainsString(
+            "if ($action === 'ISSUE_AND_PAY')",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            "'no_sif_invoice_confirmed'",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            "'resolution' => 'INVOICE_ISSUED_WITH_INITIAL_PAYMENT'",
+            $endpoint
+        );
+    }
+
+    public function testTpvAnalysisOnlyReconcilesAndNeverCreatesMoneyMovements(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/analitzarFitxerTPV.php'
+        );
+
+        if (!is_string($endpoint)) {
+            Assert::fail('Could not load TPV reconciliation endpoint');
+        }
+
+        Assert::stringContainsString('reconcileTpvFile(', $endpoint);
+        Assert::stringContainsString("'creates_payments' => false", $endpoint);
+        Assert::stringContainsString("'creates_invoices' => false", $endpoint);
+        Assert::same(false, str_contains($endpoint, 'analisis-fitxer.txt'));
+        Assert::same(false, str_contains($endpoint, 'INSERT INTO factures'));
+        Assert::same(false, str_contains($endpoint, 'efectuarPagament'));
+    }
+
+    public function testCurrentAndVerifactuCopiesKeepTheSamePaymentMutationBoundary(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $current = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
+        $verifactu = file_get_contents(
+            $root . '/codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php'
+        );
 
         if (!is_string($current) || !is_string($verifactu)) {
-            Assert::fail('Could not load both UC-002 legacy endpoint copies');
+            Assert::fail('Could not load both UC-002 endpoint copies');
         }
 
         Assert::same($current, $verifactu);
