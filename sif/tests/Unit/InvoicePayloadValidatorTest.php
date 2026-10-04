@@ -46,7 +46,10 @@ final class InvoicePayloadValidatorTest
             422
         );
 
-        Assert::same('Invalid invoice type', $exception->getMessage());
+        Assert::same(
+            'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope',
+            $exception->getMessage()
+        );
     }
 
     public function testRejectsRectificationTypeInOrdinarySeries(): void
