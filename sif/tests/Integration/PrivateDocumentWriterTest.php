@@ -37,6 +37,28 @@ final class PrivateDocumentWriterTest
         }
     }
 
+    public function testRejectsStorageRootInsidePublicRoot(): void
+    {
+        $publicRoot = $this->temporaryDirectory();
+        $documentRoot = $publicRoot . DIRECTORY_SEPARATOR . 'private-documents';
+        mkdir($documentRoot, 0700, true);
+
+        try {
+            Assert::throws(\RuntimeException::class, static function () use (
+                $documentRoot,
+                $publicRoot
+            ): void {
+                new PrivateDocumentWriter(
+                    $documentRoot,
+                    1024 * 1024,
+                    $publicRoot
+                );
+            });
+        } finally {
+            $this->removeDirectory($publicRoot);
+        }
+    }
+
     public function testRejectsTraversalStorageKey(): void
     {
         $root = $this->temporaryDirectory();
