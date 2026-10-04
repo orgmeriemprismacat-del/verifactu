@@ -326,7 +326,8 @@ PROD queda bloquejat fins que tots aquests punts siguin certs alhora:
 4. `SIF_AEAT_PRODUCTION_ENABLED=1`.
 5. `SIF_AEAT_RELEASE_ID` és vàlid.
 6. `SIF_AEAT_RELEASE_GATE_FILE` existeix, és privat, és fora del codi i aprova el mateix `release_id` i endpoint.
-7. el preflight AEAT és verd i no hi ha alertes de cua bloquejants.
+7. el preflight AEAT és verd i no hi ha alertes de cua bloquejants;
+8. la BD SIF no conté cap factura `F3` mentre sigui vigent `DEC-AEAT-F3-2026-10-04`. Si `f3_count > 0`, el preflight afegeix `F3_OUT_OF_DECLARED_SCOPE` i bloqueja l'arrencada del worker.
 
 Execució:
 
@@ -337,3 +338,10 @@ php sif/scripts/run-aeat-worker.php --send-production
 
 El worker valida la porta abans d'arrencar i `SoapTransport` la torna a validar abans de construir un transport productiu. Això evita que una crida directa al transport pugui saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
 
+
+
+### Guard de cobertura F3
+
+`preflight-aeat-worker.php` executa també `InvoiceTypeCoverageAuditService` en mode només lectura. La sortida inclou `invoice_type_scope` amb recompte per `TIPUS_FACTURA`, `f3_count` i `f3_absent`. Aquest control no implementa F3: comprova que la BD real continua sent coherent amb la decisió documental que F3 queda fora d'abast.
+
+Si algun dia PrisMa decideix incorporar F3, no s'ha de desactivar simplement aquesta alerta. Cal reobrir la decisió d'abast, implementar el procediment, actualitzar proves/documentació i substituir el guard per la nova política de versió.
