@@ -19,6 +19,8 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('DEAD_LETTER_THRESHOLD', $source);
         Assert::stringContainsString('DUE_QUEUE_THRESHOLD', $source);
         Assert::stringContainsString('STALE_WORKER_LOCK', $source);
+        Assert::stringContainsString('production_release_gate_ready', $source);
+        Assert::stringContainsString('transport_mode', $source);
 
         foreach (['new FiscalQueueProcessor(', 'processNext(', 'processBatch(', '->send('] as $forbidden) {
             if (str_contains($source, $forbidden)) {

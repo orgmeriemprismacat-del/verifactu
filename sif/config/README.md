@@ -224,3 +224,60 @@ Abans de considerar desplegat el flux Alumne PrisMa cal conservar evidència de:
 6. cobrament/factura/sync legacy/outbox coherents;
 7. callback duplicat idempotent;
 8. cap fallback llegat inesperat després del cutover.
+
+## Transport AEAT TEST / PROD i porta de release
+
+L'enviament VERI*FACTU queda separat en dos objectius canònics i **no s'admeten endpoints arbitraris**:
+
+- TEST: `https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+- PROD: `https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+
+Variables:
+
+- `SIF_AEAT_TRANSPORT_MODE=test|production`: objectiu explícit del transport.
+- `SIF_AEAT_ENDPOINT`: ha de coincidir exactament amb l'endpoint canònic del mode.
+- `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat.
+- `SIF_AEAT_RELEASE_ID`: identificador auditable de la release autoritzada, per exemple `REL-20261004-d3fcc829`.
+- `SIF_AEAT_RELEASE_GATE_FILE`: fitxer JSON privat, fora de `sif/`, no symlink i amb permisos privats en sistemes POSIX.
+- `SIF_AEAT_CA_FILE`: CA opcional per cURL quan sigui necessària.
+
+El fitxer privat ha de seguir `config/aeat-production-release.example.json` i contenir exactament una aprovació de producció coherent amb `release_id`, entorn i endpoint. No conté secrets, però es tracta com a material privat de release perquè és una autorització operativa.
+
+### TEST
+
+Requisits mínims:
+
+```text
+SIF_ENV=preproduction
+SIF_AEAT_TRANSPORT_MODE=test
+SIF_AEAT_ENDPOINT=https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
+```
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-test
+```
+
+### PROD
+
+PROD queda bloquejat fins que tots aquests punts siguin certs alhora:
+
+1. `SIF_ENV=production`.
+2. `SIF_AEAT_TRANSPORT_MODE=production`.
+3. `SIF_AEAT_ENDPOINT` coincideix exactament amb l'endpoint productiu.
+4. `SIF_AEAT_PRODUCTION_ENABLED=1`.
+5. `SIF_AEAT_RELEASE_ID` és vàlid.
+6. `SIF_AEAT_RELEASE_GATE_FILE` existeix, és privat, és fora del codi i aprova el mateix `release_id` i endpoint.
+7. el preflight AEAT és verd i no hi ha alertes de cua bloquejants.
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-production
+```
+
+El worker valida la porta abans d'arrencar i `SoapTransport` la torna a validar abans de construir un transport productiu. Això evita que una crida directa al transport pugui saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
+

@@ -20,6 +20,8 @@ $result = [
     'ready_to_send' => $preflight['ready'],
     'checks' => $preflight['checks'],
     'environment' => $config['env'] ?? 'local',
+    'transport_mode' => $config['aeat']['transport_mode'] ?? '',
+    'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
     'queue' => null,
     'alerts' => [],
 ];
