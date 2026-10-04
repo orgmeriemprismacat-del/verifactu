@@ -503,14 +503,14 @@
 			$connexio->desconectarBD();
 	   }
 	}
-	catch(Exception $e) {
-		$mailMe = new Mail();
-		$mailMe->addHeaders($nomMe, $correuMe, $correuMe);
-		$mailMe->addSubject("Error ".$ordre);
-		$mailMe->addTo($correuMe);
-		$mailMe->addMissatgeTiquet("<p>Hola</p>", "Error ".$e->getCode().$e->getMessage(), '');
-		$mailMe->sendMessage();
+	catch(Throwable $e) {
+		http_response_code(400);
+		error_log(
+			'UC-017 legacy Redsys callback rejected: '
+			. get_class($e)
+			. ' code='
+			. (string) $e->getCode()
+		);
 	}
-	echo $mostrar;
 
 ?>
