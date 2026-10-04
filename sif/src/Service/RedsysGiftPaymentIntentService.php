@@ -74,7 +74,32 @@ final class RedsysGiftPaymentIntentService
             }
 
             $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+            $expiresAt = null;
             if ($pending !== []) {
+                $pendingStatus = strtoupper(trim((string) ($pending[0]['STATUS'] ?? '')));
+                if ($pendingStatus !== 'PENDING') {
+                    throw SifException::conflict(
+                        'Gift purchase has an unnotified non-pending Redsys intent and requires reconciliation'
+                    );
+                }
+
+                $existingExpiry = trim((string) ($pending[0]['EXPIRES_AT'] ?? ''));
+                if ($existingExpiry !== '') {
+                    $expiry = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
+                    if (!$expiry instanceof DateTimeImmutable) {
+                        throw SifException::conflict(
+                            'Pending gift payment intent has an invalid expiry and requires reconciliation'
+                        );
+                    }
+                    $now = new DateTimeImmutable('now');
+                    if ($expiry <= $now) {
+                        throw SifException::conflict(
+                            'Pending gift payment intent expired and requires reconciliation before a new charge'
+                        );
+                    }
+                    $expiresAt = $existingExpiry;
+                }
+
                 $existingOrder = trim((string) ($pending[0]['DS_ORDER'] ?? ''));
                 if ($existingOrder === '') {
                     throw SifException::conflict('Pending gift payment intent has no DS_ORDER');
@@ -87,6 +112,7 @@ final class RedsysGiftPaymentIntentService
                 $dsOrder = $existingOrder;
             } else {
                 $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
+                $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
             }
 
             if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
@@ -105,7 +131,7 @@ final class RedsysGiftPaymentIntentService
                 'terminal' => $terminal,
                 'snapshot' => $snapshot,
                 'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
-                'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
+                'expires_at' => $expiresAt,
             ]);
 
             return $result + [
@@ -136,6 +162,28 @@ final class RedsysGiftPaymentIntentService
         } catch (\Throwable) {
             // Session-scoped MySQL locks are released when the connection closes.
         }
+    }
+
+    private function newExpiry(mixed $requested): string
+    {
+        $raw = trim((string) $requested);
+        if ($raw !== '') {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+                throw SifException::validation('Invalid or expired Redsys gift intent expiry');
+            }
+
+            return $expiry->format('Y-m-d H:i:s');
+        }
+
+        $ttl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
+        if ($ttl < 300 || $ttl > 7200) {
+            throw SifException::validation('Invalid Redsys gift intent TTL configuration');
+        }
+
+        return (new \DateTimeImmutable('now'))
+            ->modify('+' . $ttl . ' seconds')
+            ->format('Y-m-d H:i:s');
     }
 
     private function positiveInt(mixed $value, string $label): int
