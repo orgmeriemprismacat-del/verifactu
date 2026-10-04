@@ -58,6 +58,14 @@ final class UsocCourseChangePreflightScriptTest
             'intranet_course_change_endpoint_file',
             'intranet_course_change_ui_file',
             'intranet_runtime_preflight_file',
+            'official_aeat_payload_policy',
+            'aeat_installation_id',
+            'aeat_system_version',
+            'aeat_system_id',
+            'aeat_system_name',
+            'issuer_name',
+            'issuer_nif_non_placeholder',
+            'usoc_aeat_exemption_reason',
             'preflight_evidence_comparator_file',
         ] as $check) {
             Assert::stringContainsString("'" . $check . "'", $script);
@@ -97,6 +105,13 @@ final class UsocCourseChangePreflightScriptTest
             'SIF_USOC_MANAGE_ROLES',
             'SIF_USOC_ENTITY_NAME',
             'SIF_USOC_ENTITY_NIF',
+            'SIF_USOC_AEAT_EXEMPTION_REASON',
+            'SIF_ISSUER_NIF',
+            'SIF_ISSUER_NAME',
+            'SIF_AEAT_SYSTEM_NAME',
+            'SIF_AEAT_SYSTEM_ID',
+            'SIF_AEAT_SYSTEM_VERSION',
+            'SIF_AEAT_INSTALLATION_ID',
             'SIF_LEGACY_DB_DSN',
             'SIF_LEGACY_INTRANET_DB_DSN',
         ] as $env) {
@@ -105,6 +120,7 @@ final class UsocCourseChangePreflightScriptTest
 
         foreach ([
             'new UsocCourseChangeExecutionService(',
+            'OfficialAeatInvoicePayloadPolicy::class',
             '->executeCourseChange(',
             '->issueInvoice(',
             '->registerPayment(',
