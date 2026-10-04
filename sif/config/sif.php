@@ -36,6 +36,10 @@ return [
             'trim',
             explode(',', getenv('SIF_INVOICE_BEFORE_PAYMENT_WRITE_ROLES') ?: '')
         ))),
+        // Fiscal mapping is runtime-owned. No legal exemption code is assumed.
+        'aeat_tax_code' => getenv('SIF_UC004_AEAT_TAX_CODE') ?: '',
+        'aeat_regime_key' => getenv('SIF_UC004_AEAT_REGIME_KEY') ?: '',
+        'aeat_exemption_reason' => getenv('SIF_UC004_AEAT_EXEMPTION_REASON') ?: '',
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
@@ -52,6 +56,20 @@ return [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
         'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
+        // Keep UC-004 enqueue disabled until a concrete renderer factory is deployed.
+        'uc004_enqueue_on_issue' => filter_var(
+            getenv('SIF_UC004_DOCUMENT_ENQUEUE') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'uc004_generator_version' => getenv('SIF_UC004_DOCUMENT_GENERATOR_VERSION') ?: '',
+        'uc004_renderer_factory_class' =>
+            getenv('SIF_UC004_DOCUMENT_RENDERER_FACTORY_CLASS') ?: '',
+        'uc004_worker_base_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_BASE_RETRY_SECONDS') ?: 60),
+        'uc004_worker_max_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_MAX_RETRY_SECONDS') ?: 3600),
+        'uc004_worker_lease_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_LEASE_SECONDS') ?: 900),
         'verifactu_qr_base_url' => getenv('SIF_VERIFACTU_QR_BASE_URL') ?: (
             (getenv('SIF_ENV') ?: 'local') === 'production'
                 ? 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR'
