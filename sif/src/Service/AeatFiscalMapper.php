@@ -240,7 +240,37 @@ final class AeatFiscalMapper
     private function systemSnapshot(array $legacyFields): ?array
     {
         $system = $legacyFields['SistemaInformatico'] ?? null;
-        return is_array($system) ? $system : null;
+        if (is_array($system)) {
+            return $system;
+        }
+
+        $issuerNif = strtoupper(trim((string) getenv('SIF_ISSUER_NIF')));
+        $issuerName = trim((string) getenv('SIF_ISSUER_NAME'));
+        $systemName = trim((string) getenv('SIF_AEAT_SYSTEM_NAME'));
+        $systemId = strtoupper(trim((string) getenv('SIF_AEAT_SYSTEM_ID')));
+        $systemVersion = trim((string) getenv('SIF_AEAT_SYSTEM_VERSION'));
+        $installationId = trim((string) getenv('SIF_AEAT_INSTALLATION_ID'));
+
+        if ($issuerNif === '' || $issuerName === '' || $systemName === '' || $systemId === ''
+            || $systemVersion === '' || $installationId === '') {
+            return null;
+        }
+
+        if (preg_match('/^[A-Z0-9]{2}$/D', $systemId) !== 1) {
+            throw SifException::validation('Invalid SIF system id in fiscal snapshot');
+        }
+
+        return [
+            'NombreRazon' => $issuerName,
+            'NIF' => $issuerNif,
+            'NombreSistemaInformatico' => $systemName,
+            'IdSistemaInformatico' => $systemId,
+            'Version' => $systemVersion,
+            'NumeroInstalacion' => $installationId,
+            'TipoUsoPosibleSoloVerifactu' => 'S',
+            'TipoUsoPosibleMultiOT' => 'N',
+            'IndicadorMultiplesOT' => 'N',
+        ];
     }
 
     private function description(array $payload, array $legacyFields): string
