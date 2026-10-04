@@ -160,6 +160,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | --- | --- | --- |
 | `InvoiceBeforePaymentServiceTest` | emissió sense cobrament; reintent; flags; rebuig de `payment`; relations obligatòries; origen INSCRIPCIO; deduplicació; conflicte de cobertura entre claus | **PASS històric PR #70 · rerun 04/10 pendent** |
 | `InvoiceBeforePaymentFlowTest` | factura PENDING; cobrament posterior marca PAID sense nou registre fiscal | **PASS històric PR #70 · rerun 04/10 pendent** |
+| `InvoiceBeforePaymentPaymentLifecycleTest` | PENDING→PARTIAL→PAID; retry idempotent; mateix UUID; un únic ALTA/queue fiscal | **NOU A #166 · CI HEAD pendent** |
 | `InvoiceBeforePaymentPreviewScriptTest` | preview CLI no emet | **PASS històric PR #70 · rerun 04/10 pendent** |
 | `InvoiceBeforePaymentPreflightScriptTest` | preflight SIF no muta ni depèn de llegat/Redsys | **PASS històric PR #70 · rerun 04/10 pendent** |
 | `InvoiceBeforePaymentPreproductionScriptTest` | processador CLI usa servei UC-004 i no registra payment | **PASS històric PR #70 · rerun 04/10 pendent** |
@@ -189,7 +190,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | `operational_event` / `sif_audit_event` | Sí | **IMPLEMENTATS AL MAIN dins la mateixa transacció** com `ISSUE_INVOICE` | Sí | suite global històrica | inspeccionar evidència real d'entorn |
 | Cobrament posterior separat | Sí | Sí, serveis SIF | Sí | No | integrar canal |
 | Preview segur abans d'emetre | Sí FINAL | **Implementat en CLI + HTTP + pantalla** amb fingerprint, relectura i comprovació prèvia de coverage UC-004 | Sí | No | executar E2E |
-| Document per UUID | Sí FINAL | **PARCIAL**: schema `document_job`, `factura_documents` i descàrrega privada sí; productor UC-004 no | Sí | lectura/UC-080 sí; generació UC-004 no | producer/queue + snapshot + worker + storage writer + renderer PDF/QR/XML + E2E |
+| Document per UUID | Sí FINAL | **PARCIAL MOLT AVANÇAT**: schema/download + repository/snapshot/queue/processor/storage + wiring post-COMMIT opt-in | Sí | tests versionats; CI HEAD pendent | renderer PDF/QR/XML + worker entrypoint/supervisió + E2E |
 | Sincronització llegada post-commit | Sí FINAL | processador UC-004 diu que no la fa | Sí | No | decidir/implementar |
 | Preproducció | Sí | builder AEAT server-side versionat; `InvoiceService` exigeix snapshot oficial en PREPROD/PROD | prova XSD versionada, CI pendent | No | **validar/configurar mapping fiscal + executar i evidenciar PREPROD/AEAT** |
 
@@ -235,7 +236,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-029 | Text d'exempció IVA codificat al PDF llegat | el document FINAL ha de sortir del snapshot fiscal |
 | UC004-GAP-030 | `generaFactura()` reinicialitza `$mostrar` després de preparar l'obertura HTML de descàrrega | revisar generació documental llegada abans de donar-la per estable |
 | UC004-GAP-031 | E_FACT llegat es posa a 1 mentre `InvoiceRepository` SIF insereix E_FACT=0 | cal documentar la semàntica/mapeig, no copiar flags a cegues |
-| UC004-GAP-032 | **OBERT:** estat documental post-COMMIT | el `main` té schema `document_job`, `factura_documents` i descàrrega privada; falten producer/queue UC-004, snapshot verificat, worker, storage writer i renderer. El PR #134 és una font candidata de recuperació, no implementació vigent |
+| UC004-GAP-032 | **PARCIAL MOLT AVANÇAT:** estat documental post-COMMIT | #166 ja té repository, snapshot verificat, queue, processor, storage writer i wiring post-COMMIT opt-in. Una fallada documental no desfà ni duplica la factura. **Pendent:** renderer concret + worker entrypoint/supervisió + E2E. |
 
 ### P2 — evidència i tancament
 
@@ -245,7 +246,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-034 | Preflight/migració no s'han executat contra entorn objectiu | falta evidència BD, backfill `invoice_before_payment_coverage` i detecció/reconciliació de possibles duplicats UC-004 històrics |
 | UC004-GAP-035 | Processador CLI refusa production | és útil per preproducció, no acredita desplegament productiu |
 | UC004-GAP-036 | No hi ha prova end-to-end pantalla → adaptador → SIF → document | principal criteri de tancament |
-| UC004-GAP-037 | No hi ha prova end-to-end UC-004 → cobrament posterior real de canal | test de servei no substitueix canal |
+| UC004-GAP-037 | **PARCIAL:** cobrament posterior | `InvoiceBeforePaymentPaymentLifecycleTest` cobreix PENDING→PARTIAL→PAID i retry sobre el mateix UUID sense segon ALTA. **Pendent E2E de canal:** bridge HMAC/rol és dependència del PR #167 (UC-002). |
 | UC004-GAP-038 | No hi ha evidència de dos operadors concurrents a la pantalla | cal provar numeració/idempotència real |
 | UC004-GAP-039 | **TANCAT AL CODI UI + SIF:** optimistic concurrency per fingerprint | la UI guarda el fingerprint del preview i la confirmació rellegeix servidor i exigeix coincidència |
 
@@ -293,8 +294,8 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 5. **FET AL MAIN:** auditoria operacional + `sif_audit_event` atòmics de l'emissió.
 6. **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar read-models llegats a SIF quan calgui.
 7. **P0 OPERATIU PENDENT:** validar/configurar el mapping fiscal real i acreditar el snapshot AEAT server-side en PREPROD/PROD.
-8. **PENDENT:** circuit documental SIF per UUID + renderer PDF/QR/XML.
-9. Connectar cobrament posterior al UUID, sense reemetre.
+8. **PENDENT:** renderer PDF/QR/XML + worker entrypoint/supervisió; queue post-COMMIT ja wired opt-in.
+9. **PARCIAL:** lifecycle de cobrament sobre el mateix UUID provat; integrar/validar canal segur UC-002 #167 i E2E.
 10. Executar proves i preflight/preproducció; conservar evidències.
 11. La fitxa funcional està consolidada; marcar UC-004 com verificat només després de l'E2E.
 
@@ -333,7 +334,7 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 - `sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php`
 - `sif/tests/Integration/InvoiceBeforePaymentPreproductionScriptTest.php`
 
-**Criteri final d'auditoria:** la pantalla ja usa la ruta SIF segura i l'endpoint vell queda 410. UC-004 queda **documentalment auditat però no operativament verificat**: falta CI del HEAD 04/10, mapping fiscal real + PREPROD/AEAT, completar renderer/wiring documental, E2E/concurrència i cobertura transversal/sync que correspongui.
+**Criteri final d'auditoria:** la pantalla ja usa la ruta SIF segura i l'endpoint vell queda 410. UC-004 queda **documentalment auditat però no operativament verificat**: falta CI del HEAD 04/10, mapping fiscal real + PREPROD/AEAT, completar renderer/worker documental, E2E/concurrència, integrar el canal segur UC-002 #167 i resoldre cobertura transversal/sync que correspongui.
 
 
 ## Annex de decisions 04/10
