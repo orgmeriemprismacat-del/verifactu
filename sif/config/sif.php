@@ -143,7 +143,11 @@ return [
     ],
     'aeat' => [
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
-        'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
+        'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: (
+            in_array(strtolower((string) (getenv('SIF_ENV') ?: 'local')), ['prod', 'production'], true)
+                ? \Prisma\Sif\Aeat\SoapTransport::PRODUCTION_ENDPOINT
+                : \Prisma\Sif\Aeat\SoapTransport::TEST_ENDPOINT
+        ),
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
@@ -153,6 +157,7 @@ return [
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',
         'installation_id' => getenv('SIF_AEAT_INSTALLATION_ID') ?: '',
+        'default_exemption_reason' => getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON') ?: '',
         'max_attempts' => (int) (getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3),
         'base_retry_seconds' => (int) (getenv('SIF_AEAT_BASE_RETRY_SECONDS') ?: 60),
         'max_retry_seconds' => (int) (getenv('SIF_AEAT_MAX_RETRY_SECONDS') ?: 3600),
