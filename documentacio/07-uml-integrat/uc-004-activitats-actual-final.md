@@ -505,8 +505,8 @@ start
 :Mostrar número, receptor snapshot, línies, total;
 :Mostrar ESTAT_COBRAMENT=PENDING;
 :Mostrar ESTAT_AEAT independent;
-:[FINAL PENDENT] Consultar/crear job documental per UUID + versió;
-:Mostrar estat PENDING/READY/ERROR;
+:Si `SIF_UC004_DOCUMENT_ENQUEUE=1`, crear/reutilitzar job documental post-COMMIT per UUID + versió;
+:Mostrar estat NOT_ENQUEUED/PENDING/READY/ERROR separat de la factura;
 if (Document READY?) then (Sí)
   :Servir document custodiat/versionat amb autorització;
 else (No)
@@ -532,6 +532,6 @@ stop
 ## 10. Estat
 
 - **ACTUAL:** reconstruït estàticament des del codi versionat.
-- **FINAL / estat real 04/10:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, contracte `UC004-V1`, fingerprint, preview coverage, claim UC-004 i auditoria transaccional ja estan implementats; el mutador fiscal llegat queda 410 en aquesta branca. Continuen pendents `aeat_fields` oficials per PREPROD/PROD, document SIF per UUID, classificador transversal, sync llegada si encara cal i E2E.
+- **FINAL / estat real 04/10:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, contracte `UC004-V1`, fingerprint, preview coverage, claim UC-004, auditoria transaccional, builder AEAT server-side i queue documental post-COMMIT opt-in ja estan implementats; el mutador fiscal llegat queda 410. Continuen pendents mapping fiscal real, renderer/worker documental, classificador transversal, sync llegada si encara cal i E2E.
 - **Execució de proves:** PR #70 va quedar verd històricament; PR #134 va tenir el check específic UC-004 verd però checks globals SIF vermells. La branca 04/10 necessita evidència pròpia.
 - **Integració pantalla UC-004 → SIF:** **IMPLEMENTADA AL CODI**; pendent E2E/preproducció.
