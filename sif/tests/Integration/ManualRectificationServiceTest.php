@@ -58,8 +58,99 @@ final class ManualRectificationServiceTest
         Assert::same('DEVOLUCIO_PARCIAL', $rectification['MOTIU']);
         Assert::same('DIFERENCIES', $rectification['MODE_RECTIFICACIO']);
 
-        $relationType = (string) $db->query('SELECT RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA = ' . $db->quote($first['uuid_factura']))->fetchColumn();
-        Assert::same('RECTIFIES', $relationType);
+        $technicalRelation = $db->query(
+            "SELECT RELATION_TYPE, VISIBLE_ALUMNE
+             FROM fact_rels
+             WHERE UUID_FACTURA = " . $db->quote($first['uuid_factura']) . "
+               AND SOURCE_TYPE = 'RECTIFICATIVA'
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('RECTIFIES', $technicalRelation['RELATION_TYPE']);
+        Assert::same(0, (int) $technicalRelation['VISIBLE_ALUMNE']);
+    }
+
+    public function testInheritsParticipantAndBusinessTraceabilityWithoutCopyingPaymentIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|TRACEABILITY|MULTI',
+            'relations' => [
+                [
+                    'source_type' => 'PACK',
+                    'source_id' => 90,
+                    'idpag' => 123,
+                    'ds_order' => 'PACK-TRACE-001',
+                    'visible_alumne' => 1,
+                ],
+                [
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 10,
+                    'factura_relacionada' => 500,
+                    'idpag' => 123,
+                    'ds_order' => 'PACK-TRACE-001',
+                    'visible_alumne' => 1,
+                ],
+                [
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'factura_relacionada' => 501,
+                    'idpag' => 123,
+                    'ds_order' => 'PACK-TRACE-001',
+                    'visible_alumne' => 1,
+                ],
+                [
+                    'source_type' => 'RESPONSABLE_GRUP',
+                    'source_id' => 700,
+                    'idpag' => 123,
+                    'visible_alumne' => 0,
+                ],
+            ],
+        ]));
+
+        $result = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ]);
+
+        $stmt = $db->prepare(
+            "SELECT SOURCE_TYPE, SOURCE_ID, FACTURA_RELACIONADA, RELATION_TYPE,
+                    ID_FACTURA_LINIA, IDPAG, DS_ORDER, VISIBLE_ALUMNE
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND RELATION_TYPE = 'RECTIFICATION_SCOPE'
+             ORDER BY SOURCE_TYPE ASC, SOURCE_ID ASC"
+        );
+        $stmt->execute([$result['uuid_factura']]);
+        $relations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        Assert::same(4, count($relations));
+
+        $bySource = [];
+        foreach ($relations as $relation) {
+            $bySource[$relation['SOURCE_TYPE'] . ':' . $relation['SOURCE_ID']] = $relation;
+            Assert::same('RECTIFICATION_SCOPE', $relation['RELATION_TYPE']);
+            Assert::same(null, $relation['ID_FACTURA_LINIA']);
+            Assert::same(null, $relation['IDPAG']);
+            Assert::same(null, $relation['DS_ORDER']);
+        }
+
+        Assert::same(1, (int) $bySource['PACK:90']['VISIBLE_ALUMNE']);
+        Assert::same(1, (int) $bySource['INSCRIPCIO:10']['VISIBLE_ALUMNE']);
+        Assert::same(1, (int) $bySource['INSCRIPCIO:11']['VISIBLE_ALUMNE']);
+        Assert::same(0, (int) $bySource['RESPONSABLE_GRUP:700']['VISIBLE_ALUMNE']);
+        Assert::same(500, (int) $bySource['INSCRIPCIO:10']['FACTURA_RELACIONADA']);
+        Assert::same(501, (int) $bySource['INSCRIPCIO:11']['FACTURA_RELACIONADA']);
+
+        $retry = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ]);
+        Assert::same(true, $retry['idempotency_reused']);
+        Assert::same(4, (int) $db->query(
+            "SELECT COUNT(*) FROM fact_rels WHERE RELATION_TYPE = 'RECTIFICATION_SCOPE'"
+        )->fetchColumn());
     }
 
     public function testIssuesRectificationByVisibleInvoiceNumber(): void
