@@ -67,11 +67,8 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('comprovarSessio.php', $bridge);
         Assert::stringContainsString('hash_equals', $bridge);
         Assert::stringContainsString('SifInternalAeatClient', $bridge);
-        Assert::stringContainsString(
-            "'subsanate_record'",
-            "'cancel_record'",
-            $bridge
-        );
+        Assert::stringContainsString("'subsanate_record'", $bridge);
+        Assert::stringContainsString("'cancel_record'", $bridge);
         Assert::stringContainsString('Cache-Control: private, no-store', $bridge);
 
         Assert::stringContainsString("hash_hmac('sha256'", $client);
