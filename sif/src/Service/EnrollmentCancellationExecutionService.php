@@ -19,6 +19,7 @@ final class EnrollmentCancellationExecutionService
         private InvoiceReadRepository $invoices,
         private EnrollmentFundMovementRepository $funds,
         private EnrollmentCancellationDecisionValidator $validator,
+        private EnrollmentCancellationSnapshotService $snapshots,
         private EnrollmentCancellationFundReconciliationService $fundReconciliation,
         private ManualRefundService $refunds,
         private CreditBalanceService $credits,
@@ -62,6 +63,14 @@ final class EnrollmentCancellationExecutionService
         $snapshot = $this->decode((string) ($case['SNAPSHOT_JSON'] ?? ''));
         if ($snapshot === []) {
             throw SifException::conflict('Cancellation canonical snapshot is missing');
+        }
+
+        $liveSnapshot = $this->snapshots->resolve((int) $case['ENROLLMENT_ID']);
+        $liveHash = $this->hash($liveSnapshot);
+        if (!hash_equals((string) ($case['SNAPSHOT_HASH'] ?? ''), $liveHash)) {
+            throw SifException::conflict(
+                'Cancellation economic/fiscal state changed after preview; preview again before executing'
+            );
         }
 
         $decision = $this->validator->validate($snapshot, $input);
@@ -422,6 +431,20 @@ final class EnrollmentCancellationExecutionService
         }
         [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
         return ((int) $whole * 100) + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function hash(array $value): string
+    {
+        return hash(
+            'sha256',
+            json_encode(
+                $value,
+                JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION
+                | JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     private function decode(string $json): array
