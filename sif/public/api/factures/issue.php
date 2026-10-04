@@ -12,12 +12,14 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceIssuePayloadPolicy;
 use Prisma\Sif\Service\InternalInvoiceIssueScopeResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -34,6 +36,9 @@ if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
 }
+
+$paymentAuditContext = null;
+$paymentAuditEvents = null;
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -87,9 +92,110 @@ try {
         new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
     );
 
-    JsonResponse::send($service->issueInvoice($payload));
+    $payment = $payload['payment'] ?? null;
+    if ($payment !== null) {
+        if (!is_array($payment)) {
+            throw SifException::validation('Invalid invoice payment block');
+        }
+
+        $paymentAuditPayload = $payment;
+        $paymentAuditPayload['idempotency_key'] = trim((string) (
+            $payment['idempotency_key']
+            ?? ('PAYMENT|' . (string) ($payload['idempotency_key'] ?? ''))
+        ));
+        $paymentAuditPayload['source_channel'] = (string) (
+            $payment['source_channel']
+            ?? $payload['source_channel']
+            ?? 'SIF_API'
+        );
+        $paymentAuditPayload['correlation_id'] = (string) (
+            $payload['correlation_id']
+            ?? $paymentAuditPayload['idempotency_key']
+        );
+
+        $paymentAuditContext = (new PaymentAuditContextFactory())->build(
+            $config,
+            $actor,
+            $paymentAuditPayload,
+            'CREATE',
+            null,
+            'INVOICE_INITIAL_PAYMENT'
+        );
+        $paymentAuditEvents = new PaymentActionEventRepository(new UuidGenerator());
+        $paymentAuditEvents->append($db, array_merge($paymentAuditContext, [
+            'result' => 'REQUESTED',
+            'is_terminal' => false,
+            'changeset' => [
+                'invoice_idempotency_key' => (string) ($payload['idempotency_key'] ?? ''),
+                'allocation_type' => (string) ($payment['allocation_type'] ?? 'INVOICE_PAYMENT'),
+            ],
+        ]));
+    }
+
+    $result = $service->issueInvoice(
+        $payload,
+        $paymentAuditContext === null
+            ? null
+            : static function (\PDO $txDb, array $issueResult) use (
+                $paymentAuditContext,
+                $paymentAuditEvents
+            ): void {
+                $uuidPayment = trim((string) ($issueResult['uuid_payment'] ?? ''));
+                if ($uuidPayment === '') {
+                    throw new \RuntimeException(
+                        'Invoice with initial payment committed without payment UUID'
+                    );
+                }
+
+                $paymentAuditEvents->append($txDb, array_merge(
+                    $paymentAuditContext,
+                    [
+                        'uuid_payment' => $uuidPayment,
+                        'result' => ($issueResult['idempotency_reused'] ?? false)
+                            ? 'REUSED'
+                            : 'SUCCEEDED',
+                        'is_terminal' => true,
+                        'changeset' => [
+                            'uuid_factura' => (string) ($issueResult['uuid_factura'] ?? ''),
+                            'num_visible' => (string) ($issueResult['num_visible'] ?? ''),
+                            'initial_payment' => true,
+                        ],
+                    ]
+                ));
+            }
+    );
+
+    JsonResponse::send($result);
 } catch (SifException $exception) {
+    if ($paymentAuditContext !== null && $paymentAuditEvents !== null && isset($db)) {
+        try {
+            $paymentAuditEvents->append($db, array_merge($paymentAuditContext, [
+                'result' => 'FAILED',
+                'is_terminal' => true,
+                'error_code' => substr(
+                    strtoupper(str_replace('\\\\', '_', $exception::class)),
+                    0,
+                    80
+                ),
+            ]));
+        } catch (\Throwable) {
+        }
+    }
     JsonResponse::fromThrowable($exception);
 } catch (\Throwable $exception) {
+    if ($paymentAuditContext !== null && $paymentAuditEvents !== null && isset($db)) {
+        try {
+            $paymentAuditEvents->append($db, array_merge($paymentAuditContext, [
+                'result' => 'FAILED',
+                'is_terminal' => true,
+                'error_code' => substr(
+                    strtoupper(str_replace('\\\\', '_', $exception::class)),
+                    0,
+                    80
+                ),
+            ]));
+        } catch (\Throwable) {
+        }
+    }
     JsonResponse::send(['ok' => false, 'error' => 'Internal server error'], 500);
 }
