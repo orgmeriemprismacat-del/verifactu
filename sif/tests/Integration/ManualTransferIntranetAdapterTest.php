@@ -44,7 +44,7 @@ final class ManualTransferIntranetAdapterTest
         Assert::stringContainsString('csrf_token', $token);
         Assert::stringContainsString('Cache-Control: no-store', $token);
 
-        Assert::stringContainsString('ID MOVIMENT BANCARI', $js);
+        Assert::stringContainsString('ID OPERACIÓ SEGONS BANC', $js);
         Assert::stringContainsString('registrarTransferenciaSif.php', $js);
         Assert::stringContainsString('"X-CSRF-Token": csrfToken', $js);
         Assert::stringContainsString('external_bank_event_id: externalBankEventId', $js);
