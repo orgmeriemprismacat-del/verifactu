@@ -22,7 +22,9 @@ final class ManualInstallmentIntranetContractTest
         Assert::stringContainsString('alumnes-pagaments.js', $page);
 
         Assert::stringContainsString('sif-installment', $js);
+        Assert::stringContainsString('sif-installment-enrollment', $js);
         Assert::stringContainsString('is_installment:', $js);
+        Assert::stringContainsString('payload.inscription_id', $js);
         Assert::stringContainsString(
             'sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)',
             $js
@@ -60,6 +62,14 @@ final class ManualInstallmentIntranetContractTest
         );
         Assert::stringContainsString(
             "'allocation_type' => $allocationType",
+            $workspace
+        );
+        Assert::stringContainsString(
+            "'enrollment_ids' => $enrollmentIds",
+            $workspace
+        );
+        Assert::stringContainsString(
+            "$payload['inscription_id'] = $inscriptionId",
             $workspace
         );
 
