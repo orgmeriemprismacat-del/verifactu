@@ -86,7 +86,6 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'iva_regim' => 'EXEMPT',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
-                'exemption_reason' => 'E1',
                 'total' => $amount,
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => $id,
