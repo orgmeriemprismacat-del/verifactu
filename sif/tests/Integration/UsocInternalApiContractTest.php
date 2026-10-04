@@ -50,6 +50,18 @@ final class UsocInternalApiContractTest
         Assert::stringContainsString("UsocValidationDecisionService", $api);
         Assert::stringContainsString("UsocStudentInvoiceLinkRepository", $api);
         Assert::stringContainsString("UsocEntityPaymentService", $api);
+        Assert::stringContainsString(
+            "preg_match('/^[1-9]\\d{0,18}$/D'",
+            $api
+        );
+        Assert::stringContainsString(
+            "in_array(\$text, ['1', '2'], true)",
+            $api
+        );
+        Assert::same(
+            false,
+            str_contains($api, 'if (!is_numeric($value) || (int) $value <= 0)')
+        );
 
         Assert::stringContainsString("SIF_INTERNAL_USOC_URL", $client);
         Assert::stringContainsString("SIF_INTERNAL_USOC_SIGNED_PATH", $client);
