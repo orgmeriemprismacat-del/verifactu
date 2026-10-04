@@ -36,6 +36,7 @@ final class HistoricalInvoicePayloadBuilderTest
     {
         $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
             'num_visible' => 'R2023/000004',
+            'issue_date' => '2023-03-15 10:00:00',
             'idempotency_key' => 'HISTORIC|LEGACY-ID:4',
             'type' => 'R1',
             'document' => [
