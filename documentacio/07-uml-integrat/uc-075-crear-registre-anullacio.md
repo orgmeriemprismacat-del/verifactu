@@ -150,3 +150,10 @@ Note over S,Q: No es registra REFUND ni es certifica resposta AEAT en aquesta se
 ## 6. Traçabilitat
 
 [UC-75 original](../06-fitxes-funcionals/uc-075.md) · [UC-74 classificador](uc-074-classificar-correccio-fiscal.md) · [UC-76 subsanació original](../06-fitxes-funcionals/uc-076.md) · [UC-77 cua original](../06-fitxes-funcionals/uc-077.md) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordRepository](../../sif/src/Repository/FiscalRecordRepository.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [UC-28 retorn](uc-028-registrar-devolucio.md) · [Moviments per inscripció](00-revisio-moviments-inscripcions.md).
+
+## Actualització executable · 2026-10-04
+
+`AeatFiscalCorrectionService::cancelRecord()` exposa l'executor d'anul·lació al límit administratiu segur. Accepta només `NORMAL`, `RECHAZO_PREVIO` o `SIN_REGISTRO_PREVIO`, exigeix motiu i referència/request id estable, i delega a `FiscalRecordService`. El registre original queda immutable i el nou `RegistroAnulacion` s'encadena globalment.
+
+La intranet només mostra l'acció a rols de `SIF_AEAT_RECORD_MANAGE_ROLES`, exigeix CSRF i demana confirmació explícita que el cas ja ha estat classificat. L'acció **no substitueix UC-005** ni implica devolució econòmica.
+
