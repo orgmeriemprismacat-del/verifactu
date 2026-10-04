@@ -44,7 +44,7 @@ stop
 @startuml
 start
 :Llegir payload;
-:Validar número/data/billing/imports/fiscalitat;
+:Validar A/R, tipus F1/F2 o R1…R5;\nany NUM=data emissió;\ntotals=línies a cèntims;\nbilling/IDs/límits;
 :BEGIN;
 :Preflight número ocupat + fiscal_sequence;
 if (conflicte?) then (sí)
@@ -99,7 +99,7 @@ stop
 @enduml
 ~~~
 
-## 5. FINAL productiu pendent
+## 5. FINAL productiu pendent (infraestructura/evidència, no política fiscal)
 
 ~~~plantuml
 @startuml
