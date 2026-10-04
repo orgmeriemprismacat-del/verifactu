@@ -479,6 +479,21 @@ El detall dels noms interns d'aquests camps es mantindra al diccionari `24-dicci
 
 Per tancar la versio `1.0.0`, cada camp anterior haura de tenir una correspondencia verificable amb taula/camp intern, generador XML o payload AEAT, PDF/QR i prova associada. Una llista documental no acredita per si sola que el registre d'alta estigui implementat.
 
+
+### 11.2. Cobertura de tipus de factura i exclusio F3
+
+El cataleg AEAT contempla el tipus `F3` per a factures expedides en substitucio o canje de factures simplificades previament expedides i declarades. PrisMa ha decidit que aquest procediment **no forma part de l'abast funcional de la versio candidata 1.0.0**.
+
+A data 2026-10-04, l'entitat declara que no ofereix cap flux web, intranet, Redsys o proces intern destinat a convertir factures simplificades ja expedides/declarades en factures `F3`. Per tant:
+
+- el SIF 1.0.0 no s'ha de descriure com a implementacio de tot el cataleg de `TipoFactura` AEAT;
+- `InvoicePayloadValidator.php` admet `F1`, `F2` i `R1`..`R5`, i rebutja `F3`;
+- aquest rebuig es intencionat mentre la decisio d'abast sigui vigent;
+- `R5` no s'ha de confondre amb `F3`: una rectificativa de factura simplificada i una factura substitutiva/canje responen a procediments diferents;
+- si el procediment `F3` s'incorpora en el futur, caldra ampliar model, mapper fiscal, XML, validacions, proves i documentacio abans d'habilitar-lo.
+
+La decisio completa, els limits de la declaracio i la porta de canvi es documenten a [`abast-tipus-factura-aeat.md`](abast-tipus-factura-aeat.md).
+
 ## 12. Seguretat i Permisos
 
 Objectiu:

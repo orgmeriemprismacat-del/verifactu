@@ -58,6 +58,10 @@ return [
                 : 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
         ),
         'qr_spec_version' => getenv('SIF_VERIFACTU_QR_SPEC_VERSION') ?: '0.5.0',
+        'qr_size_mm' => (int) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 35),
+        'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
+        'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
+        'dompdf_autoload' => getenv('SIF_DOMPDF_AUTOLOAD') ?: '',
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
@@ -144,6 +148,11 @@ return [
     'aeat' => [
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
+        'transport_mode' => strtolower(trim(getenv('SIF_AEAT_TRANSPORT_MODE') ?: '')),
+        'production_enabled' => getenv('SIF_AEAT_PRODUCTION_ENABLED') === '1',
+        'release_id' => getenv('SIF_AEAT_RELEASE_ID') ?: '',
+        'release_gate_file' => getenv('SIF_AEAT_RELEASE_GATE_FILE') ?: '',
+        'runtime_environment' => getenv('SIF_ENV') ?: 'local',
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',

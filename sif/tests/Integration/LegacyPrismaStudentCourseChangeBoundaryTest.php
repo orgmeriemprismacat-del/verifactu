@@ -80,9 +80,9 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
             '$standardTargetRaw = (int) $tipusDesc === 1',
             $source
         );
-        Assert::stringContainsString("? $apagarC", $source);
-        Assert::stringContainsString("'standard_target_amount' => $standardTargetAmount", $source);
-        Assert::stringContainsString("'proposed_target_amount' => $apagarC", $source);
+        Assert::stringContainsString('? $apagarC', $source);
+        Assert::stringContainsString('\'standard_target_amount\' => $standardTargetAmount', $source);
+        Assert::stringContainsString('\'proposed_target_amount\' => $apagarC', $source);
     }
 
     private function readEndpoint(): string
