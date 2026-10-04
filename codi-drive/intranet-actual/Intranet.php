@@ -8520,14 +8520,14 @@ class Intranet
    */
 	public function realitzarCanviCurs_modalCanviCurs($idInsc, $anyC, $mesC,
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
-	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc) {
+	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false) {
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
 
 		$sendCoreu = 0;
-		if ( $noEnviarCoreu == "false" ) $sendCoreu = 1;
+		if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;
 
 		echo $this->consultesBD_Web["buscarInfoInscCurs"]."<br />";
 		echo $idInsc."<br />";
@@ -8919,7 +8919,7 @@ class Intranet
 			else
 				throw new Exception('',4070);
 
-			if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
+			if ( !$sifManaged && ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) ) {
 				$to = $mailPrsimaTutor;
 				$subject = "Canvi de curs d'un alumne/a: ".$nom." ".$cognoms;
 
@@ -9076,6 +9076,8 @@ class Intranet
 
 		$conIntra->desconectarBD();
 		$conWeb->desconectarBD();
+	
+		return $idInserit;
 	}
 
 	/* ---------------------------- Donar de baixa ----------------------------- */

@@ -17,363 +17,429 @@ session_start();
 
 function normalizeLegacyCourseChangeMoney(mixed $value, string $field): string
 {
-	if (!is_numeric($value)) {
-		throw new RuntimeException('Error: import no vàlid per a ' . $field . '.', 422);
-	}
-	$amount = (float) $value;
-	if ($amount < 0) {
-		throw new RuntimeException('Error: import negatiu no permès per a ' . $field . '.', 422);
-	}
-	return number_format($amount, 2, '.', '');
+    if (!is_numeric($value)) {
+        throw new RuntimeException('Error: import no vàlid per a ' . $field . '.', 422);
+    }
+    $amount = (float) $value;
+    if ($amount < 0) {
+        throw new RuntimeException('Error: import negatiu no permès per a ' . $field . '.', 422);
+    }
+    return number_format($amount, 2, '.', '');
 }
 
 function loadLegacyCourseChangeSource(int $idInsc): array
 {
-	$conWeb = new ConnexioWeb();
-	$conWeb->connectarBD();
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
 
-	try {
-		$stmt = $conWeb->prepare(
-			"SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC
-			 FROM inscripcions WHERE ID = ? LIMIT 1"
-		);
-		$stmt->bind_param("i", $idInsc);
-		$stmt->execute();
-		$stmt->store_result();
-		if ($stmt->num_rows() !== 1) {
-			$conWeb->closeStmt();
-			throw new RuntimeException('Error: inscripció origen no trobada o ambigua.', 409);
-		}
-		$stmt->bind_result($course, $amount, $paid, $discountType, $discountStatus);
-		$stmt->fetch();
-		$conWeb->closeStmt();
+    try {
+        $stmt = $conWeb->prepare(
+            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU
+             FROM inscripcions WHERE ID = ? LIMIT 1"
+        );
+        $stmt->bind_param("i", $idInsc);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException('Error: inscripció origen no trobada o ambigua.', 409);
+        }
+        $stmt->bind_result($course, $amount, $paid, $discountType, $discountStatus, $dni, $email);
+        $stmt->fetch();
+        $conWeb->closeStmt();
 
-		return [
-			'course' => (string) $course,
-			'amount' => normalizeLegacyCourseChangeMoney($amount, 'preu origen'),
-			'paid' => normalizeLegacyCourseChangeMoney($paid, 'pagament origen'),
-			'discount_type' => (int) $discountType,
-			'discount_status' => (int) $discountStatus,
-		];
-	} finally {
-		$conWeb->desconectarBD();
-	}
+        return [
+            'course' => (string) $course,
+            'amount' => normalizeLegacyCourseChangeMoney($amount, 'preu origen'),
+            'paid' => normalizeLegacyCourseChangeMoney($paid, 'pagament origen'),
+            'discount_type' => (int) $discountType,
+            'discount_status' => (int) $discountStatus,
+            'dni' => trim((string) $dni),
+            'email' => trim((string) $email),
+        ];
+    } finally {
+        $conWeb->desconectarBD();
+    }
 }
 
-function resolveLegacyPrismaStudentCourseChangePrice(
-	int $any,
-	string $mes,
-	string $curs
-): string {
-	$conWeb = new ConnexioWeb();
-	$conWeb->connectarBD();
+function resolveLegacyPrismaStudentCourseChangePrice(int $any, string $mes, string $curs): string
+{
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
 
-	try {
-		$idPreu = null;
-		$hores = null;
+    try {
+        $idPreu = null;
+        $hores = null;
 
-		$stmt = $conWeb->prepare(
-			"SELECT HORES, ID_PREU FROM curs
-			 WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2"
-		);
-		$stmt->bind_param("iss", $any, $mes, $curs);
-		$stmt->execute();
-		$stmt->store_result();
-		if ($stmt->num_rows() === 1) {
-			$stmt->bind_result($hores, $idPreu);
-			$stmt->fetch();
-			$conWeb->closeStmt();
-		} else {
-			$conWeb->closeStmt();
-			$stmt = $conWeb->prepare(
-				"SELECT HORES, ID_PREU FROM jornades
-				 WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2"
-			);
-			$stmt->bind_param("iss", $any, $mes, $curs);
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() !== 1) {
-				$conWeb->closeStmt();
-				throw new RuntimeException(
-					'Error: no s\'ha pogut determinar una edició única per al canvi de curs.',
-					409
-				);
-			}
-			$stmt->bind_result($hores, $idPreu);
-			$stmt->fetch();
-			$conWeb->closeStmt();
-		}
+        $stmt = $conWeb->prepare(
+            "SELECT HORES, ID_PREU FROM curs
+             WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2"
+        );
+        $stmt->bind_param("iss", $any, $mes, $curs);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() === 1) {
+            $stmt->bind_result($hores, $idPreu);
+            $stmt->fetch();
+            $conWeb->closeStmt();
+        } else {
+            $conWeb->closeStmt();
+            $stmt = $conWeb->prepare(
+                "SELECT HORES, ID_PREU FROM jornades
+                 WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2"
+            );
+            $stmt->bind_param("iss", $any, $mes, $curs);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows() !== 1) {
+                $conWeb->closeStmt();
+                throw new RuntimeException(
+                    'Error: no s\'ha pogut determinar una edició única per al canvi de curs.',
+                    409
+                );
+            }
+            $stmt->bind_result($hores, $idPreu);
+            $stmt->fetch();
+            $conWeb->closeStmt();
+        }
 
-		$stmt = $conWeb->prepare(
-			"SELECT IMPORT FROM preu
-			 WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP
-			   AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)"
-		);
-		$stmt->bind_param("i", $idPreu);
-		$stmt->execute();
-		$stmt->store_result();
-		if ($stmt->num_rows() !== 1) {
-			$conWeb->closeStmt();
-			throw new RuntimeException('Error: tarifa base inexistent o ambigua.', 409);
-		}
-		$stmt->bind_result($basePrice);
-		$stmt->fetch();
-		$conWeb->closeStmt();
+        $stmt = $conWeb->prepare(
+            "SELECT IMPORT FROM preu
+             WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP
+               AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)"
+        );
+        $stmt->bind_param("i", $idPreu);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException('Error: tarifa base inexistent o ambigua.', 409);
+        }
+        $stmt->bind_result($basePrice);
+        $stmt->fetch();
+        $conWeb->closeStmt();
 
-		$stmt = $conWeb->prepare(
-			"SELECT PREU FROM descomptes
-			 WHERE ID_PREU = ? AND TIPUS = 1
-			   AND DATAI <= CURRENT_TIMESTAMP
-			   AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)
-			   AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
-			   AND (MES = 'TOTS' OR MES = ?)"
-		);
-		$horesSelector = (string) $hores;
-		$stmt->bind_param("isss", $idPreu, $curs, $horesSelector, $mes);
-		$stmt->execute();
-		$stmt->store_result();
-		if ($stmt->num_rows() !== 1) {
-			$conWeb->closeStmt();
-			throw new RuntimeException(
-				'Error: tarifa Alumne PrisMa inexistent o ambigua per al curs destí.',
-				409
-			);
-		}
-		$stmt->bind_result($discountPrice);
-		$stmt->fetch();
-		$conWeb->closeStmt();
+        $stmt = $conWeb->prepare(
+            "SELECT PREU FROM descomptes
+             WHERE ID_PREU = ? AND TIPUS = 1
+               AND DATAI <= CURRENT_TIMESTAMP
+               AND (DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)
+               AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
+               AND (MES = 'TOTS' OR MES = ?)"
+        );
+        $horesSelector = (string) $hores;
+        $stmt->bind_param("isss", $idPreu, $curs, $horesSelector, $mes);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: tarifa Alumne PrisMa inexistent o ambigua per al curs destí.',
+                409
+            );
+        }
+        $stmt->bind_result($discountPrice);
+        $stmt->fetch();
+        $conWeb->closeStmt();
 
-		$base = (float) normalizeLegacyCourseChangeMoney($basePrice, 'tarifa base destí');
-		$discount = (float) normalizeLegacyCourseChangeMoney(
-			$discountPrice,
-			'tarifa Alumne PrisMa destí'
-		);
-		if ($base <= 0 || $discount <= 0 || $discount >= $base) {
-			throw new RuntimeException(
-				'Error: tarifa Alumne PrisMa incoherent amb la tarifa base del curs destí.',
-				409
-			);
-		}
+        $base = (float) normalizeLegacyCourseChangeMoney($basePrice, 'tarifa base destí');
+        $discount = (float) normalizeLegacyCourseChangeMoney(
+            $discountPrice,
+            'tarifa Alumne PrisMa destí'
+        );
+        if ($base <= 0 || $discount <= 0 || $discount >= $base) {
+            throw new RuntimeException(
+                'Error: tarifa Alumne PrisMa incoherent amb la tarifa base del curs destí.',
+                409
+            );
+        }
 
-		return number_format($discount, 2, '.', '');
-	} finally {
-		$conWeb->desconectarBD();
-	}
+        return number_format($discount, 2, '.', '');
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
+function sifCourseChangeResponseOk(array $response): bool
+{
+    $status = (int) ($response['_http_status'] ?? 0);
+    return $status >= 200 && $status < 300 && ($response['ok'] ?? false) === true;
 }
 
 $usuariDeserialitzat = false;
 $intranetDeserialitzada = false;
 
 try {
-	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-		header('Allow: POST');
-		http_response_code(405);
-		throw new RuntimeException('Error: mètode no permès.');
-	}
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        throw new RuntimeException('Error: mètode no permès.');
+    }
 
-	if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new RuntimeException('Error: sessió no vàlida.');
-	}
+    if (getenv('SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED') !== '1') {
+        http_response_code(503);
+        throw new RuntimeException(
+            'Error: el canvi de curs està bloquejat fins activar l\'orquestrador SIF.'
+        );
+    }
 
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$usuariDeserialitzat = true;
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
-	$intranetDeserialitzada = true;
+    if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+        http_response_code(401);
+        throw new RuntimeException('Error: sessió no vàlida.');
+    }
 
-	if (!is_object($_SESSION['usuari']) || !is_object($_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new RuntimeException('Error: sessió no vàlida.');
-	}
+    $_SESSION['usuari'] = unserialize($_SESSION['usuari']);
+    $usuariDeserialitzat = true;
+    $_SESSION['intranet'] = unserialize($_SESSION['intranet']);
+    $intranetDeserialitzada = true;
 
-	$csrfSessio = (string) ($_SESSION['csrf_alumnes_lifecycle'] ?? '');
-	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
-	if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
-		http_response_code(403);
-		throw new RuntimeException('Error: token CSRF no vàlid.');
-	}
+    if (!is_object($_SESSION['usuari']) || !is_object($_SESSION['intranet'])) {
+        http_response_code(401);
+        throw new RuntimeException('Error: sessió no vàlida.');
+    }
 
-	LegacyInvoiceMutationAuthorization::assertSameOrigin();
-	LegacyInvoiceMutationAuthorization::assertCanEdit(
-		$_SESSION['usuari'],
-		$_SESSION['intranet'],
-		'/alumnes/mostrar-alumne/'
-	);
+    $csrfSessio = (string) ($_SESSION['csrf_alumnes_lifecycle'] ?? '');
+    $csrfRebut = (string) ($_POST['csrfToken'] ?? '');
+    if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
+        http_response_code(403);
+        throw new RuntimeException('Error: token CSRF no vàlid.');
+    }
 
-	$idInscRaw = $_POST['idinsc'] ?? null;
-	if (filter_var($idInscRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-		http_response_code(422);
-		throw new RuntimeException('Error: inscripció no vàlida.');
-	}
-	$idInsc = (int) $idInscRaw;
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertCanEdit(
+        $_SESSION['usuari'],
+        $_SESSION['intranet'],
+        '/alumnes/mostrar-alumne/'
+    );
 
-	(new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
-		$_SESSION['usuari'],
-		$idInsc,
-		'course_change'
-	);
+    $idInscRaw = $_POST['idinsc'] ?? null;
+    if (filter_var($idInscRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+        http_response_code(422);
+        throw new RuntimeException('Error: inscripció no vàlida.');
+    }
+    $idInsc = (int) $idInscRaw;
 
-	$anyC = (string) ($_POST['any'] ?? '');
-	$mesC = (string) ($_POST['mes'] ?? '');
-	$cursC = (string) ($_POST['curs'] ?? '');
-	$numeroCanvi = (string) ($_POST['numero'] ?? '');
-	$apagarC = (string) ($_POST['apagar'] ?? '');
-	$pagatC = (string) ($_POST['pagat'] ?? '');
-	$pendentC = (string) ($_POST['pendent'] ?? '');
-	$despesesC = (string) ($_POST['despeses'] ?? '');
-	$obsCanvi = (string) ($_POST['obs'] ?? '');
-	$motiuCanvi = trim((string) ($_POST['motiu'] ?? ''));
-	$enviarCoreu = (string) ($_POST['enviarCoreu'] ?? '');
+    (new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
+        $_SESSION['usuari'],
+        $idInsc,
+        'course_change'
+    );
 
-	/*
-	 * UC-020/P06: TIPUS_DESC, VALID_DESC i imports AP no són autoritat del navegador.
-	 * La inscripció origen es rellegeix sempre de BD. Si és Alumne PrisMa,
-	 * la tarifa del curs destí es resol al servidor amb curs/hores/mes i unicitat.
-	 */
-	$source = loadLegacyCourseChangeSource($idInsc);
-	$tipusDesc = (string) $source['discount_type'];
-	$validDesc = (string) $source['discount_status'];
+    $anyC = (string) ($_POST['any'] ?? '');
+    $mesC = (string) ($_POST['mes'] ?? '');
+    $cursC = trim((string) ($_POST['curs'] ?? ''));
+    $numeroCanvi = (string) ($_POST['numero'] ?? '');
+    $apagarC = (string) ($_POST['apagar'] ?? '');
+    $despesesC = normalizeLegacyCourseChangeMoney(
+        $_POST['despeses'] ?? '0',
+        'despeses de gestió'
+    );
+    $obsCanvi = (string) ($_POST['obs'] ?? '');
+    $motiuCanvi = trim((string) ($_POST['motiu'] ?? ''));
+    $noEnviarCoreu = (string) ($_POST['enviarCoreu'] ?? '');
+    $expectedFingerprint = strtolower(trim((string) ($_POST['sif_preview_fingerprint'] ?? '')));
+    $excessResolution = strtoupper(trim((string) ($_POST['sif_excess_resolution'] ?? '')));
+    $compensationAmount = normalizeLegacyCourseChangeMoney(
+        $_POST['sif_compensation_amount'] ?? '0',
+        'compensació'
+    );
+    $uuidCredit = trim((string) ($_POST['sif_uuid_credit'] ?? ''));
 
-	if ((int) $tipusDesc === 1) {
-		$apagarC = resolveLegacyPrismaStudentCourseChangePrice(
-			(int) $anyC,
-			$mesC,
-			$cursC
-		);
-		$pagatC = $source['paid'];
-		$despesesNormalitzades = normalizeLegacyCourseChangeMoney(
-			$despesesC,
-			'despeses de gestió'
-		);
-		$pendentC = number_format(
-			(float) $apagarC + (float) $despesesNormalitzades - (float) $pagatC,
-			2,
-			'.',
-			''
-		);
-		$despesesC = $despesesNormalitzades;
-	}
+    if ($cursC === '' || $motiuCanvi === '') {
+        http_response_code(422);
+        throw new RuntimeException('Error: curs destí i motiu són obligatoris.');
+    }
+    if (preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint) !== 1) {
+        http_response_code(409);
+        throw new RuntimeException(
+            'Error: cal recalcular la previsualització SIF abans de confirmar.'
+        );
+    }
 
-	if ($motiuCanvi === '') {
-		http_response_code(422);
-		throw new RuntimeException('Error: cal indicar el motiu del canvi.');
-	}
+    $source = loadLegacyCourseChangeSource($idInsc);
+    $tipusDesc = (string) $source['discount_type'];
+    $validDesc = (string) $source['discount_status'];
 
-	if (getenv('SIF_COURSE_CHANGE_PREVIEW_ENFORCED') === '1') {
-		$actorText = $_SESSION['usuari']->getUsuari();
-		$actorId = is_object($actorText) && method_exists($actorText, 'get')
-			? trim((string) $actorText->get())
-			: '';
-		$roles = $_SESSION['usuari']->getRols();
-		if (!is_array($roles)) {
-			$roles = [];
-		}
-		if ($actorId === '' || $roles === []) {
-			http_response_code(403);
-			throw new RuntimeException('Error: actor SIF no vàlid.');
-		}
+    if ((int) $tipusDesc === 1) {
+        $apagarC = resolveLegacyPrismaStudentCourseChangePrice(
+            (int) $anyC,
+            $mesC,
+            $cursC
+        );
+    } else {
+        $apagarC = normalizeLegacyCourseChangeMoney(
+            $_SESSION['intranet']->buscarPreuAPagar_modalCanviCurs(
+                $idInsc,
+                $anyC,
+                $mesC,
+                $cursC,
+                $source['amount'],
+                $tipusDesc,
+                $validDesc
+            ),
+            'preu destí'
+        );
+    }
 
-		$manualPriceReason = trim((string) ($_POST['sif_manual_price_reason'] ?? ''));
-		$expectedFiscalDecision = trim((string) ($_POST['sif_expected_fiscal_decision'] ?? ''));
-		$expectedEconomicDecision = trim((string) ($_POST['sif_expected_economic_decision'] ?? ''));
+    $actorText = $_SESSION['usuari']->getUsuari();
+    $actorId = is_object($actorText) && method_exists($actorText, 'get')
+        ? trim((string) $actorText->get())
+        : '';
+    $roles = $_SESSION['usuari']->getRols();
+    if (!is_array($roles) || $actorId === '') {
+        http_response_code(403);
+        throw new RuntimeException('Error: actor SIF no vàlid.');
+    }
 
-		$standardTargetRaw = (int) $tipusDesc === 1
-			? $apagarC
-			: $_SESSION['intranet']->buscarPreuAPagar_modalCanviCurs(
-			$idInsc,
-			$anyC,
-			$mesC,
-			$cursC,
-			$source['amount'],
-			$tipusDesc,
-			$validDesc
-		);
-		$standardTargetAmount = normalizeLegacyCourseChangeMoney($standardTargetRaw, 'target price');
+    $manualPriceReason = trim((string) ($_POST['sif_manual_price_reason'] ?? ''));
+    $idempotencyKey = 'UC071|INSC:' . $idInsc . '|FP:' . $expectedFingerprint;
 
-		$client = new SifInternalApiClient();
-		$preview = $client->previewCourseChange($actorId, $roles, [
-			'source_enrollment_id' => $idInsc,
-			'source_course' => $source['course'],
-			'target_course' => $cursC,
-			'original_amount' => $source['amount'],
-			'standard_target_amount' => $standardTargetAmount,
-			'proposed_target_amount' => $apagarC,
-			'paid_amount' => $source['paid'],
-			'management_fee' => $despesesC,
-			'manual_price_reason' => $manualPriceReason,
-		]);
+    $notificationRecipients = [];
+    $userSuppressedMail = in_array(strtolower($noEnviarCoreu), ['1', 'true', 'on', 'yes'], true);
+    if (!$userSuppressedMail && $source['email'] !== '') {
+        $notificationRecipients[] = [
+            'recipient_type' => 'STUDENT',
+            'recipient_hash' => hash('sha256', mb_strtolower($source['email'], 'UTF-8')),
+        ];
+    }
 
-		$previewStatus = (int) ($preview['_http_status'] ?? 0);
-		unset($preview['_http_status']);
-		if (
-			$previewStatus < 200
-			|| $previewStatus >= 300
-			|| ($preview['ok'] ?? false) !== true
-			|| ($preview['can_confirm_legacy_change'] ?? false) !== true
-		) {
-			http_response_code(409);
-			throw new RuntimeException('Error: el preflight SIF ha rebutjat el canvi.');
-		}
+    $command = [
+        'source_enrollment_id' => $idInsc,
+        'source_course' => $source['course'],
+        'target_course' => $cursC,
+        'original_amount' => $source['amount'],
+        'standard_target_amount' => $apagarC,
+        'proposed_target_amount' => $apagarC,
+        'paid_amount' => $source['paid'],
+        'management_fee' => $despesesC,
+        'manual_price_reason' => $manualPriceReason,
+        'holder_nif_cif' => $source['dni'],
+        'discounts' => [[
+            'scope' => 'SOURCE',
+            'type' => $tipusDesc,
+            'status' => $validDesc,
+            'label' => 'Descompte heretat del registre origen',
+        ]],
+        'idempotency_key' => $idempotencyKey,
+        'expected_preview_fingerprint' => $expectedFingerprint,
+        'reason' => $motiuCanvi,
+        'excess_resolution' => $excessResolution,
+        'compensation_amount' => $compensationAmount,
+        'uuid_credit' => $uuidCredit !== '' ? $uuidCredit : null,
+        'notification_recipients' => $notificationRecipients,
+    ];
 
-		$impact = is_array($preview['impact'] ?? null) ? $preview['impact'] : [];
-		$actualFiscalDecision = (string) ($impact['fiscal_decision'] ?? '');
-		$actualEconomicDecision = (string) ($impact['economic_decision'] ?? '');
-		if ($expectedFiscalDecision !== '' && $expectedFiscalDecision !== $actualFiscalDecision) {
-			http_response_code(409);
-			throw new RuntimeException('Error: la decisió fiscal ha canviat abans de confirmar.');
-		}
-		if ($expectedEconomicDecision !== '' && $expectedEconomicDecision !== $actualEconomicDecision) {
-			http_response_code(409);
-			throw new RuntimeException('Error: la decisió econòmica ha canviat abans de confirmar.');
-		}
+    $client = new SifInternalApiClient();
+    $confirmed = $client->confirmCourseChange($actorId, $roles, $command);
+    if (!sifCourseChangeResponseOk($confirmed)) {
+        $status = (int) ($confirmed['_http_status'] ?? 502);
+        http_response_code($status >= 400 && $status <= 599 ? $status : 502);
+        throw new RuntimeException(
+            'Error: el SIF no ha pogut confirmar el canvi de curs.'
+        );
+    }
+    unset($confirmed['_http_status']);
 
-		$pagatC = normalizeLegacyCourseChangeMoney(
-			$impact['paid_amount'] ?? $source['paid'],
-			'paid amount'
-		);
-		$pendentC = number_format(
-			(float) normalizeLegacyCourseChangeMoney($apagarC, 'target amount')
-			+ (float) normalizeLegacyCourseChangeMoney($despesesC, 'management fee')
-			- (float) $pagatC,
-			2,
-			'.',
-			''
-		);
-	}
+    $uuidEvent = (string) ($confirmed['uuid_event'] ?? '');
+    $status = strtoupper((string) ($confirmed['status'] ?? ''));
 
-	echo $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
-		$idInsc,
-		$anyC,
-		$mesC,
-		$cursC,
-		$numeroCanvi,
-		$apagarC,
-		$pagatC,
-		$pendentC,
-		$despesesC,
-		$obsCanvi,
-		$motiuCanvi,
-		$enviarCoreu,
-		$tipusDesc,
-		$validDesc
-	);
+    if ($status === 'COMPLETED') {
+        echo 'OK|SIF_EVENT:' . $uuidEvent . '|IDEMPOTENT_REUSE';
+        return;
+    }
+
+    if ($status === 'FISCAL_PENDING') {
+        http_response_code(409);
+        throw new RuntimeException(
+            'Error: canvi registrat al SIF però pendent de completar l\'efecte fiscal. '
+            . 'No s\'ha modificat la inscripció ni Moodle. Event: ' . $uuidEvent
+        );
+    }
+
+    if ($status !== 'ACADEMIC_PENDING') {
+        http_response_code(409);
+        throw new RuntimeException(
+            'Error: el canvi SIF no està preparat per a la fase acadèmica. Event: ' . $uuidEvent
+        );
+    }
+
+    $pendentC = number_format(
+        max(0, (float) $apagarC + (float) $despesesC - (float) $source['paid']),
+        2,
+        '.',
+        ''
+    );
+
+    ob_start();
+    try {
+        $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
+            $idInsc,
+            $anyC,
+            $mesC,
+            $cursC,
+            $numeroCanvi,
+            $apagarC,
+            $source['paid'],
+            $pendentC,
+            $despesesC,
+            $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
+            $motiuCanvi,
+            'true',
+            $tipusDesc,
+            $validDesc,
+            true
+        );
+    } finally {
+        ob_end_clean();
+    }
+
+    if (!is_int($targetEnrollmentId) && !ctype_digit((string) $targetEnrollmentId)) {
+        throw new RuntimeException(
+            'Error: l\'adapter acadèmic no ha retornat la inscripció destí.'
+        );
+    }
+    $targetEnrollmentId = (int) $targetEnrollmentId;
+
+    $completed = $client->completeCourseChangeAcademic($actorId, $roles, [
+        'uuid_event' => $uuidEvent,
+        'target_enrollment_id' => $targetEnrollmentId,
+        'academic_result' => [
+            'adapter' => 'legacy-academic-moodle-v1',
+            'source_enrollment_id' => $idInsc,
+            'target_enrollment_id' => $targetEnrollmentId,
+            'legacy_financial_fields_are_projection_only' => true,
+        ],
+    ]);
+
+    if (!sifCourseChangeResponseOk($completed)
+        || strtoupper((string) ($completed['status'] ?? '')) !== 'COMPLETED'
+    ) {
+        throw new RuntimeException(
+            'Error: fase acadèmica completada però no s\'ha pogut tancar l\'event SIF. '
+            . 'Requereix reconciliació manual. Event: ' . $uuidEvent
+        );
+    }
+
+    echo 'OK|SIF_EVENT:' . $uuidEvent . '|TARGET_INSC:' . $targetEnrollmentId;
 } catch (Throwable $e) {
-	$code = (int) $e->getCode();
-	$status = $code >= 400 && $code <= 599 ? $code : 500;
-	http_response_code($status);
+    $code = (int) $e->getCode();
+    $status = http_response_code();
+    if (!is_int($status) || $status < 400) {
+        $status = $code >= 400 && $code <= 599 ? $code : 500;
+        http_response_code($status);
+    }
 
-	if ($status >= 500) {
-		echo 'Error: no s’ha pogut completar l’operació.';
-	} else {
-		echo $e->getMessage() !== '' ? $e->getMessage() : missatgeError($status);
-	}
+    if ($status >= 500 && !str_starts_with($e->getMessage(), 'Error:')) {
+        echo 'Error: no s’ha pogut completar l’operació.';
+    } else {
+        echo $e->getMessage() !== '' ? $e->getMessage() : missatgeError($status);
+    }
 } finally {
-	if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
-		$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	}
-	if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
-		$_SESSION['intranet'] = serialize($_SESSION['intranet']);
-	}
+    if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
+        $_SESSION['usuari'] = serialize($_SESSION['usuari']);
+    }
+    if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
+        $_SESSION['intranet'] = serialize($_SESSION['intranet']);
+    }
 }
-
 ?>

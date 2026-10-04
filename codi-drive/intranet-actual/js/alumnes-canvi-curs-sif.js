@@ -5,6 +5,7 @@
         standardTargetAmount: null,
         preview: null,
         previewFingerprint: null,
+        serverPreviewFingerprint: null,
         allowLegacyClick: false
     };
 
@@ -106,6 +107,7 @@
         state.standardTargetAmount = normalized;
         state.preview = null;
         state.previewFingerprint = null;
+        state.serverPreviewFingerprint = null;
 
         ensureEnhancement();
         $('#uc071-preu-estandard').text(normalized);
@@ -128,6 +130,7 @@
     function invalidatePreview() {
         state.preview = null;
         state.previewFingerprint = null;
+        state.serverPreviewFingerprint = null;
         $('#uc071-preview-status')
             .removeClass('text-danger text-success')
             .addClass('text-muted')
@@ -152,7 +155,10 @@
             proposed_target_amount: proposed,
             paid_amount: paid,
             management_fee: fee,
-            manual_price_reason: String($('#uc071-motiu-preu-manual').val() || '').trim()
+            manual_price_reason: String($('#uc071-motiu-preu-manual').val() || '').trim(),
+            excess_resolution: String($('#uc071-excess-resolution').val() || '').trim(),
+            compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
+            uuid_credit: String($('#uc071-credit-uuid').val() || '').trim()
         };
     }
 
@@ -235,8 +241,83 @@
             $('<div>').text('Impacte econòmic: ' + economicLabel(impact))
         );
 
-        if (result.invoice && result.invoice.num_visible) {
-            list.append($('<div>').text('Factura SIF relacionada: ' + result.invoice.num_visible));
+        var invoices = Array.isArray(result.invoices) ? result.invoices : [];
+        if (invoices.length) {
+            var invoiceBox = $('<div>', {'class': 'mt-2'});
+            invoiceBox.append($('<div>', {'class': 'fw-bold'}).text('Factures existents'));
+            invoices.forEach(function (invoice) {
+                var suffix = invoice.before_payment ? ' · emesa abans de cobrament' : '';
+                invoiceBox.append(
+                    $('<div>').text(
+                        (invoice.num_visible || invoice.uuid_factura)
+                        + ' · cobrat ' + (invoice.paid_amount || '0.00') + ' €'
+                        + ' · ' + (invoice.estat_cobrament || '—')
+                        + suffix
+                    )
+                );
+            });
+            list.append(invoiceBox);
+        }
+
+        var balance = result.balance || {};
+        list.append(
+            $('<div>', {'class': 'mt-2'}).text('Saldo disponible: ' + (balance.available || '0.00') + ' €'),
+            $('<div>').text('Diferència després del cobrat: ' + (impact.difference || '0.00') + ' €'),
+            $('<div>').text('Acció econòmica: ' + (impact.economic_action || impact.economic_decision || '—')),
+            $('<div>').text('Acció fiscal prevista: ' + (impact.fiscal_action || impact.fiscal_decision || '—'))
+        );
+
+        var discounts = Array.isArray(result.discounts) ? result.discounts : [];
+        if (discounts.length) {
+            list.append(
+                $('<div>').text('Descomptes: ' + discounts.map(function (d) {
+                    return (d.label || d.type || 'descompte') + (d.status ? ' (' + d.status + ')' : '');
+                }).join(' · '))
+            );
+        }
+
+        $('#uc071-economic-resolution').remove();
+        var resolution = $('<div>', {id: 'uc071-economic-resolution', 'class': 'mt-3'});
+        if (impact.economic_decision === 'EXCESS_TO_RESOLVE') {
+            resolution.append(
+                $('<label>', {'for': 'uc071-excess-resolution', 'class': 'form-label fw-bold'})
+                    .text('Resolució de l’excés'),
+                $('<select>', {id: 'uc071-excess-resolution', 'class': 'form-select'}).append(
+                    $('<option>', {value: ''}).text('Cal decidir…'),
+                    $('<option>', {value: 'REFUND'}).text('Devolució'),
+                    $('<option>', {value: 'CREDIT'}).text('Crear saldo')
+                )
+            );
+        }
+        var available = Number.parseFloat(balance.available || '0');
+        var due = Number.parseFloat(impact.amount_due || '0');
+        if (available > 0 && due > 0) {
+            var creditSelect = $('<select>', {id: 'uc071-credit-uuid', 'class': 'form-select mb-2'}).append(
+                $('<option>', {value: ''}).text('Sense compensació')
+            );
+            (balance.credits || []).forEach(function (credit) {
+                creditSelect.append(
+                    $('<option>', {value: credit.UUID_CREDIT})
+                        .text(credit.UUID_CREDIT + ' · ' + credit.IMPORT_DISPONIBLE + ' €')
+                );
+            });
+            resolution.append(
+                $('<label>', {'for': 'uc071-credit-uuid', 'class': 'form-label fw-bold mt-2'})
+                    .text('Saldo a compensar'),
+                creditSelect,
+                $('<input>', {
+                    id: 'uc071-compensation-amount',
+                    type: 'number',
+                    min: '0',
+                    step: '0.01',
+                    max: Math.min(available, due).toFixed(2),
+                    value: '0.00',
+                    'class': 'form-control'
+                })
+            );
+        }
+        if (resolution.children().length) {
+            list.append(resolution);
         }
         if (result.invoice_resolution === 'MULTIPLE') {
             list.append(
@@ -292,6 +373,7 @@
             renderPreview(result);
             state.preview = result;
             state.previewFingerprint = fingerprint(payload());
+            state.serverPreviewFingerprint = result.preview_fingerprint || null;
             return result;
         });
     }
@@ -351,10 +433,10 @@
         var currentFingerprint = fingerprint(data);
         var ready = state.preview
             && state.previewFingerprint === currentFingerprint
-            && state.preview.can_confirm_legacy_change === true;
+            && state.preview.can_confirm === true;
 
         var proceed = function (result) {
-            if (!result.can_confirm_legacy_change) {
+            if (!result.can_confirm) {
                 renderError('El canvi necessita revisió abans de poder-se confirmar.');
                 return;
             }
@@ -402,7 +484,11 @@
             sif_standard_target_amount: data.standard_target_amount,
             sif_manual_price_reason: data.manual_price_reason,
             sif_expected_fiscal_decision: impact.fiscal_decision || '',
-            sif_expected_economic_decision: impact.economic_decision || ''
+            sif_expected_economic_decision: impact.economic_decision || '',
+            sif_preview_fingerprint: state.serverPreviewFingerprint || '',
+            sif_excess_resolution: String($('#uc071-excess-resolution').val() || ''),
+            sif_compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
+            sif_uuid_credit: String($('#uc071-credit-uuid').val() || '')
         };
 
         options.type = 'POST';
@@ -424,6 +510,7 @@
                 state.standardTargetAmount = normalizedMoney($('#apagar-nou-registre').val());
                 state.preview = null;
                 state.previewFingerprint = null;
+        state.serverPreviewFingerprint = null;
                 ensureEnhancement();
             }, 0);
         }
