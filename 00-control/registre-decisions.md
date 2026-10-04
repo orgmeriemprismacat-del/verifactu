@@ -1259,3 +1259,31 @@ Font: respostes agrupades 1–3 de la usuària. La renovació queda definida doc
 **Decisions confirmades el 25/09/2026:** (DEC-108-03m) es pot tornar a renovar si la persona ho demana, tot i que la usuària indica que això no passa habitualment; no s’ha establert un màxim numèric ni una renovació automàtica. (DEC-108-01a) la identificació per comprovar repetició del tastet és el **DNI**, conjuntament amb el tastet. (DEC-108-07) avisos de tastets i butlletí general pertanyen a **la mateixa subscripció**; no dissenyar dues subscripcions independents per aquests dos noms. Els avisos operatius d’accés/renovació continuen independents de l’opció comercial.
 
 Preferència expressa: revisar primer tot el codi disponible i la documentació abans de preguntar dades deduïbles. Inventari i contrast global a `00-control/revisio-codi-drive-2026-09-25/`; lectura semàntica dirigida i escaneig automàtic es distingeixen explícitament.
+
+
+## 2026-10-04 — DEC-AEAT-F3-2026-10-04: F3 fora de l'abast funcional de SIF PrisMa 1.0.0
+
+Decisio:
+Associacio PrisMa declara que, segons l'operativa de facturacio coneguda a 2026-10-04, no ha emes factures `F3` i que la versio candidata 1.0.0 no ofereix el procediment AEAT `F3` de substitucio/canje de factures simplificades previament expedides i declarades. `F3` queda fora de l'abast funcional declarat. No s'afegeix al validador: el rebuig actual de `F3` es intencionat mentre aquesta decisio sigui vigent.
+
+Motiu:
+L'AEAT contempla `F3` com una tipologia diferenciada, pero PrisMa no te previst aquest procediment en els fluxos web, intranet, Redsys ni processos interns de la versio 1.0.0. Afegir el codi al validador sense modelar les factures substituides, el mapper fiscal, l'XML i les proves crearia una falsa aparenca de cobertura.
+
+Impacte:
+La documentacio no pot afirmar cobertura completa del cataleg AEAT. La candidata 1.0.0 manté `F1`, `F2` i `R1`..`R5` dins del contracte tecnic actual i `F3` explicitament fora d'abast. Qualsevol necessitat futura de `F3` exigeix nova decisio de versio, implementacio, proves, actualitzacio de la declaracio/documentacio i porta de release abans de produccio.
+
+Control executable:
+- `InvoicePayloadValidator` rebutja `F3` de forma explicita.
+- `InvoiceTypeCoverageAuditService` comprova en mode read-only la distribucio de `factura.TIPUS_FACTURA`.
+- `preflight-aeat-worker.php` incorpora aquest control i genera `F3_OUT_OF_DECLARED_SCOPE` si detecta algun `F3`, deixant el worker en NO-GO.
+- La BD autoritativa del SIF nou s'ha de verificar amb `f3_count = 0`. Aquest control no reconstrueix per si sol la qualificacio fiscal de l'historic llegat, que no tenia classificacio F1/F2/F3; per al llegat es conserva declaracio funcional + revisio dels punts reals de generacio de factura.
+
+Traçabilitat:
+- `documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md`
+- `documentacio/01-compliment-aeat/documentacio-sif-aeat.md`
+- `documentacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md`
+- `documentacio/09-evidencies/AEAT-F3/README.md`
+- `sif/src/Service/InvoicePayloadValidator.php`
+- `sif/src/Service/InvoiceTypeCoverageAuditService.php`
+- `sif/scripts/audit-f3-scope.php`
+- `sif/scripts/preflight-aeat-worker.php`

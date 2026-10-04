@@ -38,20 +38,20 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 
 | ID | Cas d'ús | Fitxa integrada | Estat original |
 | --- | --- | --- | --- |
-| UC-01 | Emetre o reutilitzar factura | [Fitxa i UML](uc-001-emetre-o-reutilitzar-factura.md) | `[BASE]` |
+| UC-01 | Emetre o reutilitzar factura | [Fitxa i UML](uc-001-emetre-o-reutilitzar-factura.md) · [auditoria i traçabilitat](uc-001-auditoria-tracabilitat-2026-10-02.md) · [classes A/F](uc-001-classes-actual-final.md) · [seqüències A/F](uc-001-sequencies-actual-final.md) · [activitats A/F](uc-001-activitats-superficies-actual-final.md) · [inventari PHP/JS](uc-001-inventari-codi-php-js-actual-final-2026-10-02.md) · [revalidació 03/10](uc-001-revalidacio-2026-10-03.md) | `[RECONCILIAT #145 · CORE ENDURIT · TRAÇA REDSYS/ALUMNE PRISMA E2E IMPLEMENTADA · CI #145/PREPROD/F107/F109 PENDENTS]` |
 | UC-02 | Registrar pagament sobre factura | [Fitxa i UML](uc-002-registrar-cobrament-factura.md) | `[BASE]` |
 | UC-03 | Processar cobrament Redsys asíncron | [Fitxa i UML](uc-003-processar-cobrament-redsys-asincron.md) | `[ASYNC]` |
 | UC-04 | Emetre factura abans de cobrar | [Fitxa i UML](uc-004-emetre-factura-abans-cobrar.md) | `[PARCIAL]` |
 | UC-05 | Crear rectificativa | [Fitxa i UML](uc-005-rectificar-factura.md) | `[PARCIAL]` |
 | UC-06 | Registrar devolució, saldo o compensació | [Fitxa i UML](uc-006-devolucio-saldo-compensacio.md) | `[PARCIAL]` |
 | UC-07 | Consultar factura, estat i document | [Fitxa i UML](uc-007-consultar-factura-estat-document.md) · [Auditoria detallada](02-auditoria-detallada-uc-007-consultar-factura-estat-document-2026-09-29.md) | `[DISSENY]` |
-| UC-08 | Gestionar incidència | [Fitxa i UML](uc-008-gestionar-incidencia-sif.md) · [tancament auditoria](09-tancament-auditoria-uc-008-2026-10-02.md) | `[AUDITORIA TANCADA · CODI/CI 844/0 · ACCEPTACIÓ PREPROD PENDENT]` |
-| UC-09 | Remetre registre a AEAT | [Fitxa i UML](uc-009-remetre-registre-aeat.md) | `[DISSENY]` |
+| UC-08 | Gestionar incidència | [Fitxa i UML](uc-008-gestionar-incidencia-sif.md) · [tancament auditoria](09-tancament-auditoria-uc-008-2026-10-02.md) · [revalidació 03/10](uc-008-revalidacio-main-2026-10-03.md) · [runbook preprod](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md) | `[AUDITORIA TANCADA · CODI COMPLET · REGRESSIÓ UC-008 PASS · CI GLOBAL 920/5 · 5 PACK · ACCEPTACIÓ PREPROD PENDENT]` |
+| UC-09 | Remetre registre a AEAT | [Fitxa i UML](uc-009-remetre-registre-aeat.md) · [classes A/F](uc-009-classes-actual-final.md) · [seqüències A/F](uc-009-sequencies-actual-final.md) · [activitats A/F](uc-009-activitats-actual-final.md) · [auditoria 03/10](uc-009-auditoria-tracabilitat-2026-10-03.md) | `[IMPLEMENTAT · 57/0 ABANS EXTENSIÓ EVIDÈNCIA · CI HEAD FINAL PENDENT · PREPROD PENDENT]` |
 | UC-10 | Gestionar configuració i versió | [Fitxa i UML](uc-010-gestionar-configuracio-versio.md) | `[DISSENY]` |
 | UC-11 | Importar factura històrica | [Fitxa i UML](uc-011-importar-factura-historica.md) | `[BASE]` |
 | UC-12 | Gestionar el cicle de morositat i reclamació | [Fitxa i UML](uc-012-morositat-reclamacio.md) | `[PARCIAL]` |
 | UC-13 | Orquestrar la doble facturació USOC | [Fitxa i UML](uc-013-orquestrar-doble-facturacio-usoc.md) | `[PARCIAL]` |
-| UC-14 | Comprar curs normal per Redsys | [Fitxa i UML](uc-014-comprar-curs-redsys.md) · [classes A/F](uc-014-classes-actual-final.md) · [seqüències A/F](uc-014-sequencies-actual-final.md) · [activitats RM-037](uc-014-activitats-pagines-redsys-actual-final.md) · [auditoria 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md) · [tancament](uc-014-tancament-auditoria-2026-10-02.md) | `[AUDITORIA + IMPLEMENTACIÓ TANCADES · ACCEPTACIÓ REDSYS PREPROD/CUTOVER PENDENT]` |
+| UC-14 | Comprar curs normal per Redsys | [Fitxa i UML](uc-014-comprar-curs-redsys.md) · [classes A/F](uc-014-classes-actual-final.md) · [seqüències A/F](uc-014-sequencies-actual-final.md) · [activitats RM-037](uc-014-activitats-pagines-redsys-actual-final.md) · [auditoria 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md) · [tancament](uc-014-tancament-auditoria-2026-10-02.md) · [CI net 04/10](uc-014-reconciliacio-ci-main-2026-10-04.md) | `[AUDITORIA + IMPLEMENTACIÓ TANCADES · GATE UC-014 SELECTIU · ACCEPTACIÓ REDSYS PREPROD/CUTOVER PENDENT]` |
 | UC-14a | Comprar taller | [Fitxa i UML](uc-014a-comprar-taller.md) | `[PARCIAL]` |
 | UC-14b | Comprar jornada | [Fitxa i UML](uc-014b-comprar-jornada.md) | `[PARCIAL]` |
 | UC-15 | Comprar pack | [Fitxa i UML](uc-015-comprar-pack.md) | `[BASE/ASYNC/PARCIAL]` |
@@ -59,12 +59,12 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 | UC-16a | Afegir participant després d'emetre | [Fitxa i UML](uc-016a-afegir-participant-grup-emes.md) | `[DISSENY]` |
 | UC-16b | Treure participant després d'emetre | [Fitxa i UML](uc-016b-treure-participant-grup-emes.md) | `[DISSENY]` |
 | UC-17 | Comprar regal | [Fitxa i UML](uc-017-comprar-regal.md) | `[BASE/ASYNC/PARCIAL]` |
-| UC-18 | Bescanviar regal | [Fitxa i UML](uc-018-bescanviar-regal.md) · [classes A/F](uc-018-classes-actual-final.md) · [seqüències A/F](uc-018-sequencies-actual-final.md) · [activitats](uc-018-activitats-pagines-bescanvi-regal-actual-final.md) · [auditoria](04-auditoria-detallada-uc-018-bescanviar-regal-2026-09-30.md) · [proves](05-proves-pendents-uc-018-implementacio.md) · [tancament 02/10](10-tancament-auditoria-uc-018-2026-10-02.md) | `[IMPLEMENTAT · AUDITORIA TANCADA · CI 858/0 · PREPROD PENDENT 02/10]` |
+| UC-18 | Bescanviar regal | [Fitxa i UML](uc-018-bescanviar-regal.md) · [classes A/F](uc-018-classes-actual-final.md) · [seqüències A/F](uc-018-sequencies-actual-final.md) · [activitats](uc-018-activitats-pagines-bescanvi-regal-actual-final.md) · [auditoria](04-auditoria-detallada-uc-018-bescanviar-regal-2026-09-30.md) · [proves](05-proves-pendents-uc-018-implementacio.md) · [tancament 02/10](10-tancament-auditoria-uc-018-2026-10-02.md) · [revalidació 03/10](11-revalidacio-auditoria-uc-018-2026-10-03.md) · [inventari PHP/JS](12-inventari-codi-php-js-uc-018-2026-10-03.md) | `[IMPLEMENTAT · CORE CI 858/0 · PATCH PUBLIC 03/10 CI PENDENT · PREPROD PENDENT]` |
 | UC-18a | Gestionar regal caducat o duplicat | [Fitxa i UML](uc-018a-regal-caducat-duplicat.md) | `[DISSENY]` |
 | UC-19 | Validar afiliació USOC | [Fitxa i UML](uc-019-validar-afiliacio-usoc.md) | `[DISSENY]` |
 | UC-19a | Facturar part de l'alumne USOC | [Fitxa i UML](uc-019a-facturar-part-alumne-usoc.md) | `[BASE/ASYNC/PARCIAL]` |
 | UC-19b | Facturar diferència a USOC | [Fitxa i UML](uc-019b-facturar-part-entitat-usoc.md) | `[BASE/PARCIAL]` |
-| UC-20 | Aplicar Alumne PrisMa | [Fitxa i UML](uc-020-aplicar-alumne-prisma.md) | `[PARCIAL]` |
+| UC-20 | Aplicar Alumne PrisMa | [Fitxa i UML](uc-020-aplicar-alumne-prisma.md) · [classes A/F](uc-020-classes-actual-final.md) · [seqüències A/F](uc-020-sequencies-actual-final.md) · [activitats P01–P06](uc-020-activitats-pagines-actual-final.md) · [auditoria](uc-020-auditoria-tracabilitat-2026-09-29.md) · [matriu AP](uc-020-matriu-proves-ap-01-84.md) · [CI](uc-020-evidencia-ci-2026-10-03.md) · [inventari PHP/JS](uc-020-inventari-codi-php-js-actual-final-2026-10-04.md) · [runtime web/pay](uc-020-inventari-runtime-pay-prisma-2026-10-04.md) · [revalidació 04/10](uc-020-revalidacio-2026-10-04.md) | `[AUDIT_CLOSED_REVALIDATED_04-10 · HARDENING_RETRY_IMPLEMENTAT · CI_HEAD_PENDENT · ROLLOUT_PENDENT]` |
 | UC-20a | Validar Carnet Jove | [Fitxa i UML](uc-020a-validar-carnet-jove.md) | `[DISSENY]` |
 | UC-20b | Aplicar descompte sensible | [Fitxa i UML](uc-020b-aplicar-descompte-sensible.md) | `[DISSENY]` |
 | UC-20c | Aplicar promoció temporal | [Fitxa i UML](uc-020c-aplicar-promocio-temporal.md) | `[PARCIAL]` |
