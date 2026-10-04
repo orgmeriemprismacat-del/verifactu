@@ -29,6 +29,7 @@ final class ManualRectificationPayloadBuilder
                 'iva_regim' => 'EXEMPT',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
+                'exemption_reason' => $invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null,
                 'total' => $amount,
             ],
             'lines' => [[
@@ -43,6 +44,7 @@ final class ManualRectificationPayloadBuilder
                 'iva_regim' => 'EXEMPT',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
+                'exemption_reason' => $invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? null,
                 'total' => $amount,
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
@@ -53,6 +55,12 @@ final class ManualRectificationPayloadBuilder
                 'relation_type' => 'RECTIFIES',
                 'visible_alumne' => 1,
             ]],
+            'rectification' => [
+                'original_uuid' => (string) $invoice['UUID_FACTURA'],
+                'reason' => $reason,
+                'mode' => $mode,
+                'details' => $this->optionalString($input, ['detail', 'details', 'detall']),
+            ],
         ];
     }
 
