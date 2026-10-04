@@ -91,6 +91,7 @@ return [
             'trim',
             explode(',', getenv('SIF_USOC_MANAGE_ROLES') ?: '')
         ))),
+        'aeat_exemption_reason' => getenv('SIF_USOC_AEAT_EXEMPTION_REASON') ?: '',
         'entity_billing' => [
             'name' => getenv('SIF_USOC_ENTITY_NAME') ?: '',
             'nif' => getenv('SIF_USOC_ENTITY_NIF') ?: '',
