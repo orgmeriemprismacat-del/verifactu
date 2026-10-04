@@ -25,6 +25,11 @@ final class ManualInstallmentIntranetContractTest
         Assert::stringContainsString('sif-installment-enrollment', $js);
         Assert::stringContainsString('is_installment:', $js);
         Assert::stringContainsString('payload.inscription_id', $js);
+        Assert::stringContainsString('maxlength="120"', $js);
+        Assert::stringContainsString(
+            'Cal indicar una referència bancària estable',
+            $js
+        );
         Assert::stringContainsString(
             'sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)',
             $js
