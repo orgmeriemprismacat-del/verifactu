@@ -108,8 +108,6 @@ final class HistoricalInvoiceMigrationRepository
             'issuer_nif' => $issuer['nif'] ?? null,
             'issuer_name' => $issuer['name'] ?? null,
             'payment_status' => $payload['payment_status'],
-            'legacy_e_fact' => $payload['legacy_e_fact'] ?? 0,
-            'emesa_abans_cobrament' => $payload['emesa_abans_cobrament'] ?? 0,
             'invoice_status' => $payload['invoice_status'],
             'aeat_status' => $payload['aeat_status'],
             'billing_name' => $payload['billing']['name'],
@@ -273,6 +271,8 @@ final class HistoricalInvoiceMigrationRepository
             'operation_date' => $payload['operation_date'] ?? null,
             'payment_date' => $payload['payment_date'] ?? null,
             'payment_status' => $payload['payment_status'],
+            'legacy_e_fact' => $payload['legacy_e_fact'] ?? 0,
+            'emesa_abans_cobrament' => $payload['emesa_abans_cobrament'] ?? 0,
             'invoice_status' => $payload['invoice_status'],
             'aeat_status' => $payload['aeat_status'],
             'issuer' => [
