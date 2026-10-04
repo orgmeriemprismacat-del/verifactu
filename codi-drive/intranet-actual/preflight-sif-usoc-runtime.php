@@ -29,7 +29,9 @@ $checks = [
     'internal_usoc_url_host' => $urlHost !== '',
     'internal_usoc_expected_host_configured' => $expectedHost !== '',
     'internal_usoc_url_matches_expected_host' =>
-        $expectedHost !== '' && strtolower($urlHost) === $expectedHost,
+        $expectedHost !== ''
+        && $urlHost !== null
+        && strtolower((string) $urlHost) === $expectedHost,
     'internal_usoc_signed_path' => $signedPath === '/api/usoc/manage.php',
     'internal_usoc_url_matches_signed_path' =>
         $urlPath !== null && $urlPath === $signedPath,
