@@ -271,7 +271,7 @@ class PagamentCursAutomatic {
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
 
-      $recentTitulat == 0;
+      $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
         //validar si es un professor novell
         $connexio = new ConnexioBBDDSTMT();
@@ -299,7 +299,8 @@ class PagamentCursAutomatic {
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
-            $vistaPag .= $this->__mostrarPagamentTransferencia(1);
+            if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) )
+               $vistaPag .= $this->__mostrarPagamentTransferencia(1);
          }
          $vistaPag .= $this->__modalError();
          $vistaPag .= $this->__modalSuccess();
@@ -336,7 +337,7 @@ class PagamentCursAutomatic {
 
       $titolPagina = "Confirmació de la inscripció";
       $rebutConfirmacio = "el missatge de confirmació de la inscripció";
-      $recentTitulat == 0;
+      $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
          //validar si es un professor novell
          $connexio = new ConnexioBBDDSTMT();
@@ -436,7 +437,7 @@ class PagamentCursAutomatic {
       $templates = new Template();
       $urlEfectPagament = "https://www.prisma.cat/efectPagAuto/";
 
-      if ( $this->validDesc == 1 ) {
+      if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');

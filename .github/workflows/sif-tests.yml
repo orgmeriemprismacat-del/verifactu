@@ -4,10 +4,29 @@ on:
   pull_request:
     paths:
       - "sif/**"
+      - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
+      - "codi-drive/web-actual/EdicioPack.php"
+      - "codi-drive/web-actual/Pack.php"
+      - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
+      - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioPack.php"
+      - "codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php"
+      - "codi-drive/web-actual/pagina_inscripcio_pack.php"
+      - "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js"
+      - "codi-drive/web-actual/templates/inscripcions/enviamentPack.php"
       - "codi-drive/web-actual/inc/PackPaymentGate.php"
       - "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/respostaOkPagamentAutomatic.php"
+      - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/intranet-actual/sif-registres-aeat.php"
+      - "codi-drive/intranet-actual/SifInternalAeatClient.php"
+      - "codi-drive/intranet-actual/ajax/sif/sifAeat.php"
+      - "codi-drive/intranet-actual/js/sif-registres-aeat.js"
+      - "codi-drive/intranet-actual/js/general_v5.js"
+      - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
+      - "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php"
       - "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php"
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
@@ -24,10 +43,29 @@ on:
       - main
     paths:
       - "sif/**"
+      - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
+      - "codi-drive/web-actual/EdicioPack.php"
+      - "codi-drive/web-actual/Pack.php"
+      - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
+      - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioPack.php"
+      - "codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php"
+      - "codi-drive/web-actual/pagina_inscripcio_pack.php"
+      - "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js"
+      - "codi-drive/web-actual/templates/inscripcions/enviamentPack.php"
       - "codi-drive/web-actual/inc/PackPaymentGate.php"
       - "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/respostaOkPagamentAutomatic.php"
+      - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/intranet-actual/sif-registres-aeat.php"
+      - "codi-drive/intranet-actual/SifInternalAeatClient.php"
+      - "codi-drive/intranet-actual/ajax/sif/sifAeat.php"
+      - "codi-drive/intranet-actual/js/sif-registres-aeat.js"
+      - "codi-drive/intranet-actual/js/general_v5.js"
+      - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
+      - "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php"
       - "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php"
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
@@ -86,8 +124,22 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -P 3306 -uroot -proot             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-      - name: Lint UC-015 pack checkout
+      - name: Lint UC-015 pack web flow
         run: |
+          php -l codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php
+          php -l codi-drive/web-actual/EdicioPack.php
+          php -l codi-drive/web-actual/Pack.php
+          php -l codi-drive/web-actual/inc/buscantPacksDisponibles.php
+          php -l codi-drive/web-actual/inc/PublicWebMutationAuthorization.php
+          php -l codi-drive/web-actual/ajax/enviarInscripcioPack.php
+          php -l codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php
+          php -l codi-drive/web-actual/pagina_inscripcio_pack.php
+          php -l codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/respostaOkPagamentAutomatic.php
+          php -l codi-drive/web-actual/respostaKoPagamentAutomatic.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/templates/inscripcions/enviamentPack.php
+          node --check codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js
           php -l codi-drive/web-actual/inc/PackPaymentGate.php
           php -l codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php
           php -l codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php
@@ -105,6 +157,15 @@ jobs:
           php -l codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.min.js
+
+      - name: Lint UC-009 intranet AEAT
+        run: |
+          php -l codi-drive/intranet-actual/sif-registres-aeat.php
+          php -l codi-drive/intranet-actual/SifInternalAeatClient.php
+          php -l codi-drive/intranet-actual/ajax/sif/sifAeat.php
+          php -l codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php
+          node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
+          node --check codi-drive/intranet-actual/js/general_v5.js
 
       - name: Executar suite SIF
         run: php sif/tests/run-tests.php

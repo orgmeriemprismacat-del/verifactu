@@ -1,3 +1,9 @@
+<?php
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
@@ -69,11 +75,6 @@
    <header></header>
    <?php
 
-   $email = $_GET['email'];
-
-   $missatgePantallaLlarg = "<p class='mb-4'>Hi ha hagut un error a l'hora de fer el pagament.</p>
-   <p>Contacta amb el banc indicant l'<strong>error ".$codiResposta."</strong> per solucionar l'error. </p>";
-
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
       <div class='container' id='notfound'>
          <div class='col-md-12'>
@@ -82,8 +83,7 @@
                <h1>Pagament denegat</h1>
                <p class='mb-4'>Hi ha hagut un error a l'hora de fer el pagament.
                Consulta la safata d'entrada o el correu brossa (<em>spam</em>)
-               de l'adreça <span class='font-weight-bold email'>".$email."</span>
-               per tenir més informació de l'error de pagament.</p>
+               per comprovar si has rebut més informació del pagament.</p>
             </div>
          </div>
       </div>
