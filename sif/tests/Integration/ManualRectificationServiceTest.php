@@ -2,11 +2,13 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
+use Prisma\Sif\Tests\Support\AeatFixtures;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -79,6 +81,93 @@ final class ManualRectificationServiceTest
         Assert::same('SUBSTITUCIO', (string) $db->query('SELECT MODE_RECTIFICACIO FROM factura_rectificacio')->fetchColumn());
     }
 
+    public function testCatalanAliasesAreNormalizedBeforeIssuingAndLinking(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|ALIASES|ORIGINAL',
+        ]));
+
+        $result = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'import' => '-15.00',
+            'motiu' => 'AJUST_IMPORT',
+            'mode_rectificacio' => 'DIFERENCIES',
+        ]);
+
+        Assert::same(true, $result['ok']);
+        Assert::same('R2026/000001', $result['num_visible']);
+
+        $stored = $db->query(
+            'SELECT MOTIU, MODE_RECTIFICACIO FROM factura_rectificacio LIMIT 1'
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('AJUST_IMPORT', $stored['MOTIU']);
+        Assert::same('DIFERENCIES', $stored['MODE_RECTIFICACIO']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
+    public function testOfficialDifferenceBuildsValidAeatRectificationSnapshot(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice($this->officialOriginalPayload(
+            'RECTIFICATION|AEAT|DIFFERENCE'
+        ));
+
+        $result = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ]);
+
+        $originalAeat = $this->storedAeat($db, $original['uuid_factura']);
+        $rectificationAeat = $this->storedAeat($db, $result['uuid_factura']);
+
+        Assert::same('R1', $rectificationAeat['record']['TipoFactura']);
+        Assert::same('I', $rectificationAeat['record']['TipoRectificativa']);
+        Assert::same(
+            $originalAeat['record']['IDFactura'],
+            $rectificationAeat['record']['FacturasRectificadas']['IDFacturaRectificada'][0]
+        );
+        Assert::same(false, array_key_exists('ImporteRectificacion', $rectificationAeat['record']));
+        Assert::same(
+            '-40.00',
+            $rectificationAeat['record']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']
+        );
+
+        $xml = (new XmlCodec())->request($rectificationAeat);
+        Assert::stringContainsString('<sf:TipoRectificativa>I</sf:TipoRectificativa>', $xml);
+        Assert::stringContainsString('<sf:FacturasRectificadas>', $xml);
+    }
+
+    public function testOfficialSubstitutionBuildsRequiredRectifiedAmounts(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice($this->officialOriginalPayload(
+            'RECTIFICATION|AEAT|SUBSTITUTION'
+        ));
+
+        $result = $this->service($db)->issueByUuid($db, $original['uuid_factura'], [
+            'amount' => '100.00',
+            'reason' => 'ERROR_IMPORT',
+            'mode' => 'SUBSTITUCIO',
+        ]);
+
+        $rectificationAeat = $this->storedAeat($db, $result['uuid_factura']);
+
+        Assert::same('S', $rectificationAeat['record']['TipoRectificativa']);
+        Assert::same(
+            '120.00',
+            $rectificationAeat['record']['ImporteRectificacion']['BaseRectificada']
+        );
+        Assert::same(
+            '0.00',
+            $rectificationAeat['record']['ImporteRectificacion']['CuotaRectificada']
+        );
+
+        $xml = (new XmlCodec())->request($rectificationAeat);
+        Assert::stringContainsString('<sf:ImporteRectificacion>', $xml);
+    }
+
     public function testRejectsUnknownOriginalInvoiceBeforeIssuingRectification(): void
     {
         $db = TestDatabase::fresh();
@@ -93,6 +182,47 @@ final class ManualRectificationServiceTest
 
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
+    private function officialOriginalPayload(string $key): array
+    {
+        $snapshot = AeatFixtures::snapshot();
+        $fields = $snapshot['record'];
+        $fields['Desglose'] = [
+            'DetalleDesglose' => [[
+                'Impuesto' => '01',
+                'ClaveRegimen' => '01',
+                'OperacionExenta' => 'E1',
+                'BaseImponibleOimporteNoSujeto' => '120.00',
+            ]],
+        ];
+
+        return Fixtures::invoicePayload([
+            'idempotency_key' => $key,
+            'aeat_fields' => $fields,
+            'aeat_header' => $snapshot['header'],
+            'totals' => [
+                'exemption_reason' => 'E1',
+            ],
+            'lines' => [[
+                'exemption_reason' => 'E1',
+            ]],
+        ]);
+    }
+
+    private function storedAeat(\PDO $db, string $uuidFactura): array
+    {
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_JSON
+             FROM factura_registres
+             WHERE UUID_FACTURA = ?
+             ORDER BY FISCAL_ORDER DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$uuidFactura]);
+        $payload = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+
+        return $payload['aeat'];
     }
 
     private function service(\PDO $db): ManualRectificationService

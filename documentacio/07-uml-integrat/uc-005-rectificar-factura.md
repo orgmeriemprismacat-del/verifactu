@@ -1,6 +1,6 @@
 # UC-05 · Rectificar una factura — fitxa i UML integrats
 
-**Estat documental:** nucli de rectificació manual existent; **no s'acredita** que la classificació fiscal, la pantalla final, les garanties de transacció conjunta ni tots els escenaris de rectificació estiguin resolts. **Casos relacionats:** UC-01 (emissió del nou document), UC-26/71 (canvi de curs), UC-27/72 (baixa), UC-28 (devolució econòmica), UC-30 (anul·lació de registre), UC-31 (subsanació) i UC-74 (classificació de correcció fiscal).
+**Estat documental:** nucli de rectificació manual i construcció fiscal AEAT de rectificatives **implementats i verificats a `main`**; continuen pendents la classificació funcional completa, la pantalla final, la recuperació/compensació de fallades postemissió i tots els escenaris de negoci. **Casos relacionats:** UC-01 (emissió del nou document), UC-26/71 (canvi de curs), UC-27/72 (baixa), UC-28 (devolució econòmica), UC-30 (anul·lació de registre), UC-31 (subsanació) i UC-74 (classificació de correcció fiscal).
 
 ## 1. Fitxa del cas d'ús
 
@@ -17,7 +17,7 @@
 
 1. `ManualRectificationService::issueByUuid()` o `issueByNumVisible()` valida que l'identificador no sigui buit i localitza la factura original mitjançant `ManualPaymentInvoiceRepository`.
 2. Si l'original no existeix, retorna error i no inicia la creació de la rectificativa.
-3. `ManualRectificationPayloadBuilder::forOriginalInvoice()` prepara el payload: sèrie `R`; any d'entrada o de l'original; tipus per defecte `R1`; dades del receptor recuperades de la factura original; imports i línia de rectificació; relació d'origen `RECTIFIES`.
+3. `ManualRectificationPayloadBuilder::forOriginalInvoice()` prepara el payload intern i, quan existeix snapshot AEAT oficial de l'original, construeix també `TipoRectificativa`, `FacturasRectificadas`, `ImporteRectificacion` quan correspon i el `Desglose`; la identitat fiscal i el sistema informàtic provenen del snapshot immutable original.
 4. El constructor genera una clau idempotent pròpia per referència o, si no n'hi ha, a partir de número original, mode, motiu i import.
 5. `InvoiceService::issueInvoice()` crea o reutilitza la factura rectificativa; executa la persistència i el registre fiscal comuns a UC-01.
 6. **Després del retorn d'aquest servei**, `RectificationRepository::linkRectification()` insereix la relació a `factura_rectificacio`, i `markOriginalRectified()` actualitza `factura.ESTAT_FACTURA` de l'original a `RECTIFIED`.
@@ -34,12 +34,12 @@
 | E1. Original desconeguda | L'orquestrador rebutja la petició abans d'emetre. |
 | E2. Import zero, motiu absent o mode invàlid | El constructor rebutja la petició. |
 | **Risc R1: manca d'atomicitat de l'operació completa** | `issueInvoice()` confirma la transacció de la factura **abans** de la inserció de l'enllaç i de l'actualització de l'original. Aquestes darreres operacions usen el `PDO` rebut i no estan englobades per la mateixa transacció al servei consultat. Una fallada intermèdia podria deixar rectificativa emesa sense relació o sense original marcat com a rectificat. No representar el flux com una única transacció atòmica. |
-| **Risc R2: fiscalitat del constructor** | El constructor actual fixa `IVA_REGIM=EXEMPT`, `IVA_PCT=0` i `IVA_IMPORT=0` per defecte i recupera el receptor de l'original. **No s'ha acreditat** que aquesta simplificació sigui adequada per a totes les factures, tipus i motius possibles. |
+| **R2: construcció fiscal AEAT — RESOLT per al nucli** | El builder ja no força universalment `EXEMPT/0`; construeix el bloc fiscal des del snapshot AEAT immutable i dades fiscals explícites. `DIFERENCIES` genera `TipoRectificativa=I`; `SUBSTITUCIO`, `TipoRectificativa=S` i `ImporteRectificacion`. Si hi ha múltiples desglossaments o un cas no inferible amb seguretat, falla tancat i exigeix `aeat_desglose` explícit. La classificació de negoci de quin cas s'ha d'aplicar continua fora d'aquest builder. |
 | **Risc R3: elecció de figura fiscal** | Els fluxos d'anul·lació de registre i subsanació són casos diferents i la seva elecció s'ha de classificar abans de cridar la rectificativa. La selecció automàtica completa no està acreditada en aquest servei. |
 
 **Resultats persistits:** nova `factura` sèrie `R`, les seves `factura_linia`, `factura_registres`, entrada `fiscal_queue`, `fact_rels` d'origen i `factura_rectificacio`; actualització de l'estat de la factura original. **No** es crea un moviment `payment_transaction` per aquest servei.
 
-**Proves localitzades (no executades en aquesta revisió):** `ManualRectificationServiceTest::testIssuesRectificationInvoiceAndLinksOriginalInvoice`, `testIssuesRectificationByVisibleInvoiceNumber` i `testRejectsUnknownOriginalInvoiceBeforeIssuingRectification`. No demostren recuperació davant de fallada entre emissió, vinculació i actualització de l'original.
+**Proves executades:** el workflow `SIF PHP MySQL tests` sobre `main` posterior al canvi (`d0318f79736700d5d2129129b2279a205683380a`, run `37221113786`) va finalitzar amb **1099 passed, 0 failed**. Van passar expressament els tests de rectificativa per diferències, substitució, snapshot AEAT immutable, XSD/XML i errors d'entrada. Aquesta evidència no demostra encara recuperació davant de fallada entre emissió, vinculació i actualització de l'original ni substitueix una prova real PRE/AEAT.
 
 ### 1.8. Revisió: correcció fiscal ≠ moviment intern o extern de fons — PENDENT
 
@@ -432,13 +432,13 @@ end
 Note over C,P: Vinculació de cobrament a la rectificativa, regles de saldo i impostos requereixen validació del contracte de negoci.
 ```
 
-### 4.5. Desajust d'àlies d'entrada entre builder i persistència — observat al PHP
+### 4.5. Àlies d'entrada entre builder i persistència — RESOLT
 
-`ManualRectificationPayloadBuilder::forOriginalInvoice()` accepta `reason` **o** `motiu` i `mode` **o** `mode_rectificacio`. No obstant això, `RectificationRepository::linkRectification()` llegeix exclusivament `$input['reason']` i `$input['mode']` quan insereix la relació. Si el canal només envia els àlies catalans, el builder pot emetre i confirmar la factura R i **després** fallar o vincular incompletament la rectificació, depenent de com es gestionin els avisos PHP i les restriccions SQL del runtime. La fitxa no ha de representar els àlies com a equivalents end-to-end fins a normalitzar la petició abans d'emetre o corregir el repositori i provar les dues formes.
+`ManualRectificationService` normalitza `motiu` → `reason` i `mode_rectificacio` → `mode` **abans** de construir i emetre la factura. El mateix input canònic és el que arriba després a `RectificationRepository::linkRectification()`. La prova d'integració `testCatalanAliasesAreNormalizedBeforeIssuingAndLinking()` cobreix que els àlies catalans produeixen una única factura R i una relació `factura_rectificacio` íntegra.
 
 | ID de prova pendent | Entrada i punt de fallada | Resultat exigible |
 | --- | --- | --- |
-| RF-09 | `motiu` i `mode_rectificacio` sense `reason`/`mode` | Normalització d'entrada end-to-end acreditada; un únic UUID R i relació íntegra, o rebuig **abans** de l'emissió. |
+| RF-09 — COBERT | `motiu` i `mode_rectificacio` sense `reason`/`mode` | Normalització abans d'emissió; un únic UUID R i relació íntegra, cobert per prova d'integració. |
 | RF-10 | Rectificativa negativa fiscalment aprovada i retorn encara no executat | Factura R i relació documentades, **cap** moviment `REFUND` fictici. |
 | RF-11 | Rectificativa positiva fiscalment aprovada i pagament posterior | Un UUID R, cap `CHARGE` inicial; un ingrés efectiu posterior assignat sense nova factura. |
 | RF-12 | Error SQL en `linkRectification()` després de COMMIT fiscal | Registrar UUID R i incidència, recuperar la vinculació sense nou número ni registre fiscal duplicat. |
@@ -454,4 +454,4 @@ Note over C,P: Vinculació de cobrament a la rectificativa, regles de saldo i im
 
 [Catàleg UC-05](../04-estat-final/33-casos-us-sif.md) · [Fitxa base UC-05](../06-fitxes-funcionals/uc-005.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [ManualRectificationPayloadBuilder](../../sif/src/Service/ManualRectificationPayloadBuilder.php) · [RectificationRepository](../../sif/src/Repository/RectificationRepository.php) · [InvoiceService](../../sif/src/Service/InvoiceService.php) · [ManualRectificationServiceTest](../../sif/tests/Integration/ManualRectificationServiceTest.php) · [Diagrames generals](../04-estat-final/31-diagrames-classes-sif.md) · [Seqüències existents](../04-estat-final/32-diagrames-sequencia-sif.md).
 
-**Límit:** no s'han executat les proves ni verificat el desplegament. L'existència del codi i de les proves no tanca les decisions fiscals ni els riscos d'atomicitat.
+**Límit:** les proves automatitzades SIF/MySQL s'han executat correctament en CI. Encara no s'ha acreditat la prova real PRE/AEAT amb certificat per a aquesta rectificativa, ni s'han tancat la classificació funcional UC-74, la pantalla final i el risc d'atomicitat/recuperació postemissió.
