@@ -599,11 +599,12 @@ function assertUsocRole(array $actor, array $allowedRoles, string $scope): void
 
 function desiredValidDesc(mixed $value): int
 {
-    if (!is_numeric($value) || !in_array((int) $value, [1, 2], true)) {
+    $text = trim((string) $value);
+    if (!in_array($text, ['1', '2'], true)) {
         throw SifException::validation('Invalid desired USOC validation decision');
     }
 
-    return (int) $value;
+    return (int) $text;
 }
 
 function requiredRequestId(mixed $value): string
@@ -632,11 +633,17 @@ function requiredString(mixed $value, string $message): string
 
 function positiveInt(mixed $value, string $message): int
 {
-    if (!is_numeric($value) || (int) $value <= 0) {
+    $text = trim((string) $value);
+    if (preg_match('/^[1-9]\d{0,18}$/D', $text) !== 1) {
         throw SifException::validation($message);
     }
 
-    return (int) $value;
+    $id = (int) $text;
+    if ($id <= 0) {
+        throw SifException::validation($message);
+    }
+
+    return $id;
 }
 
 function buildInvoiceService(\PDO $db): InvoiceService
