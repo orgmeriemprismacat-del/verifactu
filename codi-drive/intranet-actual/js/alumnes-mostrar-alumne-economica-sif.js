@@ -2,6 +2,7 @@
     'use strict';
 
     var endpoint = 'https://intranet.prisma.cat/ajax/alumnes/sifSituacioEconomica.php';
+    var documentEndpoint = 'https://intranet.prisma.cat/ajax/alumnes/sifDocument.php';
 
     $(document).on('prisma:alumne:loaded', function (_event, dni) {
         var documentId = String(dni || '').trim();
@@ -84,6 +85,8 @@
         body.append(notice);
 
         appendInvoices(body, response.invoices || []);
+        appendRectificationLinks(body, response.invoices || []);
+        appendDocuments(body, response.invoices || []);
         appendPayments(body, response.payments || []);
         appendFundMovements(body, response.fund_movements || []);
         appendCredits(body, response.credits || []);
@@ -140,6 +143,161 @@
             ['total', 'Total'],
             ['documents', 'Documents']
         ]);
+    }
+
+    function appendRectificationLinks(parent, entries) {
+        var seen = {};
+        var rows = [];
+
+        entries.forEach(function (entry) {
+            (entry.rectifications || []).forEach(function (link) {
+                var rectUuid = String(link.uuid_factura_rectificativa || '');
+                var origUuid = String(link.uuid_factura_rectificada || '');
+                var key = rectUuid + '|' + origUuid;
+
+                if (!rectUuid || !origUuid || seen[key]) {
+                    return;
+                }
+                seen[key] = true;
+
+                rows.push({
+                    original: link.rectificada_num_visible || origUuid,
+                    rectificativa: link.rectificativa_num_visible || rectUuid,
+                    mode: link.mode_rectificacio || '',
+                    motiu: link.motiu || ''
+                });
+            });
+        });
+
+        appendTable(parent, 'Relació original ↔ rectificatives', rows, [
+            ['original', 'Original'],
+            ['rectificativa', 'Rectificativa'],
+            ['mode', 'Mode'],
+            ['motiu', 'Motiu']
+        ]);
+    }
+
+    function appendDocuments(parent, entries) {
+        var documents = [];
+
+        entries.forEach(function (entry) {
+            var invoice = entry.invoice || {};
+            var invoiceLabel = invoice.num_visible || invoice.uuid_factura || 'Factura';
+
+            (entry.documents || []).forEach(function (documentRow) {
+                documents.push({
+                    invoice: invoiceLabel,
+                    id: parseInt(documentRow.id, 10),
+                    tipus: documentRow.tipus || '',
+                    estat: documentRow.estat || '',
+                    created_at: documentRow.created_at || ''
+                });
+            });
+        });
+
+        var wrapper = $('<div>').addClass('mt-4');
+        wrapper.append($('<h6>').text('Documents PDF / QR / XML'));
+
+        if (!documents.length) {
+            wrapper.append($('<div>').addClass('text-muted small').text('Sense documents registrats.'));
+            parent.append(wrapper);
+            return;
+        }
+
+        var table = $('<table>').addClass('table table-sm align-middle mb-0');
+        table.append(
+            $('<thead>').append(
+                $('<tr>')
+                    .append($('<th>').text('Factura'))
+                    .append($('<th>').text('Tipus'))
+                    .append($('<th>').text('Estat'))
+                    .append($('<th>').text('Data'))
+                    .append($('<th>').text('Acció'))
+            )
+        );
+
+        var tbody = $('<tbody>');
+        documents.forEach(function (row) {
+            var button = $('<button>')
+                .attr('type', 'button')
+                .addClass('btn btn-sm btn-outline-primary')
+                .text('Descarrega');
+
+            if (!Number.isInteger(row.id) || row.id <= 0) {
+                button.prop('disabled', true);
+            } else {
+                button.on('click', function () {
+                    downloadDocument(row.id);
+                });
+            }
+
+            tbody.append(
+                $('<tr>')
+                    .append($('<td>').text(row.invoice))
+                    .append($('<td>').text(row.tipus))
+                    .append($('<td>').text(row.estat))
+                    .append($('<td>').text(row.created_at))
+                    .append($('<td>').append(button))
+            );
+        });
+
+        table.append(tbody);
+        wrapper.append($('<div>').addClass('table-responsive').append(table));
+        parent.append(wrapper);
+    }
+
+    function downloadDocument(documentId) {
+        if (typeof mostrarModalLoading === 'function') {
+            mostrarModalLoading();
+        }
+
+        fetch(documentEndpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8'
+            },
+            body: JSON.stringify({
+                document_id: documentId
+            })
+        }).then(function (response) {
+            if (!response.ok) {
+                var message = 'No s’ha pogut descarregar el document.';
+                if (response.status === 403) message = 'No tens autorització per descarregar aquest document.';
+                if (response.status === 409) message = 'El document no supera la comprovació d’integritat.';
+                if (response.status === 503) message = 'El document encara no està disponible.';
+                throw new Error(message);
+            }
+
+            var disposition = response.headers.get('Content-Disposition') || '';
+            var match = disposition.match(/filename="?([^";]+)"?/i);
+            var filename = match ? match[1] : 'factura-document-' + documentId;
+
+            return response.blob().then(function (blob) {
+                return {
+                    blob: blob,
+                    filename: filename
+                };
+            });
+        }).then(function (download) {
+            var url = window.URL.createObjectURL(download.blob);
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = download.filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            if (typeof amagarLoadingModal === 'function') {
+                amagarLoadingModal();
+            }
+        }).catch(function (error) {
+            if (typeof amagarLoadingModal === 'function') {
+                amagarLoadingModal();
+            }
+            showError(error.message || 'No s’ha pogut descarregar el document.');
+        });
     }
 
     function appendPayments(parent, rows) {
