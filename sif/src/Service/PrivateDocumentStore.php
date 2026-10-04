@@ -19,6 +19,62 @@ final class PrivateDocumentStore
         $this->maxBytes = max(1024, $this->maxBytes);
     }
 
+    public function writeVerified(string $relativePath, string $bytes): array
+    {
+        $relativePath = trim(str_replace('\\\\', '/', $relativePath));
+        if ($relativePath === '' || $this->isAbsolutePath($relativePath)
+            || str_contains($relativePath, '../') || str_contains($relativePath, '/..')
+            || str_starts_with($relativePath, '..')) {
+            throw SifException::validation('Document storage path must be private and relative');
+        }
+
+        $length = strlen($bytes);
+        if ($length < 1 || $length > $this->maxBytes) {
+            throw SifException::validation('Document byte size is invalid');
+        }
+
+        $target = $this->root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+        $directory = dirname($target);
+        if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+            throw SifException::unavailable('Could not create private document directory');
+        }
+
+        $resolvedDirectory = realpath($directory);
+        $prefix = $this->root . DIRECTORY_SEPARATOR;
+        if ($resolvedDirectory === false
+            || ($resolvedDirectory !== $this->root && !str_starts_with($resolvedDirectory, $prefix))) {
+            throw SifException::forbidden('Document path escapes private storage');
+        }
+
+        $file = @fopen($target, 'xb');
+        if ($file === false) {
+            throw SifException::conflict('Document already exists or cannot be created');
+        }
+
+        try {
+            $written = fwrite($file, $bytes);
+            if ($written !== $length || !fflush($file)
+                || (function_exists('fsync') && !fsync($file))) {
+                throw SifException::unavailable('Could not durably persist document bytes');
+            }
+        } finally {
+            fclose($file);
+        }
+
+        @chmod($target, 0600);
+        $hash = hash('sha256', $bytes);
+        $stored = $this->readVerified($relativePath, $hash);
+        if (!hash_equals($hash, hash('sha256', $stored))) {
+            throw SifException::conflict('Document verification failed after write');
+        }
+
+        return [
+            'path' => $relativePath,
+            'hash' => $hash,
+            'size' => $length,
+        ];
+    }
+
     public function readVerified(string $storedPath, string $expectedHash): string
     {
         $storedPath = trim($storedPath);
