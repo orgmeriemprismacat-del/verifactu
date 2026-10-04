@@ -8,7 +8,6 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
-use Prisma\Sif\Service\AeatRectificationMapper;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
@@ -63,7 +62,11 @@ final class ManualRectificationAeatMappingTest
             '-10.50',
             $aeat['record']['Desglose']['DetalleDesglose'][0]['CuotaRepercutida']
         );
-        Assert::same('0.5-UC005', $aeat['record']['SistemaInformatico']['Version']);
+        $originalAeat = $this->storedAeat($db, $original['uuid_factura']);
+        Assert::same(
+            $originalAeat['record']['SistemaInformatico']['Version'],
+            $aeat['record']['SistemaInformatico']['Version']
+        );
         Assert::same(false, array_key_exists('ImporteRectificacion', $aeat['record']));
     }
 
@@ -165,10 +168,12 @@ final class ManualRectificationAeatMappingTest
                 'name' => 'CLIENT ORIGINAL',
                 'nif' => '12345678Z',
             ],
+            'operation_description' => 'Servei original',
             'totals' => [
                 'import_base' => '100.00',
                 'taxable_base' => '100.00',
                 'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
                 'iva_pct' => '21.00',
                 'iva_import' => '21.00',
                 'total' => '121.00',
@@ -183,32 +188,16 @@ final class ManualRectificationAeatMappingTest
                 'discount_amount' => '0.00',
                 'taxable_base' => '100.00',
                 'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
                 'iva_pct' => '21.00',
                 'iva_import' => '21.00',
+                'tax_code' => '01',
+                'tax_regime_key' => '01',
+                'tax_qualification' => 'S1',
                 'total' => '121.00',
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => 10,
             ]],
-            'aeat_header' => [
-                'ObligadoEmision' => [
-                    'NombreRazon' => self::ISSUER_NAME,
-                    'NIF' => self::ISSUER_NIF,
-                ],
-            ],
-            'aeat_fields' => [
-                'DescripcionOperacion' => 'Servei original',
-                'Desglose' => [
-                    'DetalleDesglose' => [[
-                        'Impuesto' => '01',
-                        'ClaveRegimen' => '01',
-                        'CalificacionOperacion' => 'S1',
-                        'TipoImpositivo' => '21.00',
-                        'BaseImponibleOimporteNoSujeto' => '100.00',
-                        'CuotaRepercutida' => '21.00',
-                    ]],
-                ],
-                'SistemaInformatico' => $this->systemInformation(),
-            ],
         ]));
     }
 
@@ -231,19 +220,7 @@ final class ManualRectificationAeatMappingTest
             new PayloadIdempotencyValidator(),
             new SifAuditEventRepository(new UuidGenerator()),
             new OperationalEventRepository(new UuidGenerator()),
-            'test',
-            new AeatRectificationMapper(
-                $invoices,
-                self::ISSUER_NIF,
-                self::ISSUER_NAME,
-                [
-                    'system_name' => 'SIF PrisMa TEST',
-                    'system_id' => 'PM',
-                    'system_version' => '0.5-UC005',
-                    'installation_id' => 'LOCAL-TEST',
-                ],
-                true
-            )
+            'test'
         );
     }
 
@@ -313,18 +290,4 @@ final class ManualRectificationAeatMappingTest
         return $aeat;
     }
 
-    private function systemInformation(): array
-    {
-        return [
-            'NombreRazon' => self::ISSUER_NAME,
-            'NIF' => self::ISSUER_NIF,
-            'NombreSistemaInformatico' => 'SIF PrisMa TEST',
-            'IdSistemaInformatico' => 'PM',
-            'Version' => '0.4-ORIGINAL',
-            'NumeroInstalacion' => 'LOCAL-TEST',
-            'TipoUsoPosibleSoloVerifactu' => 'S',
-            'TipoUsoPosibleMultiOT' => 'N',
-            'IndicadorMultiplesOT' => 'N',
-        ];
-    }
 }
