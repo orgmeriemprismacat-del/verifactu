@@ -28,6 +28,10 @@ final class AeatOperationsReadRepositoryTest
         Assert::same($list[0]['UUID_FACTURA'], $detail['queue']['UUID_FACTURA']);
         Assert::same([], $detail['attempts']);
         Assert::same([], $detail['incidents']);
+        Assert::same('F1', $detail['invoice']['TIPUS_FACTURA']);
+        Assert::same(1, count($detail['fiscal_records']));
+        Assert::same('ALTA', $detail['fiscal_records'][0]['TIPUS_REGISTRE']);
+        Assert::same([], $detail['documents']);
         if (array_key_exists('XML_PAYLOAD', $detail['record'] ?? [])) {
             Assert::fail('AEAT operations projection must not expose protected XML payloads.');
         }
