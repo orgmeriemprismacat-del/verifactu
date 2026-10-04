@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 use Prisma\Sif\Service\AeatPreflight;
+use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -23,6 +24,7 @@ $result = [
     'transport_mode' => $config['aeat']['transport_mode'] ?? '',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
     'queue' => null,
+    'invoice_type_scope' => null,
     'alerts' => [],
 ];
 
@@ -33,6 +35,21 @@ try {
         (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
     );
     $result['queue'] = $metrics;
+
+    // DEC-AEAT-F3-2026-10-04: F3 is outside the declared SIF PrisMa 1.0.0 scope.
+    // Keep the AEAT worker fail-closed if the authoritative SIF DB contradicts that decision.
+    $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
+    $result['invoice_type_scope'] = [
+        'decision' => 'DEC-AEAT-F3-2026-10-04',
+        'total_invoices' => $invoiceTypeScope['total_invoices'],
+        'counts_by_type' => $invoiceTypeScope['counts_by_type'],
+        'f3_count' => $invoiceTypeScope['f3_count'],
+        'f3_absent' => $invoiceTypeScope['f3_absent'],
+    ];
+    if (!$invoiceTypeScope['f3_absent']) {
+        $result['alerts'][] = 'F3_OUT_OF_DECLARED_SCOPE';
+    }
+
     $deadLetterThreshold = (int) (getenv('SIF_AEAT_DEAD_LETTER_ALERT') ?: 1);
     $dueThreshold = (int) (getenv('SIF_AEAT_DUE_ALERT') ?: 100);
 
