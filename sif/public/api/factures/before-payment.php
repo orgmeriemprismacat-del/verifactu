@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentBillingPartyRepository;
@@ -18,6 +19,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
 use Prisma\Sif\Service\InvoiceBeforePaymentAeatInputPolicy;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
+use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
 use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler;
@@ -153,13 +155,24 @@ try {
         $coverage
     );
 
+    $documentsConfig = $config['documents'] ?? [];
+    $documentQueue = null;
+    if (!empty($documentsConfig['uc004_enqueue_on_issue'])) {
+        $documentQueue = new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($sifDb),
+            new DocumentJobRepository(),
+            (string) ($documentsConfig['uc004_generator_version'] ?? '')
+        );
+    }
+
     $commands = new InvoiceBeforePaymentCommandService(
         $legacyWebDb,
         $legacyIntranetDb,
         $preparation,
         new InvoiceBeforePaymentService(
             new InvoiceBeforePaymentPayloadBuilder(),
-            $invoiceService
+            $invoiceService,
+            $documentQueue
         ),
         $sifDb,
         $coverage
