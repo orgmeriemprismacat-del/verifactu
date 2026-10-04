@@ -41,6 +41,26 @@ final class LegacyUsocCourseChangeDestinationReservationServiceTest
         Assert::same(1, $store->releaseCalls);
     }
 
+    public function testRejectsMoreThanTwoReservationDecimalsBeforeLocking(): void
+    {
+        $store = new LegacyUsocCourseChangeDestinationFakeStore();
+        $service = new \LegacyUsocCourseChangeDestinationReservationService($store);
+
+        Assert::throws(\InvalidArgumentException::class, static function () use ($service): void {
+            $service->reserve(
+                'uc013-course-change-880-decimals',
+                880,
+                '2027',
+                '01',
+                'CURS-B',
+                '95.005'
+            );
+        });
+
+        Assert::same(0, $store->acquireCalls);
+        Assert::same(0, $store->insertCalls);
+    }
+
     public function testRetryReusesSameDestination(): void
     {
         $store = new LegacyUsocCourseChangeDestinationFakeStore();
