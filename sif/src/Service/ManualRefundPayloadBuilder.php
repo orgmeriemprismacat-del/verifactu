@@ -101,7 +101,7 @@ final class ManualRefundPayloadBuilder
     private function method(?string $value): string
     {
         $method = strtoupper(trim((string) $value));
-        if (!in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)) {
+        if (!in_array($method, ['TRANSFERENCIA', 'MANUAL', 'REDSYS'], true)) {
             throw SifException::validation('Invalid manual refund method');
         }
 
