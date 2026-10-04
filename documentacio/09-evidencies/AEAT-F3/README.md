@@ -58,9 +58,9 @@ En aquesta revisió dirigida no s'hi ha identificat una operativa `F3`, ni una l
 
 ## Límit de l'evidència actual
 
-La revisió de codi **no és una auditoria exhaustiva de tots els registres històrics de producció**. Per elevar la declaració “no s'han emès factures F3” a evidència de dades cal executar l'auditor sobre la BD autoritativa o sobre una còpia completa i controlada, conservar el JSON resultant i associar-lo al commit/versió verificats.
+La revisió de codi **no és una auditoria comptable exhaustiva de tots els registres històrics de producció**. A més, el model llegat `web.factures` no conserva una columna equivalent a `TIPUS_FACTURA=F1/F2/F3`, de manera que l'auditor del SIF nou no pot, tot sol, reconstruir la qualificació AEAT de cada factura antiga.
 
-Un resultat vàlid de tancament ha de contenir, com a mínim:
+Per al **SIF nou**, un resultat vàlid de control de dades ha de contenir, com a mínim:
 
 ```json
 {
@@ -69,7 +69,14 @@ Un resultat vàlid de tancament ha de contenir, com a mínim:
 }
 ```
 
-Si `f3_count > 0`, aquesta evidència **no permet tancar l'exclusió com a absència històrica**: cal investigar els registres, determinar si són dades migrades, classificació incorrecta o ús real del procediment F3, i reobrir la decisió d'abast si correspon.
+Si `f3_count > 0`, hi ha una contradicció directa amb l'abast declarat del SIF 1.0.0: cal investigar els registres i reobrir la decisió si correspon.
+
+Per a l'**històric llegat**, el tancament es fonamenta en dues peces diferents:
+
+1. declaració funcional de l'entitat que no s'ha utilitzat el procediment de substitució/canje de factures simplificades;
+2. revisió del codi de facturació llegat, on no existeix cap flux F3 identificat.
+
+Aquesta combinació acredita l'abast funcional conegut, però no s'ha de descriure com una auditoria fiscal independent factura per factura.
 
 
 ## Integració amb el preflight AEAT
@@ -80,3 +87,23 @@ El preflight del worker AEAT consumeix el mateix auditor read-only. Mentre sigui
 - `f3_count > 0`: s'afegeix l'alerta `F3_OUT_OF_DECLARED_SCOPE` i el preflight queda en NO-GO.
 
 Això converteix la decisió documental en un invariant operatiu de release: una contradicció a la BD no pot passar silenciosament a producció.
+
+
+## Resultat de la revisió estructural del llegat
+
+Snapshot principal revisat: `codi-drive/intranet-actual/Intranet.php`.
+
+Punts que creen files a `factures`:
+
+| Funció | Comportament observat |
+| --- | --- |
+| `efectuarPagamentRegal()` | Emissió associada a pagament de regal; tipus/sèrie rebuts del coordinador. |
+| `efectuarPagamentGrupal()` | Emissió o continuació de factura relacionada del grup. |
+| `efectuarPagamentPack()` | Emissió o continuació de factura relacionada del pack. |
+| `efectuarPagamentInscripcio()` | Emissió o continuació de factura relacionada de la inscripció. |
+| `generarFacturaElectronica_Alumnes()` | Nova factura amb sèrie interna `A`. |
+| `anularFactura()` | Document de devolució/anul·lació amb sèrie interna `R`. |
+
+`efectuarPagament()` assigna `A` quan l'import és positiu i `R` quan és negatiu. La cerca estructural als snapshots `intranet-actual/Intranet.php`, `intranet-actual/IntranetProva.php` i `intranet-nova-canvis-verifactu/Intranet.php` dona zero aparicions de literals `F2`, `F3`, “factura simplificada” i “ticket”.
+
+La marca visual `ÉS CÒPIA` del generador correspon a una regeneració/còpia del mateix document; no s'ha trobat un procés que seleccioni factures simplificades anteriors i generi una factura nova de substitució/canje.
