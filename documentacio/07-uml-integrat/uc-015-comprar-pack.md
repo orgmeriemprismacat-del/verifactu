@@ -329,3 +329,8 @@ Punts nous incorporats:
 - el verificador canònic `verify-redsys-pack-preproduction.php` ja suporta `--verify-evidence`; resta executar callback+worker real i aquesta verificació amb un `DS_ORDER` de preproducció;
 - les dues còpies productives del callback legacy estan eliminades físicament; només queda el harness `Prova`, restringit a test/preproduction + flag explícit;
 - el nucli PACK conserva evidència CI històrica i el HEAD final d'aquesta auditoria ha de tornar a passar la CI després dels enduriments web/idempotència/preproducció.
+
+## Actualització fiscal transversal · 2026-10-04
+
+El pack conserva les línies i descomptes reals a `factura_linia`; el `Desglose` AEAT es construeix després agrupant aquestes línies persistides. El canal no envia el registre fiscal final. La causa d'exempció, si aplica, ha de quedar persistida abans del freeze. També s'encuen PDF/QR/XML des del mateix snapshot fiscal.
+
