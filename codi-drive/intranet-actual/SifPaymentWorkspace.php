@@ -34,11 +34,14 @@ final class SifPaymentWorkspace
         $totalCents = self::cents($total);
         $outstandingCents = max(0, $totalCents - $paidCents);
 
+        $enrollmentIds = self::enrollmentIds($resolvedRelations);
+
         return [
             'invoice' => $invoice,
             'lines' => is_array($view['lines'] ?? null) ? $view['lines'] : [],
             'relations' => $relations,
             'resolved_relations' => $resolvedRelations,
+            'enrollment_ids' => $enrollmentIds,
             'rectifications' => is_array($view['rectifications'] ?? null)
                 ? $view['rectifications']
                 : [],
@@ -166,6 +169,25 @@ final class SifPaymentWorkspace
             $isClaim
         );
 
+        $inscriptionId = 0;
+        if ($isInstallment) {
+            $inscriptionId = (int) ($input['inscription_id'] ?? 0);
+            if ($inscriptionId <= 0) {
+                $enrollmentIds = array_values(array_filter(array_map(
+                    'intval',
+                    (array) ($context['enrollment_ids'] ?? [])
+                )));
+                if (count($enrollmentIds) === 1) {
+                    $inscriptionId = $enrollmentIds[0];
+                }
+            }
+            if ($inscriptionId <= 0) {
+                throw new InvalidArgumentException(
+                    'Cal seleccionar la inscripció associada al pagament fraccionat'
+                );
+            }
+        }
+
         $payload = [
             'idempotency_key' => 'INTRANET|PAGAMENT|COMMAND:' . $commandId,
             'movement_type' => 'CHARGE',
@@ -181,6 +203,10 @@ final class SifPaymentWorkspace
                 'allocation_type' => $allocationType,
             ]],
         ];
+
+        if ($isInstallment) {
+            $payload['inscription_id'] = $inscriptionId;
+        }
 
         foreach ([
             'reference' => 'reference',
@@ -240,6 +266,31 @@ final class SifPaymentWorkspace
         }
 
         return $payment;
+    }
+
+    private static function enrollmentIds(array $relations): array
+    {
+        $ids = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)) {
+                continue;
+            }
+
+            $sourceType = strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? '')));
+            $relationType = strtoupper(trim((string) ($relation['RELATION_TYPE'] ?? '')));
+            $sourceId = (int) ($relation['SOURCE_ID'] ?? 0);
+            if ($sourceType === 'INSCRIPCIO'
+                && $sourceId > 0
+                && ($relationType === '' || $relationType === 'ORIGIN')
+            ) {
+                $ids[$sourceId] = true;
+            }
+        }
+
+        $result = array_keys($ids);
+        sort($result, SORT_NUMERIC);
+
+        return $result;
     }
 
     private static function flowVariant(array $relations): string
