@@ -27,6 +27,7 @@ use Prisma\Sif\Service\EnrollmentCancellationExecutionService;
 use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\EnrollmentCancellationFinalizeService;
 use Prisma\Sif\Service\EnrollmentCancellationPreviewService;
+use Prisma\Sif\Service\EnrollmentCancellationSnapshotService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
@@ -95,6 +96,11 @@ try {
         new UuidGenerator()
     );
     $validator = new EnrollmentCancellationDecisionValidator();
+    $snapshots = new EnrollmentCancellationSnapshotService(
+        $db,
+        $invoices,
+        $funds
+    );
 
     if ($action === 'preview') {
         assertCancellationRole(
@@ -107,8 +113,7 @@ try {
             (new EnrollmentCancellationPreviewService(
                 $db,
                 $cases,
-                $invoices,
-                $funds,
+                $snapshots,
                 $validator
             ))->preview(
                 requiredCancellationRequestId(
@@ -202,6 +207,7 @@ try {
                 $invoices,
                 $funds,
                 $validator,
+                $snapshots,
                 new EnrollmentCancellationFundReconciliationService(
                     $db,
                     $invoices,
