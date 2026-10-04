@@ -107,3 +107,19 @@ Punts que creen files a `factures`:
 `efectuarPagament()` assigna `A` quan l'import és positiu i `R` quan és negatiu. La cerca estructural als snapshots `intranet-actual/Intranet.php`, `intranet-actual/IntranetProva.php` i `intranet-nova-canvis-verifactu/Intranet.php` dona zero aparicions de literals `F2`, `F3`, “factura simplificada” i “ticket”.
 
 La marca visual `ÉS CÒPIA` del generador correspon a una regeneració/còpia del mateix document; no s'ha trobat un procés que seleccioni factures simplificades anteriors i generi una factura nova de substitució/canje.
+
+
+## Verificació CI a main
+
+Verificació executada el 2026-10-04 sobre els commits que introdueixen el guard i la prova:
+
+| Commit | Canvi | Workflow | Run | Resultat |
+| --- | --- | --- | --- | --- |
+| `77ec93279d8075b98a7221cd6c811f08447c036e` | Integració del control F3 a `preflight-aeat-worker.php` | SIF PHP MySQL tests | `37222943438` | **SUCCESS** |
+| `53e825a21c94aadf67f109a325e229c025ab1a75` | Contract test del guard F3 | SIF PHP MySQL tests | `37222946437` | **SUCCESS** |
+| `53e825a21c94aadf67f109a325e229c025ab1a75` | Regressió transversal | UC-014 SIF course checks | `37222946424` | **SUCCESS** |
+| `53e825a21c94aadf67f109a325e229c025ab1a75` | Regressió transversal | UC-111 integration verification | `37222946402` | **SUCCESS** |
+
+Per tant, l'exclusió F3 està **documentada, implementada i verificada a `main`** a nivell de codi i proves automatitzades.
+
+Resta separada la comprovació de dades de l'entorn desplegat: quan es disposi de la BD autoritativa de l'entorn corresponent, executar `audit-f3-scope.php` i conservar el JSON resultant.
