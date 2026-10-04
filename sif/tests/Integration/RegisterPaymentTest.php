@@ -51,6 +51,43 @@ final class RegisterPaymentTest
     }
 
 
+
+    public function testGenericPaymentRejectsRectifiedOriginalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([$invoice['uuid_factura']]);
+
+        $service = self::paymentServiceFor($db);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            function () use ($service, $invoice): void {
+                $service->registerPayment($this->paymentPayload(
+                    $invoice['uuid_factura'],
+                    [
+                        'idempotency_key' => 'TRANSFERENCIA|REF:RECTIFIED-BLOCK',
+                        'reference' => 'RECTIFIED-BLOCK',
+                        'amount' => '20.00',
+                        'allocations' => [[
+                            'uuid_factura' => $invoice['uuid_factura'],
+                            'amount' => '20.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ]
+                ));
+            },
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
     public function testGenericPaymentCannotRacePastOutstandingBalance(): void
     {
         $db = TestDatabase::fresh();
