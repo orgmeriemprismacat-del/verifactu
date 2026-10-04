@@ -42,6 +42,24 @@ final class NativeFiscalDocumentRenderer implements FiscalDocumentRendererInterf
         }
     }
 
+    /**
+     * Fail before claiming document jobs when the native QR toolchain is not
+     * capable of generating and decoding exactly the AEAT URL we supplied.
+     */
+    public function assertRuntimeReady(): void
+    {
+        $probe = $this->qrUrl->build(
+            '89890001K',
+            'SIF-RUNTIME-PROBE',
+            '2024-01-01',
+            '1.23'
+        );
+
+        $matrix = $this->qrMatrix($probe['url']);
+        $png = $this->png($this->withQuietZone($matrix), 4);
+        $this->assertDecodesTo($png, $probe['url']);
+    }
+
     public function render(array $snapshot, array $job): array
     {
         $type = strtoupper(trim((string) ($job['DOCUMENT_TYPE'] ?? '')));
