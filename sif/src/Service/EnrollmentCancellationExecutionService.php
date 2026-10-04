@@ -163,142 +163,172 @@ final class EnrollmentCancellationExecutionService
         $refundPaymentUuid = null;
         $creditUuid = null;
 
-        if ((float) $decision['return_amount'] > 0) {
-            if ($uuidFactura === '') {
-                throw SifException::conflict(
-                    'Refund requires one SIF invoice related to the enrollment'
-                );
-            }
-            $refund = $this->refunds->registerByUuid(
-                $this->db,
-                $uuidFactura,
-                [
-                    'amount' => $decision['return_amount'],
-                    'movement_date' => (string) $decision['refund_movement_date'],
-                    'method' => (string) $decision['refund_method'],
-                    'reference' => (string) $decision['refund_reference'],
-                    'notes' => 'UC-027/072 cancellation refund confirmed externally',
-                    'source_enrollment_id' => (int) $snapshot['enrollment_id'],
-                    'idempotency_key' => 'CANCEL|' . $requestId . '|REFUND',
-                    'correlation_id' => $correlationId,
-                ]
-            );
-            $refundPaymentUuid = (string) ($refund['uuid_payment'] ?? '');
-            $economic['refund'] = $refund;
-        }
-
-        if ((float) $decision['credit_amount'] > 0) {
-            if ($uuidFactura === ''
-                || trim((string) ($invoice['billing_name'] ?? '')) === ''
-            ) {
-                throw SifException::conflict(
-                    'Credit balance requires one billed SIF invoice snapshot'
-                );
-            }
-            $credit = $this->credits->createCredit([
-                // The economic creditor is the canonical invoice billing party.
-                // Do not assume that the enrolled student is the payer/creditor:
-                // it may be a company or another responsible person.
-                'holder_type' => 'BILLING_PARTY',
-                'holder_name' => (string) $invoice['billing_name'],
-                'holder_nif_cif' => (string) ($invoice['billing_nif'] ?? ''),
-                'amount' => $decision['credit_amount'],
-                'source_type' => 'CANCELLATION',
-                'source_id' => (int) $snapshot['enrollment_id'],
-                'source_enrollment_id' => (int) $snapshot['enrollment_id'],
-                'uuid_factura_origen' => $uuidFactura,
-                'idempotency_key' => 'CANCEL|' . $requestId . '|CREDIT',
-                'correlation_id' => $correlationId,
-            ]);
-            $creditUuid = (string) ($credit['uuid_credit'] ?? '');
-            $economic['credit'] = $credit;
-        }
-
-        if ((float) $decision['compensation_amount'] > 0) {
-            $this->db->beginTransaction();
-            try {
-                $transfer = $this->funds->insertOrReuseInternalTransfer(
-                    $this->db,
-                    [
-                        'idempotency_key' => 'CANCEL|' . $requestId . '|COMPENSATE',
-                        'order' => 1,
-                        'id_insc_origin' => (int) $snapshot['enrollment_id'],
-                        'id_insc_destination' => (int) $decision['target_enrollment_id'],
-                        'amount' => $decision['compensation_amount'],
-                        'currency' => 'EUR',
-                        'correlation_id' => $correlationId,
-                        'notes' => 'UC-027/072 cancellation compensation',
-                    ]
-                );
-                $this->db->commit();
-            } catch (\Throwable $exception) {
-                if ($this->db->inTransaction()) {
-                    $this->db->rollBack();
-                }
-                throw $exception;
-            }
-            $economic['compensation'] = $transfer;
-        }
-
-        if ((float) $decision['non_return_amount'] > 0) {
-            $this->db->beginTransaction();
-            try {
-                $nonReturn = $this->funds->insertOrReuseNonReturnExit(
-                    $this->db,
-                    [
-                        'idempotency_key' =>
-                            'CANCEL|' . $requestId . '|NON_RETURN',
-                        'order' => 1,
-                        'id_insc_origin' => (int) $snapshot['enrollment_id'],
-                        'amount' => $decision['non_return_amount'],
-                        'currency' => 'EUR',
-                        'correlation_id' => $correlationId,
-                        'notes' => (string) (
-                            $decision['economic_reason']
-                            ?? 'UC-027/072 cancellation non-return'
-                        ),
-                    ]
-                );
-                $this->db->commit();
-            } catch (\Throwable $exception) {
-                if ($this->db->inTransaction()) {
-                    $this->db->rollBack();
-                }
-                throw $exception;
-            }
-            $economic['non_return'] = $nonReturn;
-        }
-
-        $result = [
-            'economic' => $economic,
-            'fund_reconciliation' => $fundReconciliation,
-            'fiscal' => [
-                'status' => 'RESOLVED',
-                'action' => $decision['fiscal_action'],
-                'classification_event_uuid' => $decision['classification_event_uuid'],
-                'uuid_rectifying_invoice' => $decision['uuid_rectifying_invoice'],
-            ],
-            'can_apply_academic' => true,
-        ];
-
         $this->db->beginTransaction();
         try {
+            if ((float) $decision['return_amount'] > 0) {
+                if ($uuidFactura === '') {
+                    throw SifException::conflict(
+                        'Refund requires one SIF invoice related to the enrollment'
+                    );
+                }
+
+                $refund = $this->refunds->registerByUuid(
+                    $this->db,
+                    $uuidFactura,
+                    [
+                        'amount' => $decision['return_amount'],
+                        'movement_date' =>
+                            (string) $decision['refund_movement_date'],
+                        'method' => (string) $decision['refund_method'],
+                        'reference' =>
+                            (string) $decision['refund_reference'],
+                        'notes' =>
+                            'UC-027/072 cancellation refund confirmed externally',
+                        'source_enrollment_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'idempotency_key' =>
+                            'CANCEL|' . $requestId . '|REFUND',
+                        'correlation_id' => $correlationId,
+                    ]
+                );
+                $refundPaymentUuid = (string) (
+                    $refund['uuid_payment'] ?? ''
+                );
+                $economic['refund'] = $refund;
+            }
+
+            if ((float) $decision['credit_amount'] > 0) {
+                if ($uuidFactura === ''
+                    || trim((string) (
+                        $invoice['billing_name'] ?? ''
+                    )) === ''
+                ) {
+                    throw SifException::conflict(
+                        'Credit balance requires one billed SIF invoice snapshot'
+                    );
+                }
+
+                $credit = $this->credits->createCreditInTransaction(
+                    $this->db,
+                    [
+                        // The creditor is the canonical billing party, not
+                        // automatically the enrolled student.
+                        'holder_type' => 'BILLING_PARTY',
+                        'holder_name' =>
+                            (string) $invoice['billing_name'],
+                        'holder_nif_cif' => (string) (
+                            $invoice['billing_nif'] ?? ''
+                        ),
+                        'amount' => $decision['credit_amount'],
+                        'source_type' => 'CANCELLATION',
+                        'source_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'source_enrollment_id' =>
+                            (int) $snapshot['enrollment_id'],
+                        'uuid_factura_origen' => $uuidFactura,
+                        'idempotency_key' =>
+                            'CANCEL|' . $requestId . '|CREDIT',
+                        'correlation_id' => $correlationId,
+                    ]
+                );
+                $creditUuid = (string) (
+                    $credit['uuid_credit'] ?? ''
+                );
+                $economic['credit'] = $credit;
+            }
+
+            if ((float) $decision['compensation_amount'] > 0) {
+                $economic['compensation'] =
+                    $this->funds->insertOrReuseInternalTransfer(
+                        $this->db,
+                        [
+                            'idempotency_key' =>
+                                'CANCEL|' . $requestId . '|COMPENSATE',
+                            'order' => 1,
+                            'id_insc_origin' =>
+                                (int) $snapshot['enrollment_id'],
+                            'id_insc_destination' =>
+                                (int) $decision['target_enrollment_id'],
+                            'amount' =>
+                                $decision['compensation_amount'],
+                            'currency' => 'EUR',
+                            'correlation_id' => $correlationId,
+                            'notes' =>
+                                'UC-027/072 cancellation compensation',
+                        ]
+                    );
+            }
+
+            if ((float) $decision['non_return_amount'] > 0) {
+                $economic['non_return'] =
+                    $this->funds->insertOrReuseNonReturnExit(
+                        $this->db,
+                        [
+                            'idempotency_key' =>
+                                'CANCEL|' . $requestId . '|NON_RETURN',
+                            'order' => 1,
+                            'id_insc_origin' =>
+                                (int) $snapshot['enrollment_id'],
+                            'amount' =>
+                                $decision['non_return_amount'],
+                            'currency' => 'EUR',
+                            'correlation_id' => $correlationId,
+                            'notes' => (string) (
+                                $decision['economic_reason']
+                                ?? 'UC-027/072 cancellation non-return'
+                            ),
+                        ]
+                    );
+            }
+
+            $remaining = $this->funds
+                ->availableAmountForInscription(
+                    $this->db,
+                    (int) $snapshot['enrollment_id'],
+                    true
+                );
+            if ($this->cents($remaining) !== 0) {
+                throw SifException::conflict(
+                    'Cancellation economic decision did not fully resolve enrollment funds'
+                );
+            }
+
+            $result = [
+                'economic' => $economic,
+                'fund_reconciliation' => $fundReconciliation,
+                'remaining_enrollment_funds' => $remaining,
+                'fiscal' => [
+                    'status' => 'RESOLVED',
+                    'action' => $decision['fiscal_action'],
+                    'classification_event_uuid' =>
+                        $decision['classification_event_uuid'],
+                    'uuid_rectifying_invoice' =>
+                        $decision['uuid_rectifying_invoice'],
+                ],
+                'can_apply_academic' => true,
+            ];
+
             $role = $this->firstRole($roles);
             $operationalUuid = $this->operations->append(
                 $this->db,
                 [
                     'operation_type' => 'ENROLLMENT_CANCELLATION',
                     'source_type' => 'INSCRIPCIO',
-                    'source_id' => (string) $snapshot['enrollment_id'],
-                    'uuid_factura' => $uuidFactura !== '' ? $uuidFactura : null,
-                    'uuid_payment' => $refundPaymentUuid !== '' ? $refundPaymentUuid : null,
-                    'fiscal_impact' => $decision['fiscal_action'],
-                    'economic_impact' => $decision['economic_action'],
+                    'source_id' =>
+                        (string) $snapshot['enrollment_id'],
+                    'uuid_factura' =>
+                        $uuidFactura !== '' ? $uuidFactura : null,
+                    'uuid_payment' =>
+                        $refundPaymentUuid !== ''
+                            ? $refundPaymentUuid
+                            : null,
+                    'fiscal_impact' =>
+                        $decision['fiscal_action'],
+                    'economic_impact' =>
+                        $decision['economic_action'],
                     'status' => 'COMPLETED',
-                    'reason_code' => (string) $case['REASON_CODE'],
-                    'metadata' => [
-                        'administrative_reason' => $decision['administrative_reason'],
-                    ],
+                    'reason_code' =>
+                        (string) $case['REASON_CODE'],
                     'before_snapshot' => $snapshot,
                     'after_snapshot' => [
                         'decision' => $decision,
@@ -317,16 +347,26 @@ final class EnrollmentCancellationExecutionService
                 $this->db,
                 [
                     'uuid_operational_event' => $operationalUuid,
-                    'enrollment_id' => (int) $snapshot['enrollment_id'],
-                    'cancellation_reason' => (string) $decision['administrative_reason'],
+                    'enrollment_id' =>
+                        (int) $snapshot['enrollment_id'],
+                    'cancellation_reason' => (string) (
+                        $decision['administrative_reason']
+                    ),
                     'effective_at' => $now,
-                    'economic_decision' => $decision['economic_action'],
-                    'return_amount' => $decision['return_amount'],
-                    'credit_amount' => $decision['credit_amount'],
-                    'non_return_reason' => $decision['economic_reason'],
-                    'fiscal_decision' => $decision['fiscal_action'],
-                    'uuid_rectifying_invoice' => $decision['uuid_rectifying_invoice'],
-                    'uuid_refund_payment' => $refundPaymentUuid,
+                    'economic_decision' =>
+                        $decision['economic_action'],
+                    'return_amount' =>
+                        $decision['return_amount'],
+                    'credit_amount' =>
+                        $decision['credit_amount'],
+                    'non_return_reason' =>
+                        $decision['economic_reason'],
+                    'fiscal_decision' =>
+                        $decision['fiscal_action'],
+                    'uuid_rectifying_invoice' =>
+                        $decision['uuid_rectifying_invoice'],
+                    'uuid_refund_payment' =>
+                        $refundPaymentUuid,
                     'uuid_credit' => $creditUuid,
                 ]
             );
@@ -335,11 +375,16 @@ final class EnrollmentCancellationExecutionService
                 $this->db,
                 $requestId,
                 $decision,
-                array_merge($result, [
-                    'uuid_operational_event' => $operationalUuid,
-                ]),
+                array_merge(
+                    $result,
+                    [
+                        'uuid_operational_event' =>
+                            $operationalUuid,
+                    ]
+                ),
                 false
             );
+
             $this->db->commit();
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
