@@ -87,7 +87,8 @@ final class AeatInvoiceQrUrlBuilder
         }
 
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value)
-            ?: \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            ?: \DateTimeImmutable::createFromFormat('!Y-m-d', $value)
+            ?: \DateTimeImmutable::createFromFormat('!d-m-Y', $value);
 
         if (!$date instanceof \DateTimeImmutable) {
             throw SifException::validation('Invalid issue date for AEAT invoice QR');
