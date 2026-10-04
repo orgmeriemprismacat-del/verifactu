@@ -22,7 +22,8 @@ final class UsocCourseChangeExecutionService
         private EnrollmentFundMovementRepository $fundMovements,
         private UsocFinancingCaseRepository $cases,
         private OperationalEventRepository $events,
-        private UsocCourseChangeIdempotency $keys
+        private UsocCourseChangeIdempotency $keys,
+        private OfficialAeatInvoicePayloadPolicy $officialAeat
     ) {
     }
 
@@ -129,6 +130,34 @@ final class UsocCourseChangeExecutionService
             $fundPlan['entity'] ?? []
         );
 
+        // Build and validate both destination invoices before creating the
+        // first source rectification. This keeps deterministic payload/AEAT
+        // failures on the no-fiscal-effects side of the boundary.
+        $studentPayload = $this->officialAeat->prepare(
+            $this->payloads->student(
+                $requestId,
+                $targetIdInsc,
+                $targetIdpag,
+                $targetMeta,
+                $target,
+                $studentSourceInvoice,
+                $actorId
+            )
+        );
+        $entityPayload = $this->officialAeat->prepare(
+            $this->payloads->entity(
+                $requestId,
+                $targetIdInsc,
+                $targetIdpag,
+                $targetMeta,
+                $target,
+                $entityBilling,
+                $actorId
+            )
+        );
+        $studentPayload = $this->invoiceService->validateIssuePayload($studentPayload);
+        $entityPayload = $this->invoiceService->validateIssuePayload($entityPayload);
+
         $studentRectification = $this->rectifySource(
             $db,
             $requestId,
@@ -140,28 +169,8 @@ final class UsocCourseChangeExecutionService
             ? null
             : $this->rectifySource($db, $requestId, 'entity', $entitySourceInvoice, $actorId);
 
-        $studentInvoice = $this->invoiceService->issueInvoice(
-            $this->payloads->student(
-                $requestId,
-                $targetIdInsc,
-                $targetIdpag,
-                $targetMeta,
-                $target,
-                $studentSourceInvoice,
-                $actorId
-            )
-        );
-        $entityInvoice = $this->invoiceService->issueInvoice(
-            $this->payloads->entity(
-                $requestId,
-                $targetIdInsc,
-                $targetIdpag,
-                $targetMeta,
-                $target,
-                $entityBilling,
-                $actorId
-            )
-        );
+        $studentInvoice = $this->invoiceService->issueInvoice($studentPayload);
+        $entityInvoice = $this->invoiceService->issueInvoice($entityPayload);
 
         $studentAmount = $this->money($target['target_student_total'] ?? null);
         $entityAmount = $this->money($target['target_entity_total'] ?? null);
