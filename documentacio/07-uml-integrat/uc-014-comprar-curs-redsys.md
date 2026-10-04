@@ -222,3 +222,8 @@ Aquest document principal conserva el model integrat del cas. La cobertura exhau
 - **IMPLEMENTAT:** nucli SIF Redsys, handler CURS, pont candidat d'intenció, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, productor outbox, retorn navegador autoritatiu i hardening del fallback fusionat via PR #118; el circuit llegat continua com a fallback fins al tall.
 - **VERIFICAT:** CI amb E2E intern simulat, fund allocation idempotent, mismatch fail-closed, duplicats, parcial→complet, boundaries de preproducció i retorn OK/KO read-only; PR #95 amb suites SIF **841 passed / 0 failed** i quatre workflows verds.
 - **PENDENT:** Redsys/preproducció real, activació del cutover amb `SIF_REDSYS_CALLBACK_URL`, retirada de l'autoritat fiscal llegada, rotació/configuració de secrets i delivery/retries d'UC-58.
+
+## Actualització fiscal transversal · 2026-10-04
+
+El callback Redsys no ha de construir `aeat_fields`. La compra resol dades comercials, pagament i factura; el registre oficial es deriva després del snapshot SIF persistent mitjançant el mapper AEAT central. Això evita diferències fiscals entre Redsys, intranet i altres canals i aplica la mateixa política d'exempció/desglossament i documents PDF/QR/XML.
+
