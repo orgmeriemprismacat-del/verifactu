@@ -8,7 +8,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-if (!filter_var(getenv('SIF_USOC_UI_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+if (getenv('SIF_USOC_UI_ENABLED') !== '1') {
     http_response_code(404);
     echo json_encode(['ok' => false, 'error' => 'USOC UI disabled']);
     return;
@@ -164,10 +164,21 @@ function positiveInt(mixed $value, string $message): int
 
 function positiveMoney(mixed $value, string $message): string
 {
-    if (!is_numeric($value) || (float) $value <= 0.0) {
+    $text = str_replace(',', '.', trim((string) $value));
+    if (preg_match('/^(\d{1,10})(?:\.(\d{1,2}))?$/D', $text, $match) !== 1) {
         throw new InvalidArgumentException($message, 422);
     }
-    return number_format((float) $value, 2, '.', '');
+
+    $cents = ((int) $match[1] * 100)
+        + (int) str_pad($match[2] ?? '', 2, '0');
+
+    if ($cents <= 0) {
+        throw new InvalidArgumentException($message, 422);
+    }
+
+    return intdiv($cents, 100)
+        . '.'
+        . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
 function requiredString(mixed $value, string $message): string
