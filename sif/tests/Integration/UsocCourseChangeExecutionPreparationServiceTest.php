@@ -98,6 +98,74 @@ final class UsocCourseChangeExecutionPreparationServiceTest
         );
     }
 
+    public function testRetryWithSameTargetInDifferentKeyOrderReusesCheckpoint(): void
+    {
+        $db = TestDatabase::fresh();
+        $cases = $this->seedCase($db, 895, 995);
+        $service = $this->service($cases);
+
+        $target = $this->target();
+        $first = $service->prepare(
+            $db,
+            895,
+            995,
+            'uc013-course-change-895-order',
+            'operator-1',
+            ['GESTIO'],
+            $target
+        );
+
+        $reordered = [
+            'management_fee' => $target['management_fee'],
+            'course' => $target['course'],
+            'target_student_course_amount' => $target['target_student_course_amount'],
+            'price_id' => $target['price_id'],
+            'title' => $target['title'],
+            'year' => $target['year'],
+            'target_standard_course_amount' => $target['target_standard_course_amount'],
+            'kind' => $target['kind'],
+            'month' => $target['month'],
+        ];
+
+        $second = $service->prepare(
+            $db,
+            895,
+            995,
+            'uc013-course-change-895-order',
+            'operator-1',
+            ['GESTIO'],
+            $reordered
+        );
+
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_execution'], $second['uuid_execution']);
+    }
+
+    public function testRejectsNonIntegerTargetPriceId(): void
+    {
+        $db = TestDatabase::fresh();
+        $cases = $this->seedCase($db, 896, 996);
+        $service = $this->service($cases);
+        $target = $this->target();
+        $target['price_id'] = '2.5';
+
+        Assert::throws(SifException::class, static function () use (
+            $db,
+            $service,
+            $target
+        ): void {
+            $service->prepare(
+                $db,
+                896,
+                996,
+                'uc013-course-change-896-price-id',
+                'operator-1',
+                ['GESTIO'],
+                $target
+            );
+        }, 422);
+    }
+
     public function testSameRequestIdWithDifferentTargetConflicts(): void
     {
         $db = TestDatabase::fresh();
