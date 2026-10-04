@@ -33,18 +33,24 @@ try {
     if (($invoice['ESTAT_AEAT'] ?? '') === 'NO_VERIFACTU' || ($invoice['ESTAT_FACTURA'] ?? '') === 'HISTORICAL') {
         throw SifException::validation('Historical NO_VERIFACTU invoices do not accept fiscal records');
     }
-    $previous = (new FiscalRecordRepository(new HashCalculator()))
-        ->latestForInvoice($sifDb, $invoice['UUID_FACTURA']);
+    $records = new FiscalRecordRepository(new HashCalculator());
+    $previous = $records->latestForInvoice($sifDb, $invoice['UUID_FACTURA']);
     if ($previous === null) {
         throw SifException::validation('Invoice has no fiscal registration record');
     }
+    $delivery = $records->queueStateForRecord(
+        $sifDb,
+        (string) $invoice['UUID_FACTURA'],
+        (int) $previous['FISCAL_ORDER']
+    );
+    $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
+    $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
 
     $builder = new FiscalRecordPayloadBuilder();
     $payload = $recordType === 'ANULACIO'
         ? $builder->cancellation($invoice, $previous, $input)
         : $builder->subsanation($invoice, $previous, $input);
 
-    $records = new FiscalRecordRepository(new HashCalculator());
     $key = $builder->idempotencyKey($recordType, $invoice, $payload, $input);
     $existing = $records->findQueuedResult($sifDb, $key, false, $payload['request_hash']);
     $xml = null;

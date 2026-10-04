@@ -43,21 +43,26 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same('INTENT_CREATED', $result['status']);
         Assert::same('90.00', $result['amount']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
 
         $operation = $db->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('BILLABLE', $operation['CLASSIFICATION']);
         Assert::same('ALUMNE_PRISMA_VALIDATED', $operation['CLASSIFICATION_REASON']);
+        Assert::same('INTENT_CREATED', $operation['STATUS']);
         Assert::same('120.00', (string) $operation['GROSS_AMOUNT']);
         Assert::same('30.00', (string) $operation['DISCOUNT_AMOUNT']);
         Assert::same('90.00', (string) $operation['NET_AMOUNT']);
         Assert::same($result['uuid_intent'], $operation['UUID_INTENT']);
 
-        $party = $db->query('SELECT * FROM commercial_operation_party')->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('PARTICIPANT', $party['PARTY_ROLE']);
-        Assert::same('student:canonical:12345678Z', $party['PARTY_KEY']);
-        Assert::same('90.00', (string) $party['LINE_AMOUNT']);
+        $operationLine = $db->query('SELECT * FROM commercial_operation_line')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($result['uuid_operation_line'], $operationLine['UUID_LINE']);
+        Assert::same($result['uuid_operation'], $operationLine['UUID_OPERATION']);
+        Assert::same('CURS', $operationLine['PRODUCT_TYPE']);
+        Assert::same('90.00', (string) $operationLine['NET_AMOUNT']);
+        Assert::same('PRICE-2026-10', $operationLine['PRICE_RULE_VERSION']);
 
         $validation = $db->query('SELECT * FROM discount_validation')->fetch(\PDO::FETCH_ASSOC);
         Assert::same('ALUMNE_PRISMA', $validation['DISCOUNT_TYPE']);
@@ -74,6 +79,8 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same('ALUMNE_PRISMA', $snapshot['discount']['origin']);
         Assert::same(false, trim((string) $snapshot['discount']['validation_uuid']) === '');
         Assert::same(200, (int) $snapshot['inscription']['ID']);
+        Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
+        Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
     }
 
     public function testEquivalentRetryReusesOperationValidationAndIntent(): void
@@ -94,13 +101,14 @@ final class PrismaStudentCourseCheckoutServiceTest
         );
 
         Assert::same($first['uuid_operation'], $second['uuid_operation']);
+        Assert::same($first['uuid_operation_line'], $second['uuid_operation_line']);
         Assert::same($first['uuid_validation'], $second['uuid_validation']);
         Assert::same($first['uuid_intent'], $second['uuid_intent']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
     }
 
     public function testRetryWithAnotherDsOrderCannotReplaceLinkedIntent(): void
@@ -133,6 +141,78 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same('UC020ORDER2A', (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
     }
 
+    public function testRetryRejectsChangedParticipantSnapshot(): void
+    {
+        $db = $this->fixture(true);
+        $service = $this->service();
+        $request = [
+            'ds_order' => 'UC020ORDERPARTY1',
+            'terminal' => '1',
+            'created_by' => 'web-checkout',
+        ];
+
+        $service->stageAndCreateIntent(
+            $db,
+            $db,
+            200,
+            'student:canonical:12345678Z',
+            $this->price(),
+            $request
+        );
+
+        $db->exec("UPDATE inscripcions SET NOM = 'Nom Alterat' WHERE ID = 200");
+
+        Assert::throws(SifException::class, function () use ($db, $service, $request): void {
+            $service->stageAndCreateIntent(
+                $db,
+                $db,
+                200,
+                'student:canonical:12345678Z',
+                $this->price(),
+                $request
+            );
+        }, 409);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same(
+            'Maria Exemple',
+            (string) $db->query('SELECT NOM_RAO FROM commercial_operation_party LIMIT 1')->fetchColumn()
+        );
+    }
+
+    public function testRetryRejectsChangedCanonicalParticipantKey(): void
+    {
+        $db = $this->fixture(true);
+        $service = $this->service();
+        $request = [
+            'ds_order' => 'UC020ORDERPARTY2',
+            'terminal' => '1',
+            'created_by' => 'web-checkout',
+        ];
+
+        $service->stageAndCreateIntent(
+            $db,
+            $db,
+            200,
+            'student:canonical:12345678Z',
+            $this->price(),
+            $request
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $service, $request): void {
+            $service->stageAndCreateIntent(
+                $db,
+                $db,
+                200,
+                'student:canonical:OTHER',
+                $this->price(),
+                $request
+            );
+        }, 409);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+    }
+
     public function testIneligibleEnrollmentCreatesNoCommercialState(): void
     {
         $db = $this->fixture(false);
@@ -153,6 +233,56 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
+    }
+
+
+    public function testCurrentEnrollmentCannotSelfAccreditEvenWhenGenerated(): void
+    {
+        $db = $this->fixture(false);
+        $db->exec('UPDATE inscripcions SET GENERAT = 1 WHERE ID = 200');
+        $service = $this->service();
+        $price = $this->price();
+
+        Assert::throws(SifException::class, static function () use ($db, $service, $price): void {
+            $service->stageAndCreateIntent(
+                $db,
+                $db,
+                200,
+                'student:canonical:12345678Z',
+                $price,
+                ['ds_order' => 'UC020SELF01', 'terminal' => '1']
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+    }
+
+    public function testHistoryAfterEnrollmentTimestampCannotAccreditRetroactively(): void
+    {
+        $db = $this->fixture(false);
+        $db->exec(
+            "INSERT INTO inscripcions
+             (ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT, GENERAT, `INSC CURS`)
+             VALUES
+             (300, 901, 2026, '11', 'FUTURE', '2026-10-01 10:00:00', 'Maria', 'Exemple',
+              '12345678Z', 120.00, 120.00, 0, '1')"
+        );
+        $service = $this->service();
+        $price = $this->price();
+
+        Assert::throws(SifException::class, static function () use ($db, $service, $price): void {
+            $service->stageAndCreateIntent(
+                $db,
+                $db,
+                200,
+                'student:canonical:12345678Z',
+                $price,
+                ['ds_order' => 'UC020FUTURE1', 'terminal' => '1']
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
     }
 
     public function testTrustedPriceMustMatchRealEnrollmentNet(): void
@@ -175,6 +305,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         }, 409);
 
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
     }
 
     private function service(): PrismaStudentCourseCheckoutService
@@ -197,6 +328,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 ANY INT NOT NULL,
                 MES CHAR(2) NOT NULL,
                 CURS VARCHAR(20) NOT NULL,
+                DATA_INSC DATETIME NOT NULL,
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(20) NOT NULL,
@@ -211,17 +343,17 @@ final class PrismaStudentCourseCheckoutServiceTest
 
         $db->exec(
             "INSERT INTO inscripcions
-             (ID, IDPAG, ANY, MES, CURS, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT, GENERAT, `INSC CURS`)
+             (ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT, GENERAT, `INSC CURS`)
              VALUES
-             (200, 900, 2026, '10', 'ABC', 'Maria', 'Exemple', '12345678Z', 90.00, 0.00, 0, '1')"
+             (200, 900, 2026, '10', 'ABC', '2026-09-30 10:00:00', 'Maria', 'Exemple', '12345678Z', 90.00, 0.00, 0, '1')"
         );
 
         if ($withEligibleHistory) {
             $db->exec(
                 "INSERT INTO inscripcions
-                 (ID, IDPAG, ANY, MES, CURS, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT, GENERAT, `INSC CURS`)
+                 (ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT, GENERAT, `INSC CURS`)
                  VALUES
-                 (100, 700, 2025, '09', 'OLD', 'Maria', 'Exemple', '12345678Z', 120.00, 120.00, 0, '1')"
+                 (100, 700, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 120.00, 120.00, 0, '1')"
             );
         }
 

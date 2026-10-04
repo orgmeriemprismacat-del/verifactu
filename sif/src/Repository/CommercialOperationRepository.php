@@ -26,6 +26,27 @@ final class CommercialOperationRepository
         );
     }
 
+
+    public function findByIntentUuid(\PDO $db, string $uuidIntent, bool $forUpdate = false): ?array
+    {
+        $sql = 'SELECT * FROM commercial_operation WHERE UUID_INTENT = ? LIMIT 2';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidIntent]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || $rows === []) {
+            return null;
+        }
+        if (count($rows) > 1) {
+            throw SifException::conflict('Redsys intent is linked to multiple commercial operations');
+        }
+
+        return $rows[0];
+    }
+
     public function insert(\PDO $db, array $operation): array
     {
         $db->prepare(
@@ -105,33 +126,64 @@ final class CommercialOperationRepository
         }
     }
 
-    public function updateStatus(
+
+    public function linkInvoice(
         \PDO $db,
         string $uuidOperation,
-        string $status,
-        ?string $expectedStatus = null
+        string $uuidFactura
     ): void {
         $operation = $this->findByUuid($db, $uuidOperation, true);
         if ($operation === null) {
             throw SifException::notFound('Commercial operation not found');
         }
 
-        $current = (string) $operation['STATUS'];
-        if ($current === $status) {
+        $current = $this->nullableString($operation['UUID_FACTURA'] ?? null);
+        if ($current === $uuidFactura) {
             return;
         }
-        if ($expectedStatus !== null && $current !== $expectedStatus) {
-            throw SifException::conflict('Commercial operation status changed concurrently');
+        if ($current !== null) {
+            throw SifException::conflict('Commercial operation is already linked to another invoice');
         }
 
         $stmt = $db->prepare(
             'UPDATE commercial_operation
-             SET STATUS = ?
-             WHERE UUID_OPERATION = ? AND STATUS = ?'
+             SET UUID_FACTURA = ?
+             WHERE UUID_OPERATION = ?
+               AND UUID_FACTURA IS NULL'
         );
-        $stmt->execute([$status, $uuidOperation, $current]);
+        $stmt->execute([$uuidFactura, $uuidOperation]);
 
         if ($stmt->rowCount() !== 1) {
+            $latest = $this->findByUuid($db, $uuidOperation, true);
+            if ($latest !== null
+                && $this->nullableString($latest['UUID_FACTURA'] ?? null) === $uuidFactura
+            ) {
+                return;
+            }
+
+            throw SifException::conflict('Commercial operation invoice link could not be updated');
+        }
+    }
+
+    public function updateStatus(\PDO $db, string $uuidOperation, string $status): void
+    {
+        $stmt = $db->prepare(
+            'UPDATE commercial_operation
+             SET STATUS = ?, UPDATED_AT = CURRENT_TIMESTAMP
+             WHERE UUID_OPERATION = ?'
+        );
+        $stmt->execute([$status, $uuidOperation]);
+
+        if ($stmt->rowCount() > 1) {
+            throw new \RuntimeException('Commercial operation status update affected multiple rows');
+        }
+
+        if ($stmt->rowCount() !== 1) {
+            $current = $this->findByUuid($db, $uuidOperation, true);
+            if ($current !== null && (string) $current['STATUS'] === $status) {
+                return;
+            }
+
             throw SifException::conflict('Commercial operation status could not be updated');
         }
     }
