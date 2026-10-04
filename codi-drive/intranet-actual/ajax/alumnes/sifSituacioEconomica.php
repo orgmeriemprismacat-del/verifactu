@@ -9,7 +9,7 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $enabled = filter_var(
-    getenv('SIF_UC042_ECONOMY_UI_ENABLED') ?: '0',
+    getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
 );
 
@@ -18,6 +18,7 @@ if (!$enabled) {
     echo json_encode([
         'ok' => true,
         'resolution' => 'FEATURE_DISABLED',
+        'read_only' => true,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     return;
 }
@@ -49,17 +50,25 @@ try {
         return;
     }
 
-    $idInscRaw = $payload['id_insc'] ?? null;
-    if (filter_var($idInscRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+    $idInsc = $payload['id_insc'] ?? null;
+    if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
         http_response_code(422);
         echo json_encode(['ok' => false, 'error' => 'Invalid enrollment id']);
         return;
     }
 
-    $response = (new SifInternalApiClient())->viewStudentEconomy(
+    $correlationId = trim((string) ($payload['correlation_id'] ?? ''));
+    if (mb_strlen($correlationId, 'UTF-8') > 120) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Correlation id is too long']);
+        return;
+    }
+
+    $response = (new SifInternalApiClient())->viewStudentEconomics(
         $actorId,
         $roles,
-        (int) $idInscRaw
+        (int) $idInsc,
+        $correlationId === '' ? null : $correlationId
     );
 
     $status = (int) ($response['_http_status'] ?? 200);
@@ -69,7 +78,7 @@ try {
         http_response_code(502);
         echo json_encode([
             'ok' => false,
-            'error' => 'SIF student economy service unavailable',
+            'error' => 'SIF student economic service unavailable',
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return;
     }
@@ -83,7 +92,7 @@ try {
     echo json_encode([
         'ok' => false,
         'error' => $status >= 500
-            ? 'SIF student economy query failed'
+            ? 'SIF student economic query failed'
             : $exception->getMessage(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {

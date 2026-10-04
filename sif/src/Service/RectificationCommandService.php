@@ -120,27 +120,17 @@ final class RectificationCommandService
                     &$terminal
                 ): void {
                     $lockedInput = $normalizedInput;
-                    if ($this->aeatMapper !== null) {
-                        unset($lockedInput['aeat_header'], $lockedInput['aeat_fields']);
-                        $lockedInput['type'] = $prepared['classification']['invoice_type'];
-                        $provisionalPayload = $this->builder->forOriginalInvoice(
-                            $lockedOriginal,
-                            $lockedInput
-                        );
-                        $lockedAeat = $this->aeatMapper->map(
-                            $db,
-                            $lockedOriginal,
-                            $provisionalPayload,
-                            $prepared['classification'],
-                            true
-                        );
-                        if ($lockedAeat !== null) {
-                            $lockedInput['aeat_header'] = $lockedAeat['aeat_header'];
-                            $lockedInput['aeat_fields'] = $lockedAeat['aeat_fields'];
-                        }
-                    }
-
-                    $lockedPayload = $this->builder->forOriginalInvoice($lockedOriginal, $lockedInput);
+                    $lockedInput['type'] = $prepared['classification']['invoice_type'];
+                    $lockedOriginalAeat = $this->originalAeatSnapshot(
+                        $db,
+                        $lockedOriginal,
+                        true
+                    );
+                    $lockedPayload = $this->builder->forOriginalInvoice(
+                        $lockedOriginal,
+                        $lockedInput,
+                        $lockedOriginalAeat
+                    );
                     $lockedFingerprint = $this->fingerprint(
                         $lockedOriginal,
                         $lockedPayload,
@@ -251,16 +241,8 @@ final class RectificationCommandService
         $input['created_by'] = $actorId;
         $decision = $this->decisionGuard->assertRectification($classification, $input);
         $input['type'] = $decision['invoice_type'];
-        $payload = $this->builder->forOriginalInvoice($invoice, $input);
-
-        if ($this->aeatMapper !== null) {
-            $aeat = $this->aeatMapper->map($this->db, $invoice, $payload, $decision);
-            if ($aeat !== null) {
-                $input['aeat_header'] = $aeat['aeat_header'];
-                $input['aeat_fields'] = $aeat['aeat_fields'];
-                $payload = $this->builder->forOriginalInvoice($invoice, $input);
-            }
-        }
+        $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
+        $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
 
         return [
             'invoice' => $invoice,
@@ -269,6 +251,34 @@ final class RectificationCommandService
             'payload' => $payload,
             'fingerprint' => $this->fingerprint($invoice, $payload, $decision),
         ];
+    }
+
+    private function originalAeatSnapshot(\PDO $db, array $invoice, bool $forUpdate): ?array
+    {
+        $uuid = trim((string) ($invoice['UUID_FACTURA'] ?? ''));
+        if ($uuid === '') {
+            throw SifException::validation('Original invoice UUID is required for rectification');
+        }
+
+        $record = $this->invoices->findLatestFiscalRecordByUuid($db, $uuid, $forUpdate);
+        if ($record === null) {
+            return null;
+        }
+
+        $json = $record['PAYLOAD_JSON'] ?? null;
+        if (!is_string($json) || trim($json) === '') {
+            throw SifException::conflict('Original fiscal record payload is empty');
+        }
+
+        try {
+            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('Original fiscal record payload is malformed');
+        }
+
+        $aeat = is_array($decoded) ? ($decoded['aeat'] ?? null) : null;
+
+        return is_array($aeat) ? $aeat : null;
     }
 
     private function fingerprint(array $invoice, array $payload, array $classification): string

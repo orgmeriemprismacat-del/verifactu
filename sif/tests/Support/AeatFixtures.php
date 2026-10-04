@@ -40,6 +40,12 @@ final class AeatFixtures
         }
         $base = \Prisma\Sif\Aeat\XmlCodec::BASE;
         $operation = $snapshot['type'] === 'RegistroAlta' ? 'Alta' : 'Anulacion';
+        $header = $snapshot['header']['ObligadoEmision'] ?? [];
+        $issuerName = trim((string) ($header['NombreRazon'] ?? ''));
+        $issuerNif = trim((string) ($header['NIF'] ?? ''));
+        if ($issuerName === '' || $issuerNif === '') {
+            throw new \InvalidArgumentException('AEAT response fixture requires snapshot issuer identity.');
+        }
         $flags = '';
         foreach (['Subsanacion', 'RechazoPrevio', 'SinRegistroPrevio'] as $flag) {
             if (isset($snapshot['record'][$flag])) {
@@ -52,8 +58,11 @@ final class AeatFixtures
             . '<soap:Body><r:RespuestaRegFactuSistemaFacturacion xmlns:r="' . $base . 'RespuestaSuministro.xsd"'
             . ' xmlns:sf="' . $base . 'SuministroInformacion.xsd">'
             . '<r:CSV>TEST-CSV-NOT-AEAT-EVIDENCE</r:CSV>'
-            . '<r:Cabecera><sf:ObligadoEmision><sf:NombreRazon>EMISOR DE PRUEBAS</sf:NombreRazon>'
-            . '<sf:NIF>89890001K</sf:NIF></sf:ObligadoEmision></r:Cabecera>'
+            . '<r:Cabecera><sf:ObligadoEmision><sf:NombreRazon>'
+            . htmlspecialchars($issuerName, ENT_XML1, 'UTF-8')
+            . '</sf:NombreRazon><sf:NIF>'
+            . htmlspecialchars($issuerNif, ENT_XML1, 'UTF-8')
+            . '</sf:NIF></sf:ObligadoEmision></r:Cabecera>'
             . '<r:TiempoEsperaEnvio>60</r:TiempoEsperaEnvio><r:EstadoEnvio>'
             . ($state === 'Incorrecto' ? 'Incorrecto' : 'Correcto') . '</r:EstadoEnvio>'
             . '<r:RespuestaLinea><r:IDFactura>' . $identity . '</r:IDFactura>'

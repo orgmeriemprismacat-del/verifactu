@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var endpoint = '/ajax/alumnes/sifEconomiaAlumne.php';
+    var endpoint = '/ajax/alumnes/sifSituacioEconomica.php';
     var documentEndpoint = '/ajax/alumnes/sifDocument.php';
     var panelId = 'situacio-economica-sif';
     var activeEnrollmentId = null;
@@ -139,7 +139,114 @@
         return wrapper;
     }
 
+    function normalizeCanonicalData(data) {
+        data = data && typeof data === 'object' ? data : {};
+        if (data.read_model_version) return data;
+        var outstandingByInvoice = {};
+        (Array.isArray(data.invoice_outstanding) ? data.invoice_outstanding : []).forEach(function (row) {
+            outstandingByInvoice[String(row.uuid_factura || '')] = row;
+        });
+        var rectificationsByInvoice = {};
+        (Array.isArray(data.invoice_rectifications) ? data.invoice_rectifications : []).forEach(function (row) {
+            var original = String(row.UUID_FACTURA_RECTIFICADA || '');
+            var rectification = String(row.UUID_FACTURA_RECTIFICATIVA || '');
+            var projected = {
+                rectified_uuid: original,
+                rectified_number: row.RECTIFICADA_NUM_VISIBLE || original,
+                rectification_uuid: rectification,
+                rectification_number: row.RECTIFICATIVA_NUM_VISIBLE || rectification
+            };
+            if (original) (rectificationsByInvoice[original] = rectificationsByInvoice[original] || []).push(projected);
+            if (rectification) (rectificationsByInvoice[rectification] = rectificationsByInvoice[rectification] || []).push(projected);
+        });
+        var invoices = (Array.isArray(data.invoices) ? data.invoices : []).map(function (view) {
+            var invoice = view && view.invoice ? view.invoice : {};
+            var uuid = String(invoice.uuid_factura || '');
+            var outstanding = outstandingByInvoice[uuid] || {};
+            var fiscal = view && view.fiscal_record ? view.fiscal_record : {};
+            var qrUrl = fiscal.QR_URL || fiscal.VERIFACTU_QR_URL || fiscal.qr_url || '';
+            return {
+                uuid_factura: uuid,
+                num_visible: invoice.num_visible || uuid,
+                invoice_type: invoice.tipus_factura || '',
+                total: invoice.totals && invoice.totals.total !== undefined ? invoice.totals.total : 0,
+                allocated_net: outstanding.net_allocated !== undefined ? outstanding.net_allocated : 0,
+                pending: outstanding.outstanding !== undefined ? outstanding.outstanding : 0,
+                payment_status: invoice.estat_cobrament || '',
+                aeat_status: invoice.estat_aeat_registre || invoice.estat_aeat || '',
+                issued_before_payment: invoice.is_before_payment === true || Number(invoice.emesa_abans_cobrament || 0) === 1,
+                rectifications: rectificationsByInvoice[uuid] || [],
+                documents: (Array.isArray(view.documents) ? view.documents : []).map(function (document) {
+                    return { document_id: document.ID, type: document.TIPUS || 'DOC' };
+                }),
+                qr: qrUrl ? { url: qrUrl } : null
+            };
+        });
+        var summary = data.summary || {};
+        var invoicedNet = invoices.reduce(function (total, invoice) { return total + Number(invoice.total || 0); }, 0);
+        var pendingReview = data.pending_review || {};
+        var incidents = [];
+        [
+            ['PAYMENT_TRANSACTION', pendingReview.payment_transactions],
+            ['PAYMENT_ACTION', pendingReview.payment_actions],
+            ['RECONCILIATION', pendingReview.reconciliation_items],
+            ['CREDIT_BALANCE', pendingReview.credit_balances],
+            ['LEDGER_INTEGRITY', pendingReview.ledger_integrity]
+        ].forEach(function (group) {
+            var rows = Array.isArray(group[1]) ? group[1] : [];
+            if (rows.length) incidents.push({
+                created_at: '', type: group[0], severity: 'REVIEW', status: 'PENDING',
+                resource_type: group[0], resource_id: '',
+                details: String(rows.length) + ' element(s) pendent(s) de revisió'
+            });
+        });
+        return {
+            ok: data.ok === true,
+            read_only: data.read_only === true,
+            read_model_version: 'STUDENT-ECONOMIC-READ-CANONICAL',
+            summary: {
+                invoiced_net: invoicedNet,
+                collected_net: summary.confirmed_charge_total || 0,
+                pending: summary.invoice_outstanding_total === null ? 0 : (summary.invoice_outstanding_total || 0),
+                credit_available: summary.active_credit || 0,
+                invoice_count: invoices.length,
+                issued_before_payment_count: invoices.filter(function (invoice) { return invoice.issued_before_payment; }).length,
+                rectification_count: Array.isArray(data.invoice_rectifications) ? data.invoice_rectifications.length : 0
+            },
+            enrollments: (Array.isArray(data.enrollments) ? data.enrollments : []).map(function (row) {
+                return {
+                    id: row.ID, type: row.PERFIL || row.TIPUS || '',
+                    year: row.ANY || row.ANY_EDICIO || '', month: row.MES || row.MES_EDICIO || '',
+                    course: row.CURS || row.NOM_CURS || '', group: row.GRUP || '',
+                    status: row.INSC_CURS || row.ESTAT || '', enrolled_at: row.DATA_INSC || row.CREATED_AT || ''
+                };
+            }),
+            invoices: invoices,
+            payments: (Array.isArray(data.payments) ? data.payments : []).map(function (row) {
+                return { movement_date: row.DATA_MOVIMENT || row.CREATED_AT || '', movement_type: row.TIPUS_MOVIMENT || '',
+                    method: row.METODE || row.METHOD || '', amount: row.IMPORT || 0, status: row.ESTAT || '',
+                    provider_ref: row.PROVIDER_REF || '', bank_reference: row.BANK_REFERENCE || '', ds_order: row.DS_ORDER || '' };
+            }),
+            payment_allocations: (Array.isArray(data.payment_allocations) ? data.payment_allocations : []).map(function (row) {
+                return { uuid_factura: row.UUID_FACTURA || '', movement_type: row.TIPUS_MOVIMENT || '',
+                    amount: row.IMPORT_ASSIGNAT || 0, allocation_type: row.TIPUS_ASSIGNACIO || '', created_at: row.CREATED_AT || '' };
+            }),
+            fund_movements: (Array.isArray(data.fund_movements) ? data.fund_movements : []).map(function (row) {
+                return { created_at: row.CREATED_AT || '', movement_type: row.MOVEMENT_TYPE || '',
+                    origin_enrollment_id: row.ID_INSC_ORIGEN, destination_enrollment_id: row.ID_INSC_DESTI,
+                    amount: row.IMPORT || 0, operation_uuid: row.UUID_OPERATION || '', uuid_movement: row.UUID_MOVEMENT || '' };
+            }),
+            credits: (Array.isArray(data.credit_balances) ? data.credit_balances : []).map(function (row) {
+                return { created_at: row.CREATED_AT || '', source_type: row.SOURCE_TYPE || '',
+                    original_amount: row.IMPORT_ORIGINAL || 0, available_amount: row.IMPORT_DISPONIBLE || 0,
+                    status: row.ESTAT || '', review_after: row.REVIEW_AFTER || '' };
+            }),
+            incidents: incidents
+        };
+    }
+
     function render(panel, data) {
+        data = normalizeCanonicalData(data);
         var summary = data.summary || {};
         var invoices = Array.isArray(data.invoices) ? data.invoices : [];
         var payments = Array.isArray(data.payments) ? data.payments : [];

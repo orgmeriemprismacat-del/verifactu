@@ -389,22 +389,69 @@ Els secrets poden participar en el fingerprint de configuració calculat en mem�
 
 
 
-## Mostrar alumne · read model econòmic — UC-042
-
-La nova àrea econòmica de `/alumnes/mostrar-alumne/` és una consulta read-only server-to-server. No s'ha d'activar fins que HMAC, rols i connectivitat estiguin configurats.
+## Pagament fraccionat intranet — UC-023
 
 ### SIF / pay.prisma.cat
 
-- `SIF_STUDENT_ECONOMY_READ_ROLES`: rols interns autoritzats a consultar la projecció completa. Si és buit, pot reutilitzar `SIF_INVOICE_FULL_READ_ROLES`; si ambdós són buits, el servei falla tancat.
-- `SIF_INTERNAL_STUDENT_ECONOMY_SIGNED_PATH`: path HMAC canònic; default `/api/students/economy.php`.
-- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial comuna del canal intern.
-- Connexions `SIF_DB_*` i `SIF_LEGACY_DB_*`: necessàries perquè el read model combina identitat/inscripcions legacy amb l'economia SIF.
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: default `/api/payments/installment.php`.
+- `SIF_INSTALLMENT_PAYMENT_WRITE_ROLES`: rols autoritzats; buit = fail-closed.
+- `SIF_INTERNAL_PAYMENT_SIGNED_PATH`: path signat del registre genèric de pagaments (default `/api/payments/register.php`).
+- `SIF_PAYMENT_WRITE_ROLES`: rols del registre genèric; buit = fail-closed.
+- `SIF_INTERNAL_API_KEY_ID`, `SIF_INTERNAL_API_SECRET`, `SIF_INTERNAL_API_MAX_SKEW`: autenticació HMAC compartida.
 
 ### Intranet
 
-- `SIF_UC042_ECONOMY_UI_ENABLED=1`: activa la zona econòmica canònica i bloqueja l'edició normal de `#dades-pagament`. Per defecte ha de quedar desactivada fins a PRE.
-- `SIF_STUDENT_ECONOMY_API_URL`: URL HTTPS server-to-server de `sif/public/api/students/economy.php`.
-- `SIF_INTERNAL_STUDENT_ECONOMY_SIGNED_PATH`: mateix path canònic del SIF.
-- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: mateix parell HMAC, només server-side.
+- `SIF_INTERNAL_INSTALLMENT_URL`: URL HTTPS server-to-server del nou endpoint.
+- `SIF_INTERNAL_INSTALLMENT_SIGNED_PATH`: mateix path canònic del SIF.
+- `SIF_INSTALLMENT_PAYMENT_ENFORCED=1`: activa la derivació real del cobrament a UC-023. Sense el flag, es conserva temporalment el fallback llegat, però la mutació ja exigeix POST, CSRF, same-origin i permís.
 
-La nova UI **no** usa `A_PAGAR`, `PAGAMENT`, `IDPAG` ni `FACTURA_RELACIONADA` com a font de veritat i no ha de fer fallback econòmic a aquests camps si el SIF és inaccessible.
+### Evidència i desplegament
+
+1. Configurar HMAC i rols als dos servidors.
+2. Validar connectivitat i `internal_api_request` a `sif_test*`/preproducció.
+3. Executar `preview-manual-installment.php` amb `--operation-id`, `--reference` o `--ds-order` quan pertoqui.
+4. Executar el cobrament controlat amb `process-manual-installment.php` o el pont intranet.
+5. Conservar sortida read-only de `verify-manual-installment-evidence.php`.
+6. Activar `SIF_INSTALLMENT_PAYMENT_ENFORCED=1` només després de validar fracció parcial, reintent, complet, inscripció aliena, sobrepagament i reconciliació cross-channel.
+7. Retirar el fallback llegat quan l'E2E sigui estable.
+
+En producció el verificador d'evidència queda bloquejat excepte amb `SIF_UC023_EVIDENCE_ALLOW_PRODUCTION=1` explícit.
+
+## Mapper fiscal AEAT central
+
+La construcció de camps nadius AEAT està centralitzada i és **server-owned**:
+
+1. el flux comercial (curs, pack, regal, grup, USOC, Redsys, intranet o factura abans de cobrar) lliura només dades de negoci/fiscals normalitzades;
+2. `FiscalSnapshotFactory` congela un `fiscal_snapshot` immutable dins de la transacció d'emissió;
+3. `FiscalMapper` és l'única peça autoritzada a construir `aeat_header` i `aeat_fields` a partir d'aquest snapshot;
+4. `RecordFactory` completa encadenament, timestamp i huella, i `XmlCodec` valida contra els XSD AEAT versionats;
+5. `factura_registres.PAYLOAD_JSON` conserva `fiscal_snapshot`, `fiscal_snapshot_sha256` i el registre `aeat` congelat que entra a la cua.
+
+Els endpoints i builders **no poden enviar** `aeat_fields`, `aeat_header` ni `aeat`; aquestes claus es rebutgen abans de l'emissió.
+
+El mapper valida, com a mínim:
+
+- `Desglose` agrupat per impost/règim/qualificació, amb màxim de 12 detalls;
+- operacions exemptes `E1...E8`, subjectes `S1/S2` i no subjectes `N1/N2`;
+- coherència de base i quota entre línies i totals del snapshot;
+- data d'operació i dates de factures rectificades;
+- rectificatives `R1...R5`, modalitat incremental (`I`) o substitutiva (`S`), identitat de les factures rectificades i imports originals exigits en substitució;
+- identitat de l'emissor i del sistema informàtic.
+
+En `PREPROD/PREPRODUCTION/PROD/PRODUCTION` són obligatoris:
+`SIF_ISSUER_NIF`, `SIF_ISSUER_NAME`, `SIF_AEAT_SYSTEM_NAME`,
+`SIF_AEAT_SYSTEM_ID`, `SIF_AEAT_SYSTEM_VERSION` i
+`SIF_AEAT_INSTALLATION_ID`. El NIF placeholder `G00000000` queda bloquejat.
+Si productor i emissor no són la mateixa identitat, configurar també
+`SIF_AEAT_SYSTEM_PRODUCER_NIF` i `SIF_AEAT_SYSTEM_PRODUCER_NAME`.
+
+## Mostrar alumne · UI econòmica canònica — UC-042
+
+`/alumnes/mostrar-alumne/` consumeix el read model econòmic canònic ja implementat a `POST /api/students/economics.php`; no es desplega cap segon endpoint singular ni cap servei d’agregació paral·lel.
+
+- `SIF_STUDENT_ECONOMIC_READ_ENABLED=1`: habilita el proxy de lectura i la nova zona econòmica de Mostrar alumne.
+- `SIF_STUDENT_ECONOMIC_API_URL`: URL HTTPS server-to-server de l’endpoint canònic.
+- `SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH`: default `/api/students/economics.php`.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: HMAC compartit.
+
+Amb el flag actiu, `#dades-pagament` queda bloquejat per a edició normal i la UI no fa fallback a `A_PAGAR`, `PAGAMENT`, `IDPAG` o `FACTURA_RELACIONADA` com a font de veritat econòmica.

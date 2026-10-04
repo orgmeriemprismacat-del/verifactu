@@ -775,17 +775,3 @@ stop
 ## 10. Matriu unificada del punt de pantalla
 
 [AL-01–24: matriu de controls de la pantalla, accions, subcasos, set diagrames d'activitat complementaris i portes concretes de tancament](01-tancament-documental-pantalla-alumnes-consulta-modifica-2026-09-23.md), juntament amb [els 26 diagrames actual/final de l'auditoria de pantalla](00-captures-auditoria-alumnes-consulta-modifica-2026-09-22.md). **Estat:** inventari documental contrastat contra el JS/PHP del tall `main` indicat als documents, sense prova d'execució o d'asset desplegat. **Proves de Moodle i correus expressament excloses d'aquest punt**, sense atribuir-los resultats ni certificar el comportament; resten proves no excloses i correccions executives. La ruta addicional AL-25 no ha estat acreditada com a botó d'aquesta pàgina i no es representa com a acció visible.
-
-
-## 11. Refactorització econòmica SIF — revalidació 04/10/2026
-
-La vista detallada ACTUAL/FINAL de l'àrea econòmica queda separada a [UC-042 · economia SIF ACTUAL / FINAL](uc-042-economia-sif-actual-final-2026-10-04.md).
-
-El canvi arquitectònic és explícit:
-
-- **ACTUAL llegat:** `Mostrar alumne` encara permet editar un resum de pagament a `inscripcions`.
-- **FINAL de lectura:** `StudentEconomyQueryService` construeix una projecció única amb `factura`, `factura_rectificacio`, `factura_registres`, `factura_documents`, `payment_transaction`, `payment_allocation`, `enrollment_fund_movement`, `credit_balance` i `errors_verifactu`.
-- **FINAL de mutació:** UC-042 no escriu economia. Canvi de curs, baixa, pagament, saldo/compensació, devolució i rectificació deriven als fluxos SIF existents i després refresquen la projecció UC-042.
-- `A_PAGAR`, `PAGAMENT`, `IDPAG`, `FACTURA_RELACIONADA` i equivalents queden fora de la font de veritat.
-
-**Estat:** diagrames ACTUAL/FINAL + seqüència + activitat documentats; read model i primera frontera UI implementats; verificació estàtica feta; execució MySQL/PRE i launchers finals de totes les mutacions pendents.
