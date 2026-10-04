@@ -53,7 +53,7 @@ final class ManualInstallmentIntranetContractTest
         );
 
         Assert::stringContainsString(
-            "(bool) ($input['is_installment'] ?? false)",
+            '(bool) ($input[\'is_installment\'] ?? false)',
             $workspace
         );
         Assert::stringContainsString(
@@ -61,11 +61,11 @@ final class ManualInstallmentIntranetContractTest
             $workspace
         );
         Assert::stringContainsString(
-            "'allocation_type' => $allocationType",
+            '\'allocation_type\' => $allocationType',
             $workspace
         );
         Assert::stringContainsString(
-            "'enrollment_ids' => $enrollmentIds",
+            '\'enrollment_ids\' => $enrollmentIds',
             $workspace
         );
         Assert::stringContainsString(
