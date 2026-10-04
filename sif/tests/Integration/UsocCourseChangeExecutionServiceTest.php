@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
+use Prisma\Sif\Service\OfficialAeatInvoicePayloadPolicy;
 use Prisma\Sif\Service\UsocCourseChangeDestinationBindingService;
 use Prisma\Sif\Service\UsocCourseChangeExecutionPreparationService;
 use Prisma\Sif\Service\UsocCourseChangeExecutionService;
@@ -133,6 +134,70 @@ final class UsocCourseChangeExecutionServiceTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM operational_event WHERE STATUS = 'COMPLETED_WITH_PENDING'"
         )->fetchColumn());
+    }
+
+    public function testAeatConfigurationFailureHappensBeforeSourceRectification(): void
+    {
+        [$db, $cases] = $this->sourceCase();
+        $requestId = 'uc013-course-change-891-aeat-prevalidate';
+        $target = $this->target('100.00', '75.00', '0.00');
+
+        $this->preparation($cases)->prepare(
+            $db, 891, 991, $requestId, 'secretaria-test', ['ADMIN'], $target
+        );
+        $this->bind($db, $requestId, 891, 991, 897, 1996, '75.00', 'e');
+        $this->confirmLegacyCheckpoint($db, $requestId);
+
+        $service = $this->executor(
+            $db,
+            $cases,
+            new OfficialAeatInvoicePayloadPolicy(
+                'G12345678',
+                'Associacio PrisMa',
+                true,
+                ['system_id' => 'PRISMA-SIF'],
+                true
+            )
+        );
+
+        Assert::throws(\RuntimeException::class, static function () use (
+            $service,
+            $db,
+            $requestId
+        ): void {
+            $service->execute(
+                $db,
+                891,
+                991,
+                $requestId,
+                'secretaria-test',
+                ['ADMIN'],
+                897,
+                [
+                    'effective_at' => '2026-10-02 18:12:00',
+                    'entity_billing' => [
+                        'name' => 'USOC Test',
+                        'nif' => 'G12345678',
+                    ],
+                ]
+            );
+        });
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn()
+        );
+        Assert::same(
+            'REQUESTED',
+            (string) $db->query(
+                'SELECT STATE FROM usoc_lifecycle_execution WHERE REQUEST_ID = '
+                . $db->quote($requestId)
+            )->fetchColumn()
+        );
     }
 
     public function testRejectsExecutionBeforeDurableLegacyHandoff(): void
@@ -380,9 +445,19 @@ final class UsocCourseChangeExecutionServiceTest
         );
     }
 
-    private function executor(\PDO $db, UsocFinancingCaseRepository $cases): UsocCourseChangeExecutionService
-    {
+    private function executor(
+        \PDO $db,
+        UsocFinancingCaseRepository $cases,
+        ?OfficialAeatInvoicePayloadPolicy $officialAeat = null
+    ): UsocCourseChangeExecutionService {
         $keys = new UsocCourseChangeIdempotency();
+        $officialAeat ??= new OfficialAeatInvoicePayloadPolicy(
+            '',
+            '',
+            false,
+            [],
+            true
+        );
 
         return new UsocCourseChangeExecutionService(
             new UsocLifecycleExecutionRepository(new UuidGenerator()),
@@ -399,7 +474,8 @@ final class UsocCourseChangeExecutionServiceTest
             new EnrollmentFundMovementRepository(new UuidGenerator()),
             $cases,
             new OperationalEventRepository(new UuidGenerator()),
-            $keys
+            $keys,
+            $officialAeat
         );
     }
 
