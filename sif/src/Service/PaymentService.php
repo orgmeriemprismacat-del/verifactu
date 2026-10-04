@@ -19,16 +19,21 @@ final class PaymentService
 
     public function registerPayment(array $payload, ?callable $afterPersist = null): array
     {
-        $payload = $this->validator->validate($payload);
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
 
         try {
-            return $this->createOrReusePayment($payload, $afterPersist);
+            return $this->createOrReusePayment($payload, $idempotencyKey, $afterPersist);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
             }
 
-            return $this->reusePaymentAfterDuplicateConstraint($payload, $exception, $afterPersist);
+            return $this->reusePaymentAfterDuplicateConstraint(
+                $payload,
+                $idempotencyKey,
+                $exception,
+                $afterPersist
+            );
         }
     }
 
@@ -112,54 +117,83 @@ final class PaymentService
         }
     }
 
-    private function createOrReusePayment(array $payload, ?callable $afterPersist): array
-    {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $afterPersist): array {
-            $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
-            if ($existing !== null) {
-                $this->assertSamePayload($payload, $existing);
-                return $this->finalizeResult($db, $payload, $this->existingResult($existing), $afterPersist);
+    private function createOrReusePayment(
+        array $payload,
+        string $idempotencyKey,
+        ?callable $afterPersist
+    ): array {
+        return $this->transactions->run(
+            function (\PDO $db) use ($payload, $idempotencyKey, $afterPersist): array {
+                $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
+                if ($existing !== null) {
+                    $this->assertSamePayload($payload, $existing);
+                    return $this->finalizeResult(
+                        $db,
+                        $payload,
+                        $this->existingResult($existing),
+                        $afterPersist
+                    );
+                }
+
+                $validatedPayload = $this->validator->validate($payload);
+
+                $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
+                if ($external !== null) {
+                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
+                    return $this->finalizeResult(
+                        $db,
+                        $validatedPayload,
+                        $this->existingResult($external, true),
+                        $afterPersist
+                    );
+                }
+
+                $created = $this->payments->createPayment($db, $validatedPayload);
+
+                return $this->finalizeResult($db, $validatedPayload, [
+                    'ok' => true,
+                    'idempotency_reused' => false,
+                    'uuid_payment' => $created['uuid_payment'],
+                ], $afterPersist);
             }
-
-            $external = $this->payments->findByExternalReceipt($db, $payload, true);
-            if ($external !== null) {
-                $this->assertSameEconomicReceipt($db, $payload, $external);
-                return $this->finalizeResult($db, $payload, $this->existingResult($external, true), $afterPersist);
-            }
-
-            $created = $this->payments->createPayment($db, $payload);
-
-            return $this->finalizeResult($db, $payload, [
-                'ok' => true,
-                'idempotency_reused' => false,
-                'uuid_payment' => $created['uuid_payment'],
-            ], $afterPersist);
-        });
+        );
     }
 
     private function reusePaymentAfterDuplicateConstraint(
         array $payload,
+        string $idempotencyKey,
         \PDOException $original,
         ?callable $afterPersist
     ): array {
         return $this->transactions->run(
-            function (\PDO $db) use ($payload, $original, $afterPersist): array {
-            $existing = $this->payments->findByIdempotencyKey(
-                $db,
-                $payload['idempotency_key'],
-                true
-            );
+            function (\PDO $db) use ($payload, $idempotencyKey, $original, $afterPersist): array {
+                $existing = $this->payments->findByIdempotencyKey(
+                    $db,
+                    $idempotencyKey,
+                    true
+                );
 
-            if ($existing !== null) {
-                $this->assertSamePayload($payload, $existing);
-                return $this->finalizeResult($db, $payload, $this->existingResult($existing), $afterPersist);
-            }
+                if ($existing !== null) {
+                    $this->assertSamePayload($payload, $existing);
+                    return $this->finalizeResult(
+                        $db,
+                        $payload,
+                        $this->existingResult($existing),
+                        $afterPersist
+                    );
+                }
 
-            $external = $this->payments->findByExternalReceipt($db, $payload, true);
-            if ($external !== null) {
-                $this->assertSameEconomicReceipt($db, $payload, $external);
-                return $this->finalizeResult($db, $payload, $this->existingResult($external, true), $afterPersist);
-            }
+                $validatedPayload = $this->validator->validate($payload);
+                $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
+                if ($external !== null) {
+                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
+                    return $this->finalizeResult(
+                        $db,
+                        $validatedPayload,
+                        $this->existingResult($external, true),
+                        $afterPersist
+                    );
+                }
 
                 throw $original;
             }
