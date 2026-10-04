@@ -1,32 +1,13 @@
 <?php
 
-include ('../../ConnexioIntranet.php');
-include ('../../ConnexioWeb.php');
-include ('../../Text.php');
-include ('../../Date.php');
-include ('../../Usuari.php');
-include ('../../Intranet.php');
-include ('../../inc/missatgesError.php');
-session_start();
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
 
-try {
-
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
-
-	$numFact = $_GET['numFact'];
-
-	echo $_SESSION['intranet']->mostrarModalConfPag($numFact);
-
-	$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = serialize($_SESSION['intranet']);
-
-}
-catch(Exception $e) {
-	echo missatgeError($e->getCode());
-
-	$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = serialize($_SESSION['intranet']);
-}
-
-?>
+http_response_code(410);
+echo json_encode([
+    'ok' => false,
+    'error' => 'La confirmació legacy de pagaments està retirada. Utilitza l’espai econòmic SIF de /alumnes/pagaments/.',
+    'resolution' => 'LEGACY_PAYMENT_CONFIRMATION_RETIRED',
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
