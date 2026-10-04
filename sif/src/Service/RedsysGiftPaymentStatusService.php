@@ -35,6 +35,10 @@ final class RedsysGiftPaymentStatusService
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification === null) {
+            if ($this->intentExpired($intent)) {
+                return $this->result($dsOrder, $giftId, 'REVIEW', 'INTENT_EXPIRED', null, null);
+            }
+
             return $this->result($dsOrder, $giftId, 'PENDING', null, null, null);
         }
 
@@ -93,6 +97,21 @@ final class RedsysGiftPaymentStatusService
             'uuid_factura' => $uuidFactura,
             'uuid_payment' => $uuidPayment,
         ];
+    }
+
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false;
+        }
+
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+        if (!$expiry instanceof \DateTimeImmutable) {
+            return true;
+        }
+
+        return $expiry <= new \DateTimeImmutable('now');
     }
 
     private function nullableString(mixed $value): ?string
