@@ -1,0 +1,260 @@
+<?php
+
+namespace Prisma\Sif\Repository;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+
+final class CourseChangeRepository
+{
+    public function __construct(private UuidGenerator $uuids)
+    {
+    }
+
+    public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
+    {
+        $sql = 'SELECT * FROM course_change_event WHERE IDEMPOTENCY_KEY = ?';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$key]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function findByUuid(\PDO $db, string $uuid, bool $forUpdate = false): ?array
+    {
+        $sql = 'SELECT * FROM course_change_event WHERE UUID_EVENT = ?';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuid]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function latestForEnrollment(\PDO $db, int $sourceEnrollmentId): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT * FROM course_change_event
+             WHERE SOURCE_ENROLLMENT_ID = ? OR TARGET_ENROLLMENT_ID = ?
+             ORDER BY CREATED_AT DESC LIMIT 1'
+        );
+        $stmt->execute([$sourceEnrollmentId, $sourceEnrollmentId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function createOrReuse(\PDO $db, array $event): array
+    {
+        $existing = $this->findByIdempotencyKey($db, (string) $event['idempotency_key'], true);
+        if ($existing !== null) {
+            $this->assertSameEvent($existing, $event);
+            return ['row' => $existing, 'idempotency_reused' => true];
+        }
+
+        $uuid = $this->uuids->generate();
+        try {
+            $stmt = $db->prepare(
+                'INSERT INTO course_change_event (
+                    UUID_EVENT, IDEMPOTENCY_KEY, SOURCE_ENROLLMENT_ID,
+                    TARGET_ENROLLMENT_ID, PARENT_UUID_EVENT,
+                    SOURCE_COURSE, TARGET_COURSE, PREVIEW_FINGERPRINT,
+                    PREVIEW_JSON, DECISION_JSON, ECONOMIC_ACTION, FISCAL_ACTION,
+                    STATUS, ACTOR_ID, ACTOR_ROLE, CORRELATION_ID, REASON
+                 ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $uuid,
+                $event['idempotency_key'],
+                $event['source_enrollment_id'],
+                $event['parent_uuid_event'] ?? null,
+                $event['source_course'],
+                $event['target_course'],
+                $event['preview_fingerprint'],
+                $this->json($event['preview']),
+                $this->json($event['decision']),
+                $event['economic_action'],
+                $event['fiscal_action'],
+                $event['status'],
+                $event['actor_id'],
+                $event['actor_role'] ?? null,
+                $event['correlation_id'],
+                $event['reason'],
+            ]);
+        } catch (\PDOException $exception) {
+            if ((string) $exception->getCode() !== '23000') {
+                throw $exception;
+            }
+            $existing = $this->findByIdempotencyKey($db, (string) $event['idempotency_key'], true);
+            if ($existing === null) {
+                throw $exception;
+            }
+            $this->assertSameEvent($existing, $event);
+            return ['row' => $existing, 'idempotency_reused' => true];
+        }
+
+        $created = $this->findByUuid($db, $uuid, true);
+        if ($created === null) {
+            throw new \RuntimeException('Course change event could not be reloaded');
+        }
+        return ['row' => $created, 'idempotency_reused' => false];
+    }
+
+    public function appendEconomicMovement(\PDO $db, string $uuidEvent, string $key, array $movement): array
+    {
+        $stmt = $db->prepare(
+            'SELECT * FROM course_change_economic_movement WHERE IDEMPOTENCY_KEY = ? FOR UPDATE'
+        );
+        $stmt->execute([$key]);
+        $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (is_array($existing)) {
+            if ((string) $existing['UUID_EVENT'] !== $uuidEvent
+                || (string) $existing['MOVEMENT_TYPE'] !== (string) $movement['type']
+                || $this->money($existing['AMOUNT']) !== $this->money($movement['amount'])
+            ) {
+                throw SifException::conflict(
+                    'Course-change economic idempotency key exists with another payload'
+                );
+            }
+            return ['uuid_movement' => (string) $existing['UUID_MOVEMENT'], 'idempotency_reused' => true];
+        }
+
+        $uuid = $this->uuids->generate();
+        $db->prepare(
+            'INSERT INTO course_change_economic_movement (
+                UUID_MOVEMENT, UUID_EVENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE,
+                AMOUNT, DETAILS_JSON
+             ) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            $uuidEvent,
+            $key,
+            $movement['type'],
+            $this->money($movement['amount']),
+            $this->json($movement),
+        ]);
+
+        return ['uuid_movement' => $uuid, 'idempotency_reused' => false];
+    }
+
+    public function appendPhase(
+        \PDO $db,
+        string $uuidEvent,
+        string $phase,
+        string $result,
+        ?array $details,
+        ?string $actorId
+    ): string {
+        $uuid = $this->uuids->generate();
+        $db->prepare(
+            'INSERT INTO course_change_phase_event (
+                UUID_PHASE_EVENT, UUID_EVENT, PHASE, RESULT, DETAILS_JSON, ACTOR_ID
+             ) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            $uuidEvent,
+            strtoupper($phase),
+            strtoupper($result),
+            $details === null ? null : $this->json($details),
+            $actorId,
+        ]);
+        return $uuid;
+    }
+
+    public function transition(
+        \PDO $db,
+        string $uuidEvent,
+        array $allowedFrom,
+        string $to,
+        ?int $targetEnrollmentId = null
+    ): void {
+        $row = $this->findByUuid($db, $uuidEvent, true);
+        if ($row === null) {
+            throw SifException::notFound('Course change event not found');
+        }
+
+        $status = strtoupper((string) $row['STATUS']);
+        if (!in_array($status, $allowedFrom, true)) {
+            if ($status === $to) {
+                return;
+            }
+            throw SifException::conflict(
+                'Course change phase order violation: ' . $status . ' -> ' . $to
+            );
+        }
+
+        if ($to === 'COMMUNICATION_PENDING') {
+            $db->prepare(
+                'UPDATE course_change_event
+                 SET STATUS = ?, TARGET_ENROLLMENT_ID = ?, ACADEMIC_COMPLETED_AT = CURRENT_TIMESTAMP(6)
+                 WHERE UUID_EVENT = ?'
+            )->execute([$to, $targetEnrollmentId, $uuidEvent]);
+            return;
+        }
+
+        if ($to === 'COMPLETED') {
+            $db->prepare(
+                'UPDATE course_change_event
+                 SET STATUS = ?, COMPLETED_AT = CURRENT_TIMESTAMP(6)
+                 WHERE UUID_EVENT = ?'
+            )->execute([$to, $uuidEvent]);
+            return;
+        }
+
+        $db->prepare(
+            'UPDATE course_change_event SET STATUS = ? WHERE UUID_EVENT = ?'
+        )->execute([$to, $uuidEvent]);
+    }
+
+    public function movements(\PDO $db, string $uuidEvent): array
+    {
+        $stmt = $db->prepare(
+            'SELECT * FROM course_change_economic_movement
+             WHERE UUID_EVENT = ? ORDER BY CREATED_AT, UUID_MOVEMENT'
+        );
+        $stmt->execute([$uuidEvent]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function phases(\PDO $db, string $uuidEvent): array
+    {
+        $stmt = $db->prepare(
+            'SELECT UUID_PHASE_EVENT, PHASE, RESULT, DETAILS_JSON, ACTOR_ID, OCCURRED_AT
+             FROM course_change_phase_event WHERE UUID_EVENT = ? ORDER BY ID'
+        );
+        $stmt->execute([$uuidEvent]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    }
+
+    private function assertSameEvent(array $existing, array $event): void
+    {
+        if ((int) $existing['SOURCE_ENROLLMENT_ID'] !== (int) $event['source_enrollment_id']
+            || (string) $existing['SOURCE_COURSE'] !== (string) $event['source_course']
+            || (string) $existing['TARGET_COURSE'] !== (string) $event['target_course']
+            || (string) $existing['PREVIEW_FINGERPRINT'] !== (string) $event['preview_fingerprint']
+        ) {
+            throw SifException::conflict(
+                'Course change idempotency key already exists with another payload'
+            );
+        }
+    }
+
+    private function json(array $value): string
+    {
+        return json_encode(
+            $value,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
+        );
+    }
+
+    private function money(mixed $value): string
+    {
+        if (!is_numeric($value)) {
+            throw SifException::validation('Invalid course-change monetary value');
+        }
+        return number_format((float) $value, 2, '.', '');
+    }
+}

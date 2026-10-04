@@ -1,0 +1,368 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+
+final class CourseChangeCommandService
+{
+    public function __construct(
+        private \PDO $db,
+        private CourseChangePreviewService $preview,
+        private CourseChangeEconomicPlanner $economics,
+        private CourseChangeRepository $events,
+        private NotificationOutboxRepository $notifications,
+        private array $writeRoles
+    ) {
+        $this->writeRoles = $this->normalizeRoles($this->writeRoles);
+    }
+
+    public function preview(array $actor, array $input): array
+    {
+        $this->assertActor($actor, false);
+        $result = $this->preview->preview($input);
+        $result['economic_plan'] = $this->economics->plan($result, $input, false);
+        $result['preview_fingerprint'] = $this->fingerprint($result, $input);
+        $result['orchestration'] = [
+            'phase_order' => [
+                'PREVIEW', 'CONFIRMATION', 'EVENT', 'ECONOMIC',
+                'FISCAL', 'ACADEMIC', 'COMMUNICATIONS',
+            ],
+            'legacy_executor_is_authority' => false,
+        ];
+        return $result;
+    }
+
+    public function confirm(array $actor, array $input): array
+    {
+        $resolvedActor = $this->assertActor($actor, true);
+        $key = $this->required($input, 'idempotency_key', 160);
+        $reason = $this->required($input, 'reason', 500);
+        $expected = strtolower($this->required($input, 'expected_preview_fingerprint', 64));
+        if (preg_match('/^[a-f0-9]{64}$/D', $expected) !== 1) {
+            throw SifException::validation('Invalid course-change preview fingerprint');
+        }
+
+        $preview = $this->preview->preview($input);
+        $actual = $this->fingerprint($preview, $input);
+        if (!hash_equals($expected, $actual)) {
+            throw SifException::conflict(
+                'Course-change preview changed before confirmation'
+            );
+        }
+
+        if (($preview['invoice_resolution'] ?? '') === 'MULTIPLE'
+            || (($preview['impact']['fiscal_decision'] ?? '') === 'REVIEW_REQUIRED')
+        ) {
+            throw SifException::conflict(
+                'Course change has ambiguous invoice context and requires review'
+            );
+        }
+
+        $plan = $this->economics->plan($preview, $input, true);
+        $fiscalAction = (string) ($preview['impact']['fiscal_decision'] ?? 'NONE');
+        $requiresFiscal = in_array(
+            $fiscalAction,
+            ['RECTIFY_DIFFERENCE', 'RECTIFY_AND_REISSUE'],
+            true
+        );
+        $status = $requiresFiscal ? 'FISCAL_PENDING' : 'ACADEMIC_PENDING';
+        $correlation = trim((string) ($input['correlation_id'] ?? ''));
+        if ($correlation === '') {
+            $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
+        }
+
+        $parent = $this->events->latestForEnrollment(
+            $this->db,
+            (int) $preview['source_enrollment_id']
+        );
+        $parentUuid = is_array($parent) ? (string) $parent['UUID_EVENT'] : null;
+
+        $this->db->beginTransaction();
+        try {
+            $created = $this->events->createOrReuse($this->db, [
+                'idempotency_key' => $key,
+                'source_enrollment_id' => (int) $preview['source_enrollment_id'],
+                'parent_uuid_event' => $parentUuid,
+                'source_course' => (string) $preview['source_course'],
+                'target_course' => (string) $preview['target_course'],
+                'preview_fingerprint' => $actual,
+                'preview' => $preview,
+                'decision' => [
+                    'economic_plan' => $plan,
+                    'fiscal_action' => $fiscalAction,
+                    'notification_recipients' => $input['notification_recipients'] ?? [],
+                ],
+                'economic_action' => $plan['action'],
+                'fiscal_action' => $fiscalAction,
+                'status' => $status,
+                'actor_id' => $resolvedActor['actor_id'],
+                'actor_role' => $resolvedActor['actor_role'],
+                'correlation_id' => $correlation,
+                'reason' => $reason,
+            ]);
+            $row = $created['row'];
+            $uuid = (string) $row['UUID_EVENT'];
+
+            if (!$created['idempotency_reused']) {
+                $this->events->appendPhase(
+                    $this->db, $uuid, 'CONFIRMATION', 'SUCCEEDED',
+                    ['preview_fingerprint' => $actual], $resolvedActor['actor_id']
+                );
+                $this->events->appendPhase(
+                    $this->db, $uuid, 'EVENT', 'COMMITTED',
+                    ['parent_uuid_event' => $parentUuid], $resolvedActor['actor_id']
+                );
+
+                foreach ($plan['movements'] as $index => $movement) {
+                    $this->events->appendEconomicMovement(
+                        $this->db,
+                        $uuid,
+                        $key . '|ECONOMIC|' . ($index + 1),
+                        $movement
+                    );
+                }
+                $this->events->appendPhase(
+                    $this->db, $uuid, 'ECONOMIC', 'COMMITTED',
+                    $plan, $resolvedActor['actor_id']
+                );
+                $this->events->appendPhase(
+                    $this->db,
+                    $uuid,
+                    'FISCAL',
+                    $requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT',
+                    ['action' => $fiscalAction],
+                    $resolvedActor['actor_id']
+                );
+            }
+
+            $this->db->commit();
+
+            return $this->statusResult($uuid, (bool) $created['idempotency_reused']);
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function completeFiscal(array $actor, array $input): array
+    {
+        $resolved = $this->assertActor($actor, true);
+        $uuid = strtolower($this->required($input, 'uuid_event', 36));
+        $fiscalEvidence = $input['fiscal_evidence'] ?? null;
+        if (!is_array($fiscalEvidence) || $fiscalEvidence === []) {
+            throw SifException::validation('Fiscal completion evidence is required');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->events->transition(
+                $this->db, $uuid, ['FISCAL_PENDING'], 'ACADEMIC_PENDING'
+            );
+            $this->events->appendPhase(
+                $this->db, $uuid, 'FISCAL', 'COMPLETED',
+                $fiscalEvidence, $resolved['actor_id']
+            );
+            $this->db->commit();
+            return $this->statusResult($uuid, false);
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function completeAcademic(array $actor, array $input): array
+    {
+        $resolved = $this->assertActor($actor, true);
+        $uuid = strtolower($this->required($input, 'uuid_event', 36));
+        $targetId = $this->positiveInt($input['target_enrollment_id'] ?? null);
+        $academic = $input['academic_result'] ?? null;
+        if (!is_array($academic)) {
+            throw SifException::validation('Academic/Moodle result is required');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->events->transition(
+                $this->db, $uuid, ['ACADEMIC_PENDING'], 'COMMUNICATION_PENDING', $targetId
+            );
+            $this->events->appendPhase(
+                $this->db, $uuid, 'ACADEMIC', 'COMPLETED',
+                array_merge($academic, ['target_enrollment_id' => $targetId]),
+                $resolved['actor_id']
+            );
+
+            $row = $this->events->findByUuid($this->db, $uuid, true);
+            if ($row === null) {
+                throw SifException::notFound('Course change event not found');
+            }
+            $decision = json_decode((string) $row['DECISION_JSON'], true);
+            $recipients = is_array($decision) ? ($decision['notification_recipients'] ?? []) : [];
+            $notificationResults = [];
+            foreach ((array) $recipients as $index => $recipient) {
+                if (!is_array($recipient)) {
+                    continue;
+                }
+                $hash = strtolower(trim((string) ($recipient['recipient_hash'] ?? '')));
+                $type = strtoupper(trim((string) ($recipient['recipient_type'] ?? 'STUDENT')));
+                if (preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+                    throw SifException::validation('Invalid course-change notification recipient hash');
+                }
+                $notificationResults[] = $this->notifications->enqueue($this->db, [
+                    'idempotency_key' => (string) $row['IDEMPOTENCY_KEY'] . '|NOTIFY|' . ($index + 1),
+                    'template_code' => 'COURSE_CHANGE_CONFIRMED',
+                    'template_version' => 'UC071-V1',
+                    'recipient_type' => $type,
+                    'recipient_hash' => $hash,
+                    'payload' => [
+                        'uuid_event' => $uuid,
+                        'source_course' => (string) $row['SOURCE_COURSE'],
+                        'target_course' => (string) $row['TARGET_COURSE'],
+                        'target_enrollment_id' => $targetId,
+                    ],
+                    'correlation_id' => (string) $row['CORRELATION_ID'],
+                ]);
+            }
+
+            $this->events->appendPhase(
+                $this->db, $uuid, 'COMMUNICATIONS', 'QUEUED',
+                ['notifications' => $notificationResults], $resolved['actor_id']
+            );
+            $this->events->transition(
+                $this->db, $uuid, ['COMMUNICATION_PENDING'], 'COMPLETED'
+            );
+            $this->db->commit();
+
+            $result = $this->statusResult($uuid, false);
+            $result['notifications'] = $notificationResults;
+            return $result;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function status(array $actor, array $input): array
+    {
+        $this->assertActor($actor, false);
+        return $this->statusResult(
+            strtolower($this->required($input, 'uuid_event', 36)),
+            false
+        );
+    }
+
+    private function statusResult(string $uuid, bool $reused): array
+    {
+        $row = $this->events->findByUuid($this->db, $uuid);
+        if ($row === null) {
+            throw SifException::notFound('Course change event not found');
+        }
+        $status = (string) $row['STATUS'];
+        return [
+            'ok' => true,
+            'uuid_event' => $uuid,
+            'status' => $status,
+            'next_phase' => match ($status) {
+                'FISCAL_PENDING' => 'FISCAL',
+                'ACADEMIC_PENDING' => 'ACADEMIC',
+                'COMMUNICATION_PENDING' => 'COMMUNICATIONS',
+                'COMPLETED' => null,
+                default => 'REVIEW',
+            },
+            'idempotency_reused' => $reused,
+            'economic_action' => (string) $row['ECONOMIC_ACTION'],
+            'fiscal_action' => (string) $row['FISCAL_ACTION'],
+            'movements' => $this->events->movements($this->db, $uuid),
+            'phases' => $this->events->phases($this->db, $uuid),
+        ];
+    }
+
+    private function fingerprint(array $preview, array $input): string
+    {
+        $stable = [
+            'source_enrollment_id' => $preview['source_enrollment_id'] ?? null,
+            'source_course' => $preview['source_course'] ?? null,
+            'target_course' => $preview['target_course'] ?? null,
+            'invoice_resolution' => $preview['invoice_resolution'] ?? null,
+            'invoices' => $preview['invoices'] ?? [],
+            'invoice_before_payment' => $preview['invoice_before_payment'] ?? null,
+            'balance' => $preview['balance'] ?? [],
+            'discounts' => $preview['discounts'] ?? [],
+            'impact' => $preview['impact'] ?? [],
+            'manual_price_reason' => $input['manual_price_reason'] ?? null,
+        ];
+        $this->sortRecursive($stable);
+        return hash('sha256', json_encode(
+            $stable,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        ));
+    }
+
+    private function sortRecursive(array &$value): void
+    {
+        foreach ($value as &$item) {
+            if (is_array($item)) {
+                $this->sortRecursive($item);
+            }
+        }
+        unset($item);
+        if (!array_is_list($value)) {
+            ksort($value);
+        }
+    }
+
+    private function assertActor(array $actor, bool $write): array
+    {
+        $actorId = trim((string) ($actor['actor_id'] ?? ''));
+        $roles = $this->normalizeRoles((array) ($actor['roles'] ?? []));
+        if ($actorId === '' || $roles === []) {
+            throw SifException::forbidden('Authenticated course-change actor is required');
+        }
+        if ($write && ($this->writeRoles === [] || array_intersect($roles, $this->writeRoles) === [])) {
+            throw SifException::forbidden('Course-change write role is not authorized');
+        }
+        return [
+            'actor_id' => $actorId,
+            'actor_role' => $roles[0] ?? null,
+            'roles' => $roles,
+        ];
+    }
+
+    private function normalizeRoles(array $roles): array
+    {
+        $out = [];
+        foreach ($roles as $role) {
+            $role = strtoupper(trim((string) $role));
+            if ($role !== '') {
+                $out[$role] = true;
+            }
+        }
+        return array_keys($out);
+    }
+
+    private function required(array $input, string $field, int $max): string
+    {
+        $value = trim((string) ($input[$field] ?? ''));
+        if ($value === '' || mb_strlen($value, 'UTF-8') > $max) {
+            throw SifException::validation('Invalid course-change field: ' . $field);
+        }
+        return $value;
+    }
+
+    private function positiveInt(mixed $value): int
+    {
+        $text = trim((string) $value);
+        if (!ctype_digit($text) || (int) $text <= 0) {
+            throw SifException::validation('Invalid target enrollment id');
+        }
+        return (int) $text;
+    }
+}
