@@ -23,8 +23,9 @@ final class EnrollmentCancellationSnapshotService
         ], 100);
 
         $invoiceSummaries = [];
+        $fiscalRoots = [];
         $netAllocated = 0;
-        $allRectified = $rows !== [];
+        $allFiscalRootsRectified = true;
         $attributionReviewRequired = false;
 
         foreach ($rows as $invoice) {
@@ -42,9 +43,12 @@ final class EnrollmentCancellationSnapshotService
                 static fn (array $row): bool =>
                     (string) ($row['UUID_FACTURA_RECTIFICADA'] ?? '') === $uuid
             ));
-            if ($outgoingRectifications === []) {
-                $allRectified = false;
-            }
+            $incomingRectifications = array_values(array_filter(
+                $rectifications,
+                static fn (array $row): bool =>
+                    (string) ($row['UUID_FACTURA_RECTIFICATIVA'] ?? '') === $uuid
+            ));
+            $isRectificative = $incomingRectifications !== [];
 
             $exclusiveAttribution =
                 $this->isExclusiveEnrollmentInvoice($uuid, $idInsc);
@@ -52,7 +56,7 @@ final class EnrollmentCancellationSnapshotService
                 $attributionReviewRequired = true;
             }
 
-            $invoiceSummaries[] = [
+            $summary = [
                 'uuid_factura' => $uuid,
                 'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
                 'total' => $this->money(
@@ -72,11 +76,23 @@ final class EnrollmentCancellationSnapshotService
                     $invoice['BILLING_NIF_CIF'] ?? ''
                 ),
                 'net_paid' => $this->money($invoiceNet),
+                'fiscal_role' => $isRectificative
+                    ? 'RECTIFICATIVE'
+                    : 'ROOT',
                 'enrollment_attribution' => $exclusiveAttribution
                     ? 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
                     : 'REVIEW_REQUIRED',
                 'rectifications' => $outgoingRectifications,
+                'rectifies' => $incomingRectifications,
             ];
+            $invoiceSummaries[] = $summary;
+
+            if (!$isRectificative) {
+                $fiscalRoots[] = $summary;
+                if ($outgoingRectifications === []) {
+                    $allFiscalRootsRectified = false;
+                }
+            }
         }
 
         $stmt = $this->db->prepare(
@@ -127,10 +143,17 @@ final class EnrollmentCancellationSnapshotService
             }
         }
 
+        $rootCount = count($fiscalRoots);
+
         return [
             'enrollment_id' => $idInsc,
-            'invoice_count' => count($rows),
+            // Fiscal decisions are made per original/root obligation. A
+            // rectificative inherited into the student read model belongs to
+            // the same fiscal family and is not a second independent invoice.
+            'invoice_count' => $rootCount,
+            'related_invoice_count' => count($rows),
             'invoices' => $invoiceSummaries,
+            'fiscal_roots' => $fiscalRoots,
             'net_paid_allocated' => $this->money(max(0, $netAllocated)),
             'available_funds' => $this->money($available),
             'fund_source' => $fundSource,
@@ -138,9 +161,11 @@ final class EnrollmentCancellationSnapshotService
             'invoice_before_payment_detected' => $invoiceBeforePayment,
             'fiscal_status' => $rows === []
                 ? 'NO_ISSUED_INVOICE'
-                : ($allRectified
-                    ? 'RECTIFICATION_PRESENT'
-                    : 'REVIEW_REQUIRED'),
+                : ($rootCount === 0
+                    ? 'REVIEW_REQUIRED'
+                    : ($allFiscalRootsRectified
+                        ? 'RECTIFICATION_PRESENT'
+                        : 'REVIEW_REQUIRED')),
         ];
     }
 
