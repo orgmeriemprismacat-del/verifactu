@@ -455,3 +455,10 @@ Note over C,P: Vinculació de cobrament a la rectificativa, regles de saldo i im
 [Catàleg UC-05](../04-estat-final/33-casos-us-sif.md) · [Fitxa base UC-05](../06-fitxes-funcionals/uc-005.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [ManualRectificationPayloadBuilder](../../sif/src/Service/ManualRectificationPayloadBuilder.php) · [RectificationRepository](../../sif/src/Repository/RectificationRepository.php) · [InvoiceService](../../sif/src/Service/InvoiceService.php) · [ManualRectificationServiceTest](../../sif/tests/Integration/ManualRectificationServiceTest.php) · [Diagrames generals](../04-estat-final/31-diagrames-classes-sif.md) · [Seqüències existents](../04-estat-final/32-diagrames-sequencia-sif.md).
 
 **Límit:** no s'han executat les proves ni verificat el desplegament. L'existència del codi i de les proves no tanca les decisions fiscals ni els riscos d'atomicitat.
+
+## Actualització rectificatives AEAT · 2026-10-04
+
+La rectificativa deixa de dependre d'una vinculació posterior al freeze fiscal. `ManualRectificationPayloadBuilder` incorpora metadada immutable de factura original, motiu i mode; `InvoiceRepository` persisteix `factura_rectificacio` abans de construir el registre AEAT.
+
+El mapper central deriva `TipoRectificativa=I` per DIFERENCIES i `S` per SUBSTITUCIO, informa `FacturasRectificadas` i, en substitució, `ImporteRectificacion`. La pantalla d'intranet ha de separar **Rectificar factura** de **Subsanar registre** i **Anul·lar registre**; no s'ha d'oferir “editar factura emesa”. Vegeu [matriu transversal](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
+
