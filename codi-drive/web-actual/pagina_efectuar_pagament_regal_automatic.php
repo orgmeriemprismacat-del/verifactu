@@ -38,17 +38,39 @@
       include("./inc/buscarPaginaStmt.php");
       include("./inc/missatgesError.php");
       include("./inc/apiRedsys.php");
-      include("./Mail.php");
-
-      $codiCurs = trim((string) ($_POST['codiCurs'] ?? ''));
-      $codiRegal = trim((string) ($_POST['codiRegal'] ?? ''));
-      $titolPag = trim((string) ($_POST['titol'] ?? ''));
-      $email = trim((string) ($_POST['email'] ?? ''));
+      $codiRegalInput = strtoupper(trim((string) ($_POST['codiRegal'] ?? '')));
       $nomTitularPag = trim((string) ($_POST['nom-titular'] ?? ''));
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
-      $importPag = trim(str_replace(',', '.', (string) ($_POST['import'] ?? '')));
-      if ($codiRegal === '' || !preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $importPag)) {
+      if ($codiRegalInput === '' || strlen($codiRegalInput) > 200) {
          throw new RuntimeException('INVALID_LEGACY_GIFT_CHECKOUT_INPUT');
+      }
+
+      // Encara en mode llegat, la identitat i l'import econòmic provenen de BD.
+      $connexio = new ConnexioBBDDSTMT();
+      $connexio->connectarBD();
+      $stmtGift = $connexio->prepare(
+         "SELECT ID, IMPORT, NOM_CURS, CCURS, FACT_REL
+          FROM regal WHERE CODI=? LIMIT 2"
+      );
+      $stmtGift->bind_param("s", $codiRegalInput);
+      $stmtGift->execute();
+      $stmtGift->store_result();
+      if ($stmtGift->num_rows() !== 1) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new RuntimeException('LEGACY_GIFT_NOT_FOUND_OR_AMBIGUOUS');
+      }
+      $stmtGift->bind_result($giftId, $authoritativeAmount, $titolPag, $codiCurs, $factRel);
+      $stmtGift->fetch();
+      $connexio->closeStmt();
+      $connexio->desconectarBD();
+
+      if ((int) $giftId <= 0 || (int) $factRel > 0) {
+         throw new RuntimeException('LEGACY_GIFT_NOT_PAYABLE');
+      }
+      $importPag = trim(str_replace(',', '.', (string) $authoritativeAmount));
+      if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $importPag)) {
+         throw new RuntimeException('INVALID_AUTHORITATIVE_GIFT_AMOUNT');
       }
 
       $miObj = new RedsysAPI;
@@ -64,25 +86,29 @@
       if (!str_starts_with($gatewayUrl, 'https://')) {
          throw new RuntimeException('REDSYS_GATEWAY_URL_MUST_USE_HTTPS');
       }
-      $moneda="978";
-      $trans="0";
+      $moneda = "978";
+      $trans = "0";
       $id = random_int(100000000000, 999999999999);
       [$legacyEuros, $legacyDecimals] = array_pad(explode('.', $importPag, 2), 2, '');
       $amount = ((int) $legacyEuros * 100) + (int) str_pad($legacyDecimals, 2, '0');
+      if ($amount <= 0) {
+         throw new RuntimeException('INVALID_AUTHORITATIVE_GIFT_AMOUNT');
+      }
 
-      $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
+      $name = 'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
+      $producto = 'Val regal PrisMa';
+      $order = (string) $id;
+      $merchantData = 'UC017G' . (int) $giftId . 'A' . $amount;
 
-      $producto=$codiCurs." | ".$codiRegal;
-
-      $order = strval($id);
-
-      $urlPag="https://www.prisma.cat/realitzaPagamentRegalAutomatic.php?codiCurs=".$codiCurs."&order=".$order."&codiRegal=".$codiRegal."&dni=".$dniTitularPag."&import=".$importPag;
-      $urlOK="https://www.prisma.cat/respostaOkPagamentRegal.php?email=".$email;
-      $urlKO="https://www.prisma.cat/respostaKoPagamentRegal.php?email=".$email;
+      // El context funcional viatja dins MerchantData, que Redsys retorna signat.
+      $urlPag = "https://www.prisma.cat/realitzaPagamentRegalAutomatic.php";
+      $urlOK = "https://www.prisma.cat/respostaOkPagamentRegal.php";
+      $urlKO = "https://www.prisma.cat/respostaKoPagamentRegal.php";
 
       // Se Rellenan los campos
       $miObj->setParameter("DS_MERCHANT_AMOUNT",$amount);
       $miObj->setParameter("DS_MERCHANT_ORDER",$order);
+      $miObj->setParameter("DS_MERCHANT_MERCHANTDATA",$merchantData);
       $miObj->setParameter("DS_MERCHANT_MERCHANTCODE",$fuc);
       $miObj->setParameter("DS_MERCHANT_CURRENCY",$moneda);
       $miObj->setParameter("DS_MERCHANT_PRODUCTDESCRIPTION",$producto);
@@ -110,7 +136,7 @@
             <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?> euros</p>
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($gatewayUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>' method='post'>
-   		   <input type="hidden" name="producto" value="<?php echo $producto; ?>"/>
+   		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars($producto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"/>
             <input type="hidden" name="rebut" value="<?php echo $id; ?>"/>
             <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
             <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
