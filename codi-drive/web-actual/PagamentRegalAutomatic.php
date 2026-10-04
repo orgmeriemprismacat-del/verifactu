@@ -4,6 +4,7 @@
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
 */
 class PagamentRegal {
+   private $idRegal;
    private $codiCurs; /** Text Curs del regal. ex. ACRE */
    private $codiRegal; /** Text Codi regal. ex. */
    private $import; /** Numero El valor que té pagar. ex. 90  */
@@ -14,12 +15,17 @@ class PagamentRegal {
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
    public function __construct($idRegal) {
+      $this->idRegal = (int) $idRegal;
+      if ($this->idRegal <= 0) {
+         throw new RuntimeException('INVALID_GIFT_ID', 422);
+      }
+
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT IMPORT, NOM_CURS, MAILC, CODI, CCURS, FACT_REL FROM regal WHERE ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idRegal);
+		$stmt->bind_param("i", $this->idRegal);
 		$stmt->execute();
 		$stmt->store_result();
 		if ( $stmt->num_rows() == 1 ) {
@@ -43,7 +49,7 @@ class PagamentRegal {
          if ($nomCurs!=null and $nomCurs!='')
             $this->titol = new Text($nomCurs);
          else
-            $this->$titol = null;
+            $this->titol = null;
          if ($codiRegal!=null and $codiRegal!='')
             $this->codiRegal = new Text($codiRegal);
          else
@@ -214,7 +220,20 @@ class PagamentRegal {
 
       require_once 'Template.php';
       $templates = new Template();
-      $urlEfectPagament = "https://www.prisma.cat/regal/efectuarPagament/";
+
+      $giftCutoverEnabled = filter_var(
+         getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+         FILTER_VALIDATE_BOOLEAN
+      );
+      if ($giftCutoverEnabled) {
+         $urlEfectPagament = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
+         if (!str_starts_with($urlEfectPagament, 'https://')) {
+            throw new RuntimeException('SIF_GIFT_CHECKOUT_URL_NOT_CONFIGURED', 500);
+         }
+      }
+      else {
+         $urlEfectPagament = "https://www.prisma.cat/regal/efectuarPagament/";
+      }
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -226,13 +245,25 @@ class PagamentRegal {
       $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
       $formDni = str_replace($names_template, $names_function, $inputDni);
 
-      $textInputs = "
-         <input type='hidden' id='codiCurs' name='codiCurs' value='".$codiCurs."'>
-         <input type='hidden' id='codiRegal' name='codiRegal' value='".$codiRegal."'>
-         <input type='hidden' id='titol' name='titol' value=\"".$titol."\">
-         <input type='hidden' id='email' name='email' value='".$correu."'>";
+      if ($giftCutoverEnabled) {
+         require_once __DIR__ . '/GiftCheckoutToken.php';
+         $giftCheckoutToken = GiftCheckoutToken::issue($this->idRegal);
+         $textInputs = "<input type='hidden' id='giftToken' name='giftToken' value='".
+            htmlspecialchars($giftCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>";
+      }
+      else {
+         $textInputs = "
+            <input type='hidden' id='codiCurs' name='codiCurs' value='".
+               htmlspecialchars((string) $codiCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>
+            <input type='hidden' id='codiRegal' name='codiRegal' value='".
+               htmlspecialchars((string) $codiRegal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>
+            <input type='hidden' id='titol' name='titol' value=\"".
+               htmlspecialchars((string) $titol, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."\">
+            <input type='hidden' id='email' name='email' value='".
+               htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>";
+      }
 
-      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 0, 0);
+      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $tipus, "R", 0, 0);
    	$names_template = array("[CODI_CURS]", "[CODI_REGAL]", "[TITOL]", "[CORREU]",
          "[PAY_ORIG]", "[PAY_FALTA]", "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUTS_HIDDEN]");
    	$names_function   = array($codiCurs, $codiRegal, $titol, $correu,
