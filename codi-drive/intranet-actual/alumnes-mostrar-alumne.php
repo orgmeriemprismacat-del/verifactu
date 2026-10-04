@@ -4,7 +4,7 @@ include("inc/comprovarSessio.php");
 
 if (!$configOk) {
 	?>
-	<script>window.location.href = "https://intranet.prisma.cat/"</script>
+	<script>window.location.href = "/"</script>
 	<?php
 }
 else {
@@ -26,8 +26,8 @@ else {
 		<!-- Bootstrap CSS -->
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 		<!-- CSS General -->
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/general.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/general_v5.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/general.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/general_v5.min.css?ver=1.0"/>
 
 		<!-- jQuery-->
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -43,16 +43,16 @@ else {
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
 		</div>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/forms.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/table.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/table-responsive.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/alerts.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/modals.min.css?ver=1.0"/>
-		<link rel="stylesheet" href="https://intranet.prisma.cat/css/alumnes-mostrar-alumne.css?ver=1.0"/>
-		<script src="https://intranet.prisma.cat/js/general_v5.js?ver=1.0"></script>
-		<script src="https://intranet.prisma.cat/js/alumnes-mostrar-alumne.min.js?ver=1.6"></script>
+		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
+		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.0"/>
+		<script src="/js/general_v5.js?ver=1.0"></script>
+		<script src="/js/alumnes-mostrar-alumne.min.js?ver=1.6"></script>
 <?php if (getenv('SIF_INVOICE_QUERY_UI_ENABLED') === '1') { ?>
-		<script src="https://intranet.prisma.cat/js/alumnes-mostrar-alumne-sif.js?ver=1.0"></script>
+		<script src="/js/alumnes-mostrar-alumne-sif.js?ver=1.0"></script>
 <?php } ?>
 <?php if (getenv('SIF_COURSE_CHANGE_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-canvi-curs-sif.js?ver=1.1"></script>
@@ -63,7 +63,7 @@ else {
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
-		<script src="https://intranet.prisma.cat/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
 <?php } ?>
 	</body>
 </html>
