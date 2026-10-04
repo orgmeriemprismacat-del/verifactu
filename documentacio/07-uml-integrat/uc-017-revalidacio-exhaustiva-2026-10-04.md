@@ -210,3 +210,91 @@ UC-017 només pot passar a **VERIFICAT/TANCAT** quan tots aquests punts siguin c
 13. mecanisme d'enllaç llegat CBC retirat o hardenitzat.
 
 Fins llavors: **CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
+
+## 9. Continuació exhaustiva: superfície executable, cutover i intents caducats
+
+La segona passada del 2026-10-04 amplia la revalidació fins a totes les entrades
+executables de `www`, `pay` i SIF.
+
+### F-017-24 · Mapping `www -> pay` només documental
+**Estat:** **RESOLT EN CODI / PENDENT DE PROVA D'ENTORN**.
+
+`web-actual/PagamentRegalAutomatic.php` implementa ara el tall explícit:
+- amb `SIF_REDSYS_GIFT_CUTOVER_ENABLED=0`, conserva el flux llegat;
+- amb cutover actiu exigeix `SIF_GIFT_CHECKOUT_URL` HTTPS;
+- la URL ha de resoldre al domini `pay[-dev|-test|-pre].prisma.cat`;
+- el navegador envia només `giftToken` com a identitat econòmica;
+- import, codi, correu i identificador de regal no són autoritat del POST FINAL.
+
+`preflight-uc017-gift-web.php`, `preflight-redsys-gift.php` i
+`go-no-go-preproduction.php` converteixen aquesta frontera en gate executable.
+
+### F-017-25 · Enllaços llegats AES-CBC amb IV no autenticat
+**Estat:** **RESOLT PER A NOUS ENLLAÇOS / COMPATIBILITAT V1 PENDENT DE DRENATGE**.
+
+Els nous enllaços de pagament i confirmació s'emeten amb
+`GiftLegacyLinkToken` v2:
+- AES-256-GCM;
+- IV + ciphertext autenticats;
+- token URL-safe;
+- AAD lligat al propòsit `payment` o `confirmation`.
+
+El decoder v1 només es conserva temporalment perquè els enllaços ja enviats no quedin
+invalidats de cop. No es genera cap token v1 nou.
+
+### F-017-26 · Checkout/callback llegat de `www` encara executable
+**Estat:** **HARDENIT I FAIL-CLOSED EN CUTOVER**.
+
+Abans del tall, el fallback `www`:
+- rellegeix ID/import del regal des de BD;
+- posa `giftId + amount` a `Ds_MerchantData` signat per Redsys;
+- callback valida signatura, ordre, import, moneda, terminal, comerç i tipus;
+- resol el regal per ID signat, no per query string;
+- serialitza efectes del mateix regal amb `GET_LOCK`;
+- no conté secrets Redsys versionats;
+- el camí d'error no envia correus de debug ni produeix efectes.
+
+Amb cutover+drain el callback queda 410 abans de tocar BD.
+
+### F-017-27 · Callback llegat encara present al candidat `pay`
+**Estat:** **RESOLT**.
+
+`pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php` és ara un
+tombstone permanent 410. El candidat `pay` ja no conté un segon motor fiscal llegat.
+El MerchantURL FINAL és exclusivament `SIF_REDSYS_CALLBACK_URL`.
+
+### F-017-28 · Retorns web llegats exposaven `?email=`
+**Estat:** **RESOLT PER CUTOVER / HARDENIT EN LLEGAT**.
+
+Els retorns de `www` fallen 410 després del cutover+drain i, abans del tall, escapen
+qualsevol correu residual. El FINAL de `pay` consulta `gift-status` i no confia
+en l'URL del navegador per afirmar el cobrament.
+
+### F-017-29 · Intent pendent sense política de caducitat
+**Estat:** **RESOLT EN CANDIDATA**.
+
+Els nous intents REGAL tenen `EXPIRES_AT` (30 minuts per defecte,
+`SIF_REDSYS_GIFT_INTENT_TTL_SECONDS`, rang permès 300–7200 segons). Un intent caducat
+sense callback **no genera automàticament un segon DS_ORDER**: passa a `REVIEW` i
+requereix reconciliació explícita. Això prioritza no duplicar cobraments.
+
+### F-017-30 · Errors menors de la classe de pagament web
+**Estat:** **RESOLT**.
+
+S'han corregit `$this->$titol`, el tipus de bind de l'ID del regal i l'ús de
+`$vista` no definit en construir la plantilla.
+
+### Estat després d'aquesta passada
+
+| Bloc | Implementació | Verificació |
+| --- | --- | --- |
+| mapping `www -> pay` | implementat i fail-closed | pendent desplegament |
+| token checkout HMAC | implementat | tests creats, CI pendent |
+| enllaç v2 GCM | implementat | tests creats, CI pendent |
+| fallback `www` | hardenit; inexecutiu en GO | prova preprod pendent |
+| callback llegat `pay` | retirat 410 permanent | prova/CI pendent |
+| intent caducat | REVIEW/reconciliació | prova MySQL/CI pendent |
+| go/no-go global | inclou gates UC-017 | execució preprod pendent |
+
+L'estat global continua sent:
+**CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
