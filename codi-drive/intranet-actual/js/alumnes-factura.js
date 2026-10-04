@@ -4,6 +4,47 @@ let path = window.location.origin + "/ajax/";
 let uc007SearchGeneration = 0;
 let uc007SifSearchRequest = null;
 let uc007LegacySearchRequest = null;
+let uc005RectificationConfig = window.sifUc005RectificationConfig || { enabled: false, csrf: '' };
+
+window.uc005SifRectificationPreview = function(request) {
+	return uc005RectificationRequest('preview', request || {});
+};
+
+window.uc005SifRectificationConfirm = function(request) {
+	return uc005RectificationRequest('confirm', request || {});
+};
+
+function uc005RectificationRequest(action, request) {
+	if (uc005RectificationConfig.enabled !== true ||
+		!/^[a-f0-9]{64}$/i.test(String(uc005RectificationConfig.csrf || ''))) {
+		return $.Deferred().reject({
+			status: 403,
+			responseJSON: { error: 'El flux UC-005 no està habilitat en aquesta pantalla.' }
+		}).promise();
+	}
+
+	var payload = {
+		action: action,
+		uuid_factura: String(request.uuid_factura || ''),
+		correction: request.correction || {},
+		classification_event_uuid: String(request.classification_event_uuid || '')
+	};
+
+	if (action === 'confirm')
+		payload.expected_fingerprint = String(request.expected_fingerprint || '');
+
+	return $.ajax({
+		url: path + "alumnes/sifRectificarFactura.php",
+		method: "POST",
+		contentType: "application/json; charset=utf-8",
+		dataType: "json",
+		headers: {
+			"X-CSRF-Token": uc005RectificationConfig.csrf,
+			"X-Requested-With": "XMLHttpRequest"
+		},
+		data: JSON.stringify(payload)
+	});
+}
 
 let hashUrl = null;
 let tipusCerca = null;
@@ -419,6 +460,7 @@ function uc007MostrarFacturaSif(uuid) {
 		}
 
 		$("#modalConsultaInformacio .modal-body").html(uc007RenderFacturaSif(res));
+		uc005BindRectificationPanel(res);
 		$("#modalConsultaInformacio")
 			.off('click.uc007Document')
 			.on('click.uc007Document', '.uc007-sif-document-download', function() {
@@ -548,6 +590,8 @@ function uc007RenderFacturaSif(res) {
 		html += '</ul>';
 	}
 
+	html += uc005RenderRectificationPanel(res);
+
 	if (Array.isArray(res.documents) && res.documents.length > 0) {
 		html += '<h5>Documents</h5><ul>';
 		res.documents.forEach(function(doc) {
@@ -570,6 +614,154 @@ function uc007RenderFacturaSif(res) {
 
 	html += '</div>';
 	return html;
+}
+
+function uc005RenderRectificationPanel(view) {
+	if (uc005RectificationConfig.enabled !== true)
+		return '';
+
+	var decision = view.fiscal_correction_decision || null;
+	var html = '<div class="uc005-rectification-panel">';
+	html += '<h5>Rectificació fiscal · UC-005</h5>';
+
+	if (!decision) {
+		html += '<div class="alert alert-warning">Pendent de classificació fiscal UC-74. No es pot previsualitzar ni emetre cap rectificativa.</div>';
+		return html + '</div>';
+	}
+
+	if (decision.executed === true) {
+		html += '<div class="alert alert-success">Aquesta decisió UC-74 ja s’ha executat.';
+		if (decision.execution && decision.execution.uuid_factura_rectificativa) {
+			html += ' Rectificativa: ' + uc007EscapeHtml(decision.execution.uuid_factura_rectificativa) + '.';
+		}
+		html += '</div>';
+		return html + '</div>';
+	}
+
+	if (decision.eligible_for_uc005 !== true) {
+		html += '<div class="alert alert-secondary">La decisió fiscal vigent no deriva a UC-005.</div>';
+		return html + '</div>';
+	}
+
+	if (decision.ready_for_uc005_ui !== true || !decision.correction) {
+		html += '<div class="alert alert-warning">La decisió UC-74 no conté el snapshot executable de la correcció. Cal reclassificar abans de continuar.</div>';
+		return html + '</div>';
+	}
+
+	var classification = decision.classification || {};
+	var correction = decision.correction || {};
+	html += '<dl class="dl-horizontal">';
+	html += uc007Dl('Via fiscal', classification.decision);
+	html += uc007Dl('Tipus fiscal', classification.invoice_type);
+	html += uc007Dl('Mode', classification.rectification_mode || correction.mode);
+	html += uc007Dl('Motiu', classification.reason_code || decision.reason_code || correction.reason);
+	html += uc007Dl('Import', correction.amount);
+	html += uc007Dl('Event UC-74', decision.event_uuid);
+	html += '</dl>';
+	html += '<button type="button" class="btn btn-warning btn-sm uc005-preview-rectification">Previsualitzar rectificativa</button>';
+	html += '<div class="uc005-rectification-result mt-2"></div>';
+	html += '</div>';
+
+	return html;
+}
+
+function uc005BindRectificationPanel(view) {
+	if (uc005RectificationConfig.enabled !== true)
+		return;
+
+	var invoice = view.invoice || {};
+	var decision = view.fiscal_correction_decision || null;
+	if (!decision || decision.executed === true ||
+		decision.eligible_for_uc005 !== true ||
+		decision.ready_for_uc005_ui !== true ||
+		!decision.correction) {
+		return;
+	}
+
+	var modal = $("#modalConsultaInformacio");
+	modal.off('click.uc005Preview', '.uc005-preview-rectification');
+	modal.on('click.uc005Preview', '.uc005-preview-rectification', function() {
+		var button = $(this);
+		var resultBox = modal.find('.uc005-rectification-result');
+		button.prop('disabled', true);
+
+		window.uc005SifRectificationPreview({
+			uuid_factura: invoice.uuid_factura,
+			correction: decision.correction,
+			classification_event_uuid: decision.event_uuid
+		}).done(function(response) {
+			if (!response || response.ok !== true) {
+				resultBox.html('<div class="alert alert-danger">' +
+					uc007EscapeHtml((response && response.error) || 'No s’ha pogut previsualitzar la rectificativa.') +
+					'</div>');
+				return;
+			}
+
+			var previewHtml = '<div class="alert alert-info"><strong>Preview validat pel SIF</strong>';
+			previewHtml += '<br>Factura original: ' + uc007EscapeHtml(response.num_visible_rectificada || invoice.num_visible || '');
+			previewHtml += '<br>Tipus: ' + uc007EscapeHtml((response.classification || {}).invoice_type || '');
+			previewHtml += '<br>Mode: ' + uc007EscapeHtml((response.classification || {}).rectification_mode || '');
+			previewHtml += '<br>Total rectificativa: ' + uc007EscapeHtml((response.totals || {}).total || '');
+			previewHtml += '<br>Fingerprint: ' + uc007EscapeHtml(response.fingerprint || '');
+			previewHtml += '</div>';
+			previewHtml += '<button type="button" class="btn btn-danger btn-sm uc005-confirm-rectification" data-fingerprint="' +
+				uc007EscapeHtml(response.fingerprint || '') + '">Confirmar i emetre rectificativa</button>';
+			resultBox.html(previewHtml);
+		}).fail(function(jqXHR) {
+			resultBox.html('<div class="alert alert-danger">' +
+				uc007EscapeHtml(uc005RectificationError(jqXHR, 'No s’ha pogut previsualitzar la rectificativa.')) +
+				'</div>');
+		}).always(function() {
+			button.prop('disabled', false);
+		});
+	});
+
+	modal.off('click.uc005Confirm', '.uc005-confirm-rectification');
+	modal.on('click.uc005Confirm', '.uc005-confirm-rectification', function() {
+		var button = $(this);
+		var resultBox = modal.find('.uc005-rectification-result');
+		var fingerprint = String(button.attr('data-fingerprint') || '');
+		if (fingerprint === '' ||
+			!window.confirm('Confirmes l’emissió de la factura rectificativa? La factura original no es modificarà.')) {
+			return;
+		}
+
+		button.prop('disabled', true);
+		window.uc005SifRectificationConfirm({
+			uuid_factura: invoice.uuid_factura,
+			correction: decision.correction,
+			classification_event_uuid: decision.event_uuid,
+			expected_fingerprint: fingerprint
+		}).done(function(response) {
+			if (!response || response.ok !== true) {
+				resultBox.html('<div class="alert alert-danger">' +
+					uc007EscapeHtml((response && response.error) || 'No s’ha pogut emetre la rectificativa.') +
+					'</div>');
+				button.prop('disabled', false);
+				return;
+			}
+
+			resultBox.html('<div class="alert alert-success">Rectificativa emesa: ' +
+				uc007EscapeHtml(response.num_visible || response.uuid_factura || '') +
+				'. Actualitzant la consulta…</div>');
+			uc007MostrarFacturaSif(String(invoice.uuid_factura || ''));
+		}).fail(function(jqXHR) {
+			button.prop('disabled', false);
+			resultBox.html('<div class="alert alert-danger">' +
+				uc007EscapeHtml(uc005RectificationError(jqXHR, 'No s’ha pogut emetre la rectificativa.')) +
+				'</div>');
+		});
+	});
+}
+
+function uc005RectificationError(jqXHR, fallback) {
+	if (jqXHR && jqXHR.responseJSON && jqXHR.responseJSON.error)
+		return String(jqXHR.responseJSON.error);
+	if (jqXHR && jqXHR.status === 403)
+		return 'No tens autorització per executar aquesta rectificació.';
+	if (jqXHR && jqXHR.status === 409)
+		return 'La factura o la decisió fiscal han canviat. Cal tornar a classificar i previsualitzar.';
+	return fallback;
 }
 
 function uc007DescarregarDocumentSif(documentId) {
