@@ -79,7 +79,7 @@ class SifInternalApiClient
         $this->paymentUrl = trim((string) (
             $paymentUrl
             ?? getenv('SIF_PAYMENT_API_URL')
-            ?: $this->urlWithPath($this->url, $this->paymentSignedPath)
+            ?: $this->urlWithPath($this->url, $this->paymentSignedPath, $this->signedPath)
         ));
         $this->paymentReconciliationSignedPath = trim((string) (
             $paymentReconciliationSignedPath
@@ -89,7 +89,7 @@ class SifInternalApiClient
         $this->paymentReconciliationUrl = trim((string) (
             $paymentReconciliationUrl
             ?? getenv('SIF_PAYMENT_RECONCILIATION_API_URL')
-            ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath)
+            ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath, $this->signedPath)
         ));
         $this->creditApplySignedPath = trim((string) (
             $creditApplySignedPath
@@ -99,7 +99,7 @@ class SifInternalApiClient
         $this->creditApplyUrl = trim((string) (
             $creditApplyUrl
             ?? getenv('SIF_CREDIT_APPLY_API_URL')
-            ?: $this->urlWithPath($this->url, $this->creditApplySignedPath)
+            ?: $this->urlWithPath($this->url, $this->creditApplySignedPath, $this->signedPath)
         ));
         $this->invoiceIssueSignedPath = trim((string) (
             $invoiceIssueSignedPath
@@ -109,7 +109,7 @@ class SifInternalApiClient
         $this->invoiceIssueUrl = trim((string) (
             $invoiceIssueUrl
             ?? getenv('SIF_INVOICE_ISSUE_API_URL')
-            ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath)
+            ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath, $this->signedPath)
         ));
         $this->timeout = max(1, min(30, $timeout));
 
@@ -489,8 +489,11 @@ class SifInternalApiClient
         throw new RuntimeException('SIF internal API requires HTTPS');
     }
 
-    private function urlWithPath(string $url, string $path): string
-    {
+    private function urlWithPath(
+        string $url,
+        string $path,
+        ?string $baseSignedPath = null
+    ): string {
         $parts = parse_url($url);
         if (!is_array($parts)
             || !isset($parts['scheme'], $parts['host'])
@@ -504,7 +507,17 @@ class SifInternalApiClient
             $authority .= ':' . $parts['port'];
         }
 
-        return rtrim($authority, '/') . '/' . ltrim($path, '/');
+        $prefix = '';
+        $urlPath = (string) ($parts['path'] ?? '');
+        $baseSignedPath = trim((string) $baseSignedPath);
+        if ($urlPath !== '' && $baseSignedPath !== '') {
+            $canonicalBase = '/' . ltrim($baseSignedPath, '/');
+            if (str_ends_with($urlPath, $canonicalBase)) {
+                $prefix = substr($urlPath, 0, -strlen($canonicalBase));
+            }
+        }
+
+        return rtrim($authority . $prefix, '/') . '/' . ltrim($path, '/');
     }
 
     private function normalizeRoles(array $roles): array
