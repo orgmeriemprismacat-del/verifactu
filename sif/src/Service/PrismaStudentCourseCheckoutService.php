@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\CommercialOperationPartyRepository;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 /**
@@ -24,10 +25,11 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 final class PrismaStudentCourseCheckoutService
 {
     private CommercialOperationRepository $operations;
-    private CommercialOperationPartyRepository $parties;
-    private CommercialOperationLineRepository $lines;
+    private CommercialOperationPartyRepository $operationParties;
+    private CommercialOperationLineRepository $operationLines;
     private DiscountValidationRepository $discounts;
-    private RedsysPaymentIntentRepository $paymentIntents;
+    private RedsysPaymentIntentRepository $intentRecords;
+    private OperationalEventRepository $events;
 
     public function __construct(
         private LegacyPrismaStudentHistoryRepository $history,
@@ -35,16 +37,18 @@ final class PrismaStudentCourseCheckoutService
         private RedsysPaymentIntentService $intents,
         private UuidGenerator $uuids,
         ?CommercialOperationRepository $operations = null,
-        ?CommercialOperationPartyRepository $parties = null,
-        ?CommercialOperationLineRepository $lines = null,
         ?DiscountValidationRepository $discounts = null,
-        ?RedsysPaymentIntentRepository $paymentIntents = null
+        ?OperationalEventRepository $events = null,
+        ?CommercialOperationPartyRepository $operationParties = null,
+        ?CommercialOperationLineRepository $operationLines = null,
+        ?RedsysPaymentIntentRepository $intentRecords = null
     ) {
         $this->operations = $operations ?? new CommercialOperationRepository();
-        $this->parties = $parties ?? new CommercialOperationPartyRepository();
-        $this->lines = $lines ?? new CommercialOperationLineRepository();
+        $this->operationParties = $operationParties ?? new CommercialOperationPartyRepository();
+        $this->operationLines = $operationLines ?? new CommercialOperationLineRepository();
         $this->discounts = $discounts ?? new DiscountValidationRepository();
-        $this->paymentIntents = $paymentIntents ?? new RedsysPaymentIntentRepository();
+        $this->intentRecords = $intentRecords ?? new RedsysPaymentIntentRepository();
+        $this->events = $events ?? new OperationalEventRepository($this->uuids);
     }
 
     public function stageAndCreateIntent(
@@ -67,7 +71,12 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $enrollment = $this->enrollment($legacyDb, $enrollmentId);
-        $history = $this->history->findByDocument($legacyDb, (string) $enrollment['DNI']);
+        $history = $this->history->findByDocument(
+            $legacyDb,
+            (string) $enrollment['DNI'],
+            $enrollmentId,
+            (string) $enrollment['DATA_INSC']
+        );
         $decision = $this->policy->evaluate($history);
         if (($decision['eligible'] ?? false) !== true) {
             throw SifException::conflict('Enrollment is not eligible for Alumne PrisMa under the selected rule version.');
@@ -79,12 +88,10 @@ final class PrismaStudentCourseCheckoutService
 
         $sifDb->beginTransaction();
         try {
-            $existing = $this->operations->findByIdempotencyKey(
-                $sifDb,
-                $operationKey,
-                true
-            );
+            $existing = $this->operations->findByIdempotencyKey($sifDb, $operationKey, true);
 
+            $linkedIntent = '';
+            $createdOperation = false;
             if ($existing !== null) {
                 if ($this->moneyToCents((string) $existing['NET_AMOUNT']) !== $price['net_cents']
                     || $this->canonicalJson((string) $existing['PRICE_SNAPSHOT_JSON'])
@@ -96,7 +103,7 @@ final class PrismaStudentCourseCheckoutService
 
                 $linkedIntent = trim((string) ($existing['UUID_INTENT'] ?? ''));
                 if ($linkedIntent !== '') {
-                    $linkedOrder = $this->paymentIntents->findByUuid(
+                    $linkedOrder = $this->intentRecords->findByUuid(
                         $sifDb,
                         $linkedIntent,
                         true
@@ -110,6 +117,7 @@ final class PrismaStudentCourseCheckoutService
                     }
                 }
             } else {
+                $createdOperation = true;
                 $uuidOperation = $this->uuids->generate();
                 $this->operations->insert($sifDb, [
                     'uuid_operation' => $uuidOperation,
@@ -121,7 +129,7 @@ final class PrismaStudentCourseCheckoutService
                     'product_type' => 'CURS',
                     'product_code' => (string) $enrollment['CURS'],
                     'product_edition' => (string) $enrollment['ANY'] . '/' . (string) $enrollment['MES'],
-                    'classification' => 'READY_FOR_PAYMENT',
+                    'classification' => 'BILLABLE',
                     'classification_reason' => 'ALUMNE_PRISMA_VALIDATED',
                     'status' => 'READY_FOR_PAYMENT',
                     'currency' => 'EUR',
@@ -134,8 +142,8 @@ final class PrismaStudentCourseCheckoutService
                     'expires_at' => null,
                     'created_by' => trim((string) ($intentRequest['created_by'] ?? 'uc-020-checkout')),
                 ]);
-            }
 
+            }
 
             $this->ensureParticipant(
                 $sifDb,
@@ -153,11 +161,7 @@ final class PrismaStudentCourseCheckoutService
                 $price
             );
 
-            $validation = $this->discounts->findByIdempotencyKey(
-                $sifDb,
-                $validationKey,
-                true
-            );
+            $validation = $this->discounts->findByIdempotencyKey($sifDb, $validationKey, true);
             if ($validation === null) {
                 $uuidValidation = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
@@ -242,9 +246,40 @@ final class PrismaStudentCourseCheckoutService
             $this->operations->linkIntent(
                 $sifDb,
                 $uuidOperation,
-                (string) $intent['uuid_intent']
+                (string) $intent['uuid_intent'],
+                $linkedIntent !== '' ? $linkedIntent : null
             );
             $this->operations->updateStatus($sifDb, $uuidOperation, 'INTENT_CREATED');
+
+            if ($createdOperation) {
+                $this->events->append($sifDb, [
+                    'operation_type' => 'COMMERCIAL_OFFER',
+                    'source_type' => 'CURS',
+                    'source_id' => (string) $enrollmentId,
+                    'fiscal_impact' => 'NONE',
+                    'economic_impact' => 'COMMERCIAL_PRICE_ONLY',
+                    'status' => 'INTENT_CREATED',
+                    'reason_code' => 'ALUMNE_PRISMA_CHECKOUT_STAGED',
+                    'before_snapshot' => null,
+                    'after_snapshot' => [
+                        'uuid_operation' => $uuidOperation,
+                        'uuid_validation' => $uuidValidation,
+                        'uuid_intent' => (string) $intent['uuid_intent'],
+                        'rule_version' => (string) $decision['rule_version'],
+                        'decision_reason' => $decision['reason'] ?? null,
+                        'evidence' => $decision['evidence'] ?? null,
+                        'gross_amount' => $price['gross'],
+                        'discount_amount' => $price['discount'],
+                        'net_amount' => $price['net'],
+                    ],
+                    'actor_type' => 'SYSTEM',
+                    'actor_id' => trim((string) ($intentRequest['created_by'] ?? 'uc-020-checkout')),
+                    'actor_role' => 'PAYMENT_CHANNEL',
+                    'source_channel' => $sourceChannel,
+                    'correlation_id' => trim((string) ($intentRequest['correlation_id'] ?? $operationKey)),
+                    'occurred_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
 
             $sifDb->commit();
 
@@ -271,7 +306,7 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, ANY, MES, CURS, NOM, COGNOMS, DNI, A_PAGAR
+            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -291,12 +326,18 @@ final class PrismaStudentCourseCheckoutService
         array $price
     ): void {
         $role = 'PARTICIPANT';
-        $existing = $this->parties->find($db, $uuidOperation, $partyKey, $role, true);
+        $existing = $this->operationParties->findByOperationAndRole(
+            $db,
+            $uuidOperation,
+            $role,
+            true
+        );
         $name = trim((string) $enrollment['NOM'] . ' ' . (string) ($enrollment['COGNOMS'] ?? ''));
         $edition = (string) $enrollment['ANY'] . '/' . (string) $enrollment['MES'];
 
         if ($existing !== null) {
-            if ((string) $existing['NIF_CIF'] !== (string) $enrollment['DNI']
+            if ((string) $existing['PARTY_KEY'] !== $partyKey
+                || (string) $existing['NIF_CIF'] !== (string) $enrollment['DNI']
                 || (string) $existing['NOM_RAO'] !== $name
                 || (string) $existing['PRODUCT_CODE'] !== (string) $enrollment['CURS']
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
@@ -310,7 +351,7 @@ final class PrismaStudentCourseCheckoutService
             return;
         }
 
-        $this->parties->insert($db, [
+        $this->operationParties->insert($db, [
             'uuid_operation' => $uuidOperation,
             'party_key' => $partyKey,
             'party_role' => $role,
@@ -328,7 +369,6 @@ final class PrismaStudentCourseCheckoutService
         ]);
     }
 
-
     private function ensureOperationLine(
         \PDO $db,
         string $uuidOperation,
@@ -336,7 +376,7 @@ final class PrismaStudentCourseCheckoutService
         array $enrollment,
         array $price
     ): string {
-        $existing = $this->lines->findByOperationAndOrder(
+        $existing = $this->operationLines->findByOperationAndOrder(
             $db,
             $uuidOperation,
             1,
@@ -370,7 +410,7 @@ final class PrismaStudentCourseCheckoutService
         $exemptionReason = trim((string) ($tax['exemption_reason'] ?? ''));
         $uuidLine = $this->uuids->generate();
 
-        $this->lines->insert($db, [
+        $this->operationLines->insert($db, [
             'uuid_line' => $uuidLine,
             'uuid_operation' => $uuidOperation,
             'parent_uuid_line' => null,
@@ -483,4 +523,9 @@ final class PrismaStudentCourseCheckoutService
         return $statement->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 
+    private function execute(\PDO $db, string $sql, array $parameters): void
+    {
+        $statement = $db->prepare($sql);
+        $statement->execute($parameters);
+    }
 }

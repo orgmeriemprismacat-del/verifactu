@@ -18,9 +18,12 @@ final class CommercialOperationLineRepository
 
         $stmt = $db->prepare($sql);
         $stmt->execute([$uuidOperation, $order]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 1) {
+            throw new \RuntimeException('Commercial operation has duplicate line order');
+        }
 
-        return $row ?: null;
+        return $rows[0] ?? null;
     }
 
     public function insert(\PDO $db, array $line): void
