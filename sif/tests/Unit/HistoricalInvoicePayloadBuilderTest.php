@@ -114,6 +114,18 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testRejectsIssueDateYearThatDoesNotMatchInvoiceNumber(): void
+    {
+        $error = Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'num_visible' => 'A2024/000123',
+                'issue_date' => '2023-12-31 23:59:59',
+            ]));
+        }, 422);
+
+        Assert::stringContainsString('issue date year', $error->getMessage());
+    }
+
     public function testRejectsPersistenceKeysThatExceedSchemaLimits(): void
     {
         Assert::throws(SifException::class, function (): void {
