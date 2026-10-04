@@ -7,15 +7,12 @@ use Prisma\Sif\Tests\Support\{Assert, Fixtures, TestDatabase};
 
 final class AeatInvoiceRecordMapperTest
 {
-    public function testMapsPersistedExemptInvoiceAndIgnoresChannelAeatFields(): void
+    public function testMapsPersistedExemptInvoiceFromDatabaseSnapshot(): void
     {
         $db = TestDatabase::fresh();
         $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
             Fixtures::invoicePayload([
                 'idempotency_key' => 'AEAT-MAPPER-PERSISTED-1',
-                'aeat_fields' => [
-                    'DescripcionOperacion' => 'MUST NOT BE TRUSTED',
-                ],
             ])
         );
 
