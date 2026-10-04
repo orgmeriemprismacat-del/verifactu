@@ -47,6 +47,48 @@ final class SifPaymentWorkspaceTest
         Assert::same(3, count($workspace['payments']));
     }
 
+
+    public function testResolvedRelationsDriveFiscalFamilyVariant(): void
+    {
+        $workspace = \SifPaymentWorkspace::projectInvoiceView([
+            'invoice' => [
+                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                'num_visible' => 'R-2026-001',
+                'emesa_abans_cobrament' => 0,
+                'estat_cobrament' => 'PENDING',
+                'totals' => ['total' => '25.00'],
+            ],
+            'relations' => [
+                ['SOURCE_TYPE' => 'RECTIFICATIVA', 'SOURCE_ID' => 10],
+            ],
+            'resolved_relations' => [
+                ['SOURCE_TYPE' => 'PACK', 'SOURCE_ID' => 55],
+            ],
+            'payments' => [],
+        ]);
+
+        Assert::same('PACK', $workspace['flow_variant']);
+        Assert::same(1, count($workspace['resolved_relations']));
+    }
+
+    public function testNegativeRectificationTotalIsPreservedButNeverPayable(): void
+    {
+        $workspace = \SifPaymentWorkspace::projectInvoiceView([
+            'invoice' => [
+                'uuid_factura' => '22222222-2222-4222-8222-222222222222',
+                'num_visible' => 'R-2026-002',
+                'emesa_abans_cobrament' => 0,
+                'estat_cobrament' => 'REFUNDED',
+                'totals' => ['total' => '-40.00'],
+            ],
+            'relations' => [],
+            'payments' => [],
+        ]);
+
+        Assert::same('-40.00', $workspace['financial']['total']);
+        Assert::same('0.00', $workspace['financial']['outstanding']);
+    }
+
     public function testOverpaymentIsRoutedToUc104WithoutMutation(): void
     {
         $decision = \SifPaymentWorkspace::decide(
