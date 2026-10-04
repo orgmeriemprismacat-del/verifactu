@@ -73,3 +73,10 @@ Fins que aquests passos no s'hagin completat, `F3` continuarà rebutjat pel SIF 
 ## 6. Relació amb rectificatives i subsanacions
 
 La separació entre F3, factures rectificatives R1–R5, subsanacions de registre i anul·lacions queda fixada a [decisio-rectificatives-subsanacions-i-recuperacio.md](decisio-rectificatives-subsanacions-i-recuperacio.md). F3 no s'utilitza com a via de correcció d'una factura ni d'un registre AEAT.
+
+
+## 6. Evidència reproduïble de l'absència de F3
+
+La verificació de dades es realitza amb `sif/scripts/audit-f3-scope.php`, que consulta en mode només lectura la distribució de `factura.TIPUS_FACTURA`. El tancament probatori de l'absència històrica requereix executar-lo sobre la BD autoritativa o una còpia completa i controlada i conservar el JSON amb `f3_count = 0` i `f3_absent = true`.
+
+Vegeu `documentacio/09-evidencies/AEAT-F3/README.md`.
