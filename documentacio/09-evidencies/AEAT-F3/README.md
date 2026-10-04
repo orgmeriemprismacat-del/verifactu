@@ -123,3 +123,10 @@ Verificació executada el 2026-10-04 sobre els commits que introdueixen el guard
 Per tant, l'exclusió F3 està **documentada, implementada i verificada a `main`** a nivell de codi i proves automatitzades.
 
 Resta separada la comprovació de dades de l'entorn desplegat: quan es disposi de la BD autoritativa de l'entorn corresponent, executar `audit-f3-scope.php` i conservar el JSON resultant.
+
+
+## Observació adjacent: F2
+
+La revisió dels builders fiscals no ha identificat cap canal ordinari que assigni `F2`; els builders de curs, pack, regal, grup, USOC i factura abans de pagar generen `F1`. `ManualInvoicePayloadBuilder` permet, tanmateix, un `type` explícit i el validador general admet `F2`.
+
+Això s'ha de llegir com **capacitat tècnica parcial/admesa**, no com a prova que PrisMa tingui un flux productiu de factura simplificada. No afecta la resolució de F3: la substitució/canje continua sense estar implementada ni oferta.
