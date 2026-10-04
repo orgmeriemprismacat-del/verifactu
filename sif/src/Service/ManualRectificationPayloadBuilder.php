@@ -49,7 +49,8 @@ final class ManualRectificationPayloadBuilder
                 'source_type' => 'RECTIFICATIVA',
                 'source_id' => $sourceId > 0 ? $sourceId : null,
                 'relation_type' => 'RECTIFIES',
-                'visible_alumne' => 1,
+                // Technical fiscal lineage is not a student-visibility grant.
+                'visible_alumne' => 0,
             ]],
         ];
 
