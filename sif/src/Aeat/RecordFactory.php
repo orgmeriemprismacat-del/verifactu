@@ -95,8 +95,8 @@ final class RecordFactory
         $fields['Subsanacion'] = 'S';
         $fields['RechazoPrevio'] = match ($mode) {
             'SUBSANACION' => 'N',
-            'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO' => 'X',
-            'SUBSANACION_RECHAZADA' => 'S',
+            'RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA' => 'S',
+            'SIN_REGISTRO_PREVIO' => 'X',
             default => throw new \InvalidArgumentException('Unknown subsanation mode.'),
         };
         return $this->freeze('RegistroAlta', $original['header'], $fields, $previous, $generatedAt);
