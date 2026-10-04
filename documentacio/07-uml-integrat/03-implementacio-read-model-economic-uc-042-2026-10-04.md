@@ -102,6 +102,19 @@ UC-042 queda principalment com a consulta. Les mutacions es deriven als UC exist
 
 No es crea cap UC nou.
 
+## 7.1 Estat real dels fluxos mutables oberts des de la fitxa
+
+| Acció | DOCUMENTAT | IMPLEMENTAT | VERIFICAT | PENDENT |
+| --- | --- | --- | --- | --- |
+| Canvi de curs | Sí · UC-026/071 | `alumnes-canvi-curs-sif.js` fa preview/classificació SIF, però el commit encara continua cap a `realitzarCanviCurs_CanviCurs.php` | Estàtic parcial | substituir el commit legacy per l’orquestrador SIF final abans de considerar el flux migrat |
+| Baixa | Sí · UC-027/072 + UC econòmics | No hi ha endpoint SIF de baixa localitzat a `main` | No | construir orquestrador/endpoint/adaptador de baixa; no obrir la mutació legacy des del nou panell econòmic |
+| Pagament | Sí · UC-002 i relacionats | existeixen `/api/payments/register.php` i `/api/payments/installment.php` | Backend amb proves pròpies del SIF | adaptar la selecció de factura/inscripció des d’UC-042 i no escriure `PAGAMENT/IDPAG` manualment |
+| Saldo / compensació | Sí · UC-006/029 | `CreditBalanceActionService`, `CreditBalanceService` i scripts/preflights existents | serveis amb proves pròpies | falta frontera HTTP/intranet final per iniciar l’acció des d’UC-042 |
+| Devolució | Sí · UC-028 | `ManualRefundActionService` / `ManualRefundService` i scripts/preflights existents | serveis amb proves pròpies | falta frontera HTTP/intranet final per iniciar/confirmar la devolució des d’UC-042 |
+| Rectificació | Sí · UC-005/074 | `/api/factures/rectify.php` + `sifRectificarFactura.php`, amb preview/confirm i decisió UC-74 | backend/proxy existent | integrar el launcher contextual a la fitxa només quan la classificació UC-74 ho habiliti |
+
+**Decisió d’aquesta iteració:** el nou bloc UC-042 és només lectura i bloqueja l’edició econòmica lliure. No crea botons que caiguin silenciosament al llegat. Cada launcher mutable s’ha d’activar únicament quan existeixi l’orquestrador SIF corresponent i el backend pugui resoldre permisos, estat, idempotència i concurrència.
+
 ## 8. Flags i desplegament
 
 - Backend intranet: `SIF_UC042_ECONOMIC_READ_ENABLED=1`.
