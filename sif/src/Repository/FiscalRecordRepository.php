@@ -63,6 +63,38 @@ final class FiscalRecordRepository
         return $row ?: null;
     }
 
+    public function queueStateForRecord(
+        \PDO $db,
+        string $uuidFactura,
+        int $fiscalOrder,
+        bool $forUpdate = false
+    ): ?array {
+        $sql = 'SELECT ID, STATUS, ATTEMPTS, PAYLOAD_JSON
+                FROM fiscal_queue
+                WHERE UUID_FACTURA = ?
+                ORDER BY ID DESC';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidFactura]);
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
+            if (!is_array($payload) || (int) ($payload['fiscal_order'] ?? 0) !== $fiscalOrder) {
+                continue;
+            }
+
+            return [
+                'id' => (int) $row['ID'],
+                'status' => strtoupper((string) $row['STATUS']),
+                'attempts' => (int) $row['ATTEMPTS'],
+            ];
+        }
+
+        return null;
+    }
+
     public function create(
         \PDO $db,
         array $invoice,

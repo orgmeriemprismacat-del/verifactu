@@ -83,6 +83,62 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 6. Mantenir secrets i paths físics fora del repositori i fora del navegador.
 
 
+## PDF fiscal + QR VERI*FACTU + custòdia privada
+
+El generador documental fiscal és server-side i treballa exclusivament a partir del snapshot fiscal immutable verificat abans de renderitzar.
+
+### Variables
+
+- `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker.
+- `SIF_DOCUMENT_MAX_BYTES`: límit màxim de bytes per document; default 20 MiB.
+- `SIF_DOCUMENT_GENERATOR_VERSION`: versió funcional del generador. Canviar-la quan canviï el layout o contracte documental.
+- `SIF_VERIFACTU_QR_BASE_URL`: URL de coteig AEAT. Per defecte:
+  - no producció: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR`;
+  - producció: `https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR`.
+- `SIF_VERIFACTU_QR_SPEC_VERSION`: versió de l'especificació documentada; default `0.5.0`.
+- `SIF_VERIFACTU_QR_SIZE_MM`: mida física del QR al PDF; default **35 mm**, i el renderer rebutja valors fora de **30–40 mm**.
+- `SIF_QRENCODE_BINARY`: executable `qrencode`; default `/usr/bin/qrencode`.
+- `SIF_ZBARIMG_BINARY`: executable `zbarimg` per a prova de decodificació; default `/usr/bin/zbarimg`.
+- `SIF_DOMPDF_AUTOLOAD`: autoload de Dompdf quan no està disponible al runtime global.
+
+### Contracte del QR
+
+- URL construïda amb `http_build_query(..., PHP_QUERY_RFC3986)`.
+- Text UTF-8 vàlid i percent-encoding RFC3986.
+- Nivell de correcció d'errors: **M**.
+- Mida PDF: **35 mm** per defecte.
+- Text immediat associat: **`QR tributario:`**.
+- Llegenda: **`VERI*FACTU`**.
+- La prova de round-trip exigeix que la URL decodificada coincideixi byte a byte amb la URL generada.
+
+### Custòdia
+
+`PrivateDocumentWriter` publica de forma immutable, amb fitxer temporal `0600`, directori privat `0700`, publicació atòmica i relectura final. El SHA-256 que retorna el writer és el calculat **després de re-llegir el fitxer publicat**. Si la relectura, mida o hash no coincideixen, el job falla.
+
+### Execució
+
+Processar un job documental:
+
+```bash
+php sif/scripts/run-document-worker.php
+```
+
+Gate de runtime abans d'activar el worker en preproducció/producció:
+
+```bash
+php sif/scripts/verify-verifactu-document-runtime.php
+```
+
+Aquest gate comprova:
+1. construcció de la URL VERI*FACTU amb UTF-8;
+2. generació QR PNG real amb nivell M;
+3. decodificació real amb `zbarimg`;
+4. coincidència exacta URL generada = URL decodificada;
+5. generació PDF real amb Dompdf;
+6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
+
+**No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
+
 ## Canvi de curs — UC-071
 
 La previsualització del canvi de curs és server-to-server, signada amb HMAC i queda desactivada fins que els flags s'activen explícitament.
@@ -238,3 +294,96 @@ Abans de considerar desplegat el flux Alumne PrisMa cal conservar evidència de:
 6. cobrament/factura/sync legacy/outbox coherents;
 7. callback duplicat idempotent;
 8. cap fallback llegat inesperat després del cutover.
+
+## Transport AEAT TEST / PROD i porta de release
+
+L'enviament VERI*FACTU queda separat en dos objectius canònics i **no s'admeten endpoints arbitraris**:
+
+- TEST: `https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+- PROD: `https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP`
+
+Variables:
+
+- `SIF_AEAT_TRANSPORT_MODE=test|production`: objectiu explícit del transport.
+- `SIF_AEAT_ENDPOINT`: ha de coincidir exactament amb l'endpoint canònic del mode.
+- `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat.
+- `SIF_AEAT_RELEASE_ID`: identificador auditable de la release autoritzada, per exemple `REL-20261004-d3fcc829`.
+- `SIF_AEAT_RELEASE_GATE_FILE`: fitxer JSON privat, fora de `sif/`, no symlink i amb permisos privats en sistemes POSIX.
+- `SIF_AEAT_CA_FILE`: CA opcional per cURL quan sigui necessària.
+
+El fitxer privat ha de seguir `config/aeat-production-release.example.json` i contenir exactament una aprovació de producció coherent amb `release_id`, entorn i endpoint. No conté secrets, però es tracta com a material privat de release perquè és una autorització operativa.
+
+### TEST
+
+Requisits mínims:
+
+```text
+SIF_ENV=preproduction
+SIF_AEAT_TRANSPORT_MODE=test
+SIF_AEAT_ENDPOINT=https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
+```
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-test
+```
+
+### PROD
+
+PROD queda bloquejat fins que tots aquests punts siguin certs alhora:
+
+1. `SIF_ENV=production`.
+2. `SIF_AEAT_TRANSPORT_MODE=production`.
+3. `SIF_AEAT_ENDPOINT` coincideix exactament amb l'endpoint productiu.
+4. `SIF_AEAT_PRODUCTION_ENABLED=1`.
+5. `SIF_AEAT_RELEASE_ID` és vàlid.
+6. `SIF_AEAT_RELEASE_GATE_FILE` existeix, és privat, és fora del codi i aprova el mateix `release_id` i endpoint.
+7. el preflight AEAT és verd i no hi ha alertes de cua bloquejants;
+8. la BD SIF no conté cap factura `F3` mentre sigui vigent `DEC-AEAT-F3-2026-10-04`. Si `f3_count > 0`, el preflight afegeix `F3_OUT_OF_DECLARED_SCOPE` i bloqueja l'arrencada del worker.
+
+Execució:
+
+```text
+php sif/scripts/preflight-aeat-worker.php
+php sif/scripts/run-aeat-worker.php --send-production
+```
+
+El worker valida la porta abans d'arrencar i `SoapTransport` la torna a validar abans de construir un transport productiu. Això evita que una crida directa al transport pugui saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
+
+
+
+### Guard de cobertura F3
+
+`preflight-aeat-worker.php` executa també `InvoiceTypeCoverageAuditService` en mode només lectura. La sortida inclou `invoice_type_scope` amb recompte per `TIPUS_FACTURA`, `f3_count` i `f3_absent`. Aquest control no implementa F3: comprova que la BD real continua sent coherent amb la decisió documental que F3 queda fora d'abast.
+
+Si algun dia PrisMa decideix incorporar F3, no s'ha de desactivar simplement aquesta alerta. Cal reobrir la decisió d'abast, implementar el procediment, actualitzar proves/documentació i substituir el guard per la nova política de versió.
+
+## Governança de versió i declaració — UC-010
+
+UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, però cap versió queda activable fins que el runtime observat, els rols i l'emmagatzematge privat de declaracions estiguin configurats explícitament.
+
+### Variables de runtime
+
+- `SIF_VERSION_READ_ROLES`: rols que poden consultar runtime, candidates, declaracions i historial.
+- `SIF_VERSION_MANAGE_ROLES`: rols que poden registrar la candidata observada, aprovar/vincular la declaració i registrar l'activació. Els rols de gestió també poden llegir.
+- `SIF_RUNTIME_GIT_REVISION`: SHA-1 de 40 caràcters del commit executable desplegat. No es dedueix de la branca Git remota.
+- `SIF_RELEASE_MANIFEST_PATH`: JSON privat de manifest de release, fora del webroot. Cada entrada conté path relatiu dins de `sif/` i SHA-256 dels bytes desplegats.
+- `SIF_DECLARATION_ROOT`: directori privat que conté els documents de declaració responsable. La UI només referencia un `STORAGE_KEY`; no publica ni serveix el document.
+- `SIF_VERSION_ACTIVATION_ENABLED=1`: gate explícit d'activació. Per defecte és 0.
+- `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat i integritat satisfactoris.
+- `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
+- A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa (default `https://pay.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat.
+
+### Contracte
+
+1. `build-release-manifest.php` genera un manifest determinista dels fitxers seleccionats del release.
+2. `RuntimeVersionInspector` verifica físicament cada hash, calcula `ARTIFACT_HASH`, calcula `CONFIG_HASH` en memòria i valida el ledger complet de migracions.
+3. `registerCurrentRuntime` **no accepta hashes del navegador**: registra exclusivament els valors observats pel servidor.
+4. La declaració només es vincula si el fitxer existeix sota `SIF_DECLARATION_ROOT`; el SHA-256 es calcula sobre els bytes reals.
+5. L'activació no desplega codi. Primer exigeix que la candidata coincideixi amb el runtime ja desplegat i verificat; després serialitza la decisió amb `sif_version_state` i escriu `sif_version_activation`.
+6. Cap canvi de versió modifica factures, registres fiscals, pagaments o cues existents. Un tall incompatible s'ha de resoldre amb els UC de desplegament/reconciliació corresponents.
+
+Els secrets poden participar en el fingerprint de configuració calculat en memòria, però **no es persisteix ni es retorna la configuració canònica**: només el SHA-256 final. El fingerprint exclou `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del mateix procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
+

@@ -23,18 +23,24 @@ final class FiscalQueueRepository
 
     public function claimNext(\PDO $db, int $maxAttempts): ?array
     {
-        $stmt = $db->prepare(
-            "SELECT * FROM fiscal_queue
-             WHERE STATUS IN ('PENDING', 'RETRY')
-               AND ATTEMPTS < ?
-               AND (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW())
+        // The AEAT chain is global and serial. Never leapfrog a REVIEW,
+        // PROCESSING, RETRY-not-due or DEAD_LETTER item: later records are
+        // chained after it and must wait until the earlier outcome is resolved.
+        $stmt = $db->query(
+            "SELECT *,
+                    (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE
+             FROM fiscal_queue
+             WHERE STATUS <> 'SENT'
              ORDER BY ID
              LIMIT 1
              FOR UPDATE"
         );
-        $stmt->execute([$maxAttempts]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false) {
+        if ($row === false
+            || !in_array((string) $row['STATUS'], ['PENDING', 'RETRY'], true)
+            || (int) $row['ATTEMPTS'] >= $maxAttempts
+            || (int) $row['IS_DUE'] !== 1
+        ) {
             return null;
         }
 

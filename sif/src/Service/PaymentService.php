@@ -19,10 +19,10 @@ final class PaymentService
 
     public function registerPayment(array $payload): array
     {
-        $payload = $this->validator->validate($payload);
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
 
         try {
-            return $this->createOrReusePayment($payload);
+            return $this->createOrReusePayment($payload, $idempotencyKey);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -32,15 +32,66 @@ final class PaymentService
         }
     }
 
-    private function createOrReusePayment(array $payload): array
+    public function registerPaymentInTransaction(\PDO $db, array $payload): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload): array {
-            $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
+        if (!$db->inTransaction()) {
+            throw new \RuntimeException(
+                'registerPaymentInTransaction requires an active transaction'
+            );
+        }
+
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        $existing = $this->payments->findByIdempotencyKey(
+            $db,
+            $idempotencyKey,
+            true
+        );
+        if ($existing !== null) {
+            $this->assertSamePayload($payload, $existing);
+
+            return $this->existingResult($existing);
+        }
+
+        $payload = $this->validator->validate($payload);
+
+        try {
+            $created = $this->payments->createPayment($db, $payload);
+
+            return [
+                'ok' => true,
+                'idempotency_reused' => false,
+                'uuid_payment' => $created['uuid_payment'],
+            ];
+        } catch (\PDOException $exception) {
+            if (!$this->isDuplicateKeyException($exception)) {
+                throw $exception;
+            }
+
+            $existing = $this->payments->findByIdempotencyKey(
+                $db,
+                $payload['idempotency_key'],
+                true
+            );
+            if ($existing === null) {
+                throw $exception;
+            }
+
+            $this->assertSamePayload($payload, $existing);
+
+            return $this->existingResult($existing);
+        }
+    }
+
+    private function createOrReusePayment(array $payload, string $idempotencyKey): array
+    {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $idempotencyKey): array {
+            $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
             if ($existing !== null) {
                 $this->assertSamePayload($payload, $existing);
                 return $this->existingResult($existing);
             }
 
+            $payload = $this->validator->validate($payload);
             $created = $this->payments->createPayment($db, $payload);
 
             return [
