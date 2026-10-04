@@ -90,6 +90,16 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('historical_migration_circuit_present', $source);
         Assert::stringContainsString('manual_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_circuit_present', $source);
+        Assert::stringContainsString('redsys_gift_cutover_enabled', $source);
+        Assert::stringContainsString('redsys_gift_legacy_drain_confirmed', $source);
+        Assert::stringContainsString('redsys_gift_checkout_url_https', $source);
+        Assert::stringContainsString('redsys_gift_checkout_host_is_pay_domain', $source);
+        Assert::stringContainsString('redsys_gift_checkout_path_is_candidate', $source);
+        Assert::stringContainsString('redsys_gift_checkout_hmac_secret_strong', $source);
+        Assert::stringContainsString('redsys_gift_intent_ttl_bounded', $source);
+        Assert::stringContainsString('redsys_gift_web_preflight_present', $source);
+        Assert::stringContainsString('redsys_gift_pay_legacy_callback_retired', $source);
+        Assert::stringContainsString('giftPayCallbackIsRetired', $source);
         Assert::stringContainsString('redsys_gift_aeat_configured', $source);
         Assert::stringContainsString('GiftAeatInvoicePayloadEnricher.php', $source);
         Assert::stringContainsString('RedsysGiftPaymentIntentService.php', $source);
