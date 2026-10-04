@@ -272,13 +272,30 @@ final class PaymentRepository
 
         foreach ($requestedByInvoice as $uuidFactura => $requestedCents) {
             $invoiceStmt = $db->prepare(
-                'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+                'SELECT TOTAL, ESTAT_FACTURA, TIPUS_SERIE, TIPUS_FACTURA
+                 FROM factura
+                 WHERE UUID_FACTURA = ?
+                 FOR UPDATE'
             );
             $invoiceStmt->execute([$uuidFactura]);
-            $invoiceTotal = $invoiceStmt->fetchColumn();
-            if ($invoiceTotal === false) {
+            $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
+            if ($invoice === false) {
                 throw SifException::validation('Invoice not found for payment allocation');
             }
+
+            $invoiceStatus = strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')));
+            $series = strtoupper(trim((string) ($invoice['TIPUS_SERIE'] ?? '')));
+            $invoiceType = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
+            if ($invoiceStatus === 'RECTIFIED'
+                || $series === 'R'
+                || str_starts_with($invoiceType, 'R')
+            ) {
+                throw SifException::conflict(
+                    'Payment requires consolidated fiscal-family resolution for rectified invoice'
+                );
+            }
+
+            $invoiceTotal = (string) $invoice['TOTAL'];
 
             $charges = $this->sumAllocationsByMovementTypes(
                 $db,
