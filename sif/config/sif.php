@@ -50,6 +50,7 @@ return [
     ],
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
+        'public_root' => getenv('SIF_PUBLIC_ROOT') ?: dirname(__DIR__) . '/public',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
         'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
         'verifactu_qr_base_url' => getenv('SIF_VERIFACTU_QR_BASE_URL') ?: (
@@ -61,6 +62,7 @@ return [
         'qrencode_binary' => getenv('SIF_QRENCODE_BIN') ?: 'qrencode',
         'zbarimg_binary' => getenv('SIF_ZBARIMG_BIN') ?: 'zbarimg',
         'qr_size_mm' => (float) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 36),
+        'qr_quiet_zone_mm' => (float) (getenv('SIF_VERIFACTU_QR_QUIET_ZONE_MM') ?: 6),
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
