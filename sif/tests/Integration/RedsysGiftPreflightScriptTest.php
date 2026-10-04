@@ -18,6 +18,11 @@ final class RedsysGiftPreflightScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('environment_not_production', $source);
         Assert::stringContainsString('redsys_merchant_key_configured', $source);
+        Assert::stringContainsString('gift_checkout_url_https_if_cutover', $source);
+        Assert::stringContainsString('gift_checkout_host_is_pay_domain_if_cutover', $source);
+        Assert::stringContainsString('gift_checkout_hmac_secret_strong_if_cutover', $source);
+        Assert::stringContainsString('SIF_GIFT_CHECKOUT_URL', $source);
+        Assert::stringContainsString('UC017_GIFT_CHECKOUT_HMAC_SECRET', $source);
         Assert::stringContainsString('legacy_db_configured', $source);
         Assert::stringContainsString('sif_database_connectivity', $source);
         Assert::stringContainsString('legacy_database_connectivity', $source);
