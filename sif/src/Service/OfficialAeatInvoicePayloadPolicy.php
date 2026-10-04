@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\RecordFactory;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
@@ -56,6 +57,10 @@ final class OfficialAeatInvoicePayloadPolicy
         $serverSystem = $this->serverSystemInformation();
         if ($serverSystem !== null) {
             $payload['aeat_fields']['SistemaInformatico'] = $serverSystem;
+        }
+
+        if ($this->requireOfficialAeatSnapshot && $this->deriveIfMissing) {
+            $this->assertDerivedSnapshotShape($payload);
         }
 
         return $payload;
@@ -132,7 +137,6 @@ final class OfficialAeatInvoicePayloadPolicy
         foreach ($breakdown as $reason => $baseCents) {
             $details[] = [
                 'Impuesto' => '01',
-                'ClaveRegimen' => '01',
                 'OperacionExenta' => $reason,
                 'BaseImponibleOimporteNoSujeto' => DecimalAmount::format($baseCents),
             ];
@@ -150,6 +154,75 @@ final class OfficialAeatInvoicePayloadPolicy
                 'DetalleDesglose' => $details,
             ],
         ];
+    }
+
+    private function assertDerivedSnapshotShape(array $payload): void
+    {
+        $header = $payload['aeat_header'] ?? null;
+        $fields = $payload['aeat_fields'] ?? null;
+        $billing = $payload['billing'] ?? null;
+        $totals = $payload['totals'] ?? null;
+
+        if (
+            !is_array($header)
+            || !is_array($fields)
+            || !is_array($billing)
+            || !is_array($totals)
+        ) {
+            throw SifException::validation(
+                'Official AEAT prevalidation requires complete invoice payload'
+            );
+        }
+
+        $recipientName = trim((string) ($billing['name'] ?? ''));
+        $recipientNif = trim((string) ($billing['nif'] ?? ''));
+        if ($recipientName === '' || $recipientNif === '') {
+            throw SifException::validation(
+                'Official AEAT prevalidation requires invoice recipient identity'
+            );
+        }
+
+        try {
+            $issuedAt = new \DateTimeImmutable(
+                'now',
+                new \DateTimeZone('Europe/Madrid')
+            );
+            $candidate = $fields;
+            $candidate['IDFactura'] = [
+                'IDEmisorFactura' => $this->issuerNif,
+                'NumSerieFactura' => 'UC013-PREVALIDATION',
+                'FechaExpedicionFactura' => $issuedAt->format('d-m-Y'),
+            ];
+            $candidate['NombreRazonEmisor'] = $this->issuerName;
+            $candidate['TipoFactura'] = (string) ($payload['type'] ?? 'F1');
+            $candidate['CuotaTotal'] = DecimalAmount::normalize(
+                $totals['iva_import'] ?? '0.00'
+            );
+            $candidate['ImporteTotal'] = DecimalAmount::normalize(
+                $totals['total'] ?? null
+            );
+            $candidate['Destinatarios'] = [
+                'IDDestinatario' => [[
+                    'NombreRazon' => $recipientName,
+                    'NIF' => $recipientNif,
+                ]],
+            ];
+            unset($candidate['Subsanacion'], $candidate['RechazoPrevio']);
+
+            (new RecordFactory())->freeze(
+                'RegistroAlta',
+                $header,
+                $candidate,
+                null,
+                $issuedAt
+            );
+        } catch (SifException $exception) {
+            throw $exception;
+        } catch (\Throwable $exception) {
+            throw SifException::validation(
+                'Derived official AEAT payload does not pass local XSD validation'
+            );
+        }
     }
 
     private function serverSystemInformation(): ?array
