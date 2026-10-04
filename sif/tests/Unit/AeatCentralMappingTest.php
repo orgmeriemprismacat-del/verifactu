@@ -88,6 +88,56 @@ final class AeatCentralMappingTest
         Assert::same('120.00', $fields['ImporteRectificacion']['BaseRectificada']);
     }
 
+    public function testF2AndR5NeverEmitDestinatarios(): void
+    {
+        foreach ([
+            ['series' => 'A', 'type' => 'F2'],
+            ['series' => 'R', 'type' => 'R5', 'rectification' => [
+                'mode' => 'DIFERENCIES',
+                'invoices' => [[
+                    'number' => 'A2026/000001',
+                    'issue_date' => '2026-10-01',
+                ]],
+            ]],
+        ] as $override) {
+            $payload = Fixtures::invoicePayload($override);
+            $mapper = new AeatInvoiceRecordMapper(
+                'G17881988',
+                'Associacio PrisMa',
+                'SIF PrisMa',
+                'PM',
+                '1.0.0',
+                'PRE-01',
+                'E1'
+            );
+            $fields = $mapper->map($payload)['fields'];
+            Assert::same(false, array_key_exists('Destinatarios', $fields));
+        }
+    }
+
+    public function testRejectsExemptionIncompatibleWithCurrentIvaRegime(): void
+    {
+        $payload = Fixtures::invoicePayload([
+            'totals' => ['exemption_reason' => 'E2'],
+            'lines' => [[
+                'exemption_reason' => 'E2',
+            ]],
+        ]);
+        $mapper = new AeatInvoiceRecordMapper(
+            'G17881988',
+            'Associacio PrisMa',
+            'SIF PrisMa',
+            'PM',
+            '1.0.0',
+            'PRE-01'
+        );
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $mapper->map($payload)
+        );
+    }
+
     public function testF3RemainsOutsidePrisMaScope(): void
     {
         $payload = Fixtures::invoicePayload(['type' => 'F3']);
