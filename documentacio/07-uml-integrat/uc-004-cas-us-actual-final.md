@@ -67,7 +67,7 @@ rectangle "SIF" {
   usecase "Cobertura INSCRIPCIO/ORIGIN" as Coverage
   usecase "UC-001\nEmetre/reutilitzar factura" as UC01
   usecase "Operational event atòmic" as Audit
-  usecase "Document SIF per UUID\n[PENDENT]" as QueueDoc
+  usecase "Document SIF per UUID\n[QUEUE WIRED OPT-IN · RENDERER PENDENT]" as QueueDoc
   usecase "Renderitzar/custodiar document\n[PENDENT]" as ProcessDoc
   usecase "UC-002\nRegistrar cobrament posterior" as UC02
   usecase "UC-009\nRemetre registre AEAT" as UC09
@@ -170,4 +170,4 @@ end note
 - Auditoria/traçabilitat: [uc-004-auditoria-tracabilitat-mancances.md](uc-004-auditoria-tracabilitat-mancances.md)
 - Inventari: [uc-004-inventari-artefactes.md](uc-004-inventari-artefactes.md)
 
-**Conclusió del diagrama:** el circuit segur de pantalla → SIF és codi versionat. El document per UUID, l'assembler `aeat_fields` per PREPROD/PROD, el classificador transversal i l'E2E/preproducció continuen pendents.
+**Conclusió del diagrama:** el circuit segur de pantalla → SIF és codi versionat. El builder AEAT server-side i la cua documental post-COMMIT opt-in també estan implementats. Continuen pendents el mapping fiscal real, el renderer/worker documental, el classificador transversal i l'E2E/preproducció.
