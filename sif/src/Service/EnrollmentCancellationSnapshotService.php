@@ -141,10 +141,6 @@ final class EnrollmentCancellationSnapshotService
                 : ($allRectified
                     ? 'RECTIFICATION_PRESENT'
                     : 'REVIEW_REQUIRED'),
-            'captured_at' => (new \DateTimeImmutable(
-                'now',
-                new \DateTimeZone('Europe/Madrid')
-            ))->format('Y-m-d H:i:s'),
         ];
     }
 
