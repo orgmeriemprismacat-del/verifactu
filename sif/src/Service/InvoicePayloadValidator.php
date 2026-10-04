@@ -34,6 +34,8 @@ final class InvoicePayloadValidator
             );
         }
 
+        // F3 is intentionally outside the declared scope of SIF PrisMa 1.0.0.
+        // See DEC-AEAT-F3-2026-10-04 and documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md.
         if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
