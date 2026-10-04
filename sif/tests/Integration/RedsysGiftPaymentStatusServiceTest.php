@@ -26,6 +26,22 @@ final class RedsysGiftPaymentStatusServiceTest
         Assert::same(null, $result['queue_status']);
     }
 
+    public function testExpiredUnnotifiedIntentRequiresReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createGiftIntent($db, 'GIFTSTATUS005');
+        $db->exec(
+            "UPDATE redsys_payment_intent
+             SET EXPIRES_AT='2000-01-01 00:00:00'
+             WHERE DS_ORDER='GIFTSTATUS005'"
+        );
+
+        $result = $this->service()->status($db, 'GIFTSTATUS005');
+
+        Assert::same('REVIEW', $result['status']);
+        Assert::same('INTENT_EXPIRED', $result['queue_status']);
+    }
+
     public function testRejectedNotificationIsAuthoritative(): void
     {
         $db = TestDatabase::fresh();
