@@ -362,7 +362,10 @@ try {
                 new ManualRectificationPayloadBuilder(),
                 buildInvoiceService($db)
             ),
-            new UsocCourseChangeInvoicePayloadBuilder($keys),
+            new UsocCourseChangeInvoicePayloadBuilder(
+                $keys,
+                usocCourseChangeExemptionReason($config)
+            ),
             buildInvoiceService($db),
             new PaymentService(
                 new TransactionRunner($db),
@@ -646,6 +649,30 @@ function positiveInt(mixed $value, string $message): int
     }
 
     return $id;
+}
+
+function usocCourseChangeExemptionReason(array $config): string
+{
+    $usoc = is_array($config['usoc'] ?? null) ? $config['usoc'] : [];
+    $reason = strtoupper(trim((string) ($usoc['aeat_exemption_reason'] ?? '')));
+    $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+    $qualified = in_array(
+        $environment,
+        ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+        true
+    );
+
+    if ($reason === '' && !$qualified) {
+        return 'E1';
+    }
+
+    if (!in_array($reason, ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'], true)) {
+        throw SifException::validation(
+            'SIF_USOC_AEAT_EXEMPTION_REASON must be explicitly configured as E1-E8'
+        );
+    }
+
+    return $reason;
 }
 
 function buildOfficialAeatPolicy(array $config): OfficialAeatInvoicePayloadPolicy
