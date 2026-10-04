@@ -11,6 +11,8 @@
     const detailCard = document.getElementById('sif-aeat-detail');
     const alertBox = document.getElementById('sif-aeat-alert');
     let currentQueueId = null;
+    let currentInvoiceUuid = null;
+    let canManageRecords = false;
 
     const esc = (value) => {
         const div = document.createElement('div');
@@ -114,8 +116,11 @@
         const data = response.data || {};
         const queue = data.queue || {};
         const record = data.record || {};
+        const invoice = data.invoice || {};
         const canReconcile = response.capabilities?.reconcile === true;
+        canManageRecords = response.capabilities?.record_manage === true;
         currentQueueId = Number(queueId);
+        currentInvoiceUuid = String(queue.UUID_FACTURA || invoice.UUID_FACTURA || '');
 
         document.getElementById('sif-aeat-detail-summary').innerHTML = [
             ['Queue', queue.ID],
@@ -129,6 +134,53 @@
             '<div class="col-md-4"><div class="small text-muted">' + esc(label) + '</div><div>' +
             (html ? value : '<code>' + esc(value || '—') + '</code>') + '</div></div>'
         ).join('');
+
+        const history = Array.isArray(data.fiscal_records) ? data.fiscal_records : [];
+        document.getElementById('sif-aeat-fiscal-history').innerHTML = history.length ? history.map(item =>
+            '<tr>' +
+            '<td>' + esc(item.FISCAL_ORDER) + '</td>' +
+            '<td><strong>' + esc(item.TIPUS_REGISTRE) + '</strong></td>' +
+            '<td>' + badge(item.ESTAT_AEAT) + '</td>' +
+            '<td><code>' + esc(item.HASH_FACT || '—') + '</code></td>' +
+            '<td>' + esc(item.DATE_CREATED || '—') + '</td>' +
+            '</tr>'
+        ).join('') : '<tr><td colspan="5" class="text-muted">No hi ha historial fiscal.</td></tr>';
+
+        const documents = Array.isArray(data.documents) ? data.documents : [];
+        document.getElementById('sif-aeat-documents').innerHTML = documents.length ? documents.map(item =>
+            '<tr>' +
+            '<td><strong>' + esc(item.DOCUMENT_TYPE) + '</strong></td>' +
+            '<td>' + badge(item.STATUS) + '</td>' +
+            '<td>' + badge(item.DOCUMENT_STATUS || 'PENDING') + '</td>' +
+            '<td>' + esc(item.ATTEMPTS || 0) + '</td>' +
+            '<td>' + esc(item.LAST_ERROR || '—') + '</td>' +
+            '</tr>'
+        ).join('') : '<tr><td colspan="5" class="text-muted">No hi ha jobs documentals per aquesta factura.</td></tr>';
+
+        const actions = document.getElementById('sif-aeat-correction-actions');
+        const rectificationHint =
+            '<span class="small text-muted align-self-center">' +
+            'Si la factura emesa és incorrecta, correspon UC-005 (factura rectificativa), no una subsanació.' +
+            '</span>';
+        actions.innerHTML = canManageRecords
+            ? '<button type="button" class="btn btn-sm btn-warning" id="sif-aeat-open-subsanation">' +
+                'Subsanar registre</button>' +
+              '<button type="button" class="btn btn-sm btn-outline-danger" id="sif-aeat-open-cancellation">' +
+                'Anul·lar registre</button>' + rectificationHint
+            : rectificationHint;
+
+        if (canManageRecords) {
+            document.getElementById('sif-aeat-open-subsanation')?.addEventListener('click', () => {
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('sif-aeat-subsanation-modal')
+                ).show();
+            });
+            document.getElementById('sif-aeat-open-cancellation')?.addEventListener('click', () => {
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById('sif-aeat-cancellation-modal')
+                ).show();
+            });
+        }
 
         const attempts = Array.isArray(data.attempts) ? data.attempts : [];
         const latestAttemptNo = attempts.reduce((max, attempt) => Math.max(max, Number(attempt.ATTEMPT_NO) || 0), 0);
@@ -223,6 +275,68 @@
         await loadDetail(currentQueueId);
     }
 
+    async function subsanateRecord() {
+        if (!currentInvoiceUuid || !canManageRecords) return;
+        const kind = document.getElementById('sif-subsanation-kind').value;
+        const reason = document.getElementById('sif-subsanation-reason').value.trim();
+        const summary = document.getElementById('sif-subsanation-summary').value.trim();
+        if (!reason) {
+            showAlert('Cal indicar el motiu de la subsanació.');
+            return;
+        }
+        if (!window.confirm(
+            'Es crearà un NOU registre fiscal de subsanació a partir del snapshot immutable de la factura. ' +
+            'No s’editarà el registre anterior. Vols continuar?'
+        )) return;
+
+        const response = await call({
+            action: 'subsanate_record',
+            uuid_factura: currentInvoiceUuid,
+            subsanation_kind: kind,
+            reason,
+            correction_summary: summary || null,
+            csrf_token: csrf
+        });
+        bootstrap.Modal.getInstance(document.getElementById('sif-aeat-subsanation-modal'))?.hide();
+        showAlert(
+            'Nou registre de subsanació creat. Ordre fiscal: ' + esc(response.fiscal_order || '—'),
+            'success'
+        );
+        document.getElementById('sif-aeat-subsanation-form').reset();
+        await Promise.all([loadSummary(), loadQueue()]);
+        await loadDetail(currentQueueId);
+    }
+
+    async function cancelRecord() {
+        if (!currentInvoiceUuid || !canManageRecords) return;
+        const mode = document.getElementById('sif-cancellation-mode').value;
+        const reason = document.getElementById('sif-cancellation-reason').value.trim();
+        if (!reason) {
+            showAlert('Cal indicar el motiu de l’anul·lació.');
+            return;
+        }
+        if (!window.confirm(
+            'Es crearà un NOU registre fiscal d’anul·lació. Aquesta acció no crea una factura rectificativa. ' +
+            'Confirma que el cas ha estat classificat correctament.'
+        )) return;
+
+        const response = await call({
+            action: 'cancel_record',
+            uuid_factura: currentInvoiceUuid,
+            cancellation_mode: mode,
+            reason,
+            csrf_token: csrf
+        });
+        bootstrap.Modal.getInstance(document.getElementById('sif-aeat-cancellation-modal'))?.hide();
+        showAlert(
+            'Registre d’anul·lació creat. Ordre fiscal: ' + esc(response.fiscal_order || '—'),
+            'success'
+        );
+        document.getElementById('sif-aeat-cancellation-form').reset();
+        await Promise.all([loadSummary(), loadQueue()]);
+        await loadDetail(currentQueueId);
+    }
+
     async function showPreflight() {
         hideAlert();
         const response = await call({action: 'preflight'});
@@ -264,6 +378,15 @@
         if (button) reconcile(button.dataset.attempt).catch(error => showAlert(error.message));
     });
 
+    document.getElementById('sif-aeat-subsanation-form').addEventListener('submit', event => {
+        event.preventDefault();
+        subsanateRecord().catch(error => showAlert(error.message));
+    });
+    document.getElementById('sif-aeat-cancellation-form').addEventListener('submit', event => {
+        event.preventDefault();
+        cancelRecord().catch(error => showAlert(error.message));
+    });
+
     document.getElementById('sif-aeat-status').addEventListener('change', () => {
         loadQueue().catch(error => showAlert(error.message));
     });
@@ -274,6 +397,8 @@
     document.getElementById('sif-aeat-close-detail').addEventListener('click', () => {
         detailCard.classList.add('d-none');
         currentQueueId = null;
+        currentInvoiceUuid = null;
+        canManageRecords = false;
     });
 
     refreshAll();
