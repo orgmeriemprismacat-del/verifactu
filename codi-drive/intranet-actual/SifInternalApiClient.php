@@ -11,6 +11,14 @@ class SifInternalApiClient
     private string $courseChangeSignedPath;
     private string $rectificationUrl;
     private string $rectificationSignedPath;
+    private string $paymentUrl;
+    private string $paymentSignedPath;
+    private string $paymentReconciliationUrl;
+    private string $paymentReconciliationSignedPath;
+    private string $creditApplyUrl;
+    private string $creditApplySignedPath;
+    private string $invoiceIssueUrl;
+    private string $invoiceIssueSignedPath;
     private int $timeout;
 
     public function __construct(
@@ -22,7 +30,15 @@ class SifInternalApiClient
         ?string $courseChangeUrl = null,
         ?string $courseChangeSignedPath = null,
         ?string $rectificationUrl = null,
-        ?string $rectificationSignedPath = null
+        ?string $rectificationSignedPath = null,
+        ?string $paymentUrl = null,
+        ?string $paymentSignedPath = null,
+        ?string $paymentReconciliationUrl = null,
+        ?string $paymentReconciliationSignedPath = null,
+        ?string $creditApplyUrl = null,
+        ?string $creditApplySignedPath = null,
+        ?string $invoiceIssueUrl = null,
+        ?string $invoiceIssueSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -41,6 +57,46 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
             ?: '/api/factures/rectify.php'
         ));
+        $this->paymentSignedPath = trim((string) (
+            $paymentSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH')
+            ?: '/api/payments/register.php'
+        ));
+        $this->paymentUrl = trim((string) (
+            $paymentUrl
+            ?? getenv('SIF_PAYMENT_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentSignedPath)
+        ));
+        $this->paymentReconciliationSignedPath = trim((string) (
+            $paymentReconciliationSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH')
+            ?: '/api/payments/reconcile.php'
+        ));
+        $this->paymentReconciliationUrl = trim((string) (
+            $paymentReconciliationUrl
+            ?? getenv('SIF_PAYMENT_RECONCILIATION_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath)
+        ));
+        $this->creditApplySignedPath = trim((string) (
+            $creditApplySignedPath
+            ?? getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH')
+            ?: '/api/credits/apply.php'
+        ));
+        $this->creditApplyUrl = trim((string) (
+            $creditApplyUrl
+            ?? getenv('SIF_CREDIT_APPLY_API_URL')
+            ?: $this->urlWithPath($this->url, $this->creditApplySignedPath)
+        ));
+        $this->invoiceIssueSignedPath = trim((string) (
+            $invoiceIssueSignedPath
+            ?? getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH')
+            ?: '/api/factures/issue.php'
+        ));
+        $this->invoiceIssueUrl = trim((string) (
+            $invoiceIssueUrl
+            ?? getenv('SIF_INVOICE_ISSUE_API_URL')
+            ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath)
+        ));
         $this->timeout = max(1, min(30, $timeout));
 
         if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
@@ -54,6 +110,10 @@ class SifInternalApiClient
         if ($this->rectificationUrl !== '') {
             $this->assertSecureUrl($this->rectificationUrl);
         }
+        $this->assertSecureUrl($this->paymentUrl);
+        $this->assertSecureUrl($this->paymentReconciliationUrl);
+        $this->assertSecureUrl($this->creditApplyUrl);
+        $this->assertSecureUrl($this->invoiceIssueUrl);
     }
 
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
@@ -152,6 +212,72 @@ class SifInternalApiClient
                 'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
                 'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
             ]
+        );
+    }
+
+    public function registerPayment(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentUrl,
+            $this->paymentSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function reconcileTpvFile(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentReconciliationUrl,
+            $this->paymentReconciliationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function applyCredit(
+        string $actorId,
+        array $roles,
+        string $uuidCredit,
+        string $uuidFactura,
+        array $payment
+    ): array {
+        return $this->requestTo(
+            $this->creditApplyUrl,
+            $this->creditApplySignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'apply_credit',
+                'uuid_credit' => trim($uuidCredit),
+                'uuid_factura' => trim($uuidFactura),
+                'payment' => $payment,
+            ]
+        );
+    }
+
+    public function issueInvoiceWithPayment(
+        string $actorId,
+        array $roles,
+        array $invoicePayload,
+        array $payment
+    ): array {
+        $invoicePayload['payment'] = $payment;
+
+        return $this->requestTo(
+            $this->invoiceIssueUrl,
+            $this->invoiceIssueSignedPath,
+            $actorId,
+            $roles,
+            $invoicePayload
         );
     }
 
@@ -314,6 +440,24 @@ class SifInternalApiClient
         }
 
         throw new RuntimeException('SIF internal API requires HTTPS');
+    }
+
+    private function urlWithPath(string $url, string $path): string
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || trim($path) === ''
+        ) {
+            throw new RuntimeException('Could not derive SIF internal API URL');
+        }
+
+        $authority = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $authority .= ':' . $parts['port'];
+        }
+
+        return rtrim($authority, '/') . '/' . ltrim($path, '/');
     }
 
     private function normalizeRoles(array $roles): array
