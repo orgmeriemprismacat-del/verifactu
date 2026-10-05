@@ -14,7 +14,9 @@ final class ManualPaymentPayloadBuilder
         }
 
         $amount = $this->amount($this->required($input, ['amount', 'import', 'pagament'], 'payment amount'));
-        $movementDate = $this->requiredString($input, ['movement_date', 'data_pag', 'dataPag'], 'movement_date');
+        $movementDate = $this->movementDate(
+            $this->requiredString($input, ['movement_date', 'data_pag', 'dataPag'], 'movement_date')
+        );
         $method = $this->method($this->optionalString($input, ['method'], 'TRANSFERENCIA'));
         $reference = $this->optionalString($input, ['reference', 'referencia', 'referencia_bancaria']);
         $bank = $this->optionalString($input, ['bank', 'banc']);
@@ -79,6 +81,39 @@ final class ManualPaymentPayloadBuilder
         }
 
         return $method;
+    }
+
+    private function movementDate(string $value): string
+    {
+        $value = trim($value);
+        $timezoneName = trim((string) (getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'));
+
+        try {
+            $timezone = new \DateTimeZone($timezoneName);
+        } catch (\Throwable) {
+            throw new \RuntimeException('Invalid SIF business timezone');
+        }
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat('!' . $format, $value, $timezone);
+            if (!$date instanceof \DateTimeImmutable || $date->format($format) !== $value) {
+                continue;
+            }
+
+            $normalized = $format === 'Y-m-d'
+                ? $date->format('Y-m-d 00:00:00')
+                : $date->format('Y-m-d H:i:s');
+            $movement = new \DateTimeImmutable($normalized, $timezone);
+            $today = new \DateTimeImmutable('today', $timezone);
+
+            if ($movement > $today->setTime(23, 59, 59)) {
+                throw SifException::validation('Manual payment movement date cannot be in the future');
+            }
+
+            return $normalized;
+        }
+
+        throw SifException::validation('Invalid manual payment movement date');
     }
 
     private function amount(mixed $value): string
