@@ -19,6 +19,8 @@ on:
       - "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
       - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
       - "codi-drive/web-actual/BescanviaRegal.php"
       - "codi-drive/web-actual/RegalCurs.php"
@@ -115,6 +117,12 @@ jobs:
 
       - name: JavaScript syntax UC-042 student economics UI
         run: node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js
+
+      - name: PHP syntax UC-042 student economics boundary
+        run: |
+          php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
 
       - name: PHP syntax UC-013 USOC intranet
         run: |
