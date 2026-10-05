@@ -70,31 +70,17 @@ final class PaymentRepository
             return $claimed;
         }
 
-        if ($receipt['type'] === 'BANK_EVENT') {
-            $sql = "SELECT * FROM payment_transaction
-                    WHERE PROVIDER_REF = ?
-                      AND UPPER(TRIM(BANK_NAME)) = ?
-                    ORDER BY ID ASC
-                    LIMIT 2";
-            if ($forUpdate) {
-                $sql .= ' FOR UPDATE';
-            }
-
-            $stmt = $db->prepare($sql);
-            $stmt->execute([$receipt['provider_ref'], $receipt['bank']]);
-        } else {
-            $column = $receipt['type'] === 'DS_ORDER' ? 'DS_ORDER' : 'REFERENCIA_BANCARIA';
-            $sql = "SELECT * FROM payment_transaction
-                    WHERE {$column} = ?
-                    ORDER BY ID ASC
-                    LIMIT 2";
-            if ($forUpdate) {
-                $sql .= ' FOR UPDATE';
-            }
-
-            $stmt = $db->prepare($sql);
-            $stmt->execute([$receipt['value']]);
+        $column = $receipt['type'] === 'DS_ORDER' ? 'DS_ORDER' : 'REFERENCIA_BANCARIA';
+        $sql = "SELECT * FROM payment_transaction
+                WHERE {$column} = ?
+                ORDER BY ID ASC
+                LIMIT 2";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
         }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$receipt['value']]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         if (count($rows) > 1) {
@@ -236,24 +222,6 @@ final class PaymentRepository
                 'key' => 'DS_ORDER|' . $dsOrder,
                 'type' => 'DS_ORDER',
                 'value' => $dsOrder,
-            ];
-        }
-
-        $method = strtoupper(trim((string) ($payload['method'] ?? '')));
-        $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        $bank = strtoupper(trim((string) ($payload['bank'] ?? '')));
-        if (in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
-            && $providerRef !== ''
-            && $bank !== ''
-        ) {
-            $bankEventHash = hash('sha256', $bank . "\n" . $providerRef);
-
-            return [
-                'key' => 'BANK_EVENT|' . $bankEventHash,
-                'type' => 'BANK_EVENT',
-                'value' => $bankEventHash,
-                'provider_ref' => $providerRef,
-                'bank' => $bank,
             ];
         }
 
