@@ -115,6 +115,25 @@ final class AeatCentralFiscalMapperTest
         );
     }
 
+    public function testRejectsInvalidSystemIdentifierAtMappingBoundary(): void
+    {
+        $snapshot = $this->snapshot();
+        $snapshot['system']['id'] = 'p1';
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalMapper())->map($snapshot),
+            422
+        );
+
+        $snapshot['system']['id'] = 'ABC';
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalMapper())->map($snapshot),
+            422
+        );
+    }
+
     public function testMapsIncrementalRectificationIdentity(): void
     {
         $snapshot = $this->snapshot();
