@@ -3,6 +3,8 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NovicePromotionGrantService;
 use Prisma\Sif\Service\NovicePromotionCodePreparationService;
 use Prisma\Sif\Service\NovicePromotionStudentSummaryService;
@@ -23,20 +25,28 @@ $legacy = (array) ($config['legacy_db'] ?? []);
 
 $wrapKey = trim((string) ($novice['wrapping_key_hex'] ?? ''));
 $keyVersion = trim((string) ($novice['key_version'] ?? ''));
+$keyVersionEnv = getenv('SIF_NOVICE_PROMO_KEY_VERSION');
+$signedPathEnv = getenv('SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH');
+$internalApiSecret = (string) ($internalApi['secret'] ?? '');
 $manageRoles = normalizedRoles((array) ($novice['manage_roles'] ?? []));
 
 $checks = [
     'environment_is_test_or_preproduction' => in_array($env, ['test', 'preproduction'], true),
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
     'php_openssl' => extension_loaded('openssl'),
+    'php_mbstring' => extension_loaded('mbstring'),
+    'hash_hmac_available' => function_exists('hash_hmac'),
     'sif_database_connectivity' => false,
     'legacy_database_configured' => trim((string) ($legacy['dsn'] ?? '')) !== '',
     'legacy_database_connectivity' => false,
     'wrapping_key_configured' => $wrapKey !== '',
     'wrapping_key_is_64_hex' => preg_match('/^[a-f0-9]{64}$/iD', $wrapKey) === 1,
-    'wrapping_key_version_configured' => $keyVersion !== '',
+    'wrapping_key_version_configured' => is_string($keyVersionEnv) && trim($keyVersionEnv) !== '',
+    'wrapping_key_version_valid' => preg_match('/^[a-z0-9_-]{1,30}$/D', $keyVersion) === 1,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
-    'internal_api_secret_configured' => trim((string) ($internalApi['secret'] ?? '')) !== '',
+    'internal_api_secret_configured' => trim($internalApiSecret) !== '',
+    'internal_api_secret_strong' => strlen($internalApiSecret) >= 32,
+    'novice_signed_path_configured' => is_string($signedPathEnv) && trim($signedPathEnv) !== '',
     'novice_signed_path_correct' =>
         trim((string) ($internalApi['novice_promotion_signed_path'] ?? '')) === '/api/novice-promotion/manage.php',
     'novice_manage_roles_configured' => $manageRoles !== [],
@@ -47,18 +57,35 @@ $checks = [
     'code_preparation_service_present' => class_exists(NovicePromotionCodePreparationService::class),
     'student_summary_service_present' => class_exists(NovicePromotionStudentSummaryService::class),
     'secretary_projector_present' => class_exists(NovicePromotionSecretaryDecisionProjector::class),
+    'internal_api_authenticator_present' => class_exists(InternalApiAuthenticator::class),
+    'internal_api_request_repository_present' => class_exists(InternalApiRequestRepository::class),
 ];
 
-foreach ([
+$sifTables = [
     'commercial_operation',
+    'commercial_operation_party',
     'discount_validation',
     'commercial_entitlement',
     'commercial_entitlement_event',
     'novice_promotion_grant',
     'novice_promotion_code_outbox',
     'novice_promotion_application',
-] as $table) {
+    'factura',
+    'fact_rels',
+    'payment_transaction',
+    'payment_allocation',
+    'internal_api_request',
+];
+$legacyTables = [
+    'inscripcions',
+    'recent_titulat',
+];
+
+foreach ($sifTables as $table) {
     $checks[$table . '_table'] = false;
+}
+foreach ($legacyTables as $table) {
+    $checks['legacy_' . $table . '_table'] = false;
 }
 
 $errors = [];
@@ -68,15 +95,7 @@ try {
     $checks['sif_database_connectivity'] =
         (int) $db->query('SELECT 1')->fetchColumn() === 1;
 
-    foreach ([
-        'commercial_operation',
-        'discount_validation',
-        'commercial_entitlement',
-        'commercial_entitlement_event',
-        'novice_promotion_grant',
-        'novice_promotion_code_outbox',
-        'novice_promotion_application',
-    ] as $table) {
+    foreach ($sifTables as $table) {
         $checks[$table . '_table'] = tableExists($db, $table);
     }
 } catch (Throwable $exception) {
@@ -88,6 +107,9 @@ if ($checks['legacy_database_configured']) {
         $legacyDb = ConnectionFactory::makeLegacy($config);
         $checks['legacy_database_connectivity'] =
             (int) $legacyDb->query('SELECT 1')->fetchColumn() === 1;
+        foreach ($legacyTables as $table) {
+            $checks['legacy_' . $table . '_table'] = tableExists($legacyDb, $table);
+        }
     } catch (Throwable $exception) {
         $errors['legacy_database'] = $exception->getMessage();
     }
