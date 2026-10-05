@@ -9,6 +9,8 @@ class SifInternalApiClient
     private string $secret;
     private string $courseChangeUrl;
     private string $courseChangeSignedPath;
+    private string $courseChangeManageUrl;
+    private string $courseChangeManageSignedPath;
     private string $rectificationUrl;
     private string $rectificationSignedPath;
     private string $studentEconomicsUrl;
@@ -57,6 +59,11 @@ class SifInternalApiClient
         $this->secret = (string) $configuredSecret;
         $this->courseChangeUrl = trim((string) ($courseChangeUrl ?? getenv('SIF_COURSE_CHANGE_API_URL') ?: ''));
         $this->courseChangeSignedPath = trim((string) ($courseChangeSignedPath ?? getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php'));
+        $defaultManageUrl = $this->courseChangeUrl !== ''
+            ? preg_replace('~/preview\\.php$~', '/manage.php', $this->courseChangeUrl)
+            : '';
+        $this->courseChangeManageUrl = trim((string) (getenv('SIF_COURSE_CHANGE_MANAGE_API_URL') ?: $defaultManageUrl));
+        $this->courseChangeManageSignedPath = trim((string) (getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php'));
         $this->rectificationUrl = trim((string) (
             $rectificationUrl ?? getenv('SIF_RECTIFICATION_API_URL') ?: ''
         ));
@@ -134,6 +141,9 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->url);
         if ($this->courseChangeUrl !== '') {
             $this->assertSecureUrl($this->courseChangeUrl);
+        }
+        if ($this->courseChangeManageUrl !== '') {
+            $this->assertSecureUrl($this->courseChangeManageUrl);
         }
         if ($this->rectificationUrl !== '') {
             $this->assertSecureUrl($this->rectificationUrl);
@@ -354,6 +364,49 @@ class SifInternalApiClient
         return $this->requestTo(
             $this->courseChangeUrl,
             $this->courseChangeSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function confirmCourseChange(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'confirm', $payload);
+    }
+
+    public function completeCourseChangeFiscal(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'fiscal_complete', $payload);
+    }
+
+    public function completeCourseChangeAcademic(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'academic_complete', $payload);
+    }
+
+    public function courseChangeStatus(string $actorId, array $roles, string $uuidEvent): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'status', [
+            'uuid_event' => strtolower(trim($uuidEvent)),
+        ]);
+    }
+
+    private function manageCourseChange(
+        string $actorId,
+        array $roles,
+        string $action,
+        array $payload
+    ): array {
+        if ($this->courseChangeManageUrl === '') {
+            throw new RuntimeException('SIF course change manage API is not configured');
+        }
+
+        $payload['action'] = $action;
+
+        return $this->requestTo(
+            $this->courseChangeManageUrl,
+            $this->courseChangeManageSignedPath,
             $actorId,
             $roles,
             $payload

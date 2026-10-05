@@ -444,3 +444,23 @@ En `PREPROD/PREPRODUCTION/PROD/PRODUCTION` són obligatoris:
 `SIF_AEAT_INSTALLATION_ID`. El NIF placeholder `G00000000` queda bloquejat.
 Si productor i emissor no són la mateixa identitat, configurar també
 `SIF_AEAT_SYSTEM_PRODUCER_NIF` i `SIF_AEAT_SYSTEM_PRODUCER_NAME`.
+
+## Mostrar alumne · read model econòmic — UC-042
+
+La UI econòmica de `/alumnes/mostrar-alumne/` reutilitza exclusivament el read model canònic `POST /api/students/economics.php` i el proxy intranet `ajax/alumnes/sifSituacioEconomica.php`.
+
+### SIF / pay.prisma.cat
+
+- `SIF_STUDENT_ECONOMIC_FULL_READ_ROLES`: rols amb projecció econòmica completa.
+- `SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES`: rols amb projecció mínima.
+- `SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS`: límit d'inscripcions agregades per persona.
+- `SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH`: path HMAC canònic; default `/api/students/economics.php`.
+
+### Intranet
+
+- `SIF_STUDENT_ECONOMIC_READ_ENABLED=1`: habilita el proxy server-to-server de lectura econòmica.
+- `SIF_UC042_ECONOMIC_UI_ENABLED=1`: carrega el panell econòmic a Mostrar alumne.
+- `SIF_STUDENT_ECONOMIC_API_URL`: URL HTTPS server-to-server de `/api/students/economics.php`.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial HMAC compartida.
+
+Per activar la UI en un entorn cal habilitar **tant** el read boundary com el flag de presentació. Si el read boundary està desactivat o no disponible, la UI falla tancada i no ha de reactivar l'edició d'`A_PAGAR`, `PAGAMENT`, `IDPAG` o `FACTURA_RELACIONADA` com a fallback.

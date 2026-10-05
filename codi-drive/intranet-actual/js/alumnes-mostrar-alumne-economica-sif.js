@@ -16,9 +16,9 @@
 
     document.addEventListener('click', function (event) {
         var edit = event.target && event.target.closest
-            ? event.target.closest('#dades-pagament .editar-apartat, #dades-pagament .save-result')
+            ? event.target.closest('#dades-pagament .editar-apartat, #dades-pagament .save-result, #dades-pagament .send-result')
             : null;
-        if (!edit || !document.getElementById('uc042-sif-economic-panel')) {
+        if (!edit) {
             return;
         }
         event.preventDefault();
@@ -52,6 +52,13 @@
             dataType: 'json',
             data: JSON.stringify({ id_insc: idInsc })
         }).done(function (response) {
+            if (response && response.resolution === 'FEATURE_DISABLED') {
+                renderUnavailable(
+                    'La lectura econòmica SIF està desactivada en aquest entorn. ' +
+                    'Els camps econòmics legacy continuen bloquejats per evitar un fallback no canònic.'
+                );
+                return;
+            }
             if (!response || response.ok !== true) {
                 renderUnavailable('No s’ha pogut carregar la situació econòmica SIF.');
                 return;
