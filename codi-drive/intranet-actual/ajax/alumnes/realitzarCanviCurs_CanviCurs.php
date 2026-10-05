@@ -436,8 +436,27 @@ try {
         );
     }
 
+    $confirmedCompensation = 0.0;
+    foreach ((array) ($confirmed['movements'] ?? []) as $movement) {
+        if (!is_array($movement)
+            || strtoupper((string) ($movement['MOVEMENT_TYPE'] ?? '')) !== 'APPLY_CREDIT'
+        ) {
+            continue;
+        }
+        $confirmedCompensation += (float) normalizeLegacyCourseChangeMoney(
+            $movement['AMOUNT'] ?? '0',
+            'compensació confirmada'
+        );
+    }
+
     $pendentC = number_format(
-        max(0, (float) $apagarC + (float) $despesesC - (float) $source['paid']),
+        max(
+            0,
+            (float) $apagarC
+                + (float) $despesesC
+                - (float) $source['paid']
+                - $confirmedCompensation
+        ),
         2,
         '.',
         ''
