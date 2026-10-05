@@ -18,12 +18,13 @@ final class ManualTransferIntranetPreflightTest
         }
 
         foreach ([
-            'SIF_INTERNAL_API_BASE_URL',
+            'SIF_INTERNAL_API_URL',
+            'SIF_MANUAL_TRANSFER_API_URL',
             'SIF_INTERNAL_API_KEY_ID',
             'SIF_INTERNAL_API_SECRET',
             'SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH',
             'SIF_MANUAL_TRANSFER_ROLES',
-            'base_url_https',
+            'api_url_https',
             'secret_sha256',
             'SifPaymentSessionGuard.php',
             'SifInternalApiClient.php',
