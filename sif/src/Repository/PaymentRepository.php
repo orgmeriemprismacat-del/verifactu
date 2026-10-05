@@ -118,8 +118,8 @@ final class PaymentRepository
             'INSERT INTO payment_transaction (
                 UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL,
                 IMPORT, DATA_MOVIMENT, PROVIDER_REF, DS_ORDER, IDPAG, REFERENCIA_BANCARIA,
-                PAYLOAD_HASH, PAYLOAD_HASH_VERSION, ESTAT, NOTES
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, \'CONFIRMED\', ?)'
+                BANK_NAME, PAYLOAD_HASH, PAYLOAD_HASH_VERSION, ESTAT, NOTES
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, \'CONFIRMED\', ?)'
         )->execute([
             $uuid,
             $payload['idempotency_key'],
