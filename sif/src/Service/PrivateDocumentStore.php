@@ -13,7 +13,12 @@ final class PrivateDocumentStore
         private int $maxBytes = 20971520,
         ?string $publicRoot = null
     ) {
-        $resolved = realpath(trim($root));
+        $root = trim($root);
+        if ($root === '') {
+            throw new \RuntimeException('Private document root is not configured or does not exist');
+        }
+
+        $resolved = realpath($root);
         if ($resolved === false || !is_dir($resolved)) {
             throw new \RuntimeException('Private document root is not configured or does not exist');
         }
