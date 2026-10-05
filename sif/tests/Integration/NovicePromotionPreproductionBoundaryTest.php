@@ -130,6 +130,39 @@ final class NovicePromotionPreproductionBoundaryTest
         Assert::same(false, in_array('SIF_DB_PASSWORD', $json['required_intranet_env'], true));
     }
 
+    public function testPreflightFailsClosedWhenRequiredCryptoEnvIsMissingOrWeak(): void
+    {
+        TestDatabase::fresh();
+
+        $result = ScriptRunner::run('scripts/preflight-novice-promotion.php', [
+            'SIF_ENV' => 'test',
+            'SIF_NOVICE_PROMO_WRAP_KEY_HEX' => str_repeat('b', 64),
+            'SIF_NOVICE_PROMO_KEY_VERSION' => '',
+            'SIF_NOVICE_PROMOTION_MANAGE_ROLES' => 'SECRETARIA',
+            'SIF_INTERNAL_API_KEY_ID' => str_repeat('k', 81),
+            'SIF_INTERNAL_API_SECRET' => 'weak',
+            'SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH' => '',
+        ]);
+
+        Assert::same(1, $result['exit_code']);
+        Assert::same('', $result['stderr']);
+
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $json['ok']);
+        Assert::same(false, $json['checks']['wrapping_key_version_configured']);
+        Assert::same(false, $json['checks']['internal_api_key_id_valid']);
+        Assert::same(false, $json['checks']['internal_api_secret_strong']);
+        Assert::same(false, $json['checks']['novice_signed_path_configured']);
+        Assert::same(true, in_array(
+            'wrapping_key_version_configured',
+            $json['failed'],
+            true
+        ));
+        Assert::same(true, in_array('internal_api_key_id_valid', $json['failed'], true));
+        Assert::same(true, in_array('internal_api_secret_strong', $json['failed'], true));
+        Assert::same(true, in_array('novice_signed_path_configured', $json['failed'], true));
+    }
+
     public function testPreflightDoesNotPrintSecretValues(): void
     {
         $source = $this->read('sif/scripts/preflight-novice-promotion.php');
