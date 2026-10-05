@@ -539,6 +539,14 @@ function renderUc004IssuedInvoice(response) {
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
     appendUc004Definition(list, 'Cobrament', 'PENDING');
     appendUc004Definition(list, 'Document', response.document_status || 'PENDING');
+    if (response.document_job) {
+        appendUc004Definition(list, 'UUID job document', response.document_job.uuid_job || '');
+        appendUc004Definition(
+            list,
+            'Versió generador',
+            response.document_job.generator_version || ''
+        );
+    }
     appendUc004Definition(
         list,
         'Receptor',
