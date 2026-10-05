@@ -75,9 +75,10 @@ final class ManualTransferIntranetAdapterTest
         Assert::stringContainsString("response.status === 'PENDING_RETRY'", $js);
         Assert::stringContainsString("response.status === 'CONFLICT'", $js);
         Assert::stringContainsString(
-            "method === 'TRANSFERENCIA' && !payload.is_installment && !payload.is_claim",
+            "flowVariant === 'CURS' || flowVariant === 'EMPRESA_RESPONSABLE'",
             $js
         );
+        Assert::stringContainsString('&& usesUc022', $js);
 
         foreach ([
             "action: 'REGISTER_PAYMENT'",
