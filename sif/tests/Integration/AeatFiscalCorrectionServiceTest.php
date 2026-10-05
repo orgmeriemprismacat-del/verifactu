@@ -45,6 +45,46 @@ final class AeatFiscalCorrectionServiceTest
         Assert::same($invoice['num_visible'], $payload['aeat']['record']['IDFactura']['NumSerieFactura']);
     }
 
+    public function testSubsanationRejectsTamperedImmutableFiscalSnapshot(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice($this->officialPayload(
+            'AEAT|CORRECTION|TAMPERED'
+        ));
+
+        $json = (string) $db->query(
+            'SELECT PAYLOAD_JSON FROM factura_registres WHERE FISCAL_ORDER = 1'
+        )->fetchColumn();
+        $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $payload['fiscal_snapshot']['invoice']['totals']['total'] = '999.99';
+
+        $db->prepare(
+            'UPDATE factura_registres SET PAYLOAD_JSON = ? WHERE FISCAL_ORDER = 1'
+        )->execute([
+            json_encode(
+                $payload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            ),
+        ]);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->service($db)->subsanateFromPersistedInvoice(
+                $invoice['uuid_factura'],
+                [
+                    'reason' => 'DESGLOSE_REGISTRE',
+                    'subsanation_kind' => 'SUBSANACION',
+                    'request_id' => '33333333-3333-4333-8333-333333333333',
+                ]
+            ),
+            409
+        );
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn()
+        );
+    }
+
     public function testCancellationCreatesNewRecordAndNeverEditsOriginal(): void
     {
         $db = TestDatabase::fresh();
