@@ -1,5 +1,5 @@
 let urlPagina = window.location.pathname.split('?')[0];
-let path = "https://intranet.prisma.cat/ajax/";
+let path = window.location.origin.replace(/\/$/, "") + "/ajax/";
 
 $(document).bind("ajaxSend", function () {
     mostrarModalLoading();
@@ -524,7 +524,7 @@ function renderReconciliation(response) {
 }
 
 var requestMain = $.ajax({
-    url: "https://intranet.prisma.cat/ajax/mostrarMain.php",
+    url: path + "mostrarMain.php",
     method: "GET",
     data: { url: urlPagina },
     dataType: "html"
