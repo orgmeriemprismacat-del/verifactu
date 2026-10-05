@@ -10,6 +10,7 @@ $proxy = readFileOrFail($root . '/ajax/alumnes/sifFacturaAbansPagar.php');
 $access = readFileOrFail($root . '/SifInvoiceBeforePaymentAccess.php');
 $client = readFileOrFail($root . '/SifInternalApiClient.php');
 $sifEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment.php');
+$commandService = readFileOrFail($repo . '/sif/src/Service/InvoiceBeforePaymentCommandService.php');
 $legacyMutator = readFileOrFail($root . '/ajax/alumnes/generaFacturaElectronica_Factures.php');
 
 foreach ([
@@ -34,6 +35,7 @@ foreach ([
     'expected_fingerprint',
     'X-CSRF-Token',
     'document_status',
+    'document_job',
 ] as $required) {
     assertTrue(str_contains($js, $required), "Missing secure UC-004 JS token: {$required}");
 }
@@ -80,8 +82,21 @@ foreach ([
     'DocumentJobRepository',
     'UC004-V1',
     'contract_version',
+    "['aeat_fields', 'aeat_header']",
+    'Invoice-before-payment AEAT fields are server-owned',
 ] as $required) {
     assertTrue(str_contains($sifEndpoint, $required), "Missing SIF UC-004 endpoint control: {$required}");
+}
+
+foreach ([
+    'findClaims',
+    'assertPreviewCoverageAvailable',
+    'already claimed by an existing invoice-before-payment operation',
+] as $required) {
+    assertTrue(
+        str_contains($commandService, $required),
+        "Missing UC-004 preview coverage guard: {$required}"
+    );
 }
 
 assertFalse(
