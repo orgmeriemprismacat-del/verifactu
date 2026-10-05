@@ -73,6 +73,9 @@ final class CourseChangeCommandService
         if ($correlation === '') {
             $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
         }
+        if (mb_strlen($correlation, 'UTF-8') > 120) {
+            throw SifException::validation('Course-change correlation ID is too long');
+        }
 
         $active = $this->events->activeForEnrollment(
             $this->db,
@@ -579,6 +582,14 @@ final class CourseChangeCommandService
         $roles = $this->normalizeRoles((array) ($actor['roles'] ?? []));
         if ($actorId === '' || $roles === []) {
             throw SifException::forbidden('Authenticated course-change actor is required');
+        }
+        if (mb_strlen($actorId, 'UTF-8') > 100) {
+            throw SifException::validation('Course-change actor ID is too long');
+        }
+        foreach ($roles as $role) {
+            if (mb_strlen($role, 'UTF-8') > 100) {
+                throw SifException::validation('Course-change actor role is too long');
+            }
         }
         if ($write && ($this->writeRoles === [] || array_intersect($roles, $this->writeRoles) === [])) {
             throw SifException::forbidden('Course-change write role is not authorized');
