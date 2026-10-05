@@ -47,6 +47,10 @@ return [
                     ?: ''
             )
         ))),
+        'manual_transfer_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_MANUAL_TRANSFER_ROLES') ?: '')
+        ))),
     ],
     'installment_payment' => [
         'write_roles' => array_values(array_filter(array_map(
@@ -136,6 +140,7 @@ return [
         'enrollment_cancellation_signed_path' => getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH') ?: '/api/enrollment-cancellations/manage.php',
         'aeat_operations_signed_path' => getenv('SIF_INTERNAL_AEAT_OPERATIONS_SIGNED_PATH') ?: '/api/aeat/operations.php',
         'incident_signed_path' => getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php',
+        'manual_transfer_signed_path' => getenv('SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH') ?: '/api/payments/manual-transfer.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
         'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',

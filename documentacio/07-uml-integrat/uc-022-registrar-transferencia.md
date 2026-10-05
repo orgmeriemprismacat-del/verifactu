@@ -1,27 +1,29 @@
 # UC-22 · Registrar una transferència rebuda — fitxa i UML integrats
 
+> **Frontera de routing 05/10/2026:** el canal especialitzat UC-022 s’aplica només a `CURS/INVOICE_PAYMENT` i `EMPRESA_RESPONSABLE/COMPANY_PAYMENT`. `PACK`, `GRUP`, `REGAL`, `USOC` i `RECLAMACIO` continuen pels casos d’ús específics de `main` i una crida directa a l’endpoint UC-022 es rebutja amb conflicte.
+
 **Objectiu:** vincular un cobrament bancari confirmat amb una factura SIF preexistent. És una especialització de UC-02, diferent d'emetre factura (UC-01/04), d'un pagament fraccionat consignat manualment (UC-23) i d'una devolució (UC-28).
 
-**Codi revisat:** `ManualPaymentService`, `ManualPaymentPayloadBuilder`, `ManualPaymentInvoiceRepository`, `PaymentService` i `PaymentRepository`. L'endpoint genèric `public/api/payments/register.php` construeix `PaymentService` directament; no acredita, per si sol, la connexió de la pantalla d'intranet amb el servei manual.
+**Codi revisat:** nucli `ManualPaymentService`/`PaymentService`, `ManualTransferCommandService`, endpoint intern signat, guard/CSRF d'intranet, client HMAC, projecció legacy, auditoria i notification outbox. Les seccions inicials que descriuen GET/referència textual es conserven com a **ACTUAL llegat/històric**; el tall FINAL implementat està resumit a l'apartat 6 i dossiers ACTUAL/FINAL.
 
 ## 1. Fitxa del cas d'ús
 
 | Camp | Dades i comportament |
 | --- | --- |
-| Actor principal | Operador de gestió amb permisos, encara pendents d'acreditar en la integració de la pantalla. |
+| Actor principal | Operador de gestió autenticat; el canal implementat refresca rols des de BD, exigeix rol UC-022 i protegeix la comanda amb CSRF + HMAC. |
 | Disparador | S'ha verificat l'ingrés d'una transferència i cal aplicar-lo a una factura identificada. |
 | Precondició | Factura existent; confirmació bancària de l'entrada econòmica i identificació inequívoca de l'operació. **El servei no consulta el banc per verificar-la.** |
 | Identificadors acceptats | UUID o número visible de la factura, localitzats amb `ManualPaymentInvoiceRepository`. |
-| Entrades obligatòries del constructor | `amount`/`import`/`pagament` numèric positiu i `movement_date`/`data_pag`/`dataPag` no buida. |
-| Entrades addicionals | `method=TRANSFERENCIA` per defecte (el builder també admet `MANUAL`); `reference`/`referencia`/`referencia_bancaria`, `bank`/`banc`, `notes` i `allocation_type`. |
-| Efecte | Moviment `CHARGE`, `source_channel=INTRANET`, assignació `INVOICE_PAYMENT` per defecte i recàlcul de `factura.ESTAT_COBRAMENT`. |
+| Entrades obligatòries UC-022 | `amount` decimal positiu exacte (màxim 2 decimals), `movement_date` vàlida/no futura, `bank` i `external_bank_event_id` immutable del banc. |
+| Entrades addicionals | `notes` i metadades de correlació. El builder genèric manté compatibilitat amb `reference`, però el canal UC-022 no la usa com a identitat. |
+| Efecte | Moviment `CHARGE`, `source_channel=INTRANET`; el servidor deriva `INVOICE_PAYMENT` per CURS o `COMPANY_PAYMENT` per EMPRESA_RESPONSABLE. Altres variants es rebutgen i continuen pel seu UC específic. Es recalcula `factura.ESTAT_COBRAMENT`. |
 
 ### 1.1. Flux principal concret
 
 1. L'operador confirma externament que l'abonament bancari existeix, en comprova l'import, la referència i el pagador, i determina a quina factura correspon. **Aquests controls de conciliació són requisits del procés objectiu, no comprovacions automàtiques presents al builder.**
 2. `ManualPaymentService::registerByUuid()` o `registerByNumVisible()` rebutja un identificador buit i consulta la factura en BD; si no existeix, no passa cap moviment a `PaymentService`.
-3. `ManualPaymentPayloadBuilder` normalitza l'import a dues decimals, força `movement_type=CHARGE`, `source_channel=INTRANET` i crea una única assignació per l'import a la factura.
-4. Amb referència, genera `TRANSFERENCIA|REF:<referència>` com a clau idempotent; sense referència, usa mètode + factura + dia + import + banc. La **unicitat real** de la referència ha de quedar validada al circuit bancari.
+3. `ManualPaymentPayloadBuilder` valida l'import sense `float`, normalitza la data al fus horari de negoci, força `movement_type=CHARGE`, `source_channel=INTRANET` i crea una única assignació per l'import a la factura.
+4. Amb `external_bank_event_id`, genera la identitat `BANK_EVENT_SHA256:<sha256(UPPER(bank) + "\\n" + external_bank_event_id)>`; la desa com a `REFERENCIA_BANCARIA`, conserva l'ID original a `PROVIDER_REF` i crea la clau `TRANSFERENCIA|BANK_EVENT_SHA256:<sha256>`. Això encaixa amb `payment_external_receipt_claim` de `main` sense convertir `BANK_NAME` en clau de deduplicació.
 5. `PaymentService::registerPayment()` valida el payload, cerca la clau en transacció i, si és nova, enregistra el moviment i l'assignació a `payment_transaction`/`payment_allocation`. Si ja existeix, retorna el mateix `uuid_payment`.
 6. `PaymentRepository` calcula l'import cobrat net i actualitza l'estat de la factura; el servei manual retorna UUID de pagament i identificadors de factura.
 
@@ -39,7 +41,7 @@
 | **P2. Referència coincident entre operacions diferents** | Una clau per només referència pot recuperar un moviment d'una altra factura si la referència no és globalment única. Cal conciliació per import, emissor i factura i bloqueig del conflicte. |
 | **P3. Canals i auditoria** | El servei no valida permisos d'usuari ni executa la conciliació bancària; el contracte final de pantalla, l'auditoria funcional i el procediment de revisió estan pendents. |
 
-**Proves localitzades, no executades:** `ManualPaymentServiceTest::testRegistersManualPaymentAgainstExistingInvoiceByUuid`, `testRegistersManualPaymentByVisibleInvoiceNumber`, `testRejectsUnknownInvoiceBeforeRegisteringPayment`.
+**Proves del nucli localitzades; posteriorment executades en CI focalitzat:** `ManualPaymentServiceTest::testRegistersManualPaymentAgainstExistingInvoiceByUuid`, `testRegistersManualPaymentByVisibleInvoiceNumber`, `testRejectsUnknownInvoiceBeforeRegisteringPayment`.
 
 ### 1.3. Revisió: identificar l'ingrés i les inscripcions — PENDENT
 
@@ -66,8 +68,8 @@ Una transferència bancària pot cobrir una o diverses inscripcions; `ManualPaym
 | TR-01 | Transferència sobre factura ordinària i sobre factura prèvia d'empresa | Únic moviment associat a UUID_FACTURA existent; cap emissió fiscal repetida. |
 | TR-02 | Una entrada bancària reparteix imports entre dues factures | Un UUID_PAYMENT real, dues assignacions explícites, suma reconciliada; variant multifactura pendent d'implementar. |
 | TR-03 | Mateix ingrés cercat primer com a transferència i després com a reclamació | Detecció transversal i cap segon CHARGE, encara que canviï el prefix de la clau. |
-| TR-04 | Referència bancària igual per imports o factures diferents | Conflicte i revisió, no retorn idempotent silenciós. |
-| TR-05 | Transferència sense referència, mateix dia/import/banc | Dues operacions legítimes no es fusionen per una heurística; exigir identificador de banc o revisió. |
+| TR-04 | Mateix `bank + external_bank_event_id` per imports o factures diferents | Conflicte i revisió; mai segon CHARGE ni reutilització silenciosa amb payload econòmic diferent. |
+| TR-05 | Falta `external_bank_event_id` o banc | Rebuig abans de persistir; UC-022 no fabrica identitats heurístiques. |
 | TR-06 | Transferència superior al pendent o assignacions que no sumen import disponible | No marcar pagada la factura per força; excés/pendent explicitat i UC-104. |
 | TR-07 | Error de sincronització després del commit del cobrament SIF | Moviment preservat, incidència i reintent de resum sense duplicar cobrament. |
 | TR-08 | Operador sense permís o data/import modificats al navegador | Rebuig al servidor abans de registrar cap moviment. |
@@ -301,4 +303,16 @@ Note over R,A: El resolvedor de fet bancari i l'assignació de moviment existent
 
 [Fitxa anterior UC-22](../06-fitxes-funcionals/uc-022.md) · [UC-02 pagament](uc-002-registrar-cobrament-factura.md) · [ManualPaymentService](../../sif/src/Service/ManualPaymentService.php) · [ManualPaymentPayloadBuilder](../../sif/src/Service/ManualPaymentPayloadBuilder.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [ManualPaymentServiceTest](../../sif/tests/Integration/ManualPaymentServiceTest.php).
 
-**Pendent:** conciliació bancària, permisos, política de referències, comprovació de peticions idempotents contradictòries i assignacions múltiples.
+**Estat actual:** permisos, POST/CSRF/HMAC, identitat bancària namespaced i conflicte idempotent estan implementats. Pendent: importació/conciliació bancària automatitzada i assignacions múltiples (UC-105).
+
+
+## 6. Auditoria ACTUAL/FINAL — 03/10/2026
+
+A partir d'aquesta revisió, el present UML integrat es complementa amb dossiers separats per evitar barrejar codi executable i arquitectura objectiu:
+
+- [Auditoria i traçabilitat](uc-022-auditoria-tracabilitat-2026-10-03.md)
+- [Classes/components ACTUAL/FINAL](uc-022-classes-actual-final.md)
+- [Seqüències ACTUAL/FINAL](uc-022-sequencies-actual-final.md)
+- [Activitats per pàgina/apartat](uc-022-activitats-pagines-actual-final.md)
+
+**Estat vigent 05/10/2026:** el circuit GET es conserva només com a ACTUAL històric. `main` ja té el workspace SIF de pagaments; la branca #170 n'utilitza aquesta versió i deriva únicament la transferència estàndard a POST+CSRF → HMAC → `ManualTransferCommandService` → ledger/auditoria → projecció legacy/outbox. El run verd anterior es conserva com a evidència històrica pre-reconciliació; els workflows del commit final no arriben a executar steps i l'E2E de preproducció continua pendent.
