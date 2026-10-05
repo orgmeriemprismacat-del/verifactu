@@ -158,6 +158,88 @@ final class ManualTransferCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testSameBankEventIdInDifferentBanksDoesNotCollide(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoiceService = IssueInvoiceTest::serviceFor($db);
+
+        $firstInvoice = $invoiceService->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|BANK-NS|A',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $secondInvoice = $invoiceService->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|BANK-NS|B',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $service = $this->service($db);
+        $base = [
+            'amount' => '60.00',
+            'movement_date' => '2026-10-03 11:00:00',
+            'external_bank_event_id' => 'SAME-EXTERNAL-ID',
+            'reference' => 'MATRICULA',
+        ];
+
+        $first = $service->register($db, $this->actor(), array_merge($base, [
+            'uuid_factura' => $firstInvoice['uuid_factura'],
+            'bank' => 'CAIXA',
+        ]));
+        $second = $service->register($db, $this->actor(), array_merge($base, [
+            'uuid_factura' => $secondInvoice['uuid_factura'],
+            'bank' => 'BBVA',
+        ]));
+
+        Assert::same('CREATED', $first['status']);
+        Assert::same('CREATED', $second['status']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+    }
+
+    public function testDistinctBankEventsMayShareOperatorReference(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoiceService = IssueInvoiceTest::serviceFor($db);
+
+        $firstInvoice = $invoiceService->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|BANK-REF|A',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $secondInvoice = $invoiceService->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|BANK-REF|B',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $service = $this->service($db);
+        $first = $service->register($db, $this->actor(), [
+            'uuid_factura' => $firstInvoice['uuid_factura'],
+            'amount' => '60.00',
+            'movement_date' => '2026-10-03 11:15:00',
+            'external_bank_event_id' => 'EVENT-A',
+            'reference' => 'MATRICULA',
+            'bank' => 'CAIXA',
+        ]);
+        $second = $service->register($db, $this->actor(), [
+            'uuid_factura' => $secondInvoice['uuid_factura'],
+            'amount' => '60.00',
+            'movement_date' => '2026-10-03 11:16:00',
+            'external_bank_event_id' => 'EVENT-B',
+            'reference' => 'MATRICULA',
+            'bank' => 'CAIXA',
+        ]);
+
+        Assert::same('CREATED', $first['status']);
+        Assert::same('CREATED', $second['status']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     private function service(\PDO $db): ManualTransferCommandService
     {
         return new ManualTransferCommandService(
