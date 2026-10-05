@@ -3,6 +3,8 @@
 include '../../ConnexioIntranet.php';
 include '../../Text.php';
 include '../../Usuari.php';
+include '../../Intranet.php';
+include '../../LegacyInvoiceMutationAuthorization.php';
 include '../../SifPaymentSessionGuard.php';
 include '../../SifInternalApiClient.php';
 include '../../SifManualTransferGateway.php';
@@ -17,6 +19,20 @@ try {
 
     $guard = new SifPaymentSessionGuard();
     $actor = $guard->actor();
+
+    $storedUser = $_SESSION['usuari'] ?? null;
+    $storedIntranet = $_SESSION['intranet'] ?? null;
+    $sessionUser = is_string($storedUser) ? @unserialize($storedUser) : $storedUser;
+    $sessionIntranet = is_string($storedIntranet)
+        ? @unserialize($storedIntranet)
+        : $storedIntranet;
+
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertCanEdit(
+        $sessionUser,
+        $sessionIntranet,
+        '/alumnes/pagaments/'
+    );
     $guard->assertAnyRole((array) $actor['roles'], $guard->configuredManualTransferRoles());
     $guard->assertCsrf((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
 
