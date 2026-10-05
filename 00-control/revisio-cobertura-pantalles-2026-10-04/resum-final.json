@@ -1,0 +1,41 @@
+{
+  "sha": "d3fcc829c319b27ec97d8e02d1cf800ec953739b",
+  "remoteTreeEntries": 7457,
+  "sourceFiles": 351,
+  "verifiedUCDocuments": 393,
+  "catalogueCases": 142,
+  "inventoryRows": 239,
+  "byArea": {
+    "Intranet": 72,
+    "Web pública": 61,
+    "Portal alumne": 6,
+    "Col·laboradors": 93,
+    "Pagament candidat": 6,
+    "SIF": 1
+  },
+  "byStatus": {
+    "identificada": 49,
+    "parcial": 50,
+    "esborrany": 13,
+    "nova": 112,
+    "formalitzar": 2,
+    "suport": 13
+  },
+  "byKind": {
+    "pantalla": 233,
+    "ruta": 2,
+    "component": 4
+  },
+  "newFunctionalFamilies": 18,
+  "expansionGroups": 10,
+  "formalizations": 2,
+  "conceptualRows": 192,
+  "templateVariants": 60,
+  "variantsRead": 60,
+  "webRules": 127,
+  "routeStatus": {
+    "destinacio-no-localitzada": 17,
+    "font-present": 100,
+    "font-en-altra-carpeta-desplegament-per-confirmar": 10
+  }
+}

@@ -1,0 +1,2414 @@
+[
+  {
+    "n": 1,
+    "name": "Accés denegat a document fiscal",
+    "line": 33,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L33",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 2,
+    "name": "Ajuda contextual del panell",
+    "line": 34,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L34",
+    "uc": [
+      "UC-34"
+    ],
+    "review_note": "Ajuda/manual de la interfície: lliurable de suport, sense nou UC de negoci.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 3,
+    "name": "Analitzar fitxer TPV",
+    "line": 35,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L35",
+    "uc": [
+      "UC-25"
+    ],
+    "review_note": "Importació/anàlisi TPV; separar detecció, conciliació i registre efectiu.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 4,
+    "name": "Anul·la factura",
+    "line": 36,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L36",
+    "uc": [
+      "UC-74",
+      "UC-05",
+      "UC-30",
+      "UC-75"
+    ],
+    "review_note": "Nom ambigu: precisar rectificació fiscal, anul·lació de registre o baixa administrativa.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 5,
+    "name": "Assignar pagament a factura existent",
+    "line": 37,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L37",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 6,
+    "name": "Assignar pagament a inscripció",
+    "line": 38,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L38",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 7,
+    "name": "Baixa 2a setmana",
+    "line": 39,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L39",
+    "uc": [
+      "UC-27",
+      "UC-72",
+      "UC-96"
+    ],
+    "review_note": "Baixa individual i termini; preservar decisió econòmica independent.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 8,
+    "name": "Baixa amb devolució",
+    "line": 40,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L40",
+    "uc": [
+      "UC-27",
+      "UC-72",
+      "UC-28"
+    ],
+    "review_note": "Baixa i devolució són passos relacionats amb resultats separats.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 9,
+    "name": "Baixa amb saldo futur",
+    "line": 41,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L41",
+    "uc": [
+      "UC-27",
+      "UC-72",
+      "UC-29"
+    ],
+    "review_note": "Baixa i saldo són passos relacionats; el saldo no és cobrament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 10,
+    "name": "Baixa d’alumne",
+    "line": 42,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L42",
+    "uc": [
+      "UC-27",
+      "UC-72"
+    ],
+    "review_note": "Baixa acadèmica/administrativa; precisar efectes associats.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 11,
+    "name": "Callback Redsys duplicat",
+    "line": 43,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L43",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 12,
+    "name": "Callback Redsys tardà",
+    "line": 44,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L44",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 13,
+    "name": "Canvi de curs",
+    "line": 45,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L45",
+    "uc": [
+      "UC-26",
+      "UC-71"
+    ],
+    "review_note": "Cas resum i orquestració completa del canvi de curs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 14,
+    "name": "Canvi de curs amb major import",
+    "line": 46,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L46",
+    "uc": [
+      "UC-26",
+      "UC-71",
+      "UC-02"
+    ],
+    "review_note": "Canvi amb import major; diferència exigible no és un cobrament automàtic.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 15,
+    "name": "Canvi de curs amb mateix import",
+    "line": 47,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L47",
+    "uc": [
+      "UC-26",
+      "UC-71",
+      "UC-74"
+    ],
+    "review_note": "Mateix import pot canviar concepte; decisió fiscal explícita.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 16,
+    "name": "Canvi de curs amb menor import",
+    "line": 48,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L48",
+    "uc": [
+      "UC-26",
+      "UC-71",
+      "UC-28",
+      "UC-29"
+    ],
+    "review_note": "Canvi amb import menor; decidir devolució, saldo o combinació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 17,
+    "name": "Captures finals de recorreguts crítics",
+    "line": 49,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L49",
+    "uc": [
+      "UC-39"
+    ],
+    "review_note": "Evidència/verificació de treball, no nou UC comercial.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 18,
+    "name": "Cercador general de pagaments",
+    "line": 50,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L50",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 19,
+    "name": "Cercar pagament per codi regal",
+    "line": 51,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L51",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 20,
+    "name": "Cercar pagament per NIF/NIE",
+    "line": 52,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L52",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 21,
+    "name": "Cercar pagament per número factura",
+    "line": 53,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L53",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 22,
+    "name": "Cobrament sense factura detectada",
+    "line": 54,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L54",
+    "uc": [
+      "UC-62",
+      "UC-02",
+      "UC-01"
+    ],
+    "review_note": "Precisar si el cobrament real existeix i quin cas autoritza emissió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 23,
+    "name": "Codis promocionals",
+    "line": 55,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L55",
+    "uc": [
+      "UC-20d",
+      "UC-117"
+    ],
+    "review_note": "Aplicació del codi i cicle del dret són responsabilitats separades.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 24,
+    "name": "Compatibilitat intranet antiga",
+    "line": 56,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L56",
+    "uc": [
+      "UC-64",
+      "UC-68"
+    ],
+    "review_note": "Compatibilitat/migració de canals; inventari de rutes actives.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 25,
+    "name": "Consulta alumne · dades generals",
+    "line": 57,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L57",
+    "uc": [
+      "UC-42",
+      "UC-120",
+      "UC-126"
+    ],
+    "review_note": "Consulta/canvi de dades; conflictes d’identitat no són edició simple.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 26,
+    "name": "Consulta alumne · documents visibles",
+    "line": 58,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L58",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 27,
+    "name": "Consulta alumne · factures relacionades",
+    "line": 59,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L59",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 28,
+    "name": "Consulta alumne · pagaments",
+    "line": 60,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L60",
+    "uc": [
+      "UC-02",
+      "UC-56",
+      "UC-86"
+    ],
+    "review_note": "Consulta del moviment i la seva traça, sense repetir el cobrament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 29,
+    "name": "Consulta empresa/responsable · dades fiscals",
+    "line": 61,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L61",
+    "uc": [
+      "UC-41",
+      "UC-69",
+      "UC-70"
+    ],
+    "review_note": "Dades mestres del responsable/receptor i snapshot immutable.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 30,
+    "name": "Consulta empresa/responsable · factures",
+    "line": 62,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L62",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 31,
+    "name": "Consulta factura",
+    "line": 63,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L63",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 32,
+    "name": "Consulta grup · responsable i participants",
+    "line": 64,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L64",
+    "uc": [
+      "UC-16",
+      "UC-21",
+      "UC-118"
+    ],
+    "review_note": "Participants/responsable; alta i consulta versus facturació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 33,
+    "name": "Consulta pack · cursos inclosos",
+    "line": 65,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L65",
+    "uc": [
+      "UC-15",
+      "UC-122"
+    ],
+    "review_note": "Compra pack i composició dels components.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 34,
+    "name": "Consulta regal · comprador i beneficiari",
+    "line": 66,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L66",
+    "uc": [
+      "UC-17",
+      "UC-18",
+      "UC-119"
+    ],
+    "review_note": "Comprador, beneficiari i cicle del regal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 35,
+    "name": "Control de morosos",
+    "line": 67,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L67",
+    "uc": [
+      "UC-12",
+      "UC-24",
+      "UC-43",
+      "UC-95",
+      "UC-96"
+    ],
+    "review_note": "Expedient de reclamació, avís i cobrament són fites diferents.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 36,
+    "name": "Correus baixa/devolució/saldo",
+    "line": 68,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L68",
+    "uc": [
+      "UC-79",
+      "UC-58",
+      "UC-27",
+      "UC-28",
+      "UC-29"
+    ],
+    "review_note": "Notificació del resultat concret de baixa/devolució/saldo.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 37,
+    "name": "Correus canvi de curs",
+    "line": 69,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L69",
+    "uc": [
+      "UC-79",
+      "UC-58",
+      "UC-71"
+    ],
+    "review_note": "Notificació del canvi confirmat, amb resultat per fase.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 38,
+    "name": "Correus error AEAT/PDF/QR intern",
+    "line": 70,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L70",
+    "uc": [
+      "UC-08",
+      "UC-79",
+      "UC-58"
+    ],
+    "review_note": "Avís intern d’incidència; no equival a reparar-la.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 39,
+    "name": "Correus factura emesa",
+    "line": 71,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L71",
+    "uc": [
+      "UC-79",
+      "UC-58",
+      "UC-49"
+    ],
+    "review_note": "Comunicació d’emissió o cobrament, amb evidència de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 40,
+    "name": "Correus incidència crítica SIF",
+    "line": 72,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L72",
+    "uc": [
+      "UC-08",
+      "UC-79",
+      "UC-58"
+    ],
+    "review_note": "Avís intern d’incidència; no equival a reparar-la.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 41,
+    "name": "Correus pagament parcial/fraccionat",
+    "line": 73,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L73",
+    "uc": [
+      "UC-79",
+      "UC-58",
+      "UC-49"
+    ],
+    "review_note": "Comunicació d’emissió o cobrament, amb evidència de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 42,
+    "name": "Correus pagament registrat",
+    "line": 74,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L74",
+    "uc": [
+      "UC-79",
+      "UC-58",
+      "UC-49"
+    ],
+    "review_note": "Comunicació d’emissió o cobrament, amb evidència de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 43,
+    "name": "Correus reclamació pagament",
+    "line": 75,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L75",
+    "uc": [
+      "UC-12",
+      "UC-24",
+      "UC-43",
+      "UC-95",
+      "UC-96"
+    ],
+    "review_note": "Expedient de reclamació, avís i cobrament són fites diferents.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 44,
+    "name": "Curs amb codi promocional",
+    "line": 76,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L76",
+    "uc": [
+      "UC-20d",
+      "UC-117"
+    ],
+    "review_note": "Aplicació del codi i cicle del dret són responsabilitats separades.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 45,
+    "name": "Curs amb descompte validat manualment",
+    "line": 77,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L77",
+    "uc": [
+      "UC-90",
+      "UC-116"
+    ],
+    "review_note": "Decisió sobre evidència i aplicació abans/després de factura.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 46,
+    "name": "Curs amb factura abans de pagar",
+    "line": 78,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L78",
+    "uc": [
+      "UC-04"
+    ],
+    "review_note": "Emissió anterior al cobrament; factura real pendent.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 47,
+    "name": "Curs amb factura generada i cobrament posterior",
+    "line": 79,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L79",
+    "uc": [
+      "UC-02",
+      "UC-04",
+      "UC-22"
+    ],
+    "review_note": "Cobrament sobre factura existent, sense segona emissió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 48,
+    "name": "Curs amb promoció temporal",
+    "line": 80,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L80",
+    "uc": [
+      "UC-20c"
+    ],
+    "review_note": "Promoció temporal: vigència i combinació específica.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 49,
+    "name": "Curs no superat pendent de pagament",
+    "line": 81,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L81",
+    "uc": [
+      "UC-95",
+      "UC-124"
+    ],
+    "review_note": "Accés/superació/certificat i deute són dimensions separades.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 50,
+    "name": "Curs normal Redsys",
+    "line": 82,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L82",
+    "uc": [
+      "UC-14",
+      "UC-03",
+      "UC-63"
+    ],
+    "review_note": "Compra normal i intenció/callback Redsys.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 51,
+    "name": "Curs superat pendent de pagament",
+    "line": 83,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L83",
+    "uc": [
+      "UC-95",
+      "UC-124"
+    ],
+    "review_note": "Accés/superació/certificat i deute són dimensions separades.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 52,
+    "name": "Descàrrega document fiscal",
+    "line": 84,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L84",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 53,
+    "name": "Descarregar factura/PDF",
+    "line": 85,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L85",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 54,
+    "name": "Descomptes especials",
+    "line": 86,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L86",
+    "uc": [
+      "UC-20a",
+      "UC-20b",
+      "UC-90",
+      "UC-116"
+    ],
+    "review_note": "Separar tipus de descompte i prova/validació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 55,
+    "name": "Despeses de gestió",
+    "line": 87,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L87",
+    "uc": [
+      "UC-73",
+      "UC-94"
+    ],
+    "review_note": "Despesa/ajust amb motiu i classificació comercial/fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 56,
+    "name": "Devolució",
+    "line": 88,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L88",
+    "uc": [
+      "UC-28",
+      "UC-06"
+    ],
+    "review_note": "Devolució parcial/total: variants d’un retorn real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 57,
+    "name": "Devolució parcial",
+    "line": 89,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L89",
+    "uc": [
+      "UC-28",
+      "UC-06"
+    ],
+    "review_note": "Devolució parcial/total: variants d’un retorn real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 58,
+    "name": "Devolució total",
+    "line": 90,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L90",
+    "uc": [
+      "UC-28",
+      "UC-06"
+    ],
+    "review_note": "Devolució parcial/total: variants d’un retorn real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 59,
+    "name": "Divergència BD antiga/SIF",
+    "line": 91,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L91",
+    "uc": [
+      "UC-53",
+      "UC-82"
+    ],
+    "review_note": "Detecció de divergència i execució de reconciliació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 60,
+    "name": "Diversos intents amb mateix DS_ORDER",
+    "line": 92,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L92",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 61,
+    "name": "Diversos intents amb mateix IDPAG",
+    "line": 93,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L93",
+    "uc": [
+      "UC-25a",
+      "UC-107",
+      "UC-51"
+    ],
+    "review_note": "IDPAG repetit pot ser intenció/inscripció/retry: precisar l’objecte duplicat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 62,
+    "name": "Document fiscal generat",
+    "line": 94,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L94",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 63,
+    "name": "Document fiscal pendent",
+    "line": 95,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L95",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 64,
+    "name": "Document històric no VERI*FACTU",
+    "line": 96,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L96",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 65,
+    "name": "Edita factura",
+    "line": 97,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L97",
+    "uc": [
+      "UC-70",
+      "UC-74",
+      "UC-05"
+    ],
+    "review_note": "Nom ambigu: edició de mestre/esborrany versus correcció de factura emesa immutable.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 66,
+    "name": "Eliminar arxiu/PDF",
+    "line": 98,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L98",
+    "uc": [
+      "UC-55",
+      "UC-78",
+      "UC-80"
+    ],
+    "review_note": "Definir retenció/supressió del fitxer; no autoritza eliminar factura ni evidència exigida.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 67,
+    "name": "Enllaç segur PDF/QR",
+    "line": 99,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L99",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 68,
+    "name": "Error PDF",
+    "line": 100,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L100",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 69,
+    "name": "Error QR",
+    "line": 101,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L101",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 70,
+    "name": "Evidència d’enviament correu",
+    "line": 102,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L102",
+    "uc": [
+      "UC-79",
+      "UC-58"
+    ],
+    "review_note": "Evidència de transport/lliurament, no simple alta a outbox.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 71,
+    "name": "Excés de cobrament",
+    "line": 103,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L103",
+    "uc": [
+      "UC-104"
+    ],
+    "review_note": "Excés de cobrament amb destinació explícita.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 72,
+    "name": "Export paquet inspecció",
+    "line": 104,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L104",
+    "uc": [
+      "UC-37",
+      "UC-84"
+    ],
+    "review_note": "Export operatiu versus paquet d’auditoria/inspecció.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 73,
+    "name": "fact_rels i origen legacy",
+    "line": 105,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L105",
+    "uc": [
+      "UC-44"
+    ],
+    "review_note": "Relació origen/factura i compatibilitat histórica.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 74,
+    "name": "Factura històrica no VERI*FACTU",
+    "line": 106,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L106",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 75,
+    "name": "Factura sense cobrament detectat",
+    "line": 107,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L107",
+    "uc": [
+      "UC-04",
+      "UC-12",
+      "UC-61"
+    ],
+    "review_note": "Factura pendent; no inventar cobrament ni tornar a emetre.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 76,
+    "name": "Factures antigues no VERI*FACTU",
+    "line": 108,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L108",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 77,
+    "name": "Generar factura abans de pagar",
+    "line": 109,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L109",
+    "uc": [
+      "UC-04"
+    ],
+    "review_note": "Emissió anterior al cobrament; factura real pendent.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 78,
+    "name": "Grup amb participants",
+    "line": 110,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L110",
+    "uc": [
+      "UC-16",
+      "UC-118",
+      "UC-91"
+    ],
+    "review_note": "Grup abans de facturar i emissió per responsable.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 79,
+    "name": "Intranet alumne · avís factura no disponible",
+    "line": 111,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L111",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 80,
+    "name": "Intranet alumne · documents/factures visibles",
+    "line": 112,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L112",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 81,
+    "name": "Intranet alumne · Els meus cursos",
+    "line": 113,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L113",
+    "uc": [
+      "UC-95",
+      "UC-124"
+    ],
+    "review_note": "Accés/superació/certificat i deute són dimensions separades.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 82,
+    "name": "Intranet alumne · estat pagament pendent",
+    "line": 114,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L114",
+    "uc": [
+      "UC-61",
+      "UC-50",
+      "UC-102"
+    ],
+    "review_note": "Pendent real i link segur segons pagador i autorització.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 83,
+    "name": "Intranet alumne · factura empresa/grup no visible",
+    "line": 115,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L115",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 84,
+    "name": "Intranet alumne · pagar curs pendent",
+    "line": 116,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L116",
+    "uc": [
+      "UC-61",
+      "UC-50",
+      "UC-102"
+    ],
+    "review_note": "Pendent real i link segur segons pagador i autorització.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 85,
+    "name": "Intranet alumne · PDF/QR factura",
+    "line": 117,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L117",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 86,
+    "name": "Intranet empresa · documents fiscals",
+    "line": 118,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L118",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 87,
+    "name": "Intranet empresa · factures",
+    "line": 119,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L119",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 88,
+    "name": "Intranet empresa · participants associats",
+    "line": 120,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L120",
+    "uc": [
+      "UC-16",
+      "UC-21",
+      "UC-118"
+    ],
+    "review_note": "Participants/responsable; alta i consulta versus facturació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 89,
+    "name": "Intranet responsable · documents fiscals",
+    "line": 121,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L121",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 90,
+    "name": "Intranet responsable · factures",
+    "line": 122,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L122",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 91,
+    "name": "Intranet responsable · pagaments pendents",
+    "line": 123,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L123",
+    "uc": [
+      "UC-61",
+      "UC-50",
+      "UC-102"
+    ],
+    "review_note": "Pendent real i link segur segons pagador i autorització.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 92,
+    "name": "Intranet responsable · participants grup",
+    "line": 124,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L124",
+    "uc": [
+      "UC-16",
+      "UC-21",
+      "UC-118"
+    ],
+    "review_note": "Participants/responsable; alta i consulta versus facturació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 93,
+    "name": "Intranet tutor · consulta alumne",
+    "line": 125,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L125",
+    "uc": [
+      "UC-99"
+    ],
+    "review_note": "Consulta acadèmica mínima del tutor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 94,
+    "name": "Intranet tutor · documents visibles",
+    "line": 126,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L126",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 95,
+    "name": "Intranet tutor · visibilitat factura",
+    "line": 127,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L127",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 96,
+    "name": "Manual operatiu dins panell",
+    "line": 128,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L128",
+    "uc": [
+      "UC-34"
+    ],
+    "review_note": "Ajuda/manual de la interfície: lliurable de suport, sense nou UC de negoci.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 97,
+    "name": "Marcar E_FACT",
+    "line": 129,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L129",
+    "uc": [
+      "UC-32",
+      "UC-123"
+    ],
+    "review_note": "Preferència E_FACT versus generació/lliurament electrònic.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 98,
+    "name": "Migració documents històrics",
+    "line": 130,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L130",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 99,
+    "name": "Mode auditor només lectura",
+    "line": 131,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L131",
+    "uc": [
+      "UC-45",
+      "UC-59"
+    ],
+    "review_note": "Autorització temporal d’auditor i consum de consultes només lectura.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 100,
+    "name": "Morositat/reclamacions",
+    "line": 132,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L132",
+    "uc": [
+      "UC-12",
+      "UC-24",
+      "UC-43",
+      "UC-95",
+      "UC-96"
+    ],
+    "review_note": "Expedient de reclamació, avís i cobrament són fites diferents.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 101,
+    "name": "Notificacions amb error",
+    "line": 133,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L133",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 102,
+    "name": "Notificacions enviades",
+    "line": 134,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L134",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 103,
+    "name": "Notificacions pendents",
+    "line": 135,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L135",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 104,
+    "name": "Operació informativa",
+    "line": 136,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L136",
+    "uc": [
+      "UC-100"
+    ],
+    "review_note": "Operació informativa/no facturable, amb classificació explícita.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 105,
+    "name": "Operació no facturable",
+    "line": 137,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L137",
+    "uc": [
+      "UC-100"
+    ],
+    "review_note": "Operació informativa/no facturable, amb classificació explícita.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 106,
+    "name": "Outbox notificacions",
+    "line": 138,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L138",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 107,
+    "name": "Pack amb dues línies",
+    "line": 139,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L139",
+    "uc": [
+      "UC-15",
+      "UC-122"
+    ],
+    "review_note": "Compra pack i composició dels components.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 108,
+    "name": "Pagament de factura ja generada",
+    "line": 140,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L140",
+    "uc": [
+      "UC-02",
+      "UC-04",
+      "UC-22"
+    ],
+    "review_note": "Cobrament sobre factura existent, sense segona emissió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 109,
+    "name": "Pagament duplicat",
+    "line": 141,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L141",
+    "uc": [
+      "UC-02",
+      "UC-51",
+      "UC-25a"
+    ],
+    "review_note": "Distingir moviment real repetit de retry tècnic.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 110,
+    "name": "Pagament fraccionat",
+    "line": 142,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L142",
+    "uc": [
+      "UC-23"
+    ],
+    "review_note": "Cobrament parcial/fraccionat: origen, venciment i ingrés real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 111,
+    "name": "Pagament parcial",
+    "line": 143,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L143",
+    "uc": [
+      "UC-23"
+    ],
+    "review_note": "Cobrament parcial/fraccionat: origen, venciment i ingrés real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 112,
+    "name": "Panell SIF AEAT/cua fiscal",
+    "line": 144,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L144",
+    "uc": [
+      "UC-09",
+      "UC-54",
+      "UC-77"
+    ],
+    "review_note": "Remissió, resposta, retry/dead-letter i reconciliació remota.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 113,
+    "name": "Panell SIF auditor només lectura",
+    "line": 145,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L145",
+    "uc": [
+      "UC-45",
+      "UC-59"
+    ],
+    "review_note": "Autorització temporal d’auditor i consum de consultes només lectura.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 114,
+    "name": "Panell SIF backups",
+    "line": 146,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L146",
+    "uc": [
+      "UC-40",
+      "UC-85"
+    ],
+    "review_note": "Backup/restauració i reconciliació postrecuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 115,
+    "name": "Panell SIF cobraments",
+    "line": 147,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L147",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 116,
+    "name": "Panell SIF compatibilitat intranet antiga",
+    "line": 148,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L148",
+    "uc": [
+      "UC-64",
+      "UC-68"
+    ],
+    "review_note": "Compatibilitat/migració de canals; inventari de rutes actives.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 117,
+    "name": "Panell SIF configuració/preflight",
+    "line": 149,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L149",
+    "uc": [
+      "UC-38",
+      "UC-101"
+    ],
+    "review_note": "Configuració, certificat i validació d’entorn.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 118,
+    "name": "Panell SIF dashboard",
+    "line": 150,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L150",
+    "uc": [
+      "UC-34",
+      "UC-60"
+    ],
+    "review_note": "Dashboard/observabilitat, límits de cada estat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 119,
+    "name": "Panell SIF dead-letter",
+    "line": 151,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L151",
+    "uc": [
+      "UC-09",
+      "UC-54",
+      "UC-77"
+    ],
+    "review_note": "Remissió, resposta, retry/dead-letter i reconciliació remota.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 120,
+    "name": "Panell SIF declaració responsable",
+    "line": 152,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L152",
+    "uc": [
+      "UC-10",
+      "UC-46",
+      "UC-83"
+    ],
+    "review_note": "Versió/configuració i declaració responsable activada.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 121,
+    "name": "Panell SIF detall factura",
+    "line": 153,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L153",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 122,
+    "name": "Panell SIF divergència BD antiga/SIF",
+    "line": 154,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L154",
+    "uc": [
+      "UC-53",
+      "UC-82"
+    ],
+    "review_note": "Detecció de divergència i execució de reconciliació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 123,
+    "name": "Panell SIF evidències finals",
+    "line": 155,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L155",
+    "uc": [
+      "UC-39"
+    ],
+    "review_note": "Evidència/verificació de treball, no nou UC comercial.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 124,
+    "name": "Panell SIF fact_rels i origen legacy",
+    "line": 156,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L156",
+    "uc": [
+      "UC-44"
+    ],
+    "review_note": "Relació origen/factura i compatibilitat histórica.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 125,
+    "name": "Panell SIF factures",
+    "line": 157,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L157",
+    "uc": [
+      "UC-07",
+      "UC-80"
+    ],
+    "review_note": "Lectura de factura/estat/document per actor i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 126,
+    "name": "Panell SIF factures històriques",
+    "line": 158,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L158",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 127,
+    "name": "Panell SIF incidències",
+    "line": 159,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L159",
+    "uc": [
+      "UC-08",
+      "UC-81"
+    ],
+    "review_note": "Cas mare i lifecycle d’incidència compartit.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 128,
+    "name": "Panell SIF línies de factura",
+    "line": 160,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L160",
+    "uc": [
+      "UC-07",
+      "UC-88"
+    ],
+    "review_note": "Consulta de línies i decisió d’agrupació abans d’emetre.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 129,
+    "name": "Panell SIF monitoratge",
+    "line": 161,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L161",
+    "uc": [
+      "UC-34",
+      "UC-60"
+    ],
+    "review_note": "Dashboard/observabilitat, límits de cada estat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 130,
+    "name": "Panell SIF paquet inspecció/export",
+    "line": 162,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L162",
+    "uc": [
+      "UC-37",
+      "UC-84"
+    ],
+    "review_note": "Export operatiu versus paquet d’auditoria/inspecció.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 131,
+    "name": "Panell SIF payment_allocation",
+    "line": 163,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L163",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 132,
+    "name": "Panell SIF payment_transaction",
+    "line": 164,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L164",
+    "uc": [
+      "UC-02",
+      "UC-56",
+      "UC-86"
+    ],
+    "review_note": "Consulta del moviment i la seva traça, sense repetir el cobrament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 133,
+    "name": "Panell SIF PDF/QR/documents",
+    "line": 165,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L165",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 134,
+    "name": "Panell SIF rectificatives",
+    "line": 166,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L166",
+    "uc": [
+      "UC-05",
+      "UC-74"
+    ],
+    "review_note": "Rectificació positiva/negativa segons causa i document original.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 135,
+    "name": "Panell SIF Redsys notifications",
+    "line": 167,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L167",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Consulta/operació de notificacions Redsys i cua.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 136,
+    "name": "Panell SIF registres AEAT",
+    "line": 168,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L168",
+    "uc": [
+      "UC-35",
+      "UC-09",
+      "UC-54",
+      "UC-75",
+      "UC-76"
+    ],
+    "review_note": "Lectura de registre i transicions de remissió/correcció.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 137,
+    "name": "Panell SIF restauració",
+    "line": 169,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L169",
+    "uc": [
+      "UC-40",
+      "UC-85"
+    ],
+    "review_note": "Backup/restauració i reconciliació postrecuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 138,
+    "name": "Panell SIF resum sincronitzat a BD antiga",
+    "line": 170,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L170",
+    "uc": [
+      "UC-47",
+      "UC-60",
+      "UC-82"
+    ],
+    "review_note": "Projecció mínima al llegat i control de coherència.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 139,
+    "name": "Panell SIF retry AEAT",
+    "line": 171,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L171",
+    "uc": [
+      "UC-09",
+      "UC-54",
+      "UC-77"
+    ],
+    "review_note": "Remissió, resposta, retry/dead-letter i reconciliació remota.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 140,
+    "name": "Panell SIF retry PDF/QR",
+    "line": 172,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L172",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 141,
+    "name": "Panell SIF rols i permisos",
+    "line": 173,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L173",
+    "uc": [
+      "UC-59",
+      "UC-62",
+      "UC-99",
+      "UC-101",
+      "UC-102"
+    ],
+    "review_note": "Permisos transversals per actor, acció i recurs.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 142,
+    "name": "Panell SIF saldo futur/credit_balance",
+    "line": 174,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L174",
+    "uc": [
+      "UC-29",
+      "UC-29a"
+    ],
+    "review_note": "Crear saldo i consumir-lo en compensació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 143,
+    "name": "Panell SIF verificadors interns",
+    "line": 175,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L175",
+    "uc": [
+      "UC-39"
+    ],
+    "review_note": "Evidència/verificació de treball, no nou UC comercial.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 144,
+    "name": "Panell SIF versions",
+    "line": 176,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L176",
+    "uc": [
+      "UC-10",
+      "UC-46",
+      "UC-83"
+    ],
+    "review_note": "Versió/configuració i declaració responsable activada.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 145,
+    "name": "Passar pagaments",
+    "line": 177,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L177",
+    "uc": [
+      "UC-56",
+      "UC-02",
+      "UC-105"
+    ],
+    "review_note": "Cerca/assignació d’un fet econòmic; filtres i destí no són nous UC.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 146,
+    "name": "PDF antic només lectura",
+    "line": 178,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L178",
+    "uc": [
+      "UC-11",
+      "UC-97"
+    ],
+    "review_note": "Històric no VeriFactu, lectura/migració i emissor d’origen.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 147,
+    "name": "PDF/QR pendent",
+    "line": 179,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L179",
+    "uc": [
+      "UC-36",
+      "UC-55",
+      "UC-78"
+    ],
+    "review_note": "Generació/custòdia/reintent documental, independent de l’emissió fiscal.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 148,
+    "name": "Plantilles correu alumne",
+    "line": 180,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L180",
+    "uc": [
+      "UC-79",
+      "UC-49",
+      "UC-58"
+    ],
+    "review_note": "Plantilles/variables/preview: subfuncions de comunicació amb destinatari i versió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 149,
+    "name": "Plantilles correu empresa/responsable",
+    "line": 181,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L181",
+    "uc": [
+      "UC-79",
+      "UC-49",
+      "UC-58"
+    ],
+    "review_note": "Plantilles/variables/preview: subfuncions de comunicació amb destinatari i versió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 150,
+    "name": "Plantilles correu intern",
+    "line": 182,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L182",
+    "uc": [
+      "UC-79",
+      "UC-49",
+      "UC-58"
+    ],
+    "review_note": "Plantilles/variables/preview: subfuncions de comunicació amb destinatari i versió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 151,
+    "name": "Preview plantilla correu",
+    "line": 183,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L183",
+    "uc": [
+      "UC-79",
+      "UC-49",
+      "UC-58"
+    ],
+    "review_note": "Plantilles/variables/preview: subfuncions de comunicació amb destinatari i versió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 152,
+    "name": "Promocions temporals",
+    "line": 184,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L184",
+    "uc": [
+      "UC-20c"
+    ],
+    "review_note": "Promoció temporal: vigència i combinació específica.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 153,
+    "name": "Reclamació de pagament",
+    "line": 185,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L185",
+    "uc": [
+      "UC-12",
+      "UC-24",
+      "UC-43",
+      "UC-95",
+      "UC-96"
+    ],
+    "review_note": "Expedient de reclamació, avís i cobrament són fites diferents.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 154,
+    "name": "Rectificativa negativa",
+    "line": 186,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L186",
+    "uc": [
+      "UC-05",
+      "UC-74"
+    ],
+    "review_note": "Rectificació positiva/negativa segons causa i document original.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 155,
+    "name": "Rectificativa positiva",
+    "line": 187,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L187",
+    "uc": [
+      "UC-05",
+      "UC-74"
+    ],
+    "review_note": "Rectificació positiva/negativa segons causa i document original.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 156,
+    "name": "Redsys denegat i després acceptat",
+    "line": 188,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L188",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 157,
+    "name": "Reenviament document fiscal",
+    "line": 189,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L189",
+    "uc": [
+      "UC-49",
+      "UC-80"
+    ],
+    "review_note": "Reenviament/accés al document immutable existent.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 158,
+    "name": "Reenviament notificació",
+    "line": 190,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L190",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 159,
+    "name": "Regal bescanvi",
+    "line": 191,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L191",
+    "uc": [
+      "UC-18",
+      "UC-18a",
+      "UC-119"
+    ],
+    "review_note": "Bescanvi, excepcions i cicle del dret.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 160,
+    "name": "Regal compra",
+    "line": 192,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L192",
+    "uc": [
+      "UC-17",
+      "UC-119"
+    ],
+    "review_note": "Compra del regal, distinta del bescanvi.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 161,
+    "name": "Registrar pagament manual/transferència",
+    "line": 193,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L193",
+    "uc": [
+      "UC-22",
+      "UC-02"
+    ],
+    "review_note": "Registrar ingrés manual acreditat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 162,
+    "name": "Registre d’accés a document fiscal",
+    "line": 194,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L194",
+    "uc": [
+      "UC-07",
+      "UC-80",
+      "UC-102"
+    ],
+    "review_note": "Accés/consulta documental; l’autorització depèn de titular, participant i receptor.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 163,
+    "name": "Repartir pagament entre diverses factures",
+    "line": 195,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L195",
+    "uc": [
+      "UC-105",
+      "UC-56",
+      "UC-02"
+    ],
+    "review_note": "Repartiment d’un únic ingrés real entre obligacions.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 164,
+    "name": "Resum SIF sincronitzat a BD antiga",
+    "line": 196,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L196",
+    "uc": [
+      "UC-47",
+      "UC-60",
+      "UC-82"
+    ],
+    "review_note": "Projecció mínima al llegat i control de coherència.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 165,
+    "name": "Retry notificació",
+    "line": 197,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L197",
+    "uc": [
+      "UC-58",
+      "UC-79"
+    ],
+    "review_note": "Cicle d’outbox, intents i prova de lliurament.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 166,
+    "name": "Saldo futur",
+    "line": 198,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L198",
+    "uc": [
+      "UC-29",
+      "UC-29a"
+    ],
+    "review_note": "Crear saldo i consumir-lo en compensació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 167,
+    "name": "Taller/jornada si comparteix flux Redsys",
+    "line": 199,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L199",
+    "uc": [
+      "UC-14a",
+      "UC-14b"
+    ],
+    "review_note": "Mantenir taller i jornada separats fins contrastar les seves regles.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 168,
+    "name": "Transferència amb factura prèvia",
+    "line": 200,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L200",
+    "uc": [
+      "UC-02",
+      "UC-04",
+      "UC-22"
+    ],
+    "review_note": "Cobrament sobre factura existent, sense segona emissió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 169,
+    "name": "Transferència que paga diverses factures",
+    "line": 201,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L201",
+    "uc": [
+      "UC-105",
+      "UC-56",
+      "UC-02"
+    ],
+    "review_note": "Repartiment d’un únic ingrés real entre obligacions.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 170,
+    "name": "Transferència sense factura prèvia",
+    "line": 202,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L202",
+    "uc": [
+      "UC-62",
+      "UC-02",
+      "UC-01"
+    ],
+    "review_note": "Precisar si el cobrament real existeix i quin cas autoritza emissió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 171,
+    "name": "USOC",
+    "line": 203,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L203",
+    "uc": [
+      "UC-13",
+      "UC-19",
+      "UC-19a",
+      "UC-19b"
+    ],
+    "review_note": "Afiliació i doble obligació alumne/entitat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 172,
+    "name": "Variables de plantilla",
+    "line": 204,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L204",
+    "uc": [
+      "UC-79",
+      "UC-49",
+      "UC-58"
+    ],
+    "review_note": "Plantilles/variables/preview: subfuncions de comunicació amb destinatari i versió.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 173,
+    "name": "Web/pay callback duplicat",
+    "line": 205,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L205",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 174,
+    "name": "Web/pay callback Redsys",
+    "line": 206,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L206",
+    "uc": [
+      "UC-03",
+      "UC-14",
+      "UC-63"
+    ],
+    "review_note": "Confirmació servidor autenticada versus retorn navegador.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 175,
+    "name": "Web/pay callback tardà",
+    "line": 207,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L207",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 176,
+    "name": "Web/pay confirmació Redsys acceptada",
+    "line": 208,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L208",
+    "uc": [
+      "UC-03",
+      "UC-14",
+      "UC-63"
+    ],
+    "review_note": "Confirmació servidor autenticada versus retorn navegador.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 177,
+    "name": "Web/pay dades de facturació abans Redsys",
+    "line": 209,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L209",
+    "uc": [
+      "UC-69",
+      "UC-87",
+      "UC-112",
+      "UC-128"
+    ],
+    "review_note": "Dades fiscals i snapshot acceptat abans de TPV.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 178,
+    "name": "Web/pay denegació Redsys",
+    "line": 210,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L210",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 179,
+    "name": "Web/pay empresa substitueix alumne",
+    "line": 211,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L211",
+    "uc": [
+      "UC-21",
+      "UC-93",
+      "UC-103"
+    ],
+    "review_note": "Substitució de pagador/receptor segons moment de la compra.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 180,
+    "name": "Web/pay error tècnic Redsys",
+    "line": 212,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L212",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-52"
+    ],
+    "review_note": "Variants de recepció/cua Redsys: identitat, ordre temporal i recuperació.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 181,
+    "name": "Web/pay factura abans de cobrament",
+    "line": 213,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L213",
+    "uc": [
+      "UC-04"
+    ],
+    "review_note": "Emissió anterior al cobrament; factura real pendent.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 182,
+    "name": "Web/pay factura ja generada",
+    "line": 214,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L214",
+    "uc": [
+      "UC-04",
+      "UC-02",
+      "UC-07"
+    ],
+    "review_note": "Factura existent: consulta i cobrament posterior.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 183,
+    "name": "Web/pay pagament duplicat",
+    "line": 215,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L215",
+    "uc": [
+      "UC-02",
+      "UC-51",
+      "UC-25a"
+    ],
+    "review_note": "Distingir moviment real repetit de retry tècnic.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 184,
+    "name": "Web/pay pagament fraccionat",
+    "line": 216,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L216",
+    "uc": [
+      "UC-23"
+    ],
+    "review_note": "Cobrament parcial/fraccionat: origen, venciment i ingrés real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 185,
+    "name": "Web/pay pagament ja realitzat",
+    "line": 217,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L217",
+    "uc": [
+      "UC-03",
+      "UC-51",
+      "UC-61"
+    ],
+    "review_note": "Reconsulta/retry d’un pagament ja realitzat.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 186,
+    "name": "Web/pay pagament parcial",
+    "line": 218,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L218",
+    "uc": [
+      "UC-23"
+    ],
+    "review_note": "Cobrament parcial/fraccionat: origen, venciment i ingrés real.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 187,
+    "name": "Web/pay responsable substitueix alumne",
+    "line": 219,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L219",
+    "uc": [
+      "UC-21",
+      "UC-93",
+      "UC-103"
+    ],
+    "review_note": "Substitució de pagador/receptor segons moment de la compra.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 188,
+    "name": "Web/pay resum abans de pagar",
+    "line": 220,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L220",
+    "uc": [
+      "UC-112",
+      "UC-63"
+    ],
+    "review_note": "Resum i snapshot autoritatiu abans de crear intenció.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 189,
+    "name": "Web/pay URL anul·lada",
+    "line": 221,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L221",
+    "uc": [
+      "UC-50",
+      "UC-33",
+      "UC-121"
+    ],
+    "review_note": "Cicle link: revocació, caducitat, renovació i substitució.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 190,
+    "name": "Web/pay URL caducada",
+    "line": 222,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L222",
+    "uc": [
+      "UC-50",
+      "UC-33",
+      "UC-121"
+    ],
+    "review_note": "Cicle link: revocació, caducitat, renovació i substitució.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 191,
+    "name": "Web/pay URL de pagament",
+    "line": 223,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L223",
+    "uc": [
+      "UC-50",
+      "UC-33",
+      "UC-121"
+    ],
+    "review_note": "Cicle link: revocació, caducitat, renovació i substitució.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  },
+  {
+    "n": 192,
+    "name": "Web/pay URL substituïda",
+    "line": 224,
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md#L224",
+    "uc": [
+      "UC-50",
+      "UC-33",
+      "UC-121"
+    ],
+    "review_note": "Cicle link: revocació, caducitat, renovació i substitució.",
+    "classification": "Correspondència conceptual proposada; no equival a cobertura executada"
+  }
+]
