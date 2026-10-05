@@ -2,6 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
+use Prisma\Sif\Aeat\FiscalMapper;
 use Prisma\Sif\Database\{ConnectionFactory, TransactionRunner};
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
@@ -15,7 +16,6 @@ use Prisma\Sif\Repository\{
 use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatFiscalCorrectionService,
-    AeatInvoiceRecordMapper,
     AeatPreflight,
     AeatReviewReconciliationService,
     FiscalRecordPayloadBuilder,
@@ -163,9 +163,6 @@ try {
     }
 
     if (in_array($action, ['subsanate_record', 'cancel_record'], true)) {
-        $issuer = $config['issuer'] ?? [];
-        $aeatConfig = $config['aeat'] ?? [];
-
         $recordService = new FiscalRecordService(
             new TransactionRunner($db),
             new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository(),
@@ -174,18 +171,11 @@ try {
             ),
             new FiscalRecordPayloadBuilder()
         );
-        $mapper = new AeatInvoiceRecordMapper(
-            (string) ($issuer['nif'] ?? ''),
-            (string) ($issuer['name'] ?? ''),
-            [
-                'system_name' => (string) ($aeatConfig['system_name'] ?? ''),
-                'system_id' => (string) ($aeatConfig['system_id'] ?? ''),
-                'system_version' => (string) ($aeatConfig['system_version'] ?? ''),
-                'installation_id' => (string) ($aeatConfig['installation_id'] ?? ''),
-            ],
-            (string) ($aeatConfig['default_exemption_reason'] ?? '') ?: null
+        $commands = new AeatFiscalCorrectionService(
+            $db,
+            $recordService,
+            new FiscalMapper()
         );
-        $commands = new AeatFiscalCorrectionService($db, $recordService, $mapper);
 
         $commandInput = [
             'reason' => $payload['reason'] ?? null,
