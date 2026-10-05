@@ -6,95 +6,87 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class ManualInstallmentIntranetContractTest
 {
-    public function testLegacyPaymentsUiCarriesRealInscriptionAndExternalReceiptToSif(): void
+    public function testPaymentsWorkspaceRoutesInstallmentsThroughCanonicalSifPaymentFlow(): void
     {
         $root = dirname(__DIR__, 3);
 
         $page = $this->read($root . '/codi-drive/intranet-actual/alumnes-pagaments.php');
-        $render = $this->read($root . '/codi-drive/intranet-actual/Intranet.php');
         $js = $this->read($root . '/codi-drive/intranet-actual/js/alumnes-pagaments.js');
         $endpoint = $this->read(
             $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
         );
+        $workspace = $this->read(
+            $root . '/codi-drive/intranet-actual/SifPaymentWorkspace.php'
+        );
 
-        Assert::stringContainsString('sif-installment-enforced', $page);
+        Assert::stringContainsString('alumnes-pagaments.js', $page);
 
-        Assert::stringContainsString('REFERÈNCIA', $render);
-        Assert::stringContainsString('reference-".$idCercat', $render);
-        Assert::stringContainsString('idInsc-".$idCercat', $render);
-
-        Assert::stringContainsString('sifInstallmentEnforced', $js);
-        Assert::stringContainsString("$('#idInsc-' + idTipus)", $js);
-        Assert::stringContainsString("$('#reference-' + idTipus)", $js);
-        Assert::stringContainsString("var button = $('#upd-insc-' + idTipus)", $js);
-        Assert::stringContainsString('idInsc: idInscSif', $js);
-        Assert::stringContainsString('externalReference: externalReference', $js);
+        Assert::stringContainsString('sif-installment', $js);
+        Assert::stringContainsString('sif-installment-enrollment', $js);
+        Assert::stringContainsString('is_installment:', $js);
+        Assert::stringContainsString('payload.inscription_id', $js);
+        Assert::stringContainsString('maxlength="120"', $js);
         Assert::stringContainsString(
-            'dataType: sifInstallmentEnforced ? "json" : "html"',
+            'Cal indicar una referència bancària estable',
             $js
         );
-        Assert::stringContainsString("msg.status === 'REUSED'", $js);
-        Assert::stringContainsString('jqXHR.responseJSON.status', $js);
-        Assert::stringContainsString("typed === 'PENDING_RETRY'", $js);
+        Assert::stringContainsString(
+            'sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)',
+            $js
+        );
+        Assert::stringContainsString('method: "POST"', $js);
+        Assert::stringContainsString(
+            'contentType: "application/json; charset=utf-8"',
+            $js
+        );
 
-        if (str_contains($js, "var button = $('#upd-inscripcio-' + idTipus)")) {
-            Assert::fail('UC-023 retry identity must attach to the actual upd-insc-* element');
-        }
+        Assert::stringContainsString(
+            'SifPaymentWorkspace::buildPaymentPayload',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            '$client->registerPayment(',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            '$client->issueInvoiceWithPayment(',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            '$client->applyCredit(',
+            $endpoint
+        );
 
         Assert::stringContainsString(
-            '$idTipusRaw = $_POST[\'id\']',
-            $endpoint
+            '(bool) ($input[\'is_installment\'] ?? false)',
+            $workspace
         );
         Assert::stringContainsString(
-            '$idInscSifRaw = $_POST[\'idInsc\']',
-            $endpoint
+            "return 'INSTALLMENT_PAYMENT';",
+            $workspace
         );
         Assert::stringContainsString(
-            '\'id_insc\' => $idInscSif',
-            $endpoint
+            '\'allocation_type\' => $allocationType',
+            $workspace
         );
         Assert::stringContainsString(
-            'strtoupper($banc) === \'TPV\'',
-            $endpoint
+            '\'enrollment_ids\' => $enrollmentIds',
+            $workspace
         );
         Assert::stringContainsString(
-            '$sifInput[\'ds_order\'] = $externalReference',
-            $endpoint
+            '$payload[\'inscription_id\'] = $inscriptionId',
+            $workspace
         );
-        Assert::stringContainsString(
-            '$sifInput[\'reference\'] = $externalReference',
-            $endpoint
-        );
-        Assert::stringContainsString('SIF_INSTALLMENT_PAYMENT_ENFORCED', $endpoint);
-        Assert::stringContainsString(
-            '\'status\' => $reused ? \'REUSED\' : \'CREATED\'',
-            $endpoint
-        );
-        Assert::stringContainsString('\'CONFLICT\'', $endpoint);
-        Assert::stringContainsString('\'PENDING_RETRY\'', $endpoint);
-        Assert::stringContainsString(
-            'cal emetre la factura abans de registrar el cobrament al SIF',
-            $endpoint
-        );
-        Assert::stringContainsString("if (\$tipus === '')", $endpoint);
 
-        if (str_contains($endpoint, "if (\$tipus === '' || \$numFact === '')")) {
-            Assert::fail('Legacy fallback must not require an existing invoice before cutover');
-        }
-
-        // Compatibility boundary: the legacy implementation still receives the
-        // historical row/payment identifier only when the SIF cutover is disabled.
-        Assert::stringContainsString(
-            "\$_SESSION['intranet']->efectuarPagament(\n\t\t\t\$idTipus",
-            $endpoint
-        );
+        Assert::same(false, str_contains($endpoint, '$intranetObject->efectuarPagament'));
+        Assert::same(false, str_contains($endpoint, '$_GET'));
     }
 
     private function read(string $path): string
     {
         $source = file_get_contents($path);
         if ($source === false) {
-            Assert::fail('Could not read UC-023 intranet contract file: ' . $path);
+            Assert::fail('Could not read UC-023 SIF payment contract file: ' . $path);
         }
 
         return $source;

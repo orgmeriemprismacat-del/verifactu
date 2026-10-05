@@ -587,6 +587,91 @@ final class CreditBalanceServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+
+    public function testRejectsApplyingCreditToDifferentFiscalHolder(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'CREDIT|FOREIGN-HOLDER|INVOICE',
+                'emesa_abans_cobrament' => 1,
+                'billing' => [
+                    'name' => 'Altre Client',
+                    'nif' => 'B12345678',
+                ],
+            ])
+        );
+        $service = $this->service($db);
+        $credit = $service->createCredit([
+            'holder_type' => 'STUDENT',
+            'holder_id' => 10,
+            'holder_nif_cif' => '12345678Z',
+            'holder_name' => 'Client Exemple',
+            'amount' => '80.00',
+            'source_type' => 'BAIXA',
+        ]);
+
+        Assert::throws(SifException::class, static function () use ($service, $credit, $invoice): void {
+            $service->applyCreditByUuid(
+                $credit['uuid_credit'],
+                $invoice['uuid_factura'],
+                [
+                    'amount' => '60.00',
+                    'movement_date' => '2026-10-04 03:00:00',
+                ]
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'COMPENSATION'"
+        )->fetchColumn());
+        Assert::same('80.00', (string) $db->query(
+            'SELECT IMPORT_DISPONIBLE FROM credit_balance'
+        )->fetchColumn());
+        Assert::same('PENDING', (string) $db->query(
+            'SELECT ESTAT_COBRAMENT FROM factura'
+        )->fetchColumn());
+    }
+
+    public function testOriginInvoiceIdentityBackfillsLegacyCreditHolderNif(): void
+    {
+        $db = TestDatabase::fresh();
+        $origin = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'CREDIT|ORIGIN-IDENTITY|SOURCE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $target = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'CREDIT|ORIGIN-IDENTITY|TARGET',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $service = $this->service($db);
+        $credit = $service->createCredit([
+            'holder_type' => 'STUDENT',
+            'holder_id' => 10,
+            'holder_name' => 'Nom llegat que pot haver canviat',
+            'amount' => '80.00',
+            'source_type' => 'CANVI_CURS',
+            'uuid_factura_origen' => $origin['uuid_factura'],
+        ]);
+
+        $result = $service->applyCreditByUuid(
+            $credit['uuid_credit'],
+            $target['uuid_factura'],
+            [
+                'amount' => '60.00',
+                'movement_date' => '2026-10-04 03:05:00',
+            ]
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same('20.00', $result['import_disponible']);
+    }
+
     public function testRejectsApplyingMoreThanAvailableCredit(): void
     {
         $db = TestDatabase::fresh();

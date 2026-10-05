@@ -12,16 +12,21 @@ final class PaymentPayloadValidator
             throw SifException::validation('Missing payment field idempotency_key');
         }
 
-        if (!is_string($payload['idempotency_key']) || trim($payload['idempotency_key']) === '') {
+        if (!is_string($payload['idempotency_key'])) {
             throw SifException::validation('Invalid payment field idempotency_key');
         }
 
-        return trim($payload['idempotency_key']);
+        $key = trim($payload['idempotency_key']);
+        if ($key === '' || mb_strlen($key, 'UTF-8') > 120) {
+            throw SifException::validation('Invalid payment field idempotency_key');
+        }
+
+        return $key;
     }
 
     public function validate(array $payload): array
     {
-        $this->validateIdempotencyKey($payload);
+        $payload['idempotency_key'] = $this->validateIdempotencyKey($payload);
 
         foreach (['movement_type', 'method', 'source_channel', 'amount', 'movement_date', 'allocations'] as $key) {
             if (!array_key_exists($key, $payload)) {
@@ -35,12 +40,35 @@ final class PaymentPayloadValidator
             }
         }
 
+        if (mb_strlen(trim($payload['source_channel']), 'UTF-8') > 30) {
+            throw SifException::validation('Invalid payment field source_channel');
+        }
+
         if (!in_array($payload['movement_type'], ['CHARGE', 'REFUND', 'COMPENSATION'], true)) {
             throw SifException::validation('Invalid movement type');
         }
 
         if (!in_array($payload['method'], ['REDSYS', 'TRANSFERENCIA', 'COMPENSACIO', 'MANUAL'], true)) {
             throw SifException::validation('Invalid payment method');
+        }
+
+        foreach ([
+            'provider_ref' => 80,
+            'ds_order' => 40,
+            'reference' => 120,
+            'bank' => 120,
+        ] as $field => $maxLength) {
+            if (!array_key_exists($field, $payload)
+                || $payload[$field] === null
+                || $payload[$field] === ''
+            ) {
+                continue;
+            }
+            if (!is_string($payload[$field])
+                || mb_strlen(trim($payload[$field]), 'UTF-8') > $maxLength
+            ) {
+                throw SifException::validation('Invalid payment field ' . $field);
+            }
         }
 
         $paymentCents = $this->positiveMoneyToCents($payload['amount'], 'Invalid payment amount');
@@ -65,7 +93,10 @@ final class PaymentPayloadValidator
                 throw SifException::validation('Invalid payment allocation invoice');
             }
 
-            if (!is_string($allocation['allocation_type']) || trim($allocation['allocation_type']) === '') {
+            if (!is_string($allocation['allocation_type'])
+                || trim($allocation['allocation_type']) === ''
+                || mb_strlen(trim($allocation['allocation_type']), 'UTF-8') > 30
+            ) {
                 throw SifException::validation('Invalid payment allocation type');
             }
 

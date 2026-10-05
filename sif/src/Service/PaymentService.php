@@ -20,6 +20,7 @@ final class PaymentService
     public function registerPayment(array $payload, ?callable $afterPersist = null): array
     {
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        $payload['idempotency_key'] = $idempotencyKey;
 
         try {
             return $this->createOrReusePayment($payload, $idempotencyKey, $afterPersist);
@@ -50,6 +51,7 @@ final class PaymentService
         }
 
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        $payload['idempotency_key'] = $idempotencyKey;
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
             $this->assertSamePayload($payload, $existing);

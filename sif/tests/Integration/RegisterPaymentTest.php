@@ -28,8 +28,39 @@ final class RegisterPaymentTest
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(
+            'Banc Prova',
+            (string) $db->query('SELECT BANK_NAME FROM payment_transaction')->fetchColumn()
+        );
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+    }
+
+    public function testIdempotencyKeyWhitespaceIsNormalizedBeforePersistenceAndRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $service = self::paymentServiceFor($db);
+        $first = $service->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            ['idempotency_key' => '  TRANSFERENCIA|REF:ABC123  ']
+        ));
+        $second = $service->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            ['idempotency_key' => 'TRANSFERENCIA|REF:ABC123']
+        ));
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(
+            'TRANSFERENCIA|REF:ABC123',
+            (string) $db->query('SELECT IDEMPOTENCY_KEY FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
     public function testRegisterPaymentReusesSamePaymentForSameIdempotencyKey(): void
@@ -48,6 +79,91 @@ final class RegisterPaymentTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+    }
+
+
+
+    public function testGenericPaymentRejectsRectifiedOriginalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([$invoice['uuid_factura']]);
+
+        $service = self::paymentServiceFor($db);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            function () use ($service, $invoice): void {
+                $service->registerPayment($this->paymentPayload(
+                    $invoice['uuid_factura'],
+                    [
+                        'idempotency_key' => 'TRANSFERENCIA|REF:RECTIFIED-BLOCK',
+                        'reference' => 'RECTIFIED-BLOCK',
+                        'amount' => '20.00',
+                        'allocations' => [[
+                            'uuid_factura' => $invoice['uuid_factura'],
+                            'amount' => '20.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ]
+                ));
+            },
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
+    public function testGenericPaymentCannotRacePastOutstandingBalance(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $paymentService = self::paymentServiceFor($db);
+        $paymentService->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            [
+                'idempotency_key' => 'TRANSFERENCIA|REF:PARTIAL-100',
+                'reference' => 'PARTIAL-100',
+                'amount' => '100.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '100.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ]
+        ));
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            function () use ($paymentService, $invoice): void {
+                $paymentService->registerPayment($this->paymentPayload(
+                    $invoice['uuid_factura'],
+                    [
+                        'idempotency_key' => 'TRANSFERENCIA|REF:OVERPAY-30',
+                        'reference' => 'OVERPAY-30',
+                        'amount' => '30.00',
+                        'allocations' => [[
+                            'uuid_factura' => $invoice['uuid_factura'],
+                            'amount' => '30.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ]
+                ));
+            },
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same('PARTIAL', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
 
     public function testAuditHookFailureRollsBackPaymentAndExternalReceiptClaim(): void
@@ -115,6 +231,7 @@ final class RegisterPaymentTest
             'amount' => '120.00',
             'movement_date' => '2026-06-02 10:00:00',
             'reference' => 'ABC123',
+            'bank' => 'Banc Prova',
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => '120.00',
