@@ -36,6 +36,9 @@ $checks = [
     'php_openssl' => extension_loaded('openssl'),
     'php_mbstring' => extension_loaded('mbstring'),
     'hash_hmac_available' => function_exists('hash_hmac'),
+    'random_bytes_available' => function_exists('random_bytes'),
+    'aes_256_gcm_available' => extension_loaded('openssl')
+        && in_array('aes-256-gcm', openssl_get_cipher_methods(), true),
     'sif_database_connectivity' => false,
     'legacy_database_configured' => trim((string) ($legacy['dsn'] ?? '')) !== '',
     'legacy_database_connectivity' => false,
@@ -44,6 +47,8 @@ $checks = [
     'wrapping_key_version_configured' => is_string($keyVersionEnv) && trim($keyVersionEnv) !== '',
     'wrapping_key_version_valid' => preg_match('/^[a-z0-9_-]{1,30}$/D', $keyVersion) === 1,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
+    'internal_api_key_id_valid' => ($keyId = trim((string) ($internalApi['key_id'] ?? ''))) !== ''
+        && strlen($keyId) <= 80,
     'internal_api_secret_configured' => trim($internalApiSecret) !== '',
     'internal_api_secret_strong' => strlen($internalApiSecret) >= 32,
     'novice_signed_path_configured' => is_string($signedPathEnv) && trim($signedPathEnv) !== '',
@@ -127,9 +132,6 @@ $result = [
     'required_intranet_env' => [
         'SIF_NOVICE_PROMOTION_UI_ENABLED',
         'SIF_APP_ROOT',
-        'SIF_DB_DSN',
-        'SIF_DB_USER',
-        'SIF_DB_PASSWORD',
         'SIF_INTERNAL_NOVICE_PROMOTION_URL',
         'SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH',
         'SIF_INTERNAL_API_KEY_ID',
