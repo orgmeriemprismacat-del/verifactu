@@ -66,7 +66,7 @@ try {
             $actorId,
             $roles,
             ['billing_nif' => $dni],
-            50
+            100
         );
 
         $legacyContext['enrollment_ids'] = paymentEnrollmentIdsByDocument($dni);
@@ -78,7 +78,7 @@ try {
                     'source_type' => 'INSCRIPCIO',
                     'source_ids' => $legacyContext['enrollment_ids'],
                 ],
-                50
+                100
             );
         }
     } elseif ($giftCode !== '') {
@@ -100,7 +100,7 @@ try {
                     'source_type' => 'REGAL',
                     'source_ids' => [$giftId],
                 ],
-                50
+                100
             );
         }
 
@@ -109,7 +109,7 @@ try {
                 $actorId,
                 $roles,
                 ['factura_relacionada' => $facturaRelacionada],
-                50
+                100
             );
         }
     } else {
@@ -121,7 +121,7 @@ try {
             $actorId,
             $roles,
             ['num_visible' => $invoiceNumber],
-            50
+            100
         );
 
         if (ctype_digit($invoiceNumber) && (int) $invoiceNumber > 0) {
@@ -129,7 +129,7 @@ try {
                 $actorId,
                 $roles,
                 ['factura_relacionada' => (int) $invoiceNumber],
-                50
+                100
             );
         }
     }
