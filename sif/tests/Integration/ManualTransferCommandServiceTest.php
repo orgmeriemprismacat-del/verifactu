@@ -163,6 +163,59 @@ final class ManualTransferCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testRectifiedInvoiceCannotReceiveUc022Transfer(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|RECTIFIED|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([$invoice['uuid_factura']]);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->service($db)->register($db, $this->actor(), [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '10.00',
+                'movement_date' => '2026-10-03 10:40:00',
+                'external_bank_event_id' => 'RECTIFIED-BLOCK',
+                'bank' => 'CAIXA',
+            ]),
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
+    public function testUc022TransferCannotExceedPendingInvoiceBalance(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|OVERPAY|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->service($db)->register($db, $this->actor(), [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '999999.00',
+                'movement_date' => '2026-10-03 10:41:00',
+                'external_bank_event_id' => 'OVERPAY-BLOCK',
+                'bank' => 'CAIXA',
+            ]),
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testSameBankEventRetryIsCaseInsensitiveOnBankNamespace(): void
     {
         $db = TestDatabase::fresh();
