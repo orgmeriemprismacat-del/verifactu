@@ -12,16 +12,16 @@
 | Disparador | S'ha verificat l'ingrés d'una transferència i cal aplicar-lo a una factura identificada. |
 | Precondició | Factura existent; confirmació bancària de l'entrada econòmica i identificació inequívoca de l'operació. **El servei no consulta el banc per verificar-la.** |
 | Identificadors acceptats | UUID o número visible de la factura, localitzats amb `ManualPaymentInvoiceRepository`. |
-| Entrades obligatòries del constructor | `amount`/`import`/`pagament` numèric positiu i `movement_date`/`data_pag`/`dataPag` no buida. |
-| Entrades addicionals | `method=TRANSFERENCIA` per defecte (el builder també admet `MANUAL`); `reference`/`referencia`/`referencia_bancaria`, `bank`/`banc`, `notes` i `allocation_type`. |
+| Entrades obligatòries UC-022 | `amount` decimal positiu exacte (màxim 2 decimals), `movement_date` vàlida/no futura, `bank` i `external_bank_event_id` immutable del banc. |
+| Entrades addicionals | `notes` i metadades de correlació. El builder genèric manté compatibilitat amb `reference`, però el canal UC-022 no la usa com a identitat. |
 | Efecte | Moviment `CHARGE`, `source_channel=INTRANET`, assignació `INVOICE_PAYMENT` per defecte i recàlcul de `factura.ESTAT_COBRAMENT`. |
 
 ### 1.1. Flux principal concret
 
 1. L'operador confirma externament que l'abonament bancari existeix, en comprova l'import, la referència i el pagador, i determina a quina factura correspon. **Aquests controls de conciliació són requisits del procés objectiu, no comprovacions automàtiques presents al builder.**
 2. `ManualPaymentService::registerByUuid()` o `registerByNumVisible()` rebutja un identificador buit i consulta la factura en BD; si no existeix, no passa cap moviment a `PaymentService`.
-3. `ManualPaymentPayloadBuilder` normalitza l'import a dues decimals, força `movement_type=CHARGE`, `source_channel=INTRANET` i crea una única assignació per l'import a la factura.
-4. Amb referència, genera `TRANSFERENCIA|REF:<referència>` com a clau idempotent; sense referència, usa mètode + factura + dia + import + banc. La **unicitat real** de la referència ha de quedar validada al circuit bancari.
+3. `ManualPaymentPayloadBuilder` valida l'import sense `float`, normalitza la data al fus horari de negoci, força `movement_type=CHARGE`, `source_channel=INTRANET` i crea una única assignació per l'import a la factura.
+4. Amb `external_bank_event_id`, genera la identitat `BANK_EVENT_SHA256:<sha256(UPPER(bank) + "\\n" + external_bank_event_id)>`; la desa com a `REFERENCIA_BANCARIA`, conserva l'ID original a `PROVIDER_REF` i crea la clau `TRANSFERENCIA|BANK_EVENT_SHA256:<sha256>`. Això encaixa amb `payment_external_receipt_claim` de `main` sense convertir `BANK_NAME` en clau de deduplicació.
 5. `PaymentService::registerPayment()` valida el payload, cerca la clau en transacció i, si és nova, enregistra el moviment i l'assignació a `payment_transaction`/`payment_allocation`. Si ja existeix, retorna el mateix `uuid_payment`.
 6. `PaymentRepository` calcula l'import cobrat net i actualitza l'estat de la factura; el servei manual retorna UUID de pagament i identificadors de factura.
 
@@ -313,4 +313,4 @@ A partir d'aquesta revisió, el present UML integrat es complementa amb dossiers
 - [Seqüències ACTUAL/FINAL](uc-022-sequencies-actual-final.md)
 - [Activitats per pàgina/apartat](uc-022-activitats-pagines-actual-final.md)
 
-**Estat vigent:** el circuit GET es conserva només com a ACTUAL llegat. El tall FINAL `efact=1` està implementat amb POST+CSRF → HMAC → `ManualTransferCommandService` → ledger/auditoria → projecció legacy/outbox. El workflow focalitzat del PR #170 ja ha tingut execució verda; resta E2E de preproducció.
+**Estat vigent 05/10/2026:** el circuit GET es conserva només com a ACTUAL històric. `main` ja té el workspace SIF de pagaments; la branca #170 n'utilitza aquesta versió i deriva únicament la transferència estàndard a POST+CSRF → HMAC → `ManualTransferCommandService` → ledger/auditoria → projecció legacy/outbox. El run verd anterior es conserva com a evidència històrica pre-reconciliació; els workflows del commit final no arriben a executar steps i l'E2E de preproducció continua pendent.
