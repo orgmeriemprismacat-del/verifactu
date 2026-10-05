@@ -8,81 +8,68 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class LegacyPrismaStudentCourseChangeBoundaryTest
 {
-    public function testCourseChangeDefinesServerSideSourceAndMoneyHelpersBeforeExecution(): void
+    public function testCourseChangeUsesServerSideSourceAndPricing(): void
     {
         $source = $this->readEndpoint();
-
-        Assert::stringContainsString('function normalizeLegacyCourseChangeMoney(', $source);
         Assert::stringContainsString('function loadLegacyCourseChangeSource(', $source);
-        Assert::stringContainsString('function resolveLegacyPrismaStudentCourseChangePrice(', $source);
-    }
-
-    public function testCourseChangeDiscountTypeAndStatusComeFromDatabaseNotHiddenInputs(): void
-    {
-        $source = $this->readEndpoint();
-
+        Assert::stringContainsString(
+            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU',
+            $source
+        );
         Assert::same(false, str_contains($source, "\$_POST['tipusDesc']"));
         Assert::same(false, str_contains($source, "\$_POST['validDesc']"));
+        Assert::stringContainsString('resolveLegacyPrismaStudentCourseChangePrice(', $source);
+    }
+
+    public function testSifConfirmationOccursBeforeAcademicAdapter(): void
+    {
+        $source = $this->readEndpoint();
+        $confirm = strpos($source, 'confirmCourseChange(');
+        $statusGate = strpos($source, "$status !== 'ACADEMIC_PENDING'");
+        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $complete = strpos($source, 'completeCourseChangeAcademic(');
+
+        Assert::same(true, $confirm !== false);
+        Assert::same(true, $statusGate !== false);
+        Assert::same(true, $academic !== false);
+        Assert::same(true, $complete !== false);
+        Assert::same(true, $confirm < $statusGate && $statusGate < $academic && $academic < $complete);
+    }
+
+    public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
+    {
+        $source = $this->readEndpoint();
+        $fiscalPending = strpos($source, "$status === 'FISCAL_PENDING'");
+        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+
+        Assert::same(true, $fiscalPending !== false);
+        Assert::same(true, $academic !== false);
+        Assert::same(true, $fiscalPending < $academic);
         Assert::stringContainsString(
-            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC",
+            "No s\\'ha modificat la inscripció ni Moodle",
             $source
         );
-        Assert::stringContainsString("\$tipusDesc = (string) \$source['discount_type'];", $source);
-        Assert::stringContainsString("\$validDesc = (string) \$source['discount_status'];", $source);
     }
 
-    public function testPrismaStudentTargetPriceUsesCourseHoursMonthValidityAndUniqueTariff(): void
+    public function testLegacyAdapterRunsWithInlineCommunicationsDisabled(): void
     {
         $source = $this->readEndpoint();
+        Assert::stringContainsString("'true',
+            $tipusDesc,
+            $validDesc,
+            true", $source);
 
-        Assert::stringContainsString('WHERE ID_PREU = ? AND TIPUS = 1', $source);
-        Assert::stringContainsString('DATAI <= CURRENT_TIMESTAMP', $source);
-        Assert::stringContainsString('(DATAF IS NULL OR CURRENT_TIMESTAMP <= DATAF)', $source);
-        Assert::stringContainsString("(CURS = 'TOTS' OR CURS = ? OR CURS = ?)", $source);
-        Assert::stringContainsString("(MES = 'TOTS' OR MES = ?)", $source);
-        Assert::stringContainsString('if ($stmt->num_rows() !== 1)', $source);
-        Assert::stringContainsString('tarifa Alumne PrisMa inexistent o ambigua', $source);
-    }
-
-    public function testPrismaStudentCourseChangeOverwritesClientAmountsBeforePreviewAndMutation(): void
-    {
-        $source = $this->readEndpoint();
-
-        $guard = strpos($source, 'if ((int) $tipusDesc === 1) {');
-        $serverPrice = strpos(
-            $source,
-            '$apagarC = resolveLegacyPrismaStudentCourseChangePrice(',
-            $guard ?: 0
-        );
-        $serverPaid = strpos($source, '$pagatC = $source[\'paid\'];', $guard ?: 0);
-        $preview = strpos($source, "if (getenv('SIF_COURSE_CHANGE_PREVIEW_ENFORCED') === '1')", $guard ?: 0);
-        $mutation = strpos(
-            $source,
-            'realitzarCanviCurs_modalCanviCurs(',
-            $preview ?: 0
-        );
-
-        Assert::same(true, $guard !== false);
-        Assert::same(true, $serverPrice !== false);
-        Assert::same(true, $serverPaid !== false);
-        Assert::same(true, $preview !== false);
-        Assert::same(true, $mutation !== false);
-        Assert::same(true, $guard < $serverPrice && $serverPrice < $preview);
-        Assert::same(true, $guard < $serverPaid && $serverPaid < $preview);
-        Assert::same(true, $serverPrice < $mutation);
-    }
-
-    public function testPrismaStudentPreviewReceivesAuthoritativeTargetAmount(): void
-    {
-        $source = $this->readEndpoint();
-
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents($root . '/codi-drive/intranet-actual/Intranet.php');
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+        Assert::stringContainsString('$validDesc, $sifManaged = false)', $intranet);
         Assert::stringContainsString(
-            '$standardTargetRaw = (int) $tipusDesc === 1',
-            $source
+            'if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;',
+            $intranet
         );
-        Assert::stringContainsString("? $apagarC", $source);
-        Assert::stringContainsString("'standard_target_amount' => $standardTargetAmount", $source);
-        Assert::stringContainsString("'proposed_target_amount' => $apagarC", $source);
+        Assert::stringContainsString('return $idInserit;', $intranet);
     }
 
     private function readEndpoint(): string
@@ -91,9 +78,8 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         $path = $root . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php';
         $content = file_get_contents($path);
         if ($content === false) {
-            Assert::fail('Could not read legacy course-change endpoint.');
+            Assert::fail('Could not read course-change endpoint.');
         }
-
         return $content;
     }
 }

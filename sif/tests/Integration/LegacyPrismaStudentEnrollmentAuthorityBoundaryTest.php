@@ -86,7 +86,11 @@ final class LegacyPrismaStudentEnrollmentAuthorityBoundaryTest
         $source = $this->read('codi-drive/web-actual/ajax/enviarInscripcio.php');
 
         $apBranch = strpos($source, 'if ($tipusDescompte == 1) {');
-        $fractionalGuard = strpos($source, "if ((string) $pagFrac === '1')", $apBranch === false ? 0 : $apBranch);
+        $fractionalGuard = strpos(
+            $source,
+            'if ((string) $pagFrac === \'1\')',
+            $apBranch === false ? 0 : $apBranch
+        );
         $insert = strpos($source, 'INSERT INTO inscripcions');
 
         Assert::same(true, $apBranch !== false);

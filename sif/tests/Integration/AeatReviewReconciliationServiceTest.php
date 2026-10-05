@@ -13,20 +13,9 @@ final class AeatReviewReconciliationServiceTest
 {
     private function issue(\PDO $db, string $key): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = ['DetalleDesglose' => [[
-            'Impuesto' => '01',
-            'ClaveRegimen' => '01',
-            'OperacionExenta' => 'E1',
-            'BaseImponibleOimporteNoSujeto' => '120.00',
-        ]]];
-
-        return IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
-            'idempotency_key' => $key,
-            'aeat_fields' => $fields,
-            'aeat_header' => $snapshot['header'],
-        ]));
+        return IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['idempotency_key' => $key])
+        );
     }
 
     public function testReconcilesPersistedRemoteResultWithoutSecondTransportCall(): void

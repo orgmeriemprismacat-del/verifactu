@@ -4677,6 +4677,7 @@ class Intranet
 		$i = 0;
 		$dniUsuaris = "";
 		$vectDniProvsional = "";
+		$existeixCerca = false;
 
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
@@ -8519,14 +8520,14 @@ class Intranet
    */
 	public function realitzarCanviCurs_modalCanviCurs($idInsc, $anyC, $mesC,
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
-	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc) {
+	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false) {
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
 
 		$sendCoreu = 0;
-		if ( $noEnviarCoreu == "false" ) $sendCoreu = 1;
+		if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;
 
 		echo $this->consultesBD_Web["buscarInfoInscCurs"]."<br />";
 		echo $idInsc."<br />";
@@ -8918,7 +8919,7 @@ class Intranet
 			else
 				throw new Exception('',4070);
 
-			if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
+			if ( !$sifManaged && ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) ) {
 				$to = $mailPrsimaTutor;
 				$subject = "Canvi de curs d'un alumne/a: ".$nom." ".$cognoms;
 
@@ -9075,6 +9076,8 @@ class Intranet
 
 		$conIntra->desconectarBD();
 		$conWeb->desconectarBD();
+	
+		return $idInserit;
 	}
 
 	/* ---------------------------- Donar de baixa ----------------------------- */
@@ -9117,7 +9120,6 @@ class Intranet
 			$stmt->execute();
 			$stmt->bind_result($any, $mes, $curs, $aula, $apagar, $pagament, $usuari,
 			$inscrit, $perenne, $nom, $correu);
-			echo $any;
 			$stmt->fetch();
 			$conWeb->closeStmt();
 		}
@@ -9172,6 +9174,140 @@ class Intranet
    * @return Dona de baixa el registre $idInsc amb el motiu de baixa $motiu de
 	* baixa i envia un correu a l'alumne si $noEnviarCoreu=="false"
    */
+	/**
+	 * Aplica exclusivament la fase acadèmica d'una baixa ja resolta pel SIF.
+	 * No decideix diners, no crea factures i no envia correus.
+	 */
+	public function aplicaBaixaAcademicaSif(
+		$idInsc,
+		$motiuBaixa,
+		$skipLegacyMutation = false
+	) {
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( $stmt=$conWeb->prepare(
+				$this->consultesBD_Web["buscarDadesBaixaInsc"]
+			) ) {
+				$stmt->bind_param("d", $idInsc);
+				$stmt->execute();
+				$stmt->store_result();
+				if ($stmt->num_rows() <= 0) {
+					$conWeb->closeStmt();
+					throw new RuntimeException(
+						'Inscripció no trobada per aplicar la baixa SIF',
+						404
+					);
+				}
+				$stmt->bind_result(
+					$any,
+					$mes,
+					$curs,
+					$aula,
+					$apagar,
+					$pagament,
+					$usuari,
+					$inscrit,
+					$perenne,
+					$nom,
+					$correu
+				);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception('',4117);
+			}
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+
+		$legacyStatus = $skipLegacyMutation
+			? 'ALREADY_CANCELLED'
+			: 'CANCELLED';
+
+		if ( !$skipLegacyMutation ) {
+			// Persistim la baixa local una sola vegada. Els reintents posteriors
+			// d'accés/Moodle no tornen a mutar la inscripció.
+			$this->__donarBaixaRegistreInscripcions(
+				$idInsc,
+				$motiuBaixa
+			);
+		}
+
+		$moodleStatus = 'NOT_APPLICABLE';
+		$academicReviewReason = null;
+
+		if ( $inscrit == '1' || $skipLegacyMutation ) {
+			$moodleStatus = 'NOT_ENROLLED';
+
+			try {
+				$revoked = false;
+				$shortname = $any.$curs.$mes.$aula;
+
+				if ( $this->__donarBaixaMoodleNou(
+					$shortname,
+					$usuari
+				) || $this->__donarBaixaMoodleAntic(
+					$shortname,
+					$usuari
+				) ) {
+					$revoked = true;
+				}
+
+				if ( $perenne == '1' ) {
+					if ( $this->__donarBaixaMoodleNou(
+						$curs,
+						$usuari
+					) || $this->__donarBaixaMoodleAntic(
+						$curs,
+						$usuari
+					) ) {
+						$revoked = true;
+					}
+				}
+
+				if ( $revoked ) {
+					$moodleStatus = 'REVOKED';
+				}
+			}
+			catch (Throwable $exception) {
+				// La baixa local pot haver quedat aplicada abans que Moodle falli.
+				// No fem rollback fictici ni repetim diners/fiscalitat: el SIF
+				// conservarà un estat recuperable específic.
+				$moodleStatus = 'REVIEW_REQUIRED';
+				$code = (int) $exception->getCode();
+				$academicReviewReason =
+					'MOODLE_TECHNICAL_FAILURE'
+					. ($code > 0 ? ':' . $code : '');
+			}
+		}
+
+		$normalizedEmail = strtolower(trim((string) $correu));
+
+		return [
+			'legacy_status' => $legacyStatus,
+			'moodle_status' => $moodleStatus,
+			'academic_state_before' => $skipLegacyMutation
+				? 'CANCELLED'
+				: ($inscrit == '1' ? 'ENROLLED' : 'NOT_ENROLLED'),
+			'access_state_before' => $skipLegacyMutation
+				? 'UNKNOWN_RETRY'
+				: ($inscrit == '1'
+					? 'ACTIVE_OR_UNKNOWN'
+					: 'NOT_APPLICABLE'),
+			'academic_review_reason' => $academicReviewReason,
+			'recipient_hash' => filter_var(
+				$normalizedEmail,
+				FILTER_VALIDATE_EMAIL
+			)
+				? hash('sha256', $normalizedEmail)
+				: null,
+		];
+	}
+
 	public function confirmaBaixa_modalDonarBaixa( $idInsc, $motiuBaixa, $noEnviarCoreu ) {
 		$mostrar = "confirma baixa";
 		$motiuBaixa2 = '';
@@ -9589,6 +9725,10 @@ class Intranet
 				// throw new Exception('',4053);
 			}
 		}
+		else {
+			$conMoodleAntic->desconectarBD();
+			throw new Exception('',4053);
+		}
 
 		$conMoodleAntic->desconectarBD();
 		return $existeix;
@@ -9661,7 +9801,7 @@ class Intranet
 	* @return Retorna l'HTML de la factura $factura segons si s'ha de visualitzar per
 	* pantalla o s'ha de descarregar. Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaFactura($factura, $descarrega) {
+	public function generaFactura($factura, $descarrega, $marcaGenerada = true) {
 		if ( $descarrega ) {
 			$widthPantalla = "width: 700px; margin: 0 auto;";
 			$mostrar = "<html><head>
@@ -9699,11 +9839,11 @@ class Intranet
 						$dadesFacturaPrisma .= "<div style='vertical-align:bottom !important;
 						color: #597bb8; font-weight:bold;'>ÉS CÒPIA</div>";
 					}
-					$dadesFacturaPrisma .= "Número factura: ".$num."<br />";
+					$dadesFacturaPrisma .= "Número factura: ".$this->__escapeHtmlValue($num)."<br />";
 
 					$dataForm = date_create($data);
 					$dataForm = date_format($dataForm, 'd/m/Y');
-					$dadesFacturaPrisma .= "Data d'emissió: ".$dataForm."<br />";
+					$dadesFacturaPrisma .= "Data d'emissió: ".$this->__escapeHtmlValue($dataForm)."<br />";
 
 					/* Construim les dades del pagador */
 					$dadesFacturaPagador = "";
@@ -9711,23 +9851,23 @@ class Intranet
 					if ( $rao!= '' ) {
 						$objRao = new Text($rao);
 						$objRao->setMaj();
-						$dadesFacturaPagador .= "<strong>".$objRao->get()."</strong><br />";
+						$dadesFacturaPagador .= "<strong>".$this->__escapeHtmlValue($objRao->get())."</strong><br />";
 					}
 					if ( $cif!= '' ) {
 						$objCif = new Text($cif);
 						$objCif->setMaj();
-						$dadesFacturaPagador .= $objCif->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objCif->get())."<br />";
 					}
 					if ( $adreca!= '' ) {
 						$objAdreca = new Text($adreca);
 						$objAdreca->setMaj();
-						$dadesFacturaPagador .= $objAdreca->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objAdreca->get())."<br />";
 					}
 					if ( $cp!= '' or $poblacio!='' ) {
 						$cpPobl = $cp." ".$poblacio;
 						$objPobl = new Text($cp." ".$poblacio);
 						$objPobl->setMaj();
-						$dadesFacturaPagador .= $objPobl->get()."<br />";
+						$dadesFacturaPagador .= $this->__escapeHtmlValue($objPobl->get())."<br />";
 					}
 
 					$visible = "";
@@ -9769,14 +9909,14 @@ class Intranet
 									<td style='width:80%; height:300px; vertical-align:top !important;
 									border-left:1px solid #597bb8; border-right:1px solid #597bb8;
 									border-bottom:1px solid #597bb8; padding:50px 10px;'>
-										<p>".$concepte1."</p>
+										<p>".$this->__escapeHtmlValue($concepte1)."</p>
 
-										<p style='padding-top:50px;'>".$concepte2."</p>
+										<p style='padding-top:50px;'>".$this->__escapeHtmlValue($concepte2)."</p>
 
 									</td>
 									<td style='width:20%; vertical-align:top !important; padding:50px 10px;
 									border-right:1px solid #597bb8; border-bottom:1px solid #597bb8; text-align:center;'>
-										<p>".$import." €</p>
+										<p>".$this->__escapeHtmlValue($import)." €</p>
 									</td>
 								</tr>
 								<tr>
@@ -9794,7 +9934,7 @@ class Intranet
 									</td>
 									<td style='width:20%; padding:10px; border-right:1px solid #597bb8;
 									border-bottom:1px solid #597bb8; text-align:center;'>
-										".$import." €
+										".$this->__escapeHtmlValue($import)." €
 									</td>
 								</tr>
 								<tr>
@@ -9847,7 +9987,7 @@ class Intranet
 				throw new RuntimeException('No s’ha pogut escriure el PDF temporal', 500);
 			}
 
-			if ( $generada == null || $generada == '' ) {
+			if ( $marcaGenerada && ( $generada == null || $generada == '' ) ) {
 				if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updGeneratFactura"] ) ) {
 					$date = new DateTime("now");
 					$dataGenerada = date_format($date, 'Y-m-d');
@@ -10745,8 +10885,9 @@ class Intranet
  				<th style='width: 7%'>PAGAT</th>
  				<th style='width: 8%'>PAGAMENT</th>
  				<th style='width: 15%'>DATA PAG</th>
- 				<th style='width: 12%'>BANC</th>
- 				<th style='width: 15%'>OBSERVACIONS</th>
+ 				<th style='width: 10%'>BANC</th>
+ 				<th style='width: 10%'>REFERÈNCIA</th>
+ 				<th style='width: 13%'>OBSERVACIONS</th>
  				<th style='width: 9%'>FRACCIO</th>
  				<th style='width: 3%'>ACCIONS</th>
  			</tr>";
@@ -10837,6 +10978,7 @@ class Intranet
  					".$pagamentTD."
  					<td>".$this->__mostrarInput(3, '', '', '', 'dataPag-'.$idCercat, 'text-center dataPag', '')."</td>
  					<td>".$banc."</td>
+ 					<td>".$this->__mostrarInput(2, '', '', '', 'reference-".$idCercat."', 'text-center payment-reference', '')."</td>
  					<td id='pagObs-".$idCercat."'>".$obs."</td>
  					<td id='fraccio-".$idCercat."'>".$textFrac."</td>
  					<td><i id='upd-insc-".$idCercat."' class='material-icons upd-inscripcio pointer'>check_circle</i></td>
@@ -10844,6 +10986,7 @@ class Intranet
  					<td id='tipus-".$idCercat."' class='d-none'>".$tipusI."</td>
  					<td id='efact-".$idCercat."' class='d-none'>".$efact."</td>
  					<td id='numFact-".$idCercat."' class='d-none'>".$numFact."</td>
+ 					<td id='idInsc-".$idCercat."' class='d-none'>".$id."</td>
  				</tr>";
  			}
  			$mostrar .= "</tbody></table></div>
@@ -14175,6 +14318,7 @@ class Intranet
 
 		$dnisProvisionals = [];
 		$dniDefinitius = [];
+		$existeixCerca = false;
 
 		/* Busco totes les inscripcions on el dni correspont a $dni */
 		if ( $dni != '' ) {
@@ -14409,8 +14553,8 @@ class Intranet
 							$j++;
 						}
 						if ( !$trobat ) {
+							if ( count($dniDefinitius) > 0 ) $dniUsuaris .= "|";
 							$dniDefinitius[] = $dniRes;
-							if ( $i > 0 ) $dniUsuaris .= "|";
 							$dniUsuaris .= $dniRes;
 						}
 
@@ -14660,7 +14804,7 @@ class Intranet
 			<div class='d-flex flex-column justify-content-center align-items-center
 				w-100 text-center border-bottom card-header '>
 				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center
-				justify-content-center d-flex'>".$cercaPer."</p>
+				justify-content-center d-flex'>".$this->__escapeHtmlValue($cercaPer)."</p>
 			</div>
 			<div class='card-body px-0'>
 				<div id='totes-factures' class='regCursos flex-column

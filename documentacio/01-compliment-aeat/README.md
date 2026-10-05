@@ -15,3 +15,8 @@ Un esborrany documental no acredita que la versió estigui preparada per signar 
 - decisió formal d'activació.
 
 Els fitxers Word/PDF derivats no han de convertir-se en una font paral·lela que contradigui el document canònic.
+
+
+## Decisions d'abast fiscal
+
+- [Abast de tipus de factura AEAT — exclusió funcional de F3](abast-tipus-factura-aeat.md): documenta que F3 existeix al catàleg AEAT però queda fora de l'abast funcional de SIF PrisMa 1.0.0 mentre no s'implementi i verifiqui el procediment de substitució/canje de factures simplificades.

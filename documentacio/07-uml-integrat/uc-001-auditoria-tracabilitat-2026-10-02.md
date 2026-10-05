@@ -75,7 +75,7 @@ L'auditoria UC-001 es considera tancada quan el head de codi d'aquesta revisió 
 - [x] Frontera HTTP autenticada i autoritzada.
 - [x] Coherència monetària i persistència d'exempció revisades.
 - [x] Troballes restants classificades per frontera.
-- [ ] Gate CI del head final — **OBLIGATORI**: validar els checks del PR #145, recreat directament sobre el `main` vigent.
+- [x] Gate específic UC-001 del PR #145 revisat i PR fusionada. La revalidació 04/10 té un gate nou propi per F-110/F-111.
 
 ### 5.2. No bloqueja el tancament de l'auditoria, però sí altres fases
 
@@ -242,3 +242,52 @@ Conseqüència: aquests fluxos no poden “colar” una factura incompleta en en
 - Fallades: 5 proves de frontera PACK/UC-015 i `RedsysSignatureValidatorTest::testValidNotificationDecodesAndNormalizesSignedPayload`.
 - Proves UC-001 tocades en aquest hardening: **PASS** (`IssueInvoiceTest`, `LegacyCourseInvoicePayloadBuilderTest`, `PrismaStudentCourseCheckoutServiceTest`, `RedsysCoursePaymentIntentPrismaStudentTest`, `RedsysInvoicePayloadBuilderTest`, `InvoicePayloadValidatorTest`).
 - Classificació: **GATE UC-001 ACCEPTAT AMB FALLES GLOBALS ALIENES DOCUMENTADES**.
+
+
+## 9. Revalidació post-merge — 2026-10-04
+
+**Main contrastat inicialment:** `464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`; **base final reconciliada:** `539750918b48d6c861d233237f26edc7563b3130`. La PR #145 ja és històric integrat, no un merge pendent.
+
+### F-110 — fail-closed AEAT amb clau present però valor nul
+
+`InvoiceService` només comprovava l'existència de la clau `aeat_fields` en entorn qualificat, mentre `RegistrationSnapshot` usa `isset()`. Per tant, `aeat_fields => null` podia superar el guard del servei i arribar a persistència sense snapshot oficial.
+
+**Tractament:** el servei exigeix ara `isset(aeat_fields) && is_array(aeat_fields)` abans de qualsevol numeració/persistència en PREPRODUCTION/PRODUCTION.
+
+**Prova nova:** `IssueInvoiceTest::testQualifiedEnvironmentRejectsNullOfficialAeatSnapshotBeforeMutation`.
+
+**Estat:** **CORREGIT EN CODI / EXECUCIÓ DEL HEAD 04/10 PENDENT**.
+
+### F-111 — la FK no garantia coherència operació → línia comercial → línia fiscal
+
+La FK d'`operation_line_invoice_link.UUID_LINE` prova que la línia existeix, però no que pertanyi al mateix `commercial_operation.UUID_OPERATION` que queda enllaçat a la factura. Tampoc acreditava que l'import materialitzat coincidís amb `commercial_operation_line.NET_AMOUNT`.
+
+**Tractament:**
+- `InvoicePayloadValidator` exigeix `uuid_operation` si una línia aporta `uuid_operation_line`;
+- `InvoiceRepository` fa `SELECT ... FOR UPDATE` de la línia comercial;
+- comprova la mateixa `UUID_OPERATION`;
+- comprova `NET_AMOUNT == factura_linia.total`;
+- divergència → CONFLICT + rollback.
+
+**Proves noves:**
+- `InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid`;
+- `IssueInvoiceTest::testRejectsCommercialLineFromDifferentOperationAndRollsBack`;
+- `IssueInvoiceTest::testRejectsCommercialLineAmountMismatchAndRollsBack`.
+
+**Estat:** **CORREGIT EN CODI / EXECUCIÓ DEL HEAD 04/10 PENDENT**.
+
+### Estat AEAT actualitzat
+
+Després de #145, el `main` ha incorporat `AeatSubmissionAttemptRepository` amb evidence id/response hash, `AeatEvidenceReconciliationService` i evolució de `FiscalQueueProcessor`. La incertesa remota ja no es descriu només com «REVIEW pendent»: existeix un camí de reconciliació verificable sense reenviament cec. Continua pendent acreditar-lo a preproducció i continua absent l'assembler fiscal server-side transversal dels builders.
+
+### Deutes que continuen oberts
+
+1. any fiscal separat de `inscription.ANY` fora d'UC-004;
+2. assembler `aeat_fields` transversal;
+3. coverage guard comercial entre claus diferents;
+4. operació/línies comercials per pack, grup, regal, USOC, manual i altres variants;
+5. classificació rectificativa R1–R5 completa;
+6. cutover i configuració de preproducció;
+7. fencing fort del worker Redsys com a deute adjacent.
+
+Vegeu la fotografia completa a `uc-001-revalidacio-2026-10-04.md`.

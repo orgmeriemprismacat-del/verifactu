@@ -53,6 +53,26 @@ final class ManualRefundPayloadBuilderTest
         Assert::same('REFUND|FACT:A2026/12|DATA:2026-06-12|IMPORT:25.50|BANC:BANC_TEST', $payload['idempotency_key']);
     }
 
+    public function testRegistersExternallyConfirmedRedsysRefund(): void
+    {
+        $payload = (new ManualRefundPayloadBuilder())
+            ->forExistingInvoice(
+                '11111111-1111-4111-8111-111111111111',
+                [
+                    'amount' => '40.00',
+                    'movement_date' => '2026-10-05 00:15:00',
+                    'method' => 'REDSYS',
+                    'reference' => 'RDS-RETURN-42',
+                ]
+            );
+
+        (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('REFUND', $payload['movement_type']);
+        Assert::same('REDSYS', $payload['method']);
+        Assert::same('RDS-RETURN-42', $payload['reference']);
+    }
+
     public function testRejectsInvalidRefundAmount(): void
     {
         Assert::throws(SifException::class, function (): void {
