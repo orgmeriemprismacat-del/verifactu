@@ -163,6 +163,38 @@ final class ManualTransferCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testSameBankEventRetryIsCaseInsensitiveOnBankNamespace(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|BANK-CASE|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $service = $this->service($db);
+        $payload = [
+            'uuid_factura' => $invoice['uuid_factura'],
+            'amount' => '120.00',
+            'movement_date' => '2026-10-03 10:45:00',
+            'external_bank_event_id' => 'CASE-STABLE-EVENT',
+            'bank' => 'caixa',
+        ];
+
+        $first = $service->register($db, $this->actor(), $payload);
+        $payload['bank'] = 'CAIXA';
+        $second = $service->register($db, $this->actor(), $payload);
+
+        Assert::same('CREATED', $first['status']);
+        Assert::same('REUSED', $second['status']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(
+            'CAIXA',
+            (string) $db->query('SELECT BANK_NAME FROM payment_transaction')->fetchColumn()
+        );
+    }
+
     public function testSameBankEventIdInDifferentBanksDoesNotCollide(): void
     {
         $db = TestDatabase::fresh();
