@@ -88,6 +88,9 @@ final class ManualTransferIntranetAdapterTest
             Assert::stringContainsString($needle, $js);
         }
 
+        Assert::stringContainsString('window.location.origin', $js);
+        Assert::same(false, str_contains($js, 'https://intranet.prisma.cat/ajax/'));
+
         if (str_contains($endpoint, 'SifLegacyPaymentProjection')
             || str_contains($endpoint, 'ConnexioWeb')
         ) {
