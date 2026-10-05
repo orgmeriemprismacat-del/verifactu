@@ -7,6 +7,26 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class GeneratedInvoiceLegacyPaymentSyncServiceTest
 {
+    public function testProjectionPreservesExistingLegacyPaymentDate(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/src/Service/GeneratedInvoiceLegacyPaymentSyncService.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not load generated invoice legacy payment sync service');
+        }
+
+        Assert::stringContainsString(
+            'COALESCE(`DATA PAG`, ?)',
+            $source
+        );
+        Assert::stringContainsString(
+            'ELSE `DATA PAG` END',
+            $source
+        );
+        Assert::same(false, str_contains($source, 'THEN ? ELSE NULL END'));
+    }
+
     public function testProjectsAggregateSifAmountAcrossLegacyInvoiceMembers(): void
     {
         $sif = new GeneratedInvoiceLegacySyncSifPdo('120.00');
