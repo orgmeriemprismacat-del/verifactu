@@ -1,7 +1,5 @@
 <?php
 
-require_once __DIR__ . '/load-runtime-secrets.php';
-
 return [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
@@ -33,42 +31,16 @@ return [
             explode(',', getenv('SIF_INVOICE_ISSUE_WRITE_ROLES') ?: '')
         ))),
     ],
-    'payments' => [
-        'write_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_PAYMENT_WRITE_ROLES') ?: '')
-        ))),
-        'reconcile_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(
-                ',',
-                getenv('SIF_PAYMENT_RECONCILE_ROLES')
-                    ?: getenv('SIF_PAYMENT_WRITE_ROLES')
-                    ?: ''
-            )
-        ))),
-    ],
-    'installment_payment' => [
-        'write_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES') ?: '')
-        ))),
-    ],
     'invoice_before_payment' => [
         'write_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_INVOICE_BEFORE_PAYMENT_WRITE_ROLES') ?: '')
         ))),
-    ],
-    'rectification' => [
-        'enabled' => filter_var(
-            getenv('SIF_UC005_RECTIFICATION_ENABLED') ?: '0',
-            FILTER_VALIDATE_BOOL
-        ),
-        'write_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
-        ))),
+        // Legal/tax mapping is deliberately runtime configuration. Do not hard-code
+        // an exemption cause for UC-004 without fiscal validation.
+        'aeat_tax_code' => getenv('SIF_UC004_AEAT_TAX_CODE') ?: '',
+        'aeat_regime_key' => getenv('SIF_UC004_AEAT_REGIME_KEY') ?: '',
+        'aeat_exemption_reason' => getenv('SIF_UC004_AEAT_EXEMPTION_REASON') ?: '',
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
@@ -81,72 +53,43 @@ return [
         ))),
         'max_results' => (int) (getenv('SIF_INVOICE_QUERY_MAX_RESULTS') ?: 50),
     ],
-    'student_economics' => [
-        'full_read_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(
-                ',',
-                getenv('SIF_STUDENT_ECONOMIC_FULL_READ_ROLES')
-                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
-                    ?: ''
-            )
-        ))),
-        'minimal_read_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(
-                ',',
-                getenv('SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES')
-                    ?: getenv('SIF_INVOICE_MINIMAL_READ_ROLES')
-                    ?: ''
-            )
-        ))),
-        'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
-    ],
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
-        'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
-        'verifactu_qr_base_url' => getenv('SIF_VERIFACTU_QR_BASE_URL') ?: (
-            (getenv('SIF_ENV') ?: 'local') === 'production'
-                ? 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR'
-                : 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
+        // UC-004 document enqueue is opt-in until a production renderer/worker
+        // is deployed. Enabling it without a generator version fails closed.
+        'uc004_enqueue_on_issue' => filter_var(
+            getenv('SIF_UC004_DOCUMENT_ENQUEUE') ?: '0',
+            FILTER_VALIDATE_BOOL
         ),
-        'qr_spec_version' => getenv('SIF_VERIFACTU_QR_SPEC_VERSION') ?: '0.5.0',
-        'qr_size_mm' => (int) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 35),
-        'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
-        'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
-        'dompdf_autoload' => getenv('SIF_DOMPDF_AUTOLOAD') ?: '',
+        'uc004_generator_version' => getenv('SIF_UC004_DOCUMENT_GENERATOR_VERSION') ?: '',
+        'uc004_renderer_factory_class' =>
+            getenv('SIF_UC004_DOCUMENT_RENDERER_FACTORY_CLASS') ?: '',
+        'uc004_worker_base_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_BASE_RETRY_SECONDS') ?: 60),
+        'uc004_worker_max_retry_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_MAX_RETRY_SECONDS') ?: 3600),
+        'uc004_worker_lease_seconds' =>
+            (int) (getenv('SIF_UC004_DOCUMENT_LEASE_SECONDS') ?: 900),
     ],
     'internal_api' => [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
-        'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
-        'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
-        'payment_reconciliation_signed_path' => getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH') ?: '/api/payments/reconcile.php',
-        'credit_apply_signed_path' => getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH') ?: '/api/credits/apply.php',
-        'installment_payment_signed_path' => getenv('SIF_INTERNAL_INSTALLMENT_SIGNED_PATH') ?: '/api/payments/installment.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
-        'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',
-        'course_change_manage_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php',
-        'enrollment_cancellation_signed_path' => getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH') ?: '/api/enrollment-cancellations/manage.php',
         'aeat_operations_signed_path' => getenv('SIF_INTERNAL_AEAT_OPERATIONS_SIGNED_PATH') ?: '/api/aeat/operations.php',
         'incident_signed_path' => getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
-        'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',
-        'redsys_gift_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_STATUS_SIGNED_PATH') ?: '/api/redsys/gift-status.php',
         'redsys_course_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_STATUS_SIGNED_PATH') ?: '/api/redsys/course-status.php',
         'usoc_signed_path' => getenv('SIF_INTERNAL_USOC_SIGNED_PATH') ?: '/api/usoc/manage.php',
         'novice_promotion_signed_path' => getenv('SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH') ?: '/api/novice-promotion/manage.php',
-        'claim_payment_signed_path' => getenv('SIF_INTERNAL_CLAIM_PAYMENT_SIGNED_PATH') ?: '/api/claim-payments/register.php',
         'gift_redemption_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH') ?: '/api/gifts/redemption/redeem.php',
         'gift_redemption_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_REDEMPTION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/redemption/notifications.php',
-        'gift_reservation_notification_signed_path' => getenv('SIF_INTERNAL_GIFT_RESERVATION_NOTIFICATION_SIGNED_PATH') ?: '/api/gifts/reservation/notifications.php',
     ],
     'course_change' => [
         'preview_roles' => array_values(array_filter(array_map(
@@ -158,31 +101,6 @@ return [
                     ?: ''
             )
         ))),
-        'write_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(
-                ',',
-                getenv('SIF_COURSE_CHANGE_WRITE_ROLES')
-                    ?: getenv('SIF_COURSE_CHANGE_PREVIEW_ROLES')
-                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
-                    ?: ''
-            )
-        ))),
-    ],
-    'enrollment_cancellation' => [
-        'preview_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(
-                ',',
-                getenv('SIF_ENROLLMENT_CANCELLATION_PREVIEW_ROLES')
-                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
-                    ?: ''
-            )
-        ))),
-        'manage_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_ENROLLMENT_CANCELLATION_MANAGE_ROLES') ?: '')
-        ))),
     ],
     'usoc' => [
         'read_roles' => array_values(array_filter(array_map(
@@ -192,12 +110,6 @@ return [
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_USOC_MANAGE_ROLES') ?: '')
-        ))),
-    ],
-    'claim_payments' => [
-        'manage_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES') ?: '')
         ))),
     ],
     'incidents' => [
@@ -215,10 +127,8 @@ return [
         'launch_key_id' => getenv('SIF_PANEL_LAUNCH_KEY_ID') ?: '',
         'launch_secret' => getenv('SIF_PANEL_LAUNCH_SECRET') ?: '',
         'launch_path' => getenv('SIF_PANEL_INCIDENTS_PATH') ?: '/sif/incidencies/',
-        'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
-        'version_session_ttl_seconds' => (int) (getenv('SIF_PANEL_VERSION_SESSION_TTL') ?: 1800),
     ],
     'redsys' => [
         'merchant_key' => getenv('SIF_REDSYS_MERCHANT_KEY') ?: '',
@@ -244,53 +154,17 @@ return [
             explode(',', getenv('SIF_NOVICE_PROMOTION_MANAGE_ROLES') ?: '')
         ))),
     ],
-    'version_governance' => [
-        'read_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_VERSION_READ_ROLES') ?: '')
-        ))),
-        'manage_roles' => array_values(array_filter(array_map(
-            'trim',
-            explode(',', getenv('SIF_VERSION_MANAGE_ROLES') ?: '')
-        ))),
-        'runtime_git_revision' => getenv('SIF_RUNTIME_GIT_REVISION') ?: '',
-        'release_manifest_path' => getenv('SIF_RELEASE_MANIFEST_PATH') ?: '',
-        'declaration_root' => getenv('SIF_DECLARATION_ROOT') ?: '',
-        'activation_enabled' => filter_var(
-            getenv('SIF_VERSION_ACTIVATION_ENABLED') ?: '0',
-            FILTER_VALIDATE_BOOLEAN
-        ),
-        'require_backup_evidence' => filter_var(
-            getenv('SIF_VERSION_REQUIRE_BACKUP_EVIDENCE') ?: '1',
-            FILTER_VALIDATE_BOOLEAN
-        ),
-    ],
     'aeat' => [
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
-        'transport_mode' => strtolower(trim(getenv('SIF_AEAT_TRANSPORT_MODE') ?: '')),
-        'production_enabled' => getenv('SIF_AEAT_PRODUCTION_ENABLED') === '1',
-        'release_id' => getenv('SIF_AEAT_RELEASE_ID') ?: '',
-        'release_gate_file' => getenv('SIF_AEAT_RELEASE_GATE_FILE') ?: '',
-        'runtime_environment' => getenv('SIF_ENV') ?: 'local',
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
         'certificate_path' => getenv('SIF_AEAT_CERT_PATH') ?: '',
         'certificate_password' => getenv('SIF_AEAT_CERT_PASSWORD') ?: '',
-        'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR') ?: '',
         'issuer_nif' => getenv('SIF_ISSUER_NIF') ?: '',
-        'system_producer_name' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NAME')
-            ?: getenv('SIF_ISSUER_NAME') ?: '',
-        'system_producer_nif' => getenv('SIF_AEAT_SYSTEM_PRODUCER_NIF')
-            ?: getenv('SIF_ISSUER_NIF') ?: '',
         'system_name' => getenv('SIF_AEAT_SYSTEM_NAME') ?: '',
         'system_id' => getenv('SIF_AEAT_SYSTEM_ID') ?: '',
         'system_version' => getenv('SIF_AEAT_SYSTEM_VERSION') ?: '',
         'installation_id' => getenv('SIF_AEAT_INSTALLATION_ID') ?: '',
-        'producer_name' => getenv('SIF_AEAT_PRODUCER_NAME') ?: '',
-        'producer_nif' => getenv('SIF_AEAT_PRODUCER_NIF') ?: '',
-        'gift_tax_code' => getenv('SIF_AEAT_GIFT_TAX_CODE') ?: '',
-        'gift_regime_key' => getenv('SIF_AEAT_GIFT_REGIME_KEY') ?: '',
-        'gift_exemption_code' => getenv('SIF_AEAT_GIFT_EXEMPTION_CODE') ?: '',
         'max_attempts' => (int) (getenv('SIF_AEAT_MAX_ATTEMPTS') ?: 3),
         'base_retry_seconds' => (int) (getenv('SIF_AEAT_BASE_RETRY_SECONDS') ?: 60),
         'max_retry_seconds' => (int) (getenv('SIF_AEAT_MAX_RETRY_SECONDS') ?: 3600),

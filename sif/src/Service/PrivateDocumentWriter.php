@@ -76,20 +76,14 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         }
 
         $verified = file_get_contents($target);
-        if ($verified === false) {
-            throw SifException::conflict('Published document integrity verification failed');
-        }
-
-        $verifiedHash = hash('sha256', $verified);
-        $verifiedSize = strlen($verified);
-        if (!hash_equals($hash, $verifiedHash) || $verifiedSize !== $size) {
+        if ($verified === false || !hash_equals($hash, hash('sha256', $verified))) {
             throw SifException::conflict('Published document integrity verification failed');
         }
 
         return [
             'storage_key' => $storageKey,
-            'hash' => $verifiedHash,
-            'size' => $verifiedSize,
+            'hash' => $hash,
+            'size' => $size,
             'reused' => false,
         ];
     }

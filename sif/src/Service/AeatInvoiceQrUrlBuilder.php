@@ -45,9 +45,8 @@ final class AeatInvoiceQrUrlBuilder
 
         if (
             $invoiceNumber === ''
-            || !$this->isValidUtf8($invoiceNumber)
-            || $this->characterLength($invoiceNumber) > 60
-            || preg_match('/[\\p{Cc}\\p{Cf}]/u', $invoiceNumber) === 1
+            || strlen($invoiceNumber) > 60
+            || !$this->isPrintableAscii($invoiceNumber)
         ) {
             throw SifException::validation('Invalid invoice number for AEAT invoice QR');
         }
@@ -119,15 +118,15 @@ final class AeatInvoiceQrUrlBuilder
         return $canonical === '-0' ? '0' : $canonical;
     }
 
-    private function isValidUtf8(string $value): bool
+    private function isPrintableAscii(string $value): bool
     {
-        return preg_match('//u', $value) === 1;
-    }
+        for ($i = 0, $length = strlen($value); $i < $length; $i++) {
+            $ord = ord($value[$i]);
+            if ($ord < 32 || $ord > 126) {
+                return false;
+            }
+        }
 
-    private function characterLength(string $value): int
-    {
-        return function_exists('mb_strlen')
-            ? mb_strlen($value, 'UTF-8')
-            : strlen($value);
+        return true;
     }
 }

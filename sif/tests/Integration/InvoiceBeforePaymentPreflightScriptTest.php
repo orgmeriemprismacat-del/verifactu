@@ -25,6 +25,15 @@ final class InvoiceBeforePaymentPreflightScriptTest
         Assert::stringContainsString('invoice_before_payment_coverage_table', $source);
         Assert::stringContainsString('payment_transaction_table', $source);
         Assert::stringContainsString('payment_allocation_table', $source);
+        Assert::stringContainsString('document_job_table', $source);
+        Assert::stringContainsString('factura_documents_table', $source);
+        Assert::stringContainsString('document_queue_configuration_safe', $source);
+        Assert::stringContainsString('document_root_ready_if_queue_enabled', $source);
+        Assert::stringContainsString('document_renderer_factory_ready_if_queue_enabled', $source);
+        Assert::stringContainsString('FiscalDocumentRendererFactoryInterface', $source);
+        Assert::stringContainsString('aeat_mapping_ready_if_qualified', $source);
+        Assert::stringContainsString('aeat_identity_ready_if_qualified', $source);
+        Assert::stringContainsString('known_pending', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 

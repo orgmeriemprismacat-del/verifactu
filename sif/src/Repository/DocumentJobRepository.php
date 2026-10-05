@@ -12,29 +12,6 @@ final class DocumentJobRepository
         $this->uuidGenerator ??= new UuidGenerator();
     }
 
-    public function enqueue(
-        \PDO $db,
-        string $uuidFactura,
-        string $documentType,
-        string $generatorVersion,
-        string $correlationId
-    ): array {
-        $result = $this->ensurePending(
-            $db,
-            $uuidFactura,
-            $documentType,
-            $generatorVersion,
-            $correlationId
-        );
-
-        return [
-            'uuid_job' => (string) $result['uuid_job'],
-            'document_type' => (string) $result['document_type'],
-            'status' => (string) $result['status'],
-            'idempotency_reused' => (bool) ($result['reused'] ?? false),
-        ];
-    }
-
     public function ensurePending(
         \PDO $db,
         string $uuidFactura,

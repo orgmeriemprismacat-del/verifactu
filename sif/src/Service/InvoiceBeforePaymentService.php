@@ -18,8 +18,12 @@ final class InvoiceBeforePaymentService
         $payload = $this->payloadBuilder->build($input);
         $result = $this->invoices->issueInvoice($payload);
 
+        // The fiscal invoice transaction has already committed here. Document
+        // work is deliberately post-COMMIT so a renderer/storage incident can
+        // never roll back or recreate the fiscal ALTA.
         if ($this->documents === null) {
             $result['document_status'] = 'NOT_ENQUEUED';
+
             return $result;
         }
 
@@ -29,10 +33,8 @@ final class InvoiceBeforePaymentService
                 (string) $payload['idempotency_key']
             );
         } catch (\Throwable) {
-            // The fiscal invoice is already committed at this point. A
-            // document-queue failure must never turn into a second invoice on
-            // retry. Surface the document failure independently and let the
-            // caller retry the same idempotent UC-004 command.
+            // Retrying UC-004 remains safe: InvoiceService reuses the same
+            // invoice UUID and the document queue is idempotent independently.
             $result['document_status'] = 'ERROR';
             $result['document_error_code'] = 'DOCUMENT_QUEUE_FAILED';
 

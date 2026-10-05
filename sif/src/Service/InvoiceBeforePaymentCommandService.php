@@ -60,13 +60,11 @@ final class InvoiceBeforePaymentCommandService
         }
 
         $claims = $this->coverage->findClaims($this->sifDb, $relations);
-        if ($claims === []) {
-            return;
+        if ($claims !== []) {
+            throw SifException::conflict(
+                'One or more selected inscriptions are already claimed by an existing invoice-before-payment operation'
+            );
         }
-
-        throw SifException::conflict(
-            'One or more selected inscriptions are already claimed by an existing invoice-before-payment operation'
-        );
     }
 
     public function confirm(
