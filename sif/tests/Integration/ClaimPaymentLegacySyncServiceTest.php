@@ -43,6 +43,40 @@ final class ClaimPaymentLegacySyncServiceTest
         }, 409);
     }
 
+    public function testRejectsLegacyContractTotalDifferentFromSifInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LEGACY_CONTRACT|MISMATCH',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = new ClaimPaymentLegacySyncService();
+
+        Assert::throws(SifException::class, function () use ($db, $invoice, $service): void {
+            $service->assertBaselineSynchronized(
+                $db,
+                new ClaimPaymentLegacySyncSpyPdo('130.00', '0.00'),
+                10,
+                123,
+                $invoice['uuid_factura']
+            );
+        }, 409);
+
+        Assert::throws(SifException::class, function () use ($db, $invoice, $service): void {
+            $service->syncAfterSifSuccess(
+                $db,
+                new ClaimPaymentLegacySyncSpyPdo('130.00', '0.00'),
+                10,
+                123,
+                $invoice['uuid_factura'],
+                $invoice['num_visible'],
+                '10.00'
+            );
+        }, 409);
+    }
+
     public function testEmptyLegacyPaymentIsEquivalentToZeroBaseline(): void
     {
         $db = TestDatabase::fresh();
@@ -112,6 +146,48 @@ final class ClaimPaymentLegacySyncServiceTest
         Assert::same(123, $legacy->updatedIdpag);
     }
 
+    public function testFullPaymentProjectsActualSifMovementDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LEGACY_SYNC|PAYMENT_DATE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'CLAIM|RECEIPT:BANK_REFERENCE:PAYMENT-DATE-120',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '120.00',
+            'movement_date' => '2026-10-01 09:15:00',
+            'reference' => 'PAYMENT-DATE-120',
+            'idpag' => 123,
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '120.00',
+                'allocation_type' => 'CLAIM_PAYMENT',
+            ]],
+        ]);
+
+        $legacy = new ClaimPaymentLegacySyncSpyPdo('120.00', '0.00');
+        $result = (new ClaimPaymentLegacySyncService())->syncAfterSifSuccess(
+            $db,
+            $legacy,
+            10,
+            123,
+            $invoice['uuid_factura'],
+            $invoice['num_visible'],
+            '120.00'
+        );
+
+        Assert::same('PAID', $result['status']);
+        Assert::same('2026-10-01 09:15:00', $result['payment_date']);
+        Assert::same('2026-10-01 09:15:00', $legacy->updatedPaymentDate);
+    }
+
     public function testRetryAcceptsAlreadySynchronizedLegacyProjection(): void
     {
         $db = TestDatabase::fresh();
@@ -151,6 +227,57 @@ final class ClaimPaymentLegacySyncServiceTest
 
         Assert::same(true, $result['already_synchronized']);
         Assert::same('40.00', $result['projected_payment']);
+    }
+
+    public function testAcceptsConcurrentClaimReceiptsFromValidSifProjectionCheckpoint(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LEGACY_SYNC|CONCURRENT',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $payments = RegisterPaymentTest::paymentServiceFor($db);
+        foreach ([
+            ['key' => 'CLAIM|RECEIPT:BANK_REFERENCE:CONCURRENT-40', 'amount' => '40.00', 'date' => '2026-10-04 07:00:00'],
+            ['key' => 'CLAIM|RECEIPT:BANK_REFERENCE:CONCURRENT-30', 'amount' => '30.00', 'date' => '2026-10-04 07:00:01'],
+        ] as $movement) {
+            $payments->registerPayment([
+                'idempotency_key' => $movement['key'],
+                'movement_type' => 'CHARGE',
+                'method' => 'TRANSFERENCIA',
+                'source_channel' => 'INTRANET',
+                'amount' => $movement['amount'],
+                'movement_date' => $movement['date'],
+                'reference' => $movement['key'],
+                'idpag' => 123,
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => $movement['amount'],
+                    'allocation_type' => 'CLAIM_PAYMENT',
+                ]],
+            ]);
+        }
+
+        // Simula que el primer request ja havia projectat 40, mentre el segon
+        // cobrament havia fet commit al SIF abans d'arribar al seu sync legacy.
+        $legacy = new ClaimPaymentLegacySyncSpyPdo('120.00', '40.00');
+        $result = (new ClaimPaymentLegacySyncService())->syncAfterSifSuccess(
+            $db,
+            $legacy,
+            10,
+            123,
+            $invoice['uuid_factura'],
+            $invoice['num_visible'],
+            '30.00'
+        );
+
+        Assert::same('40.00', $result['previous_legacy_payment']);
+        Assert::same('70.00', $result['projected_payment']);
+        Assert::same('PARTIALLY_PAID', $result['status']);
+        Assert::same('70.00', $legacy->updatedPayment);
     }
 
     public function testRejectsProjectionWhenLegacyDeltaContainsUnmigratedHistory(): void
@@ -198,6 +325,7 @@ final class ClaimPaymentLegacySyncSpyPdo extends \PDO
     public ?string $updatedPayment = null;
     public ?int $updatedIdInsc = null;
     public ?int $updatedIdpag = null;
+    public ?string $updatedPaymentDate = null;
 
     public function __construct(
         private string $contractTotal,
@@ -256,8 +384,11 @@ final class ClaimPaymentLegacySyncUpdateStatement extends \PDOStatement
     {
         $params ??= [];
         $this->db->updatedPayment = (string) ($params[0] ?? '');
-        $this->db->updatedIdInsc = isset($params[8]) ? (int) $params[8] : null;
-        $this->db->updatedIdpag = isset($params[9]) ? (int) $params[9] : null;
+        $this->db->updatedPaymentDate = isset($params[2]) && $params[2] !== null
+            ? (string) $params[2]
+            : null;
+        $this->db->updatedIdInsc = isset($params[7]) ? (int) $params[7] : null;
+        $this->db->updatedIdpag = isset($params[8]) ? (int) $params[8] : null;
         $this->rows = 1;
 
         return true;

@@ -66,13 +66,14 @@ final class ClaimPaymentInvoiceLinkRepository
 
         $stmt = $db->prepare(
             'SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT,
-                    r.IDPAG
+                    f.TIPUS_SERIE, f.TIPUS_FACTURA, r.IDPAG
              FROM factura AS f
              INNER JOIN fact_rels AS r ON r.UUID_FACTURA = f.UUID_FACTURA
              WHERE ' . $selectorSql . '
                AND r.SOURCE_TYPE = \'INSCRIPCIO\'
                AND r.SOURCE_ID = ?
                AND r.RELATION_TYPE = \'ORIGIN\'
+               AND f.ESTAT_FACTURA = \'ISSUED\'
              LIMIT 2'
         );
         $stmt->execute(array_merge($selectorParams, [$inscriptionId]));
@@ -85,6 +86,20 @@ final class ClaimPaymentInvoiceLinkRepository
         }
 
         $row = $rows[0];
+        if (!isset($row['IDPAG']) || (int) $row['IDPAG'] <= 0) {
+            throw SifException::conflict(
+                'Claim payment invoice relation has no valid legacy IDPAG'
+            );
+        }
+
+        $series = strtoupper(trim((string) ($row['TIPUS_SERIE'] ?? '')));
+        $invoiceType = strtoupper(trim((string) ($row['TIPUS_FACTURA'] ?? '')));
+        if ($series === 'R' || str_starts_with($invoiceType, 'R')) {
+            throw SifException::conflict(
+                'Claim payment requires consolidated fiscal-family resolution for rectified invoice'
+            );
+        }
+
         $originCount = $db->prepare(
             "SELECT COUNT(DISTINCT SOURCE_ID)
              FROM fact_rels

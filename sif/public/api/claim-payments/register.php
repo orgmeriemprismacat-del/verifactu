@@ -39,6 +39,9 @@ if ($rawBody === false) {
     return;
 }
 
+$sifPaymentPersisted = false;
+$persistedPaymentResult = null;
+
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
@@ -86,8 +89,8 @@ try {
         $payload['external_receipt_type'] ?? null
     );
     $externalReceiptId = claimPaymentExternalReceiptId(
-        $payload['external_receipt_id'] ?? null,
-        $externalReceiptType
+        $externalReceiptType,
+        $payload['external_receipt_id'] ?? null
     );
 
     $paymentInput = $payload['payment'] ?? null;
@@ -263,6 +266,9 @@ try {
         }
     );
 
+    $sifPaymentPersisted = true;
+    $persistedPaymentResult = $result;
+
     $legacySyncContext = $result['_legacy_sync'] ?? null;
     unset($result['_legacy_sync']);
     if (!is_array($legacySyncContext)) {
@@ -290,13 +296,13 @@ try {
         'occurred_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
             ->format('Y-m-d H:i:s.u'),
     ];
-    try {
-        $paymentAudit->append($db, $legacyAuditBase + [
-            'result' => 'REQUESTED',
-            'is_terminal' => false,
-        ]);
+    $paymentAudit->append($db, $legacyAuditBase + [
+        'result' => 'REQUESTED',
+        'is_terminal' => false,
+    ]);
 
-        $legacyDb->beginTransaction();
+    $legacyDb->beginTransaction();
+    try {
         $legacySync = $legacySyncService->syncAfterSifSuccess(
             $db,
             $legacyDb,
@@ -324,16 +330,11 @@ try {
             $legacyDb->rollBack();
         }
 
-        try {
-            $paymentAudit->append($db, $legacyAuditBase + [
-                'result' => 'FAILED',
-                'is_terminal' => true,
-                'error_code' => claimPaymentErrorCode($legacyException),
-            ]);
-        } catch (Throwable) {
-            // The payment is already committed. Do not mask that fact if
-            // recording the reconciliation failure also fails.
-        }
+        $paymentAudit->append($db, $legacyAuditBase + [
+            'result' => 'FAILED',
+            'is_terminal' => true,
+            'error_code' => claimPaymentErrorCode($legacyException),
+        ]);
 
         $result['claim_case_id'] = $claimCaseId;
         $result['source_inscription_id'] = $sourceInscriptionId;
@@ -342,7 +343,7 @@ try {
 
         JsonResponse::send([
             'ok' => false,
-            'error' => 'El cobrament ha quedat registrat al SIF, però la projecció legacy o la seva auditoria requereix reconciliació.',
+            'error' => 'El cobrament ha quedat registrat al SIF, però la projecció legacy requereix reconciliació.',
             'payment_persisted' => true,
             'requires_reconciliation' => true,
             'payment' => $result,
@@ -361,6 +362,25 @@ try {
         'payment' => $result,
     ]);
 } catch (Throwable $exception) {
+    if ($sifPaymentPersisted) {
+        $payment = is_array($persistedPaymentResult) ? $persistedPaymentResult : [];
+        unset($payment['_legacy_sync']);
+        $payment['claim_case_id'] = $claimCaseId ?? null;
+        $payment['source_inscription_id'] = $sourceInscriptionId ?? null;
+        $payment['external_receipt_type'] = $externalReceiptType ?? null;
+        $payment['external_receipt_id'] = $externalReceiptId ?? null;
+
+        JsonResponse::send([
+            'ok' => false,
+            'error' => 'El cobrament ha quedat registrat al SIF, però falta completar o auditar la projecció legacy.',
+            'payment_persisted' => true,
+            'requires_reconciliation' => true,
+            'reconciliation_error_code' => claimPaymentErrorCode($exception),
+            'payment' => $payment,
+        ], 409);
+        return;
+    }
+
     JsonResponse::fromThrowable($exception);
 }
 
@@ -425,18 +445,18 @@ function claimPaymentPositiveInt(mixed $value, string $message): int
 }
 
 
-function claimPaymentExternalReceiptId(mixed $value, string $type): string
+function claimPaymentExternalReceiptId(string $type, mixed $value): string
 {
     $identifier = claimPaymentIdentifier($value, 'external receipt id');
-    $limits = [
-        'BANK_REFERENCE' => 120,
+    $maxLength = match ($type) {
         'DS_ORDER' => 40,
         'PROVIDER_REF' => 80,
-    ];
-    $maxLength = $limits[$type] ?? 0;
+        'BANK_REFERENCE' => 120,
+        default => throw SifException::validation('Invalid external receipt type'),
+    };
 
-    if ($maxLength <= 0 || strlen($identifier) > $maxLength) {
-        throw SifException::validation('Invalid external receipt id for type ' . $type);
+    if (strlen($identifier) > $maxLength) {
+        throw SifException::validation('External receipt id exceeds storage contract');
     }
 
     return $identifier;

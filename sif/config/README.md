@@ -196,6 +196,41 @@ El checkout PACK és fail-closed i no reutilitza imports, titular, correu ni end
 - Aquest control redueix CSRF cross-site i peticions directes no-AJAX; no substitueix rate limiting o controls anti-bot.
 
 
+## Cobrament de reclamació — UC-024
+
+UC-024 registra un cobrament real contra una factura SIF existent. La UI i el bridge de mutació queden **desactivats per defecte**.
+
+### SIF / pay.prisma.cat
+
+- `SIF_ENV`: `test` o `preproduction` durant validació.
+- `SIF_DB_DSN`, `SIF_DB_USER`, `SIF_DB_PASSWORD`: BD SIF.
+- `SIF_LEGACY_DB_DSN`, `SIF_LEGACY_DB_USER`, `SIF_LEGACY_DB_PASSWORD`: BD legacy usada per validar baseline i projectar `PAGAMENT`.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: credencial HMAC compartida amb la intranet.
+- `SIF_INTERNAL_API_MAX_SKEW`: finestra anti-replay.
+- `SIF_INTERNAL_CLAIM_PAYMENT_SIGNED_PATH`: default `/api/claim-payments/register.php`.
+- `SIF_CLAIM_PAYMENT_MANAGE_ROLES`: rols que poden executar el registre. Sense rols, l'API falla tancada.
+
+### Intranet
+
+- `SIF_CLAIM_PAYMENT_UI_ENABLED=1`: activa **alhora** la UI «Registrar cobrament» i el bridge `registerClaimPaymentSif.php`. Absent/0: la UI no es carrega i el POST directe respon 503 sense cridar el SIF.
+- `SIF_INTERNAL_CLAIM_PAYMENT_URL`: URL HTTPS server-to-server del registre UC-024.
+- `SIF_INTERNAL_CLAIM_PAYMENT_SIGNED_PATH`: mateix path canònic que al SIF.
+- `SIF_INTERNAL_API_KEY_ID` / `SIF_INTERNAL_API_SECRET`: mateix parell HMAC.
+- `INTRANET_ALLOWED_ORIGINS`: allowlist d'orígens de la intranet.
+
+El navegador no rep secrets ni selecciona factura, actor o `claim_case_id`. El bridge deriva l'actor de sessió i el cas de reclamació; el SIF resol factura i `IDPAG` via `fact_rels`.
+
+### Activació
+
+1. desplegar amb `SIF_CLAIM_PAYMENT_UI_ENABLED=0`;
+2. executar `php sif/scripts/preflight-claim-payment.php` a `pay-pre`;
+3. verificar API signada i rols;
+4. activar el flag només a `intranet-pre`;
+5. executar els casos E2E documentats a `documentacio/07-uml-integrat/uc-024-validacio-preproduccio.md`;
+6. conservar SHA, JSON/SQL anonimitzat i resultats abans de producció.
+
+No usar `SIF_INTERNAL_API_ALLOW_HTTP=1` fora de localhost/desenvolupament.
+
 ## Promoció docent novell — UC-111
 
 UC-111 té dues fronteres diferents a la intranet i s'han de configurar totes dues en preproducció.

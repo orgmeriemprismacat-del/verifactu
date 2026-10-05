@@ -2,11 +2,6 @@
 	'use strict';
 
 	const ENDPOINT = '/ajax/facturacio/registerClaimPaymentSif.php';
-	const RECEIPT_MAX_LENGTH = {
-		BANK_REFERENCE: 120,
-		DS_ORDER: 40,
-		PROVIDER_REF: 80
-	};
 	const BUTTON_CLASS = 'uc024-register-payment';
 	const OVERLAY_ID = 'uc024-payment-overlay';
 
@@ -96,9 +91,7 @@
 							'<option value="MANUAL">Manual</option>' +
 						'</select>' +
 					'</label>' +
-					'<label>Banc (opcional)' +
-						'<input name="bank" type="text" maxlength="80" autocomplete="off">' +
-					'</label>' +
+
 					'<label>Observacions (opcional)' +
 						'<textarea name="notes" maxlength="1000" rows="3"></textarea>' +
 					'</label>' +
@@ -135,19 +128,9 @@
 		overlay.querySelector('.uc024-close').addEventListener('click', closeDialog);
 		overlay.querySelector('.uc024-cancel').addEventListener('click', closeDialog);
 		overlay.querySelector('.uc024-payment-backdrop').addEventListener('click', closeDialog);
-		const form = overlay.querySelector('#uc024-payment-form');
-		form.addEventListener('submit', submitPayment);
-		form.elements.externalReceiptType.addEventListener('change', function () {
-			updateReceiptConstraint(form);
-		});
+		overlay.querySelector('#uc024-payment-form').addEventListener('submit', submitPayment);
 
 		return overlay;
-	}
-
-	function updateReceiptConstraint(form) {
-		const type = form.elements.externalReceiptType.value;
-		const maxLength = RECEIPT_MAX_LENGTH[type] || 120;
-		form.elements.externalReceiptId.maxLength = maxLength;
 	}
 
 	function openDialog(idInsc) {
@@ -157,7 +140,6 @@
 		form.elements.idInsc.value = String(idInsc);
 		form.elements.requestId.value = newRequestId();
 		form.elements.movementDate.value = localDateTimeValue();
-		updateReceiptConstraint(form);
 		const error = overlay.querySelector('.uc024-payment-error');
 		error.hidden = true;
 		error.textContent = '';
@@ -184,6 +166,7 @@
 		event.preventDefault();
 
 		const form = event.currentTarget;
+		form.elements.movementDate.max = localDateTimeValue();
 		if (!form.reportValidity()) return;
 
 		const token = csrfToken();
@@ -206,7 +189,6 @@
 			'amount',
 			'movementDate',
 			'method',
-			'bank',
 			'notes'
 		].forEach(function (name) {
 			body.set(name, form.elements[name].value);
@@ -233,6 +215,27 @@
 				payload = await response.json();
 			} catch (parseError) {
 				throw new Error('Resposta no vàlida del servidor.');
+			}
+
+			if (
+				payload
+				&& payload.payment_persisted === true
+				&& payload.requires_reconciliation === true
+				&& payload.payment
+			) {
+				const persistedUuid = payload.payment.uuid_payment
+					? ' UUID: ' + payload.payment.uuid_payment
+					: '';
+				errorBox.textContent =
+					errorText(
+						payload,
+						'El cobrament ja consta al SIF però falta completar la conciliació.'
+					)
+					+ persistedUuid
+					+ ' No registris un altre cobrament ni canviïs la referència externa. '
+					+ 'Reintenta aquest mateix rebut quan la incidència estigui resolta.';
+				errorBox.hidden = false;
+				return;
 			}
 
 			if (!response.ok || !payload || payload.ok !== true || !payload.payment) {

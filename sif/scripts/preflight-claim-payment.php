@@ -30,10 +30,22 @@ $checks = [
     'fact_rels_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'payment_external_receipt_claim_table' => false,
     'payment_action_event_table' => false,
     'internal_api_request_table' => false,
+    'invoice_claim_columns' => false,
+    'fact_rels_claim_columns' => false,
+    'payment_receipt_columns' => false,
+    'payment_allocation_claim_columns' => false,
+    'payment_external_receipt_claim_columns' => false,
+    'payment_action_audit_columns' => false,
+    'internal_api_request_columns' => false,
     'payment_payload_hash_version_column' => false,
     'fiscal_chain_state_seeded' => false,
+    'legacy_database_config_separate' =>
+        trim((string) ($config['legacy_db']['dsn'] ?? '')) !== ''
+        && trim((string) ($config['legacy_db']['dsn'] ?? ''))
+            !== trim((string) ($config['db']['dsn'] ?? '')),
     'legacy_database_connectivity' => false,
     'legacy_inscripcions_table' => false,
     'legacy_claim_payment_columns' => false,
@@ -49,12 +61,75 @@ try {
         'fact_rels',
         'payment_transaction',
         'payment_allocation',
+        'payment_external_receipt_claim',
         'payment_action_event',
         'internal_api_request',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
     }
 
+    $checks['invoice_claim_columns'] = columnsExist(
+        $sifDb,
+        'factura',
+        ['UUID_FACTURA', 'NUM_VISIBLE', 'TOTAL', 'ESTAT_FACTURA', 'ESTAT_COBRAMENT']
+    );
+    $checks['fact_rels_claim_columns'] = columnsExist(
+        $sifDb,
+        'fact_rels',
+        ['UUID_FACTURA', 'SOURCE_TYPE', 'SOURCE_ID', 'RELATION_TYPE', 'IDPAG']
+    );
+    $checks['payment_receipt_columns'] = columnsExist(
+        $sifDb,
+        'payment_transaction',
+        [
+            'UUID_PAYMENT',
+            'IDEMPOTENCY_KEY',
+            'TIPUS_MOVIMENT',
+            'IMPORT',
+            'DATA_MOVIMENT',
+            'PROVIDER_REF',
+            'DS_ORDER',
+            'IDPAG',
+            'REFERENCIA_BANCARIA',
+            'PAYLOAD_HASH',
+            'PAYLOAD_HASH_VERSION',
+            'ESTAT',
+        ]
+    );
+    $checks['payment_allocation_claim_columns'] = columnsExist(
+        $sifDb,
+        'payment_allocation',
+        ['ID', 'UUID_PAYMENT', 'UUID_FACTURA', 'IMPORT_ASSIGNAT', 'TIPUS_ASSIGNACIO']
+    );
+    $checks['payment_external_receipt_claim_columns'] = columnsExist(
+        $sifDb,
+        'payment_external_receipt_claim',
+        ['RECEIPT_KEY', 'RECEIPT_TYPE', 'RECEIPT_VALUE', 'UUID_PAYMENT']
+    );
+    $checks['payment_action_audit_columns'] = columnsExist(
+        $sifDb,
+        'payment_action_event',
+        [
+            'UUID_PAYMENT',
+            'PAYMENT_IDEMPOTENCY_KEY',
+            'REQUEST_ID',
+            'CORRELATION_ID',
+            'ACTION',
+            'RESULT',
+            'IS_TERMINAL',
+            'SOURCE_CHANNEL',
+            'ACTOR_ID',
+            'ACTOR_ROLE',
+            'CHANGESET_JSON',
+            'ERROR_CODE',
+            'OCCURRED_AT',
+        ]
+    );
+    $checks['internal_api_request_columns'] = columnsExist(
+        $sifDb,
+        'internal_api_request',
+        ['REQUEST_ID', 'KEY_ID', 'REQUESTED_AT']
+    );
     $checks['payment_payload_hash_version_column'] = columnExists(
         $sifDb,
         'payment_transaction',
@@ -122,6 +197,13 @@ function tableExists(\PDO $db, string $table): bool
 function columnExists(\PDO $db, string $table, string $column): bool
 {
     return in_array($column, tableColumns($db, $table), true);
+}
+
+function columnsExist(\PDO $db, string $table, array $required): bool
+{
+    $available = tableColumns($db, $table);
+
+    return array_diff($required, $available) === [];
 }
 
 function tableColumns(\PDO $db, string $table): array

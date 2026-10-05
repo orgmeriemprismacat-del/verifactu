@@ -58,6 +58,76 @@ final class ClaimPaymentInvoiceLinkRepositoryTest
         }, 409);
     }
 
+    public function testRejectsRectifiedOriginInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LINK|RECTIFIED',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $db->prepare(
+            'UPDATE factura SET ESTAT_FACTURA = ? WHERE UUID_FACTURA = ?'
+        )->execute(['RECTIFIED', $invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new ClaimPaymentInvoiceLinkRepository())
+                ->resolveUniqueOriginForInscription($db, 10);
+        }, 409);
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+    }
+
+    public function testRejectsIssuedRectificativeSeriesInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LINK|RECTIFICATIVE_SERIES',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $db->prepare(
+            'UPDATE factura
+             SET ESTAT_FACTURA = ?, TIPUS_SERIE = ?, TIPUS_FACTURA = ?
+             WHERE UUID_FACTURA = ?'
+        )->execute(['ISSUED', 'R', 'R1', $invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new ClaimPaymentInvoiceLinkRepository())
+                ->resolveUniqueOriginForInscription($db, 10);
+        }, 409);
+    }
+
+    public function testRejectsOriginRelationWithoutValidIdpag(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|LINK|NO_IDPAG',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $db->prepare(
+            'UPDATE fact_rels SET IDPAG = NULL
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = \'INSCRIPCIO\'
+               AND SOURCE_ID = ?'
+        )->execute([$invoice['uuid_factura'], 10]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new ClaimPaymentInvoiceLinkRepository())
+                ->resolveUniqueOriginForInscription($db, 10);
+        }, 409);
+    }
+
     public function testRejectsInvoiceThatBelongsToAnotherInscription(): void
     {
         $db = TestDatabase::fresh();

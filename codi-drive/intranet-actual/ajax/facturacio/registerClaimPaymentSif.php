@@ -23,6 +23,10 @@ try {
         throw new RuntimeException('Mètode no permès.', 405);
     }
 
+    if ((string) (getenv('SIF_CLAIM_PAYMENT_UI_ENABLED') ?: '0') !== '1') {
+        throw new RuntimeException('Registre de cobrament de reclamació desactivat.', 503);
+    }
+
     if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
         throw new RuntimeException('Sessió no vàlida.', 401);
     }
@@ -77,38 +81,66 @@ try {
         throw new RuntimeException('Tipus de referència externa no vàlid.', 422);
     }
 
-    $externalReceiptId = claimPaymentExternalReceiptId(
+    $externalReceiptId = claimPaymentIdentifier(
         $_POST['externalReceiptId'] ?? null,
-        $externalReceiptType
+        'Referència externa de cobrament no vàlida.'
     );
+    $externalReceiptMaxLength = match ($externalReceiptType) {
+        'DS_ORDER' => 40,
+        'PROVIDER_REF' => 80,
+        'BANK_REFERENCE' => 120,
+    };
+    if (strlen($externalReceiptId) > $externalReceiptMaxLength) {
+        throw new RuntimeException(
+            'La referència externa supera la longitud admesa pel seu tipus.',
+            422
+        );
+    }
 
-    $amountRaw = $_POST['amount'] ?? null;
-    if (!is_numeric($amountRaw) || (float) $amountRaw <= 0.0) {
+    $amountRaw = str_replace(',', '.', trim((string) ($_POST['amount'] ?? '')));
+    if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $amountRaw) !== 1) {
         throw new RuntimeException('Import de cobrament no vàlid.', 422);
     }
-    $amount = number_format((float) $amountRaw, 2, '.', '');
+    [$amountEuros, $amountDecimals] = array_pad(explode('.', $amountRaw, 2), 2, '');
+    $amountCents = ((int) $amountEuros * 100)
+        + (int) str_pad($amountDecimals, 2, '0', STR_PAD_RIGHT);
+    if ($amountCents <= 0) {
+        throw new RuntimeException('Import de cobrament no vàlid.', 422);
+    }
+    $amount = intdiv($amountCents, 100)
+        . '.'
+        . str_pad((string) ($amountCents % 100), 2, '0', STR_PAD_LEFT);
 
     $movementDateRaw = trim((string) ($_POST['movementDate'] ?? ''));
     if ($movementDateRaw === '') {
         throw new RuntimeException('Data de cobrament obligatòria.', 422);
     }
-    try {
-        $movementDate = (new DateTimeImmutable(
-            $movementDateRaw,
-            new DateTimeZone('Europe/Madrid')
-        ))->format('Y-m-d H:i:s');
-    } catch (Throwable) {
+    $movementDateParsed = DateTimeImmutable::createFromFormat(
+        '!Y-m-d\\TH:i',
+        $movementDateRaw,
+        new DateTimeZone('Europe/Madrid')
+    );
+    $movementDateErrors = DateTimeImmutable::getLastErrors();
+    if (
+        !$movementDateParsed instanceof DateTimeImmutable
+        || !($movementDateErrors === false || (
+            ($movementDateErrors['warning_count'] ?? 0) === 0
+            && ($movementDateErrors['error_count'] ?? 0) === 0
+        ))
+        || $movementDateParsed->format('Y-m-d\\TH:i') !== $movementDateRaw
+    ) {
         throw new RuntimeException('Data de cobrament no vàlida.', 422);
     }
+    $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Madrid'));
+    if ($movementDateParsed > $today->setTime(23, 59, 59)) {
+        throw new RuntimeException('La data del cobrament no pot ser futura.', 422);
+    }
+
+    $movementDate = $movementDateParsed->format('Y-m-d H:i:s');
 
     $method = strtoupper(trim((string) ($_POST['method'] ?? 'TRANSFERENCIA')));
     if (!in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)) {
         throw new RuntimeException('Mètode de cobrament no vàlid.', 422);
-    }
-
-    $bank = trim((string) ($_POST['bank'] ?? ''));
-    if (mb_strlen($bank, 'UTF-8') > 80) {
-        throw new RuntimeException('Banc no vàlid.', 422);
     }
 
     $notes = trim((string) ($_POST['notes'] ?? ''));
@@ -127,9 +159,6 @@ try {
         'movement_date' => $movementDate,
         'method' => $method,
     ];
-    if ($bank !== '') {
-        $payment['bank'] = $bank;
-    }
     if ($notes !== '') {
         $payment['notes'] = $notes;
     }
@@ -145,6 +174,28 @@ try {
     );
 
     $sifStatus = (int) ($response['_http_status'] ?? 0);
+    if (
+        ($response['payment_persisted'] ?? false) === true
+        && ($response['requires_reconciliation'] ?? false) === true
+        && is_array($response['payment'] ?? null)
+    ) {
+        $status = $sifStatus >= 400 && $sifStatus <= 599 ? $sifStatus : 409;
+        http_response_code($status);
+        echo json_encode(
+            [
+                'ok' => false,
+                'error' => trim((string) ($response['error'] ?? ''))
+                    ?: 'El cobrament ja consta al SIF però falta completar la conciliació legacy.',
+                'payment_persisted' => true,
+                'requires_reconciliation' => true,
+                'reconciliation_error_code' => $response['reconciliation_error_code'] ?? null,
+                'payment' => $response['payment'],
+            ],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        return;
+    }
+
     if (
         $sifStatus < 200
         || $sifStatus >= 300
@@ -242,29 +293,6 @@ function claimPaymentRequestId(mixed $value): string
     }
 
     return $requestId;
-}
-
-function claimPaymentExternalReceiptId(mixed $value, string $type): string
-{
-    $identifier = claimPaymentIdentifier(
-        $value,
-        'Referència externa de cobrament no vàlida.'
-    );
-    $limits = [
-        'BANK_REFERENCE' => 120,
-        'DS_ORDER' => 40,
-        'PROVIDER_REF' => 80,
-    ];
-    $maxLength = $limits[$type] ?? 0;
-
-    if ($maxLength <= 0 || strlen($identifier) > $maxLength) {
-        throw new RuntimeException(
-            'La referència externa és massa llarga per al tipus seleccionat.',
-            422
-        );
-    }
-
-    return $identifier;
 }
 
 function claimPaymentIdentifier(mixed $value, string $message): string

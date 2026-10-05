@@ -23,7 +23,16 @@ final class ClaimPaymentPreproductionScriptTest
             'fact_rels_table',
             'payment_action_event_table',
             'internal_api_request_table',
+            'invoice_claim_columns',
+            'fact_rels_claim_columns',
+            'payment_receipt_columns',
+            'payment_allocation_claim_columns',
+            'payment_external_receipt_claim_table',
+            'payment_external_receipt_claim_columns',
+            'payment_action_audit_columns',
+            'internal_api_request_columns',
             'payment_payload_hash_version_column',
+            'legacy_database_config_separate',
             'legacy_database_connectivity',
             'legacy_inscripcions_table',
             'legacy_claim_payment_columns',
@@ -34,6 +43,15 @@ final class ClaimPaymentPreproductionScriptTest
             Assert::stringContainsString($required, $source);
         }
 
+        Assert::stringContainsString('columnsExist', $source);
+        Assert::stringContainsString('PROVIDER_REF', $source);
+        Assert::stringContainsString('DS_ORDER', $source);
+        Assert::stringContainsString('REFERENCIA_BANCARIA', $source);
+        Assert::stringContainsString('payment_external_receipt_claim', $source);
+        Assert::stringContainsString('RECEIPT_KEY', $source);
+        Assert::stringContainsString('RECEIPT_TYPE', $source);
+        Assert::stringContainsString('RECEIPT_VALUE', $source);
+        Assert::stringContainsString('CHANGESET_JSON', $source);
         Assert::stringContainsString('safeError', $source);
         Assert::stringContainsString('configuration/connectivity check failed', $source);
     }

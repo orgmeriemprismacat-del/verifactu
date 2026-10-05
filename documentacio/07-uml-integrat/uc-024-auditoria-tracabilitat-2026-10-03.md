@@ -19,7 +19,7 @@ UC-024 disposa ara d’una implementació funcional completa en branca darrere f
 | Actor/auditoria transversal de la mutació | Sí | Sí | Sí: `PaymentActionGateway` + `payment_action_event` + `SYNC_LEGACY` | No | PARCIAL |
 | Pantalles de reclamació → ClaimPaymentService | Sí | Sí, bridge + JS feature-flagged | Sí | No | PARCIAL |
 | Autorització de mutació + CSRF | Sí | Sí al bridge nou | Sí: POST, Same-Origin/AJAX, CSRF, permís d’edició, HMAC intern | No | PARCIAL |
-| Outbox per correus | Sí, objectiu | No en les pantalles llegades | Sí: SMTP síncron | No | PENDENT |
+| Outbox per correus | UC-12/UC-43, no requisit de persistència econòmica UC-024 | No en les pantalles llegades | Sí: SMTP síncron | No | FORA D'ABAST UC-024 |
 | Proves unitàries/integració SIF | Sí | Sí | Sí, fitxers presents | pendent d'execució sobre el commit d'aquesta branca | PARCIAL |
 
 ## 2. Inventari real localitzat
@@ -134,6 +134,26 @@ La projecció UC-024 actualitza una única fila `inscripcions`. `ClaimPaymentInv
 - S’ha eliminat de `facturacio-recordatori-pagament-final.js` el handler mort `#upd-baixes → confirmaReclamacio()`; el flux útil continua a `#confirma-reclamacio → confirmaRecordatori()`.
 - Les dues branques de morositat per alumnat sense/amb certificat que passaven `$titol` no definit ara passen `$nomCurs`, que és el valor realment carregat.
 - `ClaimPaymentLegacyBoundaryTest` protegeix ambdues correccions de regressions estàtiques.
+
+### F-024-08 — Concurrència del mateix rebut — RESOLT A BRANCA
+
+La ruta transaccional de `PaymentService` recupera ara una col·lisió UNIQUE de la clau idempotent dins d'una transacció ja oberta, rellegeix el moviment i valida el mateix payload. Dos requests simultanis del mateix rebut acaben en `REUSED` quan són equivalents, no en un segon CHARGE.
+
+### F-024-09 — Coherència contracte legacy / factura SIF — RESOLT A BRANCA
+
+`ClaimPaymentLegacySyncService` exigeix `inscripcions.A_PAGAR == factura.TOTAL` a més de la coherència del pagat acumulat. Una divergència contractual bloqueja abans d'un CHARGE nou i també durant la reconciliació.
+
+### F-024-10 — Input econòmic i esquema parcial — RESOLT A BRANCA
+
+Imports UC-024 es validen com decimals exactes de màxim dues xifres decimals; dates impossibles o formats no admesos es rebutgen. El preflight comprova els camps efectivament utilitzats de factura, relacions, receipts, allocations, auditoria i anti-replay, no només l'existència de les taules.
+
+### F-024-11 — Activació només visual — RESOLT A BRANCA
+
+El feature flag ja no és només visual: amb `SIF_CLAIM_PAYMENT_UI_ENABLED != 1` el bridge de mutació respon 503 abans de cridar el SIF.
+
+### F-024-12 — Metadada bancària no persistent — RESOLT PER CONTRACTE
+
+El model aprovat no té una columna de banc separada. La UI nova ja no demana `bank` i els pagaments tipificats per rebut extern no incorporen aquesta metadada no persistent al hash. Es conserven `METODE` i la identitat externa autoritativa.
 
 ## 5. Seguretat i límits
 

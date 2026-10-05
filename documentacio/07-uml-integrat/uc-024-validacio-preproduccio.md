@@ -114,7 +114,8 @@ Si una factura conté diverses inscripcions d’origen:
 1. `SIF_CLAIM_PAYMENT_UI_ENABLED=0`.
 2. Obrir cadascuna de les quatre superfícies.
 3. Verificar que no apareix «Registrar cobrament».
-4. Confirmar que els fluxos de reclamació llegats continuen igual.
+4. Fer un POST directe controlat a `registerClaimPaymentSif.php` i verificar que respon feature-disabled/503 sense arribar al SIF.
+5. Confirmar que els fluxos de reclamació llegats continuen igual.
 
 ### E2E-02 — cobrament parcial bancari
 
@@ -218,6 +219,37 @@ Esperat:
 
 - HTTP 409;
 - UC-024 **no** crea un cobrament manual substitutiu.
+
+### E2E-10B — concurrència de dos rebuts bancaris
+
+Executar dos cobraments diferents sobre la mateixa inscripció amb molt poca separació temporal.
+
+Esperat:
+
+- dos `UUID_PAYMENT` diferents perquè són dos fets econòmics diferents;
+- cap `OVERPAID`;
+- el segon sync legacy pot partir de qualsevol checkpoint acumulat real del ledger SIF;
+- `inscripcions.PAGAMENT` acaba igual al net confirmat del SIF;
+- cap fals conflicte només perquè l'altre cobrament hagi fet commit abans de la projecció legacy.
+
+### E2E-10C — factura rectificada
+
+Marcar/controlar una factura original amb `ESTAT_FACTURA='RECTIFIED'` i intentar UC-024.
+
+Esperat:
+
+- HTTP 409;
+- cap `payment_transaction`;
+- cap canvi legacy.
+
+### E2E-10D — data real del cobrament
+
+Registrar un cobrament complet amb `movement_date` controlada i anterior a l'hora de la prova.
+
+Esperat:
+
+- `inscripcions.DATA PAG` coincideix amb la data del moviment confirmat SIF que completa el pagament;
+- no s'utilitza l'hora del procés de sincronització com a substitut.
 
 ### E2E-11 — seguretat negativa
 

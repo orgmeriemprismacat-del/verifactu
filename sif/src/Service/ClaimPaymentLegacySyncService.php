@@ -15,6 +15,17 @@ final class ClaimPaymentLegacySyncService
     ): array {
         $legacy = $this->legacyRow($legacyDb, $idInsc, $idpag);
         $legacyCents = $this->centsOrZero($legacy['PAGAMENT'] ?? null, 'legacy payment');
+        $contractCents = $this->positiveCents(
+            $legacy['A_PAGAR'] ?? null,
+            'legacy contract total'
+        );
+        $invoiceTotalCents = $this->invoiceTotalCents($sifDb, $uuidFactura);
+        if ($contractCents !== $invoiceTotalCents) {
+            throw SifException::conflict(
+                'Legacy contract total does not match SIF invoice total'
+            );
+        }
+
         $sifCents = $this->invoiceNetCents($sifDb, $uuidFactura);
 
         if ($legacyCents !== $sifCents) {
@@ -41,16 +52,23 @@ final class ClaimPaymentLegacySyncService
     ): array {
         $legacy = $this->legacyRow($legacyDb, $idInsc, $idpag, true);
         $legacyCents = $this->centsOrZero($legacy['PAGAMENT'] ?? null, 'legacy payment');
-        $contractCents = $this->cents($legacy['A_PAGAR'] ?? 0, 'legacy contract total');
+        $contractCents = $this->positiveCents(
+            $legacy['A_PAGAR'] ?? null,
+            'legacy contract total'
+        );
+        $invoiceTotalCents = $this->invoiceTotalCents($sifDb, $uuidFactura);
+        if ($contractCents !== $invoiceTotalCents) {
+            throw SifException::conflict(
+                'Legacy contract total does not match SIF invoice total'
+            );
+        }
+
         $sifCents = $this->invoiceNetCents($sifDb, $uuidFactura);
         $receiptCents = $this->positiveCents(
             $expectedReceiptAmount,
             'claim payment receipt amount'
         );
 
-        if ($contractCents <= 0) {
-            throw SifException::conflict('Legacy inscription has invalid contract total');
-        }
         if ($sifCents > $contractCents) {
             throw SifException::conflict('SIF invoice ledger exceeds legacy contract total');
         }
@@ -59,15 +77,25 @@ final class ClaimPaymentLegacySyncService
         }
 
         $delta = $sifCents - $legacyCents;
-        if ($delta !== 0 && $delta !== $receiptCents) {
+        if (
+            $delta !== 0
+            && !$this->isValidSifProjectionPoint(
+                $sifDb,
+                $uuidFactura,
+                $legacyCents
+            )
+        ) {
             throw SifException::conflict(
-                'Legacy payment delta does not match the reconciled external receipt'
+                'Legacy payment does not match a valid SIF ledger projection point'
             );
         }
 
         $paid = $sifCents >= $contractCents;
-        $timestamp = date('Y-m-d H:i:s');
-        $noteToken = 'SIF_CLAIM_PAYMENT ' . $uuidFactura;
+        $status = $paid ? 'PAID' : 'PARTIALLY_PAID';
+        $paymentDate = $paid
+            ? $this->latestConfirmedPositiveMovementDate($sifDb, $uuidFactura)
+            : null;
+        $noteToken = 'SIF_CLAIM_PAYMENT ' . $uuidFactura . ' ' . $status;
 
         $update = $legacyDb->prepare(
             "UPDATE inscripcions
@@ -87,8 +115,6 @@ final class ClaimPaymentLegacySyncService
                         '\n',
                         ?,
                         ' ',
-                        ?,
-                        ' ',
                         ?
                     )
                  END
@@ -97,12 +123,11 @@ final class ClaimPaymentLegacySyncService
         $update->execute([
             $this->amount($sifCents),
             $paid ? 1 : 0,
-            $timestamp,
+            $paymentDate,
             $paid ? 1 : 0,
             $noteToken,
             $noteToken,
             $numVisible,
-            $paid ? 'PAID' : 'PARTIALLY_PAID',
             $idInsc,
             $idpag,
         ]);
@@ -125,7 +150,8 @@ final class ClaimPaymentLegacySyncService
             'previous_legacy_payment' => $this->amount($legacyCents),
             'projected_payment' => $this->amount($sifCents),
             'receipt_amount' => $this->amount($receiptCents),
-            'status' => $paid ? 'PAID' : 'PARTIALLY_PAID',
+            'status' => $status,
+            'payment_date' => $paymentDate,
             'already_synchronized' => $delta === 0,
         ];
     }
@@ -159,6 +185,91 @@ final class ClaimPaymentLegacySyncService
         }
 
         return $row;
+    }
+
+    private function isValidSifProjectionPoint(
+        \PDO $sifDb,
+        string $uuidFactura,
+        int $legacyCents
+    ): bool {
+        if ($legacyCents === 0) {
+            return true;
+        }
+
+        $stmt = $sifDb->prepare(
+            "SELECT pt.ID, pt.TIPUS_MOVIMENT, SUM(pa.IMPORT_ASSIGNAT) AS IMPORT_ASSIGNAT
+             FROM payment_allocation AS pa
+             INNER JOIN payment_transaction AS pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.ESTAT = 'CONFIRMED'
+               AND pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION', 'REFUND')
+             GROUP BY pt.ID, pt.TIPUS_MOVIMENT
+             ORDER BY pt.ID"
+        );
+        $stmt->execute([$uuidFactura]);
+
+        $running = 0;
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            $amount = $this->cents(
+                $row['IMPORT_ASSIGNAT'] ?? 0,
+                'SIF payment allocation'
+            );
+            $type = strtoupper(trim((string) ($row['TIPUS_MOVIMENT'] ?? '')));
+            if ($type === 'REFUND') {
+                $running -= $amount;
+            } else {
+                $running += $amount;
+            }
+
+            if (max(0, $running) === $legacyCents) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function latestConfirmedPositiveMovementDate(
+        \PDO $sifDb,
+        string $uuidFactura
+    ): string {
+        $stmt = $sifDb->prepare(
+            "SELECT MAX(pt.DATA_MOVIMENT)
+             FROM payment_allocation AS pa
+             INNER JOIN payment_transaction AS pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.ESTAT = 'CONFIRMED'
+               AND pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')"
+        );
+        $stmt->execute([$uuidFactura]);
+        $date = trim((string) $stmt->fetchColumn());
+
+        if ($date === '') {
+            throw SifException::conflict(
+                'Paid claim invoice has no confirmed positive movement date'
+            );
+        }
+
+        return $date;
+    }
+
+    private function invoiceTotalCents(\PDO $sifDb, string $uuidFactura): int
+    {
+        $stmt = $sifDb->prepare(
+            'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ?'
+        );
+        $stmt->execute([$uuidFactura]);
+        $total = $stmt->fetchColumn();
+
+        if ($total === false) {
+            throw SifException::conflict(
+                'SIF invoice not found during claim payment legacy sync'
+            );
+        }
+
+        return $this->positiveCents($total, 'SIF invoice total');
     }
 
     private function invoiceNetCents(\PDO $sifDb, string $uuidFactura): int

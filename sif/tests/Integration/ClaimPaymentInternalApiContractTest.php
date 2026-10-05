@@ -13,8 +13,9 @@ final class ClaimPaymentInternalApiContractTest
         $client = file_get_contents($root . '/codi-drive/intranet-actual/SifInternalClaimPaymentClient.php');
         $transport = file_get_contents($root . '/codi-drive/intranet-actual/SifInternalUsocClient.php');
         $config = file_get_contents($root . '/sif/config/sif.php');
+        $paymentService = file_get_contents($root . '/sif/src/Service/PaymentService.php');
 
-        if ($api === false || $client === false || $transport === false || $config === false) {
+        if ($api === false || $client === false || $transport === false || $config === false || $paymentService === false) {
             Assert::fail('Could not read UC-024 internal API contract files');
         }
 
@@ -22,6 +23,9 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('claim_payment_signed_path', $api);
         Assert::stringContainsString('assertClaimPaymentRole', $api);
         Assert::stringContainsString('PaymentActionGateway', $api);
+        Assert::stringContainsString('registerPaymentInTransaction', $paymentService);
+        Assert::stringContainsString('isDuplicateKeyException', $paymentService);
+        Assert::stringContainsString('findByIdempotencyKey', $paymentService);
         Assert::stringContainsString('PaymentActionEventRepository', $api);
         Assert::stringContainsString('LINK_CLAIM_PAYMENT', $api);
         Assert::stringContainsString('registerByUuidInTransaction', $api);
@@ -36,8 +40,10 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('syncAfterSifSuccess', $api);
         Assert::stringContainsString("'action' => 'SYNC_LEGACY'", $api);
         Assert::stringContainsString('payment_persisted', $api);
-        Assert::stringContainsString('projecció legacy o la seva auditoria requereix reconciliació', $api);
         Assert::stringContainsString('requires_reconciliation', $api);
+        Assert::stringContainsString('sifPaymentPersisted', $api);
+        Assert::stringContainsString('persistedPaymentResult', $api);
+        Assert::stringContainsString('reconciliation_error_code', $api);
         Assert::stringContainsString('assertUuidMatches', $api);
         Assert::stringContainsString('assertNumVisibleMatches', $api);
         Assert::stringContainsString('claim_case_id', $api);
@@ -45,6 +51,7 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('claimPaymentExternalReceiptId', $api);
         Assert::stringContainsString("'DS_ORDER' => 40", $api);
         Assert::stringContainsString("'PROVIDER_REF' => 80", $api);
+        Assert::stringContainsString("'BANK_REFERENCE' => 120", $api);
         Assert::stringContainsString("unset(\$paymentInput[\$legacyReferenceField])", $api);
         Assert::stringContainsString("\$paymentInput['external_receipt_id'] = \$externalReceiptId", $api);
         Assert::stringContainsString("'changeset' => [", $api);

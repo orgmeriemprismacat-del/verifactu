@@ -78,6 +78,44 @@ final class ClaimPaymentBalanceGuardTest
         }, 409);
     }
 
+    public function testFailedMovementDoesNotReduceOutstandingBalance(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|BALANCE|FAILED_MOVEMENT',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $payment = RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'TRANSFERENCIA|REF:UC024_FAILED_40',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '40.00',
+            'movement_date' => '2026-10-04 07:05:00',
+            'reference' => 'UC024_FAILED_40',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '40.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        $db->prepare(
+            'UPDATE payment_transaction SET ESTAT = ? WHERE UUID_PAYMENT = ?'
+        )->execute(['FAILED', $payment['uuid_payment']]);
+
+        $outstanding = (new ClaimPaymentBalanceGuard())->assertMayCharge(
+            $db,
+            $invoice['uuid_factura'],
+            '120.00'
+        );
+
+        Assert::same('120.00', $outstanding);
+    }
+
     public function testRejectsNewChargeWhenInvoiceIsAlreadyPaid(): void
     {
         $db = TestDatabase::fresh();

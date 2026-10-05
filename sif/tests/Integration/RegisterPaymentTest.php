@@ -83,56 +83,6 @@ final class RegisterPaymentTest
 
 
 
-    public function testRegisterPaymentInTransactionRequiresOpenTransaction(): void
-    {
-        $db = TestDatabase::fresh();
-        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-            Fixtures::invoicePayload([
-                'idempotency_key' => 'PAYMENT|EXTERNAL_TX|REQUIRES_TX',
-                'emesa_abans_cobrament' => 1,
-            ])
-        );
-
-        Assert::throws(\RuntimeException::class, function () use ($db, $invoice): void {
-            self::paymentServiceFor($db)->registerPaymentInTransaction(
-                $db,
-                $this->paymentPayload($invoice['uuid_factura'], [
-                    'idempotency_key' => 'TRANSFERENCIA|REF:EXTERNAL_TX_REQUIRED',
-                ])
-            );
-        });
-    }
-
-    public function testRegisterPaymentInTransactionDoesNotCommitOuterTransaction(): void
-    {
-        $db = TestDatabase::fresh();
-        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-            Fixtures::invoicePayload([
-                'idempotency_key' => 'PAYMENT|EXTERNAL_TX|ROLLBACK',
-                'emesa_abans_cobrament' => 1,
-            ])
-        );
-
-        $db->beginTransaction();
-        $result = self::paymentServiceFor($db)->registerPaymentInTransaction(
-            $db,
-            $this->paymentPayload($invoice['uuid_factura'], [
-                'idempotency_key' => 'TRANSFERENCIA|REF:EXTERNAL_TX_ROLLBACK',
-            ])
-        );
-
-        Assert::same(true, $result['ok']);
-        Assert::same(true, $db->inTransaction());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-
-        $db->rollBack();
-
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-        Assert::same('PENDING', (string) $db->query(
-            "SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
-        )->fetchColumn());
-    }
-
     public function testGenericPaymentRejectsRectifiedOriginalInvoice(): void
     {
         $db = TestDatabase::fresh();
@@ -260,6 +210,139 @@ final class RegisterPaymentTest
                 'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
             )->fetchColumn()
         );
+    }
+
+    public function testFailedPriorMovementDoesNotInflateInvoicePaymentStatus(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'PAYMENT|FAILED_PRIOR|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $payments = self::paymentServiceFor($db);
+
+        $failed = $payments->registerPayment([
+            'idempotency_key' => 'PAYMENT|FAILED_PRIOR|40',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '40.00',
+            'movement_date' => '2026-10-04 07:20:00',
+            'reference' => 'FAILED-PRIOR-40',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '40.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+        $db->prepare(
+            'UPDATE payment_transaction SET ESTAT = ? WHERE UUID_PAYMENT = ?'
+        )->execute(['FAILED', $failed['uuid_payment']]);
+
+        $payments->registerPayment([
+            'idempotency_key' => 'PAYMENT|CONFIRMED|80',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '80.00',
+            'movement_date' => '2026-10-04 07:21:00',
+            'reference' => 'CONFIRMED-80',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '80.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        Assert::same(
+            'PARTIAL',
+            (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn()
+        );
+    }
+
+    public function testTransactionPathReusesExistingIdempotentPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'PAYMENT|TX_REUSE|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+        $payload = $this->paymentPayload($invoice['uuid_factura']);
+        $payload['idempotency_key'] = 'PAYMENT|TX_REUSE|RECEIPT';
+
+        $first = $service->registerPayment($payload);
+
+        $db->beginTransaction();
+        try {
+            $second = $service->registerPaymentInTransaction($db, $payload);
+            Assert::same(true, $second['idempotency_reused']);
+            Assert::same($first['uuid_payment'], $second['uuid_payment']);
+            Assert::same(
+                1,
+                (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+            );
+            $db->rollBack();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function testRegisterPaymentInTransactionRequiresOpenTransaction(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'PAYMENT|EXTERNAL_TX|REQUIRES_TX',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        Assert::throws(\RuntimeException::class, function () use ($db, $invoice): void {
+            self::paymentServiceFor($db)->registerPaymentInTransaction(
+                $db,
+                $this->paymentPayload($invoice['uuid_factura'], [
+                    'idempotency_key' => 'TRANSFERENCIA|REF:EXTERNAL_TX_REQUIRED',
+                ])
+            );
+        });
+    }
+
+    public function testRegisterPaymentInTransactionDoesNotCommitOuterTransaction(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'PAYMENT|EXTERNAL_TX|ROLLBACK',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+
+        $db->beginTransaction();
+        $result = self::paymentServiceFor($db)->registerPaymentInTransaction(
+            $db,
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'TRANSFERENCIA|REF:EXTERNAL_TX_ROLLBACK',
+            ])
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(true, $db->inTransaction());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+
+        $db->rollBack();
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same('PENDING', (string) $db->query(
+            "SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA = " . $db->quote($invoice['uuid_factura'])
+        )->fetchColumn());
     }
 
     public static function paymentServiceFor(\PDO $db): PaymentService

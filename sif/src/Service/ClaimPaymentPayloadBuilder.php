@@ -14,7 +14,9 @@ final class ClaimPaymentPayloadBuilder
         }
 
         $amount = $this->amount($this->required($input, ['amount', 'import', 'pagament'], 'payment amount'));
-        $movementDate = $this->requiredString($input, ['movement_date', 'data_pag', 'dataPag'], 'movement_date');
+        $movementDate = $this->movementDate(
+            $this->requiredString($input, ['movement_date', 'data_pag', 'dataPag'], 'movement_date')
+        );
         $method = $this->method($this->optionalString($input, ['method'], 'TRANSFERENCIA'));
         $externalReceiptId = $this->optionalString($input, ['external_receipt_id', 'receipt_id']);
         $externalReceiptType = $externalReceiptId !== null
@@ -54,9 +56,9 @@ final class ClaimPaymentPayloadBuilder
                 : null,
             'ds_order' => $externalReceiptType === 'DS_ORDER' ? $externalReceiptId : null,
             'provider_ref' => $externalReceiptType === 'PROVIDER_REF' ? $externalReceiptId : null,
-            'bank' => $bank,
+            'bank' => $externalReceiptId === null ? $bank : null,
             'idpag' => $idpag,
-            'created_by' => $createdBy,
+            'created_by' => $externalReceiptId === null ? $createdBy : null,
             'notes' => $this->optionalString($input, ['notes', 'obs', 'observations']),
         ] as $key => $value) {
             if ($value !== null) {
@@ -90,23 +92,14 @@ final class ClaimPaymentPayloadBuilder
         ?string $createdBy
     ): string {
         if ($externalReceiptId !== null) {
-            if ($externalReceiptType !== null) {
-                return $this->boundedIdempotencyKey(
-                    'CLAIM|RECEIPT:'
-                    . $this->keyPart($externalReceiptType)
-                    . ':' . $this->keyPart($externalReceiptId)
-                );
-            }
-
-            return $this->boundedIdempotencyKey(
-                'CLAIM|RECEIPT:' . $this->keyPart($externalReceiptId)
+            return $this->receiptIdempotencyKey(
+                $externalReceiptType,
+                $externalReceiptId
             );
         }
 
         if ($reference !== null) {
-            return $this->boundedIdempotencyKey(
-                'CLAIM|REF:' . $this->keyPart($reference)
-            );
+            return 'CLAIM|REF:' . $this->keyPart($reference);
         }
 
         if ($createdBy === null) {
@@ -116,13 +109,28 @@ final class ClaimPaymentPayloadBuilder
         $invoiceRef = $this->optionalString($input, ['num_visible', 'invoice_ref', 'num_fact', 'numFact'], $uuidFactura);
         $date = substr($movementDate, 0, 10);
 
-        return $this->boundedIdempotencyKey(
-            'CLAIM'
+        return 'CLAIM'
             . '|FACT:' . $this->keyPart((string) $invoiceRef)
             . '|DATA:' . $this->keyPart($date)
             . '|IMPORT:' . $amount
-            . '|USUARI:' . $this->keyPart($createdBy)
-        );
+            . '|USUARI:' . $this->keyPart($createdBy);
+    }
+
+    private function receiptIdempotencyKey(
+        ?string $externalReceiptType,
+        string $externalReceiptId
+    ): string {
+        $prefix = 'CLAIM|RECEIPT';
+        if ($externalReceiptType !== null) {
+            $prefix .= ':' . $this->keyPart($externalReceiptType);
+        }
+
+        $readable = $prefix . ':' . $this->keyPart($externalReceiptId);
+        if (strlen($readable) <= 120) {
+            return $readable;
+        }
+
+        return $prefix . '|SHA256:' . hash('sha256', $externalReceiptId);
     }
 
     private function externalReceiptType(?string $value): ?string
@@ -151,16 +159,57 @@ final class ClaimPaymentPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = ((int) $euros * 100)
+            + (int) str_pad($decimals, 2, '0', STR_PAD_RIGHT);
+
+        if ($cents <= 0) {
             throw SifException::validation('Invalid payment amount');
         }
 
-        return number_format($amount, 2, '.', '');
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function movementDate(string $value): string
+    {
+        foreach (['Y-m-d H:i:s', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat(
+                '!' . $format,
+                $value,
+                new \DateTimeZone('Europe/Madrid')
+            );
+            $errors = \DateTimeImmutable::getLastErrors();
+
+            if (
+                $date instanceof \DateTimeImmutable
+                && ($errors === false || (
+                    ($errors['warning_count'] ?? 0) === 0
+                    && ($errors['error_count'] ?? 0) === 0
+                ))
+                && $date->format($format) === $value
+            ) {
+                $today = new \DateTimeImmutable(
+                    'today',
+                    new \DateTimeZone('Europe/Madrid')
+                );
+                if ($date > $today->setTime(23, 59, 59)) {
+                    throw SifException::validation(
+                        'Claim payment movement_date cannot be future'
+                    );
+                }
+
+                return $value;
+            }
+        }
+
+        throw SifException::validation('Invalid movement_date');
     }
 
     private function requiredString(array $data, array $keys, string $label): string
@@ -219,15 +268,6 @@ final class ClaimPaymentPayloadBuilder
         }
 
         return null;
-    }
-
-    private function boundedIdempotencyKey(string $key): string
-    {
-        if (mb_strlen($key, 'UTF-8') <= 120) {
-            return $key;
-        }
-
-        return 'CLAIM|HASH:' . hash('sha256', $key);
     }
 
     private function keyPart(string $value): string

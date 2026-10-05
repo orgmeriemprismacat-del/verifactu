@@ -33,7 +33,8 @@ final class ClaimPaymentBalanceGuard
              FROM payment_allocation AS pa
              INNER JOIN payment_transaction AS pt
                 ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.ESTAT = 'CONFIRMED'"
         );
         $ledgerStmt->execute([$uuidFactura]);
 

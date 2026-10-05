@@ -19,7 +19,7 @@
 | T24-12 | actor + correlation + payment_action_event | `ClaimPaymentAuditFlowTest` + contracte API | IMPLEMENTADA, pendent execució HEAD |
 | T24-13 | endpoint intranet: POST/origen/permís mutació | `ClaimPaymentIntranetBoundaryTest` | IMPLEMENTADA, pendent execució HEAD |
 | T24-14 | endpoint intranet: CSRF | `ClaimPaymentIntranetBoundaryTest` | IMPLEMENTADA, pendent execució HEAD |
-| T24-15 | correu post-commit/outbox | llegat SMTP directe | PENDENT |
+| T24-15 | correu post-commit/outbox | requisit de UC-12/UC-43, no del registre econòmic UC-024 | FORA D'ABAST DE TANCAMENT UC-024 |
 | T24-16 | segona quota parcial E2 amb receipt diferent | `ClaimPaymentServiceTest` + builder tipificat | IMPLEMENTADA, pendent execució HEAD |
 | T24-17 | E2E UI → SIF → DB → UI sobre sif_test/sif_pre | no acreditat | PENDENT |
 | T24-18 | concurrència real de dos intents del mateix rebut | idempotència/unique key existent; manca prova concurrent específica | PENDENT |
@@ -30,7 +30,22 @@
 | T24-23 | projecció legacy, retry ja sincronitzat i delta anòmal | `ClaimPaymentLegacySyncServiceTest` | IMPLEMENTADA, pendent execució HEAD |
 | T24-24 | API signada, rols, anti-replay i contracte server-side | `ClaimPaymentInternalApiContractTest` + `InternalApiAuthenticatorTest` | IMPLEMENTADA, pendent execució HEAD |
 | T24-25 | UI feature-flagged no envia factura/actor/claimCase | `ClaimPaymentIntranetBoundaryTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-26 | recuperació després de commit SIF + fallada de projecció legacy, sense duplicar cobrament | `ClaimPaymentLegacyRecoveryTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-27 | qualsevol error post-commit SIF manté `payment_persisted=true` + `requires_reconciliation=true` | `ClaimPaymentInternalApiContractTest` + contracte endpoint | IMPLEMENTADA, pendent execució HEAD |
+| T24-28 | mateix rebut extern amb operadors diferents reutilitza el mateix moviment | `ClaimPaymentPayloadBuilderTest` + `ClaimPaymentServiceTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-29 | dos cobraments concurrents poden projectar des d’un checkpoint acumulat SIF vàlid | `ClaimPaymentLegacySyncServiceTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-30 | moviments `FAILED` no redueixen saldo pendent UC-024 | `ClaimPaymentBalanceGuardTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-31 | factura `RECTIFIED` no és elegible per UC-024 | `ClaimPaymentInvoiceLinkRepositoryTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-32 | `DATA PAG` legacy usa la data real del moviment SIF que completa el pagament | `ClaimPaymentLegacySyncServiceTest` | IMPLEMENTADA, pendent execució HEAD |
 
+| T24-33 | mateixa referència concurrent dins transacció recupera UNIQUE com `REUSED` | `RegisterPaymentTest` + `ClaimPaymentInternalApiContractTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-34 | import amb >2 decimals/notació científica i data impossible són rebutjats abans de persistir | `ClaimPaymentPayloadBuilderTest` + bridge | IMPLEMENTADA, pendent execució HEAD |
+| T24-35 | feature flag OFF bloqueja també el POST directe del bridge | `ClaimPaymentIntranetBoundaryTest` + E2E-01 | IMPLEMENTADA, pendent execució HEAD |
+| T24-36 | preflight valida camps reals de factura, relacions, receipts, allocations, auditoria i anti-replay | `ClaimPaymentPreproductionScriptTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-37 | `A_PAGAR` legacy ha de coincidir amb `factura.TOTAL` SIF | `ClaimPaymentLegacySyncServiceTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-38 | referència bancària màxima conserva valor cru i genera clau idempotent <=120 via SHA-256 | `ClaimPaymentPayloadBuilderTest` | IMPLEMENTADA, pendent execució HEAD |
+| T24-39 | metadada `bank` no persistent no forma part del payload tipificat UC-024 | `ClaimPaymentPayloadBuilderTest` + frontera intranet | IMPLEMENTADA, pendent execució HEAD |
+| T24-40 | `ESTAT_COBRAMENT` ignora moviments no `CONFIRMED` | `RegisterPaymentTest` + `PaymentRepository` | IMPLEMENTADA, pendent execució HEAD |
 ## Evidència que s'ha de conservar per tancar
 
 - SHA del commit provat.
@@ -43,4 +58,4 @@
 - evidència de deduplicació intercanal;
 - evidència de baseline/projecció legacy i retry `requires_reconciliation`;
 - comprovació que la UI continua OFF sense `SIF_CLAIM_PAYMENT_UI_ENABLED=1`;
-- evidència d'outbox/reintent de comunicació si els correus s’inclouen finalment dins UC-024.
+- les proves d’outbox/reintent de comunicació es conservaran al tancament d’UC-12/UC-43, no són prerequisit d’UC-024.

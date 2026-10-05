@@ -188,7 +188,9 @@ final class PaymentRepository
             "SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT), 0)
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ? AND pt.TIPUS_MOVIMENT IN ({$marks})"
+             WHERE pa.UUID_FACTURA = ?
+               AND pt.ESTAT = 'CONFIRMED'
+               AND pt.TIPUS_MOVIMENT IN ({$marks})"
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 

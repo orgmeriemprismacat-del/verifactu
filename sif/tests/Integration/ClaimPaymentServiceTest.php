@@ -100,6 +100,45 @@ final class ClaimPaymentServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testSameExternalReceiptIsReusedAcrossDifferentOperators(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC024|ACTOR_INDEPENDENT|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = $this->service($db);
+
+        $base = [
+            'amount' => '40.00',
+            'movement_date' => '2026-10-04 06:55:00',
+            'external_receipt_type' => 'BANK_REFERENCE',
+            'external_receipt_id' => 'BANK-ACTOR-RETRY',
+            'idpag' => 123,
+        ];
+
+        $first = $service->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            $base + ['created_by' => 'operador-a']
+        );
+        $second = $service->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            $base + ['created_by' => 'operador-b']
+        );
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+    }
+
     public function testDistinctExternalReceiptsAllowMultiplePartialPaymentsForSameClaimCase(): void
     {
         $db = TestDatabase::fresh();

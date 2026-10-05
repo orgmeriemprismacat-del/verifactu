@@ -59,6 +59,92 @@ final class ClaimPaymentPayloadBuilderTest
         Assert::same('BAN-101', $payload['reference']);
     }
 
+    public function testTypedExternalReceiptDoesNotDependOnUnpersistedBankMetadata(): void
+    {
+        $builder = new ClaimPaymentPayloadBuilder();
+        $base = [
+            'amount' => '40.00',
+            'movement_date' => '2026-10-04 07:50:00',
+            'external_receipt_type' => 'BANK_REFERENCE',
+            'external_receipt_id' => 'BANK-METADATA-INDEPENDENT',
+            'idpag' => 123,
+            'created_by' => 'gestio-test',
+        ];
+
+        $first = $builder->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            $base + ['bank' => 'ENTITAT-A']
+        );
+        $second = $builder->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            $base + ['bank' => 'ENTITAT-B']
+        );
+
+        Assert::same($first, $second);
+        Assert::same(false, array_key_exists('bank', $first));
+    }
+
+    public function testExternalReceiptPayloadDoesNotDependOnActorIdentity(): void
+    {
+        $builder = new ClaimPaymentPayloadBuilder();
+
+        $first = $builder->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-10-04 06:50:00',
+                'external_receipt_type' => 'BANK_REFERENCE',
+                'external_receipt_id' => 'BANK-ACTOR-INDEPENDENT',
+                'idpag' => 123,
+                'created_by' => 'operador-a',
+            ]
+        );
+        $second = $builder->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-10-04 06:50:00',
+                'external_receipt_type' => 'BANK_REFERENCE',
+                'external_receipt_id' => 'BANK-ACTOR-INDEPENDENT',
+                'idpag' => 123,
+                'created_by' => 'operador-b',
+            ]
+        );
+
+        Assert::same($first, $second);
+        Assert::same(false, array_key_exists('created_by', $first));
+        Assert::same(
+            'CLAIM|RECEIPT:BANK_REFERENCE:BANK-ACTOR-INDEPENDENT',
+            $first['idempotency_key']
+        );
+    }
+
+    public function testLongBankReferenceKeepsRawReferenceButHashesIdempotencyKey(): void
+    {
+        $reference = str_repeat('B', 120);
+        $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10.00',
+                'movement_date' => '2026-10-04 07:40:00',
+                'external_receipt_type' => 'BANK_REFERENCE',
+                'external_receipt_id' => $reference,
+                'created_by' => 'gestio-test',
+            ]
+        );
+
+        Assert::same($reference, $payload['reference']);
+        Assert::same(true, strlen($payload['idempotency_key']) <= 120);
+        Assert::stringContainsString(
+            'CLAIM|RECEIPT:BANK_REFERENCE|SHA256:',
+            $payload['idempotency_key']
+        );
+        Assert::same(
+            'CLAIM|RECEIPT:BANK_REFERENCE|SHA256:' . hash('sha256', $reference),
+            $payload['idempotency_key']
+        );
+    }
+
     public function testTypedRedsysReceiptMapsToDsOrderInsteadOfBankReference(): void
     {
         $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(
@@ -78,27 +164,6 @@ final class ClaimPaymentPayloadBuilderTest
         );
         Assert::same('123456789012', $payload['ds_order']);
         Assert::same(false, array_key_exists('reference', $payload));
-    }
-
-    public function testLongBankReceiptKeepsDatabaseSafeIdempotencyKey(): void
-    {
-        $receipt = str_repeat('B', 120);
-        $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(
-            '11111111-1111-4111-8111-111111111111',
-            [
-                'amount' => '40.00',
-                'movement_date' => '2026-10-04 02:20:00',
-                'external_receipt_type' => 'BANK_REFERENCE',
-                'external_receipt_id' => $receipt,
-                'created_by' => 'gestio-test',
-            ]
-        );
-
-        Assert::same($receipt, $payload['reference']);
-        Assert::same(true, mb_strlen($payload['idempotency_key'], 'UTF-8') <= 120);
-        Assert::same(true, str_starts_with($payload['idempotency_key'], 'CLAIM|HASH:'));
-
-        (new PaymentPayloadValidator())->validate($payload);
     }
 
     public function testCarriesAuthoritativeIdpagIntoPaymentPayload(): void
@@ -135,6 +200,55 @@ final class ClaimPaymentPayloadBuilderTest
         Assert::same('BAN-101', $payload['reference']);
         Assert::same('40.00', $payload['amount']);
         Assert::same('CLAIM_PAYMENT', $payload['allocations'][0]['allocation_type']);
+    }
+
+    public function testRejectsImpreciseScientificAndInvalidDateInputs(): void
+    {
+        $builder = new ClaimPaymentPayloadBuilder();
+        $base = [
+            'movement_date' => '2026-10-04 07:30:00',
+            'external_receipt_type' => 'BANK_REFERENCE',
+            'external_receipt_id' => 'STRICT-INPUT-1',
+            'created_by' => 'gestio-test',
+        ];
+
+        foreach (['1.001', '1e2', '0', '-1.00'] as $invalidAmount) {
+            Assert::throws(SifException::class, function () use ($builder, $base, $invalidAmount): void {
+                $builder->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    $base + ['amount' => $invalidAmount]
+                );
+            }, 422);
+        }
+
+        foreach (['2026-02-30', '2026-02-30 10:00:00', '04/10/2026', '2099-01-01'] as $invalidDate) {
+            Assert::throws(SifException::class, function () use ($builder, $base, $invalidDate): void {
+                $builder->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    $base + [
+                        'amount' => '10.00',
+                        'movement_date' => $invalidDate,
+                    ]
+                );
+            }, 422);
+        }
+    }
+
+    public function testAcceptsCommaDecimalWithoutFloatRoundTrip(): void
+    {
+        $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '10,50',
+                'movement_date' => '2026-10-04 07:31:00',
+                'external_receipt_type' => 'BANK_REFERENCE',
+                'external_receipt_id' => 'STRICT-INPUT-2',
+                'created_by' => 'gestio-test',
+            ]
+        );
+
+        Assert::same('10.50', $payload['amount']);
+        Assert::same('10.50', $payload['allocations'][0]['amount']);
     }
 
     public function testBuildsFallbackIdempotencyWithRequiredUserWhenReferenceIsMissing(): void
