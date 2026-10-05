@@ -1,5 +1,7 @@
 # UC-022 — Diagrames d'activitat ACTUAL i FINAL per pàgina i apartat
 
+> **Frontera de routing 05/10/2026:** el canal especialitzat UC-022 s’aplica només a `CURS/INVOICE_PAYMENT` i `EMPRESA_RESPONSABLE/COMPANY_PAYMENT`. `PACK`, `GRUP`, `REGAL`, `USOC` i `RECLAMACIO` continuen pels casos d’ús específics de `main` i una crida directa a l’endpoint UC-022 es rebutja amb conflicte.
+
 **Data:** 03/10/2026  
 **Etiqueta ACTUAL 03/10:** snapshot històric del codi inspeccionat, no prova de desplegament.  
 **Etiqueta FINAL:** contracte objectiu.  
