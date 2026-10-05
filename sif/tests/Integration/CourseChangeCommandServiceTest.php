@@ -88,6 +88,37 @@ final class CourseChangeCommandServiceTest
         }, 409);
     }
 
+    public function testSecondChangeIsBlockedWhileFirstEventIsPending(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+
+        $firstInput = $this->input(61, 'A', 'B', '100.00', '120.00', '40.00');
+        $firstPreview = $service->preview($actor, $firstInput);
+        $first = $service->confirm($actor, array_merge($firstInput, [
+            'idempotency_key' => 'UC071-TEST-PENDING-A-B',
+            'expected_preview_fingerprint' => $firstPreview['preview_fingerprint'],
+            'reason' => 'Primer canvi pendent',
+        ]));
+        Assert::same('ACADEMIC_PENDING', $first['status']);
+
+        $secondInput = $this->input(61, 'A', 'C', '100.00', '130.00', '40.00');
+        $secondPreview = $service->preview($actor, $secondInput);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $secondInput, $secondPreview): void {
+                $service->confirm($actor, array_merge($secondInput, [
+                    'idempotency_key' => 'UC071-TEST-PENDING-A-C',
+                    'expected_preview_fingerprint' => $secondPreview['preview_fingerprint'],
+                    'reason' => 'Segon canvi solapat',
+                ]));
+            },
+            409
+        );
+    }
+
     public function testIssuedInvoiceBlocksAcademicUntilFiscalEvidence(): void
     {
         $db = TestDatabase::fresh();
