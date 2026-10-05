@@ -6,6 +6,7 @@ on:
       - 'sif/src/Service/ManualPaymentService.php'
       - 'sif/src/Service/ManualPaymentPayloadBuilder.php'
       - 'sif/src/Service/ManualTransferCommandService.php'
+      - 'sif/src/Repository/PaymentRepository.php'
       - 'sif/public/api/payments/manual-transfer.php'
       - 'sif/tests/Integration/ManualPaymentServiceTest.php'
       - 'sif/tests/Integration/ManualTransferCommandServiceTest.php'
@@ -59,6 +60,7 @@ jobs:
         run: |
           php -l sif/src/Service/ManualPaymentPayloadBuilder.php
           php -l sif/src/Service/ManualTransferCommandService.php
+          php -l sif/src/Repository/PaymentRepository.php
           php -l sif/public/api/payments/manual-transfer.php
           php -l sif/tests/Integration/ManualPaymentServiceTest.php
           php -l sif/tests/Integration/ManualTransferCommandServiceTest.php
