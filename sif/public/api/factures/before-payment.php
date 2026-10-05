@@ -2,6 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
+use Prisma\Sif\Contract\FiscalDocumentRendererFactoryInterface;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
@@ -18,6 +19,7 @@ use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
+use Prisma\Sif\Service\InvoiceBeforePaymentAeatInputPolicy;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
 use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
@@ -70,6 +72,14 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    foreach (['aeat_fields', 'aeat_header'] as $serverOwnedField) {
+        if (array_key_exists($serverOwnedField, $payload)) {
+            throw SifException::validation(
+                'Invoice-before-payment AEAT fields are server-owned'
+            );
+        }
+    }
+
     $contractVersion = trim((string) ($payload['contract_version'] ?? ''));
     if ($contractVersion !== 'UC004-V1') {
         throw SifException::validation('Unsupported invoice-before-payment contract version');
@@ -100,12 +110,38 @@ try {
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
     $fingerprints = new PayloadIdempotencyValidator();
 
+    $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+    $issuer = $config['issuer'] ?? [];
+    $aeatConfig = $config['aeat'] ?? [];
+    $qualifiedEnvironment = in_array(
+        $environment,
+        ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+        true
+    );
+    $aeatPolicy = new InvoiceBeforePaymentAeatInputPolicy(
+        (string) ($issuer['nif'] ?? ''),
+        (string) ($issuer['name'] ?? ''),
+        $qualifiedEnvironment,
+        [
+            'system_name' => (string) ($aeatConfig['system_name'] ?? ''),
+            'system_id' => (string) ($aeatConfig['system_id'] ?? ''),
+            'system_version' => (string) ($aeatConfig['system_version'] ?? ''),
+            'installation_id' => (string) ($aeatConfig['installation_id'] ?? ''),
+        ],
+        [
+            'tax_code' => (string) ($writeConfig['aeat_tax_code'] ?? ''),
+            'regime_key' => (string) ($writeConfig['aeat_regime_key'] ?? ''),
+            'exemption_reason' => (string) ($writeConfig['aeat_exemption_reason'] ?? ''),
+        ]
+    );
+
     $preparation = new InvoiceBeforePaymentLegacyPreparationService(
         new InvoiceBeforePaymentSelectionRepository(),
         new InvoiceBeforePaymentBillingPartyRepository(),
         new InvoiceBeforePaymentServerPayloadAssembler(),
         new InvoiceBeforePaymentPayloadBuilder(),
-        $fingerprints
+        $fingerprints,
+        $aeatPolicy
     );
 
     $coverage = new InvoiceBeforePaymentCoverageRepository();
