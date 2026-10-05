@@ -17,10 +17,11 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::stringContainsString('SIF_REDSYS_CALLBACK_URL_REQUIRED_FOR_CUTOVER', $source);
         Assert::stringContainsString('SIF_REDSYS_CALLBACK_URL_MUST_USE_HTTPS', $source);
         Assert::stringContainsString('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED', $source);
-        Assert::stringContainsString('SIF_REDSYS_LEGACY_DRAIN_NOT_CONFIRMED', $source);
+        Assert::stringContainsString('if ($courseCutoverEnabled && !$legacyDrainConfirmed)', $source);
         Assert::stringContainsString('if ($courseCutoverEnabled) {', $source);
-        Assert::stringContainsString('$url = $sifMerchantUrl;', $source);
-        Assert::stringContainsString('$url = $legacyMerchantUrl;', $source);
+        Assert::stringContainsString('$merchantUrl = $sifMerchantUrl;', $source);
+        Assert::stringContainsString('$merchantUrl = $legacyMerchantUrl;', $source);
+        Assert::stringContainsString('$url = $merchantUrl;', $source);
 
         if (str_contains($source, '$url = $sifMerchantUrl !== \'\' ? $sifMerchantUrl : $legacyMerchantUrl;')) {
             Assert::fail('SIF callback URL alone must not activate the course cutover.');
@@ -39,6 +40,12 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::stringContainsString("getenv('REDSYS_TERMINAL')", $source);
         Assert::stringContainsString('REDSYS_TERMINAL_NOT_CONFIGURED', $source);
         Assert::stringContainsString('htmlspecialchars($gatewayUrl', $source);
+
+        $gatewayGuard = strpos($source, 'REDSYS_GATEWAY_URL_NOT_CONFIGURED');
+        $keyGuard = strpos($source, 'REDSYS_MERCHANT_KEY_NOT_CONFIGURED');
+        $intentClient = strpos($source, 'SifRedsysCourseIntentClient.php');
+        Assert::same(true, $gatewayGuard !== false && $intentClient !== false && $gatewayGuard < $intentClient);
+        Assert::same(true, $keyGuard !== false && $intentClient !== false && $keyGuard < $intentClient);
 
         if (preg_match('/<form[^>]+action=[\"\']https:\/\/sis(?:-t)?\.redsys\.es/i', $source) === 1) {
             Assert::fail('Redsys gateway must not be hardcoded in the candidate checkout.');
@@ -74,6 +81,67 @@ final class RedsysCourseCutoverBoundaryTest
         if (str_contains($candidate, "'email' => \$email")) {
             Assert::fail('Candidate browser return query must not contain email.');
         }
+    }
+
+
+    public function testCandidateCheckoutStopsBeforeCreatingIntentDuringDrain(): void
+    {
+        $source = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php'
+        );
+
+        Assert::stringContainsString('SIF_REDSYS_COURSE_CUTOVER_ENABLED', $source);
+        Assert::stringContainsString('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED', $source);
+        Assert::stringContainsString('http_response_code(503)', $source);
+
+        $guard = strpos($source, 'if ($courseCutoverEnabled && !$legacyDrainConfirmed)');
+        $client = strpos($source, 'SifRedsysCourseIntentClient.php');
+        Assert::same(true, $guard !== false && $client !== false && $guard < $client);
+    }
+
+    public function testCandidateCheckoutUsesEnvironmentSpecificCallbackAndReturnUrls(): void
+    {
+        $source = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php'
+        );
+
+        Assert::stringContainsString("getenv('SIF_REDSYS_LEGACY_CALLBACK_URL')", $source);
+        Assert::stringContainsString("getenv('SIF_REDSYS_RETURN_BASE_URL')", $source);
+        Assert::stringContainsString("getenv('SIF_REDSYS_EXPECTED_PAY_HOST')", $source);
+        Assert::stringContainsString('SIF_REDSYS_LEGACY_CALLBACK_URL_NOT_CONFIGURED', $source);
+        Assert::stringContainsString('SIF_REDSYS_RETURN_BASE_URL_NOT_CONFIGURED', $source);
+        Assert::stringContainsString('SIF_REDSYS_EXPECTED_PAY_HOST_NOT_CONFIGURED', $source);
+        Assert::stringContainsString('SIF_REDSYS_RETURN_BASE_URL_HOST_MISMATCH', $source);
+        Assert::stringContainsString('SIF_REDSYS_CALLBACK_URL_HOST_MISMATCH', $source);
+        Assert::stringContainsString('SIF_REDSYS_LEGACY_CALLBACK_URL_HOST_MISMATCH', $source);
+
+        $configGuard = strpos($source, 'SIF_REDSYS_EXPECTED_PAY_HOST_NOT_CONFIGURED');
+        $client = strpos($source, 'SifRedsysCourseIntentClient.php');
+        Assert::same(true, $configGuard !== false && $client !== false && $configGuard < $client);
+
+        if (str_contains($source, 'https://pay.prisma.cat/doit.php')
+            || str_contains($source, 'https://pay.prisma.cat/respostaOkPagamentAutomatic.php')
+            || str_contains($source, 'https://pay.prisma.cat/respostaKoPagamentAutomatic.php')
+        ) {
+            Assert::fail('Candidate checkout must not hardcode production callback/return URLs.');
+        }
+    }
+
+
+    public function testCandidateNormalModeDoesNotCreateSifIntent(): void
+    {
+        $source = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php'
+        );
+
+        $cutoverBranch = strpos($source, 'if ($courseCutoverEnabled) {');
+        $client = strpos($source, "SifRedsysCourseIntentClient.php");
+        $legacyOrder = strpos($source, 'random_int(100000000000, 999999999999)');
+
+        Assert::same(true, $cutoverBranch !== false);
+        Assert::same(true, $client !== false && $cutoverBranch < $client);
+        Assert::same(true, $legacyOrder !== false && $client < $legacyOrder);
+        Assert::stringContainsString('// NORMAL = legacy pur.', $source);
     }
 
     public function testInternalSifClientsRequireHttpsAtRuntime(): void
@@ -147,7 +215,9 @@ final class RedsysCourseCutoverBoundaryTest
         }
 
         Assert::stringContainsString('} else {', $cutoverBlock);
-        Assert::stringContainsString('$url = $legacyMerchantUrl;', $cutoverBlock);
+        Assert::stringContainsString('$merchantUrl = $sifMerchantUrl;', $cutoverBlock);
+        Assert::stringContainsString('$merchantUrl = $legacyMerchantUrl;', $cutoverBlock);
+        Assert::stringContainsString('$url = $merchantUrl;', $cutoverBlock);
     }
 
     private function read(string $relativePath): string
