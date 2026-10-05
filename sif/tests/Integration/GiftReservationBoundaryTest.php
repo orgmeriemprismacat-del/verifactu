@@ -112,6 +112,9 @@ final class GiftReservationBoundaryTest
         Assert::stringContainsString('filter_var($email, FILTER_VALIDATE_EMAIL)', $submit);
         Assert::stringContainsString("preg_match('/^estil-[1-9][0-9]?\$/D', \$estilRegal)", $submit);
         Assert::stringContainsString("mb_strlen(\$value, 'UTF-8')", $submit);
+        $gift = $this->read('codi-drive/web-actual/RegalCurs.php');
+        Assert::stringContainsString("{10}(?:[A-HJ-NP-Z2-9]{2})?", $gift);
+        Assert::stringContainsString("substr(\$estilRegal, strlen('estil-'))", $gift);
     }
 
     public function testReservationRepricesSerializesAndPersistsBeforeMail(): void
