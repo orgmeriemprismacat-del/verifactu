@@ -18,7 +18,7 @@
         var edit = event.target && event.target.closest
             ? event.target.closest('#dades-pagament .editar-apartat, #dades-pagament .save-result, #dades-pagament .send-result')
             : null;
-        if (!edit || !document.getElementById('uc042-sif-economic-panel')) {
+        if (!edit) {
             return;
         }
         event.preventDefault();
