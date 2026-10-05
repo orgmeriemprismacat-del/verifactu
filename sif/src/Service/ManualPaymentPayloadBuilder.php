@@ -22,6 +22,10 @@ final class ManualPaymentPayloadBuilder
         $bank = $this->optionalString($input, ['bank', 'banc']);
         $externalBankEventId = $this->optionalString($input, ['external_bank_event_id', 'bank_event_id', 'provider_ref']);
 
+        $canonicalReference = $externalBankEventId !== null
+            ? $this->bankEventReference($bank, $externalBankEventId)
+            : $reference;
+
         $payload = [
             'idempotency_key' => $this->idempotencyKey($method, $uuidFactura, $input, $amount, $movementDate, $reference, $bank, $externalBankEventId),
             'movement_type' => 'CHARGE',
@@ -36,13 +40,23 @@ final class ManualPaymentPayloadBuilder
             ]],
         ];
 
-        foreach (['provider_ref' => $externalBankEventId, 'reference' => $reference, 'bank' => $bank, 'notes' => $this->optionalString($input, ['notes', 'obs', 'observations'])] as $key => $value) {
+        foreach (['provider_ref' => $externalBankEventId, 'reference' => $canonicalReference, 'bank' => $bank, 'notes' => $this->optionalString($input, ['notes', 'obs', 'observations'])] as $key => $value) {
             if ($value !== null) {
                 $payload[$key] = $value;
             }
         }
 
         return $payload;
+    }
+
+    private function bankEventReference(?string $bank, string $externalBankEventId): string
+    {
+        $hash = hash(
+            'sha256',
+            strtoupper(trim((string) ($bank ?? ''))) . "\n" . $externalBankEventId
+        );
+
+        return 'BANK_EVENT_SHA256:' . $hash;
     }
 
     private function idempotencyKey(
@@ -56,7 +70,7 @@ final class ManualPaymentPayloadBuilder
         ?string $externalBankEventId
     ): string {
         if ($externalBankEventId !== null) {
-            return $method . '|BANK_EVENT_SHA256:' . hash('sha256', strtoupper(trim((string) ($bank ?? ''))) . "\n" . $externalBankEventId);
+            return $method . '|' . $this->bankEventReference($bank, $externalBankEventId);
         }
 
         if ($reference !== null) {
