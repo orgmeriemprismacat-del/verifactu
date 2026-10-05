@@ -34,6 +34,7 @@ $classes = [
     'Prisma\\Sif\\Tests\\Integration\\ManualTransferPreproductionPreflightTest',
     'Prisma\\Sif\\Tests\\Integration\\ManualTransferIntranetPreflightTest',
     'Prisma\\Sif\\Tests\\Unit\\ManualPaymentPayloadBuilderTest',
+    'Prisma\\Sif\\Tests\\Unit\\PaymentActionGatewayTest',
     'Prisma\\Sif\\Tests\\Unit\\GeneratedInvoiceLegacyPaymentSyncServiceTest',
 ];
 
