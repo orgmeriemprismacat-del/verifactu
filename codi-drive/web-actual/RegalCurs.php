@@ -968,7 +968,9 @@ class RegalCurs{
       $percentatge = (string) $pricing[3];
 
       $codiRegal = strtoupper(trim((string) $codiRegal));
-      if (preg_match('/^[A-HJ-NP-Z2-9]{12}$/D', $codiRegal) !== 1) {
+      // Compatibilitat transitòria: main/UC-018 manté codis de 10 caràcters,
+      // mentre el nou generador UC-017 emet codis de 12.
+      if (preg_match('/^[A-HJ-NP-Z2-9]{10}(?:[A-HJ-NP-Z2-9]{2})?$/D', $codiRegal) !== 1) {
          throw new RuntimeException('INVALID_SERVER_GIFT_CODE');
       }
       $estilRegal = trim((string) $estilRegal);
