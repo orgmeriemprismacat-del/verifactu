@@ -115,6 +115,20 @@ final class ManualTransferNotificationServiceTest
         );
     }
 
+    public function testResponsibleValidityUsesCalendarDatesNotClockTime(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/src/Service/ManualTransferNotificationService.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not load manual transfer notification service');
+        }
+
+        Assert::stringContainsString('r.DATAI <= CURRENT_DATE', $source);
+        Assert::stringContainsString('r.DATAF >= CURRENT_DATE', $source);
+        Assert::same(false, str_contains($source, 'CURRENT_TIME'));
+    }
+
     public function testMissingLegacyIntranetStillQueuesInternalMessage(): void
     {
         $db = TestDatabase::fresh();
