@@ -38,7 +38,7 @@ Els secrets no s'han de versionar ni copiar a l'evidència.
 
 Obligatòries:
 
-- `SIF_INTERNAL_API_BASE_URL` apuntant al SIF de l'entorn; per al test preparat, `https://pay-test.prisma.cat`;
+- `SIF_INTERNAL_API_URL` amb el mateix contracte del client SIF existent (p. ex. l'endpoint de consulta de factures); el client deriva d'aquí `/api/payments/manual-transfer.php`. Opcionalment es pot definir `SIF_MANUAL_TRANSFER_API_URL` explícitament;
 - `SIF_INTERNAL_API_KEY_ID`;
 - `SIF_INTERNAL_API_SECRET`;
 - `SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH=/api/payments/manual-transfer.php`;
@@ -62,7 +62,7 @@ php scripts/preflight-uc022-intranet.php
 
 Ha de validar com a mínim:
 
-- `SIF_INTERNAL_API_BASE_URL=https://pay-test.prisma.cat`;
+- `SIF_INTERNAL_API_URL` configurada amb HTTPS (o `SIF_MANUAL_TRANSFER_API_URL` explícita);
 - HTTPS obligatori;
 - key id i secret presents al servidor;
 - secret d'una longitud mínima de 32 caràcters;
