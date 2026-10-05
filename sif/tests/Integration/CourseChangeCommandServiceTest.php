@@ -327,7 +327,14 @@ final class CourseChangeCommandServiceTest
             'operator-1',
             'GESTIO',
             'COURSE_CHANGE',
-            json_encode(['classification' => ['decision' => 'RECTIFY_AND_REISSUE']]),
+            json_encode(['classification' => [
+                'decision' => 'RECTIFICATION',
+                'source_uc' => 'UC-74',
+                'reason_code' => 'COURSE_CHANGE',
+                'policy_version' => 'UC074-V1',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+            ]]),
             '2026-10-04 10:01:00.000000',
         ]);
     }
