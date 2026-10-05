@@ -33,6 +33,7 @@ final class ManualTransferHttpEndpointTest
         Assert::stringContainsString("PENDING_RETRY", $source);
         Assert::stringContainsString("CONFLICT", $source);
         Assert::stringContainsString("legacy_sync", $source);
+        Assert::stringContainsString("Cache-Control: private, no-store", $source);
 
         if (str_contains($source, 'JsonResponse::fromInput()')) {
             Assert::fail('Signed manual-transfer endpoint must authenticate the exact raw request body.');
