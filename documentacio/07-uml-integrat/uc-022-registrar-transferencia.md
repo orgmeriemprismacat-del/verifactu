@@ -1,5 +1,7 @@
 # UC-22 · Registrar una transferència rebuda — fitxa i UML integrats
 
+> **Frontera de routing 05/10/2026:** el canal especialitzat UC-022 s’aplica només a `CURS/INVOICE_PAYMENT` i `EMPRESA_RESPONSABLE/COMPANY_PAYMENT`. `PACK`, `GRUP`, `REGAL`, `USOC` i `RECLAMACIO` continuen pels casos d’ús específics de `main` i una crida directa a l’endpoint UC-022 es rebutja amb conflicte.
+
 **Objectiu:** vincular un cobrament bancari confirmat amb una factura SIF preexistent. És una especialització de UC-02, diferent d'emetre factura (UC-01/04), d'un pagament fraccionat consignat manualment (UC-23) i d'una devolució (UC-28).
 
 **Codi revisat:** nucli `ManualPaymentService`/`PaymentService`, `ManualTransferCommandService`, endpoint intern signat, guard/CSRF d'intranet, client HMAC, projecció legacy, auditoria i notification outbox. Les seccions inicials que descriuen GET/referència textual es conserven com a **ACTUAL llegat/històric**; el tall FINAL implementat està resumit a l'apartat 6 i dossiers ACTUAL/FINAL.
