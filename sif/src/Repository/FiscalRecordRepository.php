@@ -144,7 +144,9 @@ final class FiscalRecordRepository
     {
         $payload['fiscal_order'] = (int) $chain['LAST_FISCAL_ORDER'] + 1;
         $requested = isset($payload['aeat_original']);
-        $previous = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->previous($db, $chain, $requested);
+        $previous = $requested
+            ? (new \Prisma\Sif\Aeat\RegistrationSnapshot())->previous($db, $chain)
+            : null;
         if ($requested) {
             $factory = new \Prisma\Sif\Aeat\RecordFactory();
             $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
