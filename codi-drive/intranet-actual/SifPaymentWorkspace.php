@@ -296,15 +296,16 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('La referència supera la longitud admesa');
         }
 
-        if ($method === 'TRANSFERENCIA') {
-            if ($bank === '') {
-                throw new InvalidArgumentException('Cal indicar el banc de la transferència');
-            }
-            if ($reference === '') {
-                throw new InvalidArgumentException(
-                    'Cal indicar una referència bancària estable per evitar cobraments duplicats'
-                );
-            }
+        if ($method === 'TRANSFERENCIA' && $bank === '') {
+            throw new InvalidArgumentException('Cal indicar el banc de la transferència');
+        }
+
+        if (in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+            && $reference === ''
+        ) {
+            throw new InvalidArgumentException(
+                'Cal indicar una referència externa estable per evitar cobraments duplicats'
+            );
         }
     }
 
