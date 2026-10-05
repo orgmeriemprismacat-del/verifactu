@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\FiscalMapper;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -15,8 +16,9 @@ final class AeatFiscalCorrectionService
     public function __construct(
         private \PDO $db,
         private FiscalRecordService $records,
-        private AeatInvoiceRecordMapper $mapper
+        private ?FiscalMapper $mapper = null
     ) {
+        $this->mapper ??= new FiscalMapper();
     }
 
     public function subsanateFromPersistedInvoice(string $uuidFactura, array $input): array
@@ -33,7 +35,7 @@ final class AeatFiscalCorrectionService
             throw SifException::validation('Invalid subsanation kind');
         }
 
-        $mapped = $this->mapper->mapPersisted($this->db, $uuidFactura);
+        $mapped = $this->mapImmutableFiscalSnapshot($uuidFactura);
 
         return $this->records->createSubsanationByUuid($uuidFactura, [
             'reason' => $reason,
@@ -42,7 +44,7 @@ final class AeatFiscalCorrectionService
             'created_by' => $this->optional($input, 'created_by'),
             'subsanation_kind' => $kind,
             'correction_summary' => $this->optional($input, 'correction_summary'),
-            'corrected_fields' => $mapped['fields'],
+            'corrected_fields' => $mapped['aeat_fields'],
         ]);
     }
 
@@ -63,6 +65,53 @@ final class AeatFiscalCorrectionService
             'created_by' => $this->optional($input, 'created_by'),
             'cancellation_mode' => $mode,
         ]);
+    }
+
+    private function mapImmutableFiscalSnapshot(string $uuidFactura): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT PAYLOAD_JSON
+             FROM factura_registres
+             WHERE UUID_FACTURA = ?
+               AND TIPUS_REGISTRE = 'ALTA'
+             ORDER BY FISCAL_ORDER ASC
+             LIMIT 1"
+        );
+        $stmt->execute([$uuidFactura]);
+        $json = $stmt->fetchColumn();
+        if (!is_string($json) || trim($json) === '') {
+            throw SifException::conflict(
+                'Invoice has no immutable ALTA payload for fiscal correction'
+            );
+        }
+
+        try {
+            $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('Stored ALTA payload is not valid JSON');
+        }
+        if (!is_array($payload)) {
+            throw SifException::conflict('Stored ALTA payload is invalid');
+        }
+
+        $snapshot = $payload['fiscal_snapshot'] ?? null;
+        $storedHash = strtolower(trim((string) (
+            $payload['fiscal_snapshot_sha256'] ?? ''
+        )));
+        if (!is_array($snapshot) || preg_match('/^[0-9a-f]{64}$/D', $storedHash) !== 1) {
+            throw SifException::conflict(
+                'Invoice has no verifiable immutable fiscal snapshot'
+            );
+        }
+
+        $actualHash = (new PayloadIdempotencyValidator())->calculateHash($snapshot);
+        if (!hash_equals($storedHash, $actualHash)) {
+            throw SifException::conflict(
+                'Immutable fiscal snapshot hash mismatch'
+            );
+        }
+
+        return $this->mapper->map($snapshot);
     }
 
     private function reference(array $input, string $prefix): string
