@@ -60,7 +60,11 @@
    <header></header>
    <?php
    
-   $email = $_GET['email'];
+   $email = htmlspecialchars(
+      trim((string) ($_GET['email'] ?? '')),
+      ENT_QUOTES | ENT_SUBSTITUTE,
+      'UTF-8'
+   );
 
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
       <div class='container' id='notfound'>
@@ -93,7 +97,7 @@
    </script>
    <script async src="https://www.prisma.cat/js1619773569/mostrarRespostaPagamentRegal.min.js?ver=2.0"></script>
    <script async src="https://www.prisma.cat/js1619773569/obrirTancar.min.js?ver=1.0"></script>
-   <script async src="https://www.prisma.catjs1619773569/lazysizes.min.js"></script>
+   <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js?ver=1.0"></script>
 </body>
 </html>

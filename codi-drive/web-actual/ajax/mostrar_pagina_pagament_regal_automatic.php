@@ -1,66 +1,72 @@
 <?php
 
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 include("../Text.php");
 include("../Numero.php");
 include("../PagamentRegalAutomatic.php");
+require_once "../GiftLegacyLinkToken.php";
+
+$connexio = null;
 
 try {
-	$encr = substr(explode("?", $_SERVER["REQUEST_URI"])[1], "8", "-16");
+    $encr = trim((string) ($_GET['keyEncr'] ?? ''));
+    if ($encr === '' || strlen($encr) > 2048) {
+        throw new RuntimeException('INVALID_GIFT_PAYMENT_LINK');
+    }
 
-	$connexio = new ConnexioBBDDSTMT();
-	$connexio->connectarBD();
+    $connexio = new ConnexioBBDDSTMT();
+    $connexio->connectarBD();
 
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
-	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
-	$connexio->closeStmt();
+    $cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+    $stmt = $connexio->prepare($cnsParam);
+    $tipusParam = 'keyEncriptar';
+    $stmt->bind_param("s", $tipusParam);
+    $stmt->execute();
+    $stmt->bind_result($keyEncr);
+    if (!$stmt->fetch() || trim((string) $keyEncr) === '') {
+        $connexio->closeStmt();
+        throw new RuntimeException('GIFT_LINK_SECRET_NOT_CONFIGURED');
+    }
+    $connexio->closeStmt();
 
-	$cipher = "AES-128-CBC";
-	$mostrar = '';
+    $giftCode = GiftLegacyLinkToken::verify(
+        $encr,
+        (string) $keyEncr,
+        'payment'
+    );
 
-	$c = base64_decode($encr);
-   $cipher="AES-128-CBC";
-   $ivlen = openssl_cipher_iv_length($cipher);
-   $iv = substr($c, 0, $ivlen);
-   $hmac = substr($c, $ivlen, $sha2len=32);
-   $ciphertext_raw = substr($c, $ivlen+$sha2len);
-   $original_id = openssl_decrypt($ciphertext_raw, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-   $calcmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-   if (hash_equals($hmac, $calcmac)) {
-		$cnsInsc = "SELECT ID FROM regal WHERE CODI=?";
-		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("s", $original_id);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows() > 0 ) {
-			$stmt->bind_result($idRegal);
-			$stmt->fetch();
-			$pagamentRegal= new PagamentRegal($idRegal);
-			$mostrar = $pagamentRegal->mostrar();
-		}
-		$connexio->closeStmt();
-   }
-	else {
-		$mostrar = missatgeError('1801');
-	}
+    $cnsInsc = "SELECT ID FROM regal WHERE CODI=? LIMIT 2";
+    $stmt = $connexio->prepare($cnsInsc);
+    $stmt->bind_param("s", $giftCode);
+    $stmt->execute();
+    $stmt->store_result();
+    if ($stmt->num_rows() !== 1) {
+        $connexio->closeStmt();
+        throw new RuntimeException('GIFT_LINK_TARGET_NOT_UNIQUE');
+    }
 
-	$connexio->desconectarBD();
+    $stmt->bind_result($idRegal);
+    $stmt->fetch();
+    $connexio->closeStmt();
 
-	echo $mostrar;
+    $pagamentRegal = new PagamentRegal((int) $idRegal);
+    echo $pagamentRegal->mostrar();
+} catch (Throwable $e) {
+    error_log('UC-017 gift payment link rejected: ' . get_class($e));
+    echo missatgeError('1801');
+} finally {
+    if ($connexio instanceof ConnexioBBDDSTMT) {
+        try {
+            $connexio->desconectarBD();
+        } catch (Throwable) {
+        }
+    }
 }
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>

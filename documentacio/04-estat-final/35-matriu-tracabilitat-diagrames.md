@@ -354,6 +354,50 @@ Aquesta secció complementa la regla de 142 casos: els nous fitxers UC-111 són 
 - No s'importen els recomptes globals de la branca antiga perquè havia divergit 1.228 commits de `main`.
 
 
+## 16. Cobertura específica UC-017 — compra de regal
+
+Paquet de traçabilitat reconciliat el 2026-10-03:
+
+| Peça | Fitxer | Estat |
+| --- | --- | --- |
+| Fitxa funcional | `../06-fitxes-funcionals/uc-017.md` | revisada · candidat implementat · preproducció pendent |
+| UML integrat base | `../07-uml-integrat/uc-017-comprar-regal.md` | actualitzat |
+| Auditoria detallada | `../07-uml-integrat/uc-017-auditoria-tracabilitat-2026-10-03.md` | creada |
+| Classes ACTUAL/FINAL | `../07-uml-integrat/uc-017-classes-actual-final.md` | creada |
+| Seqüències ACTUAL/FINAL | `../07-uml-integrat/uc-017-sequencies-actual-final.md` | creada |
+| Activitats per pàgina ACTUAL/FINAL | `../07-uml-integrat/uc-017-activitats-pagines-actual-final.md` | creada |
+| Inventari PHP/JS | `../07-uml-integrat/uc-017-inventari-codi-php-js-actual-final-2026-10-03.md` | creat |
+| Revalidació reconciliada | `../07-uml-integrat/uc-017-revalidacio-exhaustiva-2026-10-04.md` | creada · findings F-017-19..23 |
+
+**Resultat de traçabilitat revalidat (2026-10-04):** la candidata implementa intenció REGAL,
+callback/cua/worker, factura+payment, entitlement, outbox, estat, sync, snapshot AEAT
+fail-closed, token de checkout signat i fencing d'intents per regal. No obstant això,
+la superfície ACTUAL de `www` i l'overlay candidat de `pay` coexisteixen al repositori
+i el mapping de desplegament encara no està acreditat. A més, l'entrada AES-CBC llegada
+queda pendent de retirada/hardening. Estat: **CANDIDATE_IMPLEMENTED /
+VERIFICATION_PENDING / PRODUCTION_NO_GO** fins a CI verd, configuració, routing
+test/preproducció i prova E2E amb evidència.
+
+### 16.1 Revalidació UC-017 ampliada — 2026-10-04
+
+La segona passada amplia els findings fins a F-017-30.
+
+**Implementat ara:**
+- mapping executable `www -> pay` amb URL HTTPS configurada i token HMAC;
+- enllaços nous v2 AES-256-GCM;
+- compatibilitat v1 només de lectura;
+- callback llegat de `pay` retirat definitivament;
+- circuit llegat de `www` fail-closed en cutover i hardenit abans del tall;
+- intents REGAL amb TTL i reconciliació en caducitat;
+- gates UC-017 integrats al `go-no-go-preproduction.php`.
+
+**Pendent de verificació, no de disseny conegut:** CI verd, desplegament als dominis
+test/preproducció, configuració de secrets/URLs, prova Redsys E2E, valors fiscals AEAT,
+PDF/QR/outbox i retirada final del decoder v1.
+
+Estat: **CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
+
+
 ### Nota de revalidació UC-001 — 04/10/2026
 
 La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
