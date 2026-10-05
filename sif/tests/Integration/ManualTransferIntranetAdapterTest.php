@@ -54,11 +54,16 @@ final class ManualTransferIntranetAdapterTest
         Assert::stringContainsString("REQUEST_METHOD", $endpoint);
         Assert::stringContainsString("'POST'", $endpoint);
         Assert::stringContainsString('HTTP_X_CSRF_TOKEN', $endpoint);
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertSameOrigin()', $endpoint);
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertCanEdit', $endpoint);
+        Assert::stringContainsString("'/alumnes/pagaments/'", $endpoint);
         Assert::stringContainsString('SifManualTransferGateway::fromEnvironment()', $endpoint);
         Assert::stringContainsString("\$result['_http_status']", $endpoint);
         Assert::stringContainsString('external_bank_event_id', $endpoint);
         Assert::stringContainsString('Card payments must use the Redsys flow', $endpoint);
 
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertSameOrigin()', $token);
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertCanEdit', $token);
         Assert::stringContainsString('csrf_token', $token);
         Assert::stringContainsString('Cache-Control: no-store', $token);
 
