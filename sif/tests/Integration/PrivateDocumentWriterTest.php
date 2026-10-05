@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Tests\Support\Assert;
 
@@ -35,6 +36,17 @@ final class PrivateDocumentWriterTest
         } finally {
             $this->removeDirectory($root);
         }
+    }
+
+    public function testRejectsEmptyPrivateDocumentRootForWriterAndReader(): void
+    {
+        Assert::throws(\RuntimeException::class, static function (): void {
+            new PrivateDocumentWriter('');
+        });
+
+        Assert::throws(\RuntimeException::class, static function (): void {
+            new PrivateDocumentStore('');
+        });
     }
 
     public function testRejectsStorageRootInsidePublicRoot(): void
