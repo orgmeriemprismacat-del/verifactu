@@ -40,9 +40,12 @@ final class NovicePromotionPreproductionBoundaryTest
         foreach ([
             'php_mbstring',
             'hash_hmac_available',
+            'random_bytes_available',
+            'aes_256_gcm_available',
             'wrapping_key_is_64_hex',
             'wrapping_key_version_configured',
             'wrapping_key_version_valid',
+            'internal_api_key_id_valid',
             'internal_api_secret_strong',
             'novice_signed_path_configured',
             'novice_manage_roles_configured',
@@ -110,7 +113,10 @@ final class NovicePromotionPreproductionBoundaryTest
         Assert::same(true, $json['checks']['sif_database_connectivity']);
         Assert::same(true, $json['checks']['wrapping_key_is_64_hex']);
         Assert::same(true, $json['checks']['wrapping_key_version_valid']);
+        Assert::same(true, $json['checks']['internal_api_key_id_valid']);
         Assert::same(true, $json['checks']['internal_api_secret_strong']);
+        Assert::same(true, $json['checks']['random_bytes_available']);
+        Assert::same(true, $json['checks']['aes_256_gcm_available']);
         Assert::same(true, $json['checks']['commercial_operation_party_table']);
         Assert::same(true, $json['checks']['factura_table']);
         Assert::same(true, $json['checks']['fact_rels_table']);
@@ -119,6 +125,9 @@ final class NovicePromotionPreproductionBoundaryTest
         Assert::same(true, $json['checks']['internal_api_request_table']);
         Assert::same(true, $json['checks']['internal_api_authenticator_present']);
         Assert::same(true, $json['checks']['internal_api_request_repository_present']);
+        Assert::same(false, in_array('SIF_DB_DSN', $json['required_intranet_env'], true));
+        Assert::same(false, in_array('SIF_DB_USER', $json['required_intranet_env'], true));
+        Assert::same(false, in_array('SIF_DB_PASSWORD', $json['required_intranet_env'], true));
     }
 
     public function testPreflightDoesNotPrintSecretValues(): void
