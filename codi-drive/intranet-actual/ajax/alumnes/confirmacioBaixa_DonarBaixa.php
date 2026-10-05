@@ -76,6 +76,18 @@ try {
 		$usocRequestId = trim((string) $_SESSION['usoc_cancellation_execution'][$idInsc]);
 	}
 
+	$genericSifCancellationEnabled = filter_var(
+		getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') ?: '0',
+		FILTER_VALIDATE_BOOL
+	);
+	if ($genericSifCancellationEnabled && $usocRequestId === '') {
+		http_response_code(409);
+		throw new RuntimeException(
+			'Error: la baixa SIF canònica està activada; el flux legacy directe està bloquejat.',
+			409
+		);
+	}
+
 	(new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
 		$_SESSION['usuari'],
 		$idInsc,

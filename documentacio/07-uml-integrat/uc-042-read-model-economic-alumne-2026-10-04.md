@@ -278,7 +278,7 @@ Per tant, “saldo comercial disponible” i “fons encara atribuïts a una ins
 - auditoria de consulta;
 - criteris de no-mutació.
 
-### IMPLEMENTAT A LA BRANCA
+### IMPLEMENTAT AL REPOSITORI / PR #195
 
 - `StudentEconomicReadRepository`;
 - `StudentEconomicReadService`;
@@ -288,7 +288,8 @@ Per tant, “saldo comercial disponible” i “fons encara atribuïts a una ins
 - client intern i proxy intranet;
 - configuració de permisos/ruta;
 - projecció mínima de factura amb flag “abans de cobrament”;
-- proves unitàries i d’integració.
+- proves unitàries i d’integració;
+- PR #195: panell de només lectura a `/alumnes/mostrar-alumne/`, carregat darrere `SIF_UC042_ECONOMIC_UI_ENABLED`, que envia `id_insc` al proxy canònic i bloqueja l’edició directa del resum econòmic llegat quan el panell és actiu.
 
 ### VERIFICAT ESTÀTICAMENT
 
@@ -307,7 +308,7 @@ Per tant, “saldo comercial disponible” i “fons encara atribuïts a una ins
 - desplegar variables de configuració a `sif_dev`, `sif_test` i `sif_pre`;
 - activar `SIF_STUDENT_ECONOMIC_READ_ENABLED=1` només després de validar el backend;
 - prova E2E des de `/alumnes/mostrar-alumne/`;
-- decidir la presentació final de la UI (resum, pestanya moviments, factures, saldos i incidències);
+- validar en navegador/preproducció la UI integrada per la PR #195 (resum, factures, assignacions, moviments, saldos i pendent/revisió);
 - evidència de preproducció amb una persona anonimitzada que tingui:
   factura abans de cobrament + cobrament parcial + saldo + rectificativa + trasllat;
 - confirmar que els rols reals de producció assignats a FULL/MINIMAL coincideixen amb la política operativa.
@@ -323,3 +324,12 @@ Aquest read model es pot considerar tancat quan:
 5. s’ha executat un E2E amb moviments amb i sense factura;
 6. la traça `sif_audit_event + payment_action_event` és recuperable;
 7. la pantalla UC-42 mostra explícitament imports pendents, saldo, devolucions, compensacions, trasllats, rectificatives i moviments en revisió.
+
+
+## 12. Reconciliació de la PR #195 amb main — 2026-10-05
+
+En actualitzar la PR #195, `main` ja contenia una implementació posterior i més completa del mateix read model. La resolució conserva com a autoritat `StudentEconomicReadRepository`, `StudentEconomicReadService`, `StudentEconomicReadGateway`, `InternalStudentEconomicScopeResolver`, `POST /api/students/economics.php`, `SifInternalApiClient::viewStudentEconomics()` i el proxy `sifSituacioEconomica.php` que rep `id_insc`.
+
+S’han descartat de la PR els duplicats obsolets `StudentEconomicQueryService`, `/api/students/economic-summary.php` i el seu test específic. La part conservada és la integració de pantalla i la documentació compatible amb el contracte canònic de `main`.
+
+La pàgina manté `/js/alumnes-mostrar-alumne.js?ver=2.1` perquè forma part del contracte UC-007 verificat, i no carrega `alumnes-mostrar-alumne-sif.js`, ja que UC-007 ja està integrat al JS principal.

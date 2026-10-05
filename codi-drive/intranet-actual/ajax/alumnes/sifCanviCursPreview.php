@@ -22,6 +22,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 }
 
 require_once $root . '/SifInternalApiClient.php';
+require_once $root . '/ConnexioWeb.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/LegacyUsocLifecycleGuard.php';
 
@@ -80,6 +81,48 @@ try {
         (int) $sourceEnrollmentId,
         'course_change'
     );
+
+    // UC-026/071: browser values are not the authority for source money,
+    // holder identity or discount state. Re-read them for the preview fingerprint.
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $stmt = $conWeb->prepare(
+            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI
+             FROM inscripcions WHERE ID = ? LIMIT 1"
+        );
+        $sourceId = (int) $sourceEnrollmentId;
+        $stmt->bind_param("i", $sourceId);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException('Source enrollment not found or ambiguous', 409);
+        }
+        $stmt->bind_result(
+            $sourceCourse,
+            $sourceAmount,
+            $sourcePaid,
+            $discountType,
+            $discountStatus,
+            $holderNif
+        );
+        $stmt->fetch();
+        $conWeb->closeStmt();
+    } finally {
+        $conWeb->desconectarBD();
+    }
+
+    $payload['source_course'] = (string) $sourceCourse;
+    $payload['original_amount'] = number_format((float) $sourceAmount, 2, '.', '');
+    $payload['paid_amount'] = number_format((float) $sourcePaid, 2, '.', '');
+    $payload['holder_nif_cif'] = trim((string) $holderNif);
+    $payload['discounts'] = [[
+        'scope' => 'SOURCE',
+        'type' => (string) $discountType,
+        'status' => (string) $discountStatus,
+        'label' => 'Descompte heretat del registre origen',
+    ]];
 
     $client = new SifInternalApiClient();
     $response = $client->previewCourseChange($actorId, $roles, $payload);

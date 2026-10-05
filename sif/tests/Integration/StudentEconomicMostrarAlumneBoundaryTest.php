@@ -6,40 +6,48 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class StudentEconomicMostrarAlumneBoundaryTest
 {
-    public function testMostrarAlumneUsesCanonicalStudentEconomicReadBoundary(): void
+    public function testCanonicalUc042EconomicUiFailsClosedAndKeepsUc007Separate(): void
     {
         $root = dirname(__DIR__, 3);
-        $page = (string) file_get_contents($root . '/codi-drive/intranet-actual/alumnes-mostrar-alumne.php');
-        $ui = (string) file_get_contents($root . '/codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economia-sif.js');
-        $proxy = (string) file_get_contents($root . '/codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php');
-        $client = (string) file_get_contents($root . '/codi-drive/intranet-actual/SifInternalApiClient.php');
-        $endpoint = (string) file_get_contents($root . '/sif/public/api/students/economics.php');
+        $page = (string) file_get_contents(
+            $root . '/codi-drive/intranet-actual/alumnes-mostrar-alumne.php'
+        );
+        $ui = (string) file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js'
+        );
+        $mainJs = (string) file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js'
+        );
+        $proxy = (string) file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php'
+        );
 
-        Assert::stringContainsString('SIF_STUDENT_ECONOMIC_READ_ENABLED', $page);
-        Assert::stringContainsString('alumnes-mostrar-alumne-economia-sif.js', $page);
+        Assert::stringContainsString('SIF_UC042_ECONOMIC_UI_ENABLED', $page);
+        Assert::stringContainsString('alumnes-mostrar-alumne-economica-sif.js', $page);
+        Assert::same(false, str_contains($page, 'alumnes-mostrar-alumne-economia-sif.js'));
+
         Assert::stringContainsString('/ajax/alumnes/sifSituacioEconomica.php', $ui);
-        Assert::stringContainsString('CANÒNIC SIF', $ui);
-        Assert::stringContainsString('A_PAGAR, PAGAMENT, IDPAG', $ui);
-        Assert::same(false, str_contains($ui, 'routeInvoiceConsultationToSif'));
-        Assert::same(false, str_contains($ui, '/alumnes/factura/#/uuid/'));
-        Assert::stringContainsString('viewStudentEconomics', $proxy);
-        Assert::stringContainsString('viewStudentEconomics', $client);
-        Assert::stringContainsString('/api/students/economics.php', $client);
-        Assert::stringContainsString('StudentEconomicReadService', $endpoint);
-        Assert::stringContainsString('StudentEconomicReadRepository', $endpoint);
+        Assert::stringContainsString('#dades-pagament .editar-apartat', $ui);
+        Assert::stringContainsString('#dades-pagament .save-result', $ui);
+        Assert::stringContainsString('#dades-pagament .send-result', $ui);
+        Assert::stringContainsString("response.resolution === 'FEATURE_DISABLED'", $ui);
+        Assert::stringContainsString('fallback no canònic', $ui);
 
         foreach ([
             '/ajax/alumnes/sifEconomiaAlumne.php',
             '/api/students/economy.php',
-            'StudentEconomyQueryService',
-            'StudentEconomyReadRepository',
             'guardarDadesPagament_ConsultaInformacio.php',
             'guardarEnviarDadesPagament_ConsultaInformacio.php',
             'efectuarPagament.php',
+            'routeInvoiceConsultationToSif',
         ] as $obsoleteOrLegacyMutation) {
             if (str_contains($ui, $obsoleteOrLegacyMutation)) {
-                Assert::fail('UC-042 UI must not use obsolete or legacy economic mutation: ' . $obsoleteOrLegacyMutation);
+                Assert::fail('UC-042 UI must stay on the canonical read-only boundary: ' . $obsoleteOrLegacyMutation);
             }
         }
+
+        Assert::stringContainsString('function uc007MostrarFacturaSifAlumne', $mainJs);
+        Assert::stringContainsString('SIF_STUDENT_ECONOMIC_READ_ENABLED', $proxy);
+        Assert::stringContainsString('viewStudentEconomics', $proxy);
     }
 }
