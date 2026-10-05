@@ -131,25 +131,42 @@ La taula `redsys_callback_queue` només és present a la branca `feature/redsys-
 
 Les 192 files de `03-canvis-pendents/12-matriu-pantalles-abans-despres.md` es conserven com a catàleg individual. El document 33, apartat 22, en demostra la suma per 12 famílies disjuntes: 35 factura/document, 32 consulta/visibilitat, 28 panell SIF, 25 pendents de validar, 16 Redsys/TPV, 14 operacions administratives, 12 comunicacions, 9 URL/estat web, 8 cobraments legacy, 6 descomptes, 4 morositat i 3 factura abans de cobrar.
 
+## 6.2. Traçabilitat dedicada UC-007 — consolidació 2026-10-04
+
+La família genèrica de consulta es concreta ara amb un paquet 1:1 per UC-007:
+
+| Peça | Referència |
+| --- | --- |
+| Fitxa funcional | `06-fitxes-funcionals/uc-007.md` |
+| Auditoria final canònica | `07-uml-integrat/06-auditoria-final-uc-007-2026-10-04.md` |
+| Revalidació històrica | `07-uml-integrat/04-auditoria-revalidacio-uc-007-2026-10-03.md` |
+| Inventari PHP/JS | `07-uml-integrat/uc-007-inventari-codi-php-js-actual-final.md` |
+| Classes ACTUAL/FINAL | `07-uml-integrat/uc-007-classes-actual-final.md` |
+| Seqüències ACTUAL/FINAL | `07-uml-integrat/uc-007-sequencies-actual-final.md` |
+| Activitats per pàgina/apartat | `07-uml-integrat/uc-007-activitats-pagines-actual-final.md` |
+| Matriu requisit→codi→prova | `07-uml-integrat/uc-007-tracabilitat-estats-2026-10-03.md` |
+
+L'estat consolidat és **documentat + implementat en codi + verificació automatitzada parcial; CI del head final i preproducció pendents**. La referència d'estat és l'auditoria final del 2026-10-04, no només l'existència dels diagrames.
+
 ## 7. Peces pendents que els diagrames no han de presentar com a acabades
 
 | Peça | Situació documentada | Impacte |
 |---|---|---|
 | Client real d'enviament a l'AEAT i gestió de certificat | Pendent | La seqüència AEAT és el contracte objectiu, no una integració productiva certificada |
-| Treballador complet de `fiscal_queue` | Pendent | No es pot tancar el cicle `PENDING` a `ACCEPTED`/`REJECTED` en producció |
+| Treballador de `fiscal_queue` | Implementat al core; acceptació d'entorn pendent | Té claim/fencing, intents, evidència ancorada, `REVIEW/UNCERTAIN` i reconciliació; falta acreditar transport/certificat i execució real de preproducció |
 | Registres d'anul·lació i subsanació | Pendent | Cal modelar i implementar les operacions fiscals addicionals |
 | Panell SIF, autorització i auditoria | Parcial o pendent | Els casos d'ús descriuen el comportament requerit, no una pantalla final disponible |
 | Generació, custòdia i lliurament segur de PDF/QR/XML | Parcial o pendent | El model de documents existeix però falta el circuit productiu complet |
 | Analitzador i conciliador TPV | Pendent | La seqüència de conciliació és funcional, no una automatització acabada |
-| Orquestració de canvi de curs i baixa | Pendent d'integració | Cal connectar les accions del llegat amb cobrament, factura i rectificació |
+| Orquestració de canvi de curs i baixa | Canvi de curs implementat a branca; baixa pendent | UC-26/UC-71 disposen d'orquestrador SIF, ledger i gate fiscal; la baixa manté el seu pendent propi |
 | Bescanvi complet de regals | Pendent d'integració | Compra i bescanvi s'han de distingir en la integració final |
 | Integració definitiva amb ecommerce i intranet | Pendent | Els adaptadors i serveis SIF no substitueixen encara tots els fluxos llegats |
-| Cua Redsys asíncrona | Implementada en branca, no integrada a la base | Requereix revisió, merge i desplegament controlat abans de considerar-la operativa |
+| Cua Redsys asíncrona | Integrada al `main`; hardening operatiu parcial | Claim/retry/incident existeixen; continua pendent fencing fort per evitar finalització d'un worker antic després de recuperar un lock i l'acceptació d'entorn |
 | Endpoint/adaptador per crear intencions Redsys | Pendent d'integració | `RedsysPaymentIntentService` existeix a la branca, però no hi ha un endpoint públic nou |
 | Outbox de correus i notificacions | Pendent | Els enviaments legacy directes no aporten persistència, retry i auditoria SIF |
 | Reconciliació automàtica SIF-llegat | Pendent | Cal detectar divergències sense convertir la BD antiga en font fiscal |
 | Backup/restauració executable i provat | Pendent | El procediment documental no equival a una restauració amb evidència |
-| Capa comuna d'autenticació, CSRF i auditoria dels endpoints | Pendent | Els tres entrypoints actuals componen serveis però no mostren aquest control transversal |
+| Capa comuna d'autenticació, CSRF i auditoria dels endpoints | Parcial | UC-001/UC-004 interns tenen HMAC, anti-replay, rol i actor server-side; les superfícies llegades continuen amb guards endpoint-specific i no s'ha d'extrapolar cobertura a tot el sistema |
 | Reconciliació entre `*-actual` i `*-canvis-verifactu` | Pendent i bloquejant | La candidata d'intranet té menys codi que l'actual i no es pot desplegar com a substitució directa |
 | Adaptadors de pagament d'intranet, web i intranet alumne | Pendent | El pagament amb efecte fiscal s'ha de programar a `pay.prisma.cat`; els candidats encara no invoquen els endpoints SIF |
 | Secrets incorporats a còpies de codi | Pendent i bloquejant | Cal sanejar, externalitzar i rotar abans de commit o desplegament |
@@ -211,7 +228,7 @@ La revisió ampliada demostra que centralitzar el pagament és només una part d
 | Responsabilitat | Evidència actual | Vista de disseny | Casos d'ús | Persistència requerida | Estat |
 | --- | --- | --- | --- | --- | --- |
 | Dades fiscals i snapshots | Builders SIF i dades mestres llegades | Classes 16.1; seqüència 40 | UC-69, UC-70 | snapshot + historial de perfil | Parcial/pendent |
-| Canvi de curs | `realitzarCanviCurs_modalCanviCurs()` i documentació funcional | Classes 16.1; seqüència 41 | UC-26, UC-71 | event, abans/després, imports i relacions | Pendent d'integració |
+| Canvi de curs | `CourseChangeCommandService` + bridge intranet + adapter acadèmic/Moodle | `uc-026-071-auditoria-redisseny-orquestrador-2026-10-04.md` | UC-26, UC-71 | event, moviments, fases i evidència fiscal | Implementat a branca / CI i preproducció pendents |
 | Baixa i decisió econòmica | `confirmaBaixa_modalDonarBaixa()` i fluxos de baixa | Classes 16.1; seqüència 41 | UC-27, UC-72 | event de baixa + decisió separada | Pendent d'integració |
 | Ajusts/descomptes/despeses | `A_PAGAR`, validacions i snapshots parcials | Classes 16.1 | UC-20, UC-73 | event d'ajust + línia si té import | Parcial/pendent |
 | Rectificativa/anul·lació/subsanació | Rectificativa manual base; altres dos circuits absents | Classes 16.2; seqüència 42 | UC-30, UC-31, UC-74 a UC-76 | registres immutables i cadena | Bloquejant |
@@ -335,3 +352,17 @@ Aquesta secció complementa la regla de 142 casos: els nous fitxers UC-111 són 
 - Proves reintegrades: `ResolvedStudentProfileAuthorizationPolicyTest`, `PersonalDataChangeRepositoryTest` i `StudentProfileServiceTest`.
 - Estat: **[PARCIAL]**. Consulta i proposta idempotent implementades; adaptador d'intranet, aplicador/propagació i evidència d'entorn continuen pendents.
 - No s'importen els recomptes globals de la branca antiga perquè havia divergit 1.228 commits de `main`.
+
+
+### Nota de revalidació UC-001 — 04/10/2026
+
+La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
+
+
+### Revalidació UC-026 / UC-071 — 04/10/2026
+
+La referència més recent és
+`07-uml-integrat/uc-026-071-auditoria-redisseny-orquestrador-2026-10-04.md`.
+A nivell de codi de branca el canvi de curs ja té orquestrador SIF, persistència, preview
+canònic, gate fiscal, adapter acadèmic i outbox. Continua **pendent d'acreditació d'entorn**:
+CI final, MySQL controlat i preproducció/Moodle.

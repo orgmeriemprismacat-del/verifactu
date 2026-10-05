@@ -15,6 +15,16 @@ final class PaymentPayloadValidatorTest
         Assert::same($payload, (new PaymentPayloadValidator())->validate($payload));
     }
 
+    public function testNormalizesIdempotencyKeyBeforeReturningPayload(): void
+    {
+        $payload = $this->validPayload();
+        $payload['idempotency_key'] = '  TRANSFERENCIA|REF:ABC123  ';
+
+        $validated = (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('TRANSFERENCIA|REF:ABC123', $validated['idempotency_key']);
+    }
+
     public function testSplitAllocationsEqualToMovementPass(): void
     {
         $payload = $this->validPayload();
@@ -108,6 +118,70 @@ final class PaymentPayloadValidatorTest
         );
 
         Assert::same('Payment allocations must equal payment amount', $exception->getMessage());
+    }
+
+
+    public function testRejectsIdempotencyKeyLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['idempotency_key'] = str_repeat('X', 121);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment field idempotency_key', $exception->getMessage());
+    }
+
+    public function testRejectsSourceChannelLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['source_channel'] = str_repeat('X', 31);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment field source_channel', $exception->getMessage());
+    }
+
+    public function testRejectsAllocationTypeLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['allocations'][0]['allocation_type'] = str_repeat('X', 31);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment allocation type', $exception->getMessage());
+    }
+
+    public function testRejectsPaymentMetadataLongerThanStorageContract(): void
+    {
+        foreach ([
+            'provider_ref' => 81,
+            'ds_order' => 41,
+            'reference' => 121,
+            'bank' => 121,
+        ] as $field => $length) {
+            $payload = $this->validPayload();
+            $payload[$field] = str_repeat('X', $length);
+
+            $exception = Assert::throws(
+                SifException::class,
+                static fn () => (new PaymentPayloadValidator())->validate($payload),
+                422
+            );
+
+            Assert::same('Invalid payment field ' . $field, $exception->getMessage());
+        }
     }
 
     public function testAmountsWithMoreThanTwoDecimalsAreRejected(): void

@@ -1,0 +1,18 @@
+-- Reference only: adapt host/user syntax to the hosting control panel.
+-- Do not commit real passwords and do not execute this file unchanged.
+
+-- Runtime account: application DML only.
+-- CREATE USER 'sif_dev_runtime'@'<app-host>' IDENTIFIED BY '<secret>';
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON `sif_dev`.*
+TO 'sif_dev_runtime'@'<app-host>';
+
+-- Migration account: temporary/control-plane DDL for DEV only.
+-- CREATE USER 'sif_dev_migrator'@'<cli-host>' IDENTIFIED BY '<secret>';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+ON `sif_dev`.*
+TO 'sif_dev_migrator'@'<cli-host>';
+
+-- Do not grant privileges on sif_test, sif_pre or the production SIF database.
+-- DROP is intentionally not granted by default. Add it only for a reviewed
+-- migration that actually requires it, then remove it after the migration.

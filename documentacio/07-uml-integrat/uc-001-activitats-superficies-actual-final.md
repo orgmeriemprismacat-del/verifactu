@@ -32,7 +32,7 @@ H -- Sí --> I[Comparar fingerprint i reutilitzar]
 H -- No --> J[Numeració + cadena]
 J --> K[Factura línies registre cua relacions]
 K --> K1{uuid_operation_line?}
-K1 -- Sí --> K2[Materialitzar operation_line_invoice_link]
+K1 -- Sí --> K2[Validar mateixa operació + import i materialitzar operation_line_invoice_link]
 K1 -- No --> K3{uuid_operation?}
 K2 --> K3
 K3 -- Sí --> K4[linkInvoice operació → factura]
@@ -110,5 +110,14 @@ El browser envia identificadors, entitat, observacions i fingerprint; no decidei
 - **Inspecció:** superfícies i guards revisats.
 - **Tests:** core, endpoint, UC-004 i callers Redsys/manuals PASS a `88e5c922…`.
 - **Corregit i verificat 03/10:** `movement_date` obligatòria; la prova nova és PASS a `276fb390…` (961/6 global; fallades alienes a UC-001).
-- **Nou a #145, CI pendent:** link operació→factura, resolució per intent Redsys i materialització de línia comercial Alumne PrisMa amb prova end-to-end.
-- **Pendent preprod:** flags llegats, HMAC/rol/emissor/SIF, builders AEAT, extensió comercial a altres productes i validació final del head reconciliat.
+- **Integrat via #145:** link operació→factura, resolució per intent Redsys i materialització de línia comercial Alumne PrisMa. La revalidació 04/10 afegeix la comprovació operació↔línia↔import.
+- **Pendent preprod:** flags llegats, HMAC/rol/emissor/SIF, builders AEAT, extensió comercial a altres productes i evidència d'execució del head 04/10.
+
+
+## 6. Activitat 04/10 — fail-closed AEAT i línia comercial
+
+- PREPROD/PROD: `aeat_fields` absent o no-array → 422 abans de numerar.
+- `uuid_operation_line` sense `uuid_operation` → 422 abans de transacció fiscal.
+- línia comercial inexistent, d'una altra operació o amb import net divergent → CONFLICT i rollback.
+- cua AEAT: evidència preassignada/ancorada; resultat incert → `REVIEW/UNCERTAIN`; reconciliació només amb evidència verificada.
+- cua Redsys: continua com a superfície adjacent amb fencing fort pendent.

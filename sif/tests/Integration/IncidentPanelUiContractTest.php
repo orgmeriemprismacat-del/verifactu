@@ -72,7 +72,7 @@ final class IncidentPanelUiContractTest
     {
         $index = $this->read('public/sif/incidencies/index.php');
         $app = $this->read('public/sif/incidencies/app.js');
-        $invoiceJs = $this->read('../codi-drive/intranet-actual/js/alumnes-factura-sif.js');
+        $invoiceJs = $this->read('../codi-drive/intranet-actual/js/alumnes-factura.js');
         $aeatJs = $this->read('../codi-drive/intranet-actual/js/sif-registres-aeat.js');
 
         Assert::stringContainsString('repair-links', $index);
@@ -83,7 +83,8 @@ final class IncidentPanelUiContractTest
         Assert::stringContainsString('noopener noreferrer', $app);
 
         Assert::stringContainsString("get('uuid_factura')", $invoiceJs);
-        Assert::stringContainsString('viewSifInvoice(deepLinkUuid)', $invoiceJs);
+        Assert::stringContainsString('window.uc007SifSearch({', $invoiceJs);
+        Assert::stringContainsString('uuid: decodeURIComponent(hashUrl)', $invoiceJs);
         Assert::stringContainsString("get('queue_id')", $aeatJs);
         Assert::stringContainsString('loadDetail(Number(deepQueueId))', $aeatJs);
 

@@ -2,7 +2,7 @@
 
 final class LegacyInvoiceReadContext
 {
-    public static function open(): array
+    public static function open(string $page = '/alumnes/factura/'): array
     {
         $root = __DIR__;
         if (!chdir($root)) {
@@ -27,7 +27,12 @@ final class LegacyInvoiceReadContext
             throw new RuntimeException('Sessió no vàlida', 401);
         }
 
-        LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
+        $page = trim($page);
+        if ($page === '' || !str_starts_with($page, '/')) {
+            throw new InvalidArgumentException('Ruta d’autorització no vàlida', 500);
+        }
+
+        LegacyInvoiceReadAuthorization::assertCanView($user, $page);
 
         return [$user, $intranet, $root];
     }

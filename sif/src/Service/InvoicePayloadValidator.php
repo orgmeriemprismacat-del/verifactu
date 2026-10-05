@@ -8,6 +8,14 @@ final class InvoicePayloadValidator
 {
     public function validate(array $payload): array
     {
+        foreach (['aeat_fields', 'aeat_header', 'aeat'] as $forbidden) {
+            if (array_key_exists($forbidden, $payload)) {
+                throw SifException::validation(
+                    'Caller-supplied AEAT structures are forbidden; the central fiscal mapper owns them'
+                );
+            }
+        }
+
         foreach (['idempotency_key', 'series', 'type', 'source_channel', 'billing', 'totals', 'lines'] as $key) {
             if (!array_key_exists($key, $payload)) {
                 throw SifException::validation("Missing invoice field {$key}");
@@ -28,6 +36,14 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid invoice series');
         }
 
+        if ($payload['type'] === 'F3') {
+            throw SifException::validation(
+                'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
+            );
+        }
+
+        // F3 is intentionally outside the declared scope of SIF PrisMa 1.0.0.
+        // See DEC-AEAT-F3-2026-10-04 and documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md.
         if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
@@ -89,6 +105,7 @@ final class InvoicePayloadValidator
 
             $this->assertExemptionReason($line);
             $this->assertOperationLineUuid($line);
+            $this->assertOperationLineHasOperation($payload, $line);
         }
 
         $this->assertLineTotalsMatchHeader($payload);
@@ -222,6 +239,25 @@ final class InvoicePayloadValidator
             $uuid
         ) !== 1) {
             throw SifException::validation('Invalid commercial operation line UUID');
+        }
+    }
+
+    private function assertOperationLineHasOperation(array $payload, array $line): void
+    {
+        if (!array_key_exists('uuid_operation_line', $line)
+            || $line['uuid_operation_line'] === null
+            || $line['uuid_operation_line'] === ''
+        ) {
+            return;
+        }
+
+        if (!array_key_exists('uuid_operation', $payload)
+            || $payload['uuid_operation'] === null
+            || trim((string) $payload['uuid_operation']) === ''
+        ) {
+            throw SifException::validation(
+                'Commercial operation line requires commercial operation UUID'
+            );
         }
     }
 
