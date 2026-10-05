@@ -208,10 +208,17 @@ requestMain.done(function(message) {
             });
 
             afegirHeaderModalSuccess("Factura SIF creada!");
-            afegirTextModalSuccess(
+            var successText =
                 "S'ha emès la factura " + String(response.num_visible || '') +
-                " i queda pendent de cobrament."
-            );
+                " i queda pendent de cobrament.";
+            if (response.document_status === 'ERROR') {
+                successText +=
+                    " El document fiscal no s'ha pogut encolar; la factura continua emesa " +
+                    "i el document es pot reintentar sense tornar-la a crear.";
+            } else if (response.document_status === 'PENDING') {
+                successText += " El document fiscal ha quedat pendent de processament.";
+            }
+            afegirTextModalSuccess(successText);
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
             if (jqXHR.status === 409) {
@@ -548,6 +555,28 @@ function renderUc004IssuedInvoice(response) {
     );
 
     wrapper.append(list);
+
+    if (response.document_status === 'ERROR') {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-warning')
+                .text(
+                    'La factura fiscal ja està emesa, però la cua documental ha fallat. ' +
+                    'No tornis a crear una factura nova: el mateix UC-004 es pot reintentar ' +
+                    'idempotentment per recuperar el document.'
+                )
+        );
+    } else if (response.document_status === 'PENDING') {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-info')
+                .text(
+                    'El document fiscal està en cua. El seu estat és independent del cobrament ' +
+                    'i de la validesa de la factura ja emesa.'
+                )
+        );
+    }
+
     wrapper.append(
         $('<p>')
             .addClass('text-muted')
