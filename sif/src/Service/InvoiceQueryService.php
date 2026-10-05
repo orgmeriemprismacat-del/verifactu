@@ -28,11 +28,15 @@ final class InvoiceQueryService
         }
 
         $relations = $this->invoices->findRelations($this->db, $uuidFactura);
-        if (!$this->visibility->canView($actor, $invoice, $relations)) {
+        $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuidFactura);
+        if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
             throw SifException::forbidden('Invoice access denied');
         }
 
-        $projected = $this->visibility->project($actor, $this->buildView($invoice, $relations));
+        $projected = $this->visibility->project(
+            $actor,
+            $this->buildView($invoice, $relations, $resolvedRelations)
+        );
         if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
             throw SifException::forbidden('Invoice projection is not authorized');
         }
@@ -43,14 +47,15 @@ final class InvoiceQueryService
     public function search(array $actor, array $criteria, int $limit = 50): array
     {
         $criteria = $this->criteriaValidator->validate($criteria);
-        $rows = $this->invoices->search($this->db, $criteria, $limit);
+        $limit = max(1, min(100, $limit));
+        $rows = $this->invoices->search($this->db, $criteria, $limit + 1);
         $results = [];
 
         foreach ($rows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
-            $relations = $this->invoices->findRelations($this->db, $uuid);
+            $resolvedRelations = $this->invoices->findResolvedRelations($this->db, $uuid);
 
-            if (!$this->visibility->canView($actor, $invoice, $relations)) {
+            if (!$this->visibility->canView($actor, $invoice, $resolvedRelations)) {
                 continue;
             }
 
@@ -58,7 +63,7 @@ final class InvoiceQueryService
             $summary = [
                 'ok' => true,
                 'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
-                'relations' => $relations,
+                'relations' => $resolvedRelations,
             ];
             $projected = $this->visibility->project($actor, $summary);
             if (!isset($projected['invoice']) || !is_array($projected['invoice'])) {
@@ -68,30 +73,188 @@ final class InvoiceQueryService
             $results[] = $projected['invoice'];
         }
 
+        $hasMore = count($results) > $limit;
+        if ($hasMore) {
+            $results = array_slice($results, 0, $limit);
+        }
+
         return [
             'ok' => true,
             'results' => $results,
             'count' => count($results),
+            'has_more' => $hasMore,
         ];
     }
 
-    private function buildView(array $invoice, array $relations): array
+    private function buildView(
+        array $invoice,
+        array $relations,
+        array $resolvedRelations
+    ): array
     {
         $uuid = (string) $invoice['UUID_FACTURA'];
 
         $fiscalRecord = $this->invoices->latestFiscalRecord($this->db, $uuid);
+
+        $decision = $this->correctionDecisionProjection(
+            $this->invoices->latestFiscalCorrectionDecision($this->db, $uuid)
+        );
+        if ($decision !== null) {
+            $execution = $this->invoices->findRectificationExecutionByDecisionEvent(
+                $this->db,
+                (string) $decision['event_uuid']
+            );
+            $decision['executed'] = $execution !== null;
+            if ($execution !== null) {
+                $decision['ready_for_uc005_ui'] = false;
+                $decision['execution'] = [
+                    'audit_event_uuid' => strtolower((string) $execution['UUID_EVENT']),
+                    'result' => strtoupper((string) $execution['RESULT']),
+                    'uuid_factura_rectificativa' => (string) ($execution['RESOURCE_ID'] ?? ''),
+                    'occurred_at' => $execution['OCCURRED_AT'] ?? null,
+                    'recorded_at' => $execution['RECORDED_AT'] ?? null,
+                ];
+            }
+        }
 
         return [
             'ok' => true,
             'invoice' => $this->invoiceProjection($invoice, $fiscalRecord),
             'lines' => $this->invoices->findLines($this->db, $uuid),
             'relations' => $relations,
+            'resolved_relations' => $resolvedRelations,
             'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
             'payments' => $this->invoices->findPayments($this->db, $uuid),
             'fiscal_record' => $fiscalRecord,
+            'fiscal_correction_decision' => $decision,
             'documents' => $this->invoices->findDocumentMetadata($this->db, $uuid),
             'document_jobs' => $this->invoices->findDocumentJobs($this->db, $uuid),
         ];
+    }
+
+    private function correctionDecisionProjection(?array $event): ?array
+    {
+        if ($event === null) {
+            return null;
+        }
+
+        $changeset = [];
+        $rawChangeset = $event['CHANGESET_JSON'] ?? null;
+        if (is_string($rawChangeset) && trim($rawChangeset) !== '') {
+            try {
+                $decoded = json_decode($rawChangeset, true, 64, JSON_THROW_ON_ERROR);
+                if (is_array($decoded)) {
+                    $changeset = $decoded;
+                }
+            } catch (\JsonException) {
+                return null;
+            }
+        } elseif (is_array($rawChangeset)) {
+            $changeset = $rawChangeset;
+        }
+
+        $classification = $changeset['classification'] ?? null;
+        $fingerprint = strtolower(trim((string) ($changeset['correction_fingerprint'] ?? '')));
+        if (!is_array($classification)
+            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
+        ) {
+            return null;
+        }
+
+        $decision = strtoupper(trim((string) ($classification['decision'] ?? '')));
+        $sourceUc = strtoupper(trim((string) ($classification['source_uc'] ?? '')));
+        $invoiceType = strtoupper(trim((string) ($classification['invoice_type'] ?? '')));
+        $mode = strtoupper(trim((string) ($classification['rectification_mode'] ?? '')));
+
+        $correction = $this->correctionSnapshotProjection($changeset['correction'] ?? null);
+        $eligible = $decision === 'RECTIFICATION'
+            && $sourceUc === 'UC-74'
+            && in_array($invoiceType, ['R1', 'R2', 'R3', 'R4', 'R5'], true)
+            && in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true);
+        $projectedFingerprintValid = $correction !== null
+            && hash_equals(
+                $fingerprint,
+                (new RectificationDecisionFingerprint())->calculate($correction)
+            );
+
+        return [
+            'event_uuid' => strtolower((string) $event['UUID_EVENT']),
+            'eligible_for_uc005' => $eligible,
+            'correction_fingerprint_valid' => $projectedFingerprintValid,
+            'ready_for_uc005_ui' => $eligible && $projectedFingerprintValid,
+            'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
+            'correction_fingerprint' => $fingerprint,
+            'correction' => $correction,
+            'classification' => [
+                'decision' => $decision,
+                'source_uc' => $sourceUc,
+                'reason_code' => strtoupper(trim((string) ($classification['reason_code'] ?? ''))),
+                'policy_version' => trim((string) ($classification['policy_version'] ?? '')),
+                'invoice_type' => $invoiceType,
+                'rectification_mode' => $mode,
+            ],
+            'occurred_at' => $event['OCCURRED_AT'] ?? null,
+            'recorded_at' => $event['RECORDED_AT'] ?? null,
+        ];
+    }
+
+    private function correctionSnapshotProjection(mixed $correction): ?array
+    {
+        if (!is_array($correction)) {
+            return null;
+        }
+
+        $result = [];
+
+        foreach ([
+            'amount',
+            'reason',
+            'mode',
+            'concept',
+            'detail',
+            'reference',
+        ] as $field) {
+            if (!array_key_exists($field, $correction)) {
+                continue;
+            }
+            $value = $correction[$field];
+            if (is_scalar($value) || $value === null) {
+                $result[$field] = $value;
+            }
+        }
+
+        if (isset($correction['fiscal']) && is_array($correction['fiscal'])) {
+            $result['fiscal'] = array_intersect_key(
+                $correction['fiscal'],
+                array_flip([
+                    'import_base',
+                    'taxable_base',
+                    'iva_regim',
+                    'iva_pct',
+                    'iva_import',
+                    'total',
+                    'exemption_reason',
+                ])
+            );
+        }
+
+        if (isset($correction['billing']) && is_array($correction['billing'])) {
+            $result['billing'] = array_intersect_key(
+                $correction['billing'],
+                array_flip([
+                    'name',
+                    'nif',
+                    'address',
+                    'cp',
+                    'city',
+                    'province',
+                    'country',
+                    'email',
+                ])
+            );
+        }
+
+        return $result === [] ? null : $result;
     }
 
     private function invoiceProjection(array $invoice, ?array $fiscalRecord = null): array
@@ -101,6 +264,17 @@ final class InvoiceQueryService
         $aeatDivergent = $recordAeat !== null
             && $recordAeat !== ''
             && $invoiceAeat !== $recordAeat;
+
+        $invoiceStatus = strtoupper((string) ($invoice['ESTAT_FACTURA'] ?? ''));
+        $invoiceType = strtoupper((string) ($invoice['TIPUS_FACTURA'] ?? ''));
+        $series = strtoupper((string) ($invoice['TIPUS_SERIE'] ?? ''));
+        $sourceChannel = strtoupper((string) ($invoice['SOURCE_CHANNEL'] ?? ''));
+        $isHistorical = $invoiceStatus === 'HISTORICAL'
+            || strtoupper((string) $invoiceAeat) === 'NO_VERIFACTU'
+            || $sourceChannel === 'MIGRACIO';
+        $isRectificative = $series === 'R' || str_starts_with($invoiceType, 'R');
+        $isRectifiedOriginal = $invoiceStatus === 'RECTIFIED';
+        $isBeforePayment = (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) === 1;
 
         return [
             'uuid_factura' => $invoice['UUID_FACTURA'],
@@ -112,6 +286,10 @@ final class InvoiceQueryService
             'data_emissio' => $invoice['DATA_EMISSIO'],
             'data_operacio' => $invoice['DATA_OPERACIO'],
             'emesa_abans_cobrament' => (int) $invoice['EMESA_ABANS_COBRAMENT'],
+            'is_before_payment' => $isBeforePayment,
+            'is_rectificative' => $isRectificative,
+            'is_rectified_original' => $isRectifiedOriginal,
+            'is_historical' => $isHistorical,
             'e_fact' => (int) $invoice['E_FACT'],
             'estat_factura' => $invoice['ESTAT_FACTURA'],
             'estat_cobrament' => $invoice['ESTAT_COBRAMENT'],

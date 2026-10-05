@@ -10,25 +10,47 @@ final class SoapTransport implements AeatTransport
 {
     public const TEST_ENDPOINT = 'https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP';
     public const PRODUCTION_ENDPOINT = 'https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP';
+    public const PROD_ENDPOINT = self::PRODUCTION_ENDPOINT;
 
-    public function __construct(private ClientCertificate $certificate, private EvidenceStore $evidence,
-        private string $endpoint = self::TEST_ENDPOINT, private ?string $caFile = null,
-        private ?string $environment = null)
-    {
-        $this->environment = strtoupper(trim((string) ($this->environment ?: getenv('SIF_ENV') ?: 'LOCAL')));
-        $expected = in_array($this->environment, ['PROD', 'PRODUCTION'], true)
-            ? self::PRODUCTION_ENDPOINT
-            : self::TEST_ENDPOINT;
+    private string $targetEnvironment;
 
-        if ($this->endpoint !== $expected) {
-            throw new \InvalidArgumentException(
-                'AEAT endpoint does not match the active SIF environment.'
-            );
+    public function __construct(
+        private ClientCertificate $certificate,
+        private EvidenceStore $evidence,
+        private string $endpoint = self::TEST_ENDPOINT,
+        private ?string $caFile = null,
+        private ?AeatReleaseGate $releaseGate = null
+    ) {
+        if ($endpoint === self::TEST_ENDPOINT) {
+            $this->targetEnvironment = 'test';
+            return;
         }
+
+        if ($endpoint === self::PRODUCTION_ENDPOINT) {
+            if ($releaseGate === null) {
+                throw new \InvalidArgumentException(
+                    'AEAT production endpoint requires an explicit release gate.'
+                );
+            }
+            $releaseGate->assertProductionAllowed(self::PRODUCTION_ENDPOINT);
+            $this->targetEnvironment = 'production';
+            return;
+        }
+
+        throw new \InvalidArgumentException('Unsupported AEAT VERI*FACTU endpoint.');
     }
 
     public function send(array $fiscalPayload): array
     {
+        if ($this->targetEnvironment === 'production') {
+            if ($this->releaseGate === null) {
+                throw new \RuntimeException('AEAT production release gate is unavailable.');
+            }
+            // Re-check at delivery time so revoking the release file stops a
+            // transport instance that was constructed while the gate was open.
+            $this->releaseGate->assertProductionAllowed(self::PRODUCTION_ENDPOINT);
+        }
+
         $snapshot = $fiscalPayload['aeat'] ?? null;
         if (!is_array($snapshot)) {
             throw new \RuntimeException('Legacy/internal payload cannot be sent to AEAT.');
@@ -56,9 +78,11 @@ final class SoapTransport implements AeatTransport
         }
         $attempt = $this->evidence->beginWithId($evidenceId, $request, [
             'created_at_utc' => gmdate('c'),
-            'environment' => in_array($this->environment, ['PROD', 'PRODUCTION'], true)
-                ? 'production'
-                : 'preproduction',
+            'environment' => $this->targetEnvironment === 'production' ? 'production' : 'preproduction',
+            'aeat_transport_mode' => $this->targetEnvironment,
+            'release_id' => $this->targetEnvironment === 'production'
+                ? $this->releaseGate?->releaseId()
+                : null,
             'endpoint' => $this->endpoint,
             'fiscal_order' => $fiscalPayload['fiscal_order'] ?? null,
             'uuid_factura' => $fiscalPayload['uuid_factura'] ?? null,
@@ -68,11 +92,16 @@ final class SoapTransport implements AeatTransport
         ]);
         $curl = curl_init($this->endpoint);
         $raw = '';
-        $options = [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $request,
+        $options = [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $request,
             CURLOPT_HTTPHEADER => ['Content-Type: text/xml; charset=utf-8', 'SOAPAction: ""'],
-            CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-            CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => 45,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 45,
             CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$raw): int {
                 if (strlen($raw) + strlen($chunk) > 8 * 1024 * 1024) {
                     return 0;

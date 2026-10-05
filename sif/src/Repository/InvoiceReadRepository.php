@@ -39,6 +39,43 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Returns the relation graph effective for a queried invoice without rewriting fact_rels.
+     *
+     * Rectifying invoices keep their own direct RECTIFIES relation. Participant/origin
+     * relations remain owned by the original invoice and are resolved through
+     * factura_rectificacio so historical rectifications created before this read model
+     * can still be found from the student's economic history.
+     */
+    public function findResolvedRelations(\PDO $db, string $uuidFactura): array
+    {
+        $stmt = $db->prepare(
+            "SELECT rel.ID, rel.UUID_FACTURA, rel.FACTURA_RELACIONADA, rel.SOURCE_TYPE,
+                    rel.SOURCE_ID, rel.RELATION_TYPE, rel.ID_FACTURA_LINIA, rel.IDPAG,
+                    rel.DS_ORDER, rel.VISIBLE_ALUMNE, rel.CREATED_AT,
+                    ? AS RESOLVED_FOR_UUID, 'DIRECT' AS RELATION_RESOLUTION
+             FROM fact_rels rel
+             WHERE rel.UUID_FACTURA = ?
+
+             UNION ALL
+
+             SELECT inherited.ID, inherited.UUID_FACTURA, inherited.FACTURA_RELACIONADA,
+                    inherited.SOURCE_TYPE, inherited.SOURCE_ID, inherited.RELATION_TYPE,
+                    inherited.ID_FACTURA_LINIA, inherited.IDPAG, inherited.DS_ORDER,
+                    inherited.VISIBLE_ALUMNE, inherited.CREATED_AT,
+                    ? AS RESOLVED_FOR_UUID, 'RECTIFIED_ORIGIN' AS RELATION_RESOLUTION
+             FROM factura_rectificacio rect
+             JOIN fact_rels inherited
+               ON inherited.UUID_FACTURA = rect.UUID_FACTURA_RECTIFICADA
+             WHERE rect.UUID_FACTURA_RECTIFICATIVA = ?
+               AND inherited.RELATION_TYPE <> 'RECTIFIES'
+             ORDER BY RELATION_RESOLUTION ASC, ID ASC"
+        );
+        $stmt->execute([$uuidFactura, $uuidFactura, $uuidFactura, $uuidFactura]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function findRectifications(\PDO $db, string $uuidFactura): array
     {
         $stmt = $db->prepare(
@@ -62,7 +99,7 @@ final class InvoiceReadRepository
         $stmt = $db->prepare(
             'SELECT pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.METODE, pt.SOURCE_CHANNEL,
                     pt.IMPORT, pt.DATA_MOVIMENT, pt.PROVIDER_REF, pt.DS_ORDER, pt.IDPAG,
-                    pt.REFERENCIA_BANCARIA, pt.ESTAT,
+                    pt.REFERENCIA_BANCARIA, pt.BANK_NAME, pt.ESTAT,
                     pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, pa.CREATED_AT AS ALLOCATION_CREATED_AT
              FROM payment_allocation pa
              JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
@@ -85,6 +122,45 @@ final class InvoiceReadRepository
              LIMIT 1'
         );
         $stmt->execute([$uuidFactura]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    public function latestFiscalCorrectionDecision(\PDO $db, string $uuidFactura): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT UUID_EVENT, RESULT, REASON_CODE, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+             FROM sif_audit_event
+             WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+               AND RESULT = 'SUCCEEDED'
+               AND RESOURCE_TYPE = 'FACTURA'
+               AND RESOURCE_ID = ?
+             ORDER BY RECORDED_AT DESC, ID DESC
+             LIMIT 1"
+        );
+        $stmt->execute([$uuidFactura]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    public function findRectificationExecutionByDecisionEvent(
+        \PDO $db,
+        string $decisionEventUuid
+    ): ?array {
+        $stmt = $db->prepare(
+            "SELECT UUID_EVENT, RESULT, RESOURCE_ID, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+             FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM'
+               AND RESULT IN ('SUCCEEDED', 'REUSED')
+               AND JSON_UNQUOTE(
+                    JSON_EXTRACT(CHANGESET_JSON, '$.classification.decision_event_uuid')
+               ) = ?
+             ORDER BY RECORDED_AT DESC, ID DESC
+             LIMIT 1"
+        );
+        $stmt->execute([strtolower(trim($decisionEventUuid))]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;
@@ -119,6 +195,25 @@ final class InvoiceReadRepository
         return is_array($rows) ? $rows : [];
     }
 
+    public function findFiscalFamilyInvoices(\PDO $db, string $uuidFactura): array
+    {
+        $familyUuids = $this->expandFiscalFamilyUuids($db, [$uuidFactura]);
+        if ($familyUuids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+        $stmt = $db->prepare(
+            'SELECT f.*
+             FROM factura f
+             WHERE f.UUID_FACTURA IN (' . $placeholders . ')
+             ORDER BY f.ANY_FACT DESC, f.TIPUS_SERIE ASC, f.NUM_SEQ DESC'
+        );
+        $stmt->execute($familyUuids);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function search(\PDO $db, array $criteria, int $limit = 50): array
     {
         $allowed = [
@@ -148,16 +243,13 @@ final class InvoiceReadRepository
                 throw SifException::validation('Source type and source ids are required together');
             }
 
-            $placeholders = implode(',', array_fill(0, count($sourceIds), '?'));
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel_source
-                WHERE rel_source.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel_source.SOURCE_TYPE = ?
-                  AND rel_source.SOURCE_ID IN (' . $placeholders . ')
-            )';
-            $params[] = $sourceType;
-            foreach ($sourceIds as $sourceId) {
-                $params[] = (int) $sourceId;
+            $familyUuids = $this->invoiceFamilyUuidsForSource($db, $sourceType, $sourceIds);
+            if ($familyUuids === []) {
+                $where[] = '1 = 0';
+            } else {
+                $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+                $where[] = 'f.UUID_FACTURA IN (' . $placeholders . ')';
+                array_push($params, ...$familyUuids);
             }
         }
 
@@ -169,19 +261,24 @@ final class InvoiceReadRepository
                 throw SifException::validation('Invalid legacy invoice relation');
             }
 
-            $where[] = 'EXISTS (
-                SELECT 1 FROM fact_rels rel
-                WHERE rel.UUID_FACTURA = f.UUID_FACTURA
-                  AND rel.FACTURA_RELACIONADA = ?
-            )';
-            $params[] = (int) $criteria['factura_relacionada'];
+            $familyUuids = $this->invoiceFamilyUuidsForLegacyRelation(
+                $db,
+                (int) $criteria['factura_relacionada']
+            );
+            if ($familyUuids === []) {
+                $where[] = '1 = 0';
+            } else {
+                $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
+                $where[] = 'f.UUID_FACTURA IN (' . $placeholders . ')';
+                array_push($params, ...$familyUuids);
+            }
         }
 
         if ($where === []) {
             throw SifException::validation('At least one invoice search criterion is required');
         }
 
-        $limit = max(1, min(100, $limit));
+        $limit = max(1, min(101, $limit));
         $sql = 'SELECT f.*
                 FROM factura f
                 WHERE ' . implode(' AND ', $where) . '
@@ -193,4 +290,79 @@ final class InvoiceReadRepository
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
+
+    private function invoiceFamilyUuidsForSource(\PDO $db, string $sourceType, array $sourceIds): array
+    {
+        $placeholders = implode(',', array_fill(0, count($sourceIds), '?'));
+        $stmt = $db->prepare(
+            'SELECT DISTINCT UUID_FACTURA
+             FROM fact_rels
+             WHERE SOURCE_TYPE = ?
+               AND SOURCE_ID IN (' . $placeholders . ')'
+        );
+        $params = [$sourceType];
+        foreach ($sourceIds as $sourceId) {
+            $params[] = (int) $sourceId;
+        }
+        $stmt->execute($params);
+
+        return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function invoiceFamilyUuidsForLegacyRelation(\PDO $db, int $legacyInvoiceId): array
+    {
+        $stmt = $db->prepare(
+            'SELECT DISTINCT UUID_FACTURA
+             FROM fact_rels
+             WHERE FACTURA_RELACIONADA = ?'
+        );
+        $stmt->execute([$legacyInvoiceId]);
+
+        return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    private function expandFiscalFamilyUuids(\PDO $db, array $seedUuids): array
+    {
+        $known = [];
+        $frontier = [];
+
+        foreach ($seedUuids as $uuid) {
+            $uuid = strtolower(trim((string) $uuid));
+            if ($uuid === '' || isset($known[$uuid])) {
+                continue;
+            }
+
+            $known[$uuid] = true;
+            $frontier[] = $uuid;
+        }
+
+        while ($frontier !== []) {
+            $placeholders = implode(',', array_fill(0, count($frontier), '?'));
+            $stmt = $db->prepare(
+                'SELECT UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA
+                 FROM factura_rectificacio
+                 WHERE UUID_FACTURA_RECTIFICATIVA IN (' . $placeholders . ')
+                    OR UUID_FACTURA_RECTIFICADA IN (' . $placeholders . ')'
+            );
+            $stmt->execute(array_merge($frontier, $frontier));
+
+            $next = [];
+            while (($row = $stmt->fetch(\PDO::FETCH_ASSOC)) !== false) {
+                foreach (['UUID_FACTURA_RECTIFICATIVA', 'UUID_FACTURA_RECTIFICADA'] as $field) {
+                    $uuid = strtolower(trim((string) ($row[$field] ?? '')));
+                    if ($uuid === '' || isset($known[$uuid])) {
+                        continue;
+                    }
+
+                    $known[$uuid] = true;
+                    $next[] = $uuid;
+                }
+            }
+
+            $frontier = $next;
+        }
+
+        return array_keys($known);
+    }
+
 }

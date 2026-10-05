@@ -43,7 +43,7 @@ else {
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/alumnes-pagaments.css?ver=1.0"/>
 		<script src="https://intranet.prisma.cat/js/general.js?ver=1.0"></script>
-		<script src="https://intranet.prisma.cat/js/alumnes-pagaments.js?ver=1.0"></script>
+		<script src="https://intranet.prisma.cat/js/alumnes-pagaments.js?ver=2.0-sif"></script>
 	</body>
 </html>
 <?php } ?>

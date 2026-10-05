@@ -394,7 +394,7 @@ Note over G,S: Comparació de petició completa per K és PHP main. El guard com
 
 [Catàleg UC-01](../04-estat-final/33-casos-us-sif.md) · [Model de classes](../04-estat-final/31-diagrames-classes-sif.md) · [Seqüències existents](../04-estat-final/32-diagrames-sequencia-sif.md) · [Fitxa base](../06-fitxes-funcionals/uc-001.md) · [InvoiceService](../../sif/src/Service/InvoiceService.php) · [InvoicePayloadValidator](../../sif/src/Service/InvoicePayloadValidator.php) · [InvoiceRepository](../../sif/src/Repository/InvoiceRepository.php) · [FiscalSequenceRepository](../../sif/src/Repository/FiscalSequenceRepository.php) · [IssueInvoiceTest](../../sif/tests/Integration/IssueInvoiceTest.php).
 
-**No acreditat:** conformitat fiscal integral de tots els builders, reconciliació final de la branca amb `main`, configuració/cutover de preproducció ni posada en producció. Sí hi ha evidència d’execució específica UC-001 als runs `88e5c922…` i `276fb390…`; HARD-017 passa al segon. El CI global continua vermell per sis fallades alienes.
+**No acreditat:** conformitat fiscal integral de tots els builders, configuració/cutover de preproducció ni posada en producció. La reconciliació de #145 amb `main` sí que es va completar i fusionar. Sí hi ha evidència d’execució específica UC-001 als runs `88e5c922…` i `276fb390…`; HARD-017 passa al segon. El CI global continua vermell per sis fallades alienes.
 
 
 ## 6. Paquet d'auditoria ACTUAL/FINAL revalidat 2026-10-03
@@ -429,3 +429,33 @@ En factures exemptes, la causa AEAT queda congelada al payload validat. En PREPR
 
 Quan el registre AEAT oficial existeix, la mateixa emissió deixa pendents jobs idempotents de PDF, QR i XML. Vegeu [matriu d'integració fiscal 2026-10-04](../01-compliment-aeat/matriu-integracio-fiscal-2026-10-04.md).
 
+
+
+## 7. Revalidació 04/10/2026 — base final `main@53975091…`
+
+La fotografia exhaustiva actual és [UC-001 · Revalidació 04/10](uc-001-revalidacio-2026-10-04.md).
+
+### 7.1. Correccions noves
+
+- **F-110:** PREPRODUCTION/PRODUCTION ja no accepta `aeat_fields => null` com si existís snapshot oficial. El guard es resol abans de numerar/persistir.
+- **F-111:** `uuid_operation_line` exigeix `uuid_operation`; abans de crear `operation_line_invoice_link` es valida que la línia pertanyi a la mateixa operació i que `NET_AMOUNT` coincideixi amb el total fiscal de la línia.
+
+### 7.2. Evolució AEAT posterior a #145
+
+L'ACTUAL inclou `FiscalQueueProcessor`, intents d'enviament amb evidence id/response hash, estat `UNCERTAIN` i reconciliació des d'evidència privada verificada. Aquesta evolució redueix el deute de gestió d'incertesa, però **no resol F-109**: els builders encara necessiten un assembler server-side transversal del snapshot AEAT.
+
+### 7.3. Estat de les superfícies
+
+- `alumnes-factura.php`: consulta/descàrrega SIF + fallback llegat; no emet.
+- `alumnes-genera-factura-abans-pagar.php`: UC-004, preview/fingerprint/confirmació server-side.
+- `issue.php`: servidor-servidor, HMAC/anti-replay/rol, sense JS públic emissor.
+- Redsys: callback/worker/builder dedicats; fencing fort de la cua Redsys continua pendent al seu àmbit.
+- Manual: builders server-side; payment inicial amb data estable obligatòria.
+- AEAT: postcommit, evidència i reconciliació; acceptació d'entorn pendent.
+
+### 7.4. Criteri actual
+
+**Documentat:** sí.  
+**Implementat core:** sí, amb F-110/F-111 corregides en aquesta branca.  
+**Verificat:** #145 té evidència específica integrada; les proves noves 04/10 necessiten el gate CI del head.  
+**Pendent:** preproducció, F-107 any fiscal, F-109 assembler AEAT, coverage comercial transversal i extensió d'operació/línies a tots els callers.

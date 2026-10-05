@@ -1,268 +1,273 @@
 <?php
 
-include ('../../ConnexioIntranet.php');
-include ('../../ConnexioWeb.php');
-include ('../../Text.php');
-include ('../../Date.php');
-include ('../../Usuari.php');
-include ('../../Intranet.php');
-include ('../../inc/missatgesError.php');
+$root = dirname(__DIR__, 2);
+chdir($root);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    return;
+}
+
+require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/SifAuthenticatedActor.php';
+require_once $root . '/SifInternalApiClient.php';
+
+$user = null;
+$intranet = null;
 
 try {
+    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertCanEdit(
+        $user,
+        $intranet,
+        '/alumnes/pagaments/'
+    );
+    [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
 
-	$file = $_FILES['fitxer-tpv'];
-	$type = $_FILES['fitxer-tpv']['type'];
-	$mida = $_FILES['fitxer-tpv']['size'];
-	$fileTmpName = $_FILES['fitxer-tpv']['tmp_name'];
+    $file = $_FILES['fitxer-tpv'] ?? null;
+    if (!is_array($file)
+        || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+    ) {
+        throw new InvalidArgumentException('No s’ha rebut un CSV TPV vàlid', 422);
+    }
 
-	$resposta = new stdClass();
-	$fecha = new DateTime();
-	$tmp = $fecha->getTimestamp();
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0 || $size > 5 * 1024 * 1024) {
+        throw new InvalidArgumentException(
+            'El CSV TPV ha de tenir entre 1 byte i 5 MB',
+            422
+        );
+    }
 
-	$resposta->msg = "";
-	$resposta->type = $type;
-	$resposta->mida = $mida;
-	$resposta->fileTmpName = $fileTmpName;
-	$resposta->state = 1;
-	$resposta->tmp = $tmp;
+    $tmpName = (string) ($file['tmp_name'] ?? '');
+    if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+        throw new InvalidArgumentException('Fitxer TPV temporal no vàlid', 422);
+    }
 
-	$cntErrors = 10;
+    $inputHash = hash_file('sha256', $tmpName);
+    if (!is_string($inputHash)) {
+        throw new RuntimeException('No s’ha pogut calcular el hash del CSV');
+    }
 
-	for ( $i = 0; $i < $cntErrors; $i++ ) {
-		$idsIgnorat[$i] = [];
-	}
+    $handle = fopen($tmpName, 'rb');
+    if ($handle === false) {
+        throw new RuntimeException('No s’ha pogut obrir el CSV TPV');
+    }
 
-	$msgErrorsIgnorats[0] = "la transacció no ha estat autoritzada";
-	$msgErrorsIgnorats[1] = "el número de la comanda no és vàlida";
-	$msgErrorsIgnorats[2] = "l'import no és vàlid";
-	$msgErrorsIgnorats[3] = "l'import en euros no és vàlid";
-	$msgErrorsIgnorats[4] = "l'import retornat no és vàlid";
-	$msgErrorsIgnorats[5] = "la transacció no ha acabat";
-	$msgErrorsIgnorats[6] = "la transacció està denegada";
-	$msgErrorsIgnorats[7] = "la transacció s'ha cancel·lat";
-	$msgErrorsIgnorats[8] = "la data de la transacció no és vàlida";
-	$msgErrorsIgnorats[9] = "el titular no és un DNI";
+    $rows = [];
+    $ignored = [];
+    $lineNumber = 0;
+    $headerValidated = false;
 
-	if( $resposta->state == 1 ){
-		$path_file = "../../fitxers/fitxer-tpv-".$tmp.".csv";
-		$path_file = $fileTmpName;
-		if ( file_exists($path_file) ) {
-			if (!$handle = fopen($path_file, "r")) {
-				 echo "Cannot open file imported";
-				 exit;
-			}
-			else {
-				$content = fgetcsv( $handle, filesize($path_file), ',', "\"", "\\" );
-				// echo "CONTENT1.<BR />";
-				// print_r($content);
-				// $contentCSV = explode(';', str_replace("El Dibuix Creatiu a l'Aula: Espai, Forma i Tra", "El Dibuix Creatiu a l'Aula: Espai. Forma i Tra", $content[0]));
-				$contentCSV = explode(';', $content[0]);
-				// echo "CONTENTCSV1.<BR />";
-				// print_r($contentCSV);
+    try {
+        while (($line = fgets($handle)) !== false) {
+            $lineNumber++;
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
 
-				$conWeb = new ConnexioWeb();
-				$conWeb->connectarBD();
-				$conWeb2 = new ConnexioWeb();
-				$conWeb2->connectarBD();
+            $columns = str_getcsv($line, ';', '"', '\\');
+            $columns = array_map('paymentTpvUtf8', $columns);
 
-				// echo count($contentCSV)-1;
-				if ( count($contentCSV)-1 == 12 ) {
-					$i=2; $cntIgn=0;
-					$registresPagamentsNoExisteixen = $registresPagamentsExisteixen = '';
-					while ( ! feof( $handle ) ) {
-						$content = fgetcsv( $handle, filesize($path_file), ',', "\"", "\\" );
-						// echo "CONTENT2.<BR />";
-						// print_r($content);
-						if ( $content != '')  {
-							// echo "CONTENTCSV2.<BR />";
-							$contentCSV = explode(';', $content[0]);
-							// print_r($contentCSV);
+            if (!$headerValidated) {
+                if (count($columns) !== 13) {
+                    throw new InvalidArgumentException(
+                        'El CSV TPV no té les 13 columnes esperades',
+                        422
+                    );
+                }
+                $headerValidated = true;
+                continue;
+            }
 
-							/* Defineixo els camps llegits */
-							$datePayTPVDDMMYYYY = $contentCSV[0];
-							// $transaccio = utf8_encode($contentCSV[3]);
-							$transaccio = mb_convert_encoding($contentCSV[3], "UTF-8");
-							$numComanda = intval($contentCSV[4]);
-							// $accioTransaccio = utf8_encode($contentCSV[5]);
-							$accioTransaccio = mb_convert_encoding($contentCSV[5], "UTF-8");
-							$importCSV = floatval($contentCSV[6]);
-							$importEuros = floatval($contentCSV[8]);
-							// $cif = utf8_encode($contentCSV[9]);
-							$cif = mb_convert_encoding($contentCSV[9], "UTF-8");
-							// $conepte = utf8_encode($contentCSV[10]);
-							$conepte = mb_convert_encoding($contentCSV[10], "UTF-8");
-							if ( count($contentCSV)<12 ) $importRetornat = 0;
-							else $importRetornat = floatval($contentCSV[11]);
+            if (count($columns) < 12) {
+                $ignored[] = [
+                    'source_line' => $lineNumber,
+                    'reason' => 'COLUMN_COUNT',
+                ];
+                continue;
+            }
 
+            $transaction = trim((string) ($columns[3] ?? ''));
+            $status = trim((string) ($columns[5] ?? ''));
+            $dsOrder = trim((string) ($columns[4] ?? ''));
+            $movementDate = trim((string) ($columns[0] ?? ''));
 
-							// echo "<br />";
-							// for ($j = 0; $j<count($contentCSV); $j++) {178
-							// 	echo "[".$i."][".$j."]".mb_convert_encoding($contentCSV[$j], "UTF-8")."\n";
-							// }
-							// echo "<br />";
+            if (stripos($status, 'Autorizada') === false) {
+                $ignored[] = [
+                    'source_line' => $lineNumber,
+                    'reason' => 'NOT_AUTHORIZED',
+                    'ds_order' => $dsOrder,
+                ];
+                continue;
+            }
 
-							$ignore = (
-								($transaccio != "Autorización" && $transaccio != "Devolución" && $transaccio != "Autorizaci?n" && $transaccio != "Devoluci?n") || $numComanda == 0 ||
-								$importCSV == 0 || $importEuros < 0 || $importRetornat < 0 ||
-								strripos($accioTransaccio,'Autorizada') === false ||
-								count(explode('/', $datePayTPVDDMMYYYY)) != 3 ||
-								intval($cif) == 0
-							);
+            if (paymentTpvContains($transaction, 'Devoluci')) {
+                $movementType = 'REFUND';
+            } elseif (paymentTpvContains($transaction, 'Autorizaci')) {
+                $movementType = 'CHARGE';
+            } else {
+                $ignored[] = [
+                    'source_line' => $lineNumber,
+                    'reason' => 'UNSUPPORTED_TRANSACTION',
+                    'ds_order' => $dsOrder,
+                ];
+                continue;
+            }
 
-							if ( !$ignore ) {
-								if ( strripos($accioTransaccio,'Autorizada') !== false ) {
-									$objDate = new Date( $datePayTPVDDMMYYYY );
-									$datePayTPVYYYYMMDD = "%".$objDate->getDataFomatYYYYMMDD_HHMMSS()."%";
+            if ($dsOrder === '' || strlen($dsOrder) > 40) {
+                $ignored[] = [
+                    'source_line' => $lineNumber,
+                    'reason' => 'INVALID_DS_ORDER',
+                ];
+                continue;
+            }
 
-									if ( $transaccio == "Devolución" || $transaccio == "Devoluci?n" ) {
-										$tipus = 'R';
-										// $import = 0 - $importRetornat;
-										$import = 0 - $importEuros;
-									}
-									else {
-										$tipus = 'A';
-										$import = $importEuros;
-									}
+            $amount = paymentTpvMoney($columns[8] ?? null);
+            if ($amount === null) {
+                $ignored[] = [
+                    'source_line' => $lineNumber,
+                    'reason' => 'INVALID_AMOUNT',
+                    'ds_order' => $dsOrder,
+                ];
+                continue;
+            }
 
-									$cnsFacturaAmbComanda = "SELECT ID FROM factures WHERE data_pagament LIKE ? AND
-									num_comanda = ? AND import = ? AND TIPUS = ?";
-									$cnsFacturaSenseComanda = "SELECT ID FROM factures WHERE data_pagament LIKE ? AND
-									(num_comanda IS NULL OR num_comanda = '') AND import = ? AND TIPUS = ? AND cif = ?";
+            $rows[] = [
+                'source_line' => $lineNumber,
+                'ds_order' => $dsOrder,
+                'movement_type' => $movementType,
+                'amount' => $amount,
+                'movement_date' => $movementDate,
+            ];
 
-									// echo $cnsFacturaAmbComanda."<br />";
-									// echo $datePayTPVYYYYMMDD."<br />";
-									// echo $numComanda."<br />";
-									// echo $import."<br />";
-									// echo $tipus."<br />";
-									if ( $stmtFact=$conWeb->prepare( $cnsFacturaAmbComanda ) ) {
-										$stmtFact->bind_param("sdds", $datePayTPVYYYYMMDD, $numComanda, $import, $tipus);
-										$stmtFact->execute();
-										$stmtFact->store_result();
-										$existeix = $stmtFact->num_rows() > 0;
-										$conWeb->closeStmt();
-									}
-									// echo $cnsFacturaSenseComanda."<br />";
-									// echo $datePayTPVYYYYMMDD."<br />";
-									// echo $import."<br />";
-									// echo $tipus."<br />";
-									// echo $cif."<br />";
-									if ( !$existeix ) {
-										if ( $stmtFact2=$conWeb2->prepare( $cnsFacturaSenseComanda ) ) {
-											$stmtFact2->bind_param("sdss", $datePayTPVYYYYMMDD, $import, $tipus, $cif);
-											$stmtFact2->execute();
-											$stmtFact2->store_result();
-											$existeix = $stmtFact2->num_rows() > 0;
-											$conWeb2->closeStmt();
-										}
-									}
+            if (count($rows) > 5000) {
+                throw new InvalidArgumentException(
+                    'El CSV TPV supera el màxim de 5.000 moviments conciliables',
+                    422
+                );
+            }
+        }
+    } finally {
+        fclose($handle);
+    }
 
-									if ( !$existeix && $cif != '77922662L') {
-										if ( $import > 0 ) $idConsulta = 'cnsAlumne-'.$cif;
-										else $idConsulta = 'cnsFactura-'.$cif;
+    if (!$headerValidated || $rows === []) {
+        throw new InvalidArgumentException(
+            'El CSV TPV no conté moviments autoritzats conciliables',
+            422
+        );
+    }
 
-										// echo $cnsFactura." ".$datePayTPVYYYYMMDD." ".$numComanda." ".$import." ".$tipus." ".$cif."\n";
-										$registresPagamentsNoExisteixen .= "<li>El pagament del dia <strong>".$datePayTPVDDMMYYYY."</strong>
-										amb import <strong>".$import." €</strong> amb titular
-										<strong id='".$idConsulta."' class='consultaPagament pointer color-prisma search'>".$cif."</strong> NO té factura. El concepte de la transacció és: <strong>".$conepte."</strong></li>";
+    $correlationId = 'TPV|' . substr($inputHash, 0, 48);
+    $response = (new SifInternalApiClient())->reconcileTpvFile(
+        $actorId,
+        $roles,
+        [
+            'action' => 'reconcile_tpv_file',
+            'input_hash' => $inputHash,
+            'idempotency_key' => 'TPV_RECONCILE|' . $inputHash,
+            'correlation_id' => $correlationId,
+            'rows' => $rows,
+        ]
+    );
 
-									}
-								}
-							}
-							else {
-								// echo "ignore ".$i."<br />";
-								if ( $transaccio != "Autorización" && $transaccio != "Devolución" && $transaccio != "Autorizaci?n" && $transaccio != "Devoluci?n") $typeError = 0;
-								if ( $numComanda == 0 ) $typeError = 1;
-								if ( $importCSV == 0 ) $typeError = 2;
-								if ( $importEuros < 0  ) $typeError = 3;
-								if ( $importRetornat < 0 ) $typeError = 4;
-								if (
-									strripos($accioTransaccio,'Sin Finalizar') !== false ||
-									strripos($accioTransaccio,'Denegada') !== false ||
-									strripos($accioTransaccio,'Cancelada') !== false
-								) {
-									if ( strripos($accioTransaccio,'Sin Finalizar') !== false ) $typeError = 5;
-									if ( strripos($accioTransaccio,'Denegada') !== false ) $typeError = 6;
-									if ( strripos($accioTransaccio,'Cancelada') !== false ) $typeError =7;
-								}
-								if ( count(explode('/', $datePayTPVDDMMYYYY)) != 3 ) $typeError = 8;
-								if ( intval($cif) == 0 )  $typeError = 9;
+    $status = (int) ($response['_http_status'] ?? 200);
+    unset($response['_http_status']);
 
-								$idsIgnorat[$typeError][] = $i;
-							}
-							$i++;
-						}
-					}
-				}
-				else {
-					$resposta->state = 0;
-					$resposta->msg = "L'arxiu no disposa del format correcte";
+    if ($status >= 400 || $status === 0) {
+        http_response_code($status >= 400 && $status <= 599 ? $status : 502);
+        echo json_encode(
+            $response + ['ok' => false],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+        return;
+    }
 
-				}
-				$conWeb->desconectarBD();
-			}
+    $response['ignored_rows'] = $ignored;
+    $response['input_hash'] = $inputHash;
+    $response['creates_payments'] = false;
+    $response['creates_invoices'] = false;
+    $response['legacy_txt_written'] = false;
+    $response['next_step'] = 'Resolve pending/conflict items through SIF; never create payments from the CSV';
 
-		}
-
-		fclose($handle);
-	}
-
-	if ( $resposta->state == 1 ) {
-		$resposta->registresPagErrors = "";
-		if ( $registresPagamentsNoExisteixen == '' ) {
-			$resposta->msg = "<p>Tots els registres estan registrats correctament</p>";
-		}
-		else {
-			$resposta->state = 2;
-			$resposta->msg = "<p>Hi ha alguns registres que no s'han registrat correctament. </p>";
-			$resposta->registresPagErrors = "<p>Cal que registirs els pagaments següents:</p>
-			<ul>
-			".$registresPagamentsNoExisteixen."</ul>";
-		}
-
-		$textIgnorats = "";
-		for ($i = 0; $i<count($idsIgnorat); $i++){
-			// echo "[".$i."]".count($idsIgnorat[$i])."\n";
-			if ( count($idsIgnorat[$i]) > 0 ) {
-				$textIgnorats .= "<p>Els registres <strong>";
-				for ( $j = 0; $j < count($idsIgnorat[$i]); $j++ ) {
-					if ( $j > 0 && $j == count($idsIgnorat[$i])-1 ) $textIgnorats .= " i ";
-					else if ( $j > 0 && $j <count ($idsIgnorat[$i])-1  ) $textIgnorats .= ", ";
-					$textIgnorats .= $idsIgnorat[$i][$j];
-				}
-				$textIgnorats .= "</strong> s'han ignorat degut a que ".$msgErrorsIgnorats[$i].".</p>";
-			}
-		}
-
-		$resposta->msg .= $textIgnorats;
-	}
-	else {
-		$resposta->state = 0;
-		if ( $resposta->msg = "" )
-			$resposta->msg = "<p>La informació no s'ha analitzat degut a que només s'admeten fitxers .CSV</p>";
-	}
-	echo json_encode($resposta);
-
-	$csv_file = "analisis-fitxer.txt";
-	$path_file = "../../fitxers/".$csv_file;
-
-	$csv = date("d/m/Y  H:i")."_";
-
-	//Si el fitxer no existeix, generem el fitxer
-	if (!$handle = fopen($path_file, "a+")) {
-		 echo "Cannot open file analisis-fitxer";
-		 exit;
-	}
-	//Omplim el fitxer
-	// if (fwrite($handle, utf8_decode($csv)) === FALSE) {
-	if (fwrite($handle, mb_convert_encoding($csv, "ISO-8859-1")) === FALSE) {
-		 echo "Cannot write to file";
-		 exit;
-	}
-	fclose($handle);
-
-}
-catch(Exception $e) {
-	echo missatgeError($e->getCode());
+    http_response_code(200);
+    echo json_encode(
+        $response,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+} catch (Throwable $exception) {
+    $code = (int) $exception->getCode();
+    $status = $code >= 400 && $code <= 599 ? $code : 500;
+    http_response_code($status);
+    echo json_encode([
+        'ok' => false,
+        'error' => $status >= 500
+            ? 'No s’ha pogut conciliar el CSV TPV'
+            : $exception->getMessage(),
+        'creates_payments' => false,
+        'creates_invoices' => false,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+} finally {
+    LegacyInvoiceReadContext::persist($user, $intranet);
 }
 
-?>
+function paymentTpvUtf8(string $value): string
+{
+    if (mb_check_encoding($value, 'UTF-8')) {
+        return $value;
+    }
+
+    return mb_convert_encoding($value, 'UTF-8', 'Windows-1252');
+}
+
+function paymentTpvContains(string $value, string $needle): bool
+{
+    $normalized = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+    if (!is_string($normalized)) {
+        $normalized = $value;
+    }
+
+    return stripos($normalized, $needle) !== false;
+}
+
+function paymentTpvMoney(mixed $value): ?string
+{
+    if (!is_scalar($value)) {
+        return null;
+    }
+
+    $raw = trim((string) $value);
+    $raw = str_replace([' ', '€'], '', $raw);
+
+    if (str_contains($raw, ',') && str_contains($raw, '.')) {
+        if (strrpos($raw, ',') > strrpos($raw, '.')) {
+            $raw = str_replace('.', '', $raw);
+            $raw = str_replace(',', '.', $raw);
+        } else {
+            $raw = str_replace(',', '', $raw);
+        }
+    } else {
+        $raw = str_replace(',', '.', $raw);
+    }
+
+    if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        return null;
+    }
+
+    $amount = (float) $raw;
+    if ($amount <= 0) {
+        return null;
+    }
+
+    return number_format($amount, 2, '.', '');
+}
