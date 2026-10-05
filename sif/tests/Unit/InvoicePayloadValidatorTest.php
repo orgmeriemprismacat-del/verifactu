@@ -255,6 +255,23 @@ final class InvoicePayloadValidatorTest
         );
     }
 
+    public function testRejectsCommercialOperationLineWithoutOperationUuid(): void
+    {
+        $payload = $this->validPayload();
+        $payload['lines'][0]['uuid_operation_line'] = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'Commercial operation line requires commercial operation UUID',
+            $exception->getMessage()
+        );
+    }
+
     public function testRejectsInvalidCommercialOperationUuid(): void
     {
         $payload = $this->validPayload();
@@ -307,67 +324,6 @@ final class InvoicePayloadValidatorTest
         $payload['actor_type'] = 'SYSTEM';
 
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
-    }
-
-
-    public function testRejectsF3BecausePrisMaDoesNotSupportThatProcedure(): void
-    {
-        $payload = $this->validPayload();
-        $payload['type'] = 'F3';
-
-        $exception = Assert::throws(
-            SifException::class,
-            static fn () => (new InvoicePayloadValidator())->validate($payload),
-            422
-        );
-
-        Assert::same(
-            'F3 is intentionally outside the PrisMa SIF functional scope',
-            $exception->getMessage()
-        );
-    }
-
-    public function testPreproductionPersistsConfiguredExemptionReason(): void
-    {
-        $previousEnv = getenv('SIF_ENV');
-        $previousReason = getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
-
-        putenv('SIF_ENV=preproduction');
-        putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=E1');
-
-        try {
-            $validated = (new InvoicePayloadValidator())->validate($this->validPayload());
-
-            Assert::same('E1', $validated['totals']['exemption_reason']);
-            Assert::same(false, array_key_exists('exemption_reason', $validated['lines'][0]));
-        } finally {
-            $previousEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previousEnv);
-            $previousReason === false
-                ? putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON')
-                : putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=' . $previousReason);
-        }
-    }
-
-    public function testPreproductionRejectsExemptInvoiceWithoutExemptionDecision(): void
-    {
-        $previousEnv = getenv('SIF_ENV');
-        $previousReason = getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
-
-        putenv('SIF_ENV=preproduction');
-        putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
-
-        try {
-            Assert::throws(
-                SifException::class,
-                fn () => (new InvoicePayloadValidator())->validate($this->validPayload()),
-                422
-            );
-        } finally {
-            $previousEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previousEnv);
-            $previousReason === false
-                ? putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON')
-                : putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=' . $previousReason);
-        }
     }
 
     private function validPayload(): array

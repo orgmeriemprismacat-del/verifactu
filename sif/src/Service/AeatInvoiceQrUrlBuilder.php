@@ -43,14 +43,11 @@ final class AeatInvoiceQrUrlBuilder
             throw SifException::validation('Invalid issuer NIF for AEAT invoice QR');
         }
 
-        // AEAT QR spec 0.5.0 requires URL-encoding using UTF-8, while the
-        // textual parameter values themselves are limited to printable
-        // ASCII bytes 32-126. RFC3986 below therefore percent-encodes every
-        // reserved byte without relaxing the parameter character contract.
         if (
             $invoiceNumber === ''
-            || strlen($invoiceNumber) > 60
-            || !$this->isPrintableAscii($invoiceNumber)
+            || !$this->isValidUtf8($invoiceNumber)
+            || $this->characterLength($invoiceNumber) > 60
+            || preg_match('/[\\p{Cc}\\p{Cf}]/u', $invoiceNumber) === 1
         ) {
             throw SifException::validation('Invalid invoice number for AEAT invoice QR');
         }
@@ -91,8 +88,7 @@ final class AeatInvoiceQrUrlBuilder
         }
 
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value)
-            ?: \DateTimeImmutable::createFromFormat('!Y-m-d', $value)
-            ?: \DateTimeImmutable::createFromFormat('!d-m-Y', $value);
+            ?: \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
         if (!$date instanceof \DateTimeImmutable) {
             throw SifException::validation('Invalid issue date for AEAT invoice QR');
@@ -123,15 +119,15 @@ final class AeatInvoiceQrUrlBuilder
         return $canonical === '-0' ? '0' : $canonical;
     }
 
-    private function isPrintableAscii(string $value): bool
+    private function isValidUtf8(string $value): bool
     {
-        for ($i = 0, $length = strlen($value); $i < $length; $i++) {
-            $ord = ord($value[$i]);
-            if ($ord < 32 || $ord > 126) {
-                return false;
-            }
-        }
+        return preg_match('//u', $value) === 1;
+    }
 
-        return true;
+    private function characterLength(string $value): int
+    {
+        return function_exists('mb_strlen')
+            ? mb_strlen($value, 'UTF-8')
+            : strlen($value);
     }
 }

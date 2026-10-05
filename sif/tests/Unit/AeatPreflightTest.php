@@ -45,7 +45,7 @@ final class AeatPreflightTest
             Assert::same(true, $result['checks']['certificate_readable']);
             Assert::same(true, $result['checks']['certificate_password_present']);
             Assert::same(false, $result['checks']['certificate_usable']);
-            Assert::same(false, $result['checks']['environment_endpoint_match']);
+            Assert::same(false, $result['checks']['test_endpoint_allowed']);
             Assert::same(false, $result['ready']);
             if (str_contains(json_encode($result), 'not-returned-secret')) {
                 Assert::fail('AEAT preflight must not expose certificate passwords');
@@ -55,39 +55,35 @@ final class AeatPreflightTest
         }
     }
 
-    public function testRequiresExactTwoCharacterUppercaseSystemIdAndMatchingEndpoint(): void
+    public function testProductionModeRequiresPrivateReleaseGate(): void
     {
-        $base = [
-            'endpoint' => \Prisma\Sif\Aeat\SoapTransport::TEST_ENDPOINT,
-            'issuer_nif' => 'G17881988',
-            'system_version' => '1.0.0',
-            'installation_id' => 'PRE-01',
-        ];
-
-        $lower = (new AeatPreflight())->check($base + [
-            'environment' => 'preproduction',
-            'system_id' => 'p1',
+        $result = (new AeatPreflight())->check([
+            'runtime_environment' => 'production',
+            'transport_mode' => 'production',
+            'endpoint' => \Prisma\Sif\Aeat\SoapTransport::PRODUCTION_ENDPOINT,
         ]);
-        Assert::same(false, $lower['checks']['system_id_xsd_length']);
 
-        $short = (new AeatPreflight())->check($base + [
-            'environment' => 'preproduction',
-            'system_id' => 'P',
-        ]);
-        Assert::same(false, $short['checks']['system_id_xsd_length']);
+        Assert::same(true, $result['checks']['transport_mode_valid']);
+        Assert::same(true, $result['checks']['production_endpoint_allowed']);
+        Assert::same(true, $result['checks']['endpoint_allowed_for_mode']);
+        Assert::same(false, $result['checks']['production_release_gate_ready']);
+        Assert::same(false, $result['ready']);
+    }
 
-        $valid = (new AeatPreflight())->check($base + [
-            'environment' => 'preproduction',
-            'system_id' => 'P1',
-        ]);
-        Assert::same(true, $valid['checks']['system_id_xsd_length']);
-        Assert::same(true, $valid['checks']['environment_endpoint_match']);
 
-        $wrongProd = (new AeatPreflight())->check($base + [
-            'environment' => 'production',
-            'system_id' => 'P1',
-        ]);
-        Assert::same(false, $wrongProd['checks']['environment_endpoint_match']);
+    public function testSystemIdRequiresExactlyTwoUppercaseAsciiLettersOrDigits(): void
+    {
+        $preflight = new AeatPreflight();
+
+        foreach (['AB', 'A0', '09', 'ZZ'] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(true, $result['checks']['system_id_xsd_length']);
+        }
+
+        foreach (['A', 'ABC', 'a1', 'Ab', 'Ñ1', 'A_', ' A', 'A '] as $systemId) {
+            $result = $preflight->check(['system_id' => $systemId]);
+            Assert::same(false, $result['checks']['system_id_xsd_length']);
+        }
     }
 
 }

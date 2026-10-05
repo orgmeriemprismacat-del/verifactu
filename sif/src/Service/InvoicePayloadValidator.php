@@ -8,6 +8,14 @@ final class InvoicePayloadValidator
 {
     public function validate(array $payload): array
     {
+        foreach (['aeat_fields', 'aeat_header', 'aeat'] as $forbidden) {
+            if (array_key_exists($forbidden, $payload)) {
+                throw SifException::validation(
+                    'Caller-supplied AEAT structures are forbidden; the central fiscal mapper owns them'
+                );
+            }
+        }
+
         foreach (['idempotency_key', 'series', 'type', 'source_channel', 'billing', 'totals', 'lines'] as $key) {
             if (!array_key_exists($key, $payload)) {
                 throw SifException::validation("Missing invoice field {$key}");
@@ -28,9 +36,14 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid invoice series');
         }
 
-        if (($payload['type'] ?? null) === 'F3') {
-            throw SifException::validation('F3 is intentionally outside the PrisMa SIF functional scope');
+        if ($payload['type'] === 'F3') {
+            throw SifException::validation(
+                'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
+            );
         }
+
+        // F3 is intentionally outside the declared scope of SIF PrisMa 1.0.0.
+        // See DEC-AEAT-F3-2026-10-04 and documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md.
         if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
@@ -62,7 +75,6 @@ final class InvoicePayloadValidator
             }
         }
 
-        $payload['totals'] = $this->applyExemptionPolicy($payload['totals']);
         $this->assertExemptionReason($payload['totals']);
 
         if (!is_array($payload['lines']) || count($payload['lines']) < 1) {
@@ -91,9 +103,9 @@ final class InvoicePayloadValidator
                 }
             }
 
-            $payload['lines'][$index] = $this->applyExemptionPolicy($payload['lines'][$index]);
-            $this->assertExemptionReason($payload['lines'][$index]);
-            $this->assertOperationLineUuid($payload['lines'][$index]);
+            $this->assertExemptionReason($line);
+            $this->assertOperationLineUuid($line);
+            $this->assertOperationLineHasOperation($payload, $line);
         }
 
         $this->assertLineTotalsMatchHeader($payload);
@@ -230,32 +242,23 @@ final class InvoicePayloadValidator
         }
     }
 
-    private function applyExemptionPolicy(array $block): array
+    private function assertOperationLineHasOperation(array $payload, array $line): void
     {
-        $regime = strtoupper(trim((string) ($block['iva_regim'] ?? '')));
-        if ($regime !== 'EXEMPT') {
-            return $block;
+        if (!array_key_exists('uuid_operation_line', $line)
+            || $line['uuid_operation_line'] === null
+            || $line['uuid_operation_line'] === ''
+        ) {
+            return;
         }
 
-        $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
-        if ($reason === '') {
-            $reason = strtoupper(trim((string) (getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON') ?: '')));
-            if ($reason !== '') {
-                $block['exemption_reason'] = $reason;
-            }
-        }
-
-        if ($reason === '' && in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
-            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
-            true
-        )) {
+        if (!array_key_exists('uuid_operation', $payload)
+            || $payload['uuid_operation'] === null
+            || trim((string) $payload['uuid_operation']) === ''
+        ) {
             throw SifException::validation(
-                'EXEMPT IVA regime requires a persisted AEAT exemption reason in preproduction/production'
+                'Commercial operation line requires commercial operation UUID'
             );
         }
-
-        return $block;
     }
 
     private function assertExemptionReason(array $block): void

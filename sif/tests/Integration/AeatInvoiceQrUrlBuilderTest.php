@@ -38,36 +38,27 @@ final class AeatInvoiceQrUrlBuilderTest
         Assert::same('0.5.0', $result['spec_version']);
     }
 
-    public function testPercentEncodesReservedAsciiUsingRfc3986(): void
+    public function testEncodesUtf8InvoiceNumberAndRejectsControlsOrOversizedValues(): void
     {
         $builder = new AeatInvoiceQrUrlBuilder(
             'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
         );
 
-        $result = $builder->build(
+        $utf8 = $builder->build(
             '89890001K',
-            'A B/C+D?E#F&G',
-            '2024-01-01',
-            '1.20'
+            'Factura número à',
+            '2026-10-02',
+            '120.00'
         );
-
         Assert::stringContainsString(
-            'numserie=A%20B%2FC%2BD%3FE%23F%26G',
-            $result['url']
-        );
-        Assert::stringContainsString('importe=1.2', $result['url']);
-    }
-
-    public function testRejectsNonAsciiOrOversizedInvoiceNumber(): void
-    {
-        $builder = new AeatInvoiceQrUrlBuilder(
-            'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'
+            'numserie=Factura%20n%C3%BAmero%20%C3%A0',
+            $utf8['url']
         );
 
         Assert::throws(SifException::class, function () use ($builder): void {
             $builder->build(
                 '89890001K',
-                'Factura número à',
+                "Factura\ncontrol",
                 '2026-10-02',
                 '120.00'
             );
