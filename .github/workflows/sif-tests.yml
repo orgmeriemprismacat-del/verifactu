@@ -54,6 +54,8 @@ on:
       - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
       - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php"
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/IntranetProva.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
@@ -127,6 +129,8 @@ on:
       - "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php"
       - "codi-drive/intranet-actual/js/alumnes-pagaments.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php"
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/IntranetProva.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
@@ -242,6 +246,8 @@ jobs:
           php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
           php -l codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js
+          node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php
           node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.min.js
 
       - name: Lint UC-009 intranet AEAT
