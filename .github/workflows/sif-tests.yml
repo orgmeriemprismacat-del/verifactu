@@ -48,6 +48,13 @@ on:
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
       - "codi-drive/intranet-actual/SifInternalUsocClient.php"
+      - "codi-drive/intranet-actual/SifInternalClaimPaymentClient.php"
+      - "codi-drive/intranet-actual/js/claim-payment-sif.js"
+      - "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php"
+      - "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php"
+      - "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php"
+      - "codi-drive/intranet-actual/facturacio-reclamacio-final.php"
+      - "codi-drive/intranet-actual/facturacio-control-morosos.php"
       - "codi-drive/intranet-actual/SifInternalInstallmentClient.php"
       - "codi-drive/intranet-actual/alumnes-pagaments.php"
       - "codi-drive/intranet-actual/Intranet.php"
@@ -123,6 +130,13 @@ on:
       - "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php"
       - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
       - "codi-drive/intranet-actual/SifInternalUsocClient.php"
+      - "codi-drive/intranet-actual/SifInternalClaimPaymentClient.php"
+      - "codi-drive/intranet-actual/js/claim-payment-sif.js"
+      - "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php"
+      - "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php"
+      - "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php"
+      - "codi-drive/intranet-actual/facturacio-reclamacio-final.php"
+      - "codi-drive/intranet-actual/facturacio-control-morosos.php"
       - "codi-drive/intranet-actual/SifInternalInstallmentClient.php"
       - "codi-drive/intranet-actual/alumnes-pagaments.php"
       - "codi-drive/intranet-actual/Intranet.php"
@@ -285,6 +299,17 @@ jobs:
           php -l sif/public/api/payments/installment.php
           php -l sif/src/Service/InternalInstallmentPaymentGateway.php
           node --check codi-drive/intranet-actual/js/alumnes-pagaments.js
+
+      - name: Lint UC-024 claim payment intranet
+        run: |
+          php -l codi-drive/intranet-actual/SifInternalClaimPaymentClient.php
+          php -l codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php
+          php -l codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php
+          php -l codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php
+          php -l codi-drive/intranet-actual/facturacio-reclamacio-final.php
+          php -l codi-drive/intranet-actual/facturacio-control-morosos.php
+          php -l codi-drive/intranet-actual/Intranet.php
+          node --check codi-drive/intranet-actual/js/claim-payment-sif.js
 
       - name: Executar suite SIF
         run: php sif/tests/run-tests.php
