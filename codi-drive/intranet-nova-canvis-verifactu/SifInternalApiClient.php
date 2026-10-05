@@ -1,60 +1,514 @@
 <?php
 
-final class SifInternalApiClient
+class SifInternalApiClient
 {
-    public function __construct(
-        private string $baseUrl,
-        private string $keyId,
-        private string $secret
-    ) {
-        $this->baseUrl = rtrim(trim($this->baseUrl), '/');
-        $this->keyId = trim($this->keyId);
+    private const UC004_CONTRACT_VERSION = 'UC004-V1';
+    private string $url;
+    private string $signedPath;
+    private string $keyId;
+    private string $secret;
+    private string $courseChangeUrl;
+    private string $courseChangeSignedPath;
+    private string $courseChangeManageUrl;
+    private string $courseChangeManageSignedPath;
+    private string $rectificationUrl;
+    private string $rectificationSignedPath;
+    private string $studentEconomicsUrl;
+    private string $studentEconomicsSignedPath;
+    private string $cancellationUrl;
+    private string $cancellationSignedPath;
+    private string $paymentUrl;
+    private string $paymentSignedPath;
+    private string $paymentReconciliationUrl;
+    private string $paymentReconciliationSignedPath;
+    private string $creditApplyUrl;
+    private string $creditApplySignedPath;
+    private string $invoiceIssueUrl;
+    private string $invoiceIssueSignedPath;
+    private string $manualTransferUrl;
+    private string $manualTransferSignedPath;
+    private int $timeout;
 
-        if ($this->baseUrl === '' || $this->keyId === '' || $this->secret === '') {
-            throw new RuntimeException('SIF internal API client is not configured');
+    public function __construct(
+        ?string $url = null,
+        ?string $signedPath = null,
+        ?string $keyId = null,
+        ?string $secret = null,
+        int $timeout = 10,
+        ?string $courseChangeUrl = null,
+        ?string $courseChangeSignedPath = null,
+        ?string $rectificationUrl = null,
+        ?string $rectificationSignedPath = null,
+        ?string $studentEconomicsUrl = null,
+        ?string $studentEconomicsSignedPath = null,
+        ?string $cancellationUrl = null,
+        ?string $cancellationSignedPath = null,
+        ?string $paymentUrl = null,
+        ?string $paymentSignedPath = null,
+        ?string $paymentReconciliationUrl = null,
+        ?string $paymentReconciliationSignedPath = null,
+        ?string $creditApplyUrl = null,
+        ?string $creditApplySignedPath = null,
+        ?string $invoiceIssueUrl = null,
+        ?string $invoiceIssueSignedPath = null,
+        ?string $manualTransferUrl = null,
+        ?string $manualTransferSignedPath = null
+    ) {
+        $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
+        $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+        $this->keyId = trim((string) ($keyId ?? getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
+        $configuredSecret = $secret !== null
+            ? $secret
+            : (getenv('SIF_INTERNAL_API_SECRET') ?: '');
+        $this->secret = (string) $configuredSecret;
+        $this->courseChangeUrl = trim((string) ($courseChangeUrl ?? getenv('SIF_COURSE_CHANGE_API_URL') ?: ''));
+        $this->courseChangeSignedPath = trim((string) ($courseChangeSignedPath ?? getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php'));
+        $defaultManageUrl = $this->courseChangeUrl !== ''
+            ? preg_replace('~/preview\\.php$~', '/manage.php', $this->courseChangeUrl)
+            : '';
+        $this->courseChangeManageUrl = trim((string) (getenv('SIF_COURSE_CHANGE_MANAGE_API_URL') ?: $defaultManageUrl));
+        $this->courseChangeManageSignedPath = trim((string) (getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php'));
+        $this->rectificationUrl = trim((string) (
+            $rectificationUrl ?? getenv('SIF_RECTIFICATION_API_URL') ?: ''
+        ));
+        $this->rectificationSignedPath = trim((string) (
+            $rectificationSignedPath
+            ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
+            ?: '/api/factures/rectify.php'
+        ));
+        $this->studentEconomicsUrl = trim((string) (
+            $studentEconomicsUrl
+            ?? getenv('SIF_STUDENT_ECONOMIC_API_URL')
+            ?: ''
+        ));
+        $this->studentEconomicsSignedPath = trim((string) (
+            $studentEconomicsSignedPath
+            ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
+            ?: '/api/students/economics.php'
+        ));
+        $this->cancellationUrl = trim((string) (
+            $cancellationUrl
+            ?? getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')
+            ?: $this->url
+        ));
+        $this->cancellationSignedPath = trim((string) (
+            $cancellationSignedPath
+            ?? getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')
+            ?: '/api/enrollment-cancellations/manage.php'
+        ));
+        $this->paymentSignedPath = trim((string) (
+            $paymentSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH')
+            ?: '/api/payments/register.php'
+        ));
+        $this->paymentUrl = trim((string) (
+            $paymentUrl
+            ?? getenv('SIF_PAYMENT_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentSignedPath, $this->signedPath)
+        ));
+        $this->paymentReconciliationSignedPath = trim((string) (
+            $paymentReconciliationSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH')
+            ?: '/api/payments/reconcile.php'
+        ));
+        $this->paymentReconciliationUrl = trim((string) (
+            $paymentReconciliationUrl
+            ?? getenv('SIF_PAYMENT_RECONCILIATION_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath, $this->signedPath)
+        ));
+        $this->creditApplySignedPath = trim((string) (
+            $creditApplySignedPath
+            ?? getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH')
+            ?: '/api/credits/apply.php'
+        ));
+        $this->creditApplyUrl = trim((string) (
+            $creditApplyUrl
+            ?? getenv('SIF_CREDIT_APPLY_API_URL')
+            ?: $this->urlWithPath($this->url, $this->creditApplySignedPath, $this->signedPath)
+        ));
+        $this->invoiceIssueSignedPath = trim((string) (
+            $invoiceIssueSignedPath
+            ?? getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH')
+            ?: '/api/factures/issue.php'
+        ));
+        $this->invoiceIssueUrl = trim((string) (
+            $invoiceIssueUrl
+            ?? getenv('SIF_INVOICE_ISSUE_API_URL')
+            ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath, $this->signedPath)
+        ));
+        $this->manualTransferSignedPath = trim((string) (
+            $manualTransferSignedPath
+            ?? getenv('SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH')
+            ?: '/api/payments/manual-transfer.php'
+        ));
+        $this->manualTransferUrl = trim((string) (
+            $manualTransferUrl
+            ?? getenv('SIF_MANUAL_TRANSFER_API_URL')
+            ?: $this->urlWithPath($this->url, $this->manualTransferSignedPath, $this->signedPath)
+        ));
+        $this->timeout = max(1, min(30, $timeout));
+
+        if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
+            throw new RuntimeException('SIF internal API is not configured');
         }
 
-        $this->assertSecureUrl($this->baseUrl);
+        $this->assertSecureUrl($this->url);
+        if ($this->courseChangeUrl !== '') {
+            $this->assertSecureUrl($this->courseChangeUrl);
+        }
+        if ($this->courseChangeManageUrl !== '') {
+            $this->assertSecureUrl($this->courseChangeManageUrl);
+        }
+        if ($this->rectificationUrl !== '') {
+            $this->assertSecureUrl($this->rectificationUrl);
+        }
+        if ($this->studentEconomicsUrl !== '') {
+            $this->assertSecureUrl($this->studentEconomicsUrl);
+        }
+        if ($this->cancellationUrl !== '') {
+            $this->assertSecureUrl($this->cancellationUrl);
+        }
+        $this->assertSecureUrl($this->paymentUrl);
+        $this->assertSecureUrl($this->paymentReconciliationUrl);
+        $this->assertSecureUrl($this->creditApplyUrl);
+        $this->assertSecureUrl($this->invoiceIssueUrl);
+        $this->assertSecureUrl($this->manualTransferUrl);
     }
 
-    public static function fromEnvironment(): self
+    public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
-        return new self(
-            (string) getenv('SIF_INTERNAL_API_BASE_URL'),
-            (string) getenv('SIF_INTERNAL_API_KEY_ID'),
-            (string) getenv('SIF_INTERNAL_API_SECRET')
+        return $this->request($actorId, $roles, [
+            'action' => 'view',
+            'uuid_factura' => trim($uuidFactura),
+        ]);
+    }
+
+    public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'search',
+            'criteria' => $criteria,
+            'limit' => max(1, min(100, $limit)),
+        ]);
+    }
+
+    public function viewStudentEconomics(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        ?string $correlationId = null
+    ): array {
+        if ($this->studentEconomicsUrl === '') {
+            throw new RuntimeException('SIF student economic API is not configured');
+        }
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid student enrollment id');
+        }
+
+        $payload = [
+            'id_insc' => $idInsc,
+        ];
+        $correlationId = trim((string) $correlationId);
+        if ($correlationId !== '') {
+            $payload['correlation_id'] = $correlationId;
+        }
+
+        return $this->requestTo(
+            $this->studentEconomicsUrl,
+            $this->studentEconomicsSignedPath,
+            $actorId,
+            $roles,
+            $payload
         );
     }
 
-    public function post(string $path, array $payload, string $actorId, array $roles): array
-    {
-        $path = '/' . ltrim(trim($path), '/');
-        $actorId = trim($actorId);
-        $roles = $this->normalizeRoles($roles);
+    public function previewInvoiceBeforePayment(
+        string $actorId,
+        array $roles,
+        array $inscriptionIds,
+        int $entityId,
+        string $observations = ''
+    ): array {
+        return $this->request($actorId, $roles, [
+            'contract_version' => self::UC004_CONTRACT_VERSION,
+            'action' => 'preview',
+            'inscription_ids' => array_values($inscriptionIds),
+            'entity_id' => $entityId,
+            'observations' => trim($observations),
+        ]);
+    }
 
-        if ($actorId === '' || $roles === []) {
-            throw new RuntimeException('Invalid SIF internal API actor');
+    public function confirmInvoiceBeforePayment(
+        string $actorId,
+        array $roles,
+        array $inscriptionIds,
+        int $entityId,
+        string $expectedFingerprint,
+        string $observations = ''
+    ): array {
+        return $this->request($actorId, $roles, [
+            'contract_version' => self::UC004_CONTRACT_VERSION,
+            'action' => 'confirm',
+            'inscription_ids' => array_values($inscriptionIds),
+            'entity_id' => $entityId,
+            'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
+            'observations' => trim($observations),
+        ]);
+    }
+
+    public function previewRectification(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        string $classificationEventUuid
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'preview',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
+            ]
+        );
+    }
+
+    public function confirmRectification(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        string $classificationEventUuid,
+        string $expectedFingerprint
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'confirm',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
+                'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
+            ]
+        );
+    }
+
+    public function registerPayment(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentUrl,
+            $this->paymentSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function reconcileTpvFile(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentReconciliationUrl,
+            $this->paymentReconciliationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function applyCredit(
+        string $actorId,
+        array $roles,
+        string $uuidCredit,
+        string $uuidFactura,
+        array $payment
+    ): array {
+        return $this->requestTo(
+            $this->creditApplyUrl,
+            $this->creditApplySignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'apply_credit',
+                'uuid_credit' => trim($uuidCredit),
+                'uuid_factura' => trim($uuidFactura),
+                'payment' => $payment,
+            ]
+        );
+    }
+
+    public function issueInvoiceWithPayment(
+        string $actorId,
+        array $roles,
+        array $invoicePayload,
+        array $payment
+    ): array {
+        $invoicePayload['payment'] = $payment;
+
+        return $this->requestTo(
+            $this->invoiceIssueUrl,
+            $this->invoiceIssueSignedPath,
+            $actorId,
+            $roles,
+            $invoicePayload
+        );
+    }
+
+    public function registerManualTransfer(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->manualTransferUrl,
+            $this->manualTransferSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function previewCourseChange(string $actorId, array $roles, array $payload): array
+    {
+        if ($this->courseChangeUrl === '') {
+            throw new RuntimeException('SIF course change API is not configured');
         }
 
-        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return $this->requestTo(
+            $this->courseChangeUrl,
+            $this->courseChangeSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function confirmCourseChange(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'confirm', $payload);
+    }
+
+    public function completeCourseChangeFiscal(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'fiscal_complete', $payload);
+    }
+
+    public function completeCourseChangeAcademic(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'academic_complete', $payload);
+    }
+
+    public function courseChangeStatus(string $actorId, array $roles, string $uuidEvent): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'status', [
+            'uuid_event' => strtolower(trim($uuidEvent)),
+        ]);
+    }
+
+    private function manageCourseChange(
+        string $actorId,
+        array $roles,
+        string $action,
+        array $payload
+    ): array {
+        if ($this->courseChangeManageUrl === '') {
+            throw new RuntimeException('SIF course change manage API is not configured');
+        }
+
+        $payload['action'] = $action;
+
+        return $this->requestTo(
+            $this->courseChangeManageUrl,
+            $this->courseChangeManageSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function manageEnrollmentCancellation(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        if ($this->cancellationUrl === '' || $this->cancellationSignedPath === '') {
+            throw new RuntimeException('SIF enrollment cancellation API is not configured');
+        }
+
+        return $this->requestTo(
+            $this->cancellationUrl,
+            $this->cancellationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    private function assertRectificationConfigured(): void
+    {
+        if ($this->rectificationUrl === '' || $this->rectificationSignedPath === '') {
+            throw new RuntimeException('SIF rectification API is not configured');
+        }
+    }
+
+    private function request(string $actorId, array $roles, array $payload): array
+    {
+        return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
+    }
+
+    private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
+    {
+        $actorId = trim($actorId);
+        if ($actorId === '') {
+            throw new InvalidArgumentException('Missing SIF actor id');
+        }
+
+        $roles = $this->normalizeRoles($roles);
+        if ($roles === []) {
+            throw new InvalidArgumentException('Missing SIF actor roles');
+        }
+
+        $body = json_encode(
+            $payload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
+        if ($body === false) {
+            throw new RuntimeException('Could not encode SIF request payload');
+        }
+
         $timestamp = (string) time();
         $requestId = $this->uuidV4();
         $canonicalRoles = implode(',', $roles);
-
+        $bodyHash = hash('sha256', $body);
         $canonical = implode("\n", [
             'POST',
-            $path,
+            $signedPath,
             $timestamp,
-            strtolower($requestId),
+            $requestId,
             $actorId,
             $canonicalRoles,
-            hash('sha256', $body),
+            $bodyHash,
         ]);
-
         $signature = hash_hmac('sha256', $canonical, $this->secret);
 
         $headers = [
-            'Content-Type: application/json',
+            'Content-Type: application/json; charset=utf-8',
             'Accept: application/json',
             'X-SIF-Key-Id: ' . $this->keyId,
             'X-SIF-Timestamp: ' . $timestamp,
@@ -64,47 +518,42 @@ final class SifInternalApiClient
             'X-SIF-Signature: ' . $signature,
         ];
 
-        [$status, $response] = $this->send($this->baseUrl . $path, $headers, $body);
+        [$status, $response] = $this->send($url, $headers, $body);
 
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
             throw new RuntimeException('Invalid SIF internal API response');
         }
 
-        if ($status < 200 || $status >= 300 || (($decoded['ok'] ?? true) === false)) {
-            $message = trim((string) ($decoded['error'] ?? 'SIF internal API request failed'));
-            throw new RuntimeException($message !== '' ? $message : 'SIF internal API request failed', $status);
-        }
-
+        $decoded['_http_status'] = $status;
         return $decoded;
     }
 
     private function send(string $url, array $headers, string $body): array
     {
         if (function_exists('curl_init')) {
-            $handle = curl_init($url);
-            if ($handle === false) {
-                throw new RuntimeException('Could not initialize SIF internal API request');
+            $curl = curl_init($url);
+            if ($curl === false) {
+                throw new RuntimeException('Could not initialize SIF HTTP client');
             }
 
-            curl_setopt_array($handle, [
+            curl_setopt_array($curl, [
                 CURLOPT_POST => true,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT => 20,
-                CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_POSTFIELDS => $body,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => $this->timeout,
+                CURLOPT_FOLLOWLOCATION => false,
             ]);
 
-            $response = curl_exec($handle);
-            $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            $error = curl_error($handle);
-            curl_close($handle);
+            $response = curl_exec($curl);
+            $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $error = curl_error($curl);
+            curl_close($curl);
 
             if (!is_string($response)) {
                 throw new RuntimeException(
-                    $error !== '' ? 'SIF internal API transport error: ' . $error : 'SIF internal API transport error'
+                    $error !== '' ? 'Could not reach SIF internal API: ' . $error : 'Could not reach SIF internal API'
                 );
             }
 
@@ -116,25 +565,17 @@ final class SifInternalApiClient
                 'method' => 'POST',
                 'header' => implode("\r\n", $headers),
                 'content' => $body,
-                'timeout' => 20,
+                'timeout' => $this->timeout,
                 'ignore_errors' => true,
             ],
         ]);
 
         $response = file_get_contents($url, false, $context);
-        if (!is_string($response)) {
-            throw new RuntimeException('SIF internal API transport error');
+        if ($response === false) {
+            throw new RuntimeException('Could not reach SIF internal API');
         }
 
-        $status = 0;
-        foreach (($http_response_header ?? []) as $header) {
-            if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/i', (string) $header, $matches) === 1) {
-                $status = (int) $matches[1];
-                break;
-            }
-        }
-
-        return [$status, $response];
+        return [$this->httpStatus($http_response_header ?? []), $response];
     }
 
     private function assertSecureUrl(string $url): void
@@ -146,6 +587,7 @@ final class SifInternalApiClient
 
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
+
         if ($scheme === 'https') {
             return;
         }
@@ -154,11 +596,45 @@ final class SifInternalApiClient
             getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
             FILTER_VALIDATE_BOOLEAN
         );
-        if ($allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+
+        if ($allowLocalHttp
+            && $scheme === 'http'
+            && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
             return;
         }
 
         throw new RuntimeException('SIF internal API requires HTTPS');
+    }
+
+    private function urlWithPath(
+        string $url,
+        string $path,
+        ?string $baseSignedPath = null
+    ): string {
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || trim($path) === ''
+        ) {
+            throw new RuntimeException('Could not derive SIF internal API URL');
+        }
+
+        $authority = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $authority .= ':' . $parts['port'];
+        }
+
+        $prefix = '';
+        $urlPath = (string) ($parts['path'] ?? '');
+        $baseSignedPath = trim((string) $baseSignedPath);
+        if ($urlPath !== '' && $baseSignedPath !== '') {
+            $canonicalBase = '/' . ltrim($baseSignedPath, '/');
+            if (str_ends_with($urlPath, $canonicalBase)) {
+                $prefix = substr($urlPath, 0, -strlen($canonicalBase));
+            }
+        }
+
+        return rtrim($authority . $prefix, '/') . '/' . ltrim($path, '/');
     }
 
     private function normalizeRoles(array $roles): array
@@ -171,10 +647,18 @@ final class SifInternalApiClient
             }
         }
 
-        $roles = array_keys($normalized);
-        sort($roles, SORT_STRING);
+        return array_keys($normalized);
+    }
 
-        return $roles;
+    private function httpStatus(array $headers): int
+    {
+        foreach ($headers as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', (string) $header, $matches) === 1) {
+                return (int) $matches[1];
+            }
+        }
+
+        return 0;
     }
 
     private function uuidV4(): string
@@ -190,7 +674,7 @@ final class SifInternalApiClient
             substr($hex, 8, 4),
             substr($hex, 12, 4),
             substr($hex, 16, 4),
-            substr($hex, 20)
+            substr($hex, 20, 12)
         );
     }
 }
