@@ -135,21 +135,18 @@ final class CourseChangePreviewService
 
     private function beforePaymentInvoices(int $idInsc): array
     {
-        try {
-            $stmt = $this->db->prepare(
-                'SELECT c.UUID_FACTURA, c.IDEMPOTENCY_KEY,
-                        f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT,
-                        f.ESTAT_AEAT, f.TOTAL
-                 FROM invoice_before_payment_coverage c
-                 JOIN factura f ON f.UUID_FACTURA = c.UUID_FACTURA
-                 WHERE c.SOURCE_TYPE = ? AND c.SOURCE_ID = ?
-                 ORDER BY f.CREATED_AT, f.ID'
-            );
-            $stmt->execute(['INSCRIPCIO', $idInsc]);
-            return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
-        } catch (\PDOException) {
-            return [];
-        }
+        $stmt = $this->db->prepare(
+            'SELECT c.UUID_FACTURA, c.IDEMPOTENCY_KEY,
+                    f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT,
+                    f.ESTAT_AEAT, f.TOTAL
+             FROM invoice_before_payment_coverage c
+             JOIN factura f ON f.UUID_FACTURA = c.UUID_FACTURA
+             WHERE c.SOURCE_TYPE = ? AND c.SOURCE_ID = ?
+             ORDER BY f.CREATED_AT, f.ID'
+        );
+        $stmt->execute(['INSCRIPCIO', $idInsc]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
     }
 
     private function balance(array $input): array
