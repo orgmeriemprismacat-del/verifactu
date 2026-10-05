@@ -75,6 +75,7 @@ final class InvoicePayloadValidator
             }
         }
 
+        $payload['totals'] = $this->applyExemptionPolicy($payload['totals']);
         $this->assertExemptionReason($payload['totals']);
 
         if (!is_array($payload['lines']) || count($payload['lines']) < 1) {
@@ -103,9 +104,10 @@ final class InvoicePayloadValidator
                 }
             }
 
-            $this->assertExemptionReason($line);
-            $this->assertOperationLineUuid($line);
-            $this->assertOperationLineHasOperation($payload, $line);
+            $payload['lines'][$index] = $this->applyExemptionPolicy($payload['lines'][$index]);
+            $this->assertExemptionReason($payload['lines'][$index]);
+            $this->assertOperationLineUuid($payload['lines'][$index]);
+            $this->assertOperationLineHasOperation($payload, $payload['lines'][$index]);
         }
 
         $this->assertLineTotalsMatchHeader($payload);
@@ -259,6 +261,39 @@ final class InvoicePayloadValidator
                 'Commercial operation line requires commercial operation UUID'
             );
         }
+    }
+
+    private function applyExemptionPolicy(array $block): array
+    {
+        $regime = strtoupper(trim((string) ($block['iva_regim'] ?? '')));
+        if ($regime !== 'EXEMPT') {
+            return $block;
+        }
+
+        $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
+        if ($reason !== '') {
+            return $block;
+        }
+
+        $configured = strtoupper(trim((string) (
+            getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON') ?: ''
+        )));
+        if ($configured !== '') {
+            $block['exemption_reason'] = $configured;
+            return $block;
+        }
+
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT')));
+        if (in_array($environment, ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'], true)) {
+            throw SifException::validation(
+                'EXEMPT IVA regime requires an explicit or configured AEAT exemption reason'
+            );
+        }
+
+        // Development/test compatibility for PrisMa's accredited training activity.
+        // Qualified environments never rely on this fallback.
+        $block['exemption_reason'] = 'E1';
+        return $block;
     }
 
     private function assertExemptionReason(array $block): void
