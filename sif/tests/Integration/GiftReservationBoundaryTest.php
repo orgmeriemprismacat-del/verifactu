@@ -159,7 +159,7 @@ final class GiftReservationBoundaryTest
         Assert::stringContainsString('private $sifPaid = false', $payment);
         Assert::stringContainsString('if (!$this->estaPagat())', $payment);
         Assert::stringContainsString('FACT_REL, USAT, OBSERVACIONS', $redeem);
-        Assert::stringContainsString('if ($factura==0 && !$sifPaid)', $redeem);
+        Assert::stringContainsString('$bescanviable = ((int) $factura > 0 || $sifPaid) && (int) $usat === 0;', $redeem);
     }
 
     private function previewMethod(string $source): string
