@@ -26,7 +26,7 @@ final class PaymentPayloadValidator
 
     public function validate(array $payload): array
     {
-        $this->validateIdempotencyKey($payload);
+        $payload['idempotency_key'] = $this->validateIdempotencyKey($payload);
 
         foreach (['movement_type', 'method', 'source_channel', 'amount', 'movement_date', 'allocations'] as $key) {
             if (!array_key_exists($key, $payload)) {

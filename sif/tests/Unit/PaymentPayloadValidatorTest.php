@@ -15,6 +15,16 @@ final class PaymentPayloadValidatorTest
         Assert::same($payload, (new PaymentPayloadValidator())->validate($payload));
     }
 
+    public function testNormalizesIdempotencyKeyBeforeReturningPayload(): void
+    {
+        $payload = $this->validPayload();
+        $payload['idempotency_key'] = '  TRANSFERENCIA|REF:ABC123  ';
+
+        $validated = (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('TRANSFERENCIA|REF:ABC123', $validated['idempotency_key']);
+    }
+
     public function testSplitAllocationsEqualToMovementPass(): void
     {
         $payload = $this->validPayload();

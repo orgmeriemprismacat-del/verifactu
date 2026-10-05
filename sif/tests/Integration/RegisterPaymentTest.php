@@ -36,6 +36,33 @@ final class RegisterPaymentTest
         Assert::same('PAID', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
 
+    public function testIdempotencyKeyWhitespaceIsNormalizedBeforePersistenceAndRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $service = self::paymentServiceFor($db);
+        $first = $service->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            ['idempotency_key' => '  TRANSFERENCIA|REF:ABC123  ']
+        ));
+        $second = $service->registerPayment($this->paymentPayload(
+            $invoice['uuid_factura'],
+            ['idempotency_key' => 'TRANSFERENCIA|REF:ABC123']
+        ));
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(
+            'TRANSFERENCIA|REF:ABC123',
+            (string) $db->query('SELECT IDEMPOTENCY_KEY FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testRegisterPaymentReusesSamePaymentForSameIdempotencyKey(): void
     {
         $db = TestDatabase::fresh();
