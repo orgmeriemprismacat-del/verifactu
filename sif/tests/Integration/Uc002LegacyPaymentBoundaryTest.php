@@ -68,6 +68,41 @@ final class Uc002LegacyPaymentBoundaryTest
         Assert::same(false, str_contains($js, 'efactPagament'));
     }
 
+    public function testPaymentReadContextAuthorizesThePaymentsPage(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $context = file_get_contents(
+            $root . '/codi-drive/intranet-actual/LegacyInvoiceReadContext.php'
+        );
+        $search = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/buscarInfomacioPagament.php'
+        );
+        $detail = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/mostrarModalInfoPag.php'
+        );
+
+        if (!is_string($context) || !is_string($search) || !is_string($detail)) {
+            Assert::fail('Could not load UC-002 payment read authorization contract');
+        }
+
+        Assert::stringContainsString(
+            "public static function open(string \$page = '/alumnes/factura/')",
+            $context
+        );
+        Assert::stringContainsString(
+            'LegacyInvoiceReadAuthorization::assertCanView($user, $page)',
+            $context
+        );
+        Assert::stringContainsString(
+            "LegacyInvoiceReadContext::open('/alumnes/pagaments/')",
+            $search
+        );
+        Assert::stringContainsString(
+            "LegacyInvoiceReadContext::open('/alumnes/pagaments/')",
+            $detail
+        );
+    }
+
     public function testExistingInvoiceIsReloadedBeforeEveryPaymentMutation(): void
     {
         $root = dirname(__DIR__, 3);
