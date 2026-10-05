@@ -165,7 +165,8 @@ try {
             $result['status'] = 'PENDING_RETRY';
             $result['notification_outbox'] = [
                 'status' => 'PENDING_RETRY',
-                'error' => $notificationException->getMessage(),
+                'error' => 'Notification outbox delivery preparation is pending retry',
+                'error_code' => 'NOTIFICATION_OUTBOX_FAILED',
             ];
             JsonResponse::send($result, 202);
         }
@@ -174,7 +175,8 @@ try {
         $result['status'] = 'PENDING_RETRY';
         $result['legacy_sync'] = [
             'status' => 'PENDING_RETRY',
-            'error' => $syncException->getMessage(),
+            'error' => 'Legacy projection is pending retry',
+            'error_code' => 'LEGACY_PROJECTION_FAILED',
         ];
         JsonResponse::send($result, 202);
     }
@@ -190,6 +192,8 @@ try {
     JsonResponse::send([
         'ok' => false,
         'status' => $status,
-        'error' => $exception->getMessage(),
+        'error' => $httpStatus >= 500
+            ? 'Manual transfer could not be processed'
+            : $exception->getMessage(),
     ], $httpStatus);
 }
