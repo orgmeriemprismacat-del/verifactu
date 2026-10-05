@@ -71,7 +71,7 @@ final class GeneratedInvoiceLegacyPaymentSyncService
                 $update = $legacyDb->prepare(
                     "UPDATE inscripcions
                      SET PAGAMENT = ?,
-                         `DATA PAG` = CASE WHEN ? = 1 THEN ? ELSE NULL END,
+                         `DATA PAG` = CASE WHEN ? = 1 THEN COALESCE(`DATA PAG`, ?) ELSE `DATA PAG` END,
                          FRACCIONAT = CASE WHEN ? = 1 THEN 1 ELSE FRACCIONAT END
                      WHERE ID = ? AND FACTURA_RELACIONADA = ?"
                 );
