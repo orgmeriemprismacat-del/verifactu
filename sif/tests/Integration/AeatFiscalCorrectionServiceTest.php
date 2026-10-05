@@ -2,16 +2,16 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Aeat\FiscalMapper;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Repository\{FiscalRecordRepository, ManualPaymentInvoiceRepository};
 use Prisma\Sif\Service\{
     AeatFiscalCorrectionService,
-    AeatInvoiceRecordMapper,
     FiscalRecordPayloadBuilder,
     FiscalRecordService
 };
-use Prisma\Sif\Tests\Support\{AeatFixtures, Assert, Fixtures, TestDatabase};
+use Prisma\Sif\Tests\Support\{Assert, Fixtures, TestDatabase};
 
 final class AeatFiscalCorrectionServiceTest
 {
@@ -86,62 +86,15 @@ final class AeatFiscalCorrectionServiceTest
         return new AeatFiscalCorrectionService(
             $db,
             $records,
-            new AeatInvoiceRecordMapper(
-                '89890001K',
-                'EMISOR DE PRUEBAS',
-                [
-                    'system_name' => 'SIF PrisMa',
-                    'system_id' => 'PM',
-                    'system_version' => '1.0.0',
-                    'installation_id' => 'TEST-01',
-                ],
-                'E1'
-            )
+            new FiscalMapper()
         );
     }
 
     private function officialPayload(string $key): array
     {
-        $snapshot = AeatFixtures::snapshot();
-        $fields = $snapshot['record'];
-        $fields['Desglose'] = ['DetalleDesglose' => [[
-            'Impuesto' => '01',
-            'ClaveRegimen' => '01',
-            'OperacionExenta' => 'E1',
-            'BaseImponibleOimporteNoSujeto' => '120.00',
-        ]]];
-
         return Fixtures::invoicePayload([
             'idempotency_key' => $key,
-            'totals' => [
-                'import_base' => '120.00',
-                'discount' => '0.00',
-                'taxable_base' => '120.00',
-                'iva_regim' => 'EXEMPT',
-                'iva_pct' => '0.00',
-                'iva_import' => '0.00',
-                'exemption_reason' => 'E1',
-                'total' => '120.00',
-            ],
-            'lines' => [[
-                'concept' => 'Curs individual',
-                'detail' => 'Curs de prova',
-                'quantity' => '1.00',
-                'unit_price' => '120.00',
-                'base' => '120.00',
-                'import_base' => '120.00',
-                'discount_amount' => '0.00',
-                'taxable_base' => '120.00',
-                'iva_regim' => 'EXEMPT',
-                'iva_pct' => '0.00',
-                'iva_import' => '0.00',
-                'exemption_reason' => 'E1',
-                'total' => '120.00',
-                'source_type' => 'INSCRIPCIO',
-                'source_id' => 10,
-            ]],
-            'aeat_fields' => $fields,
-            'aeat_header' => $snapshot['header'],
         ]);
+
     }
 }
