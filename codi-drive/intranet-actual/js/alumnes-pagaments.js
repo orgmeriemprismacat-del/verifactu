@@ -106,7 +106,15 @@ function renderSearchResults(response) {
 
     let html = '<div class="mb-3">' +
         '<strong>Resultats SIF:</strong> ' + results.length +
-        '</div><div class="row">';
+        '</div>';
+
+    if (response.has_more === true) {
+        html += '<div class="alert alert-warning">' +
+            'La consulta té més resultats dels mostrats. Afina el criteri de cerca abans de registrar cap cobrament.' +
+            '</div>';
+    }
+
+    html += '<div class="row">';
 
     results.forEach(function (invoice) {
         const beforePayment = Number(invoice.emesa_abans_cobrament || 0) === 1;
