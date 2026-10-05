@@ -111,6 +111,48 @@ final class PaymentPayloadValidatorTest
     }
 
 
+    public function testRejectsIdempotencyKeyLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['idempotency_key'] = str_repeat('X', 121);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment field idempotency_key', $exception->getMessage());
+    }
+
+    public function testRejectsSourceChannelLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['source_channel'] = str_repeat('X', 31);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment field source_channel', $exception->getMessage());
+    }
+
+    public function testRejectsAllocationTypeLongerThanStorageContract(): void
+    {
+        $payload = $this->validPayload();
+        $payload['allocations'][0]['allocation_type'] = str_repeat('X', 31);
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same('Invalid payment allocation type', $exception->getMessage());
+    }
+
     public function testRejectsPaymentMetadataLongerThanStorageContract(): void
     {
         foreach ([

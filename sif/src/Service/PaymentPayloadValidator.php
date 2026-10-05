@@ -12,11 +12,16 @@ final class PaymentPayloadValidator
             throw SifException::validation('Missing payment field idempotency_key');
         }
 
-        if (!is_string($payload['idempotency_key']) || trim($payload['idempotency_key']) === '') {
+        if (!is_string($payload['idempotency_key'])) {
             throw SifException::validation('Invalid payment field idempotency_key');
         }
 
-        return trim($payload['idempotency_key']);
+        $key = trim($payload['idempotency_key']);
+        if ($key === '' || mb_strlen($key, 'UTF-8') > 120) {
+            throw SifException::validation('Invalid payment field idempotency_key');
+        }
+
+        return $key;
     }
 
     public function validate(array $payload): array
@@ -33,6 +38,10 @@ final class PaymentPayloadValidator
             if (!is_string($payload[$key]) || trim($payload[$key]) === '') {
                 throw SifException::validation("Invalid payment field {$key}");
             }
+        }
+
+        if (mb_strlen(trim($payload['source_channel']), 'UTF-8') > 30) {
+            throw SifException::validation('Invalid payment field source_channel');
         }
 
         if (!in_array($payload['movement_type'], ['CHARGE', 'REFUND', 'COMPENSATION'], true)) {
@@ -84,7 +93,10 @@ final class PaymentPayloadValidator
                 throw SifException::validation('Invalid payment allocation invoice');
             }
 
-            if (!is_string($allocation['allocation_type']) || trim($allocation['allocation_type']) === '') {
+            if (!is_string($allocation['allocation_type'])
+                || trim($allocation['allocation_type']) === ''
+                || mb_strlen(trim($allocation['allocation_type']), 'UTF-8') > 30
+            ) {
                 throw SifException::validation('Invalid payment allocation type');
             }
 
