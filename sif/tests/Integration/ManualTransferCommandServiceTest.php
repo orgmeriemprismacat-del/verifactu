@@ -163,19 +163,44 @@ final class ManualTransferCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
-    public function testUc022PreservesAllocationVariantFromInvoiceRelations(): void
+    public function testUc022CompanyVariantUsesCompanyAllocation(): void
     {
-        foreach ([
-            'PACK' => 'PACK_PAYMENT',
-            'GRUP' => 'GROUP_PAYMENT',
-            'REGAL' => 'GIFT_PAYMENT',
-            'USOC' => 'USOC_PAYMENT',
-            'EMPRESA' => 'COMPANY_PAYMENT',
-        ] as $sourceType => $expectedAllocationType) {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC022|ALLOC|EMPRESA',
+                'emesa_abans_cobrament' => 1,
+                'relations' => [[
+                    'source_type' => 'EMPRESA',
+                    'source_id' => 100,
+                ]],
+            ])
+        );
+
+        $result = $this->service($db)->register($db, $this->actor(), [
+            'uuid_factura' => $invoice['uuid_factura'],
+            'amount' => '10.00',
+            'movement_date' => '2026-10-03 10:35:00',
+            'external_bank_event_id' => 'ALLOC-EMPRESA',
+            'bank' => 'CAIXA',
+        ]);
+
+        Assert::same('CREATED', $result['status']);
+        Assert::same(
+            'COMPANY_PAYMENT',
+            (string) $db->query(
+                'SELECT TIPUS_ASSIGNACIO FROM payment_allocation LIMIT 1'
+            )->fetchColumn()
+        );
+    }
+
+    public function testUc022RejectsVariantsOwnedByOtherUseCases(): void
+    {
+        foreach (['PACK', 'GRUP', 'REGAL', 'USOC', 'RECLAMACIO'] as $sourceType) {
             $db = TestDatabase::fresh();
             $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
                 Fixtures::invoicePayload([
-                    'idempotency_key' => 'UC022|ALLOC|' . $sourceType,
+                    'idempotency_key' => 'UC022|ROUTE|' . $sourceType,
                     'emesa_abans_cobrament' => 1,
                     'relations' => [[
                         'source_type' => $sourceType,
@@ -184,20 +209,21 @@ final class ManualTransferCommandServiceTest
                 ])
             );
 
-            $result = $this->service($db)->register($db, $this->actor(), [
-                'uuid_factura' => $invoice['uuid_factura'],
-                'amount' => '10.00',
-                'movement_date' => '2026-10-03 10:35:00',
-                'external_bank_event_id' => 'ALLOC-' . $sourceType,
-                'bank' => 'CAIXA',
-            ]);
+            Assert::throws(
+                \Prisma\Sif\Exception\SifException::class,
+                fn () => $this->service($db)->register($db, $this->actor(), [
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '10.00',
+                    'movement_date' => '2026-10-03 10:36:00',
+                    'external_bank_event_id' => 'ROUTE-' . $sourceType,
+                    'bank' => 'CAIXA',
+                ]),
+                409
+            );
 
-            Assert::same('CREATED', $result['status']);
             Assert::same(
-                $expectedAllocationType,
-                (string) $db->query(
-                    'SELECT TIPUS_ASSIGNACIO FROM payment_allocation LIMIT 1'
-                )->fetchColumn()
+                0,
+                (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
             );
         }
     }
