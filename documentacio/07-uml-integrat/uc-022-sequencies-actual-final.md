@@ -1,8 +1,9 @@
 # UC-022 — Diagrames de seqüència ACTUAL i FINAL
 
-**Data:** 03/10/2026
+**Data base:** 03/10/2026  
+**Reconciliació:** 05/10/2026 — les seqüències ACTUAL inicials són snapshot històric; `main` ja conté el workspace SIF de pagaments i la branca #170 hi porta només la ruta especialitzada UC-022.
 
-## 1. ACTUAL — pantalla «Pagaments» i endpoint llegat
+## 1. ACTUAL 03/10 — pantalla «Pagaments» i endpoint llegat (històric)
 
 ```mermaid
 sequenceDiagram
@@ -153,7 +154,7 @@ sequenceDiagram
     participant L as GeneratedInvoiceLegacyPaymentSyncService
     participant N as ManualTransferNotificationService
 
-    U->>JS: confirma efact=1 + ID moviment bancari
+    U->>JS: confirma TRANSFERENCIA estàndard + ID moviment bancari
     JS->>I: POST JSON + CSRF
     I->>G: sessió + rols vigents + CSRF
     G-->>I: actor/roles
@@ -179,7 +180,7 @@ sequenceDiagram
     end
 ```
 
-**Frontera:** `efact=0` continua sent emissió + cobrament i no forma part d'UC-022. Una factura absent del SIF es bloqueja i es deriva a migració/reconciliació; no s'autoemet cap substitut.
+**Frontera vigent:** el JS del workspace de `main` deriva a UC-022 només `TRANSFERENCIA` sense fraccionament UC-23 ni reclamació UC-24. La resta continua per l'orquestrador SIF general. Una factura absent del SIF es bloqueja i es deriva a migració/reconciliació; no s'autoemet cap substitut.
 
 
 ### Triple auditoria del commit
