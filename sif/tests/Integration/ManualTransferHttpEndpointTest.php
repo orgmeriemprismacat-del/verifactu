@@ -34,6 +34,11 @@ final class ManualTransferHttpEndpointTest
         Assert::stringContainsString("CONFLICT", $source);
         Assert::stringContainsString("legacy_sync", $source);
         Assert::stringContainsString("Cache-Control: private, no-store", $source);
+        Assert::stringContainsString('Manual transfer could not be processed', $source);
+        Assert::stringContainsString('LEGACY_PROJECTION_FAILED', $source);
+        Assert::stringContainsString('NOTIFICATION_OUTBOX_FAILED', $source);
+        Assert::same(false, str_contains($source, '$syncException->getMessage()'));
+        Assert::same(false, str_contains($source, '$notificationException->getMessage()'));
 
         if (str_contains($source, 'JsonResponse::fromInput()')) {
             Assert::fail('Signed manual-transfer endpoint must authenticate the exact raw request body.');
