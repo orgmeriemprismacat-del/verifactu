@@ -30,6 +30,12 @@ final class StudentEconomicMostrarAlumneBoundaryTest
         Assert::stringContainsString('#dades-pagament .editar-apartat', $ui);
         Assert::stringContainsString('#dades-pagament .save-result', $ui);
         Assert::stringContainsString('#dades-pagament .send-result', $ui);
+        Assert::stringContainsString("if (!edit)", $ui);
+        Assert::same(
+            false,
+            str_contains($ui, "!edit || !document.getElementById('uc042-sif-economic-panel')"),
+            'UC-042 must block before the SIF panel exists, including during loading/errors'
+        );
         Assert::stringContainsString("response.resolution === 'FEATURE_DISABLED'", $ui);
         Assert::stringContainsString('fallback no canònic', $ui);
 
