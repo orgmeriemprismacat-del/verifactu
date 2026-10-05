@@ -1,679 +1,656 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "https://intranet.prisma.cat/ajax/";
-let sifPaymentCsrfToken = null;
 
-/* Cada vegada que es faci una crida d'un ajax, s'executarà la funció mostrarModalLoading().
-Cada vegada que finalitza la crida d'un ajax, s'executarà la funció amagarLoadingModal(). */
-$(document).bind("ajaxSend", function(){
-	mostrarModalLoading();
-}).bind("ajaxComplete", function(){
-	amagarLoadingModal();
+$(document).bind("ajaxSend", function () {
+    mostrarModalLoading();
+}).bind("ajaxComplete", function () {
+    amagarLoadingModal();
 });
 
-/* Consulta el codi del main */
+function sifUuidV4() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+    }
+
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = Array.from(bytes, function (byte) {
+        return byte.toString(16).padStart(2, '0');
+    }).join('');
+
+    return [
+        hex.slice(0, 8),
+        hex.slice(8, 12),
+        hex.slice(12, 16),
+        hex.slice(16, 20),
+        hex.slice(20)
+    ].join('-');
+}
+
+function sifEscape(value) {
+    return $('<div>').text(value === null || value === undefined ? '' : String(value)).html();
+}
+
+function sifMoney(value) {
+    const amount = Number(String(value === undefined ? '0' : value).replace(',', '.'));
+    return Number.isFinite(amount) ? amount.toFixed(2) + ' €' : '—';
+}
+
+function sifTodayLocal() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return year + '-' + month + '-' + day;
+}
+
+function sifAjaxJson(url, payload, options) {
+    const settings = $.extend({
+        url: url,
+        method: "POST",
+        contentType: "application/json; charset=utf-8",
+        data: JSON.stringify(payload || {}),
+        dataType: "json"
+    }, options || {});
+
+    return $.ajax(settings);
+}
+
+function sifShowError(message) {
+    afegirHeaderModalError("Alerta");
+    afegirTextModalError(sifEscape(message || "S'ha produït un error"));
+    mostrarModalError();
+}
+
+function sifShowSuccess(message) {
+    afegirHeaderModalSuccess("Operació registrada");
+    afegirTextModalSuccess(sifEscape(message || "El SIF ha registrat l'operació."));
+    mostrarModalSuccess();
+}
+
+function sifStatusBadge(label, value, successValues) {
+    const normalized = String(value === undefined || value === null ? '' : value).toUpperCase();
+    const success = (successValues || []).indexOf(normalized) !== -1;
+    const css = success ? 'badge-success' : 'badge-secondary';
+
+    return '<span class="badge ' + css + ' mr-2 mb-1">' +
+        sifEscape(label) + ': ' + sifEscape(value || '—') + '</span>';
+}
+
+function renderSearchResults(response) {
+    const $target = $('#resultats-cerca');
+    $target.empty().show();
+
+    if (!response || response.ok !== true) {
+        $target.html('<div class="alert alert-danger">No s’ha pogut consultar el SIF.</div>');
+        return;
+    }
+
+    const results = Array.isArray(response.results) ? response.results : [];
+    if (results.length === 0) {
+        $target.html(
+            '<div class="alert alert-warning">' +
+            '<strong>Factura SIF existent: NO.</strong><br>' +
+            'No es pot registrar cap cobrament des d’aquesta pantalla fins que el flux d’origen ' +
+            '(curs, grup, pack, regal, USOC, empresa/responsable o reclamació) prepari l’emissió fiscal. ' +
+            'Quan correspongui emetre factura i cobrar alhora, el servidor haurà d’executar ' +
+            '<code>issueInvoice()</code> amb <code>payment</code> dins la mateixa operació idempotent.' +
+            '</div>'
+        );
+        return;
+    }
+
+    let html = '<div class="mb-3">' +
+        '<strong>Resultats SIF:</strong> ' + results.length +
+        '</div>';
+
+    if (response.has_more === true) {
+        html += '<div class="alert alert-warning">' +
+            'La consulta té més resultats dels mostrats. Afina el criteri de cerca abans de registrar cap cobrament.' +
+            '</div>';
+    }
+
+    html += '<div class="row">';
+
+    results.forEach(function (invoice) {
+        const beforePayment = Number(invoice.emesa_abans_cobrament || 0) === 1;
+        html += '<div class="col-12 mb-3">' +
+            '<div class="card border">' +
+            '<div class="card-body">' +
+            '<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start">' +
+            '<div>' +
+            '<h5 class="mb-2">' + sifEscape(invoice.num_visible || invoice.uuid_factura) + '</h5>' +
+            '<div class="mb-2">' +
+            '<span class="badge badge-success mr-2">Factura SIF existent: SÍ</span>' +
+            '<span class="badge ' + (beforePayment ? 'badge-warning' : 'badge-info') + '">' +
+            'Emesa abans del cobrament: ' + (beforePayment ? 'SÍ' : 'NO') +
+            '</span>' +
+            '</div>' +
+            '<div>' +
+            sifStatusBadge('Cobrament', invoice.estat_cobrament, ['PAID']) +
+            sifStatusBadge('AEAT', invoice.estat_aeat, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'ACEPTADO', 'ACEPTADOCONERRORES']) +
+            '</div>' +
+            '<div class="mt-2"><strong>Total:</strong> ' +
+            sifMoney(invoice.totals && invoice.totals.total) + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary mt-3 mt-lg-0 sif-payment-open" ' +
+            'data-uuid="' + sifEscape(invoice.uuid_factura) + '">' +
+            'Obrir situació econòmica' +
+            '</button>' +
+            '</div>' +
+            '<div class="sif-payment-workspace mt-3" data-workspace="' +
+            sifEscape(invoice.uuid_factura) + '"></div>' +
+            '</div></div></div>';
+    });
+
+    html += '</div>';
+    $target.html(html);
+}
+
+function paymentRowsHtml(payments) {
+    if (!Array.isArray(payments) || payments.length === 0) {
+        return '<div class="text-muted">Encara no hi ha moviments assignats a aquesta factura.</div>';
+    }
+
+    let html = '<div class="table-responsive"><table class="table table-sm table-striped">' +
+        '<thead><tr>' +
+        '<th>Data</th><th>Moviment</th><th>Mètode</th><th>Banc</th><th>Import assignat</th><th>Assignació</th><th>Referència</th>' +
+        '</tr></thead><tbody>';
+
+    payments.forEach(function (payment) {
+        html += '<tr>' +
+            '<td>' + sifEscape(payment.DATA_MOVIMENT || '—') + '</td>' +
+            '<td>' + sifEscape(payment.TIPUS_MOVIMENT || '—') + '</td>' +
+            '<td>' + sifEscape(payment.METODE || '—') + '</td>' +
+            '<td>' + sifEscape(payment.BANK_NAME || '—') + '</td>' +
+            '<td>' + sifMoney(payment.IMPORT_ASSIGNAT) + '</td>' +
+            '<td>' + sifEscape(payment.TIPUS_ASSIGNACIO || '—') + '</td>' +
+            '<td>' + sifEscape(payment.REFERENCIA_BANCARIA || payment.DS_ORDER || '—') + '</td>' +
+            '</tr>';
+    });
+
+    return html + '</tbody></table></div>';
+}
+
+function renderWorkspace($target, data) {
+    if (!data || data.ok !== true || !data.invoice) {
+        $target.html('<div class="alert alert-danger">No s’ha pogut carregar el detall SIF.</div>');
+        return;
+    }
+
+    const beforePayment = data.invoice_before_payment === true;
+    const financial = data.financial || {};
+    const uuid = data.invoice.uuid_factura;
+    const commandId = sifUuidV4();
+    const today = sifTodayLocal();
+    const enrollmentIds = Array.isArray(data.enrollment_ids)
+        ? data.enrollment_ids.map(Number).filter(function (id) { return Number.isInteger(id) && id > 0; })
+        : [];
+
+    let warning = '';
+    if (beforePayment) {
+        warning =
+            '<div class="alert alert-warning">' +
+            '<strong>Factura emesa abans del cobrament.</strong> Aquesta pantalla només pot registrar ' +
+            'el cobrament contra <strong>aquesta mateixa factura</strong> mitjançant <code>registerPayment()</code>. ' +
+            'No s’emetrà cap factura nova.' +
+            '</div>';
+    }
+
+    const html =
+        '<div class="border rounded p-3 bg-light">' +
+        '<div class="d-flex flex-wrap mb-2">' +
+        '<span class="badge badge-success mr-2 mb-1">Factura SIF existent: SÍ</span>' +
+        '<span class="badge ' + (beforePayment ? 'badge-warning' : 'badge-info') + ' mb-1">' +
+        'Emesa abans del cobrament: ' + (beforePayment ? 'SÍ' : 'NO') +
+        '</span>' +
+        '</div>' +
+        warning +
+        '<div class="row mb-3">' +
+        '<div class="col-md-3"><strong>Total</strong><br>' + sifMoney(financial.total) + '</div>' +
+        '<div class="col-md-3"><strong>Cobrat/compensat</strong><br>' + sifMoney(financial.paid) + '</div>' +
+        '<div class="col-md-3"><strong>Pendent</strong><br>' + sifMoney(financial.outstanding) + '</div>' +
+        '<div class="col-md-3"><strong>Flux</strong><br>' + sifEscape(data.flow_variant || 'CURS') + '</div>' +
+        '</div>' +
+        '<h6>Cronologia de moviments</h6>' +
+        paymentRowsHtml(data.payments) +
+        '<hr>' +
+        '<form class="sif-payment-form" data-uuid="' + sifEscape(uuid) +
+        '" data-num-visible="' + sifEscape(data.invoice.num_visible || '') +
+        '" data-command="' + sifEscape(commandId) + '">' +
+        '<div class="form-row">' +
+        '<div class="form-group col-md-2">' +
+        '<label>Import</label>' +
+        '<input type="number" min="0.01" step="0.01" class="form-control sif-amount" ' +
+        'value="' + sifEscape(financial.outstanding || '') + '" required>' +
+        '</div>' +
+        '<div class="form-group col-md-2">' +
+        '<label>Data</label>' +
+        '<input type="date" class="form-control sif-date" value="' + today + '" required>' +
+        '</div>' +
+        '<div class="form-group col-md-3">' +
+        '<label>Mètode</label>' +
+        '<select class="form-control sif-method">' +
+        '<option value="TRANSFERENCIA">Transferència</option>' +
+        '<option value="MANUAL">Manual</option>' +
+        '<option value="COMPENSACIO">Compensació / saldo</option>' +
+        '</select>' +
+        '</div>' +
+        '<div class="form-group col-md-2">' +
+        '<label>Banc</label>' +
+        '<input type="text" class="form-control sif-bank" maxlength="120">' +
+        '</div>' +
+        '<div class="form-group col-md-3">' +
+        '<label class="sif-reference-label">ID operació bancària</label>' +
+        '<input type="text" class="form-control sif-reference" maxlength="80">' +
+        '<small class="form-text text-muted sif-reference-help">' +
+        'Per transferència, copia l’identificador únic de l’extracte o export bancari.' +
+        '</small>' +
+        '</div>' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<div class="form-group col-md-6 sif-credit-group" style="display:none">' +
+        '<label>UUID del saldo SIF</label>' +
+        '<input type="text" class="form-control sif-credit" maxlength="36" ' +
+        'placeholder="Selecciona/indica el credit_balance a compensar">' +
+        '</div>' +
+        '<div class="form-group col-md-6">' +
+        '<label>Observacions</label>' +
+        '<input type="text" class="form-control sif-notes" maxlength="500">' +
+        '</div>' +
+        '</div>' +
+        '<div class="form-row">' +
+        '<div class="form-group col-md-3 form-check ml-1">' +
+        '<input type="checkbox" class="form-check-input sif-installment" id="installment-' + sifEscape(uuid) + '"' +
+        (enrollmentIds.length === 0 ? ' disabled' : '') + '>' +
+        '<label class="form-check-label" for="installment-' + sifEscape(uuid) + '">Pagament parcial / fracció (UC-23)</label>' +
+        (enrollmentIds.length === 0
+            ? '<small class="form-text text-muted">No hi ha cap inscripció SIF resolta per aquesta factura.</small>'
+            : '') +
+        '</div>' +
+        (enrollmentIds.length > 1
+            ? '<div class="form-group col-md-3 sif-installment-enrollment-group" style="display:none">' +
+              '<label>Inscripció del fraccionament</label>' +
+              '<select class="form-control sif-installment-enrollment">' +
+              '<option value="">Selecciona...</option>' +
+              enrollmentIds.map(function (id) {
+                  return '<option value="' + sifEscape(id) + '">#' + sifEscape(id) + '</option>';
+              }).join('') +
+              '</select></div>'
+            : '') +
+        '<div class="form-group col-md-3 form-check ml-1">' +
+        '<input type="checkbox" class="form-check-input sif-claim" id="claim-' + sifEscape(uuid) + '">' +
+        '<label class="form-check-label" for="claim-' + sifEscape(uuid) + '">Cobrament de reclamació (UC-24)</label>' +
+        '</div>' +
+        '</div>' +
+        '<div class="alert alert-secondary small">' +
+        'L’excés d’import es deriva a UC-104 i no s’imputa artificialment. ' +
+        'La reassignació o repartiment d’un cobrament existent correspon a UC-105 i conserva el mateix <code>UUID_PAYMENT</code>.' +
+        '</div>' +
+        '<button type="submit" class="btn btn-success sif-register-payment">Registrar cobrament al SIF</button> ' +
+        '<button type="button" class="btn btn-outline-secondary sif-route-reallocate">Reassignar/repartir (UC-105)</button>' +
+        '</form>' +
+        '<div class="sif-payment-result mt-3"></div>' +
+        '</div>';
+
+    $target.html(html);
+}
+
+function loadWorkspace(uuid, $target) {
+    return sifAjaxJson(path + "alumnes/mostrarModalInfoPag.php", {
+        uuid_factura: uuid
+    }).done(function (response) {
+        renderWorkspace($target, response);
+    }).fail(function (xhr) {
+        const response = xhr.responseJSON || {};
+        sifShowError(response.error || "No s'ha pogut carregar la situació econòmica.");
+    });
+}
+
+function registerUc022Transfer($form, payload) {
+    const uuid = $form.data('uuid');
+    const numVisible = String($form.data('num-visible') || '').trim();
+    const $result = $form.siblings('.sif-payment-result');
+
+    if (!numVisible) {
+        sifShowError('La factura SIF no té número visible i no es pot registrar la transferència UC-022.');
+        return $.Deferred().reject().promise();
+    }
+
+    return $.ajax({
+        url: path + "alumnes/obtenirTokenPagamentSif.php",
+        method: "GET",
+        dataType: "json",
+        cache: false
+    }).then(function (tokenResponse) {
+        if (!tokenResponse || tokenResponse.ok !== true || !tokenResponse.csrf_token) {
+            const rejected = $.Deferred();
+            rejected.reject({
+                responseJSON: {
+                    error: "No s'ha pogut obtenir el token CSRF de pagaments."
+                }
+            });
+            return rejected.promise();
+        }
+
+        return $.ajax({
+            url: path + "alumnes/registrarTransferenciaSif.php",
+            method: "POST",
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            headers: {
+                "X-CSRF-Token": tokenResponse.csrf_token
+            },
+            data: JSON.stringify({
+                num_fact: numVisible,
+                amount: payload.amount,
+                movement_date: payload.movement_date,
+                bank: payload.bank,
+                external_bank_event_id: payload.reference,
+                notes: payload.notes
+            })
+        });
+    }).done(function (response) {
+        if (response && response.status === 'PENDING_RETRY') {
+            $result.html(
+                '<div class="alert alert-warning">' +
+                '<strong>Cobrament registrat al SIF.</strong> La projecció operativa ha quedat pendent de reintent. ' +
+                'No tornis a crear el cobrament: reutilitza el mateix banc i ID d’operació.' +
+                '</div>'
+            );
+            return;
+        }
+
+        if (!response || response.ok !== true
+            || (response.status !== 'CREATED' && response.status !== 'REUSED')
+        ) {
+            $result.html(
+                '<div class="alert alert-danger">' +
+                sifEscape((response && response.error) || "El SIF no ha registrat la transferència.") +
+                '</div>'
+            );
+            return;
+        }
+
+        sifShowSuccess(
+            response.status === 'REUSED'
+                ? 'La transferència ja existia i s’ha reutilitzat idempotentment.'
+                : 'Transferència registrada al ledger SIF.'
+        );
+
+        $form.data('command', sifUuidV4());
+        loadWorkspace(uuid, $form.closest('.sif-payment-workspace'));
+    }).fail(function (xhr) {
+        const response = (xhr && xhr.responseJSON) || {};
+        sifShowError(
+            response.status === 'CONFLICT'
+                ? (response.error || "Aquest ID bancari ja està relacionat amb un altre cobrament.")
+                : (response.error || "No s'ha pogut registrar la transferència.")
+        );
+    });
+}
+
+function registerWorkspacePayment($form) {
+    const uuid = $form.data('uuid');
+    const method = $form.find('.sif-method').val();
+    const payload = {
+        action: 'REGISTER_PAYMENT',
+        uuid_factura: uuid,
+        command_id: $form.data('command'),
+        amount: $form.find('.sif-amount').val(),
+        movement_date: $form.find('.sif-date').val(),
+        method: method,
+        bank: $form.find('.sif-bank').val().trim(),
+        reference: $form.find('.sif-reference').val().trim(),
+        notes: $form.find('.sif-notes').val().trim(),
+        is_installment: $form.find('.sif-installment').is(':checked'),
+        is_claim: $form.find('.sif-claim').is(':checked')
+    };
+
+    if (method === 'TRANSFERENCIA' && !payload.bank) {
+        sifShowError('Cal indicar el banc de la transferència.');
+        return $.Deferred().reject().promise();
+    }
+    if ((method === 'TRANSFERENCIA' || method === 'MANUAL') && !payload.reference) {
+        sifShowError('Cal indicar una referència externa estable per evitar cobraments duplicats.');
+        return $.Deferred().reject().promise();
+    }
+
+    if (payload.is_installment) {
+        const $enrollment = $form.find('.sif-installment-enrollment');
+        if ($enrollment.length > 0) {
+            payload.inscription_id = Number($enrollment.val() || 0);
+            if (!payload.inscription_id) {
+                sifShowError('Selecciona la inscripció associada al pagament fraccionat.');
+                return $.Deferred().reject().promise();
+            }
+        }
+    }
+
+    if (method === 'COMPENSACIO') {
+        payload.uuid_credit = $form.find('.sif-credit').val().trim();
+    }
+
+    if (method === 'TRANSFERENCIA' && !payload.is_installment && !payload.is_claim) {
+        return registerUc022Transfer($form, payload);
+    }
+
+    return sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)
+        .done(function (response) {
+            const $result = $form.siblings('.sif-payment-result');
+
+            if (response && response.mutation_performed === false) {
+                let text = '<div class="alert alert-warning"><strong>' +
+                    sifEscape(response.route || response.resolution || 'Revisió requerida') +
+                    '.</strong> ' + sifEscape(response.reason || '') + '</div>';
+
+                if (response.details && response.details.excess) {
+                    text += '<div class="alert alert-info">Excés detectat: <strong>' +
+                        sifMoney(response.details.excess) + '</strong>. Cal resoldre’l pel flux UC-104.</div>';
+                }
+                $result.html(text);
+                return;
+            }
+
+            if (!response || response.ok !== true) {
+                $result.html('<div class="alert alert-danger">' +
+                    sifEscape((response && response.error) || "El SIF no ha registrat el cobrament.") +
+                    '</div>');
+                return;
+            }
+
+            sifShowSuccess(
+                response.idempotency_reused === true
+                    ? 'El cobrament ja existia i s’ha reutilitzat idempotentment.'
+                    : 'Cobrament registrat al ledger SIF.'
+            );
+
+            $form.data('command', sifUuidV4());
+            const $workspace = $form.closest('.sif-payment-workspace');
+            loadWorkspace(uuid, $workspace);
+        })
+        .fail(function (xhr) {
+            const response = xhr.responseJSON || {};
+            sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
+        });
+}
+
+function renderReconciliation(response) {
+    const $target = $('#pagaments-tpv');
+    if (!response || response.ok !== true) {
+        $target.html('<div class="alert alert-danger">No s’ha pogut conciliar el fitxer TPV.</div>').show();
+        return;
+    }
+
+    const summary = response.summary || {};
+    let html =
+        '<div class="alert alert-info">' +
+        '<strong>Conciliació SIF ' + sifEscape(response.uuid_run || '') + '</strong><br>' +
+        'Coincidències: ' + sifEscape(summary.matched || 0) + ' · ' +
+        'Pendents: ' + sifEscape(summary.pending || 0) + ' · ' +
+        'Conflictes: ' + sifEscape(summary.conflicts || 0) + ' · ' +
+        'Sense notificació Redsys: ' + sifEscape(summary.missing_source || 0) + '.<br>' +
+        '<strong>Aquest procés no crea factures ni cobraments.</strong>' +
+        '</div>';
+
+    const items = Array.isArray(response.items) ? response.items : [];
+    if (items.length > 0) {
+        html += '<div class="table-responsive"><table class="table table-sm">' +
+            '<thead><tr><th>DS_ORDER</th><th>Resultat</th><th>Diferència</th><th>Resolució</th></tr></thead><tbody>';
+
+        items.forEach(function (item) {
+            html += '<tr>' +
+                '<td>' + sifEscape(item.SOURCE_REFERENCE || '—') + '</td>' +
+                '<td>' + sifEscape(item.RESULT || '—') + '</td>' +
+                '<td>' + sifEscape(item.DIFFERENCE_CODE || '—') + '</td>' +
+                '<td>' + sifEscape(item.RESOLUTION_ACTION || '—') + '</td>' +
+                '</tr>';
+        });
+
+        html += '</tbody></table></div>';
+    }
+
+    const ignored = Array.isArray(response.ignored_rows) ? response.ignored_rows : [];
+    if (ignored.length > 0) {
+        html += '<div class="alert alert-secondary">' + ignored.length +
+            ' files s’han ignorat perquè no eren conciliables o no estaven autoritzades.</div>';
+    }
+
+    $target.html(html).show();
+}
+
 var requestMain = $.ajax({
-	url: "https://intranet.prisma.cat/ajax/mostrarMain.php",
-	method: "GET",
-	data: { url : urlPagina },
-	dataType: "html"
+    url: "https://intranet.prisma.cat/ajax/mostrarMain.php",
+    method: "GET",
+    data: { url: urlPagina },
+    dataType: "html"
 });
 
-requestMain.done(function( message ) {
-	$('.mainpanel').html(message);
-
-	$('#pagaments').on('click', '.tipusInsc', function() {
-		$('.tipusInsc').removeClass('marcat');
-		$(this).addClass('marcat');
-	});
-
-	$( "#pagaments" ).keyup(function(evObject){
-		if (evObject.keyCode == 13)
-			$('#cercar-pagament').click();
-	});
-
-	$('#pagaments').on('click', '#cercar-pagament', function() {
-		var dni = $('#dni').val().trim();
-		var codiRegal = $('#codi-regal').val().trim();
-		var numFact = $('#num-fact').val().trim();
-		var tipusInsc = "";
-		if ( $('.tipusInsc.marcat').attr('id') == "tipus-individual" ) {
-			tipusInsc = "I";
-		}
-		else if ( $('.tipusInsc.marcat').attr('id') == "tipus-grup" ) {
-			tipusInsc = "G";
-		}
-
-		if ( dni == '' && codiRegal == '' && numFact == '' ) {
-			afegirHeaderModalError("Oops...!");
-			afegirTextModalError("Has d'omplir els camps del DNI, el Codi regal o el número de factura per buscar el pagament");
-			mostrarModalError();
-		}
-		else if (
-			( dni != '' && ( codiRegal != '' || numFact != '' ) ) ||
-			( codiRegal != '' && ( dni != '' || numFact != '' ) ) ||
-			( numFact != '' && ( codiRegal != '' || dni != '' ) )
-		) {
-			afegirHeaderModalError("Oops...!");
-			afegirTextModalError("Per efectuar la cerca, només pots emplenar un camp. Si us plau, tria entre buscar per DNI, per codi regal o per Núm. factura.");
-			mostrarModalError();
-		}
-		else {
-			var reqPagament = $.ajax({
-				url: path + "alumnes/buscarInfomacioPagament.php",
-				method: "GET",
-				data: {
-					dni : dni,
-					codiRegal : codiRegal,
-					numFact : numFact,
-					tipusInsc : tipusInsc
-				},
-				dataType: "html"
-			});
-
-			reqPagament.done(function( res ) {
-				if ( !res.toLowerCase().includes("error") ) {
-					$('#resultats-cerca').html(res);
-					$('#resultats-cerca').show();
-					prepararCampsTransferenciaSif();
-					$('#resultats-cerca').off();
-
-					//quan es clica a qualsevol lloc fora del select, amago el desplegable
-					$(window).click(function() {
-						//amago el desplegable
-						$('.select .select-list').hide();
-						//retorno el triangle com esta per defecte
-						var triangle = $('.select').find("i");
-						triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
-					});
-
-					//quan estas focus en el camp, elimino el marcatge de l'input
-					$('#resultats-cerca').on('focus', '.form-control', function() {
-						$(this).parent().removeClass('element-cercat-marcat');
-					});
-
-					//marco el input de la cerca quan s'ha escrit alguna cosa en el camp
-					$('#resultats-cerca').on('blur', '.form-control', function() {
-						if ($(this).val().trim() == '')
-							$(this).removeClass('element-cercat-marcat');
-						else
-							$(this).addClass('element-cercat-marcat');
-					});
-
-					$("#resultats-cerca .select").on("click", function(e) {
-						console.log('1');
-						e.stopPropagation();
-						var lista = $(this).find("ul"),
-							triangle = $(this).find("i");
-						e.preventDefault();
-						$(this).find("ul").toggle();
-						if (lista.is(":hidden")) {
-							triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
-						} else {
-							triangle.removeClass("fa-angle-down").addClass("fa-angle-up");
-						}
-					});
-					$("#resultats-cerca .select").on("click", "li", function(e) {
-						var texto = $(this).text(),
-							element = $(this).parent().prev(),
-							lista = $(this).closest("ul"),
-							triangle = $(this).parent().next(),
-							id = $(this).attr('id');
-						e.preventDefault();
-						e.stopPropagation();
-						element.text(texto);
-						lista.hide();
-						triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
-						$(this).parent().parent().prev().addClass('active');
-					});
-
-					$("#resultats-cerca").on("click", ".tipus", function() {
-						var idTipus = $(this).attr('id').split('-')[1];
-						var tipusInsc = $("#tipus-"+idTipus).html().trim();
-
-						var getModal = $.ajax({
-							url: path + "alumnes/mostrarModalInfoPag.php",
-							global: false,
-							method: "GET",
-							data: {
-								id: idTipus,
-								tipus: tipusInsc
-							},
-							dataType: "html"
-						});
-						getModal.done(function( msg ) {
-							if ( !msg.toLowerCase().includes("error") ) {
-								$('#infoPag .modal-body').html(msg);
-								$('#infoPag').modal('show');
-
-								$("#infoPag").on("click", '.cnsDadesAlumne', function(e) {
-									var dni = $(this).attr('id').split('-')[2];
-									var link = "https://intranet.prisma.cat/alumnes/mostrar-alumne/#/"+dni;
-									window.open(link, '_blank');
-								});
-
-							}
-							else {
-								afegirHeaderModalError("Alerta");
-								afegirTextModalError("Hi ha hagut un error a l'hora de mostrar la informació del pagament");
-								mostrarModalError();
-							}
-						});
-						getModal.fail(function( jqXHR, textStatus, errorThrown ) {
-							errorFunction( jqXHR, textStatus, errorThrown,
-								"Hi ha hagut algun error a l'hora de mostrar la informació del pagament:");
-						});
-					});
-
-					/* Quan es canvia la data de pagament, es comprova si la data és correcte */
-					$("#resultats-cerca").on("change", ".dataPag", function(e) {
-						dataCorrecte( $(this).val() );
-					});
-
-					/* Quan es modifica el pagament, s'incremente el valor del pagat amb el valor del pagament */
-					$("#resultats-cerca").on("change", ".pagament", function(e) {
-						var idInputPag = $(this).parent().parent().attr('id').split('-')[1];
-						suma(idInputPag, $(this).val());
-					});
-
-					/* Confirmo el pagament */
-					$("#resultats-cerca").on("click", ".upd-inscripcio", function(e) {
-						var idTipus = $(this).attr('id').split('-')[2];
-
-						var tipusInsc = $('#tipus-'+idTipus).html();
-
-						var pagInsc = $('#pagament-'+idTipus).val();
-						if ( $('#pagament-'+idTipus+' input')[0] ) {
-							pagInsc = $('#pagament-'+idTipus+' input').val();
-						}
-						else {
-							pagInsc = $('#pagament-'+idTipus).html();
-						}
-						pagInsc = pagInsc.replace(',', '.');
-
-						var esValidPagament = "";
-						if( pagInsc != "") {
-							if ( pagInsc == 0) esValidPagament = "Cal introduïr un import diferent de 0!";
-							else {
-								if( isNaN(pagInsc) ) esValidPagament = "Cal introduir un nombre";
-							}
-						}
-						else {
-							esValidPagament = "Cal introduïr un import!";
-						}
-
-						var dataPagInsc = $('#dataPag-'+idTipus).val();
-
-						var esValidData = dataEsValida( dataPagInsc );
-
-						var bancInsc = $('#banc-'+idTipus+" .element-selected").html().trim();
-
-						var esValidBanc = "";
-						if ( bancInsc == "" || bancInsc == "Triar" ) {
-							esValidBanc = "Cal triar un banc!";
-						}
-
-						var obsInsc = $('#pagObs-'+idTipus).html().trim();
-
-						var efactPagament = $('#efact-'+idTipus).html().trim();
-						var numeroFact = $('#numFact-'+idTipus).html().trim();
-						var externalBankEventId = '';
-						var esValidBankEvent = '';
-						if ( efactPagament == 1 ) {
-							externalBankEventId = $('#bank-event-'+idTipus).val().trim();
-							if ( bancInsc.toLowerCase() == 'tpv' ) {
-								esValidBankEvent = "Els cobraments TPV s'han de registrar pel flux Redsys, no com a transferència manual.";
-							}
-							else if ( externalBankEventId == '' ) {
-								esValidBankEvent = "Cal copiar l'identificador únic de l'operació que consta a l'extracte o export bancari.";
-							}
-						}
-
-						if ( esValidPagament == '' && esValidData == '' && esValidBanc == '' && esValidBankEvent == '' ) {
-
-							if ( efactPagament == 1 ) {
-								console.log('previsualitzacio');
-								mostrarModalConfirmacioPagament(numeroFact, idTipus, tipusInsc, pagInsc, dataPagInsc, bancInsc, obsInsc, externalBankEventId);
-							}
-							else {
-								console.log('enviar pagament');
-								mostrarModalLoading();
-								aplicarPagament(idTipus, tipusInsc, pagInsc, dataPagInsc, bancInsc, obsInsc, numeroFact, 0, '');
-							}
-						}
-						else {
-							var msgError = esValidPagament;
-
-							if ( msgError != '' && esValidData != '' ) msgError += "<br>" + esValidData;
-							else if ( msgError == '' && esValidData != '' ) msgError = esValidData;
-
-							if ( msgError != '' && esValidBanc != '' ) msgError += "<br>" + esValidBanc;
-							else if ( msgError == '' && esValidBanc != '' ) msgError = esValidBanc;
-
-							if ( msgError != '' && esValidBankEvent != '' ) msgError += "<br>" + esValidBankEvent;
-							else if ( msgError == '' && esValidBankEvent != '' ) msgError = esValidBankEvent;
-
-							afegirHeaderModalError("Alerta!");
-							afegirTextModalError(msgError);
-							mostrarModalError();
-						}
-					});
-				}
-				else {
-					afegirHeaderModalError("Alerta!");
-					afegirTextModalError("Hi ha hagut un error a l'hora de buscar el pagament");
-					mostrarModalError();
-					reloadUrl();
-				}
-			});
-
-			reqPagament.fail(function( jqXHR, textStatus, errorThrown ) {
-				rerrorFunction( jqXHR, textStatus, errorThrown,
-					"Hi ha hagut algun error a l'hora de buscar el pagament: " );
-			});
-		}
-	});
-
-	$('#analisis-tpv').off();
-
-	$('#analisis-tpv').on('submit', '#formTPV', function() {
-		console.log('submit');
-		$('.alert.alert-danger').remove();
-
-		if ( $('#fitxer-tpv')[0].files[0] ) {
-			var dades = new FormData();
-			dades.append('fitxer-tpv',$('#fitxer-tpv')[0].files[0]);
-
-			$("#pagaments-tpv ul").off();
-
-			var sendFile = $.ajax({
-				url: path + "alumnes/analitzarFitxerTPV.php",
-				method: "POST",
-				contentType:false,
-				data: dades,
-				dataType: "json",
-				processData:false
-			});
-
-			sendFile.done(function( resposta ) {
-				$('#pagaments-tpv').hide();
-				if ( resposta.state == 1 ) {
-					afegirHeaderModalSuccess("Genial!");
-					afegirTextModalSuccess(resposta.msg);
-					mostrarModalSuccess();
-				}
-				else if ( resposta.state == 2 ) {
-					afegirHeaderModalError("Oops..!");
-					afegirTextModalError(resposta.msg);
-					mostrarModalError();
-					$('#pagaments-tpv').html(resposta.registresPagErrors);
-					$('#pagaments-tpv').show();
-
-					$("#pagaments-tpv ul").on("click", '.consultaPagament', function(e) {
-						var tipus = $(this).attr('id').split('-')[0];
-						var dni = $(this).attr('id').split('-')[1];
-						if ( tipus == 'cnsAlumne')
-							var link = "https://intranet.prisma.cat/alumnes/mostrar-alumne/#/" + dni;
-						else if ( tipus == 'cnsFactura' )
-							var link = "https://intranet.prisma.cat/alumnes/factura/#/" + dni;
-						window.open(link, '_blank');
-					});
-
-				}
-				else if ( resposta.state == 0 ) {
-					afegirHeaderModalError("Alerta!");
-					afegirTextModalError(resposta.msg);
-					mostrarModalError();
-				}
-				else {
-					afegirHeaderModalError("Alerta!");
-					afegirTextModalError(resposta);
-					mostrarModalError();
-					reloadUrl();
-				}
-			});
-
-		}
-		else {
-			var msgError = "<div class='alert alert-danger alert-with-icon w-100 mb-2'>";
-			msgError += "<i class='material-icons' data-notify='icon'>notifications</i>";
-			msgError += "<button type='button' data-dismiss='alert' aria-label='Close' class='close'>";
-			msgError += "<i class='material-icons'>close</i></button>";
-			msgError += "No has seleccionat cap fitxer" + "</div>";
-
-			$('#analisis-tpv .card-body').append(msgError);
-		}
-
-		return false;
-
-	});
-
-	/* Retorna el text buit si valor té el format d'una data dd/mm/yyyy i
-	és una data correcte. Altrament retorna l'error */
-	function dataEsValida( valor ) {
-		// revisar el patró
-		if(!/^\d{4}\-\d{1,2}\-\d{1,2}$/.test(valor))
-		return "Revisa el format de la data de pagament";
-
-		// convertir els nombres a enters
-		var parts = valor.split("-");
-		var day = parseInt(parts[2], 10);
-		var month = parseInt(parts[1], 10);
-		var year = parseInt(parts[0], 10);
-
-		// Revisar els rangs d'any i mes
-		if( (year < 1000) || (year > 3000) || (month == 0) || (month > 12) )
-		return "Revisa els rangs d'any i mes de la data de pagament";
-
-		var monthLength = [ 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 ];
-
-		// Ajustar els anys bisiestos
-		if(year % 400 == 0 || (year % 100 != 0 && year % 4 == 0))
-		monthLength[1] = 29;
-
-		// Revisar el rang dels dies
-		if (! ( day > 0 && day <= monthLength[month - 1] ) )
-			return "Revisa el rang dels dies de la data de pagament";
-		else
-			return "";
-	}
-
-	// Calcula la diferència entre dies de la data date1 i la data date 2
-	function diffDates(date1, date2) {
-	 	var partsDate1 = date1.split('-');
-		var partsDate2 = date2.split('-');
-		var partsDateUTC1 = Date.UTC(partsDate1[0], partsDate1[1]-1, partsDate1[2]);
-		var partsDateUTC2 = Date.UTC(partsDate2[0], partsDate2[1]-1, partsDate2[2]);
-		var diff = partsDateUTC2 - partsDateUTC1;
-		var days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-		return days;
-	}
-
-	//Comprova si la data és correcta i envia una alerta en cas de no ser-ho
-	function dataCorrecte( valor ) {
-		var esValid = dataEsValida(valor);
-
-		if ( esValid == "" ) {
-			/* comprovem la diferencia en dies que hi ha entre la data actual i la
-			data valor. Si la data valor és posterior a l'actual no és valid.
-			Si la data valor és més anterior de 5 dies també no és vàlid. Altrament és vàlid*/
-			var dateNow = new Date();
-
-			var dd = dateNow.getDate();
-			var mm = dateNow.getMonth()+1;
-			var yyyy = dateNow.getFullYear();
-
-			if ( dd < 10 ) dd = '0' + dd;
-
-			if( mm < 10 ) mm = '0' + mm;
-
-			dateNow = yyyy + '-' + mm + '-' + dd;
-
-			if ( diffDates(valor, dateNow) >= 5 ) {
-				afegirHeaderModalError("Alerta");
-				afegirTextModalError("Fa més de 5 dies de la data de pagament");
-				mostrarModalError();
-			}
-			if ( diffDates(valor, dateNow) < 0 ) {
-				afegirHeaderModalError("Alerta");
-				afegirTextModalError("La data de pagament és posterior a avui");
-				mostrarModalError();
-			}
-		}
-		else {
-			afegirHeaderModalError("Alerta");
-			afegirTextModalError(esValid);
-			mostrarModalError();
-		}
-	}
-
-	//Es suma el valor valor en el registre que té com a id "pagat-"+idInsc.
-	function suma ( idInsc, valor ) {
-		$('#pagat-'+idInsc).removeClass('danger');
-		$('#apagar-'+idInsc).removeClass('danger');
-
-		var pagamentInsc = parseFloat( valor.replace(",", ".") );
-		var pagatInsc = parseFloat( $('#pagat-inici-'+idInsc).html().trim().replace(",", ".") );
-
-		var pagatTotal;
-		if ( pagamentInsc != '' && pagamentInsc > 0 ) {
-			pagatTotal = parseFloat(pagamentInsc + pagatInsc).toFixed(2);
-		}
-		else {
-			pagatTotal = parseFloat(0).toFixed(2);
-		}
-		$('#pagat-'+idInsc).html(pagatTotal + " €");
-
-		if ( pagatTotal > parseFloat($('#apagar-'+idInsc).html().trim()) ) {
-			$('#pagat-'+idInsc).addClass('danger');
-			$('#apagar-'+idInsc).addClass('danger');
-		}
-	}
-
-	//Previsualització
-	function mostrarModalConfirmacioPagament(numFact, idTipus, tipusInsc, pagInsc, dataPagInsc, bancInsc, obsInsc, externalBankEventId) {
-		var getModal = $.ajax({
-			url: path + "alumnes/mostrarModalConfPag.php",
-			global: false,
-			method: "GET",
-			data: {
-				numFact: numFact
-			},
-			dataType: "html"
-		});
-		getModal.done(function( msg ) {
-			if ( !msg.toLowerCase().includes("error") ) {
-				$('#confPag .modal-dialog').addClass('modal-success');
-				$('#confPag .modal-dialog').removeClass('modal-info');
-				$('#confPag .modal-body').html(msg);
-				$("#confPag .modal-content > .modal-footer").addClass('hide');
-				$('#confPag').modal('show');
-
-				$("#confPag .modal-body").on("click", "#torna-pagament", function(e) {
-					$('#confPag').modal('hide');
-				});
-				$("#confPag .modal-body").on("click", "#confirmar-pagament", function(e) {
-					console.log('enviar pagament');
-					$('#confPag').modal('hide');
-
-					mostrarModalLoading();
-
-					aplicarPagament(idTipus, tipusInsc, pagInsc, dataPagInsc, bancInsc, obsInsc, numFact, 1, externalBankEventId);
-				});
-			}
-			else {
-				afegirHeaderModalError("Alerta");
-				afegirTextModalError("Hi ha hagut un error a l'hora de mostrar la confirmació del pagament");
-				mostrarModalError();
-			}
-		});
-		getModal.fail(function( jqXHR, textStatus, errorThrown ) {
-			errorFunction( jqXHR, textStatus, errorThrown,
-				"Hi ha hagut algun error a l'hora de mostrar la confirmació del pagament:");
-		});
-	}
-
-	//S'envia el pagament
-	function prepararCampsTransferenciaSif() {
-		var header = $('#resultats-cerca table thead tr').first();
-		if ( header.length && header.find('.sif-bank-event-header').length == 0 ) {
-			var bankHeader = header.find('th').filter(function() {
-				return $(this).text().trim().toUpperCase() == 'BANC';
-			}).first();
-			bankHeader.after("<th class='sif-bank-event-header' style='width: 14%'>ID OPERACIÓ SEGONS BANC</th>");
-		}
-
-		$('#resultats-cerca table tbody tr').each(function() {
-			var action = $(this).find('.upd-inscripcio').first();
-			if ( !action.length ) return;
-
-			var idTipus = action.attr('id').split('-')[2];
-			if ( $('#bank-event-cell-'+idTipus).length ) return;
-
-			var efact = $('#efact-'+idTipus).html().trim();
-			var bankCell = $('#banc-'+idTipus).closest('td');
-			if ( efact == '1' ) {
-				bankCell.after(
-					"<td id='bank-event-cell-"+idTipus+"'>" +
-					"<input id='bank-event-"+idTipus+"' type='text' class='form-control text-center' " +
-					"maxlength='80' autocomplete='off' placeholder='ID únic segons extracte bancari' />" +
-					"</td>"
-				);
-			}
-			else {
-				bankCell.after("<td id='bank-event-cell-"+idTipus+"' class='text-muted'>—</td>");
-			}
-		});
-	}
-
-	function obtenirTokenPagamentSif(callback) {
-		if ( sifPaymentCsrfToken ) {
-			callback(sifPaymentCsrfToken);
-			return;
-		}
-
-		$.ajax({
-			url: path + "alumnes/obtenirTokenPagamentSif.php",
-			global: false,
-			method: "GET",
-			dataType: "json",
-			cache: false
-		}).done(function(res) {
-			if ( res.ok && res.csrf_token ) {
-				sifPaymentCsrfToken = res.csrf_token;
-				callback(sifPaymentCsrfToken);
-				return;
-			}
-
-			afegirHeaderModalError("Sessió no vàlida");
-			afegirTextModalError(res.error || "No s'ha pogut preparar la sessió segura de pagaments.");
-			mostrarModalError();
-		}).fail(function(jqXHR) {
-			afegirHeaderModalError("Sessió no vàlida");
-			afegirTextModalError(
-				(jqXHR.responseJSON && jqXHR.responseJSON.error)
-					? jqXHR.responseJSON.error
-					: "No s'ha pogut obtenir el token CSRF de pagaments."
-			);
-			mostrarModalError();
-		});
-	}
-
-	function aplicarPagament(idTipus, tipusInsc, pagInsc, dataPagInsc, bancInsc, obsInsc, numFact, efact, externalBankEventId) {
-		if ( efact == 1 ) {
-			aplicarTransferenciaSif(pagInsc, dataPagInsc, bancInsc, obsInsc, numFact, externalBankEventId);
-			return;
-		}
-
-		// Flux temporal fora de UC-022: aquest camí encara crea factura al llegat.
-		var sendPay = $.ajax({
-			url: path + "alumnes/efectuarPagament.php",
-			global: false,
-			method: "GET",
-			data: {
-				id: idTipus,
-				numFact: numFact,
-				tipus: tipusInsc,
-				pagament: pagInsc,
-				dataPag: dataPagInsc,
-				banc: bancInsc,
-				obs: obsInsc,
-				efact: efact
-			},
-			dataType: "html"
-		});
-
-		sendPay.done(function( msg ) {
-			if ( !msg.toLowerCase().includes("error") ) {
-				amagarLoadingModal();
-				afegirHeaderModalSuccess("Pagament efectuat!");
-				afegirTextModalSuccess(msg);
-				mostrarModalSuccess();
-				$("#modalSuccess").on('hidden.bs.modal', function () {
-					reloadUrl();
-				});
-			}
-			else {
-				afegirHeaderModalError("Alerta");
-				afegirTextModalError("Hi ha hagut un error a l'hora d'efectuar el pagament");
-				mostrarModalError();
-			}
-		});
-
-		sendPay.fail(function( jqXHR, textStatus, errorThrown ) {
-			errorFunction( jqXHR, textStatus, errorThrown,
-				"Hi ha hagut algun error a l'hora d'efectuar el pagament: " );
-		});
-	}
-
-	function aplicarTransferenciaSif(pagInsc, dataPagInsc, bancInsc, obsInsc, numFact, externalBankEventId) {
-		obtenirTokenPagamentSif(function(csrfToken) {
-			$.ajax({
-				url: path + "alumnes/registrarTransferenciaSif.php",
-				global: false,
-				method: "POST",
-				contentType: "application/json; charset=utf-8",
-				dataType: "json",
-				headers: {
-					"X-CSRF-Token": csrfToken
-				},
-				data: JSON.stringify({
-					num_fact: numFact,
-					amount: pagInsc,
-					movement_date: dataPagInsc,
-					bank: bancInsc,
-					external_bank_event_id: externalBankEventId,
-					notes: obsInsc
-				})
-			}).done(function(res) {
-				amagarLoadingModal();
-
-				if ( res.status == 'PENDING_RETRY' ) {
-					afegirHeaderModalError("Pagament registrat al SIF; sincronització pendent");
-					afegirTextModalError(
-						"El cobrament fiscal ja està registrat i no s'ha de tornar a crear. " +
-						"Torna a confirmar amb el mateix ID de moviment per reintentar només la sincronització amb el sistema antic."
-					);
-					mostrarModalError();
-					return;
-				}
-
-				if ( res.ok && (res.status == 'CREATED' || res.status == 'REUSED') ) {
-					afegirHeaderModalSuccess(res.status == 'REUSED' ? "Pagament ja registrat" : "Pagament efectuat!");
-					afegirTextModalSuccess(
-						res.status == 'REUSED'
-							? "El moviment bancari ja existia al SIF i s'ha reutilitzat sense duplicar el cobrament."
-							: "Transferència registrada al SIF i sincronitzada amb la projecció operativa."
-					);
-					mostrarModalSuccess();
-					$("#modalSuccess").on('hidden.bs.modal', function () {
-						reloadUrl();
-					});
-					return;
-				}
-
-				afegirHeaderModalError("Alerta");
-				afegirTextModalError(res.error || "No s'ha pogut registrar la transferència.");
-				mostrarModalError();
-			}).fail(function(jqXHR) {
-				amagarLoadingModal();
-				var res = jqXHR.responseJSON || {};
-				if ( res.status == 'CONFLICT' ) {
-					afegirHeaderModalError("Conflicte d'idempotència");
-					afegirTextModalError(
-						res.error || "Aquest ID de moviment bancari ja està relacionat amb un altre payload."
-					);
-				}
-				else {
-					afegirHeaderModalError("Error en registrar la transferència");
-					afegirTextModalError(res.error || "El SIF no ha pogut confirmar l'operació.");
-				}
-				mostrarModalError();
-			});
-		});
-	}
+requestMain.done(function (message) {
+    $('.mainpanel').html(message);
+
+    $('#pagaments').on('click', '.tipusInsc', function () {
+        $('.tipusInsc').removeClass('marcat');
+        $(this).addClass('marcat');
+    });
+
+    $('#pagaments').on('keyup', 'input', function (event) {
+        if (event.keyCode === 13) {
+            $('#cercar-pagament').trigger('click');
+        }
+    });
+
+    $('#pagaments').on('click', '#cercar-pagament', function () {
+        const payload = {
+            dni: ($('#dni').val() || '').trim(),
+            codi_regal: ($('#codi-regal').val() || '').trim(),
+            num_fact: ($('#num-fact').val() || '').trim()
+        };
+
+        const count = [payload.dni, payload.codi_regal, payload.num_fact]
+            .filter(function (value) { return value !== ''; }).length;
+
+        if (count !== 1) {
+            sifShowError(
+                count === 0
+                    ? 'Has d’indicar DNI/NIF, codi regal o número de factura.'
+                    : 'Només pots utilitzar un criteri de cerca alhora.'
+            );
+            return;
+        }
+
+        sifAjaxJson(path + "alumnes/buscarInfomacioPagament.php", payload)
+            .done(renderSearchResults)
+            .fail(function (xhr) {
+                const response = xhr.responseJSON || {};
+                sifShowError(response.error || "No s'ha pogut fer la cerca.");
+            });
+    });
+
+    $('#resultats-cerca').on('change', '.sif-installment', function () {
+        const $form = $(this).closest('.sif-payment-form');
+        $form.find('.sif-installment-enrollment-group').toggle($(this).is(':checked'));
+    });
+
+    $('#resultats-cerca').on('click', '.sif-payment-open', function () {
+        const uuid = $(this).data('uuid');
+        const $workspace = $('[data-workspace="' + uuid + '"]');
+        loadWorkspace(uuid, $workspace);
+    });
+
+    $('#resultats-cerca').on('change', '.sif-method', function () {
+        const $form = $(this).closest('.sif-payment-form');
+        const method = $(this).val();
+        const isTransfer = method === 'TRANSFERENCIA';
+
+        $form.find('.sif-credit-group').toggle(method === 'COMPENSACIO');
+        $form.find('.sif-reference-label').text(
+            isTransfer ? 'ID operació bancària' : 'Referència'
+        );
+        $form.find('.sif-reference')
+            .attr('maxlength', isTransfer ? 80 : 120);
+        $form.find('.sif-reference-help')
+            .text(
+                isTransfer
+                    ? 'Per transferència, copia l’identificador únic de l’extracte o export bancari.'
+                    : 'Utilitza una referència externa estable per evitar cobraments duplicats.'
+            );
+    });
+
+    $('#resultats-cerca').on('submit', '.sif-payment-form', function (event) {
+        event.preventDefault();
+        registerWorkspacePayment($(this));
+    });
+
+    $('#resultats-cerca').on('click', '.sif-route-reallocate', function () {
+        const $form = $(this).closest('.sif-payment-form');
+        const $result = $form.siblings('.sif-payment-result');
+        $result.html(
+            '<div class="alert alert-warning">' +
+            '<strong>UC-105.</strong> La reassignació/repartiment no crea un nou cobrament: ' +
+            'ha de conservar el mateix UUID_PAYMENT i generar la traça d’assignacions corresponent. ' +
+            'La mutació queda bloquejada fins que el servei UC-105 estigui complet.' +
+            '</div>'
+        );
+    });
+
+    $('#analisis-tpv').on('submit', '#formTPV', function (event) {
+        event.preventDefault();
+        const input = $('#fitxer-tpv')[0];
+
+        if (!input || !input.files || !input.files[0]) {
+            sifShowError('No has seleccionat cap fitxer TPV.');
+            return false;
+        }
+
+        const data = new FormData();
+        data.append('fitxer-tpv', input.files[0]);
+
+        $.ajax({
+            url: path + "alumnes/analitzarFitxerTPV.php",
+            method: "POST",
+            contentType: false,
+            data: data,
+            dataType: "json",
+            processData: false
+        }).done(renderReconciliation).fail(function (xhr) {
+            const response = xhr.responseJSON || {};
+            sifShowError(response.error || "No s'ha pogut conciliar el fitxer TPV.");
+        });
+
+        return false;
+    });
 });
 
-requestMain.fail(function( jqXHR, textStatus, errorThrown ) {
-	errorFunction( jqXHR, textStatus, errorThrown, "Hi ha hagut un error en el request Main: " );
+requestMain.fail(function (jqXHR, textStatus, errorThrown) {
+    errorFunction(
+        jqXHR,
+        textStatus,
+        errorThrown,
+        "Hi ha hagut un error en carregar la pantalla de pagaments: "
+    );
 });
