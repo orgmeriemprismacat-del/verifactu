@@ -1,5 +1,7 @@
 # UC-022 — Diagrames de seqüència ACTUAL i FINAL
 
+> **Frontera de routing 05/10/2026:** el canal especialitzat UC-022 s’aplica només a `CURS/INVOICE_PAYMENT` i `EMPRESA_RESPONSABLE/COMPANY_PAYMENT`. `PACK`, `GRUP`, `REGAL`, `USOC` i `RECLAMACIO` continuen pels casos d’ús específics de `main` i una crida directa a l’endpoint UC-022 es rebutja amb conflicte.
+
 **Data base:** 03/10/2026  
 **Reconciliació:** 05/10/2026 — les seqüències ACTUAL inicials són snapshot històric; `main` ja conté el workspace SIF de pagaments i la branca #170 hi porta només la ruta especialitzada UC-022.
 
