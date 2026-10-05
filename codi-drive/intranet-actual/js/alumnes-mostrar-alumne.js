@@ -591,6 +591,7 @@ function cercarUSuari(dniUser) {
 			$('#resultats-cerca').html(info);
 			$('#resultats-cerca').show();
 			carregarPromocioDocentNovell(dniUser);
+			$(document).trigger('prisma:alumne:loaded', [dniUser]);
 		}
 		else {
 			afegirHeaderModalError("Aquest alumne no té DNI!");
