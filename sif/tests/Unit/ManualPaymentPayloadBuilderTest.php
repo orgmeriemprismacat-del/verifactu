@@ -49,9 +49,11 @@ final class ManualPaymentPayloadBuilderTest
             ]
         );
 
-        Assert::same('TRANSFERENCIA|BANK_EVENT_SHA256:' . hash('sha256', "CAIXA\nBANK-EVENT-42"), $payload['idempotency_key']);
+        $bankEventReference = 'BANK_EVENT_SHA256:' . hash('sha256', "CAIXA\nBANK-EVENT-42");
+
+        Assert::same('TRANSFERENCIA|' . $bankEventReference, $payload['idempotency_key']);
         Assert::same('BANK-EVENT-42', $payload['provider_ref']);
-        Assert::same('MATRICULA', $payload['reference']);
+        Assert::same($bankEventReference, $payload['reference']);
 
         (new PaymentPayloadValidator())->validate($payload);
     }
