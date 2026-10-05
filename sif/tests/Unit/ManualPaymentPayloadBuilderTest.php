@@ -74,9 +74,27 @@ final class ManualPaymentPayloadBuilderTest
             $payload['idempotency_key']
         );
         Assert::same('75.00', $payload['amount']);
+        Assert::same('2026-06-06 00:00:00', $payload['movement_date']);
         Assert::same('75.00', $payload['allocations'][0]['amount']);
 
         (new PaymentPayloadValidator())->validate($payload);
+    }
+
+    public function testRejectsInvalidOrFutureMovementDates(): void
+    {
+        foreach (['2026-02-31', '2099-01-01'] as $movementDate) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualPaymentPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => '10.00',
+                        'movement_date' => $movementDate,
+                    ]
+                ),
+                422
+            );
+        }
     }
 
     public function testRejectsLossyOrScientificTransferAmounts(): void
