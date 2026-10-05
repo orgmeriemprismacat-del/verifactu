@@ -74,6 +74,18 @@ final class CourseChangeCommandService
             $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
         }
 
+        $active = $this->events->activeForEnrollment(
+            $this->db,
+            (int) $preview['source_enrollment_id']
+        );
+        if ($active !== null
+            && (string) $active['IDEMPOTENCY_KEY'] !== $key
+        ) {
+            throw SifException::conflict(
+                'Another course change for this enrollment is still pending or requires review'
+            );
+        }
+
         $parent = $this->events->latestForEnrollment(
             $this->db,
             (int) $preview['source_enrollment_id']
