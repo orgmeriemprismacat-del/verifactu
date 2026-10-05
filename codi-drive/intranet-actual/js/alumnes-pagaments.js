@@ -315,15 +315,13 @@ function registerWorkspacePayment($form) {
         is_claim: $form.find('.sif-claim').is(':checked')
     };
 
-    if (method === 'TRANSFERENCIA') {
-        if (!payload.bank) {
-            sifShowError('Cal indicar el banc de la transferència.');
-            return $.Deferred().reject().promise();
-        }
-        if (!payload.reference) {
-            sifShowError('Cal indicar una referència bancària estable per evitar cobraments duplicats.');
-            return $.Deferred().reject().promise();
-        }
+    if (method === 'TRANSFERENCIA' && !payload.bank) {
+        sifShowError('Cal indicar el banc de la transferència.');
+        return $.Deferred().reject().promise();
+    }
+    if ((method === 'TRANSFERENCIA' || method === 'MANUAL') && !payload.reference) {
+        sifShowError('Cal indicar una referència externa estable per evitar cobraments duplicats.');
+        return $.Deferred().reject().promise();
     }
 
     if (payload.is_installment) {
