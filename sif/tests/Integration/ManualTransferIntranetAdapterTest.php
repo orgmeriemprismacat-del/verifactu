@@ -62,12 +62,26 @@ final class ManualTransferIntranetAdapterTest
         Assert::stringContainsString('csrf_token', $token);
         Assert::stringContainsString('Cache-Control: no-store', $token);
 
-        Assert::stringContainsString('ID OPERACIÓ SEGONS BANC', $js);
+        Assert::stringContainsString('ID operació bancària', $js);
+        Assert::stringContainsString('obtenirTokenPagamentSif.php', $js);
         Assert::stringContainsString('registrarTransferenciaSif.php', $js);
-        Assert::stringContainsString('"X-CSRF-Token": csrfToken', $js);
-        Assert::stringContainsString('external_bank_event_id: externalBankEventId', $js);
-        Assert::stringContainsString("res.status == 'PENDING_RETRY'", $js);
-        Assert::stringContainsString("res.status == 'CONFLICT'", $js);
+        Assert::stringContainsString('"X-CSRF-Token": tokenResponse.csrf_token', $js);
+        Assert::stringContainsString('external_bank_event_id: payload.reference', $js);
+        Assert::stringContainsString("response.status === 'PENDING_RETRY'", $js);
+        Assert::stringContainsString("response.status === 'CONFLICT'", $js);
+        Assert::stringContainsString(
+            "method === 'TRANSFERENCIA' && !payload.is_installment && !payload.is_claim",
+            $js
+        );
+
+        foreach ([
+            "action: 'REGISTER_PAYMENT'",
+            'sif-route-reallocate',
+            'analitzarFitxerTPV.php',
+            'mostrarModalInfoPag.php',
+        ] as $needle) {
+            Assert::stringContainsString($needle, $js);
+        }
 
         if (str_contains($endpoint, 'SifLegacyPaymentProjection')
             || str_contains($endpoint, 'ConnexioWeb')
