@@ -168,6 +168,7 @@ final class SifPaymentWorkspaceTest
                 'amount' => '25.00',
                 'movement_date' => '2026-10-01',
                 'method' => 'MANUAL',
+                'reference' => 'MANUAL-INSTALLMENT-1',
                 'is_installment' => true,
             ],
             'meriem'
@@ -199,6 +200,7 @@ final class SifPaymentWorkspaceTest
                     'amount' => '25.00',
                     'movement_date' => '2026-10-01',
                     'method' => 'MANUAL',
+                    'reference' => 'MANUAL-MULTI-MISSING',
                     'is_installment' => true,
                 ],
                 'meriem'
@@ -213,6 +215,7 @@ final class SifPaymentWorkspaceTest
                 'amount' => '25.00',
                 'movement_date' => '2026-10-01',
                 'method' => 'MANUAL',
+                'reference' => 'MANUAL-MULTI-20',
                 'is_installment' => true,
                 'inscription_id' => 20,
             ],
@@ -239,6 +242,29 @@ final class SifPaymentWorkspaceTest
         Assert::same('UC-06', $decision['route']);
     }
 
+    public function testManualPaymentRequiresStableExternalReference(): void
+    {
+        $exception = Assert::throws(
+            \InvalidArgumentException::class,
+            fn () => \SifPaymentWorkspace::buildPaymentPayload(
+                $this->context('100.00'),
+                [
+                    'operation' => 'PAY',
+                    'command_id' => 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+                    'amount' => '25.00',
+                    'movement_date' => '2026-10-01',
+                    'method' => 'MANUAL',
+                ],
+                'meriem'
+            )
+        );
+
+        Assert::same(
+            'Cal indicar una referència externa estable per evitar cobraments duplicats',
+            $exception->getMessage()
+        );
+    }
+
     public function testFutureMovementDateIsRejected(): void
     {
         Assert::throws(
@@ -251,6 +277,7 @@ final class SifPaymentWorkspaceTest
                     'amount' => '25.00',
                     'movement_date' => '2099-01-01',
                     'method' => 'MANUAL',
+                    'reference' => 'MANUAL-FUTURE-DATE',
                 ],
                 'meriem'
             )
