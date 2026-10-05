@@ -43,6 +43,43 @@ final class GiftRedemptionConfirmationBoundaryTest
         );
     }
 
+    public function testConfirmationTokenRejectsOversizedInput(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static function (): void {
+                \GiftRedemptionConfirmationToken::parse(
+                    'v2.' . str_repeat('A', 256),
+                    'uc018-confirmation-test-key'
+                );
+            }
+        );
+    }
+
+    public function testWriterFailsBeforeMutationWhenConfirmationKeyIsUnavailable(): void
+    {
+        $writer = file_get_contents(
+            dirname(__DIR__, 3)
+            . '/codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php'
+        );
+        if (!is_string($writer)) {
+            Assert::fail('Could not read gift redemption writer');
+        }
+
+        Assert::stringContainsString('$hasConfirmationKey = $stmt->fetch();', $writer);
+        Assert::stringContainsString(
+            "if (!$hasConfirmationKey || trim((string) $keyEncr) === '')",
+            $writer
+        );
+
+        $guard = strpos($writer, 'if (!$hasConfirmationKey');
+        $mutation = strpos($writer, 'begin_transaction()');
+        Assert::same(
+            true,
+            is_int($guard) && is_int($mutation) && $guard < $mutation
+        );
+    }
+
     public function testConfirmationTokenRejectsNonceTagOrCiphertextTampering(): void
     {
         $token = \GiftRedemptionConfirmationToken::issue(

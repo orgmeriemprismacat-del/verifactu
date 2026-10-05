@@ -49,6 +49,9 @@ final class GiftRedemptionConfirmationToken
     public static function parse(string $token, string $keyMaterial): int
     {
         $token = trim($token);
+        if (strlen($token) > 128) {
+            throw new RuntimeException('Invalid gift confirmation token');
+        }
         if (!str_starts_with($token, self::PREFIX)) {
             throw new RuntimeException('Invalid gift confirmation token');
         }

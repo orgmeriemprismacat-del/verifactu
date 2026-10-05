@@ -105,8 +105,11 @@ try {
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
 	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
+	$hasConfirmationKey = $stmt->fetch();
 	$connexio->closeStmt();
+	if (!$hasConfirmationKey || trim((string) $keyEncr) === '') {
+		throw new RuntimeException('No hi ha una clau activa per generar la confirmació del bescanvi', 500);
+	}
 
 	$encryptEnrollmentId = static function($enrollmentId) use ($keyEncr) {
 		return GiftRedemptionConfirmationToken::issue(
