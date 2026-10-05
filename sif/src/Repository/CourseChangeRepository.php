@@ -35,6 +35,33 @@ final class CourseChangeRepository
         return is_array($row) ? $row : null;
     }
 
+    public function lockEnrollment(\PDO $db, int $sourceEnrollmentId): void
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('Course-change enrollment lock requires an active transaction');
+        }
+        if ($sourceEnrollmentId <= 0) {
+            throw SifException::validation('Invalid course-change enrollment lock id');
+        }
+
+        $db->prepare(
+            'INSERT INTO course_change_enrollment_lock (SOURCE_ENROLLMENT_ID)
+             VALUES (?)
+             ON DUPLICATE KEY UPDATE SOURCE_ENROLLMENT_ID = VALUES(SOURCE_ENROLLMENT_ID)'
+        )->execute([$sourceEnrollmentId]);
+
+        $stmt = $db->prepare(
+            'SELECT SOURCE_ENROLLMENT_ID
+             FROM course_change_enrollment_lock
+             WHERE SOURCE_ENROLLMENT_ID = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$sourceEnrollmentId]);
+        if ($stmt->fetchColumn() === false) {
+            throw new \RuntimeException('Course-change enrollment lock could not be acquired');
+        }
+    }
+
     public function latestForEnrollment(\PDO $db, int $sourceEnrollmentId): ?array
     {
         $stmt = $db->prepare(
