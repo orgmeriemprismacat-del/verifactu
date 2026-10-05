@@ -19,6 +19,20 @@ $config = require $baseDir . '/config/sif.php';
 $env = (string) ($config['env'] ?? 'local');
 $incidentReadRoles = normalizeRoles((array) ($config['incidents']['read_roles'] ?? []));
 $incidentManageRoles = normalizeRoles((array) ($config['incidents']['manage_roles'] ?? []));
+$giftCutoverEnabled = filter_var(
+    getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$giftLegacyDrainConfirmed = filter_var(
+    getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$giftCheckoutUrl = trim((string) getenv('SIF_GIFT_CHECKOUT_URL'));
+$giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOST) ?: ''));
+$giftCheckoutPath = rtrim((string) (parse_url($giftCheckoutUrl, PHP_URL_PATH) ?: ''), '/');
+$giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+$giftIntentTtl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
+$repoRoot = dirname($baseDir);
 $checks = [
     'schema_verified' => false,
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
@@ -39,6 +53,9 @@ $checks = [
     ),
     'gift_redemption_verifier_present' => is_file(
         $baseDir . '/scripts/verify-gift-redemption-preproduction.php'
+    ),
+    'novice_promotion_preflight_present' => is_file(
+        $baseDir . '/scripts/preflight-novice-promotion.php'
     ),
     'gift_redemption_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/GiftRedemptionTrustedContextResolver.php',
@@ -203,11 +220,58 @@ $checks = [
         'scripts/process-manual-gift.php',
     ]),
     'redsys_gift_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/GiftAeatInvoicePayloadEnricher.php',
+        'src/Service/GiftPaymentNotificationService.php',
         'src/Service/RedsysGiftInvoiceService.php',
+        'src/Service/RedsysGiftPaymentIntentService.php',
+        'src/Service/RedsysGiftPaymentStatusService.php',
+        'public/api/redsys/gift-intent.php',
+        'public/api/redsys/gift-status.php',
         'scripts/preflight-redsys-gift.php',
         'scripts/preview-redsys-gift.php',
         'scripts/process-redsys-gift.php',
+        'scripts/verify-redsys-gift-preproduction.php',
     ]),
+    'redsys_gift_cutover_enabled' => $giftCutoverEnabled,
+    'redsys_gift_legacy_drain_confirmed' => $giftLegacyDrainConfirmed,
+    'redsys_gift_cutover_and_drain_consistent' =>
+        $giftCutoverEnabled && $giftLegacyDrainConfirmed,
+    'redsys_gift_checkout_url_https' => str_starts_with($giftCheckoutUrl, 'https://'),
+    'redsys_gift_checkout_host_is_pay_domain' =>
+        preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $giftCheckoutHost) === 1,
+    'redsys_gift_checkout_path_is_candidate' => in_array(
+        $giftCheckoutPath,
+        ['/pagina_efectuar_pagament_regal_automatic.php', '/regal/efectuarPagament'],
+        true
+    ),
+    'redsys_gift_checkout_hmac_secret_strong' => strlen($giftCheckoutSecret) >= 32,
+    'redsys_gift_intent_ttl_bounded' => $giftIntentTtl >= 300 && $giftIntentTtl <= 7200,
+    'redsys_gift_web_preflight_present' => is_file(
+        $repoRoot . '/codi-drive/web-actual/preflight-uc017-gift-web.php'
+    ),
+    'redsys_gift_pay_legacy_callback_retired' => giftPayCallbackIsRetired(
+        $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php'
+    ),
+    'redsys_gift_aeat_configured' =>
+        trim((string) ($config['issuer']['name'] ?? '')) !== ''
+        && trim((string) ($config['issuer']['nif'] ?? '')) !== ''
+        && trim((string) ($config['aeat']['producer_name'] ?? '')) !== ''
+        && trim((string) ($config['aeat']['producer_nif'] ?? '')) !== ''
+        && trim((string) ($config['aeat']['system_name'] ?? '')) !== ''
+        && preg_match('/^[A-Za-z0-9]{1,2}$/D', trim((string) ($config['aeat']['system_id'] ?? ''))) === 1
+        && trim((string) ($config['aeat']['system_version'] ?? '')) !== ''
+        && trim((string) ($config['aeat']['installation_id'] ?? '')) !== ''
+        && in_array(trim((string) ($config['aeat']['gift_tax_code'] ?? '')), ['01', '02', '03', '05'], true)
+        && in_array(
+            trim((string) ($config['aeat']['gift_regime_key'] ?? '')),
+            ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '14', '15', '17', '18', '19', '20', '21'],
+            true
+        )
+        && in_array(
+            strtoupper(trim((string) ($config['aeat']['gift_exemption_code'] ?? ''))),
+            ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'],
+            true
+        ),
     'redsys_usoc_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/RedsysUsocInvoiceService.php',
         'scripts/preflight-redsys-usoc.php',
@@ -349,6 +413,17 @@ function normalizeRoles(array $roles): array
     $result = array_keys($normalized);
     sort($result, SORT_STRING);
     return $result;
+}
+
+function giftPayCallbackIsRetired(string $path): bool
+{
+    $source = @file_get_contents($path);
+
+    return is_string($source)
+        && str_contains($source, 'http_response_code(410)')
+        && !str_contains($source, 'INSERT INTO factures')
+        && !str_contains($source, 'UPDATE regal SET FACT_REL')
+        && !str_contains($source, 'RedsysAPI');
 }
 
 function allFilesPresent(string $baseDir, array $relativePaths): bool
