@@ -30,7 +30,11 @@ Això permet que dues entitats bancàries diferents puguin emetre el mateix text
 ## Persistència
 
 - `payment_transaction.PROVIDER_REF`: conserva l'identificador original del banc.
-- `payment_transaction.IDEMPOTENCY_KEY`: conserva el hash namespaced.
+- `payment_transaction.BANK_NAME`: conserva el banc com a metadada descriptiva; **no** és una clau de deduplicació.
+- `payment_transaction.REFERENCIA_BANCARIA`: conserva `BANK_EVENT_SHA256:<sha256>` i és la identitat externa canònica compatible amb el ledger transversal de `main`.
+- `payment_transaction.IDEMPOTENCY_KEY`: conserva `TRANSFERENCIA|BANK_EVENT_SHA256:<sha256>`.
+- `payment_external_receipt_claim`: reclama globalment la `REFERENCIA_BANCARIA` canònica per impedir duplicats entre canals.
+- la referència o concepte lliure escrit pel pagador no participa en la identitat del cobrament.
 - auditoria: no necessita publicar l'identificador en clar; es pot conservar el hash.
 
 ## Límits
