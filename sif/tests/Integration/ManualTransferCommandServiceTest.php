@@ -163,6 +163,45 @@ final class ManualTransferCommandServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testUc022PreservesAllocationVariantFromInvoiceRelations(): void
+    {
+        foreach ([
+            'PACK' => 'PACK_PAYMENT',
+            'GRUP' => 'GROUP_PAYMENT',
+            'REGAL' => 'GIFT_PAYMENT',
+            'USOC' => 'USOC_PAYMENT',
+            'EMPRESA' => 'COMPANY_PAYMENT',
+        ] as $sourceType => $expectedAllocationType) {
+            $db = TestDatabase::fresh();
+            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+                Fixtures::invoicePayload([
+                    'idempotency_key' => 'UC022|ALLOC|' . $sourceType,
+                    'emesa_abans_cobrament' => 1,
+                    'relations' => [[
+                        'source_type' => $sourceType,
+                        'source_id' => 100,
+                    ]],
+                ])
+            );
+
+            $result = $this->service($db)->register($db, $this->actor(), [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '10.00',
+                'movement_date' => '2026-10-03 10:35:00',
+                'external_bank_event_id' => 'ALLOC-' . $sourceType,
+                'bank' => 'CAIXA',
+            ]);
+
+            Assert::same('CREATED', $result['status']);
+            Assert::same(
+                $expectedAllocationType,
+                (string) $db->query(
+                    'SELECT TIPUS_ASSIGNACIO FROM payment_allocation LIMIT 1'
+                )->fetchColumn()
+            );
+        }
+    }
+
     public function testRectifiedInvoiceCannotReceiveUc022Transfer(): void
     {
         $db = TestDatabase::fresh();
