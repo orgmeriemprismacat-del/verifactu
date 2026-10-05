@@ -14,11 +14,16 @@
 | `sif/src/Repository/InvoiceRepository.php` | Factura/línies/registre/control/cua/relacions, projecció d’estats i vincle relació↔línia unívoc. | Endurit |
 | `sif/src/Repository/FiscalSequenceRepository.php` | Numeració per sèrie/any. | Main |
 | `sif/src/Aeat/RegistrationSnapshot.php` | Snapshot AEAT condicional. | Parcial |
+| `sif/src/Service/FiscalQueueProcessor.php` | Worker AEAT postcommit; integritat de payload, intents, REVIEW i recuperació de locks amb `CLAIM_TOKEN`. | Implementat |
+| `sif/src/Repository/AeatSubmissionAttemptRepository.php` | Ledger d'intents, evidence id, ancoratge immutable de resposta i estat `UNCERTAIN`. | Implementat |
+| `sif/src/Service/AeatEvidenceReconciliationService.php` | Reconciliació `UNCERTAIN` des d'evidència privada verificada. | Implementat |
+| `sif/src/Service/AeatReviewReconciliationService.php` | Reconciliació d'un resultat terminal persistit en REVIEW sense reenviament cec. | Implementat |
 | `sif/src/Aeat/RecordFactory.php`, `RecordHash.php`, `XmlCodec.php` | Freeze, huella i XML/XSD. | Implementat; qualificació pendent |
 | `sif/src/Repository/PaymentRepository.php` | Ledger i estat de cobrament. | Main |
 | `sif/src/Repository/OperationalEventRepository.php` | Event funcional append-only de l’emissió/reús. | Integrat UC-001 |
 | `sif/src/Repository/SifAuditEventRepository.php` | Auditoria tècnica `request_id/correlation_id`, actor, resultat i hash de sortida. | Nou |
-| `sif/src/Repository/OperationLineInvoiceLinkRepository.php` | Writer idempotent `commercial_operation_line -> factura_linia` quan el payload aporta `uuid_operation_line`. | Nou |
+| `sif/src/Repository/OperationLineInvoiceLinkRepository.php` | Writer idempotent `commercial_operation_line -> factura_linia` quan el payload aporta `uuid_operation_line`. | Integrat |
+| `sif/src/Repository/CommercialOperationLineRepository.php` | Persistència de línies comercials autoritatives. | Main actual |
 | `sif/src/Repository/CommercialOperationRepository.php` | Lookup d'operació, resolució per `UUID_INTENT` i `linkInvoice()` transaccional/idempotent cap a `UUID_FACTURA`. | Endurit UC-001 |
 | `sif/src/Service/PrismaStudentCourseCheckoutService.php` | En Alumne PrisMa crea/reutilitza operació, participant, validació, `commercial_operation_line` trusted i intent Redsys; congela `operation.uuid`/`line_uuid`. | Integrat UC-001/UC-020 |
 | `sif/src/Service/LegacyCourseInvoicePayloadBuilder.php` | Propaga opcionalment `operation.uuid` i `operation.line_uuid` del snapshot trusted a `uuid_operation`/`uuid_operation_line`. | Endurit UC-001 |
@@ -54,7 +59,7 @@
 - PR canònica: **#145**, branca `audit/uc-001-reconciled-2026-10-03`, recreada directament des del `main` vigent del tall `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`; l'antiga #114 queda supersedida i tancada sense merge.
 - Reconciliació comprovada: **behind 0**; dels 132 fitxers canviats a `main` des del merge-base antic, només `sif/config/sif.php` i `documentacio/07-uml-integrat/README.md` solapaven amb els 30 fitxers inicials UC-001, i tots dos es van fusionar manualment.
 - Evidència històrica: el head `88e5c922…` acreditava PASS específic UC-001; HARD-017 passava a `276fb390…` i la suite quedava 961 pass / 6 fail amb fallades alienes a UC-001.
-- Evidència nova pendent d'execució: #145 incorpora `linkInvoice`, resolució operació per intent, persistència de `commercial_operation_line` per Alumne PrisMa i prova end-to-end. GitHub Actions estava saturat amb 541 runs en cua; no es declara PASS del head actual fins que finalitzi.
+- PR #145 ja està fusionada a `main`; el seu estat no es manté com a «CI pendent». La revalidació 04/10 introdueix F-110/F-111 i requereix un gate nou del head d'aquesta branca.
 
 ## 6. Observacions de superfície
 
@@ -62,3 +67,12 @@
 2. L’edició/anul·lació llegada del JS general passa per guards i ha de quedar bloquejada al cutover.
 3. `alumnes-genera-factura-abans-pagar.php` és UC-004 i reutilitza el nucli sense permetre totals fiscals lliures al client.
 4. El generic endpoint UC-001 és servidor-servidor; no s’ha localitzat cap JS públic que li enviï un snapshot fiscal complet de confiança.
+
+
+## 7. Delta 04/10/2026
+
+- `InvoiceService`: fail-closed AEAT reforçat contra `aeat_fields=null`.
+- `InvoicePayloadValidator`: una línia comercial no és vàlida sense operació comercial.
+- `InvoiceRepository`: abans de materialitzar el link comprova `UUID_OPERATION` i `NET_AMOUNT` de la línia comercial.
+- El worker AEAT actual té evidència ancorada i reconciliació `UNCERTAIN`, peces absents de l'inventari 02/10.
+- Continuen absents: assembler AEAT transversal, coverage guard comercial global i propagació universal d'operació/línies.

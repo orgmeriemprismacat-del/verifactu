@@ -53,15 +53,30 @@ final class CourseChangeImpactClassifier
         }
 
         $economicDecision = 'NONE';
+        $economicAction = $paid > 0 ? 'REALLOCATE_COLLECTED_FUNDS' : 'NO_MOVEMENT';
         $amountDue = 0;
         $excessAmount = 0;
+        $fundsToReallocate = min($paid, $targetTotal);
 
         if ($paid < $targetTotal) {
             $economicDecision = 'AMOUNT_DUE';
+            $economicAction = $paid > 0
+                ? 'REALLOCATE_PARTIAL_AND_COLLECT_DIFFERENCE'
+                : 'COLLECT_DIFFERENCE';
             $amountDue = $targetTotal - $paid;
         } elseif ($paid > $targetTotal) {
             $economicDecision = 'EXCESS_TO_RESOLVE';
+            $economicAction = 'EXCESS_REQUIRES_DECISION';
             $excessAmount = $paid - $targetTotal;
+        }
+
+        $paymentState = 'UNPAID';
+        if ($paid > 0 && $paid < $targetTotal) {
+            $paymentState = 'PARTIAL';
+        } elseif ($paid === $targetTotal && $targetTotal > 0) {
+            $paymentState = 'PAID';
+        } elseif ($paid > $targetTotal) {
+            $paymentState = 'OVERPAID';
         }
 
         return [
@@ -75,11 +90,16 @@ final class CourseChangeImpactClassifier
             'target_total' => $this->format($targetTotal),
             'course_delta' => $this->formatSigned($courseDelta),
             'total_delta' => $this->formatSigned($totalDelta),
+            'difference' => $this->formatSigned($targetTotal - $paid),
             'paid_amount' => $this->format($paid),
+            'payment_state' => $paymentState,
             'economic_decision' => $economicDecision,
+            'economic_action' => $economicAction,
+            'funds_to_reallocate' => $this->format($fundsToReallocate),
             'amount_due' => $this->format($amountDue),
             'excess_amount' => $this->format($excessAmount),
             'fiscal_decision' => $fiscalDecision,
+            'fiscal_action' => $fiscalDecision,
             'fiscal_reason_code' => $fiscalReason,
             'invoice_issued' => $invoiceIssued,
             'service_changed' => $serviceChanged,
@@ -92,15 +112,12 @@ final class CourseChangeImpactClassifier
         if ($value === null) {
             throw SifException::validation('Missing monetary field: ' . $field);
         }
-
         $text = str_replace(',', '.', trim((string) $value));
         if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $text) !== 1) {
             throw SifException::validation('Invalid monetary field: ' . $field);
         }
-
         [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
         $decimals = str_pad($decimals, 2, '0');
-
         return ((int) $whole * 100) + (int) substr($decimals, 0, 2);
     }
 

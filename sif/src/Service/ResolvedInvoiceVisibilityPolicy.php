@@ -66,16 +66,19 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
                 'num_visible' => $invoice['num_visible'] ?? null,
                 'tipus_factura' => $invoice['tipus_factura'] ?? null,
                 'data_emissio' => $invoice['data_emissio'] ?? null,
+                'emesa_abans_cobrament' => (int) ($invoice['emesa_abans_cobrament'] ?? 0),
                 'estat_factura' => $invoice['estat_factura'] ?? null,
                 'estat_cobrament' => $invoice['estat_cobrament'] ?? null,
                 'estat_aeat' => $invoice['estat_aeat'] ?? null,
             ],
             'lines' => [],
             'relations' => [],
+            'resolved_relations' => [],
             'rectifications' => [],
             'payments' => [],
             'fiscal_record' => null,
             'documents' => [],
+            'document_jobs' => [],
         ];
     }
 

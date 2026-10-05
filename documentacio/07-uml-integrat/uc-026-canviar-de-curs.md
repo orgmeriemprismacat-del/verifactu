@@ -275,3 +275,58 @@ Note over UI,Fiscal: Consulta de fons i coordinació inversa encara pendents d'i
 [Fitxa anterior UC-26](../06-fitxes-funcionals/uc-026.md) · [UC-71 canvi complet](../06-fitxes-funcionals/uc-071.md) · [Fluxos de canvi de curs](../03-canvis-pendents/04-fluxos-facturacio.md) · [Matriu de transformació](../04-estat-final/38-matriu-transformacio-funcional-verifactu.md) · [Seqüència general existent](../04-estat-final/32-diagrames-sequencia-sif.md) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php) · [Migració dels events](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) · [UC-05 rectificació](uc-005-rectificar-factura.md) · [UC-28 devolució](uc-028-registrar-devolucio.md) · [UC-29 saldo](uc-029-crear-saldo.md).
 
 **Pendents:** validar les fórmules reals de canvi i descomptes amb codi de gestió, fer traça del recorregut complet de la pantalla, implementar/persistir l'event amb coordinació transaccional, concretar el classificador fiscal i executar proves de diferents imports, pagaments parcials, mateix preu i canvis successius.
+
+
+---
+
+## Revalidació executable — 04/10/2026
+
+> Aquesta secció és la fotografia més recent del cas i preval sobre les frases històriques que indiquin «orquestrador final pendent».
+
+### DOCUMENTAT
+
+L'ordre canònic queda fixat com:
+
+`PREVIEW → CONFIRMACIÓ → EVENT → MOVIMENT ECONÒMIC → EFECTE FISCAL → ACTUALITZACIÓ ACADÈMICA/MOODLE → COMUNICACIONS`.
+
+La previsualització inclou curs origen/destí, preu origen/destí, descomptes, despeses,
+factures existents, cobertura de factura abans de cobrament, cobrament real, saldo,
+diferència, acció econòmica i acció fiscal prevista.
+
+### IMPLEMENTAT A LA BRANCA
+
+- `CourseChangeCommandService` és l'orquestrador SIF.
+- `CourseChangeEconomicPlanner` cobreix mateix import, superior, inferior, pagament parcial,
+  diferència a cobrar, compensació amb saldo, devolució i creació de saldo.
+- `course_change_event` conserva l'event immutable i el parent d'un canvi successiu.
+- `course_change_economic_movement` registra la decisió/moviment econòmic abans de l'acadèmic.
+- `course_change_phase_event` acredita l'ordre de fases.
+- `course_change_fiscal_effect` conserva l'evidència fiscal validada.
+- La intranet confirma al SIF abans d'executar l'adapter acadèmic/Moodle.
+- `realitzarCanviCurs_modalCanviCurs()` queda només com adapter downstream en mode `sifManaged`;
+  els camps econòmics legacy són projecció, no autoritat.
+- Les comunicacions inline queden desactivades en mode SIF i s'encolen després de l'acadèmic.
+- Un event `FISCAL_PENDING` no pot avançar a Moodle.
+- Per completar la fase fiscal cal trobar a BD una decisió UC-74 aprovada per la factura original,
+  una rectificativa real vinculada i, en `RECTIFY_AND_REISSUE`, una factura de reemissió real.
+
+### VERIFICAT EN CODI
+
+- Proves unitàries del planificador econòmic.
+- Proves d'integració de fase econòmica → fiscal → acadèmica → comunicacions.
+- Reintent idempotent.
+- Bloqueig acadèmic quan falta evidència fiscal.
+- Canvi successiu A→B→C.
+- Frontera intranet: SIF abans de Moodle i correu inline suprimit.
+- Branca reconciliada amb el `main` vigent del 04/10/2026.
+
+### PENDENT D'ACREDITAR
+
+- Checks CI del head final.
+- Migracions i suite MySQL sobre `sif_test*`.
+- Prova funcional de preproducció contra Moodle real.
+- Execució real d'UC-74/rectificativa/reemissió per un cas que ho requereixi.
+- Desplegament de configuració: `SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED=1`,
+  URL/path de `manage.php` i rols d'escriptura.
+
+No s'ha de marcar **VERIFICAT EN PRODUCCIÓ** fins completar aquests punts.

@@ -570,6 +570,25 @@ final class GiftEnrollmentStagerTest
         ];
     }
 
+    private function setImmutableGiftTarget(\PDO $db, string $target): void
+    {
+        $statement = $db->prepare(
+            'UPDATE commercial_entitlement SET RULE_SNAPSHOT_JSON = ?'
+        );
+        $statement->execute([$this->giftRuleSnapshot($target)]);
+    }
+
+    private function giftRuleSnapshot(string $target): string
+    {
+        return json_encode([
+            'source' => 'uc017_gift_purchase',
+            'legacy_gift_id' => 77,
+            'legacy_course_code' => $target,
+            'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
+            'holder_state' => 'UNCLAIMED',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    }
+
     private function fixture(): array
     {
         $db = TestDatabase::fresh();

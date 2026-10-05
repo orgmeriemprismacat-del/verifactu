@@ -2,19 +2,26 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Aeat\RegistrationSnapshot;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
 final class InvoiceRepository
 {
-    private const REGISTER_CONTROL_GENERATOR_VERSION = 'invoice-repository-v1';
+    private const REGISTER_CONTROL_GENERATOR_VERSION = 'invoice-repository-v2-aeat-central-mapper';
     public function __construct(
         private UuidGenerator $uuidGenerator,
         private HashCalculator $hashCalculator,
-        private ?OperationLineInvoiceLinkRepository $operationLineLinks = null
+        private ?OperationLineInvoiceLinkRepository $operationLineLinks = null,
+        private ?FiscalSnapshotFactory $fiscalSnapshots = null,
+        private ?RegistrationSnapshot $registrationSnapshots = null
     ) {
         $this->operationLineLinks ??= new OperationLineInvoiceLinkRepository();
+        $this->fiscalSnapshots ??= new FiscalSnapshotFactory();
+        $this->registrationSnapshots ??= new RegistrationSnapshot();
     }
 
     public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
@@ -103,14 +110,21 @@ final class InvoiceRepository
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
-        $recordPayload = $this->recordPayload($payload, $uuid, $numVisible, $fiscalOrder);
         $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
-        $aeat = (new \Prisma\Sif\Aeat\RegistrationSnapshot())->invoice(
-            $db, $chainState, $payload, $numVisible, $issuedAt
+        $fiscalSnapshot = $this->fiscalSnapshots->freeze($payload, $numVisible, $issuedAt);
+        $recordPayload = $this->recordPayload(
+            $payload,
+            $uuid,
+            $numVisible,
+            $fiscalOrder,
+            $fiscalSnapshot
         );
-        if ($aeat !== null) {
-            $recordPayload['aeat'] = $aeat;
-        }
+        $recordPayload['aeat'] = $this->registrationSnapshots->invoice(
+            $db,
+            $chainState,
+            $fiscalSnapshot,
+            $issuedAt
+        );
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
 
@@ -221,6 +235,12 @@ final class InvoiceRepository
 
             $uuidOperationLine = trim((string) ($line['uuid_operation_line'] ?? ''));
             if ($uuidOperationLine !== '') {
+                $this->assertOperationLineMaterialization(
+                    $db,
+                    $payload,
+                    $line,
+                    $uuidOperationLine
+                );
                 $this->operationLineLinks->link(
                     $db,
                     $uuidOperationLine,
@@ -231,6 +251,48 @@ final class InvoiceRepository
         }
 
         return $lineIdsBySource;
+    }
+
+    private function assertOperationLineMaterialization(
+        \PDO $db,
+        array $payload,
+        array $line,
+        string $uuidOperationLine
+    ): void {
+        $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
+        $uuidOperationLine = strtolower(trim($uuidOperationLine));
+        if ($uuidOperation === '') {
+            throw SifException::validation(
+                'Commercial operation line requires commercial operation UUID'
+            );
+        }
+
+        $stmt = $db->prepare(
+            'SELECT UUID_OPERATION, NET_AMOUNT
+             FROM commercial_operation_line
+             WHERE UUID_LINE = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidOperationLine]);
+        $commercialLine = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($commercialLine === false) {
+            throw SifException::conflict('Commercial operation line does not exist');
+        }
+
+        if (strtolower((string) $commercialLine['UUID_OPERATION']) !== $uuidOperation) {
+            throw SifException::conflict(
+                'Commercial operation line belongs to a different commercial operation'
+            );
+        }
+
+        if (!is_numeric($line['total'] ?? null)
+            || number_format((float) $commercialLine['NET_AMOUNT'], 2, '.', '')
+                !== number_format((float) $line['total'], 2, '.', '')
+        ) {
+            throw SifException::conflict(
+                'Commercial operation line amount does not match invoice line total'
+            );
+        }
     }
 
     private function insertFiscalRecord(
@@ -343,8 +405,13 @@ final class InvoiceRepository
         return $type . '|' . trim((string) $sourceId);
     }
 
-    private function recordPayload(array $payload, string $uuid, string $numVisible, int $fiscalOrder): array
-    {
+    private function recordPayload(
+        array $payload,
+        string $uuid,
+        string $numVisible,
+        int $fiscalOrder,
+        array $fiscalSnapshot
+    ): array {
         return [
             'uuid_factura' => $uuid,
             'num_visible' => $numVisible,
@@ -354,6 +421,8 @@ final class InvoiceRepository
             'totals' => $payload['totals'],
             'lines' => $payload['lines'],
             'relations' => $payload['relations'] ?? [],
+            'fiscal_snapshot' => $fiscalSnapshot,
+            'fiscal_snapshot_sha256' => (new PayloadIdempotencyValidator())->calculateHash($fiscalSnapshot),
         ];
     }
 

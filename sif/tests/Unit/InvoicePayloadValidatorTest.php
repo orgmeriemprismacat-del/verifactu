@@ -255,6 +255,23 @@ final class InvoicePayloadValidatorTest
         );
     }
 
+    public function testRejectsCommercialOperationLineWithoutOperationUuid(): void
+    {
+        $payload = $this->validPayload();
+        $payload['lines'][0]['uuid_operation_line'] = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new InvoicePayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'Commercial operation line requires commercial operation UUID',
+            $exception->getMessage()
+        );
+    }
+
     public function testRejectsInvalidCommercialOperationUuid(): void
     {
         $payload = $this->validPayload();
