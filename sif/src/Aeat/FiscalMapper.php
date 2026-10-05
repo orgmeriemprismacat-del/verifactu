@@ -344,6 +344,11 @@ final class FiscalMapper
         $this->nif($result['producer_nif'], 'system producer NIF');
         $this->textLength($result['name'], 30, 'AEAT system name');
         $this->textLength($result['id'], 2, 'AEAT system id');
+        if (preg_match('/^[A-Z0-9]{2}$/D', $result['id']) !== 1) {
+            throw SifException::validation(
+                'AEAT system id must contain exactly two uppercase alphanumeric characters'
+            );
+        }
         $this->textLength($result['version'], 50, 'AEAT system version');
         $this->textLength($result['installation_id'], 100, 'AEAT installation id');
 
