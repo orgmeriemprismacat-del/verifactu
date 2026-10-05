@@ -62,12 +62,19 @@ final class ClaimPaymentIntranetBoundaryTest
         }
 
         Assert::stringContainsString("registerByInscription", $bridge);
+        Assert::stringContainsString('claimPaymentExternalReceiptId', $bridge);
+        Assert::stringContainsString("'DS_ORDER' => 40", $bridge);
+        Assert::stringContainsString("'PROVIDER_REF' => 80", $bridge);
         Assert::stringContainsString("data-id-insc", $intranet);
         if (substr_count($intranet, "data-id-insc=") < 6) {
             Assert::fail('All audited UC-024 claim tables must expose their inscription id');
         }
 
-        Assert::stringContainsString("registerClaimPaymentSif.php", $ui);
+        Assert::stringContainsString("const ENDPOINT = '/ajax/facturacio/registerClaimPaymentSif.php'", $ui);
+        Assert::stringContainsString('RECEIPT_MAX_LENGTH', $ui);
+        if (str_contains($ui, 'https://intranet.prisma.cat/ajax/facturacio/registerClaimPaymentSif.php')) {
+            Assert::fail('UC-024 bridge must stay on the current intranet host for preproduction.');
+        }
         Assert::stringContainsString("csrf-token-claim-payment", $ui);
         Assert::stringContainsString("externalReceiptId", $ui);
         Assert::stringContainsString("'X-Requested-With': 'XMLHttpRequest'", $ui);
@@ -105,7 +112,7 @@ final class ClaimPaymentIntranetBoundaryTest
             Assert::stringContainsString('csrf-token-claim-payment', $page);
             Assert::stringContainsString('random_bytes(32)', $page);
             Assert::stringContainsString('SIF_CLAIM_PAYMENT_UI_ENABLED', $page);
-            Assert::stringContainsString('js/claim-payment-sif.js', $page);
+            Assert::stringContainsString('src="/js/claim-payment-sif.js?ver=1.1"', $page);
         }
     }
 }

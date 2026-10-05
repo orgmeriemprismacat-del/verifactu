@@ -1,7 +1,12 @@
 (function () {
 	'use strict';
 
-	const ENDPOINT = 'https://intranet.prisma.cat/ajax/facturacio/registerClaimPaymentSif.php';
+	const ENDPOINT = '/ajax/facturacio/registerClaimPaymentSif.php';
+	const RECEIPT_MAX_LENGTH = {
+		BANK_REFERENCE: 120,
+		DS_ORDER: 40,
+		PROVIDER_REF: 80
+	};
 	const BUTTON_CLASS = 'uc024-register-payment';
 	const OVERLAY_ID = 'uc024-payment-overlay';
 
@@ -130,9 +135,19 @@
 		overlay.querySelector('.uc024-close').addEventListener('click', closeDialog);
 		overlay.querySelector('.uc024-cancel').addEventListener('click', closeDialog);
 		overlay.querySelector('.uc024-payment-backdrop').addEventListener('click', closeDialog);
-		overlay.querySelector('#uc024-payment-form').addEventListener('submit', submitPayment);
+		const form = overlay.querySelector('#uc024-payment-form');
+		form.addEventListener('submit', submitPayment);
+		form.elements.externalReceiptType.addEventListener('change', function () {
+			updateReceiptConstraint(form);
+		});
 
 		return overlay;
+	}
+
+	function updateReceiptConstraint(form) {
+		const type = form.elements.externalReceiptType.value;
+		const maxLength = RECEIPT_MAX_LENGTH[type] || 120;
+		form.elements.externalReceiptId.maxLength = maxLength;
 	}
 
 	function openDialog(idInsc) {
@@ -142,6 +157,7 @@
 		form.elements.idInsc.value = String(idInsc);
 		form.elements.requestId.value = newRequestId();
 		form.elements.movementDate.value = localDateTimeValue();
+		updateReceiptConstraint(form);
 		const error = overlay.querySelector('.uc024-payment-error');
 		error.hidden = true;
 		error.textContent = '';

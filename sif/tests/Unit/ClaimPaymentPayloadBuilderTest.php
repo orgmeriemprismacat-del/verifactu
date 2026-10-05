@@ -80,6 +80,27 @@ final class ClaimPaymentPayloadBuilderTest
         Assert::same(false, array_key_exists('reference', $payload));
     }
 
+    public function testLongBankReceiptKeepsDatabaseSafeIdempotencyKey(): void
+    {
+        $receipt = str_repeat('B', 120);
+        $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-10-04 02:20:00',
+                'external_receipt_type' => 'BANK_REFERENCE',
+                'external_receipt_id' => $receipt,
+                'created_by' => 'gestio-test',
+            ]
+        );
+
+        Assert::same($receipt, $payload['reference']);
+        Assert::same(true, mb_strlen($payload['idempotency_key'], 'UTF-8') <= 120);
+        Assert::same(true, str_starts_with($payload['idempotency_key'], 'CLAIM|HASH:'));
+
+        (new PaymentPayloadValidator())->validate($payload);
+    }
+
     public function testCarriesAuthoritativeIdpagIntoPaymentPayload(): void
     {
         $payload = (new ClaimPaymentPayloadBuilder())->forExistingInvoice(

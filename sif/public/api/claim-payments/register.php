@@ -85,9 +85,9 @@ try {
     $externalReceiptType = claimPaymentExternalReceiptType(
         $payload['external_receipt_type'] ?? null
     );
-    $externalReceiptId = claimPaymentIdentifier(
+    $externalReceiptId = claimPaymentExternalReceiptId(
         $payload['external_receipt_id'] ?? null,
-        'external receipt id'
+        $externalReceiptType
     );
 
     $paymentInput = $payload['payment'] ?? null;
@@ -290,13 +290,13 @@ try {
         'occurred_at' => (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
             ->format('Y-m-d H:i:s.u'),
     ];
-    $paymentAudit->append($db, $legacyAuditBase + [
-        'result' => 'REQUESTED',
-        'is_terminal' => false,
-    ]);
-
-    $legacyDb->beginTransaction();
     try {
+        $paymentAudit->append($db, $legacyAuditBase + [
+            'result' => 'REQUESTED',
+            'is_terminal' => false,
+        ]);
+
+        $legacyDb->beginTransaction();
         $legacySync = $legacySyncService->syncAfterSifSuccess(
             $db,
             $legacyDb,
@@ -324,11 +324,16 @@ try {
             $legacyDb->rollBack();
         }
 
-        $paymentAudit->append($db, $legacyAuditBase + [
-            'result' => 'FAILED',
-            'is_terminal' => true,
-            'error_code' => claimPaymentErrorCode($legacyException),
-        ]);
+        try {
+            $paymentAudit->append($db, $legacyAuditBase + [
+                'result' => 'FAILED',
+                'is_terminal' => true,
+                'error_code' => claimPaymentErrorCode($legacyException),
+            ]);
+        } catch (Throwable) {
+            // The payment is already committed. Do not mask that fact if
+            // recording the reconciliation failure also fails.
+        }
 
         $result['claim_case_id'] = $claimCaseId;
         $result['source_inscription_id'] = $sourceInscriptionId;
@@ -337,7 +342,7 @@ try {
 
         JsonResponse::send([
             'ok' => false,
-            'error' => 'El cobrament ha quedat registrat al SIF, però la projecció legacy requereix reconciliació.',
+            'error' => 'El cobrament ha quedat registrat al SIF, però la projecció legacy o la seva auditoria requereix reconciliació.',
             'payment_persisted' => true,
             'requires_reconciliation' => true,
             'payment' => $result,
@@ -417,6 +422,24 @@ function claimPaymentPositiveInt(mixed $value, string $message): int
     }
 
     return (int) $value;
+}
+
+
+function claimPaymentExternalReceiptId(mixed $value, string $type): string
+{
+    $identifier = claimPaymentIdentifier($value, 'external receipt id');
+    $limits = [
+        'BANK_REFERENCE' => 120,
+        'DS_ORDER' => 40,
+        'PROVIDER_REF' => 80,
+    ];
+    $maxLength = $limits[$type] ?? 0;
+
+    if ($maxLength <= 0 || strlen($identifier) > $maxLength) {
+        throw SifException::validation('Invalid external receipt id for type ' . $type);
+    }
+
+    return $identifier;
 }
 
 

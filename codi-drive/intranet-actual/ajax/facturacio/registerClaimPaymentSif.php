@@ -77,9 +77,9 @@ try {
         throw new RuntimeException('Tipus de referència externa no vàlid.', 422);
     }
 
-    $externalReceiptId = claimPaymentIdentifier(
+    $externalReceiptId = claimPaymentExternalReceiptId(
         $_POST['externalReceiptId'] ?? null,
-        'Referència externa de cobrament no vàlida.'
+        $externalReceiptType
     );
 
     $amountRaw = $_POST['amount'] ?? null;
@@ -242,6 +242,29 @@ function claimPaymentRequestId(mixed $value): string
     }
 
     return $requestId;
+}
+
+function claimPaymentExternalReceiptId(mixed $value, string $type): string
+{
+    $identifier = claimPaymentIdentifier(
+        $value,
+        'Referència externa de cobrament no vàlida.'
+    );
+    $limits = [
+        'BANK_REFERENCE' => 120,
+        'DS_ORDER' => 40,
+        'PROVIDER_REF' => 80,
+    ];
+    $maxLength = $limits[$type] ?? 0;
+
+    if ($maxLength <= 0 || strlen($identifier) > $maxLength) {
+        throw new RuntimeException(
+            'La referència externa és massa llarga per al tipus seleccionat.',
+            422
+        );
+    }
+
+    return $identifier;
 }
 
 function claimPaymentIdentifier(mixed $value, string $message): string

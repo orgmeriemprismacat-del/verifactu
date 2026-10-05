@@ -91,16 +91,22 @@ final class ClaimPaymentPayloadBuilder
     ): string {
         if ($externalReceiptId !== null) {
             if ($externalReceiptType !== null) {
-                return 'CLAIM|RECEIPT:'
+                return $this->boundedIdempotencyKey(
+                    'CLAIM|RECEIPT:'
                     . $this->keyPart($externalReceiptType)
-                    . ':' . $this->keyPart($externalReceiptId);
+                    . ':' . $this->keyPart($externalReceiptId)
+                );
             }
 
-            return 'CLAIM|RECEIPT:' . $this->keyPart($externalReceiptId);
+            return $this->boundedIdempotencyKey(
+                'CLAIM|RECEIPT:' . $this->keyPart($externalReceiptId)
+            );
         }
 
         if ($reference !== null) {
-            return 'CLAIM|REF:' . $this->keyPart($reference);
+            return $this->boundedIdempotencyKey(
+                'CLAIM|REF:' . $this->keyPart($reference)
+            );
         }
 
         if ($createdBy === null) {
@@ -110,11 +116,13 @@ final class ClaimPaymentPayloadBuilder
         $invoiceRef = $this->optionalString($input, ['num_visible', 'invoice_ref', 'num_fact', 'numFact'], $uuidFactura);
         $date = substr($movementDate, 0, 10);
 
-        return 'CLAIM'
+        return $this->boundedIdempotencyKey(
+            'CLAIM'
             . '|FACT:' . $this->keyPart((string) $invoiceRef)
             . '|DATA:' . $this->keyPart($date)
             . '|IMPORT:' . $amount
-            . '|USUARI:' . $this->keyPart($createdBy);
+            . '|USUARI:' . $this->keyPart($createdBy)
+        );
     }
 
     private function externalReceiptType(?string $value): ?string
@@ -211,6 +219,15 @@ final class ClaimPaymentPayloadBuilder
         }
 
         return null;
+    }
+
+    private function boundedIdempotencyKey(string $key): string
+    {
+        if (mb_strlen($key, 'UTF-8') <= 120) {
+            return $key;
+        }
+
+        return 'CLAIM|HASH:' . hash('sha256', $key);
     }
 
     private function keyPart(string $value): string

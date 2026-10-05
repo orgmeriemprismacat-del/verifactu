@@ -51,7 +51,7 @@ else {
 		<script src="https://intranet.prisma.cat/js/general_v5.js?ver=1.0"></script>
 		<script src="https://intranet.prisma.cat/js/facturacio-reclamacio-final.js?ver=1.1"></script>
 <?php if (getenv('SIF_CLAIM_PAYMENT_UI_ENABLED') === '1') { ?>
-		<script src="https://intranet.prisma.cat/js/claim-payment-sif.js?ver=1.0"></script>
+		<script src="/js/claim-payment-sif.js?ver=1.1"></script>
 <?php } ?>
 	</body>
 </html>

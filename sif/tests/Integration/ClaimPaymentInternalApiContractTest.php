@@ -36,11 +36,15 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('syncAfterSifSuccess', $api);
         Assert::stringContainsString("'action' => 'SYNC_LEGACY'", $api);
         Assert::stringContainsString('payment_persisted', $api);
+        Assert::stringContainsString('projecció legacy o la seva auditoria requereix reconciliació', $api);
         Assert::stringContainsString('requires_reconciliation', $api);
         Assert::stringContainsString('assertUuidMatches', $api);
         Assert::stringContainsString('assertNumVisibleMatches', $api);
         Assert::stringContainsString('claim_case_id', $api);
         Assert::stringContainsString('external_receipt_id', $api);
+        Assert::stringContainsString('claimPaymentExternalReceiptId', $api);
+        Assert::stringContainsString("'DS_ORDER' => 40", $api);
+        Assert::stringContainsString("'PROVIDER_REF' => 80", $api);
         Assert::stringContainsString("unset(\$paymentInput[\$legacyReferenceField])", $api);
         Assert::stringContainsString("\$paymentInput['external_receipt_id'] = \$externalReceiptId", $api);
         Assert::stringContainsString("'changeset' => [", $api);
