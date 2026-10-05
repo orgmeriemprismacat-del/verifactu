@@ -54,7 +54,14 @@ try {
         $notes !== '' ? $notes : null
     );
 
-    http_response_code(200);
+    $upstreamStatus = (int) ($result['_http_status'] ?? 200);
+    unset($result['_http_status']);
+
+    if ($upstreamStatus < 200 || $upstreamStatus > 599) {
+        $upstreamStatus = (($result['ok'] ?? true) === false) ? 502 : 200;
+    }
+
+    http_response_code($upstreamStatus);
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
