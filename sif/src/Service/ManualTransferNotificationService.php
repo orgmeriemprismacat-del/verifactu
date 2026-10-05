@@ -217,8 +217,8 @@ final class ManualTransferNotificationService
              FROM entitats AS e
              INNER JOIN entitats_resp AS r ON r.ID_RESP = e.ID_RESP
              WHERE e.CIF = ?
-               AND r.DATAI <= CURRENT_TIME
-               AND (r.DATAF >= CURRENT_TIME OR r.DATAF IS NULL)
+               AND r.DATAI <= CURRENT_DATE
+               AND (r.DATAF >= CURRENT_DATE OR r.DATAF IS NULL)
              LIMIT 1'
         );
         $statement->execute([$cif]);
