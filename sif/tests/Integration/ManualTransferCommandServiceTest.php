@@ -37,9 +37,14 @@ final class ManualTransferCommandServiceTest
             'SELECT IDEMPOTENCY_KEY, PROVIDER_REF, REFERENCIA_BANCARIA FROM payment_transaction'
         )->fetch(\PDO::FETCH_ASSOC);
 
-        Assert::same('TRANSFERENCIA|BANK_EVENT_SHA256:' . hash('sha256', "BANC TEST\nBANK-EVENT-20261003-0001"), $payment['IDEMPOTENCY_KEY']);
+        $bankEventReference = 'BANK_EVENT_SHA256:' . hash(
+            'sha256',
+            "BANC TEST\nBANK-EVENT-20261003-0001"
+        );
+
+        Assert::same('TRANSFERENCIA|' . $bankEventReference, $payment['IDEMPOTENCY_KEY']);
         Assert::same('BANK-EVENT-20261003-0001', $payment['PROVIDER_REF']);
-        Assert::same('MATRICULA', $payment['REFERENCIA_BANCARIA']);
+        Assert::same($bankEventReference, $payment['REFERENCIA_BANCARIA']);
     }
 
     public function testRejectsActorWithoutManualTransferRole(): void
