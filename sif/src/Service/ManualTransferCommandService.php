@@ -67,6 +67,12 @@ final class ManualTransferCommandService
         $input['external_bank_event_id'] = $externalEventId;
 
         if ($this->auditGateway === null) {
+            $input['allocation_type'] = $this->allocationTypeForInvoice(
+                $db,
+                $uuidFactura,
+                $numVisible
+            );
+
             return $this->finalizeResult(
                 $uuidFactura !== ''
                     ? $this->manualPayments->registerByUuid($db, $uuidFactura, $input)
@@ -86,16 +92,23 @@ final class ManualTransferCommandService
                 $bank,
                 $externalEventId
             ): array {
+                $transactionInput = $input;
+                $transactionInput['allocation_type'] = $this->allocationTypeForInvoice(
+                    $transactionDb,
+                    $uuidFactura,
+                    $numVisible
+                );
+
                 $result = $uuidFactura !== ''
                     ? $this->manualPayments->registerByUuidInTransaction(
                         $transactionDb,
                         $uuidFactura,
-                        $input
+                        $transactionInput
                     )
                     : $this->manualPayments->registerByNumVisibleInTransaction(
                         $transactionDb,
                         $numVisible,
-                        $input
+                        $transactionInput
                     );
 
                 $result = $this->finalizeResult($result, $actor);
@@ -111,6 +124,52 @@ final class ManualTransferCommandService
                 return $result;
             }
         );
+    }
+
+    private function allocationTypeForInvoice(
+        \PDO $db,
+        string $uuidFactura,
+        string $numVisible
+    ): string {
+        $uuidFactura = trim($uuidFactura);
+        if ($uuidFactura === '') {
+            $stmt = $db->prepare(
+                'SELECT UUID_FACTURA FROM factura WHERE NUM_VISIBLE = ? LIMIT 1'
+            );
+            $stmt->execute([trim($numVisible)]);
+            $resolved = $stmt->fetchColumn();
+            if ($resolved === false || trim((string) $resolved) === '') {
+                throw SifException::validation('SIF invoice not found for manual transfer');
+            }
+            $uuidFactura = trim((string) $resolved);
+        }
+
+        $stmt = $db->prepare(
+            'SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID ASC'
+        );
+        $stmt->execute([$uuidFactura]);
+        $types = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $value): string => strtoupper(trim((string) $value)),
+            $stmt->fetchAll(\PDO::FETCH_COLUMN)
+        ))));
+
+        $joined = implode('|', $types);
+        foreach ([
+            'GROUP_PAYMENT' => ['GRUP', 'GROUP'],
+            'PACK_PAYMENT' => ['PACK'],
+            'GIFT_PAYMENT' => ['REGAL', 'GIFT'],
+            'USOC_PAYMENT' => ['USOC'],
+            'COMPANY_PAYMENT' => ['EMPRESA', 'COMPANY', 'RESPONSABLE', 'ENTITY'],
+            'CLAIM_PAYMENT' => ['RECLAMACIO', 'CLAIM'],
+        ] as $allocationType => $needles) {
+            foreach ($needles as $needle) {
+                if (str_contains($joined, $needle)) {
+                    return $allocationType;
+                }
+            }
+        }
+
+        return 'INVOICE_PAYMENT';
     }
 
     private function appendCrossAudit(
