@@ -15,6 +15,89 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    public function testDevelopmentNormalizesMissingExemptionReasonToAccreditedE1(): void
+    {
+        $payload = $this->validPayload();
+        unset(
+            $payload['totals']['exemption_reason'],
+            $payload['lines'][0]['exemption_reason']
+        );
+
+        $previousEnvironment = getenv('SIF_ENV');
+        $previousDefault = getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
+
+            $validated = (new InvoicePayloadValidator())->validate($payload);
+            Assert::same('E1', $validated['totals']['exemption_reason']);
+            Assert::same('E1', $validated['lines'][0]['exemption_reason']);
+        } finally {
+            $previousEnvironment === false
+                ? putenv('SIF_ENV')
+                : putenv('SIF_ENV=' . $previousEnvironment);
+            $previousDefault === false
+                ? putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON')
+                : putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=' . $previousDefault);
+        }
+    }
+
+    public function testQualifiedEnvironmentFailsClosedWithoutExemptionReasonOrConfiguredDefault(): void
+    {
+        $payload = $this->validPayload();
+        unset(
+            $payload['totals']['exemption_reason'],
+            $payload['lines'][0]['exemption_reason']
+        );
+
+        $previousEnvironment = getenv('SIF_ENV');
+        $previousDefault = getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
+        try {
+            putenv('SIF_ENV=preproduction');
+            putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
+
+            Assert::throws(
+                SifException::class,
+                static fn () => (new InvoicePayloadValidator())->validate($payload),
+                422
+            );
+        } finally {
+            $previousEnvironment === false
+                ? putenv('SIF_ENV')
+                : putenv('SIF_ENV=' . $previousEnvironment);
+            $previousDefault === false
+                ? putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON')
+                : putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=' . $previousDefault);
+        }
+    }
+
+    public function testQualifiedEnvironmentPersistsConfiguredExemptionReason(): void
+    {
+        $payload = $this->validPayload();
+        unset(
+            $payload['totals']['exemption_reason'],
+            $payload['lines'][0]['exemption_reason']
+        );
+
+        $previousEnvironment = getenv('SIF_ENV');
+        $previousDefault = getenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON');
+        try {
+            putenv('SIF_ENV=preproduction');
+            putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=E2');
+
+            $validated = (new InvoicePayloadValidator())->validate($payload);
+            Assert::same('E2', $validated['totals']['exemption_reason']);
+            Assert::same('E2', $validated['lines'][0]['exemption_reason']);
+        } finally {
+            $previousEnvironment === false
+                ? putenv('SIF_ENV')
+                : putenv('SIF_ENV=' . $previousEnvironment);
+            $previousDefault === false
+                ? putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON')
+                : putenv('SIF_AEAT_DEFAULT_EXEMPTION_REASON=' . $previousDefault);
+        }
+    }
+
     public function testMissingRequiredInvoiceFieldThrowsValidationError(): void
     {
         $payload = $this->validPayload();
@@ -343,6 +426,7 @@ final class InvoicePayloadValidatorTest
                 'discount' => '0.00',
                 'taxable_base' => '120.00',
                 'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
                 'iva_pct' => '0.00',
                 'iva_import' => '0.00',
                 'total' => '120.00',
@@ -352,6 +436,10 @@ final class InvoicePayloadValidatorTest
                 'quantity' => '1.00',
                 'unit_price' => '120.00',
                 'base' => '120.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
                 'total' => '120.00',
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => 10,
