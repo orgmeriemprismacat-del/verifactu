@@ -26,6 +26,11 @@ if (!in_array($environment, ['preproduction', 'production'], true)) {
 
 $documents = $config['documents'] ?? [];
 $issuer = $config['issuer'] ?? [];
+$documentRoot = trim((string) ($documents['root'] ?? ''));
+if ($documentRoot === '') {
+    fwrite(STDERR, "SIF_DOCUMENT_ROOT is required.\n");
+    exit(1);
+}
 
 try {
     $db = ConnectionFactory::make($config);
@@ -49,7 +54,7 @@ try {
         new DocumentJobRepository(),
         $renderer,
         new PrivateDocumentWriter(
-            (string) ($documents['root'] ?? ''),
+            $documentRoot,
             (int) ($documents['max_bytes'] ?? 20971520),
             (string) ($documents['public_root'] ?? '')
         ),
