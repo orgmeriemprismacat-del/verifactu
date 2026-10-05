@@ -72,6 +72,7 @@ final class ManualTransferCommandService
                 $uuidFactura,
                 $numVisible
             );
+            $this->assertUc022AllocationType($input['allocation_type']);
 
             return $this->finalizeResult(
                 $uuidFactura !== ''
@@ -98,6 +99,7 @@ final class ManualTransferCommandService
                     $uuidFactura,
                     $numVisible
                 );
+                $this->assertUc022AllocationType($transactionInput['allocation_type']);
 
                 $result = $uuidFactura !== ''
                     ? $this->manualPayments->registerByUuidInTransaction(
@@ -170,6 +172,15 @@ final class ManualTransferCommandService
         }
 
         return 'INVOICE_PAYMENT';
+    }
+
+    private function assertUc022AllocationType(string $allocationType): void
+    {
+        if (!in_array($allocationType, ['INVOICE_PAYMENT', 'COMPANY_PAYMENT'], true)) {
+            throw SifException::conflict(
+                'Invoice payment belongs to another use-case-specific flow'
+            );
+        }
     }
 
     private function appendCrossAudit(
