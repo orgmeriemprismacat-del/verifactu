@@ -994,7 +994,7 @@ class RegalCurs{
    	$numPercentatge = new Numero($percentatge);
    	$numHores = new Numero($hores);
    	$textCodiRegal = new Text($codiRegal);
-   	$numEstil = new Numero(substr($estilRegal,-1));
+   	$numEstil = new Numero(substr($estilRegal, strlen('estil-')));
       if ($origen!='')
    	  $textOrigen = new Text($origen);
       if ($desti!='')
