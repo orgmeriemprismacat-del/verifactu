@@ -1,21 +1,22 @@
 # UC-022 — Diagrames d'activitat ACTUAL i FINAL per pàgina i apartat
 
 **Data:** 03/10/2026  
-**Etiqueta ACTUAL:** codi inspeccionat, no prova de desplegament.  
-**Etiqueta FINAL:** contracte objectiu, no implica implementació.
+**Etiqueta ACTUAL 03/10:** snapshot històric del codi inspeccionat, no prova de desplegament.  
+**Etiqueta FINAL:** contracte objectiu.  
+**Reconciliació 05/10:** `main` ja conté el workspace SIF de pagaments; la #170 parteix d'aquest JS i només deriva la transferència estàndard al canal UC-022.
 
 ## 0. Índex
 
 | ID | Superfície | Estat |
 | --- | --- | --- |
-| P01 | Intranet `/alumnes/pagaments/` — cerca | ACTUAL |
-| P02 | Resultats — import/data/banc i confirmació | ACTUAL |
-| P03 | `ajax/alumnes/efectuarPagament.php` | ACTUAL |
-| P04 | Servei manual SIF | IMPLEMENTAT però no connectat al canal |
-| P05 | Registre final una factura | FINAL / endpoint SIF parcialment implementat |
+| P01 | Intranet `/alumnes/pagaments/` — cerca | HISTÒRIC 03/10; MAIN 05/10 = WORKSPACE SIF |
+| P02 | Resultats — import/data/banc i confirmació | HISTÒRIC 03/10; RECONCILIAT 05/10 |
+| P03 | `ajax/alumnes/efectuarPagament.php` | HISTÒRIC 03/10; ORQUESTRADOR SIF GENERAL A MAIN |
+| P04 | Servei manual SIF | IMPLEMENTAT I CONNECTAT PER UC-022 |
+| P05 | Registre final una factura | IMPLEMENTAT EN BRANCA; E2E PENDENT |
 | P06 | Registre final multifactura | FINAL / UC-105 |
 
-## 1. P01 — Cerca ACTUAL
+## 1. P01 — Cerca ACTUAL (snapshot històric 03/10)
 
 ```plantuml
 @startuml
@@ -38,7 +39,7 @@ stop
 @enduml
 ```
 
-## 2. P02 — Preparació i confirmació ACTUAL
+## 2. P02 — Preparació i confirmació ACTUAL (snapshot històric 03/10)
 
 ```plantuml
 @startuml
@@ -62,7 +63,7 @@ stop
 @enduml
 ```
 
-## 3. P03 — Mutació llegat ACTUAL
+## 3. P03 — Mutació llegat ACTUAL (snapshot històric 03/10)
 
 ```plantuml
 @startuml
@@ -192,7 +193,7 @@ stop
 @startuml
 start
 :Usuari selecciona factura existent;
-if (efact == 1?) then (sí)
+if (TRANSFERENCIA estàndard i no UC-23/UC-24?) then (sí)
   :Introduir import/data/banc;
   :Introduir ID únic del moviment bancari;
   if (banc == TPV/REDSYS?) then (sí)
@@ -219,7 +220,8 @@ if (efact == 1?) then (sí)
     :Enviar a migració/reconciliació;
   endif
 else (no)
-  :Fora UC-022: flux d'emissió + cobrament;
+  :Mantenir orquestrador SIF de main;
+  :UC-23 / UC-24 / compensació / altres rutes;
 endif
 stop
 @enduml
