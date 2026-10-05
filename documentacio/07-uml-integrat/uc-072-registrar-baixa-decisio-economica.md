@@ -1,6 +1,11 @@
 # UC-72 · Registrar baixa i decisió econòmica — fitxa de cas d'ús i UML
 
-**Naturalesa:** expedient que registra la **baixa administrativa** d'una inscripció i la decisió econòmica i fiscal, que poden executar-se en moments diferents. **Estat: DISSENY/PARCIAL.** El catàleg, la migració `enrollment_cancellation_event` i els serveis econòmics parcials existeixen; la fitxa antiga marca `NOT_COMPLETE`. No s'ha acreditat un orquestrador executable de la baixa completa.
+**Naturalesa:** expedient que registra la **baixa administrativa** d'una inscripció i la decisió econòmica i fiscal, que poden executar-se en moments diferents. **Estat: DISSENY/PARCIAL.**
+
+
+
+**Actualització 2026-10-04 — IMPLEMENTACIÓ EN BRANCA:** existeix un orquestrador executable a `audit/uc27-uc72-baixa-sif-2026-10-04` amb cas idempotent, snapshot SIF, decisions `RETURN/CREDIT/COMPENSATE/PARTIAL/NO_RETURN/PENDING`, evidència fiscal obligatòria abans de Moodle i outbox posterior. Vegeu [uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md](uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md). `main` no s'ha de considerar complet fins al merge/CI i resten pendents el pont automàtic UC-074→UC-005 i l'E2E extern.
+ El catàleg, la migració `enrollment_cancellation_event` i els serveis econòmics parcials existeixen; la fitxa antiga marca `NOT_COMPLETE`. No s'ha acreditat un orquestrador executable de la baixa completa.
 
 **Relacions:** UC-27 (baixa administrativa), UC-06 (decisió econòmica), UC-28 (registrar devolució real), UC-29 (crear saldo), UC-29a (consum posterior) i UC-05 (correcció de factura quan sigui procedent). UC-71 és un **canvi**, no una baixa: no s'han de reutilitzar els moviments A→B quan no existeix inscripció destí.
 

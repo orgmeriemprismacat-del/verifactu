@@ -2,7 +2,11 @@
 
 **Funció:** executar una **baixa administrativa** d'una inscripció i conservar-ne el motiu, actor, dates i estat. **UC-72** representa l'expedient complet amb la **decisió econòmica posterior**. La baixa no és sinònim de morositat, `REFUND`, saldo, factura rectificativa ni registre AEAT d'anul·lació.
 
-**Estat:** `[DISSENY/PARCIAL]` al catàleg del repositori. La documentació identifica una acció històrica de baixa a la intranet i l'esquema `enrollment_cancellation_event`, però **no s'ha identificat un orquestrador SIF de baixa implementat** que integri pantalla, event, decisió econòmica, efecte fiscal i notificacions. Els serveis `ManualRefundService`, `CreditBalanceService` i `ManualRectificationService` són operacions posteriors independents.
+**Estat:** `[DISSENY/PARCIAL]` al catàleg del repositori.
+
+**Actualització 2026-10-04 — IMPLEMENTACIÓ EN BRANCA:** l'orquestrador canònic s'ha implementat a `audit/uc27-uc72-baixa-sif-2026-10-04`. La traçabilitat detallada, matriu DOCUMENTAT/IMPLEMENTAT/VERIFICAT/PENDENT i UML final són a [uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md](uc-027-072-auditoria-redisseny-baixa-sif-2026-10-04.md). Fins al merge i CI complet, `main` continua sent parcial. La regla crítica és que una factura SIF emesa es detecta per `fact_rels` encara que el cobrament sigui zero.
+
+ La documentació identifica una acció històrica de baixa a la intranet i l'esquema `enrollment_cancellation_event`, però **no s'ha identificat un orquestrador SIF de baixa implementat** que integri pantalla, event, decisió econòmica, efecte fiscal i notificacions. Els serveis `ManualRefundService`, `CreditBalanceService` i `ManualRectificationService` són operacions posteriors independents.
 
 ## 1. Fitxa del cas d'ús
 
