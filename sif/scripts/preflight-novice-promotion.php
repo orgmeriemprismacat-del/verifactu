@@ -28,6 +28,7 @@ $keyVersion = trim((string) ($novice['key_version'] ?? ''));
 $keyVersionEnv = getenv('SIF_NOVICE_PROMO_KEY_VERSION');
 $signedPathEnv = getenv('SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH');
 $internalApiSecret = (string) ($internalApi['secret'] ?? '');
+$keyId = trim((string) ($internalApi['key_id'] ?? ''));
 $manageRoles = normalizedRoles((array) ($novice['manage_roles'] ?? []));
 
 $checks = [
@@ -46,9 +47,8 @@ $checks = [
     'wrapping_key_is_64_hex' => preg_match('/^[a-f0-9]{64}$/iD', $wrapKey) === 1,
     'wrapping_key_version_configured' => is_string($keyVersionEnv) && trim($keyVersionEnv) !== '',
     'wrapping_key_version_valid' => preg_match('/^[a-z0-9_-]{1,30}$/D', $keyVersion) === 1,
-    'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
-    'internal_api_key_id_valid' => ($keyId = trim((string) ($internalApi['key_id'] ?? ''))) !== ''
-        && strlen($keyId) <= 80,
+    'internal_api_key_id_configured' => $keyId !== '',
+    'internal_api_key_id_valid' => $keyId !== '' && strlen($keyId) <= 80,
     'internal_api_secret_configured' => trim($internalApiSecret) !== '',
     'internal_api_secret_strong' => strlen($internalApiSecret) >= 32,
     'novice_signed_path_configured' => is_string($signedPathEnv) && trim($signedPathEnv) !== '',
