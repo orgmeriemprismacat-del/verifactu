@@ -221,6 +221,7 @@ function renderWorkspace($target, data) {
         '<hr>' +
         '<form class="sif-payment-form" data-uuid="' + sifEscape(uuid) +
         '" data-num-visible="' + sifEscape(data.invoice.num_visible || '') +
+        '" data-flow-variant="' + sifEscape(data.flow_variant || 'CURS') +
         '" data-command="' + sifEscape(commandId) + '">' +
         '<div class="form-row">' +
         '<div class="form-group col-md-2">' +
@@ -435,7 +436,14 @@ function registerWorkspacePayment($form) {
         payload.uuid_credit = $form.find('.sif-credit').val().trim();
     }
 
-    if (method === 'TRANSFERENCIA' && !payload.is_installment && !payload.is_claim) {
+    const flowVariant = String($form.data('flow-variant') || 'CURS').toUpperCase();
+    const usesUc022 = flowVariant === 'CURS' || flowVariant === 'EMPRESA_RESPONSABLE';
+
+    if (method === 'TRANSFERENCIA'
+        && !payload.is_installment
+        && !payload.is_claim
+        && usesUc022
+    ) {
         return registerUc022Transfer($form, payload);
     }
 
