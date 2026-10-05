@@ -14,7 +14,12 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         private int $maxBytes = 20971520,
         ?string $publicRoot = null
     ) {
-        $resolved = realpath(trim($root));
+        $root = trim($root);
+        if ($root === '') {
+            throw new \RuntimeException('Private document root is not configured or writable');
+        }
+
+        $resolved = realpath($root);
         if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
             throw new \RuntimeException('Private document root is not configured or writable');
         }
