@@ -6,7 +6,11 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $baseDir = dirname(__DIR__);
-$baseUrl = trim((string) (getenv('SIF_INTERNAL_API_BASE_URL') ?: ''));
+$apiUrl = trim((string) (
+    getenv('SIF_MANUAL_TRANSFER_API_URL')
+        ?: getenv('SIF_INTERNAL_API_URL')
+        ?: ''
+));
 $keyId = trim((string) (getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
 $secret = trim((string) (getenv('SIF_INTERNAL_API_SECRET') ?: ''));
 $signedPath = trim((string) (
@@ -21,9 +25,8 @@ $roles = array_values(array_filter(array_map(
 )));
 
 $checks = [
-    'base_url_present' => $baseUrl !== '',
-    'base_url_https' => false,
-    'base_url_has_no_path' => false,
+    'api_url_present' => $apiUrl !== '',
+    'api_url_https' => false,
     'internal_api_key_id_present' => $keyId !== '',
     'internal_api_secret_present' => $secret !== '',
     'internal_api_secret_minimum_length' => strlen($secret) >= 32,
@@ -37,13 +40,11 @@ $checks = [
     'payments_js_file' => is_file($baseDir . '/js/alumnes-pagaments.js'),
 ];
 
-if ($baseUrl !== '') {
-    $parts = parse_url($baseUrl);
+if ($apiUrl !== '') {
+    $parts = parse_url($apiUrl);
     if (is_array($parts)) {
-        $checks['base_url_https'] =
+        $checks['api_url_https'] =
             strtolower((string) ($parts['scheme'] ?? '')) === 'https';
-        $path = (string) ($parts['path'] ?? '');
-        $checks['base_url_has_no_path'] = $path === '' || $path === '/';
     }
 }
 
@@ -59,7 +60,7 @@ $result = [
     'php_version' => PHP_VERSION,
     'checks' => $checks,
     'configuration' => [
-        'sif_base_url' => $baseUrl !== '' ? $baseUrl : null,
+        'sif_api_url' => $apiUrl !== '' ? $apiUrl : null,
         'signed_path' => $signedPath,
         'manual_transfer_roles' => $roles,
         'key_id_sha256' => $keyId !== '' ? hash('sha256', $keyId) : null,
