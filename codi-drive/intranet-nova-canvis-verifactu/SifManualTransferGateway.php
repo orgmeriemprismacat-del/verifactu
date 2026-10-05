@@ -4,18 +4,13 @@ require_once __DIR__ . '/SifInternalApiClient.php';
 
 final class SifManualTransferGateway
 {
-    public function __construct(
-        private SifInternalApiClient $client,
-        private string $path = '/api/payments/manual-transfer.php'
-    ) {
+    public function __construct(private SifInternalApiClient $client)
+    {
     }
 
     public static function fromEnvironment(): self
     {
-        return new self(
-            SifInternalApiClient::fromEnvironment(),
-            (string) (getenv('SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH') ?: '/api/payments/manual-transfer.php')
-        );
+        return new self(new SifInternalApiClient());
     }
 
     public function register(
@@ -46,6 +41,6 @@ final class SifManualTransferGateway
             }
         }
 
-        return $this->client->post($this->path, $payload, $actorId, $roles);
+        return $this->client->registerManualTransfer($actorId, $roles, $payload);
     }
 }
