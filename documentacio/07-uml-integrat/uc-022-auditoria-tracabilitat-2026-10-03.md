@@ -1,5 +1,7 @@
 # UC-022 — Auditoria detallada i matriu de traçabilitat
 
+> **Reconciliació 05/10/2026:** els apartats marcats ACTUAL del 03/10 són una fotografia històrica del llegat. El `main` vigent ja incorpora el workspace SIF de `/alumnes/pagaments/` (PR #196). La #170 s'ha rebasat sobre aquest `main` i el seu overlay JS parteix del workspace nou; només la transferència estàndard es deriva al canal UC-022 especialitzat.
+
 **Data:** 03/10/2026  
 **Cas:** UC-022 · Registrar una transferència rebuda  
 **Mètode:** lectura estàtica exhaustiva de documentació, PHP/JS llegat, nucli SIF i tests del repositori.  
@@ -19,7 +21,7 @@
 | Pantalla intranet «Pagaments» | IMPLEMENTAT LLEGAT / VERIFICAT CODI | `codi-drive/intranet-actual/alumnes-pagaments.php` + JS |
 | Endpoint llegat de comanda | IMPLEMENTAT LLEGAT / VERIFICAT CODI | `ajax/alumnes/efectuarPagament.php` |
 | Endpoint SIF intern → ManualPaymentService | **IMPLEMENTAT EN AQUESTA BRANCA** | `sif/public/api/payments/manual-transfer.php` + `ManualTransferCommandService` |
-| Autorització específica, CSRF i POST | PENDENT | el flux ACTUAL usa GET i sessió serialitzada |
+| Autorització específica, CSRF i POST | **IMPLEMENTAT EN BRANCA** | workspace SIF de `main` + token CSRF + endpoint UC-022 POST |
 | Identitat bancària externa única | **IMPLEMENTADA AL CONTRACTE SIF** | `external_bank_event_id` → `PROVIDER_REF` + idempotència SHA-256 de l'event bancari |
 | Conciliació transversal entre canals | PENDENT | no localitzat resolvedor bancari |
 | Una transferència → N factures | PENDENT UC-105 | builder manual crea una sola allocation |
@@ -203,11 +205,12 @@ S'han afegit dos components a `codi-drive/intranet-nova-canvis-verifactu/`:
 - `SifInternalApiClient.php`: client genèric server-to-server que genera request UUID, normalitza rols, calcula el body hash, construeix la cadena canònica i signa amb HMAC SHA-256 exactament com espera `InternalApiAuthenticator`.
 - `SifManualTransferGateway.php`: adaptador UC-022 que envia `num_visible`, import, data, `external_bank_event_id`, referència, banc i notes a `POST /api/payments/manual-transfer.php`.
 
-Aquests fitxers **encara no estan connectats al JavaScript/endpoint llegat**. La raó és deliberada: el flux actual no disposa d'una font fiable d'`external_bank_event_id` ni d'un contracte CSRF local documentat. Connectar-lo inventant un identificador derivat de data/import/banc degradaria la garantia que acabem d'implementar.
+Aquests components ja estan connectats al workspace SIF vigent: la UI exigeix l'`external_bank_event_id` real de l'extracte/export bancari, obté CSRF i deriva només la transferència estàndard al canal UC-022. No es fabrica cap identificador a partir de data/import/banc.
 
 ### 10.1. Configuració runtime requerida a la intranet
 
-- `SIF_INTERNAL_API_BASE_URL`
+- `SIF_INTERNAL_API_URL` (contracte del client SIF vigent de `main`)
+- opcional `SIF_MANUAL_TRANSFER_API_URL`
 - `SIF_INTERNAL_API_KEY_ID`
 - `SIF_INTERNAL_API_SECRET`
 - opcional `SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH`
@@ -258,7 +261,7 @@ Implementat a `codi-drive/intranet-nova-canvis-verifactu`:
 - `SifPaymentSessionGuard.php`: sessió obligatòria, refresc dels rols vigents des de BD i CSRF amb comparació constant.
 - `ajax/alumnes/obtenirTokenPagamentSif.php`: obtenció del token CSRF, només lectura i `no-store`.
 - `ajax/alumnes/registrarTransferenciaSif.php`: només POST JSON; no accepta mutació GET; obté actor/rol de sessió i no del navegador.
-- `js/alumnes-pagaments.js`: per `efact=1` exigeix l'ID real del moviment bancari i usa el nou POST.
+- `js/alumnes-pagaments.js`: parteix del JS de pagaments de `main`; per `TRANSFERENCIA` estàndard (no UC-23/UC-24) exigeix l'ID real del moviment bancari i usa el nou POST.
 - `SifInternalApiClient.php`: signatura HMAC server-to-server; el secret no passa al navegador.
 
 ### 11.5. Separació transferència / TPV
