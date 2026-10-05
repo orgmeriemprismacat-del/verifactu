@@ -38,11 +38,25 @@ final class CourseChangeRepository
     public function latestForEnrollment(\PDO $db, int $sourceEnrollmentId): ?array
     {
         $stmt = $db->prepare(
-            'SELECT * FROM course_change_event
-             WHERE SOURCE_ENROLLMENT_ID = ? OR TARGET_ENROLLMENT_ID = ?
-             ORDER BY CREATED_AT DESC LIMIT 1'
+            "SELECT * FROM course_change_event
+             WHERE (SOURCE_ENROLLMENT_ID = ? OR TARGET_ENROLLMENT_ID = ?)
+               AND STATUS = 'COMPLETED'
+             ORDER BY COMPLETED_AT DESC, CREATED_AT DESC LIMIT 1"
         );
         $stmt->execute([$sourceEnrollmentId, $sourceEnrollmentId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function activeForEnrollment(\PDO $db, int $enrollmentId): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT * FROM course_change_event
+             WHERE (SOURCE_ENROLLMENT_ID = ? OR TARGET_ENROLLMENT_ID = ?)
+               AND STATUS <> 'COMPLETED'
+             ORDER BY CREATED_AT DESC LIMIT 1"
+        );
+        $stmt->execute([$enrollmentId, $enrollmentId]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
