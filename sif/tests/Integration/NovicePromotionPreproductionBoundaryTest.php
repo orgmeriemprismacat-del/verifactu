@@ -3,6 +3,8 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\ScriptRunner;
+use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class NovicePromotionPreproductionBoundaryTest
 {
@@ -36,22 +38,38 @@ final class NovicePromotionPreproductionBoundaryTest
         $source = $this->read('sif/scripts/preflight-novice-promotion.php');
 
         foreach ([
+            'php_mbstring',
+            'hash_hmac_available',
             'wrapping_key_is_64_hex',
+            'wrapping_key_version_configured',
+            'wrapping_key_version_valid',
+            'internal_api_secret_strong',
+            'novice_signed_path_configured',
             'novice_manage_roles_configured',
             'novice_signed_path_correct',
             'sif_database_connectivity',
             'legacy_database_connectivity',
             'commercial_operation_table',
+            'commercial_operation_party_table',
             'discount_validation_table',
             'commercial_entitlement_table',
             'commercial_entitlement_event_table',
             'novice_promotion_grant_table',
             'novice_promotion_code_outbox_table',
             'novice_promotion_application_table',
+            'factura_table',
+            'fact_rels_table',
+            'payment_transaction_table',
+            'payment_allocation_table',
+            'internal_api_request_table',
+            'legacy_inscripcions_table',
+            'legacy_recent_titulat_table',
             'grant_service_present',
             'code_preparation_service_present',
             'student_summary_service_present',
             'secretary_projector_present',
+            'internal_api_authenticator_present',
+            'internal_api_request_repository_present',
             'api_endpoint_present',
             'local_test_runner_present',
         ] as $check) {
@@ -68,6 +86,39 @@ final class NovicePromotionPreproductionBoundaryTest
         ] as $environmentVariable) {
             Assert::stringContainsString("'" . $environmentVariable . "'", $source);
         }
+    }
+
+    public function testPreflightExecutableReturnsStructuredRuntimeChecks(): void
+    {
+        TestDatabase::fresh();
+
+        $result = ScriptRunner::run('scripts/preflight-novice-promotion.php', [
+            'SIF_ENV' => 'test',
+            'SIF_NOVICE_PROMO_WRAP_KEY_HEX' => str_repeat('b', 64),
+            'SIF_NOVICE_PROMO_KEY_VERSION' => 'test-v1',
+            'SIF_NOVICE_PROMOTION_MANAGE_ROLES' => 'SECRETARIA',
+            'SIF_INTERNAL_API_KEY_ID' => 'uc111-test-key',
+            'SIF_INTERNAL_API_SECRET' => str_repeat('s', 32),
+            'SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH' => '/api/novice-promotion/manage.php',
+        ]);
+
+        Assert::same('', $result['stderr']);
+        Assert::same(true, in_array($result['exit_code'], [0, 1], true));
+
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same('test', $json['environment']);
+        Assert::same(true, $json['checks']['sif_database_connectivity']);
+        Assert::same(true, $json['checks']['wrapping_key_is_64_hex']);
+        Assert::same(true, $json['checks']['wrapping_key_version_valid']);
+        Assert::same(true, $json['checks']['internal_api_secret_strong']);
+        Assert::same(true, $json['checks']['commercial_operation_party_table']);
+        Assert::same(true, $json['checks']['factura_table']);
+        Assert::same(true, $json['checks']['fact_rels_table']);
+        Assert::same(true, $json['checks']['payment_transaction_table']);
+        Assert::same(true, $json['checks']['payment_allocation_table']);
+        Assert::same(true, $json['checks']['internal_api_request_table']);
+        Assert::same(true, $json['checks']['internal_api_authenticator_present']);
+        Assert::same(true, $json['checks']['internal_api_request_repository_present']);
     }
 
     public function testPreflightDoesNotPrintSecretValues(): void
