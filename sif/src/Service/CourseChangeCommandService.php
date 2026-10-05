@@ -77,26 +77,30 @@ final class CourseChangeCommandService
             throw SifException::validation('Course-change correlation ID is too long');
         }
 
-        $active = $this->events->activeForEnrollment(
-            $this->db,
-            (int) $preview['source_enrollment_id']
-        );
-        if ($active !== null
-            && (string) $active['IDEMPOTENCY_KEY'] !== $key
-        ) {
-            throw SifException::conflict(
-                'Another course change for this enrollment is still pending or requires review'
-            );
-        }
-
-        $parent = $this->events->latestForEnrollment(
-            $this->db,
-            (int) $preview['source_enrollment_id']
-        );
-        $parentUuid = is_array($parent) ? (string) $parent['UUID_EVENT'] : null;
+        $sourceEnrollmentId = (int) $preview['source_enrollment_id'];
 
         $this->db->beginTransaction();
         try {
+            $this->events->lockEnrollment($this->db, $sourceEnrollmentId);
+
+            $active = $this->events->activeForEnrollment(
+                $this->db,
+                $sourceEnrollmentId
+            );
+            if ($active !== null
+                && (string) $active['IDEMPOTENCY_KEY'] !== $key
+            ) {
+                throw SifException::conflict(
+                    'Another course change for this enrollment is still pending or requires review'
+                );
+            }
+
+            $parent = $this->events->latestForEnrollment(
+                $this->db,
+                $sourceEnrollmentId
+            );
+            $parentUuid = is_array($parent) ? (string) $parent['UUID_EVENT'] : null;
+
             $created = $this->events->createOrReuse($this->db, [
                 'idempotency_key' => $key,
                 'source_enrollment_id' => (int) $preview['source_enrollment_id'],
