@@ -26,6 +26,8 @@ use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
+header('Cache-Control: private, no-store');
+
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
