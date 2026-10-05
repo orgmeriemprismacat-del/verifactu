@@ -2,8 +2,6 @@
 
 namespace Prisma\Sif\Repository;
 
-use Prisma\Sif\Exception\SifException;
-
 final class ManualPaymentInvoiceRepository
 {
     public function findByUuid(\PDO $db, string $uuidFactura, bool $forUpdate = false): ?array

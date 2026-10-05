@@ -219,19 +219,6 @@ jobs:
 
       - name: Lint UC-002 intranet payment boundary
         run: |
-          php -l codi-drive/intranet-actual/Intranet.php
-          php -l codi-drive/intranet-nova-canvis-verifactu/Intranet.php
-          php -l codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php
-          php -l codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php
-          php -l codi-drive/intranet-actual/SifInternalApiClient.php
-          php -l codi-drive/intranet-actual/SifExistingInvoicePaymentAccess.php
-          php -l codi-drive/intranet-actual/Uc002LegacyPaymentProjectionApplier.php
-          php -l codi-drive/intranet-actual/ajax/alumnes/sifPagamentFacturaToken.php
-          php -l codi-drive/intranet-actual/ajax/alumnes/sifPagamentFactura.php
-          node --check codi-drive/intranet-actual/js/alumnes-pagaments.js
-
-      - name: Lint UC-002 intranet payment boundary
-        run: |
           php -l codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php
           php -l codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php
           node --check codi-drive/intranet-actual/js/alumnes-pagaments.js

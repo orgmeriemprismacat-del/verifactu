@@ -1,7 +1,5 @@
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "https://intranet.prisma.cat/ajax/";
-let uc002CsrfToken = '';
-let uc002Authoritative = false;
 
 $(document).bind("ajaxSend", function () {
     mostrarModalLoading();

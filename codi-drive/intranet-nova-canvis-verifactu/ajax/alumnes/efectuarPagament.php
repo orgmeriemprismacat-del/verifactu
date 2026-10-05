@@ -23,18 +23,6 @@ require_once $root . '/SifPaymentWorkspace.php';
 $user = null;
 $intranet = null;
 
-header('Cache-Control: no-store');
-
-if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
-    header('Allow: POST');
-    http_response_code(405);
-    echo 'Error: mètode no permès';
-    return;
-}
-
-$usuariObject = null;
-$intranetObject = null;
-
 try {
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
     LegacyInvoiceMutationAuthorization::assertSameOrigin();

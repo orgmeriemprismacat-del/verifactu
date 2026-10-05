@@ -77,17 +77,7 @@ final class PaymentService
         }
 
         try {
-    private function createOrReusePaymentOn(\PDO $db, array $payload): array
-    {
-        $existing = $this->payments->findByIdempotencyKey(
-            $db,
-            $payload['idempotency_key'],
-            true
-        );
-        if ($existing !== null) {
-            $this->assertSamePayload($payload, $existing);
-            return $this->existingResult($existing);
-        }
+            $created = $this->payments->createPayment($db, $payload);
 
             return $this->finalizeResult($db, $payload, [
                 'ok' => true,
