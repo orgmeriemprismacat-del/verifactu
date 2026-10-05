@@ -21,6 +21,9 @@ final class ManualPaymentPayloadBuilder
         $reference = $this->optionalString($input, ['reference', 'referencia', 'referencia_bancaria']);
         $bank = $this->optionalString($input, ['bank', 'banc']);
         $externalBankEventId = $this->optionalString($input, ['external_bank_event_id', 'bank_event_id', 'provider_ref']);
+        if ($externalBankEventId !== null && $bank !== null) {
+            $bank = strtoupper($bank);
+        }
 
         $canonicalReference = $externalBankEventId !== null
             ? $this->bankEventReference($bank, $externalBankEventId)
