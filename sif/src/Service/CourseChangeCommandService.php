@@ -200,7 +200,8 @@ final class CourseChangeCommandService
             }
 
             $classification = $this->one(
-                'SELECT ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID
+                'SELECT ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                        REASON_CODE, CHANGESET_JSON
                  FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 1',
                 [$classificationEventUuid]
             );
@@ -212,6 +213,32 @@ final class CourseChangeCommandService
             ) {
                 throw SifException::conflict(
                     'Fiscal completion is not backed by an approved UC-74 decision for the original invoice'
+                );
+            }
+
+            $classificationPayload = $this->decodeClassificationEvidence(
+                $classification['CHANGESET_JSON'] ?? null
+            );
+            $classificationDecision = strtoupper(trim((string) (
+                $classificationPayload['decision'] ?? ''
+            )));
+            $classificationSource = strtoupper(trim((string) (
+                $classificationPayload['source_uc'] ?? ''
+            )));
+            $classificationReason = strtoupper(trim((string) (
+                $classificationPayload['reason_code'] ?? ''
+            )));
+            $recordedReason = strtoupper(trim((string) (
+                $classification['REASON_CODE'] ?? ''
+            )));
+            if ($classificationDecision !== 'RECTIFICATION'
+                || $classificationSource !== 'UC-74'
+                || $classificationReason === ''
+                || $recordedReason === ''
+                || !hash_equals($recordedReason, $classificationReason)
+            ) {
+                throw SifException::conflict(
+                    'Fiscal completion requires immutable UC-74 rectification classification evidence'
                 );
             }
 
@@ -243,11 +270,48 @@ final class CourseChangeCommandService
                         'Replacement invoice must be a distinct SIF invoice'
                     );
                 }
-                if ($this->one(
-                    'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA = ? LIMIT 1',
+                $replacement = $this->one(
+                    'SELECT UUID_FACTURA, TIPUS_FACTURA, BILLING_NIF_CIF, TOTAL
+                     FROM factura WHERE UUID_FACTURA = ? LIMIT 1',
                     [$replacementUuid]
-                ) === null) {
+                );
+                if ($replacement === null) {
                     throw SifException::conflict('Replacement SIF invoice was not found');
+                }
+                if (str_starts_with(
+                    strtoupper(trim((string) $replacement['TIPUS_FACTURA'])),
+                    'R'
+                )) {
+                    throw SifException::conflict(
+                        'Replacement invoice must be a normal SIF invoice, not another rectification'
+                    );
+                }
+
+                $original = $this->one(
+                    'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA = ? LIMIT 1',
+                    [$originalUuid]
+                );
+                if ($original === null
+                    || !$this->sameIdentifier(
+                        (string) $original['BILLING_NIF_CIF'],
+                        (string) $replacement['BILLING_NIF_CIF']
+                    )
+                ) {
+                    throw SifException::conflict(
+                        'Replacement invoice belongs to a different billing holder'
+                    );
+                }
+
+                $expectedReplacementTotal = trim((string) (
+                    $preview['impact']['target_total'] ?? ''
+                ));
+                if (!$this->sameMoney(
+                    $expectedReplacementTotal,
+                    (string) $replacement['TOTAL']
+                )) {
+                    throw SifException::conflict(
+                        'Replacement invoice total does not match the confirmed course-change target'
+                    );
                 }
             } else {
                 $replacementUuid = '';
@@ -429,6 +493,63 @@ final class CourseChangeCommandService
             $stable,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
         ));
+    }
+
+    private function decodeClassificationEvidence(mixed $value): array
+    {
+        if (!is_string($value) || trim($value) === '') {
+            throw SifException::conflict('UC-74 classification evidence is empty');
+        }
+
+        try {
+            $decoded = json_decode($value, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('UC-74 classification evidence is malformed');
+        }
+
+        $classification = is_array($decoded)
+            ? ($decoded['classification'] ?? null)
+            : null;
+        if (!is_array($classification)) {
+            throw SifException::conflict(
+                'UC-74 classification evidence has no immutable classification payload'
+            );
+        }
+
+        return $classification;
+    }
+
+    private function sameIdentifier(string $left, string $right): bool
+    {
+        $normalize = static fn (string $value): string => strtoupper(
+            preg_replace('/[^A-Z0-9]/i', '', trim($value))
+        );
+
+        $left = $normalize($left);
+        $right = $normalize($right);
+
+        return $left !== '' && $right !== '' && hash_equals($left, $right);
+    }
+
+    private function sameMoney(string $left, string $right): bool
+    {
+        $normalize = static function (string $value): ?int {
+            $value = str_replace(',', '.', trim($value));
+            if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $value) !== 1) {
+                return null;
+            }
+            [$whole, $decimals] = array_pad(explode('.', $value, 2), 2, '');
+            $decimals = str_pad($decimals, 2, '0');
+
+            return ((int) $whole * 100) + (int) substr($decimals, 0, 2);
+        };
+
+        $leftCents = $normalize($left);
+        $rightCents = $normalize($right);
+
+        return $leftCents !== null
+            && $rightCents !== null
+            && $leftCents === $rightCents;
     }
 
     private function one(string $sql, array $params): ?array
