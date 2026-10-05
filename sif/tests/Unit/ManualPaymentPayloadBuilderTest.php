@@ -79,6 +79,23 @@ final class ManualPaymentPayloadBuilderTest
         (new PaymentPayloadValidator())->validate($payload);
     }
 
+    public function testRejectsLossyOrScientificTransferAmounts(): void
+    {
+        foreach (['0.005', '1e2', '12.345'] as $amount) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualPaymentPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => $amount,
+                        'movement_date' => '2026-10-03',
+                    ]
+                ),
+                422
+            );
+        }
+    }
+
     public function testRejectsMissingTransferAmount(): void
     {
         Assert::throws(
