@@ -2,13 +2,13 @@
 
 **Objectiu:** vincular un cobrament bancari confirmat amb una factura SIF preexistent. És una especialització de UC-02, diferent d'emetre factura (UC-01/04), d'un pagament fraccionat consignat manualment (UC-23) i d'una devolució (UC-28).
 
-**Codi revisat:** `ManualPaymentService`, `ManualPaymentPayloadBuilder`, `ManualPaymentInvoiceRepository`, `PaymentService` i `PaymentRepository`. L'endpoint genèric `public/api/payments/register.php` construeix `PaymentService` directament; no acredita, per si sol, la connexió de la pantalla d'intranet amb el servei manual.
+**Codi revisat:** nucli `ManualPaymentService`/`PaymentService`, `ManualTransferCommandService`, endpoint intern signat, guard/CSRF d'intranet, client HMAC, projecció legacy, auditoria i notification outbox. Les seccions inicials que descriuen GET/referència textual es conserven com a **ACTUAL llegat/històric**; el tall FINAL implementat està resumit a l'apartat 6 i dossiers ACTUAL/FINAL.
 
 ## 1. Fitxa del cas d'ús
 
 | Camp | Dades i comportament |
 | --- | --- |
-| Actor principal | Operador de gestió amb permisos, encara pendents d'acreditar en la integració de la pantalla. |
+| Actor principal | Operador de gestió autenticat; el canal implementat refresca rols des de BD, exigeix rol UC-022 i protegeix la comanda amb CSRF + HMAC. |
 | Disparador | S'ha verificat l'ingrés d'una transferència i cal aplicar-lo a una factura identificada. |
 | Precondició | Factura existent; confirmació bancària de l'entrada econòmica i identificació inequívoca de l'operació. **El servei no consulta el banc per verificar-la.** |
 | Identificadors acceptats | UUID o número visible de la factura, localitzats amb `ManualPaymentInvoiceRepository`. |
@@ -39,7 +39,7 @@
 | **P2. Referència coincident entre operacions diferents** | Una clau per només referència pot recuperar un moviment d'una altra factura si la referència no és globalment única. Cal conciliació per import, emissor i factura i bloqueig del conflicte. |
 | **P3. Canals i auditoria** | El servei no valida permisos d'usuari ni executa la conciliació bancària; el contracte final de pantalla, l'auditoria funcional i el procediment de revisió estan pendents. |
 
-**Proves localitzades, no executades:** `ManualPaymentServiceTest::testRegistersManualPaymentAgainstExistingInvoiceByUuid`, `testRegistersManualPaymentByVisibleInvoiceNumber`, `testRejectsUnknownInvoiceBeforeRegisteringPayment`.
+**Proves del nucli localitzades; posteriorment executades en CI focalitzat:** `ManualPaymentServiceTest::testRegistersManualPaymentAgainstExistingInvoiceByUuid`, `testRegistersManualPaymentByVisibleInvoiceNumber`, `testRejectsUnknownInvoiceBeforeRegisteringPayment`.
 
 ### 1.3. Revisió: identificar l'ingrés i les inscripcions — PENDENT
 
@@ -301,4 +301,16 @@ Note over R,A: El resolvedor de fet bancari i l'assignació de moviment existent
 
 [Fitxa anterior UC-22](../06-fitxes-funcionals/uc-022.md) · [UC-02 pagament](uc-002-registrar-cobrament-factura.md) · [ManualPaymentService](../../sif/src/Service/ManualPaymentService.php) · [ManualPaymentPayloadBuilder](../../sif/src/Service/ManualPaymentPayloadBuilder.php) · [PaymentRepository](../../sif/src/Repository/PaymentRepository.php) · [ManualPaymentServiceTest](../../sif/tests/Integration/ManualPaymentServiceTest.php).
 
-**Pendent:** conciliació bancària, permisos, política de referències, comprovació de peticions idempotents contradictòries i assignacions múltiples.
+**Estat actual:** permisos, POST/CSRF/HMAC, identitat bancària namespaced i conflicte idempotent estan implementats. Pendent: importació/conciliació bancària automatitzada i assignacions múltiples (UC-105).
+
+
+## 6. Auditoria ACTUAL/FINAL — 03/10/2026
+
+A partir d'aquesta revisió, el present UML integrat es complementa amb dossiers separats per evitar barrejar codi executable i arquitectura objectiu:
+
+- [Auditoria i traçabilitat](uc-022-auditoria-tracabilitat-2026-10-03.md)
+- [Classes/components ACTUAL/FINAL](uc-022-classes-actual-final.md)
+- [Seqüències ACTUAL/FINAL](uc-022-sequencies-actual-final.md)
+- [Activitats per pàgina/apartat](uc-022-activitats-pagines-actual-final.md)
+
+**Estat vigent:** el circuit GET es conserva només com a ACTUAL llegat. El tall FINAL `efact=1` està implementat amb POST+CSRF → HMAC → `ManualTransferCommandService` → ledger/auditoria → projecció legacy/outbox. El workflow focalitzat del PR #170 ja ha tingut execució verda; resta E2E de preproducció.
