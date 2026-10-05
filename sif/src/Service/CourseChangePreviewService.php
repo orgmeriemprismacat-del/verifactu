@@ -143,7 +143,7 @@ final class CourseChangePreviewService
                  FROM invoice_before_payment_coverage c
                  JOIN factura f ON f.UUID_FACTURA = c.UUID_FACTURA
                  WHERE c.SOURCE_TYPE = ? AND c.SOURCE_ID = ?
-                 ORDER BY f.DATE_CREATED, f.ID'
+                 ORDER BY f.CREATED_AT, f.ID'
             );
             $stmt->execute(['INSCRIPCIO', $idInsc]);
             return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
