@@ -10,6 +10,9 @@ final class ManualTransferIntranetAdapterTest
     {
         $root = dirname(__DIR__, 3);
 
+        $client = file_get_contents(
+            $root . '/codi-drive/intranet-nova-canvis-verifactu/SifInternalApiClient.php'
+        );
         $guard = file_get_contents(
             $root . '/codi-drive/intranet-nova-canvis-verifactu/SifPaymentSessionGuard.php'
         );
@@ -23,10 +26,24 @@ final class ManualTransferIntranetAdapterTest
             $root . '/codi-drive/intranet-nova-canvis-verifactu/js/alumnes-pagaments.js'
         );
 
-        foreach ([$guard, $endpoint, $token, $js] as $source) {
+        foreach ([$client, $guard, $endpoint, $token, $js] as $source) {
             if ($source === false) {
                 Assert::fail('Could not read UC-022 intranet adapter source');
             }
+        }
+
+        foreach ([
+            'viewInvoice',
+            'registerPayment',
+            'manageEnrollmentCancellation',
+            'registerManualTransfer',
+            'SIF_INTERNAL_API_URL',
+            'SIF_INTERNAL_MANUAL_TRANSFER_SIGNED_PATH',
+        ] as $needle) {
+            Assert::stringContainsString($needle, $client);
+        }
+        if (str_contains($client, 'SIF_INTERNAL_API_BASE_URL')) {
+            Assert::fail('UC-022 must extend the current SIF client contract instead of replacing it.');
         }
 
         Assert::stringContainsString('SELECT ROLS FROM usuaris', $guard);
@@ -38,6 +55,7 @@ final class ManualTransferIntranetAdapterTest
         Assert::stringContainsString("'POST'", $endpoint);
         Assert::stringContainsString('HTTP_X_CSRF_TOKEN', $endpoint);
         Assert::stringContainsString('SifManualTransferGateway::fromEnvironment()', $endpoint);
+        Assert::stringContainsString("\$result['_http_status']", $endpoint);
         Assert::stringContainsString('external_bank_event_id', $endpoint);
         Assert::stringContainsString('Card payments must use the Redsys flow', $endpoint);
 
