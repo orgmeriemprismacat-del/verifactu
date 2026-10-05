@@ -69,6 +69,73 @@ final class InvoiceBeforePaymentServiceTest
         );
     }
 
+    public function testQueuesPdfAfterFiscalCommitAndReusesSameDocumentJobOnRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $queue = new InvoiceBeforePaymentDocumentQueueService(
+            new TransactionRunner($db),
+            new DocumentJobRepository(),
+            'uc004-fiscal-pdf-v1'
+        );
+        $service = new InvoiceBeforePaymentService(
+            new InvoiceBeforePaymentPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db),
+            $queue
+        );
+        $input = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|FACTURA_ABANS_COBRAR|REF:DOC-POST-COMMIT',
+            'source_channel' => 'INTRANET',
+        ]);
+
+        $first = $service->issueBeforePayment($input);
+        $second = $service->issueBeforePayment($input);
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same('PENDING', $first['document_status']);
+        Assert::same('PENDING', $second['document_status']);
+        Assert::same(false, $first['document_job']['reused']);
+        Assert::same(true, $second['document_job']['reused']);
+        Assert::same($first['document_job']['uuid_job'], $second['document_job']['uuid_job']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+    }
+
+    public function testDocumentQueueFailureNeverRollsBackOrDuplicatesFiscalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $failingQueue = new class implements InvoiceBeforePaymentDocumentQueueInterface {
+            public function ensurePdf(string $uuidFactura, string $invoiceIdempotencyKey): array
+            {
+                throw new \RuntimeException('Simulated document queue outage');
+            }
+        };
+
+        $service = new InvoiceBeforePaymentService(
+            new InvoiceBeforePaymentPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db),
+            $failingQueue
+        );
+        $input = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|FACTURA_ABANS_COBRAR|REF:DOC-QUEUE-FAIL',
+            'source_channel' => 'INTRANET',
+        ]);
+
+        $first = $service->issueBeforePayment($input);
+        $second = $service->issueBeforePayment($input);
+
+        Assert::same('ERROR', $first['document_status']);
+        Assert::same('DOCUMENT_QUEUE_FAILED', $first['document_error_code']);
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     public function testBuilderDerivesIdempotencyAndForcesInvoiceBeforePaymentFlags(): void
     {
         $payload = (new InvoiceBeforePaymentPayloadBuilder())->build(Fixtures::invoicePayload([
