@@ -3,6 +3,8 @@
 include '../../ConnexioIntranet.php';
 include '../../Text.php';
 include '../../Usuari.php';
+include '../../Intranet.php';
+include '../../LegacyInvoiceMutationAuthorization.php';
 include '../../SifPaymentSessionGuard.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -17,6 +19,20 @@ try {
 
     $guard = new SifPaymentSessionGuard();
     $actor = $guard->actor();
+
+    $storedUser = $_SESSION['usuari'] ?? null;
+    $storedIntranet = $_SESSION['intranet'] ?? null;
+    $sessionUser = is_string($storedUser) ? @unserialize($storedUser) : $storedUser;
+    $sessionIntranet = is_string($storedIntranet)
+        ? @unserialize($storedIntranet)
+        : $storedIntranet;
+
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertCanEdit(
+        $sessionUser,
+        $sessionIntranet,
+        '/alumnes/pagaments/'
+    );
 
     echo json_encode([
         'ok' => true,
