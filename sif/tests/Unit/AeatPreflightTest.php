@@ -10,11 +10,13 @@ final class AeatPreflightTest
     public function testRejectsMissingOrInsecureConfiguration(): void
     {
         $result = (new AeatPreflight())->check([
+            'mode' => 'disabled',
             'wsdl' => 'http://example.test/service.wsdl',
             'endpoint' => '',
         ]);
 
         Assert::same(false, $result['ready']);
+        Assert::same(false, $result['checks']['aeat_mode_test']);
         Assert::same(false, $result['checks']['wsdl_https']);
         Assert::same(false, $result['checks']['endpoint_https']);
         Assert::same(false, $result['checks']['certificate_readable']);
@@ -30,6 +32,7 @@ final class AeatPreflightTest
 
         try {
             $result = (new AeatPreflight())->check([
+                'mode' => 'test',
                 'wsdl' => 'https://prewww2.aeat.es/service.wsdl',
                 'endpoint' => 'https://prewww1.aeat.es/service',
                 'xsd_path' => $temporary,
@@ -41,6 +44,7 @@ final class AeatPreflightTest
                 'installation_id' => 'TEST-01',
             ]);
 
+            Assert::same(true, $result['checks']['aeat_mode_test']);
             Assert::same(true, $result['checks']['xsd_readable']);
             Assert::same(true, $result['checks']['certificate_readable']);
             Assert::same(true, $result['checks']['certificate_password_present']);
