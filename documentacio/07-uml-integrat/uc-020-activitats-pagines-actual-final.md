@@ -435,8 +435,18 @@ start
 :Validar permís de /alumnes/validar-descomptes/;
 :Validar idInsc, verificat i requestId;
 if (requestId ja vist a sessió?) then (Sí)
- :Reutilitzar resultat idempotent;
+ :Retornar IDEMPOTENT_REPLAY;
  stop
+endif
+:Rellegir TIPUS_DESC i VALID_DESC;
+if (VALID_DESC ja resolt?) then (Sí)
+ if (Coincideix amb la decisió demanada?) then (Sí)
+  :Retornar ALREADY_APPLIED;
+  stop
+ else (No)
+  :Retornar 409 conflicte;
+  stop
+ endif
 endif
 :Delegar a Intranet::sendMsgValidatCurosDescomptes();
 if (USOC?) then (Sí)
@@ -472,17 +482,20 @@ stop
 title P05-D | ACTUAL | denegar i oferir AP
 start
 :verificat=0;
-:Fixar VALID_DESC=2;
-:Buscar tarifa AP;
-:Consultar cnsAlumnePrisMa per DNI;
-if (Elegible?) then (Sí)
+:Preparar fallback ordinari VALID_DESC=2;
+:Consultar historial AP v2 excloent matrícula actual i historial futur;
+if (Elegible AP?) then (Sí)
+ :Resoldre tarifa AP única i vigent per ID_PREU+curs/hores+mes;
+ :Validar 0 < preu AP < preu base;
  :TIPUS_DESC=1;
+ :VALID_DESC=1;
  :A_PAGAR=preu AP;
 else (No)
  :TIPUS_DESC=0;
+ :VALID_DESC=2;
  :A_PAGAR=preu ordinari;
 endif
-:UPDATE per ID sense lock persistent de versió/estat esperat;
+:UPDATE per ID sense lock/compare-and-set atòmic;
 :Preparar correus;
 stop
 @enduml
@@ -499,8 +512,8 @@ start
 :Intentar send();
 :Construir correu persona;
 :Intentar send();
-:Retornar OK;
-:JS considera èxit si resposta no conté "error";
+:Endpoint retorna JSON ok/status/message al client actual;
+:JS considera èxit només si response.ok === true;
 stop
 @enduml
 ```
@@ -639,8 +652,8 @@ stop
 | P03 confirmació | `VALID_DESC` + camps llegats | estat d'operació + ledger |
 | P04 targeta | `VALID_DESC==1` | `PAYABLE` + link actiu |
 | P04 transferència | comprovació diferent de targeta | mateixa autorització que qualsevol cobrament |
-| P05 resolució | POST + sessió + permís + CSRF + requestId idempotent | control persistent d'estat/versió i outbox com a evolució |
-| P05 alternativa AP | `TIPUS_DESC=1, VALID_DESC=2` | decisió original REJECTED + decisió AP ACCEPTED |
+| P05 resolució | POST + sessió + permís + CSRF + requestId; guard `VALID_DESC` post-commit + JSON estructurat | lock/compare-and-set atòmic multioperador i outbox com a evolució |
+| P05 alternativa AP | elegibilitat AP v2 + tarifa exacta → `TIPUS_DESC=1, VALID_DESC=1`; fallback ordinari manté `VALID_DESC=2` | decisió original REJECTED + decisió AP ACCEPTED separades al model SIF |
 | P06 canvi curs | política històrica específica | mateixa política versionada amb `evaluation_at` explícit |
 
 ## 8. Decisions canòniques que afecten els diagrames FINAL
@@ -779,3 +792,10 @@ Quan Secretaria denega el dret documental:
 - submit amb `pending=true` o `valid=false` → bloquejat.
 
 Això tanca AP-30 a la frontera UI sense dependre d'un preu anterior.
+
+## 14. Reconciliació P05 — 06/10/2026
+
+- **P05-B:** després de validar sessió/permís/CSRF/requestId, el boundary rellegeix `VALID_DESC`. Mateixa decisió ja persistent → `ALREADY_APPLIED`; decisió contradictòria → 409; `requestId` repetit a la mateixa sessió → `IDEMPOTENT_REPLAY`.
+- **P05-D:** la fotografia antiga `TIPUS_DESC=1, VALID_DESC=2` ja no descriu el runtime vigent. Després d'una denegació documental, una elegibilitat AP v2 amb tarifa exacta i coherent es promou a `TIPUS_DESC=1, VALID_DESC=1`, de manera que l'oferta alternativa queda pagable.
+- **P05-E:** el client actual usa JSON `ok/status/message`; deixa de decidir per presència textual d'«error».
+- **Concurrència residual:** dues sessions poden encara llegir simultàniament `VALID_DESC=0` abans del primer commit. El tancament complet requereix lock o compare-and-set atòmic al write boundary.
