@@ -1,7 +1,7 @@
 # UC-020 — Diagrames de classes ACTUAL i FINAL
 
-**Data d'auditoria:** 30/09/2026  
-**Abast:** aplicació del descompte «Alumne PrisMa» en alta web, preparació de pagament i facturació SIF posterior. Revalidat contra `main` el 03/10/2026.  
+**Data d'auditoria:** 30/09/2026 · revalidació 06/10/2026  
+**Abast:** aplicació del descompte «Alumne PrisMa» en alta web, P05 intranet, preparació de pagament i facturació SIF posterior. Revalidat contra `main` i reconciliat el 06/10/2026.  
 **Regla d'evidència:** ACTUAL = executable llegat inspeccionat. FINAL = codi existent a la branca quan s'indica `IMPLEMENTAT`; `PENDENT` quan encara falta integració runtime.
 
 ## 1. Classes/components ACTUALS
@@ -43,6 +43,17 @@ class EnviarInscripcioPHP {
   +insereix inscripcio
 }
 
+class LegacyDiscountValidationLookup {
+  <<PHP legacy hardenitzat>>
+  +enrollment(idInsc) array
+  +isUsoc(idInsc) bool
+}
+
+class IntranetDiscountValidation {
+  <<Intranet PHP legacy>>
+  +sendMsgValidatCurosDescomptes(idInsc,verificat) string
+}
+
 class InscripcionsLegacy {
   <<table>>
   ID
@@ -61,6 +72,8 @@ CalcularPreuPHP --> BuscarAlumnePrisMaPHP : TIPUS=1
 BuscarAlumnePrisMaPHP --> InscripcionsLegacy : historial
 MostrarInscripcionsJS --> EnviarInscripcioPHP : confirma valors client
 EnviarInscripcioPHP --> InscripcionsLegacy : INSERT
+LegacyDiscountValidationLookup --> InscripcionsLegacy : llegir TIPUS_DESC/VALID_DESC
+IntranetDiscountValidation --> InscripcionsLegacy : persistir resolució P05
 ```
 
 ### Riscos ACTUALS revalidats
@@ -260,3 +273,7 @@ PrismaStudentCourseCheckoutService --> RedsysPaymentIntentRepository
 ## 11. Límits de desplegament — 04/10/2026
 
 Les classes SIF FINAL existeixen i el pont candidat les orquestra, però `web-actual` encara no conté `SifRedsysCourseIntentClient`. Per tant, **IMPLEMENTAT** descriu codi disponible al SIF/pont; no equival a **DESPLEGAT**.
+
+### 1.1. P05 — classes reals de la frontera ACTUAL
+
+L'endpoint `ajax/alumnes/sendMsgValidatCurosDescomptes.php` és procedimental i, per tant, no es força dins del diagrama de classes. Orquestra `LegacyDiscountValidationLookup` i `Intranet::sendMsgValidatCurosDescomptes()` després de validar sessió, permís, CSRF i requestId. Des del 06/10, el lookup també permet el guard de resolució ja persistent (`ALREADY_APPLIED`/409). La serialització atòmica multioperador continua pendent.
