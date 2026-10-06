@@ -14,6 +14,7 @@ include ('../../SifAuthenticatedActor.php');
 include ('../../LegacyDiscountValidationLookup.php');
 session_start();
 
+$structuredResponse = (string) ($_POST['responseFormat'] ?? '') === 'json';
 $usuariDeserialitzat = false;
 $intranetDeserialitzada = false;
 
@@ -80,14 +81,47 @@ try {
 	}
 
 	if (array_key_exists($requestId, $_SESSION['validar_descomptes_requests'])) {
-		echo (string) $_SESSION['validar_descomptes_requests'][$requestId];
+		$resultat = (string) $_SESSION['validar_descomptes_requests'][$requestId];
+		emitDiscountValidationResponse(
+			$structuredResponse,
+			true,
+			'IDEMPOTENT_REPLAY',
+			$resultat,
+			['requestId' => $requestId]
+		);
 		return;
 	}
 
 	$idInsc = (int) $idInscRaw;
 	$verificat = (int) $verificatRaw;
 	$desiredValidDesc = $verificat === 1 ? 1 : 2;
-	$isUsoc = (new LegacyDiscountValidationLookup())->isUsoc($idInsc);
+	$lookup = new LegacyDiscountValidationLookup();
+	$enrollment = $lookup->enrollment($idInsc);
+	$currentValidDesc = (int) ($enrollment['VALID_DESC'] ?? 0);
+
+	if ($currentValidDesc !== 0) {
+		if ($currentValidDesc === $desiredValidDesc) {
+			$resultat = 'La decisió de descompte ja constava aplicada amb el mateix resultat.';
+			$_SESSION['validar_descomptes_requests'][$requestId] = $resultat;
+			emitDiscountValidationResponse(
+				$structuredResponse,
+				true,
+				'ALREADY_APPLIED',
+				$resultat,
+				[
+					'requestId' => $requestId,
+					'idInsc' => $idInsc,
+					'validDesc' => $currentValidDesc,
+				]
+			);
+			return;
+		}
+
+		http_response_code(409);
+		throw new Exception('Error: la inscripció ja té una decisió de descompte diferent. Recarrega la cua abans de continuar.');
+	}
+
+	$isUsoc = (int) ($enrollment['TIPUS_DESC'] ?? 0) === 4;
 	$beginDecision = ['tracked' => false, 'should_apply_legacy' => true];
 	$sifClient = null;
 	$actorId = '';
@@ -145,14 +179,32 @@ try {
 		);
 	}
 
-	echo $resultat;
+	emitDiscountValidationResponse(
+		$structuredResponse,
+		true,
+		'APPLIED',
+		$resultat,
+		[
+			'requestId' => $requestId,
+			'idInsc' => $idInsc,
+			'validDesc' => $desiredValidDesc,
+		]
+	);
 
 } catch (Exception $e) {
-	if ($e->getCode() !== 0) {
-		echo missatgeError($e->getCode());
-	} else {
-		echo $e->getMessage();
+	$message = $e->getCode() !== 0 ? missatgeError($e->getCode()) : $e->getMessage();
+	$status = http_response_code();
+	if ($status < 400) {
+		$status = 500;
+		http_response_code($status);
 	}
+	emitDiscountValidationResponse(
+		$structuredResponse,
+		false,
+		'ERROR',
+		$message,
+		['httpStatus' => $status]
+	);
 } finally {
 	if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
 		$_SESSION['usuari'] = serialize($_SESSION['usuari']);
@@ -162,6 +214,32 @@ try {
 	}
 }
 
+
+function emitDiscountValidationResponse(
+	bool $structuredResponse,
+	bool $ok,
+	string $status,
+	string $message,
+	array $context = []
+): void {
+	if (!$structuredResponse) {
+		echo $message;
+		return;
+	}
+
+	header('Content-Type: application/json; charset=utf-8');
+	echo json_encode(
+		array_merge(
+			[
+				'ok' => $ok,
+				'status' => $status,
+				'message' => $message,
+			],
+			$context
+		),
+		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+	);
+}
 
 function assertSifValidationDecisionResponse(array $response): array
 {
