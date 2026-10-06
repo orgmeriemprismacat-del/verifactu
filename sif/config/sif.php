@@ -135,6 +135,7 @@ return [
         ))),
     ],
     'aeat' => [
+        'mode' => getenv('SIF_AEAT_MODE') ?: 'disabled',
         'wsdl' => getenv('SIF_AEAT_WSDL') ?: '',
         'endpoint' => getenv('SIF_AEAT_ENDPOINT') ?: '',
         'xsd_path' => getenv('SIF_AEAT_XSD_PATH') ?: '',
