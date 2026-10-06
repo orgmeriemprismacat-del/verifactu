@@ -594,11 +594,10 @@ Això justifica separar «estat de la sol·licitud original» d'«oferta actual 
 
 ### Web
 
-- múltiples AJAX simultanis;
-- `change` + `blur` poden duplicar càlculs;
-- sense request/version ID;
-- sense oferta servidor immutable;
-- confirmació pot començar mentre l'últim càlcul és pendent.
+- múltiples AJAX simultanis continuen possibles, però `uc020PriceRequestVersion` descarta respostes obsoletes;
+- `change` + `blur` poden duplicar càlculs físics, sense permetre que una resposta antiga esdevingui l'estat comercial vigent;
+- `uc020PriceCalculationPending/Valid` impedeixen confirmar mentre l'últim càlcul és pendent o invàlid;
+- encara no existeix una oferta servidor immutable/`offer_id` comuna al preview i al commit; és la migració FINAL pendent.
 
 ### Intranet
 
@@ -606,8 +605,9 @@ Això justifica separar «estat de la sol·licitud original» d'«oferta actual 
 - CSRF de sessió validat amb `hash_equals`;
 - comprovació explícita de sessió/objectes i permís de `/alumnes/validar-descomptes/`;
 - `requestId` amb reutilització de resultat a sessió;
-- continua pendent un lock/idempotència persistent de versió sobre la mutació llegada;
-- la UI continua interpretant una resposta textual i aquest contracte és candidat a JSON estructurat.
+- P05 rellegeix `VALID_DESC`: una decisió equivalent ja resolta retorna `ALREADY_APPLIED`; una decisió contradictòria retorna 409;
+- la UI consumeix JSON estructurat (`ok/status/message`) i bloqueja el botó mentre la comanda és en curs;
+- continua pendent un lock/compare-and-set atòmic per serialitzar dues sessions/operadors que resolguin simultàniament el mateix `VALID_DESC=0`.
 
 ## 16. Decisions de negoci tancades per UC-020 v2
 
@@ -769,3 +769,36 @@ La presència de `SifRedsysCourseIntentClient` a `pay-prisma-cat-canvis-verifact
 - **PENDENT:** evidència de deploy, cutover i E2E real.
 
 Qualsevol diagrama anterior que etiqueti el pont com «actiu» s'ha de llegir amb aquesta correcció.
+
+## 28. Reconciliació P05 — 06/10/2026
+
+La frontera P05 ja no té el contracte textual de l'auditoria base. L'endpoint manté compatibilitat textual només per a clients que no demanin `responseFormat=json`, mentre que el JS actual usa el contracte estructurat.
+
+```mermaid
+sequenceDiagram
+autonumber
+actor S as Secretaria
+participant JS as alumnes-validar-descomptes.js
+participant E as sendMsgValidatCurosDescomptes.php
+participant L as LegacyDiscountValidationLookup
+participant I as Intranet
+participant DB as inscripcions
+
+S->>JS: Resoldre SÍ/NO
+JS->>JS: crear requestId + bloquejar botó
+JS->>E: POST + CSRF + requestId + responseFormat=json
+E->>E: validar sessió, permís, CSRF i payload
+E->>L: enrollment(idInsc)
+L-->>E: TIPUS_DESC, VALID_DESC, IDPAG
+alt VALID_DESC ja és el desitjat
+  E-->>JS: 200 {ok:true,status:ALREADY_APPLIED}
+else VALID_DESC ja és diferent
+  E-->>JS: 409 {ok:false,status:ERROR}
+else VALID_DESC=0
+  E->>I: aplicar decisió llegada
+  I->>DB: persistir resolució
+  E-->>JS: 200 {ok:true,status:APPLIED}
+end
+```
+
+**Límit:** aquest guard evita repeticions després d'una resolució persistent, però no serialitza dues peticions simultànies que hagin llegit `VALID_DESC=0`. Aquesta finestra continua al backlog d'idempotència/versionat multioperador.
