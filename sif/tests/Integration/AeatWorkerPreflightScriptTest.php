@@ -32,4 +32,20 @@ final class AeatWorkerPreflightScriptTest
             }
         }
     }
+
+    public function testWorkerSeparatesApplicationEnvironmentFromAeatMode(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/scripts/run-aeat-worker.php');
+        if ($source === false) {
+            Assert::fail('Could not read AEAT worker script');
+        }
+
+        Assert::stringContainsString("SIF_AEAT_MODE=test", $source);
+        Assert::stringContainsString("'development', 'test', 'preproduction'", $source);
+        Assert::stringContainsString("--send-test", $source);
+
+        if (str_contains($source, "getenv('SIF_ENV') !== 'preproduction'")) {
+            Assert::fail('AEAT test sending must not require the application environment to be preproduction');
+        }
+    }
 }

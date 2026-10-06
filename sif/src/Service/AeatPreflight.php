@@ -19,6 +19,7 @@ final class AeatPreflight
         $runtimeEnvironment = trim((string) ($config['runtime_environment'] ?? getenv('SIF_ENV') ?: ''));
 
         $checks = [
+            'aeat_mode_test' => ($config['mode'] ?? 'disabled') === 'test',
             'soap_extension' => extension_loaded('soap'),
             'curl_extension' => extension_loaded('curl'),
             'dom_extension' => extension_loaded('dom'),
