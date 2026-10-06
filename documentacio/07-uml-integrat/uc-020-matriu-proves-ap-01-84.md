@@ -136,11 +136,11 @@
 | AP-77 | INT | AP calculat → aplicar codi promocional. | L'oferta final té un únic origen coherent. | IMPLEMENTAT_UI_ORIGIN_EXCLUSIVE + SERVER_FAIL_CLOSED · TEST_NOU_PENDENT_CI |
 | AP-78 | CONC | Promoció aplicada → arriba resposta AP antiga. | La resposta obsoleta es descarta. | IMPLEMENTAT_UI_GENERATION_GUARD · TEST_NOU_PENDENT_CI |
 | AP-79 | CONC | Confirmar mentre el preu es recalcula. | La UI bloqueja la confirmació fins acabar el càlcul vigent; `offer_id` continua com a migració FINAL. | IMPLEMENTAT_UI_PENDING_GUARD · TEST_NOU_PENDENT_CI |
-| AP-80 | CONC | Repetir mateixa resolució amb clau idempotent. | Una sola decisió i una sola notificació. | PENDENT_IMPLEMENTACIO |
-| AP-81 | CONC | Resolver sobre estat que ja no és pendent. | `ALREADY_APPLIED` o `VERSION_CONFLICT`; cap sobreescriptura. | PENDENT_IMPLEMENTACIO |
+| AP-80 | CONC | Repetir mateixa resolució amb clau idempotent. | Una sola decisió i una sola notificació. | PARCIAL_IMPLEMENTAT_06_10: replay de sessió + guard d'estat post-commit; PENDENT lock atòmic multioperador |
+| AP-81 | CONC | Resolver sobre estat que ja no és pendent. | `ALREADY_APPLIED` o conflicte; cap sobreescriptura. | IMPLEMENTAT_STATE_GUARD_06_10 · TEST_ACTUALITZAT_PENDENT_CI |
 | AP-82 | SEC | Sessió existent però sense permís específic. | 403/denegació equivalent i cap mutació. | VERIFICAT_CI_FRONTERA_P05_0c1825c |
 | AP-83 | SEC | Comanda sense CSRF/origen autoritzat. | Rebuig de la comanda. | VERIFICAT_CI_CSRF_P05_0c1825c |
-| AP-84 | INT | Backend retorna error/estat estructurat. | UI interpreta el codi/estat, no la presència textual de la paraula «error». | PENDENT_IMPLEMENTACIO |
+| AP-84 | INT | Backend retorna error/estat estructurat. | UI interpreta el codi/estat, no la presència textual de la paraula «error». | IMPLEMENTAT_JSON_CONTRACT_06_10 · TEST_ACTUALITZAT_PENDENT_CI |
 
 ## Evidència mínima d'execució
 
@@ -203,7 +203,7 @@ Al head `0c1825c` consten en PASS:
 - `UsocValidationDecisionBoundaryContractTest::testLegacyMutationIsStrictlyBetweenRequestedAndCommittedSifPhases`;
 - `UsocValidationDecisionBoundaryContractTest::testSignedUsocApiExposesTwoPhaseValidationActionsAndRecoveryComponents`.
 
-Això permet reclassificar AP-23/AP-82/AP-83 com a verificats **a nivell de frontera de codi/contracte**. No equival a una prova navegador multioperador ni converteix la memoització de sessió per `requestId` en idempotència persistent; AP-80/AP-81 continuen oberts.
+Això permet reclassificar AP-23/AP-82/AP-83 com a verificats **a nivell de frontera de codi/contracte**. Des del 06/10, AP-81 té guard d'estat persistent post-commit i AP-84 contracte JSON; AP-80 continua parcial perquè la memoització de sessió + guard post-commit no serialitzen dues sessions simultànies.
 
 
 ## Reclassificació Redsys / autoritat monetària
@@ -287,3 +287,10 @@ La conciliació/registre efectiu d'una transferència és UC-022 i continua fora
 - **AP-14:** `enviarInscripcio.php` compara base i tarifa AP proposades amb la relectura servidor en cèntims. Si divergeixen, 409 i cap INSERT.
 - **AP-25:** nova alta AP fraccionada retorna 409; les pantalles llegades/candidates no mostren mètodes per AP fraccionat; `JasomNovicePaymentGate` el rebutja fins i tot amb POST directe; el SIF candidat ja era fail-closed.
 - El futur model de fraccionament AP continuarà requerint canvi explícit de policy/contracte, no simplement retirar aquests guards.
+
+## Reconciliació P05 — 06/10/2026
+
+- **AP-81:** implementat guard sobre `VALID_DESC` persistent. Mateixa decisió ja resolta → `ALREADY_APPLIED`; estat contradictori → HTTP 409.
+- **AP-84:** el client P05 demana `responseFormat=json`; l'endpoint retorna `ok/status/message` i el JS ja no cerca literalment «error».
+- **AP-80:** mateix `requestId` reutilitza sessió, una repetició posterior al commit queda idempotent per estat i la UI bloqueja doble clic. **Continua oberta** la cursa estrictament simultània entre sessions/operadors; necessita lock/compare-and-set atòmic.
+- El test de frontera `LegacyUsocDiscountValidationSecurityTest` s'ha actualitzat per exigir aquest contracte. Estat d'execució: **PENDENT CI HEAD**.
