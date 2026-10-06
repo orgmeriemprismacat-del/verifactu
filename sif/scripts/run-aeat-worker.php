@@ -37,6 +37,15 @@ if ($sendTest === $sendProduction) {
     exit(1);
 }
 
+$expectedEndpoint = SoapTransport::TEST_ENDPOINT;
+$releaseGate = null;
+$mode = 'test';
+
+if (trim((string) ($aeat['endpoint'] ?? '')) !== $expectedEndpoint) {
+    fwrite(STDERR, "Configured AEAT endpoint does not match AEAT TEST.\n");
+    exit(1);
+}
+
 try {
     $transport = new SoapTransport(new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
         new EvidenceStore(getenv('SIF_AEAT_EVIDENCE_DIR') ?: ''),
