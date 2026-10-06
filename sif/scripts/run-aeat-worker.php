@@ -34,12 +34,40 @@ if ($sendTest === $sendProduction) {
     exit(1);
 }
 
-$expectedEndpoint = SoapTransport::TEST_ENDPOINT;
 $releaseGate = null;
-$mode = 'test';
 
-if (trim((string) ($aeat['endpoint'] ?? '')) !== $expectedEndpoint) {
-    fwrite(STDERR, "Configured AEAT endpoint does not match AEAT TEST.\n");
+if ($sendTest) {
+    if ($mode !== 'test' || !in_array($appEnvironment, $allowedTestEnvironments, true)) {
+        fwrite(
+            STDERR,
+            "AEAT TEST requires SIF_AEAT_MODE=test and SIF_ENV=development|test|preproduction.\n"
+        );
+        exit(1);
+    }
+    $expectedEndpoint = SoapTransport::TEST_ENDPOINT;
+} else {
+    if ($mode !== 'production' || $appEnvironment !== 'production') {
+        fwrite(
+            STDERR,
+            "AEAT production requires SIF_AEAT_MODE=production and SIF_ENV=production.\n"
+        );
+        exit(1);
+    }
+    $expectedEndpoint = SoapTransport::PRODUCTION_ENDPOINT;
+    $releaseGate = AeatReleaseGate::fromConfig($aeat, $appEnvironment);
+    $releaseGate->assertProductionAllowed($expectedEndpoint);
+}
+
+$configuredEndpoint = trim((string) ($aeat['endpoint'] ?? ''));
+if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEndpoint)) {
+    fwrite(STDERR, "Configured AEAT endpoint does not match selected AEAT mode.\n");
+    exit(1);
+}
+
+$aeat['runtime_environment'] = $appEnvironment;
+$preflight = (new AeatPreflight())->check($aeat);
+if (($preflight['ready'] ?? false) !== true) {
+    fwrite(STDERR, "AEAT preflight is not ready; no record was sent.\n");
     exit(1);
 }
 
