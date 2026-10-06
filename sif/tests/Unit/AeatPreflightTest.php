@@ -63,11 +63,11 @@ final class AeatPreflightTest
     {
         $result = (new AeatPreflight())->check([
             'runtime_environment' => 'production',
-            'transport_mode' => 'production',
+            'mode' => 'production',
             'endpoint' => \Prisma\Sif\Aeat\SoapTransport::PRODUCTION_ENDPOINT,
         ]);
 
-        Assert::same(true, $result['checks']['transport_mode_valid']);
+        Assert::same(true, $result['checks']['aeat_mode_valid']);
         Assert::same(true, $result['checks']['production_endpoint_allowed']);
         Assert::same(true, $result['checks']['endpoint_allowed_for_mode']);
         Assert::same(false, $result['checks']['production_release_gate_ready']);
