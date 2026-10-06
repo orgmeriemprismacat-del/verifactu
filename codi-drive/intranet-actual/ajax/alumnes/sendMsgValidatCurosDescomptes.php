@@ -195,7 +195,8 @@ try {
 	$message = $e->getCode() !== 0 ? missatgeError($e->getCode()) : $e->getMessage();
 	$status = http_response_code();
 	if ($status < 400) {
-		$status = 500;
+		$exceptionStatus = (int) $e->getCode();
+		$status = ($exceptionStatus >= 400 && $exceptionStatus <= 599) ? $exceptionStatus : 500;
 		http_response_code($status);
 	}
 	emitDiscountValidationResponse(
