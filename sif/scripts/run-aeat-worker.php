@@ -15,15 +15,12 @@ use Prisma\Sif\Service\AeatPreflight;
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $aeat = $config['aeat'] ?? [];
-$appEnvironment = (string) ($config['env'] ?? '');
-$aeatMode = (string) ($aeat['mode'] ?? 'disabled');
+$appEnvironment = strtolower(trim((string) ($config['env'] ?? '')));
+$mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
 $allowedTestEnvironments = ['development', 'test', 'preproduction'];
 
-if (PHP_SAPI !== 'cli'
-    || $aeatMode !== 'test'
-    || !in_array($appEnvironment, $allowedTestEnvironments, true)
-    || !in_array('--send-test', $argv, true)) {
-    fwrite(STDERR, "Requires CLI, SIF_AEAT_MODE=test, a non-production SIF environment and --send-test.\n");
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "AEAT worker requires CLI.\n");
     exit(1);
 }
 
