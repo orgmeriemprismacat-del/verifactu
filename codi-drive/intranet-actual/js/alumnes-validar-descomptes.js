@@ -74,6 +74,11 @@ requestMain.done(function( message ) {
 		var valid = 1;
 		if ( $('#validar-descompte-' + idInsc).hasClass('lightRed') ) valid = 0;
 
+		var $actionButton = $(this);
+		if ($actionButton.data('uc020-pending') === true) return;
+		$actionButton.data('uc020-pending', true).prop('disabled', true);
+		var requestId = nouRequestIdValidarDescompte();
+
 		var request = $.ajax({
 			url: path + "alumnes/sendMsgValidatCurosDescomptes.php",
 			global: false,
@@ -82,25 +87,35 @@ requestMain.done(function( message ) {
 				idInsc: idInsc,
 				verificat: valid,
 				csrfToken: obtenirCsrfValidarDescomptes(),
-				requestId: nouRequestIdValidarDescompte()
+				requestId: requestId,
+				responseFormat: "json"
 			},
-			dataType: "html"
+			dataType: "json"
 		});
-		request.done(function( msg ) {
-			if ( !msg.toLowerCase().includes("error") ) {
-				afegirHeaderModalSuccess("Missatge enviat!");
-				afegirTextModalSuccess(msg);
+		request.done(function( response ) {
+			if (response && response.ok === true) {
+				afegirHeaderModalSuccess(response.status === 'ALREADY_APPLIED' ? "Decisió ja aplicada" : "Canvi aplicat!");
+				afegirTextModalSuccess(response.message || "La decisió s'ha aplicat correctament.");
 				mostrarModalSuccess();
+				return;
 			}
-			else {
-				afegirHeaderModalError("Alerta!");
-				afegirTextModalError("<p>Hi ha hagut un error a l'hora d'enviar el missatge de validació</p>" + msg);
-				mostrarModalError();
-			}
+
+			$actionButton.data('uc020-pending', false).prop('disabled', false);
+			afegirHeaderModalError("Alerta!");
+			afegirTextModalError((response && response.message) || "No s'ha pogut aplicar la decisió de descompte.");
+			mostrarModalError();
 		});
 		request.fail(function( jqXHR, textStatus, errorThrown ) {
+			$actionButton.data('uc020-pending', false).prop('disabled', false);
+			var response = jqXHR.responseJSON || null;
+			if (response && response.message) {
+				afegirHeaderModalError("Alerta!");
+				afegirTextModalError(response.message);
+				mostrarModalError();
+				return;
+			}
 			errorFunction( jqXHR, textStatus, errorThrown,
-					"Hi ha hagut un error a l'hora d'enviar el missatge d'avís': ");
+					"Hi ha hagut un error a l'hora d'aplicar la decisió de descompte: ");
 		});
 	});
 	/* TODO FUNCTION CLICK SEND
