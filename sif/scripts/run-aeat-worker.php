@@ -6,14 +6,20 @@ require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 use Prisma\Sif\Aeat\{ClientCertificate, EvidenceStore, SerialWorker, SoapTransport};
 use Prisma\Sif\Database\ConnectionFactory;
 
-if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'preproduction'
+$config = require dirname(__DIR__) . '/config/sif.php';
+$aeat = $config['aeat'] ?? [];
+$appEnvironment = (string) ($config['env'] ?? '');
+$aeatMode = (string) ($aeat['mode'] ?? 'disabled');
+$allowedTestEnvironments = ['development', 'test', 'preproduction'];
+
+if (PHP_SAPI !== 'cli'
+    || $aeatMode !== 'test'
+    || !in_array($appEnvironment, $allowedTestEnvironments, true)
     || !in_array('--send-test', $argv, true)) {
-    fwrite(STDERR, "Requires CLI, SIF_ENV=preproduction and --send-test. Only AEAT external tests are supported.\n");
+    fwrite(STDERR, "Requires CLI, SIF_AEAT_MODE=test, a non-production SIF environment and --send-test.\n");
     exit(1);
 }
 try {
-    $config = require dirname(__DIR__) . '/config/sif.php';
-    $aeat = $config['aeat'];
     $transport = new SoapTransport(new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
         new EvidenceStore(getenv('SIF_AEAT_EVIDENCE_DIR') ?: ''),
         $aeat['endpoint'] ?: SoapTransport::TEST_ENDPOINT,
