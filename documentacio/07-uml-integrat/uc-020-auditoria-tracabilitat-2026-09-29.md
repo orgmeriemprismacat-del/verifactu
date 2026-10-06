@@ -67,8 +67,8 @@
 | UC020-69 | Resolució intranet usava GET amb efectes persistents en el tall base. | HISTÒRIC_SUPERAT 02/10 · ara POST | P05 |
 | UC020-70 | No s'havia localitzat protecció CSRF explícita en el tall base. | HISTÒRIC_SUPERAT 02/10 · CSRF validat | P05/seguretat |
 | UC020-71 | El tall base no acreditava una protecció completa de comanda. | HISTÒRIC_SUPERAT 02/10 · sessió/objectes + permís específic revalidats | P05 |
-| UC020-72 | UPDATE no exigeix estat/versió esperada. | VERIFICAT | P05 |
-| UC020-73 | UI de resolució interpreta èxit per absència del text «error». | VERIFICAT | P05 |
+| UC020-72 | El tall base no exigia estat/versió esperada. Des del 06/10 P05 rellegeix `VALID_DESC`: mateixa decisió → `ALREADY_APPLIED`; contradicció → 409. La cursa estrictament simultània abans del primer commit continua oberta. | PARCIALMENT_SUPERAT_06_10 | P05 |
+| UC020-73 | La UI de resolució interpretava èxit per absència del text «error». | TANCAT_CODI_06_10 · JSON `ok/status/message` · PENDENT CI HEAD | P05 |
 
 ## 2. Correccions explícites d'auditoria
 
@@ -381,7 +381,7 @@ Aquesta ampliació no canvia la policy de negoci; converteix comportaments ja im
 | --- | --- | --- | --- |
 | UC020-106 | AP-23/AP-82 encara figuraven pendents tot i existir un test del mateix endpoint que exigeix POST, sessió/permís i CSRF. | RECLASSIFICAT VERIFICAT_CI_FRONTERA | `LegacyUsocDiscountValidationSecurityTest` PASS al head `0c1825c`. |
 | UC020-107 | El contracte de decisió USOC de P05 persisteix REQUESTED abans de la mutació llegada i COMMITTED abans de memoitzar èxit. | VERIFICAT_CI_CONTRACTE | `UsocValidationDecisionBoundaryContractTest` 2/2 PASS al head `0c1825c`. |
-| UC020-108 | `requestId` de la comanda llegada continua memoitzat per sessió; això no és una clau persistent transversal entre sessions/operadors. | PENDENT TRANSVERSAL | AP-80/AP-81 continuen oberts per versió/idempotència persistent multioperador. |
+| UC020-108 | `requestId` continua memoitzat per sessió, però P05 rellegeix l'estat persistent: repetició equivalent ja aplicada no muta ni renotifica i una contradicció retorna 409. | PARCIALMENT_TANCAT_06_10 | AP-81 implementat post-commit; AP-80 conserva la cursa simultània multioperador. |
 
 
 ## 17. Guards Redsys i autoritat monetària — 03/10/2026
@@ -499,3 +499,15 @@ Aquesta separació és obligatòria: **unicitat del número** i **idempotència 
 | --- | --- | --- |
 | UC020-142 | La revalidació AP servidor podia substituir silenciosament el preu vist al preview si la tarifa havia canviat. | **TANCAT 409 + TEST PENDENT CI** |
 | UC020-143 | El SIF candidat bloquejava AP fraccionat, però el fallback llegat no coneixia `TIPUS_DESC` al gate. | **TANCAT FAIL-CLOSED** a alta, UI, gate i SIF; tests HEAD pendents. |
+
+## 24. Reconciliació P05 i completitud documental — 06/10/2026
+
+| ID | Troballa/reconciliació | Estat 06/10 | Evidència |
+| --- | --- | --- | --- |
+| UC020-140 | P05 encara tenia contracte textual de resposta. | TANCAT CODI · PENDENT CI HEAD | endpoint retorna JSON quan `responseFormat=json`; JS consumeix `response.ok/status/message`. |
+| UC020-141 | Repetir una resolució ja persistida podia tornar a entrar al flux llegat. | PARCIALMENT TANCAT · PENDENT CI HEAD | `LegacyDiscountValidationLookup::enrollment()` + `VALID_DESC`: mateixa decisió → `ALREADY_APPLIED`; diferent → 409. |
+| UC020-142 | Doble clic local podia llançar dues comandes. | TANCAT UI · PENDENT CI HEAD | guard `data('uc020-pending')` i botó deshabilitat durant la request. |
+| UC020-143 | Dubte sobre fitxes/diagrames absents. | TANCAT DOCUMENTAL | existeixen fitxa, UML integrat, classes, seqüències, activitats P01–P06, auditoria/traçabilitat, AP-01…84, CI, inventaris i revalidació. |
+| UC020-144 | P05-D encara documentava `TIPUS_DESC=1, VALID_DESC=2` com a runtime vigent. | TANCAT DOCUMENTACIÓ | runtime actual promou AP elegible a `VALID_DESC=1`; fallback ordinari conserva `2`. |
+
+**Límit mantingut:** no es declara tancada la cursa de dues sessions/operadors que llegeixen simultàniament `VALID_DESC=0`; cal garantia atòmica al write boundary. Tampoc canvien els pendents de P06 policy comuna, `payment_link`/transferència, cutover i E2E.
