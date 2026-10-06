@@ -73,7 +73,7 @@ if (($preflight['ready'] ?? false) !== true) {
 
 try {
     $transport = new SoapTransport(new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
-        new EvidenceStore(getenv('SIF_AEAT_EVIDENCE_DIR') ?: ''),
+        new EvidenceStore((string) ($aeat['evidence_directory'] ?? '')),
         $expectedEndpoint,
         getenv('SIF_AEAT_CA_FILE') ?: null,
         $releaseGate
@@ -86,7 +86,7 @@ try {
         $aeat['max_retry_seconds']
     );
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
-    $result['transport_mode'] = $mode;
+    $result['aeat_mode'] = $mode;
     if ($mode === 'production' && $releaseGate !== null) {
         $result['release_id'] = $releaseGate->releaseId();
     }
