@@ -144,7 +144,7 @@ Abans de crear la intenció:
 ## 5. Estat de tancament
 
 - l'alta AP llegada encara no crea una oferta SIF nativa, però **revalida al servidor** historial i tarifa abans de persistir;
-- la resolució d'intranet actual ja és POST + sessió + permís + CSRF + `requestId`;
+- la resolució d'intranet actual ja és POST + sessió + permís + CSRF + `requestId` + contracte JSON; resolucions ja persistides es classifiquen com `ALREADY_APPLIED` o conflicte;
 - les decisions UC20-DEC-001…006 queden tancades a `ALUMNE_PRISMA_WEB_LEGACY_V2`;
 - el guard de pagabilitat de `payment_link` ja està implementat; continuen pendents l'adopció canònica per P03/P04, la unificació de transferència i l'E2E navegador → callback → factura.
 
@@ -260,3 +260,39 @@ end
 ```
 
 El segon bloc és **IMPLEMENTAT_PONT_CANDIDAT**, no `VERIFICAT_DESPLEGAT`.
+
+## 9. Seqüència ACTUAL P05 — contracte estructurat i guard d'estat (06/10/2026)
+
+```mermaid
+sequenceDiagram
+autonumber
+actor S as Secretaria
+participant JS as alumnes-validar-descomptes.js
+participant E as sendMsgValidatCurosDescomptes.php
+participant L as LegacyDiscountValidationLookup
+participant I as Intranet
+participant DB as inscripcions
+
+S->>JS: confirmar decisió
+JS->>JS: requestId + bloqueig local del botó
+JS->>E: POST + CSRF + requestId + responseFormat=json
+E->>E: validar sessió + permís + CSRF + payload
+alt requestId ja memoitzat a sessió
+  E-->>JS: 200 IDEMPOTENT_REPLAY
+else requestId nou
+  E->>L: enrollment(idInsc)
+  L-->>E: TIPUS_DESC + VALID_DESC
+  alt VALID_DESC = decisió desitjada
+    E-->>JS: 200 ALREADY_APPLIED
+  else VALID_DESC != 0 i contradictori
+    E-->>JS: 409 ERROR
+  else VALID_DESC = 0
+    E->>I: sendMsgValidatCurosDescomptes(...)
+    I->>DB: persistir resolució / alternativa AP
+    E-->>JS: 200 APPLIED
+  end
+end
+JS->>JS: interpretar response.ok/status/message
+```
+
+**Límit:** el guard és efectiu quan ja existeix un estat persistent resolt, però no serialitza encara dues peticions estrictament simultànies de sessions diferents que parteixin totes dues de `VALID_DESC=0`.
