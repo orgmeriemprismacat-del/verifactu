@@ -52,12 +52,36 @@ final class CreditBalancePayloadBuilderTest
         Assert::same('COMPENSACIO', $payload['method']);
         Assert::same('INTRANET', $payload['source_channel']);
         Assert::same('60.00', $payload['amount']);
-        Assert::same('2026-06-12', $payload['movement_date']);
+        Assert::same('2026-06-12 00:00:00', $payload['movement_date']);
         Assert::same('credit-uuid', $payload['provider_ref']);
         Assert::same('Us de saldo', $payload['notes']);
         Assert::same('invoice-uuid', $payload['allocations'][0]['uuid_factura']);
         Assert::same('60.00', $payload['allocations'][0]['amount']);
         Assert::same('CREDIT_COMPENSATION', $payload['allocations'][0]['allocation_type']);
+    }
+
+    public function testRejectsFutureCompensationMovementDate(): void
+    {
+        Assert::throws(SifException::class, static function (): void {
+            (new CreditBalancePayloadBuilder())->forCompensation(
+                'credit-uuid',
+                'invoice-uuid',
+                ['amount' => '60', 'movement_date' => '2099-01-01'],
+                ['NUM_VISIBLE' => 'A2099/000001']
+            );
+        }, 422);
+    }
+
+    public function testRejectsInvalidCompensationMovementDate(): void
+    {
+        Assert::throws(SifException::class, static function (): void {
+            (new CreditBalancePayloadBuilder())->forCompensation(
+                'credit-uuid',
+                'invoice-uuid',
+                ['amount' => '60', 'movement_date' => '2026-02-31'],
+                ['NUM_VISIBLE' => 'A2026/000001']
+            );
+        }, 422);
     }
 
     public function testRejectsInvalidCreditAmount(): void

@@ -10,6 +10,14 @@ on:
       - "codi-drive/intranet-actual/js/sif-registres-aeat.js"
       - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
       - "codi-drive/intranet-actual/SifInternalUsocClient.php"
+      - "codi-drive/intranet-actual/SifInternalClaimPaymentClient.php"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/js/claim-payment-sif.js"
+      - "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php"
+      - "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php"
+      - "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php"
+      - "codi-drive/intranet-actual/facturacio-reclamacio-final.php"
+      - "codi-drive/intranet-actual/facturacio-control-morosos.php"
       - "codi-drive/intranet-actual/alumnes-usoc-financament.php"
       - "codi-drive/intranet-actual/ajax/alumnes/usocFinancament.php"
       - "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php"
@@ -17,11 +25,30 @@ on:
       - "codi-drive/intranet-actual/alumnes-validar-descomptes.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php"
       - "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js"
+      - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php"
+      - "codi-drive/web-actual/BescanviaRegal.php"
+      - "codi-drive/web-actual/RegalCurs.php"
+      - "codi-drive/web-actual/pagina_bescanvia.php"
+      - "codi-drive/web-actual/pagina_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/inc/SifGiftRedemptionClient.php"
+      - "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php"
+      - "codi-drive/web-actual/ajax/codiRegalValid.php"
+      - "codi-drive/web-actual/ajax/buscarCursRegalat.php"
+      - "codi-drive/web-actual/ajax/bescanviaUnCurs.php"
+      - "codi-drive/web-actual/ajax/inscripcioDuplicada.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php"
+      - "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php"
+      - "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js"
+      - "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js"
       - "codi-drive/web-actual/EdicioPack.php"
       - "codi-drive/web-actual/Pack.php"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
       - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
+      - "codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php"
       - "codi-drive/web-actual/ajax/enviarInscripcio.php"
       - "codi-drive/web-actual/ajax/enviarInscripcio2.php"
       - "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php"
@@ -33,6 +60,23 @@ on:
       - "codi-drive/web-actual/templates/inscripcions/enviamentPack.php"
       - "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/pagina_regal.php"
+      - "codi-drive/web-actual/RegalCurs.php"
+      - "codi-drive/web-actual/BescanviaRegal.php"
+      - "codi-drive/web-actual/ajax/previsualitza_regal.php"
+      - "codi-drive/web-actual/ajax/mostrar_formulari_afortunat_regal.php"
+      - "codi-drive/web-actual/ajax/enviarInscripcioRegal.php"
+      - "codi-drive/web-actual/js1619773569/mostrarRegal.min.js"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/GiftPaymentReturnStatus.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentRegal.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/respostaKoPagamentRegal.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftIntentClient.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftStatusClient.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_regal_automatic.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/ajax/efectuarPagamentRegalAutomatic.php"
+      - "codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentRegal.min.js"
       - "codi-drive/web-actual/respostaOkPagamentAutomatic.php"
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/web-actual/ajax/enviarInscripcioTaller.php"
@@ -97,6 +141,15 @@ jobs:
       - name: JavaScript syntax UC-009 intranet
         run: node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
 
+      - name: JavaScript syntax UC-042 student economics UI
+        run: node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js
+
+      - name: PHP syntax UC-042 student economics boundary
+        run: |
+          php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+
       - name: PHP syntax UC-013 USOC intranet
         run: |
           php -l codi-drive/intranet-actual/SifInternalUsocClient.php
@@ -118,6 +171,17 @@ jobs:
           node --check codi-drive/intranet-actual/js/alumnes-usoc-financament.js
           node --check codi-drive/intranet-actual/js/alumnes-validar-descomptes.js
 
+      - name: PHP syntax UC-024 claim payment intranet
+        run: |
+          php -l codi-drive/intranet-actual/SifInternalClaimPaymentClient.php
+          php -l codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php
+          php -l codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php
+          php -l codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php
+          php -l codi-drive/intranet-actual/facturacio-reclamacio-final.php
+          php -l codi-drive/intranet-actual/facturacio-control-morosos.php
+          php -l codi-drive/intranet-actual/Intranet.php
+          node --check codi-drive/intranet-actual/js/claim-payment-sif.js
+
       - name: PHP and JavaScript syntax UC-015 PACK web
         run: |
           php -l codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php
@@ -125,6 +189,7 @@ jobs:
           php -l codi-drive/web-actual/Pack.php
           php -l codi-drive/web-actual/inc/buscantPacksDisponibles.php
           php -l codi-drive/web-actual/inc/PublicWebMutationAuthorization.php
+          php -l codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php
           php -l codi-drive/web-actual/ajax/enviarInscripcioPack.php
           php -l codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php
           php -l codi-drive/web-actual/pagina_inscripcio_pack.php
@@ -132,8 +197,42 @@ jobs:
           php -l codi-drive/web-actual/respostaOkPagamentAutomatic.php
           php -l codi-drive/web-actual/respostaKoPagamentAutomatic.php
           php -l codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/pagina_regal.php
+          php -l codi-drive/web-actual/RegalCurs.php
+          php -l codi-drive/web-actual/BescanviaRegal.php
+          php -l codi-drive/web-actual/ajax/previsualitza_regal.php
+          php -l codi-drive/web-actual/ajax/mostrar_formulari_afortunat_regal.php
+          php -l codi-drive/web-actual/ajax/enviarInscripcioRegal.php
+          node --check codi-drive/web-actual/js1619773569/mostrarRegal.min.js
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/GiftPaymentReturnStatus.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentRegal.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/respostaKoPagamentRegal.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftIntentClient.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftStatusClient.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_regal_automatic.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php
+          php -l codi-drive/pay-prisma-cat-canvis-verifactu/ajax/efectuarPagamentRegalAutomatic.php
+          node --check codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentRegal.min.js
           php -l codi-drive/web-actual/templates/inscripcions/enviamentPack.php
           node --check codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js
+
+      - name: Lint UC-018 gift redemption web flow
+        run: |
+          php -l codi-drive/web-actual/BescanviaRegal.php
+          php -l codi-drive/web-actual/RegalCurs.php
+          php -l codi-drive/web-actual/pagina_bescanvia.php
+          php -l codi-drive/web-actual/pagina_confirmacio_bescanvia.php
+          php -l codi-drive/web-actual/inc/SifGiftRedemptionClient.php
+          php -l codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php
+          php -l codi-drive/web-actual/ajax/codiRegalValid.php
+          php -l codi-drive/web-actual/ajax/buscarCursRegalat.php
+          php -l codi-drive/web-actual/ajax/bescanviaUnCurs.php
+          php -l codi-drive/web-actual/ajax/inscripcioDuplicada.php
+          php -l codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php
+          php -l codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php
+          node --check codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js
+          node --check codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js
 
       - name: SIF test suite
         run: php sif/tests/run-tests.php

@@ -9,6 +9,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
@@ -37,6 +38,36 @@ final class IssueInvoiceTest
                 422
             );
             Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
+        } finally {
+            if ($previous === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previous);
+            }
+        }
+    }
+
+    public function testQualifiedEnvironmentRejectsNullOfficialAeatSnapshotBeforeMutation(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->makeService($db);
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=preproduction');
+
+            Assert::throws(
+                \Prisma\Sif\Exception\SifException::class,
+                fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                    'idempotency_key' => 'INTRANET|AEAT-GUARD-NULL|UC001',
+                    'source_channel' => 'INTRANET',
+                    'aeat_fields' => null,
+                ])),
+                422
+            );
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
             Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
         } finally {
             if ($previous === false) {
@@ -253,6 +284,7 @@ final class IssueInvoiceTest
                     'discount_amount' => '0.00',
                     'taxable_base' => '120.00',
                     'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
                     'iva_pct' => '0.00',
                     'iva_import' => '0.00',
                     'total' => '120.00',
@@ -269,6 +301,7 @@ final class IssueInvoiceTest
                     'discount_amount' => '0.00',
                     'taxable_base' => '120.00',
                     'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
                     'iva_pct' => '0.00',
                     'iva_import' => '0.00',
                     'total' => '120.00',
@@ -312,7 +345,7 @@ final class IssueInvoiceTest
         Assert::same(null, $rows[0]['PREVIOUS_REGISTRE_ID']);
         Assert::same((int) $rows[0]['FACTURA_REGISTRE_ID'], (int) $rows[1]['PREVIOUS_REGISTRE_ID']);
         Assert::same('ALTA', $rows[1]['RECORD_ACTION']);
-        Assert::same('invoice-repository-v1', $rows[1]['GENERATOR_VERSION']);
+        Assert::same('invoice-repository-v2-aeat-central-mapper', $rows[1]['GENERATOR_VERSION']);
         Assert::same('UC001-CONTROL-SECOND', $rows[1]['CORRELATION_ID']);
     }
 
@@ -417,6 +450,92 @@ final class IssueInvoiceTest
         Assert::same('120.00', $link['LINKED_AMOUNT']);
     }
 
+    public function testBeforeCommitHookRollsBackInvoiceGraphOnFailure(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->makeService($db);
+
+        Assert::throws(\RuntimeException::class, function () use ($service): void {
+            $service->issueInvoice(
+                Fixtures::invoicePayload([
+                    'idempotency_key' => 'INVOICE|ATOMIC|ROLLBACK',
+                ]),
+                static function (): void {
+                    throw new \RuntimeException('Injected failure before invoice commit');
+                }
+            );
+        });
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state WHERE ID = 1')->fetchColumn());
+    }
+
+    public function testRejectsCommercialLineFromDifferentOperationAndRollsBack(): void
+    {
+        $db = TestDatabase::fresh();
+        $operationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $operationB = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+        $lineB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        $this->insertCommercialOperation($db, $operationA, 'COMMERCIAL|UC001|OP-A');
+        $this->insertCommercialOperation($db, $operationB, 'COMMERCIAL|UC001|OP-B');
+        $this->insertCommercialOperationLine($db, $lineB, $operationB, '120.00');
+
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|COMMERCIAL-LINE-CROSS-OP|UC001',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operationA,
+            'lines' => [[
+                'uuid_operation_line' => $lineB,
+            ]],
+        ]);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->makeService($db)->issueInvoice($payload),
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn());
+    }
+
+    public function testRejectsCommercialLineAmountMismatchAndRollsBack(): void
+    {
+        $db = TestDatabase::fresh();
+        $operation = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $line = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        $this->insertCommercialOperation($db, $operation, 'COMMERCIAL|UC001|AMOUNT');
+        $this->insertCommercialOperationLine($db, $line, $operation, '100.00');
+
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|COMMERCIAL-LINE-AMOUNT|UC001',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operation,
+            'lines' => [[
+                'uuid_operation_line' => $line,
+            ]],
+        ]);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->makeService($db)->issueInvoice($payload),
+            409
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+    }
+
     public static function serviceFor(\PDO $db): InvoiceService
     {
         return new InvoiceService(
@@ -427,8 +546,83 @@ final class IssueInvoiceTest
             new PaymentPayloadValidator(),
             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
             null,
-            new InvoiceBeforePaymentCoverageRepository()
+            new InvoiceBeforePaymentCoverageRepository(),
+            new OperationalEventRepository(new UuidGenerator())
         );
+    }
+
+    private function insertCommercialOperation(
+        \PDO $db,
+        string $uuidOperation,
+        string $idempotencyKey
+    ): void {
+        $db->prepare(
+            'INSERT INTO commercial_operation (
+                UUID_OPERATION, IDEMPOTENCY_KEY, OPERATION_TYPE, SOURCE_CHANNEL,
+                SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION,
+                CLASSIFICATION, CLASSIFICATION_REASON, STATUS, CURRENCY,
+                GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
+                PRICE_SNAPSHOT_JSON, CAPACITY_SNAPSHOT_JSON, TAX_SNAPSHOT_JSON,
+                EXPIRES_AT, CREATED_BY
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?)'
+        )->execute([
+            $uuidOperation,
+            $idempotencyKey,
+            'SALE',
+            'INTRANET',
+            'INSCRIPCIO',
+            '10',
+            'COURSE',
+            'TEST',
+            '2026',
+            'INVOICE',
+            'UC001_TEST',
+            'CONFIRMED',
+            'EUR',
+            '120.00',
+            '0.00',
+            '120.00',
+            '{}',
+            '{}',
+            'test-runner',
+        ]);
+    }
+
+    private function insertCommercialOperationLine(
+        \PDO $db,
+        string $uuidLine,
+        string $uuidOperation,
+        string $netAmount
+    ): void {
+        $db->prepare(
+            'INSERT INTO commercial_operation_line (
+                UUID_LINE, UUID_OPERATION, PARENT_UUID_LINE, LINE_TYPE, ORDRE,
+                PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION, PARTICIPANT_PARTY_KEY,
+                DESCRIPTION, QUANTITY, UNIT_PRICE, GROSS_AMOUNT, DISCOUNT_AMOUNT,
+                NET_AMOUNT, TAX_REGIME, TAX_RATE, TAX_AMOUNT,
+                EXEMPTION_OR_NON_SUBJECT_REASON, PRICE_RULE_VERSION, SNAPSHOT_JSON, STATUS
+            ) VALUES (?, ?, NULL, ?, 1, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuidLine,
+            $uuidOperation,
+            'PRODUCT',
+            'COURSE',
+            'TEST',
+            '2026',
+            'Curs de prova',
+            '1.00',
+            $netAmount,
+            $netAmount,
+            '0.00',
+            $netAmount,
+            'EXEMPT',
+            '0.00',
+            '0.00',
+            'E1',
+            'test-v1',
+            '{}',
+            'CONFIRMED',
+        ]);
     }
 
     private function makeService(\PDO $db): InvoiceService
