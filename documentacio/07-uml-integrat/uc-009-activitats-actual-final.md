@@ -414,7 +414,7 @@ El flux de codi ja existeix. El FINAL no requereix una arquitectura nova, sinó 
 - **Proves escrites:** sí; ampliades per intents, resultat incert, fencing, consulta operativa i reconciliació REVIEW.
 - **Proves UC-009 revalidades:** el HEAD final del PR #133 va obtenir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` en SUCCESS; el PR #184 també va verificar el transport TEST/PROD. El HEAD #213 necessita el seu propi PASS.
 - **Enviament AEAT real de preproducció:** pendent d'evidència.
-- **Producció:** no habilitada.
+- **Producció:** transport implementat sota `AeatReleaseGate`, però NO-GO operatiu.
 
 
 ## 15.1. A09-12 · Conciliació d'evidència privada
@@ -524,6 +524,6 @@ flowchart TD
 ## 19. Revalidació d'activitats post-runtime — 2026-10-08
 
 - A09-12 deixa de representar PROD com a impossible en codi: ara és release-gated i continua NO-GO operatiu.
-- A09-14 cobreix el GAP09-29 i la propagació de `SIF_ENV` fins al ledger.
+- A09-14 cobreix el GAP09-29 i la propagació de l'entorn de destí AEAT (`preproduction|production`) fins al ledger.
 - P-AEAT-10 i P-AEAT-12 queden alineats amb `SIF_AEAT_MODE` i els dos objectius CLI.
 - El tancament tècnic d'aquest tall resta pendent del CI del HEAD #213; el tancament operatiu resta pendent de preproducció real.
