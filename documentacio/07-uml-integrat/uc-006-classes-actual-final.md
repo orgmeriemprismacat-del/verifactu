@@ -1,5 +1,43 @@
 # UC-006 · Diagrames de classes ACTUAL / FINAL
 
+> **Reconciliació 2026-10-08.** Les seccions ACTUAL redactades el 03–04/10 s'han de llegir amb aquesta actualització. Després d'aquell tall han entrat a `main` el flux canònic de baixa UC-027/072 i l'orquestrador de canvi de curs UC-026/071.
+
+## 0. ACTUAL reconciliat — 2026-10-08
+
+### Baixa / UC-027/072
+
+El flux executable actual ja incorpora classes UC-006 especialitzades:
+
+- `EnrollmentCancellationPreviewService`: construeix/reutilitza el cas i snapshot econòmic/fiscal;
+- `EnrollmentCancellationSnapshotService`: resol factures, fons i context fiscal;
+- `EnrollmentCancellationDecisionValidator`: valida RETURN/CREDIT/COMPENSATE/PARTIAL/NO_RETURN/PENDING;
+- `EnrollmentCancellationExecutionService`: executa la resolució econòmica de forma transaccional;
+- `EnrollmentCancellationFundReconciliationService`: reconcilia atribució de fons;
+- `ManualRefundService`: registra REFUND i `REFUND_EXIT`;
+- `CreditBalanceService`: crea saldo i protegeix idempotència/titularitat;
+- `EnrollmentFundMovementRepository`: executa transferències/no retorn i calcula dret disponible;
+- `FiscalCorrectionDecisionRepository`: valida evidència UC-074/UC-005;
+- `EnrollmentCancellationFinalizeService`: separa fase acadèmica/Moodle de comunicació;
+- `OperationalEventRepository` i `EnrollmentCancellationEventRepository`: deixen traça de l'operació.
+
+Això substitueix la conclusió antiga «no existeix cap orquestrador UC-006» per una de més precisa: **no existeix un orquestrador UC-006 genèric únic, però sí un orquestrador UC-006 especialitzat i executable dins la baixa**.
+
+### Canvi de curs / UC-026/071
+
+Existeixen:
+
+- `CourseChangePreviewService`;
+- `CourseChangeEconomicPlanner`;
+- `CourseChangeCommandService`;
+- `CourseChangeRepository`.
+
+Aquest conjunt implementa preview, fingerprint, decisió, persistència immutable, gate fiscal, fase acadèmica i comunicacions. Però `CourseChangeCommandService` encara **no injecta** `ManualRefundService`, `CreditBalanceService` ni `EnrollmentFundMovementRepository` per materialitzar tots els moviments planificats. Per tant, `course_change_economic_movement` és avui registre de decisió/orquestració, no prova suficient de l'efecte econòmic real per a `REFUND_EXCESS`, `CREATE_CREDIT_EXCESS`, `APPLY_CREDIT` o `REALLOCATE_COLLECTED_FUNDS`.
+
+### Titularitat
+
+La mancança antiga de titularitat de compensació ja no és vigent com a blocker principal: `CreditBalanceService::assertCreditHolderMatchesInvoice()` compara NIF/CIF del saldo amb el receptor fiscal de la factura i disposa de prova específica de rebuig de titular diferent.
+
+
 **Cas d'ús:** UC-006 — Registrar devolució, saldo o compensació  
 **Data d'auditoria estàtica:** 2026-10-03  
 **Principi:** ACTUAL descriu els circuits que existeixen avui al repositori; FINAL descriu l’arquitectura necessària per tancar UC-006. Cap classe marcada `PROPOSAT` s’ha de llegir com a implementada.
