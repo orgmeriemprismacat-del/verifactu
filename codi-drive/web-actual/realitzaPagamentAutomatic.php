@@ -8,6 +8,11 @@ $legacyDrainConfirmed = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 
+if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Configuració de tall de pagament no vàlida.');
+}
 if ($courseCutoverEnabled && $legacyDrainConfirmed) {
     http_response_code(410);
     header('Content-Type: text/plain; charset=utf-8');
