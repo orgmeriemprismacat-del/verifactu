@@ -153,3 +153,14 @@ I, separadament, executar la matriu E2E/preproducció.
 **DOCUMENTAT + IMPLEMENTAT EN CODI + VERIFICACIÓ AUTOMATITZADA PARCIAL/AVANÇADA + RUNTIME/PREPRODUCCIÓ PENDENT.**
 
 No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
+
+### 6.2. Execució PR #219 — 2026-10-08
+
+- workflow UC-007 run `37704720624`;
+- job `113076234347`;
+- conclusió GitHub: `failure`;
+- passos retornats pel job: **0**;
+- durada aproximada: 2 segons;
+- mateix patró simultani en 7 workflows addicionals.
+
+**Classificació:** `CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED`. No comptabilitzar aquesta execució com a FAIL de cap invariant UC-007.
