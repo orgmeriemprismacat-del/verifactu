@@ -139,6 +139,30 @@ Aquest gate comprova:
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
 
+### Execució sense SSH: FTP + navegador
+
+Quan no hi ha accés SSH al servidor, es pot executar el mateix gate des d'un endpoint HTTP temporal i protegit:
+
+1. Pujar per FTP el desplegament que inclogui `sif/public/maintenance/verifactu-document-runtime.php` i les classes del SIF associades.
+2. Crear per FTP `sif/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters. El fitxer està ignorat per Git i **no s'ha de versionar**.
+3. Obrir per HTTPS l'endpoint `maintenance/verifactu-document-runtime.php` sota el document root del SIF.
+4. Introduir el token i executar el gate.
+5. Un `PASS` acredita en aquell runtime:
+   - URL QR HTTPS amb UTF-8/RFC3986;
+   - QR real nivell M;
+   - decodificació exacta QR → URL;
+   - mida QR configurada dins 30–40 mm;
+   - generació PDF real;
+   - storage documental resolt fora de `sif/public`;
+   - escriptura, relectura i SHA-256 coincidents;
+   - eliminació del fitxer de prova no fiscal.
+6. En un `PASS`, l'endpoint intenta eliminar automàticament `runtime-verification.token`. Després cal eliminar també l'endpoint temporal del servidor quan ja no sigui necessari.
+7. En un `FAIL`, el token es conserva per poder corregir la dependència/configuració i repetir la prova.
+
+El verificador exigeix HTTPS, no s'executa amb GET, envia `no-store`, no mostra credencials ni paths físics i només utilitza una prova sintètica sense dades d'alumnes ni factures reals.
+
+El gate HTTP i el gate CLI comparteixen `VerifactuDocumentRuntimeVerifier`, de manera que validen el mateix contracte funcional.
+
 ## Canvi de curs — UC-071
 
 La previsualització del canvi de curs és server-to-server, signada amb HMAC i queda desactivada fins que els flags s'activen explícitament.
