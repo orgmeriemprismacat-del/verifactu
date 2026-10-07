@@ -1,7 +1,8 @@
 # UC-014 — Reauditoria exhaustiva i hardening de frontera
 
 **Data:** 08/10/2026  
-**Base auditada:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Base inicial auditada:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Base d'integració actual:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92` — 13 commits posteriors revisats, sense canvis als fitxers UC-014/REDSYS rellevants d'aquesta auditoria  
 **Branca de correcció:** `fix/uc-014-p1-boundary-hardening-2026-10-08`  
 **Àmbit:** fitxa funcional, PHP/JS ACTUAL, pont candidat, SIF, classes/seqüències/activitats ACTUAL/FINAL, traçabilitat, proves i portes de rollout.
 
