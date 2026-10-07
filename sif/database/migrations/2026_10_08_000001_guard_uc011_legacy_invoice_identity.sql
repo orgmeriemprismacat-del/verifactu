@@ -1,0 +1,40 @@
+-- UC-011: each legacy web.factures row may govern exactly one historical
+-- SIF invoice. The claim is written in the same transaction as the imported
+-- invoice, so concurrent attempts fail closed instead of creating two SIF
+-- invoices for one legacy origin.
+--
+-- Existing UC-011 rows are backfilled from fact_rels. If the current data
+-- already contains more than one UUID_FACTURA for the same legacy source ID,
+-- the UNIQUE constraint intentionally makes this migration fail. Reconcile the
+-- ambiguity before applying the migration.
+
+CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (
+    ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+    SOURCE_TYPE VARCHAR(30) NOT NULL,
+    SOURCE_ID BIGINT NOT NULL,
+    UUID_FACTURA CHAR(36) NOT NULL,
+    IDEMPOTENCY_KEY VARCHAR(100) NOT NULL,
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_historical_invoice_legacy_source (SOURCE_TYPE, SOURCE_ID),
+    KEY idx_historical_invoice_legacy_uuid (UUID_FACTURA),
+    KEY idx_historical_invoice_legacy_idempotency (IDEMPOTENCY_KEY),
+    CONSTRAINT fk_historical_invoice_legacy_factura
+        FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO historical_invoice_legacy_coverage (
+    SOURCE_TYPE,
+    SOURCE_ID,
+    UUID_FACTURA,
+    IDEMPOTENCY_KEY
+)
+SELECT DISTINCT
+    'HISTORIC_WEB_FACTURES',
+    fr.SOURCE_ID,
+    fr.UUID_FACTURA,
+    f.IDEMPOTENCY_KEY
+FROM fact_rels AS fr
+INNER JOIN factura AS f
+    ON f.UUID_FACTURA = fr.UUID_FACTURA
+WHERE fr.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
+  AND fr.SOURCE_ID IS NOT NULL;
