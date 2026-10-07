@@ -24,7 +24,7 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalIdPag = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr);
+	$originalIdPag = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr, 'payment');
 
 	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1')";
 	$stmt=$connexio->prepare($cnsInsc);
