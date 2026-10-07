@@ -136,7 +136,7 @@ final class VerifactuDocumentRuntimeVerifier
     {
         $root = realpath(trim($this->storageRoot));
         if ($root === false) {
-            throw new \\RuntimeException('Private document root could not be resolved');
+            throw new \RuntimeException('Private document root could not be resolved');
         }
 
         $nonce = bin2hex(random_bytes(12));
