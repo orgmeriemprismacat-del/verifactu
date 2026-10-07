@@ -1,216 +1,145 @@
 # UC-002 · Seqüències ACTUAL / FINAL — Registrar pagament
 
-**Data:** 2026-10-03 · **Base:** `main@b0e8ff7150c5a8b415cc109d298d82f0db1f68df`
+**Revalidació:** 2026-10-07 · **Base:** `main@a26e58f4959b41bea76d11e500c77c524067a331`
 
-## 1. ACTUAL — registre genèric SIF
+## 1. ACTUAL — `/alumnes/pagaments/` → SIF
 
-~~~mermaid
-sequenceDiagram
-autonumber
-actor Caller as Caller
-participant PS as PaymentService
-participant V as PaymentPayloadValidator
-participant TX as TransactionRunner
-participant R as PaymentRepository
-participant DB as MySQL SIF
-participant C as PaymentStatusCalculator
-
-Caller->>PS: registerPayment(payload)
-PS->>V: validate(payload)
-V->>V: amount > 0
-V->>V: allocations > 0
-V->>V: SUM(allocations) = amount
-V-->>PS: payload validat
-PS->>TX: run()
-TX->>DB: BEGIN
-PS->>R: findByIdempotencyKey(key, FOR UPDATE)
-alt existeix
-  R-->>PS: payment existent
-  PS->>PS: assertSamePayload(v1/v2)
-  alt equivalent
-    PS-->>Caller: reused=true, UUID_PAYMENT
-  else diferent
-    PS--xCaller: 409 conflict
-  end
-else nou
-  PS->>R: createPayment()
-  R->>DB: INSERT payment_transaction
-  loop allocations
-    R->>DB: INSERT payment_allocation
-    R->>DB: SELECT factura TOTAL FOR UPDATE
-    R->>DB: SUM charges/refunds
-    R->>C: calculate(...)
-    C-->>R: estat
-    R->>DB: UPDATE factura.ESTAT_COBRAMENT
-  end
-  PS-->>Caller: reused=false, UUID_PAYMENT
-end
-TX->>DB: COMMIT
-~~~
-
-**Acreditat:** transacció, hash idempotent versionat, assignacions, recalcul d’estat i no reemissió fiscal.
-
-## 2. ACTUAL — pagament manual sobre factura existent
-
-~~~mermaid
-sequenceDiagram
-autonumber
-actor Op as Operador/CLI
-participant M as ManualPaymentService
-participant I as ManualPaymentInvoiceRepository
-participant B as ManualPaymentPayloadBuilder
-participant P as PaymentService
-participant DB as SIF
-
-Op->>M: registerByUuid() / registerByNumVisible()
-M->>I: localitzar factura
-I->>DB: SELECT factura
-alt no existeix
- I--xM: 422
- M--xOp: error
-else existeix
- I-->>M: factura
- M->>B: forExistingInvoice()
- B-->>M: CHARGE INTRANET + 1 allocation
- M->>P: registerPayment(payload)
- P-->>M: UUID_PAYMENT + reused
- M-->>Op: resultat + UUID_FACTURA + NUM_VISIBLE
-end
-~~~
-
-El builder manual exigeix import positiu i fa coincidir el moviment amb una única assignació. La validació comuna ara imposa la mateixa conservació monetària a qualsevol caller.
-
-## 3. ACTUAL — pantalla llegada «Passar pagaments»
-
-~~~mermaid
+```mermaid
 sequenceDiagram
 autonumber
 actor Op as Operador
 participant JS as alumnes-pagaments.js
 participant EP as efectuarPagament.php
-participant U as Usuari
-participant I as Intranet (implementacio absent)
-participant Legacy as BD/codi llegat no traçat
-
-Op->>JS: confirma cobrament
-JS->>EP: POST id, tipus, import, data, banc, factura, efact
-EP->>EP: valida sessio
-EP->>EP: valida Sec-Fetch/Origin/Referer/XHR
-EP->>I: consultaRolsEdiicio(/alumnes/pagaments/)
-EP->>U: tePermisVisualitzacio(roles)
-alt denegat o input invalid
- EP--xJS: HTTP 4xx + Error
-else autoritzat
- EP->>I: efectuarPagament(...)
- Note over I,Legacy: cos del metode no disponible al repositori
- I-->>EP: resposta legacy
- EP-->>JS: HTML/text
- JS-->>Op: modal resultat
-end
-~~~
-
-**No acreditat:** que aquest camí registri `payment_transaction`, clau idempotent SIF, audit event o ledger per inscripció.
-
-## 4. ACTUAL — API genèrica SIF
-
-~~~mermaid
-sequenceDiagram
-autonumber
-actor Client as Client HTTP
-participant E as api/payments/register.php
-participant P as PaymentService
-Client->>E: JSON
-Note over E: no POST-only explícit
-Note over E: no InternalApiAuthenticator
-Note over E: no allowlist de rols
-E->>P: registerPayment(payload)
-P-->>E: resultat
-E-->>Client: JSON
-~~~
-
-Aquesta seqüència és una **mancança de frontera**: altres endpoints interns recents ja utilitzen HMAC, request-id/replay guard i rols.
-
-## 5. ACTUAL — reintent equivalent i conflicte
-
-~~~mermaid
-sequenceDiagram
-autonumber
-actor C as Caller
+participant Ctx as LegacyInvoiceReadContext
+participant Authz as LegacyInvoiceMutationAuthorization
+participant Client as SifInternalApiClient
+participant Q as API factura/query
+participant API as API payments/register
+participant H as InternalApiAuthenticator
+participant Audit as PaymentActionGateway
 participant P as PaymentService
 participant R as PaymentRepository
-participant H as PayloadIdempotencyValidator
-C->>P: key K + payload A
-P->>R: find K FOR UPDATE
-R-->>P: payment + HASH_VERSION + HASH
-alt V2
- P->>H: assertMatches(payload A, hash canonic)
-else V1 historic
- P->>H: assertMatches(json legacy, hash v1)
-end
-alt equivalent
- P-->>C: reused=true, mateix UUID
-else incompatible
- P--xC: 409 conflict
-end
-~~~
+participant DB as MySQL SIF
 
-## 6. FINAL — pantalla/intranet → SIF autoritatiu
+Op->>JS: confirma cobrament
+JS->>EP: POST JSON + uuid_factura + command_id + import + data + mètode + referència
+EP->>Ctx: open(/alumnes/pagaments/)
+Ctx-->>EP: sessió + usuari + intranet
+EP->>Authz: same-origin + permís d'edició
+EP->>Client: viewInvoice(UUID)
+Client->>Q: POST signat HMAC
+Q-->>Client: factura + relacions + moviments
+EP->>EP: SifPaymentWorkspace::decide()
+alt REGISTER_PAYMENT
+  EP->>Client: registerPayment(payload idempotent)
+  Client->>API: POST signat + request_id + actor + rols
+  API->>H: authenticate + replay guard
+  H-->>API: actor autoritzat
+  API->>API: allowlist SIF_PAYMENT_WRITE_ROLES
+  API->>Audit: REQUESTED + operació
+  Audit->>P: registerPaymentInTransaction()
+  P->>R: idempotència / referència externa / create
+  R->>DB: payment_transaction + payment_allocation + estat
+  P-->>Audit: UUID_PAYMENT + reused?
+  Audit->>DB: payment_action_event terminal
+  Audit-->>API: resultat
+  API-->>Client: JSON
+  Client-->>EP: resultat
+  EP->>Client: viewInvoice(UUID) de nou
+  EP-->>JS: JSON + resolution + workspace
+  JS-->>Op: resultat canònic
+else APPLY_CREDIT
+  EP->>Client: applyCredit(...)
+else ISSUE_AND_PAY
+  EP->>Client: issueInvoiceWithPayment(...)
+else ruta específica
+  EP-->>JS: mutation_performed=false + UC-104/105/25...
+end
+```
 
-~~~mermaid
+## 2. ACTUAL — idempotència i fet extern
+
+```mermaid
+sequenceDiagram
+autonumber
+actor C as Caller autoritzat
+participant P as PaymentService
+participant R as PaymentRepository
+participant I as PayloadIdempotencyValidator
+participant DB as MySQL
+C->>P: key K + payload A + reference/DS_ORDER
+P->>R: findByIdempotencyKey(K, FOR UPDATE)
+alt mateixa K
+ R-->>P: payment existent
+ P->>I: assertMatches(payload A, hash v1/v2)
+ alt equivalent
+  P-->>C: reused=true, mateix UUID_PAYMENT
+ else diferent
+  P--xC: CONFLICT
+ end
+else K nova
+ P->>R: findByExternalReceipt(payload, FOR UPDATE)
+ alt reference/DS_ORDER ja reclamat
+  R-->>P: payment existent
+  P->>P: assertSameEconomicReceipt()
+  P-->>C: reused=true + reconciled_existing=true
+ else fet extern nou
+  P->>R: createPayment(payload)
+  R->>DB: INSERT claim + transaction + allocations
+  P-->>C: UUID_PAYMENT nou
+ end
+end
+```
+
+## 3. ACTUAL — excés, rectificació i reassignació
+
+```mermaid
+flowchart TD
+A[Rellegir factura SIF] --> B{Rectificada o rectificativa?}
+B -- sí --> X[Fail closed: família fiscal / ruta específica]
+B -- no --> C{Operació REALLOCATE/SPLIT/UNALLOCATE?}
+C -- sí --> Y[UC-105; no crear segon CHARGE]
+C -- no --> D{TPV/Redsys?}
+D -- sí --> Z[UC-25 conciliació; CSV no crea diners]
+D -- no --> E{Import > pendent?}
+E -- sí --> U[UC-104; no persistir cobrament normal]
+E -- no --> F[REGISTER_PAYMENT o APPLY_CREDIT]
+```
+
+## 4. ACTUAL — fraccionament
+
+Per `INSTALLMENT_PAYMENT`, `PaymentRepository` exigeix `inscription_id`, comprova que la inscripció estigui relacionada amb la factura via `fact_rels` i impedeix superar el pendent. La UI obliga a seleccionar inscripció quan n’hi ha més d’una.
+
+**Límit:** aquesta validació no és equivalent a una atribució genèrica completa a `enrollment_fund_movement`.
+
+## 5. FINAL — buits que encara s’han de tancar
+
+```mermaid
 sequenceDiagram
 autonumber
 actor Op as Operador
-participant UI as Intranet
-participant A as Adaptador UC-002
-participant Auth as InternalApiAuthenticator
-participant Policy as PaymentAuthorizationPolicy
-participant Recon as ExternalReceiptReconciler
-participant Audit as PaymentActionGateway
+participant UI as Adaptador SIF
+participant API as Payment API
 participant P as PaymentService
-participant Funds as EnrollmentFundAllocationService
-participant Sync as LegacyPaymentSync
+participant Funds as Atribució genèrica ID_INSC [pendent]
 participant DB as SIF
-
-Op->>UI: confirma cobrament
-UI->>A: POST + actor + request_id + correlation_id
-A->>Auth: HMAC + replay guard
-Auth-->>A: actor/roles
-A->>Policy: authorize(actor, invoice/payment)
-Policy-->>A: allow
-A->>Recon: verificar referencia bancaria/TPV
-Recon-->>A: receipt unic
-A->>Audit: REQUESTED
-Audit->>P: registerPayment(payload)
-P->>DB: payment + allocations + estat
-P-->>Audit: UUID_PAYMENT
-Audit->>Funds: atribucions per ID_INSC
-Funds->>DB: enrollment_fund_movement
-Audit->>DB: payment_action_event SUCCEEDED/REUSED
-Audit-->>A: resultat tipificat
-A->>Sync: sync post-commit
-Sync-->>A: ok/retry independent
-A-->>UI: JSON CREATED/REUSED/CONFLICT/PENDING_RETRY/ERROR
-UI-->>Op: resultat
-~~~
-
-## 7. FINAL — fallada de sincronització llegada
-
-~~~mermaid
-sequenceDiagram
-autonumber
-participant SIF as SIF
-participant Sync as LegacyPaymentSync
-participant Legacy as Legacy
-SIF->>SIF: commit payment
-SIF->>Sync: syncAfterSifCommit
-Sync->>Legacy: actualitzar resum
-alt falla
- Legacy--xSync: error
- Sync-->>SIF: PENDING_RETRY
- Note over SIF: no crear segon CHARGE
-else ok
- Sync-->>SIF: SYNCED
+Op->>UI: registrar cobrament
+UI->>API: comanda signada/idempotent
+API->>P: registrar/reutilitzar
+P->>DB: payment + allocation
+opt factura/operació exigeix atribució per inscripció
+  P->>Funds: atribuir mateix UUID_PAYMENT per ID_INSC
+  Funds->>DB: enrollment_fund_movement
 end
-~~~
+P-->>API: resultat
+API-->>UI: contracte final documentat
+UI-->>Op: estat
+```
 
-El fet econòmic confirmat al SIF no es desfà ni es duplica per una fallada acadèmica/llegada posterior.
+També resten fora d’aquest diagrama: productors server-side de draft per orígens sense factura, orquestradors UC-104/105, situació consolidada de família fiscal i, si es considera requisit d’UC-86, auditoria dels intents rebutjats abans del gateway.
+
+## 6. Verificació
+
+- Proves específiques UC-002 existeixen i cobreixen la frontera intranet i l’API autenticada.
+- El workflow `SIF PHP MySQL tests` del HEAD 2026-10-06 no aporta una execució verda útil; el job consultat no exposa passos.
+- Per tant els diagrames ACTUAL són **verificats estàticament al repositori**, però no `runtime accepted`.
