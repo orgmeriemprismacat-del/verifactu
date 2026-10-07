@@ -13,6 +13,9 @@ on:
       - "sif/src/Repository/FiscalQueueRepository.php"
       - "sif/public/api/aeat/**"
       - "sif/config/sif.php"
+      - "sif/config/README.md"
+      - "sif/config/aeat-production-release.example.json"
+      - "sif/config/environments/*.runtime-secrets.example.ini"
       - "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql"
       - "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql"
       - "sif/scripts/*aeat*"
@@ -91,7 +94,12 @@ jobs:
           php -l sif/src/Aeat/ClientCertificate.php
           php -l sif/src/Aeat/SoapTransport.php
           php -l sif/src/Aeat/FlowControlledTransport.php
+          php -l sif/src/Aeat/AeatReleaseGate.php
+          php -l sif/src/Aeat/SerialWorker.php
+          php -l sif/src/Service/AeatPreflight.php
           php -l sif/src/Repository/AeatSubmissionAttemptRepository.php
+          php -l sif/scripts/run-aeat-worker.php
+          php -l sif/scripts/preflight-aeat-worker.php
           php -l sif/src/Exception/AeatDeliveryUncertainException.php
           php -l sif/public/api/aeat/operations.php
           node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
