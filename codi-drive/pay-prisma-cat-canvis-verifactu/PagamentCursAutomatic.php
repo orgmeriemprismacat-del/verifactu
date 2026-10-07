@@ -454,6 +454,20 @@ class PagamentCursAutomatic {
    private function __mostrarPagamentTargeta($tipus) {
       $aPagar = $this->obtenirPreuAPagar()->obtenirNumero();
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
+      require_once __DIR__ . '/CourseCheckoutToken.php';
+      $checkoutToken = CourseCheckoutToken::issue(
+         (int) $this->obtenirIdPag(),
+         (int) $this->obtenirIdInsc()
+      );
+      $checkoutUrl = trim((string) getenv('UC014_COURSE_CHECKOUT_URL'));
+      $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+      $checkoutHost = strtolower((string) parse_url($checkoutUrl, PHP_URL_HOST));
+      if ($checkoutUrl === '' || !str_starts_with($checkoutUrl, 'https://')) {
+         throw new RuntimeException('UC014_COURSE_CHECKOUT_URL_NOT_CONFIGURED');
+      }
+      if ($expectedPayHost === '' || $checkoutHost === '' || !hash_equals($expectedPayHost, $checkoutHost)) {
+         throw new RuntimeException('UC014_COURSE_CHECKOUT_URL_HOST_MISMATCH');
+      }
       if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
       $mostrar = "<div class='form-dades'>";
       if ($tipus==2) {
@@ -468,9 +482,10 @@ class PagamentCursAutomatic {
          $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
-      $mostrar .= "<form id='frm' name='frm' action='https://pay.prisma.cat/confirmation/' method='post'>";
+      $mostrar .= "<form id='frm' name='frm' action='".htmlspecialchars($checkoutUrl, ENT_QUOTES, 'UTF-8')."' method='post'>";
 
       $mostrar .= "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      $mostrar .= "<input type='hidden' id='checkout_token' name='checkout_token' value='".htmlspecialchars($checkoutToken, ENT_QUOTES, 'UTF-8')."'>";
       $mostrar .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
       $mostrar .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
       $mostrar .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
