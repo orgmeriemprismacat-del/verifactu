@@ -372,7 +372,7 @@ stop
 ## Bloquejants d'entrega associats
 
 1. Implementar model/servei d'expedient de reclamació i outbox, o declarar formalment una fase transitòria amb els writers legacy.
-2. Endurir els endpoints legacy de mutació amb contracte POST, CSRF, autorització explícita i idempotència.
+2. Mantenir el guard compartit POST/same-origin/CSRF/permisos ja implementat i completar idempotència funcional dels writers legacy.
 3. Separar baixa, certificat i Moodle del simple acte de reclamar.
 4. Executar suite SIF en verd i conservar evidència de preproducció/E2E.
 5. Validar els escenaris MR-12-01..MR-12-06 de l'UML integrat.
