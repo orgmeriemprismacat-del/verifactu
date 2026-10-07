@@ -4,6 +4,8 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Tests\Support\Assert;
 
+require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifInternalIncidentClient.php';
+
 final class IncidentPanelIntranetBoundaryTest
 {
     public function testIntranetIncidentBridgeRemainsReadOnly(): void
@@ -70,6 +72,39 @@ final class IncidentPanelIntranetBoundaryTest
 
         if (str_contains($source, 'sessionStorage.setItem(cacheKey, JSON.stringify(incidents')) {
             Assert::fail('Incident details must not be cached by the intranet fallback.');
+        }
+    }
+
+    public function testInternalIncidentClientRejectsProductionHostInPreproduction(): void
+    {
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=preproduction');
+
+            $client = new \SifInternalIncidentClient(
+                'https://pay-pre.prisma.cat/api/incidents/manage.php',
+                '/api/incidents/manage.php',
+                'internal-test-key',
+                str_repeat('i', 48)
+            );
+            Assert::same(\SifInternalIncidentClient::class, get_class($client));
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://pay.prisma.cat/api/incidents/manage.php',
+                    '/api/incidents/manage.php',
+                    'internal-test-key',
+                    str_repeat('i', 48)
+                )
+            );
+        } finally {
+            if ($previous === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previous);
+            }
         }
     }
 
