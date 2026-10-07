@@ -627,9 +627,10 @@ final class AeatWorkflowTest
         Assert::same('LEDGER-CSV', $attempt['RESPONSE_CSV']);
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $attempt['REQUEST_HASH']);
         Assert::same(1, (int) $attempt['ATTEMPT_NO']);
+        Assert::same('preproduction', $attempt['ENVIRONMENT']);
     }
 
-    public function testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt(): void
+    public function testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt(): void
     {
         $db = TestDatabase::fresh();
         IssueInvoiceTest::serviceFor($db)->issueInvoice(
