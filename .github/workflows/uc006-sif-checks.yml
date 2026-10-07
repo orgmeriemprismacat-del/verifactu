@@ -84,6 +84,17 @@ jobs:
           php -l sif/src/Service/CreditBalancePayloadBuilder.php
           php -l sif/src/Service/CreditBalanceService.php
           php -l sif/src/Service/CreditBalanceActionService.php
+          php -l sif/src/Repository/CourseChangeRepository.php
+          php -l sif/src/Service/CourseChangeCommandService.php
+          php -l sif/src/Service/CourseChangeEconomicPlanner.php
+          php -l sif/src/Service/EnrollmentCancellationDecisionValidator.php
+          php -l sif/src/Service/EnrollmentCancellationExecutionService.php
+          php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
+          php -l sif/tests/Integration/CourseChangeCommandServiceTest.php
+          php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
+          php -l sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php
+          php -l sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
+          php -l sif/tests/Unit/EnrollmentCancellationDecisionValidatorTest.php
           php -l sif/scripts/preview-credit-balance.php
           php -l sif/scripts/process-credit-balance.php
           php -l sif/scripts/preview-manual-refund.php
