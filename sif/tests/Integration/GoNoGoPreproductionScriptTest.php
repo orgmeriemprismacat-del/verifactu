@@ -32,6 +32,24 @@ final class GoNoGoPreproductionScriptTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testExecutableRecognizesEnabledLegacyInvoiceCutoverGuards(): void
+    {
+        TestDatabase::fresh();
+        $result = ScriptRunner::run('scripts/go-no-go-preproduction.php', [
+            'SIF_BLOCK_LEGACY_INVOICE_MUTATIONS' => '1',
+            'SIF_UC007_QUERY_ENABLED' => '1',
+            'SIF_REDSYS_MERCHANT_KEY' => '',
+            'SIF_LEGACY_DB_DSN' => '',
+        ]);
+
+        Assert::same(1, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(true, $json['checks']['legacy_invoice_mutation_guard_enabled']);
+        Assert::same(true, $json['checks']['legacy_invoice_query_protection_enabled']);
+        Assert::same(true, $json['checks']['legacy_invoice_cutover_consistent']);
+        Assert::same('NO-GO', $json['go_no_go_decision']);
+    }
+
     public function testExecutableRejectsMissingExtensionTableAndProductionEnvironment(): void
     {
         $db = TestDatabase::fresh();
