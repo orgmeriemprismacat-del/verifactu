@@ -43,23 +43,25 @@ final class LegacyCourseSnapshotRepository
     private function findInscriptionByIdpag(\PDO $legacyDb, int $idpag): ?array
     {
         $stmt = $legacyDb->prepare(
-            'SELECT i.ID, i.`ANY`, i.MES, i.CURS, i.DATA_INSC, i.NOM, i.COGNOMS,
-                    i.DNI, i.CORREU, i.ADRECA, i.Codi_Postal, i.Poblacio,
-                    i.FACTURA_RELACIONADA, i.A_PAGAR, i.`INSC CURS`, i.PAGAMENT,
-                    i.FRACCIONAT, i.FRACCIO, i.TIPUS_DESC, i.VALID_DESC
-             FROM inscripcions AS i
-             WHERE i.IDPAG = ?
-               AND (i.`INSC CURS` = \'0\' OR i.`INSC CURS` = \'1\' OR i.`INSC CURS` = \'M\')
-               AND (
-                   SELECT COUNT(*)
-                   FROM inscripcions AS duplicate_guard
-                   WHERE duplicate_guard.IDPAG = i.IDPAG
-                     AND (
-                         duplicate_guard.`INSC CURS` = \'0\'
-                         OR duplicate_guard.`INSC CURS` = \'1\'
-                         OR duplicate_guard.`INSC CURS` = \'M\'
-                     )
-               ) = 1
+            'SELECT eligible.ID, eligible.`ANY`, eligible.MES, eligible.CURS,
+                    eligible.DATA_INSC, eligible.NOM, eligible.COGNOMS,
+                    eligible.DNI, eligible.CORREU, eligible.ADRECA,
+                    eligible.Codi_Postal, eligible.Poblacio,
+                    eligible.FACTURA_RELACIONADA, eligible.A_PAGAR,
+                    eligible.`INSC CURS`, eligible.PAGAMENT,
+                    eligible.FRACCIONAT, eligible.FRACCIO,
+                    eligible.TIPUS_DESC, eligible.VALID_DESC
+             FROM (
+                 SELECT i.ID, i.`ANY`, i.MES, i.CURS, i.DATA_INSC, i.NOM, i.COGNOMS,
+                        i.DNI, i.CORREU, i.ADRECA, i.Codi_Postal, i.Poblacio,
+                        i.FACTURA_RELACIONADA, i.A_PAGAR, i.`INSC CURS`, i.PAGAMENT,
+                        i.FRACCIONAT, i.FRACCIO, i.TIPUS_DESC, i.VALID_DESC,
+                        COUNT(*) OVER () AS eligible_count
+                 FROM inscripcions AS i
+                 WHERE i.IDPAG = ?
+                   AND (i.`INSC CURS` = \'0\' OR i.`INSC CURS` = \'1\' OR i.`INSC CURS` = \'M\')
+             ) AS eligible
+             WHERE eligible.eligible_count = 1
              LIMIT 1'
         );
         $stmt->execute([$idpag]);
