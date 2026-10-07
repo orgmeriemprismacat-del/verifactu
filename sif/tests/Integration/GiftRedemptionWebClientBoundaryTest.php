@@ -38,7 +38,7 @@ final class GiftRedemptionWebClientBoundaryTest
         Assert::same(false, str_contains($source, 'http_build_query'));
     }
 
-    public function testLegacyWriterIsNotYetWiredBeforeRetrySafetyIsClosed(): void
+    public function testLegacyWriterUsesReplayGuardAndExplicitFeatureFlag(): void
     {
         $root = dirname(__DIR__, 3);
         $source = file_get_contents(
@@ -48,9 +48,18 @@ final class GiftRedemptionWebClientBoundaryTest
             Assert::fail('Could not read legacy gift enrollment writer');
         }
 
-        Assert::same(
-            false,
-            str_contains($source, 'SifGiftRedemptionClient')
+        Assert::stringContainsString('SifGiftRedemptionClient', $source);
+        Assert::stringContainsString('SIF_GIFT_REDEMPTION_ENABLED', $source);
+        Assert::stringContainsString('existingGiftEnrollmentId', $source);
+        Assert::stringContainsString(
+            "'enrollment_id' => intval(\$idInserit)",
+            $source
         );
+        Assert::stringContainsString(
+            "'gift_code' => \$codiRegalBD",
+            $source
+        );
+        Assert::same(false, str_contains($source, "'holder_party_key' =>"));
+        Assert::same(false, str_contains($source, "'trusted_price_snapshot' =>"));
     }
 }
