@@ -306,7 +306,7 @@ InvoiceQueryService també exposa classificació explícita:
 - /alumnes/factura/ carrega només /js/alumnes-factura.js?ver=1.5.
 - js/alumnes-factura-sif.js ha estat retirat.
 - La fitxa alumne carrega /js/alumnes-mostrar-alumne.js?ver=2.1.
-- Amb SIF_UC042_ECONOMIC_UI_ENABLED=1 també es carrega /js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1, però aquest mòdul no captura .cns-factura; la consulta canònica continua a UC-007.
+- Amb SIF_UC042_ECONOMIC_UI_ENABLED=1 també es carrega /js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2, però aquest mòdul no captura .cns-factura; la consulta canònica continua a UC-007.
 - La UI mostra resolved_relations i navegació original ↔ rectificatives. Cada UUID relacionat torna a passar per view() i policy.
 
 ### 8.3. Frontera de correcció
