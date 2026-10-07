@@ -25,6 +25,11 @@ final class InvoiceIssuePreflightScriptTest
         Assert::stringContainsString('aeat_system_id_configured', $source);
         Assert::stringContainsString('aeat_system_version_configured', $source);
         Assert::stringContainsString('aeat_installation_id_configured', $source);
+        Assert::stringContainsString('legacy_invoice_mutation_guard_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_query_protection_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_cutover_consistent', $source);
+        Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $source);
+        Assert::stringContainsString('SIF_UC007_QUERY_ENABLED', $source);
         Assert::stringContainsString('internal_api_request_table', $source);
         Assert::stringContainsString('sif_audit_event_table', $source);
         Assert::stringContainsString('operational_event_table', $source);
