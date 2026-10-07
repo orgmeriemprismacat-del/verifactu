@@ -13,7 +13,7 @@ include("../Template.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
-require_once __DIR__ . '/../inc/PackPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -473,9 +473,9 @@ try {
 	$idPag = $connexio->reserveIdPag();
 	$idPagReserved = true;
 
-	// SEC-015-02: els nous enllaços PACK usen token versionat amb IV+ciphertext autenticats.
+	// SEC-015-02: els nous enllaços PACK usen la frontera agrupada versionada amb IV+ciphertext autenticats.
 	// El token viatja al fragment; la pàgina de pagament l'intercanvia per cookie HttpOnly i URL neta.
-	$hashIdPag = PackPaymentAccessToken::encode($idPag, $keyEncr);
+	$hashIdPag = GroupedPaymentAccessToken::encode($idPag, $keyEncr);
 	$urlIdPag = "https://www.prisma.cat/pagaments/#".$hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
