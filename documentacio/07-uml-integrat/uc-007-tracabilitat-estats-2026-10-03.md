@@ -156,8 +156,8 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 
 ### 6.2. Execució PR #219 — 2026-10-08
 
-- workflow UC-007 run `37704720624`;
-- job `113076234347`;
+- workflow UC-007 run `37705132789` sobre head `8ae97d4b8c107c672cdb4347648d09464bfe6acc`;
+- job `113077574651`;
 - conclusió GitHub: `failure`;
 - passos retornats pel job: **0**;
 - durada aproximada: 2 segons;
