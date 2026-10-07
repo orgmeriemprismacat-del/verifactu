@@ -116,16 +116,17 @@ participant P as PagamentGrupAutomatic
 
 Alta->>Tok: encode(ID_INSC, key)
 Tok->>Tok: payload ID_INSC|issued_at
-Tok->>Tok: AES-256-CBC amb clau derivada
-Tok->>Tok: HMAC(domain + IV + ciphertext) amb clau MAC separada
+Tok->>Tok: AES-256-CBC + HMAC(domain + IV + ciphertext)
 Tok-->>Alta: v2.Base64URL · TTL 24h
 Alta-->>JS: token v2
-JS->>Page: /packs/confirmacio/#TOKEN
-Note over JS,Page: fragment no s'envia al servidor
+JS->>Page: POST confirmationToken
+Page->>Page: validar format v2 + Set-Cookie HttpOnly/Secure/Strict
+Page-->>JS: 303 /packs/confirmacio/ (URL neta)
+JS->>Page: GET /packs/confirmacio/
 Page-->>CJS: no-store + no-referrer + noindex · send_page_view=false
-CJS->>CJS: llegir location.hash
-CJS->>Ajax: GET keyEncr=encodeURIComponent(TOKEN)
-Ajax->>Tok: decode(token,key)
+CJS->>Ajax: GET sense token a query
+Note over CJS,Ajax: cookie uc015_pack_confirmation restringida a l'endpoint
+Ajax->>Tok: decode(cookie,key)
 Tok->>Tok: validar prefix/estructura/TTL
 Tok->>Tok: verificar HMAC abans de decrypt
 alt token invàlid/caducat
@@ -139,7 +140,68 @@ else token vàlid
 end
 ```
 
-**Compatibilitat de desplegament:** la pàgina nova accepta temporalment un token **v2** al path si un client conserva el JS anterior, però el servidor rebutja el format legacy no versionat.
+**Compatibilitat de desplegament:** la pàgina conserva migració temporal d'un token **v2** al fragment/path cap al mateix POST+cookie; el consumidor AJAX ja no llegeix `keyEncr` ni `REQUEST_URI`.
+
+
+## 1.2. Accés persistent al pagament PACK — SEC-015-02 / PR #216
+
+### ACTUAL auditat abans del fix
+
+```mermaid
+sequenceDiagram
+autonumber
+participant Alta as enviarInscripcioPack.php
+participant Mail as Correu alta
+participant Page as /pagaments/TOKEN
+participant JS as mostrarPagamentGrupAutomatic.min.js
+participant Ajax as mostrar_pagina_pagament_grup_automatic.php
+participant P as PagamentGrupAutomatic
+
+Alta->>Alta: AES-128-CBC(IDPAG)
+Alta->>Alta: HMAC(ciphertext) sense IV
+Alta->>Mail: /pagaments/base64(IV+MAC+ciphertext)
+Mail->>Page: GET URL amb bearer al path
+Page-->>JS: carrega analytics/scripts
+JS->>Ajax: GET ?keyEncr=TOKEN
+Ajax->>Ajax: parse legacy
+Ajax->>Ajax: decrypt abans de validar MAC
+Ajax->>P: mostrar() si MAC ciphertext coincideix
+```
+
+**SEC-015-02:** IV no autenticat, decrypt abans de MAC, bearer al path/query i pageview potencial amb el token.
+
+### FINAL implementat en branca al PR #216
+
+```mermaid
+sequenceDiagram
+autonumber
+participant Alta as enviarInscripcioPack.php
+participant Tok as PackPaymentAccessToken
+participant Mail as Correu alta
+participant Page as /pagaments/
+participant Ajax as mostrar_pagina_pagament_grup_automatic.php
+participant P as PagamentGrupAutomatic
+participant Gate as PackPaymentGate
+
+Alta->>Tok: encode(IDPAG,key)
+Tok->>Tok: AES-256-CBC
+Tok->>Tok: HMAC(domain + IV + ciphertext)
+Tok-->>Alta: pv2.Base64URL
+Alta->>Mail: https://www.prisma.cat/pagaments/#pv2...
+Mail->>Page: fragment local; no arriba al servidor
+Page->>Page: JS primerenc llegeix fragment
+Page->>Page: POST paymentToken
+Page->>Page: Set-Cookie Secure HttpOnly SameSite=Strict
+Page-->>Page: 303 /pagaments/
+Page->>Ajax: GET sense token a query + cookie restringida
+Ajax->>Tok: decode(cookie,key)
+Tok->>Tok: verificar MAC abans de decrypt
+Tok-->>Ajax: IDPAG
+Ajax->>P: mostrar()
+P->>Gate: continuar checkout PACK autoritatiu
+```
+
+**Compatibilitat legacy:** només amb `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`; fail-closed per defecte. Aquesta branca no forma part del FINAL i s'ha de retirar després de l'inventari/cutover dels enllaços antics.
 
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
@@ -276,7 +338,7 @@ end
 - Checkout → intenció SIF: implementat.
 - Ledger per inscripció: implementat i cablejat al worker.
 - Outbox: implementat i cablejat al worker.
-- Codi/doc intern UC-015: reconciliat, inclosa la frontera de confirmació v2. El PR #149 acredita el **baseline anterior** amb 971/0; el nou codi SEC-015-01 del PR #171 té tests específics però CI pendent. Després cal executar el verificador/PK-01..PK-11 + PK-A04b en preproducció i acreditar el transport/cutover real de l'outbox PACK.
+- Codi/doc intern UC-015: reconciliat, inclosa la frontera de confirmació v2. PR #171 acredita SEC-015-01 amb **121/0** al gate selectiu i **1305/0** global. SEC-015-02/PR #216 té tests específics afegits i necessita CI pròpia, inventari legacy i acceptació navegador/preproducció. Després cal executar el verificador/PK-01..PK-11 + PK-A04b en preproducció i acreditar el transport/cutover real de l'outbox PACK.
 
 
 ## 7. Reconciliació 2026-10-04
@@ -285,7 +347,8 @@ La seqüència ACTUAL/FINAL continua corresponent al codi de `main@6c8137f...`:
 
 1. alta pública POST + guard + REQUEST_ID;
 2. N inscripcions transaccionals amb snapshot;
-3. confirmació temporal segura `PackConfirmationToken v2` via fragment URL;
+3. confirmació temporal segura `PackConfirmationToken v2` via POST + cookie HttpOnly i URL neta;
+4. accés persistent al pagament PACK amb `PackPaymentAccessToken pv2` via fragment → POST → cookie (PR #216);
 4. `PackPaymentGate` i intenció `SOURCE_TYPE=PACK`;
 5. Redsys -> callback SIF -> cua -> worker;
 6. `RedsysPackInvoiceService` -> factura/payment;
