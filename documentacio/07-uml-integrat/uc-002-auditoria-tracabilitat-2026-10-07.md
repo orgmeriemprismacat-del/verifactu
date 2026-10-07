@@ -22,11 +22,11 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 | Invariants monetaris i saldo pendent | IMPLEMENTAT EN CODI |
 | Bloqueig rectificatives aïllades | IMPLEMENTAT EN CODI |
 | TPV com a conciliació, no writer | IMPLEMENTAT EN CODI |
-| Ledger genèric per `ID_INSC` | PARCIAL |
+| Ledger per `ID_INSC` | INSTALLMENT IMPLEMENTAT EN BRANCA; MULTIINSCRIPCIÓ GENÈRICA PARCIAL |
 | Draft server-side per tots els orígens | PARCIAL |
 | UC-104/105 complets | PENDENT EN CASOS RELACIONATS |
 | Família fiscal consolidada | PENDENT |
-| Contracte JSON final únic | DECISIÓ PENDENT |
+| Contracte JSON final únic | IMPLEMENTAT EN BRANCA (`outcome`) |
 | CI/MySQL verd | NO ACREDITAT |
 | E2E/preproducció | NO ACREDITAT |
 
@@ -54,8 +54,8 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 ### B-01 · Evidència runtime
 Bloquejant. Falta suite MySQL/CI verda i E2E de preproducció. L’existència de tests no equival a execució satisfactòria.
 
-### B-02 · Ledger genèric per inscripció
-Bloquejant només si el criteri d’entrega d’UC-002 exigeix reconstrucció econòmica completa per `ID_INSC` des del registre genèric. El model existeix, però `PaymentRepository::createPayment()` no escriu `enrollment_fund_movement`.
+### B-02 · Ledger per inscripció — PARCIALMENT TANCAT
+`INSTALLMENT_PAYMENT` amb `inscription_id` inequívoca ja escriu `enrollment_fund_movement` dins la mateixa transacció, tant al gateway UC-023 com al `payments/register.php` utilitzat per `/alumnes/pagaments/`. Es valida que el mateix `UUID_PAYMENT` no es reatribueixi a una altra inscripció i que la línia fiscal no quedi sobreassignada. Continua pendent només el repartiment genèric multiinscripció quan no hi ha instrucció explícita; no s’inventa cap repartiment.
 
 ### B-03 · Orígens sense factura
 Queden productors server-side de draft per completar segons l’origen abans de poder executar `issueInvoice(payment)` de forma segura en tots els casos.
@@ -66,10 +66,10 @@ UC-002 ja detecta i bloqueja correctament excés/reassignació; els orquestrador
 ### B-05 · Família fiscal
 El codi és fail-closed davant original rectificada/factura R*. Falta una vista econòmica consolidada si negoci ha de permetre cobrament sobre la família fiscal.
 
-### B-06 · Contracte de resultat
+### B-06 · Contracte de resultat — TANCAT EN BRANCA
 El codi usa HTTP + `ok`, `idempotency_reused`, `resolution`, `route`; alguns documents històrics exigeixen l’enum `CREATED/REUSED/CONFLICT/PENDING_RETRY/ERROR`. Cal unificar documentació i/o codi.
 
-### B-07 · Rebuigs previs al gateway
+### B-07 · Rebuigs previs al gateway — TANCAT AMB POLÍTICA EXPLÍCITA
 `PaymentActionGateway` audita l’operació un cop superades autenticació/rol/JSON. Si UC-86 exigeix `payment_action_event` per cada intent rebutjat abans d’aquest punt, falta wiring específic.
 
 ## 6. Verificació CI observada
@@ -94,3 +94,13 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - `uc-002-activitats-pagines-actual-final.md`
 - `uc-002-inventari-codi-php-js-actual-final-2026-10-03.md`
 - `uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md`
+
+## 9. Continuació d’implementació — 2026-10-08
+
+- `InstallmentEnrollmentFundAllocationService`: IMPLEMENTAT EN BRANCA.
+- generic `payments/register.php` detecta `INSTALLMENT_PAYMENT` i persisteix la seva atribució per `ID_INSC` abans del commit.
+- `PaymentOutcomeMapper`: IMPLEMENTAT EN BRANCA; `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
+- JSON invàlid i rol denegat després d’HMAC: `payment_action_event` amb `REJECTED`.
+- HMAC invàlid/no autenticat: cap escriptura al ledger funcional per evitar que trànsit no autenticat generi events de negoci.
+- PR de validació: `#215` en esborrany.
+- GitHub Actions del PR continuen fallant abans d’exposar cap `step`, igual que `main`; no hi ha evidència de test UC-002 executat ni fallit.
