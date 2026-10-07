@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -162,6 +163,20 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::throws(SifException::class, function () use ($snapshot): void {
             (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
         }, 422);
+    }
+
+    public function testGiftAcademicYearCannotSelectFiscalSequenceYear(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['ANY'] = 2025;
+
+        $builder = new LegacyGiftInvoicePayloadBuilder(
+            null,
+            new FiscalYearResolver(new \DateTimeImmutable('2027-04-01T09:00:00+02:00'))
+        );
+        $payload = $builder->build($snapshot);
+
+        Assert::same(2027, $payload['year']);
     }
 
     private function giftSnapshot(): array
