@@ -99,6 +99,26 @@ final class IncidentPanelIntranetBoundaryTest
                     str_repeat('i', 48)
                 )
             );
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://pay-pre.prisma.cat/api/incidents/other.php',
+                    '/api/incidents/manage.php',
+                    'internal-test-key',
+                    str_repeat('i', 48)
+                )
+            );
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://example.invalid/api/incidents/manage.php',
+                    '/api/incidents/manage.php',
+                    'internal-test-key',
+                    str_repeat('i', 48)
+                )
+            );
         } finally {
             if ($previous === false) {
                 putenv('SIF_ENV');
