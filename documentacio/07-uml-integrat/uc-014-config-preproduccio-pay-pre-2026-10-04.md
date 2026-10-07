@@ -27,6 +27,10 @@ SIF_REDSYS_EXPECTED_PAY_HOST=pay-pre.prisma.cat
 SIF_REDSYS_RETURN_BASE_URL=https://pay-pre.prisma.cat
 SIF_REDSYS_LEGACY_CALLBACK_URL=https://pay-pre.prisma.cat/doit.php
 SIF_REDSYS_CALLBACK_URL=https://pay-pre.prisma.cat/api/redsys/callback.php
+UC014_COURSE_CHECKOUT_URL=https://pay-pre.prisma.cat/confirmation/
+
+# Omplir només després de contrastar el TPV de proves real.
+SIF_REDSYS_EXPECTED_GATEWAY_HOST=<host-oficial-redsys-preproduccio>
 
 SIF_INTERNAL_API_BASE_URL=https://pay-pre.prisma.cat
 SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH=/api/redsys/course-intent.php
@@ -36,7 +40,7 @@ SIF_REDSYS_COURSE_CUTOVER_ENABLED=0
 SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 ```
 
-`REDSYS_GATEWAY_URL` ha d'apuntar a l'endpoint HTTPS de **proves/preproducció Redsys** configurat per al comerç. No copiar aquí una URL si no s'ha contrastat amb la configuració real del TPV.
+`REDSYS_GATEWAY_URL` ha d'apuntar a l'endpoint HTTPS de **proves/preproducció Redsys** configurat per al comerç. `SIF_REDSYS_EXPECTED_GATEWAY_HOST` ha de contenir exactament el host d'aquest endpoint i el preflight exigeix que coincideixin. No copiar aquí una URL o host si no s'ha contrastat amb la configuració real del TPV.
 
 ## 2. Variables sensibles que han d'existir al secret store/entorn
 
@@ -46,6 +50,7 @@ Només comprovar presència, mai registrar el valor:
 REDSYS_MERCHANT_CODE
 REDSYS_MERCHANT_KEY
 REDSYS_TERMINAL
+UC014_COURSE_CHECKOUT_HMAC_SECRET
 SIF_REDSYS_MERCHANT_CODE
 SIF_REDSYS_MERCHANT_KEY
 SIF_INTERNAL_API_KEY_ID
@@ -112,6 +117,7 @@ Reexecutar el preflight. Ha de mostrar:
 Durant aquesta fase:
 
 - un checkout nou ha de respondre 503;
+- la combinació inversa `cutover=0/drain=1` és **INVALID** i també ha de fallar en runtime abans de dependències;
 - el bloqueig ha d'ocórrer abans de crear cap nova intenció;
 - callbacks Redsys legacy que ja estaven en vol poden continuar;
 - revisar logs i `DS_ORDER` pendents fins confirmar que no queda cap sessió TPV llegada oberta.
@@ -179,9 +185,10 @@ Reexecutar els preflights després del canvi. No utilitzar aquest rollback un co
 
 - preflight curs = verd;
 - preflight cua = verd;
-- URLs/host corresponen a `pay-pre.prisma.cat`;
-- Redsys gateway correspon a proves;
-- secrets presents i no exposats;
+- URLs/host corresponen a `pay-pre.prisma.cat`, inclòs `UC014_COURSE_CHECKOUT_URL`;
+- el formulari emet un `checkout_token` curt vinculat a `IDPAG + ID_INSC` i el checkout el valida abans de BD;
+- Redsys gateway correspon a proves i el seu host coincideix amb `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
+- secrets presents i no exposats, inclòs `UC014_COURSE_CHECKOUT_HMAC_SECRET`;
 - DRAIN verificat;
 - callback SIF accessible;
 - prova real conserva traça completa i idempotent.
