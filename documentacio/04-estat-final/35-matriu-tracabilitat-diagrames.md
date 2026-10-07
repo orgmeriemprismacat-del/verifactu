@@ -398,9 +398,9 @@ PDF/QR/outbox i retirada final del decoder v1.
 Estat: **CANDIDATE_IMPLEMENTED / VERIFICATION_PENDING / PRODUCTION_NO_GO**.
 
 
-### Nota de revalidació UC-001 — 04/10/2026
+### Nota de revalidació UC-001 — 07/10/2026
 
-La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-04.md`. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
+La fotografia específica i més recent d'UC-001 és `07-uml-integrat/uc-001-revalidacio-2026-10-07.md`. El tall 04/10 es conserva com a historial. A 07/10 el mapper fiscal central #186/#187 ja és ACTUAL i F-112 (doble mapper executable) queda corregit a PR #207, pendent del seu CI final. Aquesta nota corregeix només les files globals directament contradites pel codi actual; la resta de la matriu manté el seu propi abast i necessita revalidació per UC.
 
 
 ### Revalidació UC-026 / UC-071 — 04/10/2026
