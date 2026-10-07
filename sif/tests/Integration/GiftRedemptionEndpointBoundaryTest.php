@@ -47,7 +47,15 @@ final class GiftRedemptionEndpointBoundaryTest
             $source
         );
         Assert::stringContainsString(
-            'trusted_price_snapshot',
+            'GiftRedemptionTrustedContextResolver',
+            $source
+        );
+        Assert::stringContainsString(
+            "array_key_exists('holder_party_key', \$payload)",
+            $source
+        );
+        Assert::stringContainsString(
+            "array_key_exists('trusted_price_snapshot', \$payload)",
             $source
         );
         Assert::same(false, str_contains($source, '$_GET'));
