@@ -1,7 +1,7 @@
 # UC-011 · Inventari, reconciliació i verificació documental
 
-**Data:** 04/10/2026  
-**Branca:** `audit/uc-011-2026-10-03`
+**Data:** 08/10/2026  
+**Branca:** `audit/uc-011-close-gaps-2026-10-08`
 
 ## Objectiu
 
@@ -46,7 +46,7 @@ Tampoc retorna el path físic del document: conserva `path_hash`, hash declarat,
 
 ## Criteri de reconciliació
 
-`fully_reconciled=true` només quan:
+`fully_reconciled=true` en la implementació actual només quan:
 
 - no hi ha discrepàncies/ambigüitats/factures llegades invàlides;
 - no queda cap fila llegada sense importar;
@@ -54,6 +54,8 @@ Tampoc retorna el path físic del document: conserva `path_hash`, hash declarat,
 
 Una factura sense metadata documental no es declara automàticament errònia, però tampoc acredita custòdia de l'original.
 
+Aquest indicador és de **reconciliació operativa parcial**, no una certificació que totes les dades materials coincideixen: encara no compara exhaustivament nom/adreça, data de pagament, estat de cobrament, tipus fiscal complet, línies/conceptes, bases/IVA/exempcions/recàrrecs, totes les relacions ni els claims de cobertura. Abans de tancament productiu s'ha d'ampliar aquesta dimensió o separar-la en estats `identity/economic/fiscal/relations/document_reconciled`.
+
 ## Límit
 
-Aquest bloc **verifica** bytes ja presents a storage privat. Encara no existeix un procés UC-011 que copiï l'original des de la font llegada cap a `SIF_DOCUMENT_ROOT`.
+Aquest bloc **verifica** bytes ja presents a storage privat. La incorporació física ja existeix mitjançant `HistoricalInvoiceDocumentCustodyService` i `custody-historical-invoice-document.php`; resta executar-la a `sif_pre` amb originals controlats, conservar-ne l'evidència i aprovar l'activació productiva.
