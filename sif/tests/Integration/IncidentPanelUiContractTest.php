@@ -118,6 +118,18 @@ final class IncidentPanelUiContractTest
         }
     }
 
+    public function testLifecycleMutationsSurfaceBackendErrorsToTheOperator(): void
+    {
+        $app = $this->read('public/sif/incidencies/app.js');
+
+        Assert::stringContainsString('async function runMutation(', $app);
+        Assert::stringContainsString("showAlert(error instanceof Error ? error.message : 'Operació SIF fallida.')", $app);
+        Assert::stringContainsString("await runMutation(", $app);
+        Assert::stringContainsString("'Assignació registrada.'", $app);
+        Assert::stringContainsString("'Expedient tancat.'", $app);
+        Assert::stringContainsString("'Incidència reoberta.'", $app);
+    }
+
     public function testPanelHasNoBulkRetryAction(): void
     {
         $index = strtolower($this->read('public/sif/incidencies/index.php'));
