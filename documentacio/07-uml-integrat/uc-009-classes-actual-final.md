@@ -249,7 +249,7 @@ SoapTransport --> AeatEvidenceCustody
 | certificat | validació criptogràfica local | evidència d'ús/representació a preproducció |
 | panell | codi versionat | desplegat, menú i rols verificats |
 | worker | `--send-test` en development/test/preproduction i `--send-production` només en production + gate | planificació i operació verificades a l'entorn |
-| intents | PR #213 propaga `SIF_ENV` fins a `aeat_submission_attempt.ENVIRONMENT` | CI del HEAD + evidència runtime |
+| intents | PR #213 propaga l'entorn de destí AEAT (`preproduction|production`) fins a `aeat_submission_attempt.ENVIRONMENT` | CI del HEAD + evidència runtime |
 | evidència | custòdia privada implementada | ruta, permisos i retenció acreditats a l'entorn |
 | CI | HEAD #133 i #184 amb checks verds; HEAD #213 pendent | exigir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` verds al tall vigent |
 
@@ -326,6 +326,6 @@ Si qualsevol condició falla, el processador no consolida el resultat fiscal: pa
 
 El model ACTUAL inclou ara explícitament `AeatReleaseGate`. No s'ha de representar `AeatEnvironmentPolicy` com una classe pendent: la política executable existent és la combinació de `SIF_ENV`, `SIF_AEAT_MODE`, selecció CLI, endpoint canònic i `AeatReleaseGate`.
 
-El PR #213 tanca la divergència del ledger d'intents: `AeatSubmissionAttemptRepository` rep l'entorn runtime des de `SerialWorker` i deixa de fixar `preproduction`.
+El PR #213 tanca la divergència del ledger d'intents: `AeatSubmissionAttemptRepository` rep l'entorn de destí AEAT des de `SerialWorker`: TEST conserva `preproduction` i PROD registra `production`.
 
 **Pendent FINAL:** CI del HEAD #213 i acreditació d'entorn; no una nova arquitectura.
