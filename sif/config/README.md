@@ -328,7 +328,7 @@ L'enviament VERI*FACTU queda separat en dos objectius canònics i **no s'admeten
 
 Variables:
 
-- `SIF_AEAT_TRANSPORT_MODE=test|production`: objectiu explícit del transport.
+- `SIF_AEAT_MODE=test|production`: variable canònica que selecciona l'objectiu del transport. `SIF_AEAT_TRANSPORT_MODE` es conserva només com a fallback de compatibilitat i no s'ha d'usar en desplegaments nous.
 - `SIF_AEAT_ENDPOINT`: ha de coincidir exactament amb l'endpoint canònic del mode.
 - `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat.
 - `SIF_AEAT_RELEASE_ID`: identificador auditable de la release autoritzada, per exemple `REL-20261004-d3fcc829`.
@@ -343,7 +343,7 @@ Requisits mínims:
 
 ```text
 SIF_ENV=preproduction
-SIF_AEAT_TRANSPORT_MODE=test
+SIF_AEAT_MODE=test
 SIF_AEAT_ENDPOINT=https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
 ```
 
@@ -359,7 +359,7 @@ php sif/scripts/run-aeat-worker.php --send-test
 PROD queda bloquejat fins que tots aquests punts siguin certs alhora:
 
 1. `SIF_ENV=production`.
-2. `SIF_AEAT_TRANSPORT_MODE=production`.
+2. `SIF_AEAT_MODE=production`.
 3. `SIF_AEAT_ENDPOINT` coincideix exactament amb l'endpoint productiu.
 4. `SIF_AEAT_PRODUCTION_ENABLED=1`.
 5. `SIF_AEAT_RELEASE_ID` és vàlid.
@@ -374,7 +374,7 @@ php sif/scripts/preflight-aeat-worker.php
 php sif/scripts/run-aeat-worker.php --send-production
 ```
 
-El worker valida la porta abans d'arrencar i `SoapTransport` la torna a validar abans de construir un transport productiu. Això evita que una crida directa al transport pugui saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
+El worker valida la porta abans d'arrencar; `SoapTransport` també l'exigeix en construcció i la torna a validar immediatament abans de cada `send()`. Això evita que una crida directa al transport o una revocació posterior puguin saltar-se la decisió de release. El `release_id` queda registrat dins l'evidència de cada intent productiu.
 
 
 
