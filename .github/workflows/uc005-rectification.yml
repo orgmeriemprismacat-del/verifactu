@@ -12,6 +12,10 @@ on:
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
+      - "sif/src/Service/VerifactuFiscalDocumentRenderer.php"
+      - "sif/src/Service/VerifactuFiscalPdfRenderer.php"
+      - "sif/src/Service/VerifactuFiscalXmlRenderer.php"
+      - "sif/src/Service/VerifactuFiscalQrRenderer.php"
       - "sif/src/Aeat/RecordFactory.php"
       - "sif/src/Repository/RectificationRepository.php"
       - "sif/src/Repository/DocumentJobRepository.php"
@@ -22,6 +26,7 @@ on:
       - "sif/src/Repository/OperationalEventRepository.php"
       - "sif/public/api/factures/rectify.php"
       - "sif/scripts/preflight-rectification.php"
+      - "sif/scripts/run-document-worker.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/SifRectificationAccess.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php"
@@ -41,6 +46,7 @@ on:
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
+      - "sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php"
       - "sif/tests/run-uc005-tests.php"
       - "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
       - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
@@ -97,6 +103,9 @@ jobs:
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
+          php -l sif/src/Service/VerifactuFiscalDocumentRenderer.php
+          php -l sif/src/Service/VerifactuFiscalXmlRenderer.php
+          php -l sif/src/Service/VerifactuFiscalQrRenderer.php
           php -l sif/src/Aeat/RecordFactory.php
           php -l sif/src/Repository/SifAuditEventRepository.php
           php -l sif/src/Repository/DocumentJobRepository.php
@@ -104,12 +113,14 @@ jobs:
           php -l sif/src/Repository/InvoiceReadRepository.php
           php -l sif/public/api/factures/rectify.php
           php -l sif/scripts/preflight-rectification.php
+          php -l sif/scripts/run-document-worker.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
           php -l codi-drive/intranet-actual/SifRectificationAccess.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php
           php -l codi-drive/intranet-actual/alumnes-factura.php
           node --check codi-drive/intranet-actual/js/alumnes-factura.js
           php -l sif/tests/Unit/AeatRectificationProtocolTest.php
+          php -l sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php
           php -l sif/tests/Integration/RectificationHttpEndpointTest.php
           php -l sif/tests/Integration/RectificationPreflightScriptTest.php
           php -l sif/tests/Integration/RectificationIntranetProxyContractTest.php
