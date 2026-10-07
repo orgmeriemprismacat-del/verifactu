@@ -33,27 +33,28 @@ try {
     }
 
     $db = ConnectionFactory::make($config);
-    $renderer = new VerifactuFiscalPdfRenderer(
+    $qrEncoder = new QrencodeCliPngEncoder(
+        (string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')
+    );
+    $qrUrlBuilder = new AeatInvoiceQrUrlBuilder(
+        (string) ($documents['verifactu_qr_base_url'] ?? ''),
+        (string) ($documents['qr_spec_version'] ?? '0.5.0')
+    );
+    $pdfRenderer = new VerifactuFiscalPdfRenderer(
         new DompdfPdfEngine(($documents['dompdf_autoload'] ?? '') ?: null),
-        new QrencodeCliPngEncoder((string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')),
-        new AeatInvoiceQrUrlBuilder(
-            (string) ($documents['verifactu_qr_base_url'] ?? ''),
-            (string) ($documents['qr_spec_version'] ?? '0.5.0')
-        ),
+        $qrEncoder,
+        $qrUrlBuilder,
         (string) ($issuer['nif'] ?? ''),
         (string) ($issuer['name'] ?? ''),
         (int) ($documents['qr_size_mm'] ?? 35)
     );
 
     $documentRenderer = new VerifactuFiscalDocumentRenderer(
-        $renderer,
+        $pdfRenderer,
         new VerifactuFiscalXmlRenderer(),
         new VerifactuFiscalQrRenderer(
-            new QrencodeCliPngEncoder((string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')),
-            new AeatInvoiceQrUrlBuilder(
-                (string) ($documents['verifactu_qr_base_url'] ?? ''),
-                (string) ($documents['qr_spec_version'] ?? '0.5.0')
-            ),
+            $qrEncoder,
+            $qrUrlBuilder,
             (string) ($issuer['nif'] ?? '')
         )
     );
