@@ -42,12 +42,33 @@ final class InvoiceService
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
+        return $this->issueInvoiceInternal($payload, $beforeCommit, false);
+    }
+
+    public function issueInvoiceRespectingBeforePaymentCoverage(
+        array $payload,
+        ?callable $beforeCommit = null
+    ): array {
+        return $this->issueInvoiceInternal($payload, $beforeCommit, true);
+    }
+
+    private function issueInvoiceInternal(
+        array $payload,
+        ?callable $beforeCommit,
+        bool $respectBeforePaymentCoverage
+    ): array {
         $payload = $this->validator->validate($payload);
         $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(
                 'Invoice-before-payment payload requires the UC-004 coverage repository.'
+            );
+        }
+
+        if ($respectBeforePaymentCoverage && $this->beforePaymentCoverage === null) {
+            throw new \RuntimeException(
+                'Redsys coverage guard requires the UC-004 coverage repository.'
             );
         }
 
@@ -58,7 +79,11 @@ final class InvoiceService
         }
 
         try {
-            return $this->createOrReuseInvoice($payload, $beforeCommit);
+            return $this->createOrReuseInvoice(
+                $payload,
+                $beforeCommit,
+                $respectBeforePaymentCoverage
+            );
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -74,9 +99,16 @@ final class InvoiceService
         }
     }
 
-    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null): array
-    {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
+    private function createOrReuseInvoice(
+        array $payload,
+        ?callable $beforeCommit = null,
+        bool $respectBeforePaymentCoverage = false
+    ): array {
+        return $this->transactions->run(function (\PDO $db) use (
+            $payload,
+            $beforeCommit,
+            $respectBeforePaymentCoverage
+        ): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
                 $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
@@ -84,6 +116,16 @@ final class InvoiceService
 
                 return $result;
             }
+
+            $this->assertNoCoveredInvoiceMustBeReused(
+                $db,
+                $payload,
+                $respectBeforePaymentCoverage
+            );
+            $beforePaymentOriginLocked = $this->lockBeforePaymentOriginIfNeeded(
+                $db,
+                $payload
+            );
 
             $year = (int) ($payload['year'] ?? date('Y'));
             $seq = $this->sequences->next($db, $payload['series'], $year);
@@ -96,7 +138,8 @@ final class InvoiceService
                     $db,
                     $payload['relations'] ?? [],
                     $created['uuid_factura'],
-                    $payload['idempotency_key']
+                    $payload['idempotency_key'],
+                    $beforePaymentOriginLocked
                 );
             }
 
@@ -519,6 +562,58 @@ final class InvoiceService
             'uuid_factura' => $existing['UUID_FACTURA'],
             'num_visible' => $existing['NUM_VISIBLE'],
         ];
+    }
+
+    private function lockBeforePaymentOriginIfNeeded(\PDO $db, array $payload): bool
+    {
+        if (!$this->requiresBeforePaymentCoverage($payload)) {
+            return false;
+        }
+
+        if ($this->beforePaymentCoverage === null) {
+            throw new \RuntimeException(
+                'Invoice-before-payment origin lock requires the UC-004 coverage repository.'
+            );
+        }
+
+        $this->beforePaymentCoverage->lockOriginInvoiceRelations(
+            $db,
+            $payload['relations'] ?? []
+        );
+
+        return true;
+    }
+
+    private function assertNoCoveredInvoiceMustBeReused(
+        \PDO $db,
+        array $payload,
+        bool $respectBeforePaymentCoverage
+    ): void {
+        if (!$respectBeforePaymentCoverage) {
+            return;
+        }
+
+        if ($this->beforePaymentCoverage === null) {
+            throw new \RuntimeException(
+                'UC-004 coverage guard requires the invoice-before-payment repository.'
+            );
+        }
+
+        $this->beforePaymentCoverage->lockOriginInvoiceRelations(
+            $db,
+            $payload['relations'] ?? []
+        );
+        $claims = $this->beforePaymentCoverage->findClaims(
+            $db,
+            $payload['relations'] ?? [],
+            true
+        );
+
+        if ($claims !== []) {
+            throw SifException::conflict(
+                'Redsys course origin is already covered by an invoice-before-payment operation'
+            );
+        }
     }
 
     private function requiresBeforePaymentCoverage(array $payload): bool
