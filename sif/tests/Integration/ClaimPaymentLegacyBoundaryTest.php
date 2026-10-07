@@ -71,4 +71,63 @@ PHP;
         }
     }
 
+
+    public function testLegacyClaimMutationEndpointsUseSharedSecurityGuard(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $guard = file_get_contents($root . '/codi-drive/intranet-actual/ClaimLegacyMutationGuard.php');
+
+        if ($guard === false) {
+            Assert::fail('Unable to read ClaimLegacyMutationGuard.php');
+        }
+
+        Assert::stringContainsString("REQUEST_METHOD", $guard);
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertSameOrigin', $guard);
+        Assert::stringContainsString("csrf_claim_payment", $guard);
+        Assert::stringContainsString('LegacyInvoiceMutationAuthorization::assertCanEdit', $guard);
+
+        foreach ([
+            'updDadesPrimeraReclamacio.php',
+            'updDadesRecordatoriPagament.php',
+            'updLastClaimPay.php',
+            'updEntityClaimPayDefaulter.php',
+            'updAlumnNoCertClaimPayDefaulter.php',
+            'updAlumnCertClaimPayDefaulter.php',
+        ] as $file) {
+            $php = file_get_contents(
+                $root . '/codi-drive/intranet-actual/ajax/facturacio/' . $file
+            );
+
+            if ($php === false) {
+                Assert::fail('Unable to read ' . $file);
+            }
+
+            Assert::stringContainsString('ClaimLegacyMutationGuard::assertAllowed', $php);
+            Assert::stringContainsString('ClaimLegacyMutationGuard::positiveInscriptionId', $php);
+        }
+    }
+
+    public function testLegacyClaimMutationJavascriptSendsCsrfToken(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        foreach ([
+            'facturacio-primera-reclamacio-pagament.js',
+            'facturacio-recordatori-pagament-final.js',
+            'facturacio-reclamacio-final.js',
+            'facturacio-control-morosos.min.js',
+        ] as $file) {
+            $js = file_get_contents($root . '/codi-drive/intranet-actual/js/' . $file);
+
+            if ($js === false) {
+                Assert::fail('Unable to read ' . $file);
+            }
+
+            Assert::stringContainsString('function claimCsrfToken', $js);
+            Assert::stringContainsString('csrf-token-claim-payment', $js);
+            Assert::stringContainsString('csrfToken', $js);
+            Assert::stringContainsString('claimCsrfToken()', $js);
+        }
+    }
+
 }
