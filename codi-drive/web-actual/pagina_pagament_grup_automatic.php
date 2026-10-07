@@ -1,6 +1,87 @@
+<?php
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: frame-ancestors 'none'");
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+
+$uc015PaymentCookie = 'uc015_pack_payment_access';
+$uc015PaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
+
+$setUc015PaymentCookie = static function ($token) use (
+    $uc015PaymentCookie,
+    $uc015PaymentCookiePath
+) {
+    setcookie($uc015PaymentCookie, $token, [
+        'expires' => time() + 86400,
+        'path' => $uc015PaymentCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
+    $postedToken = trim((string) ($_POST['paymentToken'] ?? ''));
+    if (strlen($postedToken) <= 2048
+        && preg_match('/^pv2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
+    ) {
+        $setUc015PaymentCookie($postedToken);
+        header('Location: https://www.prisma.cat/pagaments/', true, 303);
+        exit;
+    }
+
+    http_response_code(400);
+}
+else {
+    // Compatibilitat temporal només per tokens nous pv2 rebuts accidentalment al path.
+    // Es capturen abans de carregar analytics/scripts i es redirigeix a la URL neta.
+    $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (is_string($requestPath)
+        && preg_match(
+            '#^/pagaments/(pv2\.[A-Za-z0-9_-]+)/?$#D',
+            $requestPath,
+            $pathMatch
+        ) === 1
+    ) {
+        $setUc015PaymentCookie($pathMatch[1]);
+        header('Location: https://www.prisma.cat/pagaments/', true, 303);
+        exit;
+    }
+}
+?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+		<script>
+		(function uc015PaymentFragmentMigration() {
+			if (!window.location.hash || window.location.hash.length <= 1) return;
+			var token = '';
+			try {
+				token = decodeURIComponent(window.location.hash.substring(1));
+			}
+			catch (e) {
+				token = '';
+			}
+			if (!/^pv2\.[A-Za-z0-9_-]+$/.test(token)) {
+				window.history.replaceState(null, document.title, window.location.pathname);
+				return;
+			}
+			window.history.replaceState(null, document.title, '/pagaments/');
+			var form = document.createElement('form');
+			form.method = 'POST';
+			form.action = 'https://www.prisma.cat/pagaments/';
+			var input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = 'paymentToken';
+			input.value = token;
+			form.appendChild(input);
+			document.documentElement.appendChild(form);
+			form.submit();
+		})();
+		</script>
 		<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -26,7 +107,8 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
 <script>
   gtag('js', new Date());
-  gtag('config', 'G-DD77YFRVS0');gtag('config', 'AW-10936157157');
+  gtag('config', 'G-DD77YFRVS0', {'send_page_view': false});
+  gtag('config', 'AW-10936157157', {'send_page_view': false});
 
   function consentGrantedAdStorage() {
     console.log('consentGrantedAdStorage');
@@ -79,7 +161,7 @@
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='https://www.prisma.cat/css1619773569/pagamentGrup.min.css?ver=5.0' />
-		<script async src="https://www.prisma.cat/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=6.0"></script>
+		<script async src="https://www.prisma.cat/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=6.1"></script>
 		<script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 	</body>
