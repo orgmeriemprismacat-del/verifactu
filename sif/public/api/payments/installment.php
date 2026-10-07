@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
@@ -15,6 +16,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InstallmentPaymentAuditTrail;
 use Prisma\Sif\Service\InternalInstallmentPaymentGateway;
 use Prisma\Sif\Service\ManualInstallmentPaymentPayloadBuilder;
@@ -82,7 +84,10 @@ try {
         new ManualInstallmentPaymentService(
             new ManualPaymentInvoiceRepository(),
             new ManualInstallmentPaymentPayloadBuilder(),
-            $payments
+            $payments,
+            new InstallmentEnrollmentFundAllocationService(
+                new EnrollmentFundMovementRepository($uuids)
+            )
         ),
         (array) (($config['installment_payment'] ?? [])['write_roles'] ?? []),
         new InstallmentPaymentAuditTrail(
