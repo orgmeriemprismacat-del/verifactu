@@ -1,0 +1,246 @@
+# UC-014 — Reauditoria exhaustiva i hardening de frontera
+
+**Data:** 08/10/2026  
+**Base auditada:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Branca de correcció:** `fix/uc-014-p1-boundary-hardening-2026-10-08`  
+**Àmbit:** fitxa funcional, PHP/JS ACTUAL, pont candidat, SIF, classes/seqüències/activitats ACTUAL/FINAL, traçabilitat, proves i portes de rollout.
+
+## 1. Dictamen
+
+El nucli SIF d'UC-014 continua implementat: intenció Redsys, callback validat, cua/worker, factura, `CHARGE`, `payment_allocation`, `EXTERNAL_ALLOCATION`, sync llegada, outbox i retorn read-only. La reauditoria ha reobert temporalment el tancament tècnic perquè la frontera navegador → checkout no quedava prou acreditada i perquè la documentació del 02/10 no incorporava completament els canvis posteriors de cutover/preproducció.
+
+Estat 08/10:
+
+| Bloc | Documentat | Implementat | Verificat | Pendent |
+| --- | --- | --- | --- | --- |
+| Link pagament/confirmació | revalidat | **hardening a branca:** AES-256-GCM + purpose; compat v1 | tests incorporats al gate | executar gate real |
+| POST final navegador | revalidat | **hardening a branca:** token HMAC 30 min IDPAG+ID_INSC | tests incorporats | executar gate real |
+| Checkout URL/host | revalidat | configurable + host esperat | boundary incorporat | configurar entorn |
+| Intenció SIF | sí | sí | CI històrica | Redsys real |
+| Callback/cua/worker | sí | sí | CI històrica | Redsys real |
+| Factura + CHARGE | sí | sí | CI històrica | preproducció real |
+| EXTERNAL_ALLOCATION | sí | sí | PR #95: 841/0 | preproducció real |
+| Sync llegada | sí | sí | E2E intern | preproducció real |
+| Outbox | sí | productor sí | E2E intern | transport UC-58 |
+| Retorn read-only | sí | sí | proves històriques | navegador preprod |
+| NORMAL/DRAIN/CUTOVER | revalidat | sí | boundary històric | execució real |
+| estat INVALID 0/1 | revalidat | **hardening a branca: fail-closed runtime** | boundary incorporat | executar gate |
+| Gateway per entorn | revalidat | **host esperat a checkout/preflight** | boundary incorporat | configurar host real |
+| Callback legacy duplicat | risc documentat | fallback continua | unicitat DB no acreditada | verificar constraint o retirar fallback |
+| CI actual | sí | workflow existeix | **NO EXECUTAT**: runner_id=0, steps=[] | reexecució efectiva |
+| Redsys real preprod | sí | tooling preparat | no | obligatori abans GO |
+
+## 2. Troballes P1 i correcció
+
+### P1-A — integritat del link legacy
+
+Abans, els links nous usaven AES-128-CBC amb HMAC només del ciphertext; l'IV no quedava autenticat.
+
+Corregit a la branca:
+
+- `LegacyPaymentToken::issue()` emet `v2` amb AES-256-GCM.
+- `purpose=payment|confirmation` entra com AAD.
+- un token de confirmació no serveix com a token de pagament.
+- el decoder conserva compatibilitat `v1` només per links ja enviats.
+- els emissors `enviarInscripcio.php` i `enviarInscripcio2.php` deixen de construir manualment l'envelope CBC.
+
+### P1-B — POST directe amb IDPAG
+
+Abans, `pagina_efectuar_pagament_automatic.php` podia arribar al gate amb un `IDPAG` aportat directament pel POST.
+
+Corregit a la branca:
+
+- `CourseCheckoutToken` HMAC, TTL 1800 s;
+- token vinculat a `IDPAG + ID_INSC`;
+- formulari el genera en servidor;
+- checkout legacy i candidat el validen abans de BD;
+- després del gate es contrasta `enrollment_id` rellegit amb el token;
+- secret separat: `UC014_COURSE_CHECKOUT_HMAC_SECRET`.
+
+### P1-C — endpoint de checkout hardcoded
+
+Corregit:
+
+- `UC014_COURSE_CHECKOUT_URL`;
+- només HTTPS;
+- host obligat a coincidir amb `SIF_REDSYS_EXPECTED_PAY_HOST`.
+
+A preproducció la configuració prevista és `https://pay-pre.prisma.cat/confirmation/`.
+
+### P1-D — estat impossible cutover=0/drain=1
+
+El preflight ja el classificava `INVALID`, però el runtime no el rebutjava a totes les superfícies.
+
+Corregit:
+
+- checkout legacy;
+- checkout candidat;
+- callback legacy web;
+- `doit.php`;
+- callback candidat legacy;
+
+fallen abans de dependències quan `cutover=0 && drain=1`.
+
+### P1-E — gateway Redsys només validat com HTTPS
+
+Corregit:
+
+- nova variable no secreta `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
+- checkout candidat compara el host de `REDSYS_GATEWAY_URL`;
+- preflight exigeix host configurat i coincidència;
+- el valor real no es fixa a Git: s'ha de contrastar amb el TPV de l'entorn.
+
+## 3. Evidència automatitzada existent
+
+### PR #95
+
+`SIF PHP MySQL tests`: **841 passed / 0 failed**.
+
+També verds:
+
+- SIF checks;
+- UC-111 integration verification;
+- UC-004 SIF secure flow checks.
+
+Acredita especialment `CourseEnrollmentFundAllocationService` i l'atribució quantitativa per inscripció.
+
+### Gate UC-014 històric
+
+El workflow específic va executar:
+
+`UC-014 selective suite: 125 passed, 0 failed`.
+
+### Estat dels runs recents
+
+Els runs UC-014 associats al hardening posterior i al `main` recent acaben en segons, amb:
+
+- `runner_id=0`;
+- `steps=[]`.
+
+Per tant l'estat correcte és **NO EXECUTAT**, no “tests funcionals fallits”. La branca 08/10 no es pot declarar verificada fins tenir una execució efectiva.
+
+## 4. Proves afegides al gate
+
+S'incorporen al runner UC-014:
+
+- `LegacyPaymentTokenTest`;
+- `CourseCheckoutTokenTest`.
+
+Cobertura nova:
+
+- link v2 vàlid;
+- IV GCM manipulat → rebuig;
+- cross-purpose confirmation/payment → rebuig;
+- compatibilitat v1;
+- checkout token IDPAG/ID_INSC;
+- token manipulat;
+- token caducat;
+- secret absent/feble;
+- POST checkout exigeix token abans del gate BD;
+- `cutover=0/drain=1` fail-closed;
+- expected gateway host;
+- checkout URL i host d'entorn;
+- preflight exigeix secret/URL/hosts.
+
+## 5. PHP/JS i frontera de confiança
+
+### P-CUR-01 / P-CUR-02
+
+- JS extreu `keyEncr` i el passa codificat a AJAX.
+- PHP valida `LegacyPaymentToken`.
+- `PagamentCursAutomatic` rellegeix inscripció/curs de BD.
+- el formulari rep `CourseCheckoutToken`.
+- JS continua sent UX; no és autoritat econòmica/fiscal.
+
+### P-CUR-03
+
+Ordre de confiança:
+
+1. mètode POST;
+2. `CourseCheckoutToken::verify()`;
+3. correspondència IDPAG del token amb POST;
+4. gate BD;
+5. correspondència ID_INSC del token amb BD;
+6. saldo/fraccionament/descompte/JASOM de servidor;
+7. configuració de host/gateway;
+8. NORMAL / DRAIN / CUTOVER;
+9. en CUTOVER, intenció SIF i import autoritatiu.
+
+### P-CUR-04
+
+El fallback valida signatura i context abans d'efectes, però continua facturant fora del SIF mentre estigui actiu. No s'ha localitzat al repositori una definició de schema legacy que acrediti `UNIQUE(num_comanda)` ni una altra exclusió concurrent equivalent.
+
+Això es manté com a risc temporal. No s'ha introduït un `SELECT` com a falsa solució d'idempotència perquè no resoldria la cursa concurrent.
+
+## 6. UML/traçabilitat reconciliats
+
+Actualitzats el 08/10:
+
+- `uc-014-classes-actual-final.md`;
+- `uc-014-sequencies-actual-final.md`;
+- `uc-014-activitats-pagines-redsys-actual-final.md`.
+
+Correccions principals:
+
+- `random_int()`, no `time()`;
+- MerchantURL sense GET funcional;
+- `MerchantData` signat;
+- `LegacyPaymentToken`;
+- `CourseCheckoutToken`;
+- checkout configurable;
+- host esperat;
+- NORMAL / DRAIN / CUTOVER / INVALID.
+
+## 7. Variables noves/obligatòries
+
+No secretes:
+
+- `UC014_COURSE_CHECKOUT_URL`;
+- `SIF_REDSYS_EXPECTED_PAY_HOST`;
+- `SIF_REDSYS_EXPECTED_GATEWAY_HOST`.
+
+Secreta:
+
+- `UC014_COURSE_CHECKOUT_HMAC_SECRET` (mínim 32 bytes/caràcters efectius de secret).
+
+Es mantenen:
+
+- `SIF_REDSYS_CALLBACK_URL`;
+- `SIF_REDSYS_LEGACY_CALLBACK_URL`;
+- `SIF_REDSYS_RETURN_BASE_URL`;
+- `REDSYS_GATEWAY_URL`;
+- merchant/terminal/key;
+- API interna HMAC.
+
+## 8. Pendent abans de fusionar aquesta branca
+
+1. Executar realment `php sif/tests/run-uc014-tests.php` o el workflow equivalent amb runner funcional.
+2. Confirmar 0 fallades.
+3. Revisar diff final i fusionar.
+4. Configurar `UC014_COURSE_CHECKOUT_HMAC_SECRET` al web i al host pay amb el mateix secret d'entorn, sense registrar-lo.
+5. Configurar URL/hosts per preproducció.
+
+## 9. Pendent d'acceptació operativa després del merge
+
+1. Preflight curs + cua verds.
+2. DRAIN real.
+3. acreditar zero sessions TPV legacy en vol.
+4. CUTOVER CONFIRMED.
+5. operació Redsys real de proves.
+6. callback → notificació → job → factura → CHARGE → allocations → sync → outbox.
+7. callback duplicat.
+8. parcial → complet.
+9. retorn navegador PROCESSING/CONFIRMED/REJECTED/REVIEW.
+10. rotació/configuració de secrets històrics.
+11. UC-058 si el correu efectiu és requisit de GO.
+12. retirada definitiva de facturació/numeració del callback legacy.
+
+## 10. Estat formal
+
+**DOCUMENTAT:** revalidat 08/10.  
+**IMPLEMENTAT:** nucli SIF sí; hardening de frontera implementat a la branca 08/10.  
+**VERIFICAT:** nucli/històric sí; hardening 08/10 **pendent d'execució efectiva del gate**.  
+**PENDENT:** verificació CI actual + acceptació Redsys/preproducció + secrets/cutover/UC-058.
+
+**Estat recomanat fins al gate verd:**  
+`AUDIT_REOPENED_P1_HARDENING_IN_PR / CORE_IMPLEMENTED / REVERIFY_PENDING / OPERATIONAL_ACCEPTANCE_PENDING`.
