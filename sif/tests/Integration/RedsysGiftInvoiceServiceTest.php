@@ -61,6 +61,29 @@ final class RedsysGiftInvoiceServiceTest
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_operation
+             WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID='77'"
+        )->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_entitlement
+             WHERE ENTITLEMENT_TYPE='GIFT'"
+        )->fetchColumn());
+        $giftEntitlement = $sifDb->query(
+            "SELECT HOLDER_PARTY_KEY, STATUS, FACE_VALUE, CURRENCY
+             FROM commercial_entitlement WHERE ENTITLEMENT_TYPE='GIFT'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::stringContainsString(
+            'gift:unclaimed:',
+            (string) $giftEntitlement['HOLDER_PARTY_KEY']
+        );
+        Assert::same('ACTIVE', (string) $giftEntitlement['STATUS']);
+        Assert::same('120.00', (string) $giftEntitlement['FACE_VALUE']);
+        Assert::same('EUR', (string) $giftEntitlement['CURRENCY']);
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='ISSUE'"
+        )->fetchColumn());
+        Assert::same(true, (bool) ($second['gift_entitlement']['idempotency_reused'] ?? false));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
             ->fetch(\PDO::FETCH_ASSOC);
