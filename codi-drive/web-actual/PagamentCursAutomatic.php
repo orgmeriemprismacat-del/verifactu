@@ -434,8 +434,21 @@ class PagamentCursAutomatic {
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
 
       require_once 'Template.php';
+      require_once __DIR__ . '/inc/CourseCheckoutToken.php';
       $templates = new Template();
-      $urlEfectPagament = "https://www.prisma.cat/efectPagAuto/";
+      $checkoutToken = CourseCheckoutToken::issue(
+         (int) $this->obtenirIdPag(),
+         (int) $this->obtenirIdInsc()
+      );
+      $urlEfectPagament = trim((string) getenv('UC014_COURSE_CHECKOUT_URL'));
+      $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+      $checkoutHost = strtolower((string) parse_url($urlEfectPagament, PHP_URL_HOST));
+      if ($urlEfectPagament === '' || !str_starts_with($urlEfectPagament, 'https://')) {
+         throw new RuntimeException('UC014_COURSE_CHECKOUT_URL_NOT_CONFIGURED');
+      }
+      if ($expectedPayHost === '' || $checkoutHost === '' || !hash_equals($expectedPayHost, $checkoutHost)) {
+         throw new RuntimeException('UC014_COURSE_CHECKOUT_URL_HOST_MISMATCH');
+      }
 
       if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
@@ -466,6 +479,7 @@ class PagamentCursAutomatic {
          }
 
          $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+         $textInputs .= "<input type='hidden' id='checkout_token' name='checkout_token' value='".htmlspecialchars($checkoutToken, ENT_QUOTES, 'UTF-8')."'>";
          $textInputs .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
          $textInputs .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
          $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
@@ -474,8 +488,6 @@ class PagamentCursAutomatic {
          /* #################################################################### */
 
          $templates = new Template();
-         $urlEfectPagament = "https://www.prisma.cat/efectPagAuto/";
-         // $urlEfectPagament = "https://www.prisma.cat/efectPagAutoProva/";
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
