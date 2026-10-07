@@ -2,9 +2,9 @@
 
 **Àmbit:** detectar, obrir, consultar i gestionar una incidència fiscal, econòmica, documental o de sincronització. **Una incidència no autoritza per si sola a modificar una factura emesa, repetir un cobrament o alterar la cadena fiscal.** La reparació material correspon sempre al cas d'ús específic.
 
-**Estat actual (03/10/2026): AUDITORIA TANCADA / CODI UC-008 COMPLET / REGRESSIÓ UC-008 PASS.** El nucli UC-008 i els seus UML parteixen del baseline tancat del PR #116. El PR #123 va corregir l'expectativa obsoleta del `payload_hash` Redsys i posteriorment va endurir el gate de preproducció. Els runs finals del HEAD executable auditat `37153699701` i `37153699719` registren **920 passed / 5 failed**; les proves explícites d'incidències, panell, HMAC/anti-replay, host de preproducció fail-closed, evidència de menú amb entorn i `RedsysCallbackWorker` continuen en **PASS**. Les cinc fallades restants corresponen a PACK/UC-015. El **844/0** del 02/10 continua sent baseline històric verd del tancament UC-008, però no s'utilitza per afirmar que la suite global actual és verda. Només resta l'acceptació real de preproducció, la comprovació/alta del menú i la generació de les evidències d'entorn; producció és rollout posterior.
+**Estat revalidat (08/10/2026): AUDITORIA REVALIDADA / NUCLI UC-008 COMPLET / FRONTERA D'ENTORN HARDENED / ACCEPTACIÓ PREPRODUCCIÓ PENDENT.** El PR #214 corregeix els buits detectats després del tancament anterior: endpoints intranet same-origin, API interna i handoff vinculats a `SIF_ENV`, absència de fallback implícit a producció, retorns/deep-links via `SIF_INTRANET_BASE_URL` i feedback d'errors de lifecycle. L'últim baseline **realment executable i globalment verd** és el run `37240661111` del 04/10/2026 amb **1343 passed / 0 failed**. Els workflows del PR #214 i els recents de `main` fallen abans d'executar cap step; el re-run de SIF mostra `runner_id=0`, `runner_name=""` i `steps=[]`, de manera que l'estat correcte és **CI_INFRA_BLOCKED**, no regressió UC-008. Continuen pendents l'acceptació real de `pay-pre`/`intranet-pre`, el menú i les quatre evidències d'entorn.
 
-**Auditoria vigent:** [04b · auditoria detallada UC-008 · 2026-09-30](04b-auditoria-detallada-uc-008-2026-09-30.md) · [tancament d'auditoria · 2026-10-02](09-tancament-auditoria-uc-008-2026-10-02.md) · [revalidació contra `main` · 2026-10-03](uc-008-revalidacio-main-2026-10-03.md).
+**Auditoria vigent:** [04b · auditoria detallada UC-008 · 2026-09-30](04b-auditoria-detallada-uc-008-2026-09-30.md) · [tancament d'auditoria · 2026-10-02](09-tancament-auditoria-uc-008-2026-10-02.md) · [revalidació contra `main` · 2026-10-03](uc-008-revalidacio-main-2026-10-03.md) · **[revalidació i hardening · 2026-10-08](uc-008-revalidacio-main-2026-10-08.md)**.
 
 **Frontera UC-008 / UC-081:** UC-008 és el cas mare i punt d'entrada/consulta/gestió. [UC-081](uc-081-cicle-complet-incidencia.md) detalla el lifecycle intern. Tots dos comparteixen **una sola implementació**: `IncidentLifecycleService` + `IncidentActionRepository`.
 
@@ -28,8 +28,8 @@
 | Incidència AEAT integritat | Sí | Sí | N/A | verificat CI |
 | Incidència AEAT retries esgotats | Sí | deduplicada per queue | N/A | verificat CI |
 | Reparació automàtica genèrica | No convé | No | No | — |
-| Panell oficial | Sí | sessió + lifecycle + CSRF | **implementat al codi** | E2E tècnic verificat; desplegament/E2E real pendent |
-| Resum intranet VERI*FACTU | Sí | read-only + fallback darrer resum validat | **implementat al codi** | Intranet AO + CI verificats; desplegament pendent |
+| Panell oficial | Sí | sessió + lifecycle + CSRF | **implementat + hardening d'entorn PR #214** | baseline executable PASS; CI del PR pendent per infraestructura; E2E real preprod pendent |
+| Resum intranet VERI*FACTU | Sí | read-only + fallback + API interna env-bound | **implementat + same-origin** | baseline executable PASS; CI del PR pendent per infraestructura; desplegament preprod pendent |
 
 ## 2. Contracte de persistència
 
@@ -555,8 +555,16 @@ D --> E[Reobertura només amb nova causa/evidència]
 
 ~~~mermaid
 flowchart TD
-A[Sidebar actual] --> B[No s'ha acreditat apartat UC-008]
-B --> C[Sense resum d'incidències]
+A[Obrir sif-verifactu.php al mateix origen] --> B[AJAX summary/list same-origin]
+B --> C[SifInternalIncidentClient]
+C --> D{HTTPS + host/path compatibles amb SIF_ENV?}
+D -->|no| X[FAIL CLOSED]
+D -->|sí| E[API incidents read-only]
+E --> F[Resum + llistat + fallback de sessió]
+F --> G[Launch HMAC]
+G --> H{host pay compatible amb SIF_ENV?}
+H -->|no| X
+H -->|sí| I[Panell SIF del mateix entorn]
 ~~~
 
 #### FINAL
@@ -565,8 +573,9 @@ B --> C[Sense resum d'incidències]
 flowchart TD
 A[Intranet VERI*FACTU] --> B[Consultar resum SIF read-only]
 B --> C[Indicador obertes/crítiques]
-C --> D[Enllaç a pay.prisma.cat/sif/incidencies]
-D --> E[Resolució només al SIF]
+C --> D[Handoff al panell SIF del mateix entorn]
+D --> E[Retorns/deep-links a la intranet del mateix entorn]
+E --> F[Resolució només al SIF]
 ~~~
 
 ## 11. Proves
@@ -577,10 +586,11 @@ D --> E[Resolució només al SIF]
 - `IncidentConcurrencyTest`: dues obertures simultànies amb la mateixa key i dues assignacions simultànies amb connexions/processos independents.
 - `IncidentInternalApiSecurityTest`: HMAC, timestamp, anti-replay, rols fail-closed, 404, journal d'actor/rol i límit de llistat.
 - `IncidentPanelLaunchAuthenticatorTest`: handoff signat i anti-replay del panell.
-- `IncidentPanelIntranetBoundaryTest`: intranet read-only, identitat des de sessió i fallback sense fals zero.
+- `IncidentPanelIntranetBoundaryTest`: intranet read-only, identitat des de sessió, fallback sense fals zero, endpoints same-origin i bloqueig preprod→producció del client intern.
 - `IncidentPanelPreflightScriptTest`: GO/NO-GO de rols, secrets, paths i superfície.
 - `IncidentPanelE2eScriptTest`: E2E tècnic read-only preparat i bloqueig de production.
-- `IncidentPanelUiContractTest`: filtres, detall, timeline append-only, RESOLVED/DISMISSED i absència de retry massiu.
+- `IncidentPanelUiContractTest`: filtres, detall, timeline append-only, RESOLVED/DISMISSED, links d'intranet per entorn, feedback d'errors i absència de retry massiu.
+- `PanelLaunchSecurityTest`: allowlist i path del launch, separació production/preproduction i absència de fallback implícit a producció.
 - `RedsysCallbackWorkerTest`: rollback, deduplicació per job i redacció de dades sensibles.
 - `SensitiveDataRedactorTest`: PAN Luhn, CVV, signatures i secrets.
 - `FiscalQueueProcessorTest`: integritat, retries/dead-letter, deduplicació per queue i separació REJECTED remot/error local.
@@ -594,13 +604,14 @@ D --> E[Resolució només al SIF]
 - `RedsysCallbackWorkerTest::testFifthTechnicalFailureBecomesIncident`.
 - `PayloadIdempotencyFlowTest` per `FISCAL_PAYLOAD_CONFLICT`.
 
-**Verificació CI:** baseline UC-008 **677/0** (`36664788129`), regressió transversal **740/0** (`36732555122`), closure gate **837/0** (`36942641296`) i baseline final de tancament **844/0** (`36943995075`, 74 PASS UC-008/incidències). A la revalidació del 03/10, els runs `37060976805` i `37060976877` del HEAD del PR #118 van donar **917/6**. Després del fix de l'assert Redsys compartit, el run PR #123 `37128490337` dona **918/5** i `RedsysSignatureValidatorTest` passa; les cinc fallades restants són PACK/UC-015, mentre les proves UC-008 continuen PASS. Preproducció real continua pendent.
+**Verificació CI:** baseline UC-008 **677/0** (`36664788129`), regressió transversal **740/0** (`36732555122`), closure gate **837/0** (`36942641296`), tancament **844/0** (`36943995075`) i, posteriorment, run global executable **1343/0** (`37240661111`, 04/10/2026). Aquest és l'últim baseline verd que executa realment la suite i inclou les proves UC-008 principals. Els runs del PR #214 no han executat cap step (`runner_id=0`, `steps=[]`) i es classifiquen com a **bloqueig d'infraestructura de CI**. Les proves noves del hardening 08/10 queden escrites però pendents d'execució efectiva. Preproducció real continua pendent.
 
 ## 12. Gaps pendents
 
-1. **Desplegament real:** carregar secrets/rols de preproducció i executar `preflight-incidents-panel.php`.
-2. **E2E real:** executar `e2e-incidents-panel.php` contra la URL HTTPS de preproducció i conservar la sortida JSON.
-3. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals.
+1. **CI executable del SHA final:** reexecutar SIF + Intranet AO quan GitHub torni a assignar runner i exigir que les proves noves del PR #214 passin.
+2. **Desplegament real:** carregar secrets/rols de preproducció, `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat` i executar `preflight-incidents-panel.php`.
+3. **E2E real:** executar `e2e-incidents-panel.php` contra `pay-pre`, comprovar handoff/retorns/deep-links del mateix entorn i conservar la sortida JSON.
+4. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals si falta.
 4. **Superfícies de reparació/navegació:** el panell deriva a superfícies reals existents de la intranet: `alumnes-factura.php?uuid_factura=...` per factura SIF i `sif-registres-aeat.php?queue_id=...` per cua AEAT. Són deep-links de navegació; UC-008 no executa reparació automàtica.
 5. **Governança operativa:** decidir SLA/prioritats i notificacions automàtiques si s'aproven.
 6. **Cobertura de detectors:** afegir integracions d'obertura per documents, conciliació, legacy i altres workers només quan el cas funcional corresponent ho requereixi.
@@ -641,3 +652,10 @@ D --> E[Resolució només al SIF]
 - Runbook: superfícies `pay-pre.prisma.cat` / `intranet-pre.prisma.cat` separades de producció i variables API interna completes.
 
 Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md).
+
+
+## 14. Addenda de revalidació · 08/10/2026
+
+El PR #214 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; i les mutacions mostren els errors de backend a l'operador.
+
+Aquesta addenda **no** declara `ENVIRONMENT_CLOSED`. Cal encara una execució CI efectiva del SHA final i les quatre evidències reals de preproducció definides al runbook.
