@@ -12,7 +12,10 @@ use Prisma\Sif\Service\DompdfPdfEngine;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrencodeCliPngEncoder;
+use Prisma\Sif\Service\VerifactuFiscalDocumentRenderer;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
+use Prisma\Sif\Service\VerifactuFiscalQrRenderer;
+use Prisma\Sif\Service\VerifactuFiscalXmlRenderer;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -42,11 +45,24 @@ try {
         (int) ($documents['qr_size_mm'] ?? 35)
     );
 
+    $documentRenderer = new VerifactuFiscalDocumentRenderer(
+        $renderer,
+        new VerifactuFiscalXmlRenderer(),
+        new VerifactuFiscalQrRenderer(
+            new QrencodeCliPngEncoder((string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')),
+            new AeatInvoiceQrUrlBuilder(
+                (string) ($documents['verifactu_qr_base_url'] ?? ''),
+                (string) ($documents['qr_spec_version'] ?? '0.5.0')
+            ),
+            (string) ($issuer['nif'] ?? '')
+        )
+    );
+
     $processor = new FiscalDocumentJobProcessor(
         $db,
         new TransactionRunner($db),
         new DocumentJobRepository(),
-        $renderer,
+        $documentRenderer,
         new PrivateDocumentWriter(
             $root,
             (int) ($documents['max_bytes'] ?? 20971520)
