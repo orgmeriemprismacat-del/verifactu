@@ -316,3 +316,107 @@ AL-18 reutilitza exclusivament S4 + S5: inscripció → UUID autoritzat → docu
 ## S10. FINAL GLOBAL
 
 El FINAL conserva la frontera de consulta SIF i UC-080, elimina S6/S7/S8 llegats, i manté factura i document en serveis separats. Qualsevol correcció fiscal surt d'UC-007 cap al cas d'ús de rectificació corresponent.
+
+
+## S10. Rectificativa resolta des de la inscripció original — ACTUAL 2026-10-08
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant UI as alumnes-factura.js / fitxa alumne
+participant B as sifFactures.php
+participant API as InvoiceQueryGateway
+participant Q as InvoiceQueryService
+participant R as InvoiceReadRepository
+participant P as ResolvedInvoiceVisibilityPolicy
+
+O->>UI: consulta per inscripció / UUID rectificativa
+UI->>B: POST search/view
+B->>API: actor autenticat + criteris
+API->>Q: search/view
+Q->>R: findRelations(UUID)
+R-->>Q: relacions directes
+Q->>R: findResolvedRelations(UUID)
+R->>R: rectificativa -> factura_rectificacio -> original -> fact_rels
+R-->>Q: DIRECT + RECTIFIED_ORIGIN
+Q->>P: project(actor, view)
+P-->>Q: FULL/MINIMAL o deny
+Q-->>UI: invoice + resolved_relations + rectifications
+O->>UI: obrir Original ↔ rectificativa
+UI->>B: POST view(UUID relacionat)
+Note over UI,P: el UUID relacionat torna a passar per autorització; la relació no és credencial
+```
+
+### FINAL S10
+
+```mermaid
+sequenceDiagram
+actor A as Actor autoritzat
+participant P as InvoiceQueryPort
+participant R as InvoiceReadRepository
+participant V as InvoiceVisibilityPolicy
+A->>P: view/search
+P->>R: factura + relacions directes/resoltes
+R-->>P: família fiscal i origen funcional
+P->>V: autoritzar/projecció per recurs
+V-->>P: projecció permesa
+P-->>A: read model immutable
+```
+
+## S11. Convivència UC-042 sense interceptar UC-007 — ACTUAL 2026-10-08
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant ST as alumnes-mostrar-alumne.js
+participant ECO as alumnes-mostrar-alumne-economica-sif.js
+participant Q as sifFactures.php
+participant E as sifSituacioEconomica.php
+
+O->>ST: clic .cns-factura
+ST->>Q: view_by_enrollment
+Q-->>ST: VIEW / MULTIPLE / NO_SIF
+Note over ECO: UC-042 no registra routeInvoiceConsultationToSif ni captura .cns-factura
+O->>ECO: consulta panell econòmic
+ECO->>E: lectura econòmica SIF
+E-->>ECO: factures/pagaments/documents
+```
+
+**Invariant:** la UI econòmica UC-042 pot mostrar dades de factures i iniciar descàrrega documental autoritzada, però AL-16/17/18 continuen governats pel JS canònic UC-007.
+
+## S12. Correcció fiscal adjacent — UC-007 → UC-074 → UC-005
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant UI as alumnes-factura.js
+participant Q as InvoiceQueryService
+participant D as decisió UC-074
+participant R as endpoint/servei UC-005
+
+O->>UI: consultar factura
+UI->>Q: view(UUID)
+Q-->>UI: read model + metadata de decisió elegible
+alt només consulta
+ UI-->>O: informació immutable
+else operador inicia correcció explícita
+ UI->>R: preview amb CSRF + UUID + decisió UC-074
+ R->>D: validar classificació/fingerprint
+ D-->>R: elegible / deny
+ R-->>UI: preview
+ O->>UI: confirmar
+ UI->>R: confirm amb expected_fingerprint
+end
+Note over Q,R: UC-007 no fa UPDATE directe; la mutació pertany a UC-005/074
+```
+
+## 13. Estat de reconciliació 2026-10-08
+
+- Les seqüències S1–S9 continuen sent vàlides per la frontera principal.
+- S10 incorpora el read model de relacions resoltes que ja existeix al `main`.
+- S11 documenta la convivència posterior amb UC-042 i fixa que no intercepta el clic de factura.
+- S12 explicita que una rectificació iniciada des de la pantalla és una transició a UC-074/005, no una mutació pròpia del UC-007.
+- Pendent per certificar: execució E2E/preproducció i CI del head concret d'entrega.
