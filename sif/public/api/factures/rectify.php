@@ -17,7 +17,6 @@ use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
-use Prisma\Sif\Service\AeatRectificationMapper;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\FiscalCorrectionDecisionResolver;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -122,22 +121,6 @@ try {
         $correction
     );
 
-    $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
-    $issuer = $config['issuer'] ?? [];
-    $aeat = $config['aeat'] ?? [];
-    $aeatMapper = new AeatRectificationMapper(
-        $rectificationInvoices,
-        (string) ($issuer['nif'] ?? ''),
-        (string) ($issuer['name'] ?? ''),
-        [
-            'system_name' => (string) ($aeat['system_name'] ?? ''),
-            'system_id' => (string) ($aeat['system_id'] ?? ''),
-            'system_version' => (string) ($aeat['system_version'] ?? ''),
-            'installation_id' => (string) ($aeat['installation_id'] ?? ''),
-        ],
-        in_array($environment, ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'], true)
-    );
-
     $documents = $config['documents'] ?? [];
     $commands = new RectificationCommandService(
         $db,
@@ -149,7 +132,7 @@ try {
         new SifAuditEventRepository(new UuidGenerator()),
         new OperationalEventRepository(new UuidGenerator()),
         (string) ($config['env'] ?? 'unknown'),
-        $aeatMapper,
+        null, // Legacy mapper slot kept for constructor compatibility; central mapper owns AEAT.
         new DocumentJobRepository(new UuidGenerator()),
         (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
     );
