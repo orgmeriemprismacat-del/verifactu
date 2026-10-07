@@ -15,11 +15,15 @@ HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> TransactionRunner
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
 HistoricalInvoiceMigrationRepository --> UuidGenerator
+HistoricalInvoiceInventoryService --> PrivateDocumentStore
+HistoricalInvoiceDocumentCustodyService --> PrivateDocumentStore
+HistoricalInvoiceDocumentCustodyService --> OperationalEventRepository
+HistoricalInvoiceDocumentCustodyService --> SifAuditEventRepository
 ~~~
 
 **Limitacions de l'ACTUAL original:** reús per clau sense contrast material, data original amb default, visibilitat permissiva, sense preflight i sense auditoria operativa.
 
-## 2. FINAL implementat a la branca
+## 2. FINAL implementat · tall 08/10/2026
 
 ~~~mermaid
 classDiagram
@@ -41,6 +45,17 @@ class HistoricalInvoiceMigrationRepository {
  +importHistoricalInvoice(db,payload) array
  +findByIdempotencyKey(db,key,forUpdate) array
 }
+class HistoricalInvoiceLegacyCoverageRepository {
+ +claim(db,legacyId,uuid,idempotencyKey) void
+ +findClaim(db,legacyId) array
+}
+class InvoiceBeforePaymentCoverageRepository {
+ +claim(db,relations,uuid,idempotencyKey) void
+ +findClaims(db,relations) array
+}
+class HistoricalInvoiceInventoryService
+class HistoricalInvoiceDocumentCustodyService
+class PrivateDocumentStore
 class PayloadIdempotencyValidator {
  +calculateHash(payload) string
  +assertMatches(payload,storedHash) void
@@ -57,6 +72,8 @@ class UuidGenerator
 HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationPreflight
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
+HistoricalInvoiceMigrationService --> HistoricalInvoiceLegacyCoverageRepository
+HistoricalInvoiceMigrationService --> InvoiceBeforePaymentCoverageRepository
 HistoricalInvoiceMigrationService --> OperationalEventRepository
 HistoricalInvoiceMigrationService --> SifAuditEventRepository
 HistoricalInvoiceMigrationService --> TransactionRunner
@@ -69,14 +86,14 @@ HistoricalInvoiceMigrationRepository --> UuidGenerator
 ~~~mermaid
 classDiagram
 direction LR
-class alumnes_factura_sif_js
+class alumnes_factura_js
 class sifFactures_php
 class SifInternalApiClient
 class SifLegacyInvoiceMutationGuard
 class LegacyInvoiceMutationAuthorization
 class Intranet
 
-alumnes_factura_sif_js --> sifFactures_php : consulta
+alumnes_factura_js --> sifFactures_php : consulta SIF-first
 sifFactures_php --> SifInternalApiClient
 SifLegacyInvoiceMutationGuard --> SifInternalApiClient : comprovar govern SIF
 LegacyInvoiceMutationAuthorization --> SifLegacyInvoiceMutationGuard
@@ -89,7 +106,6 @@ Aquesta superfície no executa UC-011; només consulta i governa el cut-over.
 
 Components encara no implementats com a bloc productiu:
 
-- inventari/extractor de lot;
 - model multiemissor;
 - canal productiu autenticat/autoritzat;
 - decisió transversal de model multiemissor;
