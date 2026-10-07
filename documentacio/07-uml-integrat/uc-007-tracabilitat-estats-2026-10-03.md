@@ -164,3 +164,10 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 - mateix patró simultani en 7 workflows addicionals.
 
 **Classificació:** `CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED`. No comptabilitzar aquesta execució com a FAIL de cap invariant UC-007.
+
+### 7.1. Readiness executable
+
+| Requisit | Codi | Evidència | Estat |
+| --- | --- | --- | --- |
+| preflight de readiness UC-007/080 | `sif/scripts/preflight-invoice-query.php` | `InvoiceQueryPreflightScriptTest` | IMPLEMENTAT · EXECUCIÓ PREPROD PENDENT |
+| preflight no muta dades ni fitxers | mateix script | test contractual de patrons prohibits | IMPLEMENTAT · TEST PRESENT |
