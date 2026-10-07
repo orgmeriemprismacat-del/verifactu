@@ -1,5 +1,7 @@
 # UC-015 · Reconciliació amb main — 2026-10-04
 
+> **Tall històric.** La reauditoria vigent del 08/10, inclosa SEC-015-02 i la CI final del PR #171, és [uc-015-reauditoria-main-2026-10-08.md](uc-015-reauditoria-main-2026-10-08.md).
+
 **Base revisada:** `main@6c8137ff1652ac89a1a81ad18cf79fc4689b1757`  
 **PRs rellevants:** #102 (tancament integral), #149 (alineació de boundaries PACK/Redsys)  
 **Abast:** fitxa funcional, PHP/JS real, UML de classes, seqüències i activitats ACTUAL/FINAL, traçabilitat, proves i governança.
