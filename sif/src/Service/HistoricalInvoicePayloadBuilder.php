@@ -512,11 +512,18 @@ final class HistoricalInvoicePayloadBuilder
             throw SifException::validation('Invalid historical document metadata');
         }
 
+        $status = strtoupper(
+            $this->optionalString($document, ['status', 'estat'], 'ARCHIVED')
+        );
+        if (!in_array($status, ['CREATED', 'READY', 'ARCHIVED'], true)) {
+            throw SifException::validation('Invalid historical document status');
+        }
+
         return [
             'type' => $type,
             'path' => $path,
             'hash' => $hash,
-            'status' => $this->optionalString($document, ['status', 'estat'], 'ARCHIVED'),
+            'status' => $status,
         ];
     }
 
