@@ -77,6 +77,7 @@ final class HistoricalInvoicePayloadBuilder
         $payload['lines'] = $this->lines($input);
         $this->assertTotalsMatchLines($payload['totals'], $payload['lines']);
         $payload['relations'] = $this->relations($input);
+        $payload['legacy_id'] = $this->historicalLegacyId($payload['relations']);
 
         if (array_key_exists('document', $input) && $input['document'] !== null) {
             if (!is_array($input['document'])) {
@@ -458,6 +459,43 @@ final class HistoricalInvoicePayloadBuilder
             'factura_relacionada' => $this->optionalPositiveInt($input, ['factura_relacionada']),
             'visible_alumne' => $this->optionalInt($input, ['visible_alumne']) ?? 0,
         ]];
+    }
+
+    private function historicalLegacyId(array $relations): int
+    {
+        $legacyId = null;
+        $matches = 0;
+
+        foreach ($relations as $relation) {
+            if (!is_array($relation)
+                || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+
+            $matches++;
+            $sourceId = $relation['source_id'] ?? null;
+            if (!is_int($sourceId) || $sourceId <= 0) {
+                throw SifException::validation(
+                    'Historical invoice requires a positive HISTORIC_WEB_FACTURES source_id'
+                );
+            }
+
+            if ($legacyId !== null && $legacyId !== $sourceId) {
+                throw SifException::validation(
+                    'Historical invoice must reference exactly one legacy web.factures row'
+                );
+            }
+            $legacyId = $sourceId;
+        }
+
+        if ($matches !== 1 || $legacyId === null) {
+            throw SifException::validation(
+                'Historical invoice must contain exactly one HISTORIC_WEB_FACTURES source relation'
+            );
+        }
+
+        return $legacyId;
     }
 
     private function document(array $document): array
