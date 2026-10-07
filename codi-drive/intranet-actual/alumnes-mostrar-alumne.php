@@ -52,7 +52,7 @@ else {
 		<script src="https://intranet.prisma.cat/js/general_v5.js?ver=1.0"></script>
 		<script src="/js/alumnes-mostrar-alumne.js?ver=2.1"></script>
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
+		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2"></script>
 <?php } ?>
 <?php if (getenv('SIF_COURSE_CHANGE_UI_ENABLED') === '1') { ?>
 		<script src="https://intranet.prisma.cat/js/alumnes-canvi-curs-sif.js?ver=1.0"></script>
