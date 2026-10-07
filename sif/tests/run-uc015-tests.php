@@ -38,7 +38,7 @@ $relativeFiles = [
     'Integration/PackEnrollmentIdempotencyBoundaryTest.php',
     'Integration/PackEnrollmentTransportBoundaryTest.php',
     'Integration/PackMultiCourseCommunicationBoundaryTest.php',
-    'Integration/PackPaymentAccessTokenBoundaryTest.php',
+    'Integration/GroupedPaymentAccessTokenBoundaryTest.php',
     'Integration/PackPaymentPrivacyBoundaryTest.php',
     'Integration/PackPublicEnrollmentBoundaryTest.php',
     'Integration/PublicWebMutationAuthorizationTest.php',
@@ -51,7 +51,7 @@ $relativeFiles = [
     'Integration/RedsysPaymentIntentTest.php',
     'Unit/LegacyPackSnapshotRepositoryTest.php',
     'Unit/PackConfirmationTokenTest.php',
-    'Unit/PackPaymentAccessTokenTest.php',
+    'Unit/GroupedPaymentAccessTokenTest.php',
     'Unit/PackPaymentGateTest.php',
     'Unit/RedsysSignatureValidatorTest.php',
 ];
