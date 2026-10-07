@@ -16,6 +16,21 @@ final class GroupIntentSnapshotValidator
             throw SifException::validation('Redsys group snapshot source does not match IDPAG');
         }
 
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::validation('Redsys group snapshot requires payment data');
+        }
+
+        $paymentIdpag = $payment['idpag'] ?? $payment['IDPAG'] ?? null;
+        if (!is_numeric($paymentIdpag) || (int) $paymentIdpag !== $idpag) {
+            throw SifException::validation('Redsys group snapshot payment IDPAG mismatch');
+        }
+
+        $paymentAmount = $payment['amount'] ?? $payment['IMPORT'] ?? null;
+        if ($this->amount($this->cents($paymentAmount, 'Invalid Redsys group snapshot payment amount')) !== $expectedAmount) {
+            throw SifException::conflict('Redsys group snapshot payment amount does not match expected amount');
+        }
+
         $responsible = $snapshot['responsible'] ?? null;
         $items = $snapshot['items'] ?? null;
         if (!is_array($responsible) || !is_array($items) || $items === []) {
