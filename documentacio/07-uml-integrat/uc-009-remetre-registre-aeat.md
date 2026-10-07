@@ -1,6 +1,6 @@
 # UC-09 · Remetre un registre fiscal a AEAT — fitxa i UML integrats
 
-**Àmbit:** enviar un registre **ja emès i congelat** al SIF. L'emissió i l'encadenament són UC-01/05/30/31; la remissió d'una tasca de `fiscal_queue` és UC-09. **Estat contrastat:** el backend de preproducció és executable (`SerialWorker`, `FiscalQueueProcessor`, `FiscalQueueRepository`, `FlowControlledTransport`, `SoapTransport` de proves, validació de resposta i evidència). El `main` actual incorpora `CLAIM_TOKEN`, persistència real a `aeat_submission_attempt`, estat `REVIEW`, API interna de consulta i reconciliació protegida des del panell intranet. Això **no acredita enviament real acceptat per AEAT ni desplegament de producció**.
+**Àmbit:** enviar un registre **ja emès i congelat** al SIF. L'emissió i l'encadenament són UC-01/05/30/31; la remissió d'una tasca de `fiscal_queue` és UC-09. **Estat contrastat:** el backend és executable amb `SerialWorker`, `FiscalQueueProcessor`, `FiscalQueueRepository`, `FlowControlledTransport` i `SoapTransport`; el runtime actual separa TEST/PROD i exigeix `AeatReleaseGate` per PROD. El sistema incorpora `CLAIM_TOKEN`, persistència real a `aeat_submission_attempt`, estat `REVIEW`, API interna i reconciliació protegida. Això **no acredita encara enviament real satisfactori en preproducció ni autorització operativa de producció**.
 
 ## 1. Fitxa del cas
 
@@ -34,7 +34,7 @@
 | Resposta HTTP 200, però SOAP ambigu, línia d'una altra factura o d'operació diferent | `ResponseParser` rebutja el resultat i `SoapTransport` el tracta com a resposta incerta que requereix revisió, conservant evidència. |
 | Worker mor després de l'enviament extern i abans d'actualitzar BD | **Risc de resultat extern incert**. Recuperar un lock i reintentar pot repetir un enviament ja rebut; cal conciliació de l'evidència i resposta AEAT abans de permetre un reintent no supervisat, segons política final. |
 | Evidència de certificat | `ClientCertificate::inspect()` verifica localment lectura, desxifrat, parella clau/certificat i dates, però no estableix per si sola revocació o capacitat representativa. |
-| Estat `[DISSENY]` del catàleg | Es conserva com a etiqueta documental històrica fins a revisió; el codi actual té processador i transport de **proves**, no es pot inferir disponibilitat en producció. |
+| Estat `[DISSENY]` del catàleg | Es conserva com a etiqueta documental històrica; el codi actual té transport TEST/PROD amb gate fail-closed, però no es pot inferir disponibilitat productiva sense qualificació i evidència. |
 
 **Proves revalidades al CI de `main` del 2026-10-02:** els tests AEAT/UC-009 de `FiscalQueueProcessorTest`, `AeatWorkflowTest`, `AeatOperationsReadRepositoryTest`, `AeatReviewReconciliationServiceTest` i els tests AEAT unitaris consten com a PASS. El run global acaba amb 917 passades / 6 fallades alienes al UC-009 (PACK/Redsys). Continua faltant evidència d'un enviament real amb certificat/endpoint de preproducció.
 
@@ -46,7 +46,7 @@
 
 **Resposta remota incerta.** El transport opera **fora** de la transacció que reclama el job; si AEAT ha rebut l'XML però el procés cau abans de confirmar `complete()`, el registre local pot continuar `PROCESSING`. La revalidació 03/10 elimina el reenviament cec: un `PROCESSING` caducat passa a `REVIEW`, sense `NEXT_RETRY_AT`, amb incidència `AEAT_STALE_PROCESSING`. Recuperar el lock no acredita que el servidor remot **no** hagi registrat la petició; qualsevol reenviament posterior exigeix conciliació explícita.
 
-**Preproducció i producció.** `SoapTransport` consultat restringeix el constructor a l'endpoint de proves. El panell pot mostrar mètriques locals i estats de transport, però ni un preflight local favorable ni un resultat amb transport simulat documenten recepció real ni disponibilitat productiva. Diferenciar clarament evidència de test, de resposta externa i de codi pendent d'adaptar abans de desplegar.
+**Preproducció i producció.** `SoapTransport` admet només els endpoints canònics TEST i PROD. PROD exigeix `AeatReleaseGate` tant en construcció com abans de `send()`. El panell pot mostrar mètriques locals i estats de transport, però ni un preflight favorable ni un resultat simulat documenten recepció real o disponibilitat productiva. TEST i PROD s'han de diferenciar per `SIF_AEAT_MODE`, `SIF_ENV`, endpoint i release gate.
 
 ### 1.4. Proves de frontera entre emissió, transport i resultat
 
@@ -171,8 +171,8 @@ actor Worker as Worker programat
 participant P as FiscalQueueProcessor
 participant Q as FiscalQueueRepository
 participant DB as BD SIF
-participant T as AeatTransport (SoapTransport de proves)
-participant AEAT as AEAT [endpoint de proves]
+participant T as AeatTransport (SoapTransport TEST/PROD)
+participant AEAT as AEAT [endpoint seleccionat]
 Worker->>P: processNext()
 P->>Q: claimNext(db,maxAttempts) dins transacció
 Q->>DB: SELECT job FOR UPDATE i UPDATE PROCESSING
@@ -348,7 +348,7 @@ Note over Q,I: REVIEW no té NEXT_RETRY_AT i SerialWorker retorna HEAD_REQUIRES_
 
 ## 6. Fonts
 
-[Fitxa base UC-09](../06-fitxes-funcionals/uc-009.md) · [Catàleg UC-09](../04-estat-final/33-casos-us-sif.md) · [Documentació SIF AEAT](../01-compliment-aeat/documentacio-sif-aeat.md) · [FiscalQueueProcessor](../../sif/src/Service/FiscalQueueProcessor.php) · [FiscalQueueRepository](../../sif/src/Repository/FiscalQueueRepository.php) · [Transport SOAP de proves](../../sif/src/Aeat/SoapTransport.php) · [ResponseParser](../../sif/src/Aeat/ResponseParser.php) · [EvidenceStore](../../sif/src/Aeat/EvidenceStore.php) · [AeatPreflight](../../sif/src/Service/AeatPreflight.php) · [FiscalQueueProcessorTest](../../sif/tests/Integration/FiscalQueueProcessorTest.php).
+[Fitxa base UC-09](../06-fitxes-funcionals/uc-009.md) · [Catàleg UC-09](../04-estat-final/33-casos-us-sif.md) · [Documentació SIF AEAT](../01-compliment-aeat/documentacio-sif-aeat.md) · [FiscalQueueProcessor](../../sif/src/Service/FiscalQueueProcessor.php) · [FiscalQueueRepository](../../sif/src/Repository/FiscalQueueRepository.php) · [Transport SOAP TEST/PROD](../../sif/src/Aeat/SoapTransport.php) · [ResponseParser](../../sif/src/Aeat/ResponseParser.php) · [EvidenceStore](../../sif/src/Aeat/EvidenceStore.php) · [AeatPreflight](../../sif/src/Service/AeatPreflight.php) · [FiscalQueueProcessorTest](../../sif/tests/Integration/FiscalQueueProcessorTest.php).
 
 **No es declara:** compliment normatiu de l'entorn desplegat, acceptació real d'AEAT, ús de certificat productiu, o execució de proves en aquesta revisió.
 
@@ -497,3 +497,38 @@ La prova `testPostResponsePersistenceFailureKeepsEvidenceReferenceAndBlocksResen
 - `detail` retorna només `capabilities.reconcile`, no la llista de rols;
 - el JS oculta accions de conciliació a perfils només-lectura;
 - HMAC, anti-replay i CSRF continuen sent controls obligatoris independents.
+
+## 9. Revalidació post-runtime TEST/PROD — 2026-10-08
+
+Els PR #184, #202 i #203 han canviat la frontera de transport respecte de la fotografia inicial del document. El runtime ACTUAL és:
+
+```text
+SIF_ENV + SIF_AEAT_MODE + objectiu CLI
+        ↓
+endpoint canònic TEST/PROD
+        ↓
+AeatPreflight
+        ↓
+AeatReleaseGate [obligatori en PROD]
+        ↓
+SerialWorker(runtimeEnvironment)
+        ↓
+AeatSubmissionAttemptRepository(ENVIRONMENT real)
+        ↓
+SoapTransport
+```
+
+El PR #213 corregeix el ledger perquè l'entorn de l'intent no quedi fix a `preproduction` i reforça el runner/workflow UC-009 amb la porta productiva.
+
+### 9.1. Estat verificat
+
+- HEAD final PR #133: checks UC-009/SIF en SUCCESS.
+- PR #184: transport TEST/PROD + release gate amb checks principals en SUCCESS.
+- PR #213: CI creat però els jobs finalitzen en `failure` sense passos/logs exposats; no es declara PASS fins disposar d'una execució utilitzable.
+
+### 9.2. Estat operatiu
+
+- TEST/preproducció real: pendent certificat, configuració, rols, menú i enviament extern acreditat.
+- PROD: implementat en codi sota gate, però **NO-GO operatiu** fins qualificació explícita.
+
+Vegeu [revalidació 08/10](./uc-009-revalidacio-2026-10-08.md).
