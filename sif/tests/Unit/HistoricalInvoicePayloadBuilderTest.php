@@ -275,6 +275,42 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(0, $payload['totals']['inversion_subjecte_passiu']);
     }
 
+    public function testRequiresExactlyOneConcreteLegacyInvoiceOrigin(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'legacy_id' => '',
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 8123,
+                    'relation_type' => 'ORIGIN',
+                ]],
+            ]));
+        }, 422);
+
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'relations' => [
+                    [
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9123,
+                        'relation_type' => 'HISTORIC_LINK',
+                    ],
+                    [
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9124,
+                        'relation_type' => 'HISTORIC_LINK',
+                    ],
+                ],
+            ]));
+        }, 422);
+    }
+
     public function testRejectsInvalidExplicitRelation(): void
     {
         Assert::throws(SifException::class, function (): void {
@@ -311,6 +347,7 @@ final class HistoricalInvoicePayloadBuilderTest
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
             'payment_status' => 'PAID',
+            'legacy_id' => 9123,
             'billing' => [
                 'name' => 'Client Historic',
                 'nif' => '12345678Z',
