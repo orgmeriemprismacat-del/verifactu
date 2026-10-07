@@ -1,0 +1,111 @@
+# UC-008 · Revalidació i hardening de la frontera d'entorn · 08/10/2026
+
+**Repositori:** `orgmeriemprismacat-del/verifactu`  
+**Base main observada:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca:** `fix/uc-008-preproduction-boundary-2026-10-08`  
+**PR:** #214 (draft)  
+**Objectiu:** tancar els buits detectats en la reauditoria UC-008 abans d'executar l'acceptació real de preproducció.
+
+## 1. Veredicte
+
+El nucli del UC-008 continua implementat: lifecycle, persistència, idempotència, concurrència, API interna, panell, bridge read-only, Redsys→incident i AEAT→incident.
+
+La reauditoria ha detectat un buit a la frontera d'entorn: diverses superfícies d'UI contenien URLs absolutes de producció incompatibles amb una validació real a `intranet-pre` / `pay-pre`.
+
+Aquest buit s'ha corregit al PR #214. L'estat correcte després del hardening és:
+
+`AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`
+
+## 2. Canvis de codi
+
+### 2.1. Intranet UC-008 same-origin
+
+`codi-drive/intranet-actual/js/sif-verifactu.js`:
+
+- `/ajax/sif/sifIncidents.php`;
+- `/ajax/sif/sifPanelLaunch.php`;
+- elimina dependència explícita de `https://intranet.prisma.cat`.
+
+`codi-drive/intranet-actual/sif-verifactu.php`:
+
+- assets PrisMa en rutes relatives;
+- navegació AEAT same-origin;
+- retorn d'error de sessió same-origin.
+
+### 2.2. Launch vinculat a entorn
+
+`SifPanelLaunchToken` manté allowlist de hosts PrisMa i afegeix la regla:
+
+- `SIF_ENV=preproduction` → únicament `pay-pre.prisma.cat`;
+- `SIF_ENV=production` → únicament `pay.prisma.cat`.
+
+Un host incompatible provoca error abans de generar el handoff.
+
+### 2.3. Retorns i deep-links del panell
+
+`sif/config/sif.php` incorpora `SIF_INTRANET_BASE_URL` amb default per entorn.
+
+`sif/public/sif/incidencies/index.php` valida:
+
+- HTTPS;
+- host `intranet*.prisma.cat` permès;
+- absència de credentials/query/fragment.
+
+`app.js` construeix a partir d'aquesta base:
+
+- retorn a `/sif-verifactu.php`;
+- deep-link de factura;
+- deep-link de registre AEAT.
+
+### 2.4. Feedback d'errors de lifecycle
+
+Les mutacions del panell passen per `runMutation()`. Errors `409/422/500` queden visibles a l'operador en lloc de quedar només com una Promise rejection.
+
+## 3. Proves afegides
+
+- `PanelLaunchSecurityTest`: aïllament prod/preprod;
+- `IncidentPanelIntranetBoundaryTest`: endpoints/assets same-origin;
+- `IncidentPanelUiContractTest`: base d'intranet configurable, absència de hardcodes productius i feedback d'errors.
+
+## 4. Evidència CI
+
+L'últim baseline global verd anterior al hardening és:
+
+- run `37240661111`;
+- 04/10/2026;
+- `1343 passed / 0 failed`;
+- inclou lifecycle, concurrència, HMAC, panell, preflight, evidence gate, manager E2E, Redsys i AEAT vinculats al UC-008.
+
+Els workflows del PR #214 han acabat en aproximadament 3–4 segons sense cap step disponible. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
+
+Per tant:
+
+- **última regressió executable UC-008:** PASS;
+- **CI del SHA del PR #214:** no executable per infraestructura en aquesta passada;
+- **no s'ha de marcar UC-008 com a regressió funcional fallida**.
+
+## 5. Pendent obligatori
+
+Abans de `ENVIRONMENT_CLOSED` cal:
+
+1. reexecutar CI sobre el SHA final quan els jobs tornin a iniciar steps;
+2. desplegar/configurar `pay-pre` i `intranet-pre`;
+3. confirmar `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat`;
+4. comprovar handoff `intranet-pre -> pay-pre`;
+5. comprovar retorns/deep-links `pay-pre -> intranet-pre`;
+6. validar menú `/sif-verifactu.php`;
+7. executar read-only E2E;
+8. executar gestor sintètic `ASSIGN -> ADD_EVIDENCE -> RESOLVE`;
+9. conservar:
+   - `uc-008-preproduction-evidence.json`;
+   - `uc-008-menu-evidence.json`;
+   - `uc-008-manager-e2e-evidence.json`;
+   - `uc-008-closure-validation.json`.
+
+## 6. Criteri final
+
+No declarar:
+
+`ENVIRONMENT_CLOSED`
+
+fins que `uc-008-closure-validation.json` contingui `ok=true` sobre les tres evidències d'entrada reals de preproducció i el codi final disposi d'una regressió executable satisfactòria.
