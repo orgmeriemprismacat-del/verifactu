@@ -1,108 +1,178 @@
 # UC-005 · Inventari d'artefactes, diagrames i codi
 
-**Data de tall:** 2026-10-03  
-**Branca d'auditoria:** `audit/uc-005-2026-10-03`
+**Revalidació:** 2026-10-08  
+**Branca:** `audit/uc-005-gaps-2026-10-08`  
+**Base:** `main` a `8beb42d9582febcaacebf6aea1b50a69f8478c92`
 
-## 1. Resposta a la pregunta de cobertura
-
-Abans d'aquesta auditoria, UC-005 tenia la fitxa funcional i una fitxa/UML integrada, però no disposava del mateix paquet documental que els casos ja auditats en profunditat.
+## 1. Cobertura documental
 
 | Tipus exigit | Fitxer | Estat |
-| --- | --- | --- |
-| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-005.md` | EXISTEIX · actualitzada |
+|---|---|---|
+| Fitxa funcional | `documentacio/06-fitxes-funcionals/uc-005.md` | EXISTEIX |
 | Fitxa/UML integrada | `uc-005-rectificar-factura.md` | EXISTEIX |
-| Cas d'ús ACTUAL/FINAL | `uc-005-cas-us-actual-final.md` | CREAT |
-| Classes ACTUAL/FINAL | `uc-005-classes-actual-final.md` | CREAT |
-| Seqüències ACTUAL/FINAL | `uc-005-sequencies-actual-final.md` | CREAT |
-| Activitats per superfície | `uc-005-activitats-pagines-actual-final.md` | CREAT |
-| Auditoria/traçabilitat | `uc-005-auditoria-tracabilitat-2026-10-03.md` | CREAT |
-| Inventari mestre | aquest fitxer | CREAT |
+| Cas d'ús ACTUAL/FINAL | `uc-005-cas-us-actual-final.md` | EXISTEIX |
+| Classes ACTUAL/FINAL | `uc-005-classes-actual-final.md` | RECONCILIAT 2026-10-08 |
+| Seqüències ACTUAL/FINAL | `uc-005-sequencies-actual-final.md` | RECONCILIAT 2026-10-08 |
+| Activitats per superfície | `uc-005-activitats-pagines-actual-final.md` | RECONCILIAT 2026-10-08 |
+| Auditoria/traçabilitat | `uc-005-auditoria-tracabilitat-2026-10-03.md` | HISTÒRIC + revalidació necessària |
+| Contracte UC-074 | `uc-005-contracte-uc074.md` | VIGENT |
+| Contrast AEAT | `uc-005-aeat-rectificatives-contrast-2026-10-03.md` | PARCIALMENT HISTÒRIC |
+| Tancament/gates | `uc-005-tancament-auditoria-2026-10-04.md` | ACTUALITZAR AMB REVALIDACIÓ |
 
-## 2. Codi SIF localitzat
+## 2. Codi UC-005 executable
 
+### Command i domini
+
+- `sif/src/Service/RectificationCommandService.php`
 - `sif/src/Service/ManualRectificationService.php`
 - `sif/src/Service/ManualRectificationPayloadBuilder.php`
-- `sif/src/Repository/RectificationRepository.php`
-- `sif/src/Repository/ManualPaymentInvoiceRepository.php`
-- `sif/src/Service/InvoiceService.php`
-- `sif/src/Repository/InvoiceRepository.php`
-- `sif/scripts/preview-manual-rectification.php`
-- `sif/scripts/process-manual-rectification.php`
-- `sif/tests/Integration/ManualRectificationServiceTest.php`
-- `sif/tests/Unit/ManualRectificationPayloadBuilderTest.php`
-- `sif/tests/Integration/ManualRectificationPreviewScriptTest.php`
-- `sif/tests/Integration/ManualRectificationPreproductionScriptTest.php`
 - `sif/src/Service/FiscalCorrectionDecisionGuard.php`
 - `sif/src/Service/FiscalCorrectionDecisionResolver.php`
-- `sif/src/Repository/FiscalCorrectionDecisionRepository.php`
 - `sif/src/Service/RectificationDecisionFingerprint.php`
-- `sif/src/Service/AeatRectificationMapper.php`
-- `sif/src/Repository/InvoiceReadRepository.php` (read model de decisió UC-74)
-- `sif/src/Service/InvoiceQueryService.php` (projecció FULL de decisió/correction)
 - `sif/src/Service/InternalRectificationScopeResolver.php`
-- `sif/src/Service/RectificationCommandService.php`
+
+### Persistència
+
+- `sif/src/Repository/ManualPaymentInvoiceRepository.php`
+- `sif/src/Repository/RectificationRepository.php`
+- `sif/src/Repository/InvoiceRepository.php`
+- `sif/src/Repository/DocumentJobRepository.php`
+- `sif/src/Repository/FiscalCorrectionDecisionRepository.php`
 - `sif/src/Repository/SifAuditEventRepository.php`
+- `sif/src/Repository/OperationalEventRepository.php`
+- `sif/src/Repository/InvoiceReadRepository.php`
+
+### API i intranet
+
 - `sif/public/api/factures/rectify.php`
-- `sif/tests/Integration/ManualRectificationAtomicityTest.php`
-- `sif/tests/Integration/ManualRectificationFiscalTest.php`
-- `sif/tests/Integration/ManualRectificationAeatMappingTest.php`
-- `sif/tests/Integration/ManualRectificationConcurrencyTest.php`
-- `sif/tests/Support/ConcurrentRectificationWorker.php`
-- `sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php`
-- `sif/tests/Integration/RectificationDecisionReadModelTest.php`
-- `sif/tests/Integration/RectificationHttpEndpointTest.php`
-- `sif/tests/Integration/RectificationIntranetProxyContractTest.php`
-- `sif/tests/Integration/RectificationCommandServiceTest.php`
-- `sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php`
-- `sif/tests/Unit/InternalRectificationScopeResolverTest.php`
-- `sif/tests/run-uc005-tests.php`
-- `.github/workflows/uc005-rectification.yml`
-
-## 3. Codi de pantalla/llegat localitzat
-
+- `codi-drive/intranet-actual/SifRectificationAccess.php`
+- `codi-drive/intranet-actual/SifInternalApiClient.php`
+- `codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php`
 - `codi-drive/intranet-actual/alumnes-factura.php`
 - `codi-drive/intranet-actual/js/alumnes-factura.js`
-- `codi-drive/intranet-actual/js/alumnes-factura-sif.js`
-- `codi-drive/intranet-actual/SifRectificationAccess.php`
-- `codi-drive/intranet-actual/SifInternalApiClient.php` (client signat UC-005)
-- `codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php`
-- `codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaFactura.php`
-- `codi-drive/intranet-actual/ajax/alumnes/mostrarModalAnulaFactura_Factures.php`
-- `codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php`
-- `codi-drive/intranet-actual/ajax/alumnes/anularFactura_Factures.php`
-- `codi-drive/intranet-actual/Intranet.php`
 
-Els dos endpoints mutadors llegats revisats ja exigeixen POST, sessió i autorització de mutació, i passen per `SifLegacyInvoiceMutationGuard`. Això és una millora respecte de la documentació antiga que els descrivia com GET sense protecció, però **no converteix la mutació llegada en UC-005 SIF**.
+**Eliminat del runtime:** `codi-drive/intranet-actual/js/alumnes-factura-sif.js`.
 
-## 4. Correcció aplicada en aquesta auditoria
+## 3. Autoritat AEAT vigent
 
-S'ha detectat una inconsistència real: el builder acceptava `motiu` i `mode_rectificacio`, mentre el repositori de relació llegia només `reason` i `mode`. `ManualRectificationService` normalitza ara aquests alias abans de construir i persistir la rectificació. S'ha afegit una prova d'integració específica.
+La ruta executable de la R és:
 
-## 5. Peces que encara falten
+`ManualRectificationPayloadBuilder -> InvoiceService -> InvoiceRepository -> FiscalSnapshotFactory -> Aeat\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
 
-1. **UI CONSUMIDORA IMPLEMENTADA:** consulta SIF + decisió UC-74 + panell read-only + proxy sessió/permís/same-origin/CSRF + HMAC + preview/confirm. Pendent només el productor UC-74 que alimenta el snapshot executable i validació E2E/preproducció.
-2. **PENDENT UC-74:** productor/classificador fiscal genèric executable. UC-005 ja exigeix una decisió persistida vinculada per `correction_fingerprint`; vegeu `uc-005-contracte-uc074.md`.
-3. **AEAT PARCIAL:** mapper server-side implementat per un únic desglossament compatible; pendents perfils fiscals complexos, XSD/worker E2E i evidència d'enviament real.
-4. **PENDENT DECISIÓ:** correccions sense variació d'import; el builder continua rebutjant total zero fins que el criteri fiscal ho defineixi.
-5. **IMPLEMENTAT:** emissió R + `factura_rectificacio` + estat original + audit terminal comparteixen la transacció d'`InvoiceService`.
-6. **IMPLEMENTAT:** `FOR UPDATE` i revalidació del snapshot original abans del COMMIT; la prova multiprocés amb dues connexions ja està escrita i queda pendent d'execució.
-7. **IMPLEMENTAT:** `sif_audit_event` i `operational_event` del command, amb `REQUESTED/SUCCEEDED/REUSED/FAILED`.
-8. **CONCURRÈNCIA:** `ManualRectificationConcurrencyTest` + worker multiprocés implementats; pendent execució CI. Verifiquen una sola R sota dues connexions i reintent posterior idempotent.
-9. **PENDENT E2E:** productor UC-74 → read model/pantalla → preview → confirm → R → document → consulta.
-10. **DOCUMENTS PARCIALMENT IMPLEMENTATS:** UC-005 ja crea jobs idempotents `PDF`/`XML`/`QR` a `document_job` dins del mateix COMMIT de la rectificativa. Existeixen registre, storage privat, descàrrega i auditoria. **Pendent:** worker/renderitzador que consumeixi la cua, registri `factura_documents` i aporti evidència E2E.
-11. **PENDENT EVIDÈNCIA:** conclusió verda de la suite UC-005 i preproducció.
+Fitxers:
 
-## 6. Estat global
+- `sif/src/Aeat/FiscalSnapshotFactory.php`
+- `sif/src/Aeat/FiscalMapper.php`
+- `sif/src/Aeat/RegistrationSnapshot.php`
+- `sif/src/Aeat/RecordFactory.php`
+- `sif/src/Aeat/XmlCodec.php`
 
-- **Documentació estructural:** COMPLETADA en aquesta auditoria.
-- **Codi SIF de rectificació manual:** IMPLEMENTAT PARCIALMENT.
-- **Pantalla UC-005:** CONSUMIDOR IMPLEMENTAT EN BRANCA; mostra la decisió i la correcció aprovades i només permet preview/confirm. No inclou selector fiscal manual.
-- **Fiscalitat local SIF:** IMPLEMENTADA EN MODE FAIL-CLOSED · AEAT específic pendent.
-- **Atomicitat del nucli UC-005:** IMPLEMENTADA I PASSADA A LA SUITE ESPECÍFICA · prova multiprocés afegida; pendent la seva execució i preproducció.
-- **Command backend segur:** IMPLEMENTAT · endpoint intern signat, rols explícits i preview/confirm.
-- **Classificador UC-74:** PENDENT com a productor; consum de decisió persistida, R1-R5 i fingerprint de la correcció ja implementats.
-- **Proxy/panell intranet UC-005:** IMPLEMENTAT EN BRANCA (sessió, edit permission, same-origin, CSRF, HMAC, decisió UC-74 al read model, preview/confirm).
-- **Cua documental UC-005:** IMPLEMENTADA · `DocumentJobRepository` + tres jobs idempotents per R; worker/renderitzat pendent.
-- **Preflight:** `sif/scripts/preflight-rectification.php` IMPLEMENTAT · valida flags/rols/HMAC/emissor/SIF AEAT/esquema/cua documental sense mutacions.
-- **Proves definides:** SÍ, inclosa suite aïllada UC-005.
-- **Proves executades:** suite UC-005 verda 34/34 abans del resolver persistit; la nova passada amb `classification_event_uuid` està pendent. La suite global manté fallades alienes documentades.
+### Peces legacy que no són autoritat FINAL UC-005
+
+- `sif/src/Service/AeatFiscalMapper.php`
+- `sif/src/Service/AeatRectificationMapper.php`
+
+A PR #218:
+- `InvoiceService` deixa de generar `aeat_fields/aeat_header` amb el mapper legacy;
+- l'endpoint UC-005 deixa de construir `AeatRectificationMapper`;
+- es conserva compatibilitat estructural temporal, però la documentació FINAL no els tracta com a dependència activa.
+
+## 4. Pipeline documental
+
+### Encolament
+
+`RectificationCommandService` encola de manera idempotent:
+
+- PDF;
+- XML;
+- QR.
+
+### Worker i renderers
+
+- `sif/src/Service/FiscalDocumentJobProcessor.php`
+- `sif/scripts/run-document-worker.php`
+- `sif/src/Service/VerifactuFiscalDocumentRenderer.php` — afegit PR #218
+- `sif/src/Service/VerifactuFiscalPdfRenderer.php`
+- `sif/src/Service/VerifactuFiscalXmlRenderer.php` — afegit PR #218
+- `sif/src/Service/VerifactuFiscalQrRenderer.php` — afegit PR #218
+- `sif/src/Repository/InvoiceDocumentSnapshotRepository.php`
+- `sif/src/Service/PrivateDocumentWriter.php`
+- `sif/src/Repository/DocumentRepository.php`
+
+Per tant, ja no és correcte afirmar que “no existeix worker documental”. El pendent és **E2E amb configuració/storage real**, no l'absència del worker.
+
+## 5. Worker AEAT transversal
+
+Existeixen:
+
+- `sif/scripts/run-aeat-worker.php`
+- `sif/scripts/preflight-aeat-worker.php`
+- `sif/src/Aeat/SerialWorker.php`
+- transport SOAP amb certificat;
+- evidence store;
+- retry/dead-letter/review.
+
+El pendent UC-005 és l'evidència E2E d'una R en TEST/preproducció.
+
+## 6. Proves UC-005
+
+Suite dedicada:
+
+- `sif/tests/run-uc005-tests.php`
+- `ManualRectificationServiceTest`
+- `ManualRectificationAtomicityTest`
+- `ManualRectificationFiscalTest`
+- `ManualRectificationAeatMappingTest`
+- `ManualRectificationConcurrencyTest`
+- `RectificationCommandServiceTest`
+- `RectificationHttpEndpointTest`
+- `RectificationPreflightScriptTest`
+- `RectificationIntranetProxyContractTest`
+- `RectificationDecisionReadModelTest`
+- `FiscalCorrectionDecisionResolverTest`
+- `ManualRectificationPayloadBuilderTest`
+- `FiscalCorrectionDecisionGuardTest`
+- `InternalRectificationScopeResolverTest`
+- `AeatRectificationProtocolTest`
+- `VerifactuFiscalDocumentRendererTest` — afegit PR #218.
+
+### Evidència
+
+- PR #131: **57 passed, 0 failed**, inclosa concurrència multiprocés.
+- Refactor UI posterior: 56/57 per test que encara apuntava al JS eliminat; el test actual ja apunta a `alumnes-factura.js`.
+- PR #218: els workflows han acabat en failure **sense executar cap step ni generar logs**; aquesta execució no serveix per atribuir una regressió funcional ni per declarar verd el head final.
+
+## 7. Correccions tècniques afegides a PR #218
+
+1. La R ja no hereta `ANY_FACT` de l'original.
+2. `year` del caller no es materialitza al payload rectificatiu.
+3. `InvoiceRepository` deriva l'any per defecte del `issuedAt` de Madrid.
+4. Mapping AEAT: una sola autoritat central en l'emissió.
+5. Endpoint UC-005: retirada de la construcció del mapper rectificatiu legacy.
+6. Documents: dispatcher PDF/XML/QR.
+7. XML: serialització del snapshot `payload.aeat` immutable.
+8. QR: PNG standalone amb URL AEAT i nivell M.
+9. Workflow/suite UC-005: cobertura dels nous renderers.
+
+## 8. Peces que encara falten
+
+1. **UC-074 PRODUCTOR/CLASSIFICADOR:** continua absent. És el principal bloqueig funcional.
+2. **CORRECCIÓ TOTAL ZERO:** el builder la rebutja fins que existeixi criteri fiscal.
+3. **PERFILS FISCALS COMPLEXOS:** múltiples desglossaments, recàrrec i canvis de perfil continuen fail-closed.
+4. **EVIDÈNCIA CI DEL HEAD FINAL:** falta una execució real, perquè els jobs de PR #218 no han arribat a iniciar steps.
+5. **PREPRODUCCIÓ:** falta `UC-074 -> preview -> confirm -> R -> fiscal_queue -> AEAT TEST -> PDF/XML/QR -> consulta`.
+6. **EVIDÈNCIA D'ENTORN:** storage privat, binaris, certificat, endpoint i configuració real.
+
+## 9. Estat global
+
+- **Documentació estructural:** COMPLETA, en procés de reconciliació final 2026-10-08.
+- **Core UC-005:** IMPLEMENTAT.
+- **Atomicitat/idempotència/concurrència:** IMPLEMENTADES; baseline CI verificada.
+- **Any fiscal de R:** CORREGIT PR #218.
+- **UI/proxy/API:** IMPLEMENTATS.
+- **UC-074 consumidor:** IMPLEMENTAT.
+- **UC-074 productor:** PENDENT.
+- **Mapping AEAT:** centralitzat a PR #218.
+- **Documents PDF/XML/QR:** implementats en codi a PR #218; E2E pendent.
+- **Worker AEAT:** EXISTEIX; prova R real pendent.
+- **Producció:** NO-GO fins UC-074 + CI executable + preproducció/E2E.
