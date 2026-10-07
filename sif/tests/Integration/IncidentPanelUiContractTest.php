@@ -97,6 +97,27 @@ final class IncidentPanelUiContractTest
         }
     }
 
+    public function testPanelUsesConfiguredIntranetBaseForReturnAndRepairLinks(): void
+    {
+        $index = $this->read('public/sif/incidencies/index.php');
+        $app = $this->read('public/sif/incidencies/app.js');
+        $config = $this->read('config/sif.php');
+
+        Assert::stringContainsString('data-intranet-base=', $index);
+        Assert::stringContainsString('intranet_base_url', $index);
+        Assert::stringContainsString('SIF_INTRANET_BASE_URL', $config);
+        Assert::stringContainsString("'preproduction' => 'https://intranet-pre.prisma.cat'", $config);
+        Assert::stringContainsString('intranetUrl(\'/alumnes-factura.php?uuid_factura=\'', $app);
+        Assert::stringContainsString('intranetUrl(\'/sif-registres-aeat.php?queue_id=\'', $app);
+        Assert::stringContainsString("intranetUrl('/sif-verifactu.php')", $app);
+
+        foreach ([$index, $app] as $source) {
+            if (str_contains($source, 'https://intranet.prisma.cat/')) {
+                Assert::fail('SIF incident panel must not hard-code production intranet URLs.');
+            }
+        }
+    }
+
     public function testPanelHasNoBulkRetryAction(): void
     {
         $index = strtolower($this->read('public/sif/incidencies/index.php'));
