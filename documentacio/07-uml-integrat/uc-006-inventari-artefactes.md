@@ -1,5 +1,45 @@
 # UC-006 · Inventari d'artefactes, diagrames, codi i proves
 
+> **Reconciliació 2026-10-08.** Aquest inventari s'amplia amb els artefactes que han entrat després del tall del 04/10.
+
+## 0. Artefactes nous que formen part de l'ACTUAL
+
+### Baixa canònica
+
+- `codi-drive/intranet-actual/js/alumnes-baixa-sif.js`;
+- `codi-drive/intranet-actual/ajax/alumnes/sifBaixa.php`;
+- `codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php`;
+- `sif/public/api/enrollment-cancellations/manage.php`;
+- `sif/src/Service/EnrollmentCancellationPreviewService.php`;
+- `sif/src/Service/EnrollmentCancellationSnapshotService.php`;
+- `sif/src/Service/EnrollmentCancellationDecisionValidator.php`;
+- `sif/src/Service/EnrollmentCancellationExecutionService.php`;
+- `sif/src/Service/EnrollmentCancellationFundReconciliationService.php`;
+- `sif/src/Service/EnrollmentCancellationFinalizeService.php`;
+- `sif/src/Repository/EnrollmentCancellationCaseRepository.php`;
+- `sif/src/Repository/EnrollmentCancellationEventRepository.php`.
+
+### Canvi de curs canònic
+
+- `codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js`;
+- `codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`;
+- `sif/public/api/course-changes/manage.php`;
+- `sif/src/Service/CourseChangePreviewService.php`;
+- `sif/src/Service/CourseChangeEconomicPlanner.php`;
+- `sif/src/Service/CourseChangeCommandService.php`;
+- `sif/src/Repository/CourseChangeRepository.php`.
+
+### Verificació reconciliada
+
+- PR #136: `UC-006 SIF economic flow checks` **success**;
+- els canvis posteriors de baixa/canvi/pagaments encara no tenen una reexecució UC-006 satisfactòria i utilitzable com a evidència final;
+- els tests de baixa i canvi existeixen al repositori, però s'han de tornar a executar sobre l'estat actual abans de tancar.
+
+### Gap executable que continua obert
+
+`CourseChangeEconomicPlanner` pot produir `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els persisteix a `course_change_economic_movement`, però això no equival encara a executar `ManualRefundService`, `CreditBalanceService` o el ledger UC-006. Aquest wiring és **P0**.
+
+
 **Data de tall:** 2026-10-04  
 **Branca:** `audit/uc-006-2026-10-03`
 
