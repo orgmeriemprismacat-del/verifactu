@@ -1,0 +1,321 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+
+final class PaymentEnrollmentFundAllocationService
+{
+    public function __construct(private EnrollmentFundMovementRepository $movements)
+    {
+    }
+
+    public function allocate(
+        \PDO $db,
+        array $paymentPayload,
+        array $paymentResult
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \RuntimeException(
+                'Enrollment fund allocation requires an active transaction'
+            );
+        }
+
+        $uuidPayment = trim((string) ($paymentResult['uuid_payment'] ?? ''));
+        if ($uuidPayment === '') {
+            throw SifException::validation(
+                'Enrollment fund allocation requires payment UUID'
+            );
+        }
+
+        $plan = $this->normalizePlan($paymentPayload);
+        if ($plan === []) {
+            throw SifException::validation(
+                'Enrollment fund allocation requires an explicit plan'
+            );
+        }
+
+        $payment = $this->movements->lockPayment($db, $uuidPayment);
+        if (strtoupper(trim((string) ($payment['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
+            || strtoupper(trim((string) ($payment['ESTAT'] ?? ''))) !== 'CONFIRMED'
+        ) {
+            throw SifException::conflict(
+                'Payment is not eligible for enrollment fund allocation'
+            );
+        }
+
+        $paymentCents = $this->cents($payment['IMPORT'] ?? null);
+        $planCents = array_sum(array_column($plan, 'amount_cents'));
+        if ($paymentCents <= 0 || $planCents !== $paymentCents) {
+            throw SifException::conflict(
+                'Enrollment fund allocation plan does not match payment amount'
+            );
+        }
+
+        $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
+
+        foreach ($plan as &$item) {
+            $line = $this->movements->findInvoiceLineForInscription(
+                $db,
+                $item['uuid_factura'],
+                $item['id_insc']
+            );
+            $item['invoice_line_id'] = (int) ($line['ID'] ?? 0);
+            $item['line_total_cents'] = $this->cents($line['TOTAL'] ?? null);
+            if ($item['invoice_line_id'] <= 0
+                || $item['line_total_cents'] <= 0
+                || $item['amount_cents'] > $item['line_total_cents']
+            ) {
+                throw SifException::conflict(
+                    'Enrollment fund allocation exceeds target invoice line'
+                );
+            }
+        }
+        unset($item);
+
+        $existing = $this->movements->findExternalAllocationsForPayment(
+            $db,
+            $uuidPayment,
+            true
+        );
+        if ($existing !== []) {
+            $this->assertExistingPlanMatches($existing, $plan);
+
+            return [
+                'count' => count($existing),
+                'amount' => $this->amount($planCents),
+                'idempotency_reused' => true,
+                'movements' => array_map(
+                    fn (array $row): array => $this->existingResult($row),
+                    $existing
+                ),
+            ];
+        }
+
+        $results = [];
+        foreach ($plan as $item) {
+            $alreadyFundedCents = 0;
+            foreach ($this->movements->findFundAllocationsForInvoiceLine(
+                $db,
+                $item['invoice_line_id'],
+                true
+            ) as $movement) {
+                $alreadyFundedCents += $this->cents($movement['IMPORT'] ?? null);
+            }
+
+            if ($alreadyFundedCents + $item['amount_cents'] > $item['line_total_cents']) {
+                throw SifException::conflict(
+                    'Enrollment fund allocation exceeds invoice line amount'
+                );
+            }
+
+            $results[] = $this->movements->insertOrReuseExternalAllocation(
+                $db,
+                [
+                    'idempotency_key' => sprintf(
+                        'FUND|PAYMENT:%s|INV:%s|INSC:%d',
+                        $uuidPayment,
+                        $item['uuid_factura'],
+                        $item['id_insc']
+                    ),
+                    'order' => $item['order'],
+                    'uuid_payment' => $uuidPayment,
+                    'uuid_factura' => $item['uuid_factura'],
+                    'invoice_line_id' => $item['invoice_line_id'],
+                    'id_insc' => $item['id_insc'],
+                    'amount' => $this->amount($item['amount_cents']),
+                    'currency' => 'EUR',
+                    'correlation_id' => $this->correlationId(
+                        $paymentPayload,
+                        $uuidPayment
+                    ),
+                    'notes' => 'UC-002 deterministic enrollment attribution',
+                ]
+            );
+        }
+
+        return [
+            'count' => count($results),
+            'amount' => $this->amount($planCents),
+            'idempotency_reused' => false,
+            'movements' => $results,
+        ];
+    }
+
+    private function normalizePlan(array $payload): array
+    {
+        $rawPlan = $payload['enrollment_allocations'] ?? null;
+        if (!is_array($rawPlan) || $rawPlan === []) {
+            return [];
+        }
+
+        $plan = [];
+        $seen = [];
+        foreach ($rawPlan as $index => $item) {
+            if (!is_array($item)) {
+                throw SifException::validation(
+                    'Invalid enrollment fund allocation item'
+                );
+            }
+
+            $uuidFactura = trim((string) ($item['uuid_factura'] ?? ''));
+            $idInsc = (int) (
+                $item['inscription_id']
+                ?? $item['id_insc']
+                ?? 0
+            );
+            $amountCents = $this->cents($item['amount'] ?? null);
+            $order = (int) ($item['order'] ?? ($index + 1));
+
+            if ($uuidFactura === ''
+                || $idInsc <= 0
+                || $amountCents <= 0
+                || $order <= 0
+            ) {
+                throw SifException::validation(
+                    'Invalid enrollment fund allocation values'
+                );
+            }
+
+            $key = $uuidFactura . '|' . $idInsc;
+            if (isset($seen[$key])) {
+                throw SifException::validation(
+                    'Duplicate enrollment destination in allocation plan'
+                );
+            }
+            $seen[$key] = true;
+
+            $plan[] = [
+                'uuid_factura' => $uuidFactura,
+                'id_insc' => $idInsc,
+                'amount_cents' => $amountCents,
+                'order' => $order,
+            ];
+        }
+
+        usort(
+            $plan,
+            static fn (array $left, array $right): int =>
+                ($left['order'] <=> $right['order'])
+                ?: ($left['id_insc'] <=> $right['id_insc'])
+        );
+
+        return $plan;
+    }
+
+    private function assertPlanMatchesInvoiceAllocations(
+        array $payload,
+        array $plan
+    ): void {
+        $paymentByInvoice = [];
+        foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+            if (!is_array($allocation)) {
+                continue;
+            }
+            $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));
+            if ($uuid === '') {
+                continue;
+            }
+            $paymentByInvoice[$uuid] = ($paymentByInvoice[$uuid] ?? 0)
+                + $this->cents($allocation['amount'] ?? null);
+        }
+
+        $planByInvoice = [];
+        foreach ($plan as $item) {
+            $planByInvoice[$item['uuid_factura']] =
+                ($planByInvoice[$item['uuid_factura']] ?? 0)
+                + $item['amount_cents'];
+        }
+
+        ksort($paymentByInvoice, SORT_STRING);
+        ksort($planByInvoice, SORT_STRING);
+        if ($paymentByInvoice !== $planByInvoice) {
+            throw SifException::conflict(
+                'Enrollment fund plan does not match invoice allocations'
+            );
+        }
+    }
+
+    private function assertExistingPlanMatches(array $existing, array $plan): void
+    {
+        $actual = array_map(
+            fn (array $row): array => [
+                'uuid_factura' => (string) ($row['UUID_FACTURA'] ?? ''),
+                'id_insc' => (int) ($row['ID_INSC_DESTI'] ?? 0),
+                'amount_cents' => $this->cents($row['IMPORT'] ?? null),
+                'invoice_line_id' => (int) ($row['ID_FACTURA_LINIA'] ?? 0),
+            ],
+            $existing
+        );
+        $expected = array_map(
+            static fn (array $item): array => [
+                'uuid_factura' => $item['uuid_factura'],
+                'id_insc' => $item['id_insc'],
+                'amount_cents' => $item['amount_cents'],
+                'invoice_line_id' => $item['invoice_line_id'],
+            ],
+            $plan
+        );
+
+        $sort = static fn (array &$rows): void => usort(
+            $rows,
+            static fn (array $left, array $right): int =>
+                ($left['uuid_factura'] <=> $right['uuid_factura'])
+                ?: ($left['id_insc'] <=> $right['id_insc'])
+        );
+        $sort($actual);
+        $sort($expected);
+
+        if ($actual !== $expected) {
+            throw SifException::conflict(
+                'Payment is already attributed to a different enrollment plan'
+            );
+        }
+    }
+
+    private function existingResult(array $row): array
+    {
+        return [
+            'uuid_movement' => (string) ($row['UUID_MOVEMENT'] ?? ''),
+            'movement_type' => 'EXTERNAL_ALLOCATION',
+            'id_insc' => (int) ($row['ID_INSC_DESTI'] ?? 0),
+            'amount' => $this->amount($this->cents($row['IMPORT'] ?? null)),
+            'idempotency_reused' => true,
+        ];
+    }
+
+    private function correlationId(array $payload, string $uuidPayment): string
+    {
+        $correlation = trim((string) ($payload['correlation_id'] ?? ''));
+        if ($correlation !== '') {
+            return mb_substr($correlation, 0, 120, 'UTF-8');
+        }
+
+        return 'PAYMENT|' . $uuidPayment;
+    }
+
+    private function cents(mixed $value): int
+    {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            throw SifException::validation('Invalid enrollment fund amount');
+        }
+
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid enrollment fund amount');
+        }
+
+        [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+
+        return ((int) $whole * 100)
+            + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function amount(int $cents): string
+    {
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
