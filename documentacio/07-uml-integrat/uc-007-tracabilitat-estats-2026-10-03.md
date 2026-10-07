@@ -127,6 +127,7 @@ Per promocionar UC-007 a **VERIFICAT** cal conservar PASS, com a mínim, de:
 
 - Uc007IntranetBoundaryTest;
 - InvoiceQueryServiceTest;
+- InvoiceQueryScriptTest;
 - ResolvedInvoiceVisibilityPolicyTest;
 - InternalInvoiceScopeResolverTest;
 - InternalApiAuthenticatorTest;
