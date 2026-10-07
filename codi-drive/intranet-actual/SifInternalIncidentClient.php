@@ -149,12 +149,30 @@ final class SifInternalIncidentClient
         }
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host = strtolower((string) ($parts['host'] ?? ''));
-        if ($scheme === 'https') return;
 
         $allowLocalHttp = filter_var(getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0', FILTER_VALIDATE_BOOLEAN);
-        if ($allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) return;
+        if ($allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+            return;
+        }
 
-        throw new RuntimeException('SIF incident internal API requires HTTPS');
+        if ($scheme !== 'https') {
+            throw new RuntimeException('SIF incident internal API requires HTTPS');
+        }
+        if (preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
+            throw new RuntimeException('SIF incident internal API host is not allowed');
+        }
+
+        $environment = strtolower(trim((string) (
+            getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'local'
+        )));
+        $requiredHost = match ($environment) {
+            'production' => 'pay.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            default => null,
+        };
+        if ($requiredHost !== null && $host !== $requiredHost) {
+            throw new RuntimeException('SIF incident internal API host does not match the configured environment');
+        }
     }
 
     private function normalizeRoles(array $roles): array
