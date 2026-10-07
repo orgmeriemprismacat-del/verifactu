@@ -118,6 +118,40 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testDeduplicatesRepeatedBeforePaymentInscriptionOrigin(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['E_FACT'] = 1;
+        $input['relations'] = [
+            [
+                'source_type' => 'HISTORIC_WEB_FACTURES',
+                'source_id' => 9123,
+                'relation_type' => 'HISTORIC_LINK',
+                'factura_relacionada' => 700,
+                'visible_alumne' => 0,
+            ],
+            [
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 8123,
+                'relation_type' => 'ORIGIN',
+                'visible_alumne' => 0,
+            ],
+            [
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 8123,
+                'relation_type' => 'ORIGIN',
+                'visible_alumne' => 0,
+            ],
+        ];
+
+        $this->service($db)->importHistoricalInvoice($input);
+
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM invoice_before_payment_coverage'
+        )->fetchColumn());
+    }
+
     public function testStoresIdempotencyPayloadHash(): void
     {
         $db = TestDatabase::fresh();
