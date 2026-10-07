@@ -44,7 +44,7 @@ stop
 @startuml
 start
 :Llegir payload;
-:Validar A/R, tipus F1/F2 o R1…R5;\nany NUM=data emissió;\ntotals=línies a cèntims;\nbilling/IDs/límits;
+:Validar A/R, tipus F1/F2 o R1…R5;\nany NUM=data emissió;\ntotals=línies a cèntims;\nbilling/IDs/límits;\n1 únic HISTORIC_WEB_FACTURES+legacy_id;
 :BEGIN;
 :Preflight número ocupat + fiscal_sequence;
 if (conflicte?) then (sí)
@@ -66,6 +66,19 @@ else (no)
   :INSERT línies/relacions;
   if (document metadata?) then (sí)
     :INSERT factura_documents;
+  endif
+endif
+:Reconciliar claim HISTORIC_WEB_FACTURES + legacy_id;
+if (origen reclamat per altra factura?) then (sí)
+  :409 + ROLLBACK;
+  stop
+endif
+if (E_FACT=1?) then (sí)
+  :Validar INSCRIPCIO/ORIGIN;
+  :Reconciliar invoice_before_payment_coverage;
+  if (cobertura conflictiva?) then (sí)
+    :409 + ROLLBACK;
+    stop
   endif
 endif
 :INSERT operational_event;
@@ -106,11 +119,11 @@ stop
 start
 :Inventariar lot per emissor/origen/ID;
 :Autoritzar operador i lot;
-:Preflight global;
+:Preflight d'entorn + validació per candidat;
 :Congelar/protegir llegat;
 :Importar unitats;
 :Custodiar originals físics;
-:Reconciliar recompte/imports/documents;
+:Reconciliar identitat, imports, fiscalitat, relacions i documents;
 :Conservar evidències;
 stop
 @enduml
