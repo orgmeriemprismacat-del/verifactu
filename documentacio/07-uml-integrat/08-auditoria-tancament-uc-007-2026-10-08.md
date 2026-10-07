@@ -37,7 +37,7 @@ Estat executable:
 
 - `/js/alumnes-factura.js?ver=1.5`;
 - `/js/alumnes-mostrar-alumne.js?ver=2.1`;
-- `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1` sota flag UC-042;
+- `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042;
 - `js/alumnes-factura-sif.js` retirat.
 
 ### UC007-CLOSE-03 · UML de classes no incloïa relacions resoltes
@@ -153,3 +153,16 @@ Per promocionar-lo a tancat cal:
 ## 7. Estat global
 
 **DOCUMENTAT + IMPLEMENTAT EN CODI + VERIFICACIÓ AUTOMATITZADA PARCIAL/AVANÇADA + RUNTIME/PREPRODUCCIÓ PENDENT.**
+
+## 8. Troballa funcional tancada durant la passada
+
+### UC007-CLOSE-08 · Descàrrega UC-080 des del panell UC-042 podia retornar 403
+
+**Trobat i corregit.** `ajax/alumnes/sifDocument.php` exigeix `LegacyInvoiceMutationAuthorization::assertSameOrigin()`, que requereix `X-Requested-With: XMLHttpRequest`. El `fetch()` de `alumnes-mostrar-alumne-economica-sif.js` enviava `Content-Type` però no aquest header.
+
+Correcció:
+- afegit `X-Requested-With: XMLHttpRequest` a la descàrrega documental UC-042;
+- cache-bump de l'asset a `alumnes-mostrar-alumne-economica-sif.js?ver=1.2`;
+- `StudentEconomicMostrarAlumneBoundaryTest` exigeix el header i la versió executable.
+
+Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina un 403 reproduïble per contracte abans de l'E2E.
