@@ -281,7 +281,7 @@ flowchart TD
 ## 11. Cobrament entitat
 
 ### ACTUAL / IMPLEMENTAT EN REPOSITORI
-`alumnes-usoc-financament.php` ofereix una UI autenticada per consultar l'expedient, emetre factura entitat i registrar cobraments. Addicionalment, `alumnes-mostrar-alumne-usoc.js` injecta un panell contextual sota `#dades-pagament` del modal de Consulta/Modifica alumne quan existeix un expedient USOC; respecta `capabilities.manage` i reutilitza el mateix `SifInternalUsocClient`/API signada. El navegador parla només amb `ajax/alumnes/usocFinancament.php`; aquest controlador valida CSRF i delega al `SifInternalUsocClient`, que signa la petició HMAC cap a `/api/usoc/manage.php`. `UsocEntityPaymentService` registra el cobrament al ledger general i reconcilia l'expedient. L'accés de menú està implementat directament a `mostrarSideBarMenu.php`, fail-closed per `SIF_USOC_MENU_ROLES`, sense assumir ni modificar la taula `apartats`.
+`alumnes-usoc-financament.php` ofereix una UI autenticada per consultar l'expedient, emetre factura entitat i registrar cobraments. Addicionalment, `alumnes-mostrar-alumne-usoc.js` injecta un panell contextual sota `#dades-pagament` del modal de Consulta/Modifica alumne quan existeix un expedient USOC; respecta `capabilities.manage` i reutilitza el mateix `SifInternalUsocClient`/API signada. El navegador parla només amb `ajax/alumnes/usocFinancament.php`; aquest controlador valida CSRF i delega al `SifInternalUsocClient`, que signa la petició HMAC cap a `/api/usoc/manage.php`. `UsocEntityPaymentService` registra el cobrament al ledger general i reconcilia l'expedient. L'accés de menú està implementat directament a `mostrarSideBarMenu.php`, fail-closed per `SIF_USOC_UI_ENABLED=1` i `SIF_USOC_MENU_ROLES`, sense assumir ni modificar la taula `apartats`.
 
 ### FINAL
 
@@ -344,7 +344,7 @@ flowchart TD
     N -- Canvi curs --> U[Execució fiscal de destí pendent]
 ```
 
-**Abast:** el guard evita una modificació silenciosa d'un expedient USOC fiscalitzat. `UsocLifecyclePlanService` genera ara un pla separat per pagador i limita el màxim retornable al `net_paid` real de cada factura. La pantalla USOC permet consultar aquest pla. Encara no executa rectificatives, reassignacions, devolucions o saldos.
+**Abast:** el guard evita una modificació silenciosa d'un expedient USOC fiscalitzat. `UsocLifecyclePlanService` genera un pla separat per pagador i limita el màxim retornable al `net_paid` real de cada factura. **Baixa:** `UsocCancellationExecutionService` ja executa rectificatives/refunds o decisions `DEFER_*` per pagador i només entrega el handoff legacy després de `COMPLETED`. **Canvi de curs:** a `main` continua protegit per guard/planner i queda fail-closed; l'orquestrador específic complet encara és pendent.
 
 ### FINAL obligatori
 
@@ -381,7 +381,21 @@ flowchart TD
 
 1. Traça persistent SIF de la decisió legacy — IMPLEMENTADA amb `usoc_validation_decision`, protocol REQUESTED/COMMITTED/REVIEW_REQUIRED i reconciliador CLI; resta desplegament/preflight real.
 2. Mantenir el test de regressió de l'allocator IDPAG compartit; implementació actual protegida amb named lock.
-3. Configurar `SIF_USOC_MENU_ROLES` i validar l'accés de menú al desplegament de preproducció.
-4. Validar en preproducció la configuració HMAC, rols i DB legacy amb `preflight-usoc-intranet.php`.
+3. Configurar `SIF_USOC_MENU_ROLES` + `SIF_USOC_UI_ENABLED=1` i validar l'accés real a preproducció.
+4. Executar a preproducció tant `sif/scripts/preflight-usoc-intranet.php` com `codi-drive/intranet-actual/preflight-sif-usoc-runtime.php`, conservar els dos JSON i validar-los amb `sif/scripts/compare-usoc-preflight-evidence.php`.
 5. Evidència CI conservada a `documentacio/09-proves-qa/uc-013-evidencia-ci-2026-09-30.md`; run `36660979100` **SUCCESS, 646 passed / 0 failed**, incloent E2E de servei fins a `FINANCING_RECONCILED`. Resta validació navegador/desplegament/preproducció.
 6. Tractament definit per alumne=0/curs gratuït.
+
+
+## 16. Revalidació 08/10/2026 · branca de tancament
+
+A la branca `audit/uc-013-tancament-2026-10-08` s'han aplicat sense donar per tancat el canvi de curs:
+
+- documents separats de classes ACTUAL/FINAL i seqüències ACTUAL/FINAL;
+- contracte FINAL del canvi de curs USOC, marcat explícitament com a pendent d'implementació específica a `main`;
+- menú i pantalla autònoma fail-closed per feature flag + rol;
+- assets de les superfícies auditades passats a same-origin per evitar barrejar producció i preproducció;
+- `DecimalAmount` i comparacions/càlculs UC-013 en cèntims enters al nucli de facturació/checkpoint/reconciliació;
+- preflight runtime d'intranet i comparador cross-host.
+
+**Pendent d'aquest bloc:** CI del SHA de la branca i execució real dels preflights/E2E a preproducció.
