@@ -74,11 +74,20 @@ $ok = !in_array(false, $checks, true);
 
 echo json_encode([
     'ok' => $ok,
+    'scope' => 'sif_usoc',
     'checks' => $checks,
     'database_error' => $databaseError ?? null,
     'legacy_database_error' => $legacyDatabaseError ?? null,
+    'safe_config' => [
+        'internal_api_key_id' => trim((string) ($internalApi['key_id'] ?? '')) ?: null,
+        'internal_api_usoc_signed_path' =>
+            trim((string) ($internalApi['usoc_signed_path'] ?? '')) ?: null,
+        'usoc_read_roles' => $readRoles,
+        'usoc_manage_roles' => $manageRoles,
+    ],
     'required_intranet_env' => [
         'SIF_INTERNAL_USOC_URL',
+        'SIF_INTERNAL_USOC_EXPECTED_HOST',
         'SIF_INTERNAL_USOC_SIGNED_PATH',
         'SIF_INTERNAL_API_KEY_ID',
         'SIF_INTERNAL_API_SECRET',
