@@ -1,0 +1,132 @@
+name: UC-007 invoice query checks
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Repository/InvoiceReadRepository.php"
+      - "sif/src/Service/InvoiceQueryService.php"
+      - "sif/src/Service/InvoiceQueryCriteriaValidator.php"
+      - "sif/src/Service/InternalInvoiceScopeResolver.php"
+      - "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php"
+      - "sif/src/Service/InvoiceQueryGateway.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Service/InvoiceDocumentAccessService.php"
+      - "sif/src/Service/PrivateDocumentStore.php"
+      - "sif/src/Repository/DocumentAccessRepository.php"
+      - "sif/src/Repository/FiscalDocumentAccessRepository.php"
+      - "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php"
+      - "sif/public/api/factures/query.php"
+      - "sif/public/api/documents/download.php"
+      - "sif/tests/run-tests.php"
+      - "sif/tests/Integration/Uc007IntranetBoundaryTest.php"
+      - "sif/tests/Integration/InvoiceQueryServiceTest.php"
+      - "sif/tests/Integration/InternalApiAuthenticatorTest.php"
+      - "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php"
+      - "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php"
+      - "sif/tests/Unit/InternalInvoiceScopeResolverTest.php"
+      - "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php"
+      - "codi-drive/intranet-actual/alumnes-factura.php"
+      - "codi-drive/intranet-actual/js/alumnes-factura.js"
+      - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/SifInternalDocumentClient.php"
+      - "codi-drive/intranet-actual/SifAuthenticatedActor.php"
+      - "codi-drive/intranet-actual/LegacyInvoiceReadContext.php"
+      - "codi-drive/intranet-actual/LegacyInvoiceReadAuthorization.php"
+      - "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php"
+      - "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php"
+      - "documentacio/06-fitxes-funcionals/uc-007.md"
+      - "documentacio/07-uml-integrat/*uc-007*"
+      - ".github/workflows/uc007-sif-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc007:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sif_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_test;charset=utf8mb4
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+      SIF_LEGACY_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4
+      SIF_LEGACY_DB_USER: root
+      SIF_LEGACY_DB_PASSWORD: root
+      SIF_TEST_CLASSES: Uc007IntranetBoundaryTest,InvoiceQueryServiceTest,ResolvedInvoiceVisibilityPolicyTest,InternalInvoiceScopeResolverTest,InternalApiAuthenticatorTest,InvoiceDocumentAccessServiceTest,StudentEconomicMostrarAlumneBoundaryTest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.4 amb extensions UC-007
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, openssl, mbstring
+          coverage: none
+
+      - name: Preparar BD legacy
+        run: |
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot \
+            -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+      - name: Lint PHP UC-007 i UC-080
+        run: |
+          php -l codi-drive/intranet-actual/alumnes-factura.php
+          php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifFactures.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifDocument.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/SifInternalDocumentClient.php
+          php -l codi-drive/intranet-actual/SifAuthenticatedActor.php
+          php -l codi-drive/intranet-actual/LegacyInvoiceReadContext.php
+          php -l codi-drive/intranet-actual/LegacyInvoiceReadAuthorization.php
+          php -l codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php
+          php -l codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php
+          php -l sif/src/Repository/InvoiceReadRepository.php
+          php -l sif/src/Service/InvoiceQueryService.php
+          php -l sif/src/Service/InvoiceQueryCriteriaValidator.php
+          php -l sif/src/Service/InternalInvoiceScopeResolver.php
+          php -l sif/src/Service/ResolvedInvoiceVisibilityPolicy.php
+          php -l sif/src/Service/InvoiceQueryGateway.php
+          php -l sif/src/Service/InternalApiAuthenticator.php
+          php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/src/Service/PrivateDocumentStore.php
+          php -l sif/src/Repository/DocumentAccessRepository.php
+          php -l sif/src/Repository/FiscalDocumentAccessRepository.php
+          php -l sif/src/Service/ResolvedDocumentAuthorizationPolicy.php
+          php -l sif/public/api/factures/query.php
+          php -l sif/public/api/documents/download.php
+          php -l sif/tests/run-tests.php
+
+      - name: Lint JavaScript UC-007
+        run: |
+          node --check codi-drive/intranet-actual/js/alumnes-factura.js
+          node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js
+          node --check codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js
+
+      - name: Executar proves UC-007 dirigides
+        run: php sif/tests/run-tests.php
