@@ -1,0 +1,251 @@
+# UC-015 · Reauditoria exhaustiva amb main — 2026-10-08
+
+**Cas:** UC-015 · Comprar pack  
+**Abast:** fitxa funcional, PHP/JS executable, classes, seqüències, activitats ACTUAL/FINAL, traçabilitat, CI i mancances d'entrega.  
+**Branca de correcció:** `audit/uc015-sec-015-02-2026-10-08`  
+**PR:** #216 · SEC-015-02
+
+> Aquest document substitueix com a estat vigent la reconciliació del 04/10. Els documents 02/10 i 04/10 es conserven com a talls històrics.
+
+## 1. Veredicte
+
+El nucli funcional, fiscal i econòmic de PACK està implementat: alta N atòmica, idempotència `REQUEST_ID`, snapshot comercial, `PACK_ORDINAL`, checkout autoritatiu, intenció SIF, callback/cua/worker, factura única, cobrament únic, N atribucions monetàries, outbox i sincronització legacy post-SIF.
+
+No obstant això, UC-015 no s'ha de declarar completament tancat encara:
+
+1. SEC-015-01 de confirmació immediata està corregit i verificat al PR #171.
+2. La reauditoria detecta SEC-015-02 al canal persistent `/pagaments/...`.
+3. PR #216 implementa la correcció per als nous PACK, però necessita CI pròpia i cutover del format legacy.
+4. L'acceptació Redsys real/preproducció continua pendent.
+5. El lliurament SMTP real de l'outbox continua sent dependència UC-58.
+
+## 2. Estat resumit
+
+| Bloc | Documentat | Implementat | Verificat | Pendent |
+|---|---|---|---|---|
+| Alta pública POST/guard | sí | sí | tests | E2E navegador |
+| REQUEST_ID / replay / 409 | sí | sí | tests | E2E xarxa incerta |
+| PACK N / atomicitat | sí | sí | tests | runtime |
+| Ordre `DATAI, ID_CURS` / `PACK_ORDINAL` | sí | sí | tests | cap gap intern |
+| Confirmació immediata | sí | sí | PR171 121/0 + global 1305/0 | E2E |
+| Accés persistent al pagament | reauditat 08/10 | PR216 | proves escrites | CI + inventari/cutover legacy + E2E |
+| Intenció SIF | sí | sí | tests | Redsys real |
+| Callback/cua/worker | sí | sí | tests/simulat | acceptació dirigida |
+| Factura/payment | sí | sí | tests | evidència real |
+| Ledger N inscripcions | sí | sí | tests | evidència real |
+| Outbox enqueue | sí | sí | tests | transport UC-58 |
+| Sync legacy | sí | sí | tests/inspecció | evidència real |
+
+## 3. SEC-015-01 · Confirmació immediata
+
+El format històric de confirmació deixava l'IV fora de la MAC, desxifrava abans d'autenticar i exposava el bearer al path.
+
+PR #171 implementa:
+
+- `PackConfirmationToken v2`;
+- AES-256-CBC;
+- clau d'encriptació i clau MAC derivades separadament;
+- HMAC sobre domini + IV + ciphertext;
+- MAC abans de decrypt;
+- `ID_INSC|issued_at` i TTL 24 h;
+- POST del token a `/packs/confirmacio/`;
+- cookie `Secure/HttpOnly/SameSite=Strict` de path restringit;
+- 303 a URL neta;
+- `send_page_view=false`, no-store/no-referrer/noindex;
+- tokens legacy no versionats fail-closed.
+
+### Evidència
+
+- `UC-015 SIF pack checks`: **121 passed / 0 failed**.
+- `SIF PHP MySQL tests`: **1305 passed / 0 failed** al HEAD final del PR #171.
+
+Per tant SEC-015-01 és **IMPLEMENTAT + VERIFICAT AUTOMÀTICAMENT**, tot i que encara requereix acceptació navegador/preproducció.
+
+## 4. SEC-015-02 · Accés persistent al pagament
+
+### 4.1. ACTUAL auditat abans del fix
+
+`enviarInscripcioPack.php` generava l'enllaç persistent amb:
+
+```
+AES-128-CBC(IDPAG)
+HMAC(ciphertext)
+base64(IV + HMAC + ciphertext)
+https://www.prisma.cat/pagaments/<token>
+```
+
+El consumidor:
+
+- recuperava el bearer del path;
+- el JS el reenviava a `?keyEncr=`;
+- el PHP feia decrypt abans de validar la MAC;
+- la MAC no autenticava l'IV;
+- el token podia aparèixer a path, access logs, historial i page-location.
+
+### 4.2. FINAL implementat en branca PR #216
+
+`PackPaymentAccessToken`:
+
+- prefix `pv2.`;
+- AES-256-CBC;
+- HMAC SHA-256 sobre domini + IV + ciphertext;
+- claus derivades separades;
+- Base64URL;
+- MAC abans del decrypt;
+- IDPAG enter positiu.
+
+Flux:
+
+```
+alta PACK
+ -> PackPaymentAccessToken::encode(IDPAG)
+ -> correu /pagaments/#pv2...
+ -> fragment local
+ -> POST paymentToken
+ -> cookie Secure + HttpOnly + SameSite=Strict
+ -> 303 /pagaments/
+ -> AJAX sense bearer a query
+ -> PackPaymentAccessToken::decode(cookie)
+ -> PagamentGrupAutomatic
+ -> PackPaymentGate
+ -> SifPaymentIntentClient
+```
+
+La pàgina de pagament incorpora `no-store`, `no-referrer`, `noindex` i `send_page_view=false`.
+
+### 4.3. Compatibilitat legacy
+
+La branca legacy queda darrere:
+
+`PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`
+
+Per defecte és **fail-closed**. En compatibilitat, el consumidor valida almenys l'HMAC disponible abans del decrypt, però el format històric continua sense poder autenticar l'IV i per això **no forma part del FINAL**.
+
+Abans del tancament s'ha d'inventariar quins altres fluxos compartits generen o consumeixen `/pagaments/<legacy-token>` i establir una data/procediment de retirada.
+
+## 5. Fitxa funcional
+
+La fitxa queda actualitzada per:
+
+- retirar `PR171_CI_PENDING`;
+- registrar 121/0 selectiu i 1305/0 global;
+- retirar l'afirmació «no queda cap gap intern»;
+- registrar SEC-015-02 i PR #216;
+- separar nucli PACK tancat de frontera persistent en cutover;
+- mantenir acceptació Redsys i UC-58 com a pendents separats.
+
+## 6. Classes ACTUAL / FINAL
+
+La família de classes principal continua correcta per al nucli.
+
+S'afegeix explícitament:
+
+- `PackPaymentAccessToken`;
+- pàgina de pagament persistent;
+- consumidor AJAX segur;
+- relació amb `PagamentGrupAutomatic`, `PackPaymentGate` i `SifPaymentIntentClient`.
+
+La confirmació immediata també es corregeix documentalment: el flux principal és POST → cookie HttpOnly → 303, no fragment → GET `keyEncr`.
+
+## 7. Seqüències ACTUAL / FINAL
+
+Queden diferenciades tres fronteres:
+
+1. alta PACK POST + REQUEST_ID;
+2. confirmació immediata v2;
+3. **PK-A04c** accés persistent al pagament.
+
+PK-A04c fa visible SEC-015-02 i el seu FINAL `pv2`.
+
+La seqüència fiscal/econòmica continua:
+
+`PackPaymentGate → SifPaymentIntentClient → Redsys → callback → queue → worker → RedsysLegacySyncingProcessor → RedsysPackInvoiceService → InvoiceService → ledger/outbox → LegacySyncService`.
+
+## 8. Activitats per pàgina/apartat
+
+Inventari vigent:
+
+- PK-A01 llistat;
+- PK-A02 fitxa;
+- PK-A03 formulari;
+- PK-A04 alta N;
+- PK-A04b confirmació immediata;
+- **PK-A04c accés persistent des del correu**;
+- PK-A05 intenció;
+- PK-A06 callback;
+- PK-A07 factura;
+- PK-A08 ledger;
+- PK-A09 notificacions;
+- PK-A10 fraccionament.
+
+PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
+
+## 9. PHP/JS real afectat per SEC-015-02
+
+### Nou
+- `codi-drive/web-actual/inc/PackPaymentAccessToken.php`;
+- `sif/tests/Unit/PackPaymentAccessTokenTest.php`;
+- `sif/tests/Integration/PackPaymentAccessTokenBoundaryTest.php`.
+
+### Modificat
+- `codi-drive/web-actual/ajax/enviarInscripcioPack.php`;
+- `codi-drive/web-actual/pagina_pagament_grup_automatic.php`;
+- `codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php`;
+- `codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js`;
+- `codi-drive/web-actual/.htaccess`;
+- `sif/tests/run-uc015-tests.php`;
+- `.github/workflows/uc015-sif-checks.yml`.
+
+## 10. Proves
+
+### PR #171 — acreditades
+
+- selectiva UC-015: **121/0**;
+- global MySQL: **1305/0**.
+
+### PR #216 — afegides
+
+`PackPaymentAccessTokenTest`:
+- round-trip;
+- token URL-safe/versionat;
+- IV manipulat;
+- ciphertext manipulat;
+- clau incorrecta;
+- legacy no versionat rebutjat.
+
+`PackPaymentAccessTokenBoundaryTest`:
+- productor PACK usa helper i fragment;
+- pàgina converteix fragment en POST/cookie;
+- cookie Secure/HttpOnly/Strict i path restringit;
+- analytics sense pageview;
+- consumidor prioritza cookie;
+- legacy és opt-in;
+- no parsing `REQUEST_URI`;
+- MAC legacy abans del decrypt;
+- ruta neta;
+- helper verifica MAC abans del decrypt.
+
+**Estat PR #216:** pendent de CI fins que els workflows finalitzin.
+
+## 11. Pendents bloquejants abans de marcar UC-015 entregable
+
+1. CI verda del PR #216.
+2. Inventari complet de tots els productors/consumidors legacy de `/pagaments/`.
+3. Definir cutover i retirada de `PACK_PAYMENT_LEGACY_TOKEN_COMPAT`.
+4. Nova passada verda del gate UC-015 sobre el HEAD resultant.
+5. E2E navegador de PK-A04b i PK-A04c.
+6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
+7. Acreditar transport/cutover de notificacions sota UC-58 o deixar-lo inequívocament com a dependència externa al tancament de codi UC-015.
+8. Integrar, si es valida, l'acceptació dirigida del worker per DS_ORDER del PR #157 o una solució equivalent amb CI verda.
+
+## 12. Criteri de tancament
+
+UC-015 podrà passar a **ENTREGABLE** quan:
+
+- SEC-015-02 estigui integrat amb CI verda;
+- el format legacy compartit tingui un pla/cutover tancat i no sigui la via per defecte;
+- els UML/fitxa/matrius coincideixin amb el HEAD;
+- PK-A04b/PK-A04c i PK-01..PK-11 disposin d'evidència de preproducció;
+- la dependència UC-58 estigui acreditada o explícitament segregada del criteri de codi.
+
+**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02 IMPLEMENTAT EN PR #216 AMB CI+CUTOVER PENDENTS / ACCEPTACIÓ RUNTIME PENDENT.
