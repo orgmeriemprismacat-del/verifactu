@@ -44,10 +44,10 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 **Problema:** `AeatSubmissionAttemptRepository::begin()` persistia literalment `ENVIRONMENT='preproduction'`, fins i tot si el worker s'executava amb `SIF_ENV=production` i transport PROD.
 
 **Correcció:**
-- `AeatSubmissionAttemptRepository` rep l'entorn runtime com a dependència;
-- només admet `development|test|preproduction|production`;
-- `SerialWorker` propaga l'entorn al repositori;
-- `run-aeat-worker.php` passa `SIF_ENV` al worker;
+- `AeatSubmissionAttemptRepository` rep l'entorn de destí AEAT com a dependència;
+- només admet `preproduction|production`;
+- `SerialWorker` propaga aquest entorn al repositori;
+- `run-aeat-worker.php` el deriva del mode seleccionat: TEST → `preproduction`, PROD → `production`;
 - prova de regressió: un worker configurat com `production` ha de persistir `aeat_submission_attempt.ENVIRONMENT='production'`.
 
 **Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
@@ -97,7 +97,7 @@ SIF_ENV=development|test|preproduction
 SIF_AEAT_MODE=test
 --send-test
 endpoint = SoapTransport::TEST_ENDPOINT
-attempt.ENVIRONMENT = SIF_ENV real
+attempt.ENVIRONMENT = preproduction
 ```
 
 ### PROD
@@ -136,7 +136,7 @@ Cal obtenir en el HEAD final del PR #213:
 1. `UC-009 AEAT audit = SUCCESS`;
 2. `SIF PHP MySQL tests = SUCCESS`;
 3. `SIF checks = SUCCESS`;
-4. prova `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` PASS;
+4. prova `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` PASS;
 5. `AeatReleaseGateTest` PASS dins del runner UC-009.
 
 Fins llavors l'estat correcte és **IMPLEMENTAT / PENDENT CI HEAD**.
