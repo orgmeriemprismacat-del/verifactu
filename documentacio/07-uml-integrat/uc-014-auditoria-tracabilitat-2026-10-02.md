@@ -1,5 +1,7 @@
 # UC-014 — Auditoria exhaustiva i matriu de traçabilitat
 
+> **Revalidació 08/10/2026:** aquest document es conserva com a evidència històrica del tancament 02/10. Per a l'estat vigent preval [la reauditoria 08/10](uc-014-auditoria-tracabilitat-2026-10-08.md), que reobre temporalment el tancament per hardening de la frontera navegador→checkout i reconciliació post-PR172.
+
 **Data:** 02/10/2026  
 **Base inicial:** `main@68c4534f31a6499a80f928e0e61bb816066b1fbd` · **tancament fusionat:** PR #118 · **base de reconciliació neta:** `main@2bd2a751832fc3f767b1e250b955922145a5577a`  
 **Auditoria anterior:** [29/09/2026](uc-014-auditoria-tracabilitat-2026-09-29.md)  
