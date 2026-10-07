@@ -291,7 +291,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 
 | ID | Mancança | Impacte | Acció | Estat |
 | --- | --- | --- | --- | --- |
-| GAP09-29 | `aeat_submission_attempt.ENVIRONMENT` quedava fix a `preproduction` | fiscal/auditoria crític | propagar `SIF_ENV` `run-aeat-worker → SerialWorker → AeatSubmissionAttemptRepository`; prova production | TANCAT EN CODI · PENDENT CI #213 |
+| GAP09-29 | `aeat_submission_attempt.ENVIRONMENT` quedava fix a `preproduction`, també per PROD | fiscal/auditoria crític | derivar entorn de destí AEAT (TEST=`preproduction`, PROD=`production`) i propagar-lo `run-aeat-worker → SerialWorker → AeatSubmissionAttemptRepository`; prova TEST/PROD | TANCAT EN CODI · PENDENT CI #213 |
 | GAP09-30 | `AeatReleaseGateTest` no formava part del runner UC-009 | regressió PROD | incorporar-lo a `run-uc009-tests.php` | TANCAT · PENDENT CI #213 |
 | GAP09-31 | documentació usava `SIF_AEAT_TRANSPORT_MODE` com a variable principal | desplegament | `SIF_AEAT_MODE` canònica; fallback només compatibilitat | TANCAT DOC |
 | GAP09-32 | plantilla runtime PROD sense flag/release id/gate file | desplegament | completar `production.runtime-secrets.example.ini` | TANCAT DOC |
@@ -307,7 +307,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 
 | Requisit | Implementació | Prova / evidència |
 | --- | --- | --- |
-| intent conserva entorn runtime | `SerialWorker::$runtimeEnvironment` + `AeatSubmissionAttemptRepository` | `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` |
+| intent conserva entorn de destí AEAT | `SerialWorker::$submissionEnvironment` + `AeatSubmissionAttemptRepository` | `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` |
 | PROD només amb gate | `AeatReleaseGate` + `SoapTransport` | `AeatReleaseGateTest` |
 | mode canònic | `SIF_AEAT_MODE` + `run-aeat-worker.php` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest` |
 | plantilla PROD completa | `production.runtime-secrets.example.ini` | revisió documental + workflow path |
