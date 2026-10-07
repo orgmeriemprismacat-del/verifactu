@@ -170,7 +170,8 @@ function confirmaReclamacio() {
 				url: path + "facturacio/updLastClaimPay.php",
 				method: "POST",
 				data: {
-					idInsc : idInsc
+					idInsc : idInsc,
+					csrfToken : document.querySelector('meta[name="csrf-token-claim-payment"]')?.getAttribute('content') || ''
 				},
 				dataType: "html"
 			});
