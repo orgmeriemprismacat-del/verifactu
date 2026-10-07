@@ -7,7 +7,7 @@ include("../Text.php");
 include("../Numero.php");
 include("../Edicio.php");
 include("../PagamentGrupAutomatic.php");
-require_once __DIR__ . '/../inc/PackPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -28,13 +28,13 @@ try {
     $stmt->fetch();
     $connexio->closeStmt();
 
-    $secureToken = trim((string) ($_COOKIE['uc015_pack_payment_access'] ?? ''));
+    $secureToken = trim((string) ($_COOKIE['grouped_payment_access'] ?? ''));
     $originalIdPag = null;
 
     if ($secureToken !== '') {
         try {
-            // SEC-015-02: pv2 autentica domini + IV + ciphertext abans de desxifrar.
-            $originalIdPag = PackPaymentAccessToken::decode($secureToken, $keyEncr);
+            // SEC-015-02: gp2 autentica domini + IV + ciphertext abans de desxifrar.
+            $originalIdPag = GroupedPaymentAccessToken::decode($secureToken, $keyEncr);
         }
         catch (Throwable $tokenException) {
             $connexio->desconectarBD();
@@ -50,7 +50,7 @@ try {
          * Retirar aquesta branca quan s'hagin migrat/expirat els enllaços antics compartits.
          */
         $legacyAllowed = filter_var(
-            getenv('PACK_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0',
+            getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0',
             FILTER_VALIDATE_BOOLEAN
         );
         if (!$legacyAllowed) {
