@@ -2,17 +2,21 @@
 
 ## 1. Mapa de superfícies
 
-| Superfície | ACTUAL baseline | FINAL branca |
+| Superfície | ACTUAL baseline | FINAL entregable |
 | --- | --- | --- |
-| Intranet `sif-verifactu.php` | Resum + incidències | + accés “Configuració i versions” |
-| `ajax/sif/sifPanelLaunch.php` | Launch incidències | target allowlist incidents/versions |
-| `/sif/versions/index.php` | No existia | Panell UC-010 |
-| `/sif/versions/actions.php` | No existia | API sessió+CSRF |
-| `/sif/versions/app.js` | No existia | UX read/manage |
-| `build-release-manifest.php` | No existia | Build evidence |
-| `preflight-version-governance.php` | No existia | Gate read-only |
+| Intranet `sif-verifactu.php` | resum + incidències | + accés a configuració/versions |
+| `js/sif-verifactu.js` | launch incidències | launch incidents/versions |
+| `ajax/sif/sifPanelLaunch.php` | target incidències | allowlist incidents/versions + CSRF |
+| `SifPanelLaunchToken.php` | launch compartit menys estricte | HTTPS + host/path strict + UUIDv4 |
+| `/sif/versions/index.php` | no existia | panell UC-010 |
+| `/sif/versions/actions.php` | no existia | API POST + sessió + CSRF + rol |
+| `/sif/versions/app.js` | no existia | UX read/manage + idempotència |
+| `build-release-manifest.php` | no existia | builder fail-closed |
+| `preflight-version-governance.php` | no existia | gate tècnic read-only |
+| `verify-version-governance-evidence.php` | no existia | evidència postactivació read-only |
+| Guards SQL UC-010 | STATUS sense exclusió física | singleton + unique guard + CHECKs + triggers |
 
-## 2. Intranet · botó “Configuració i versions”
+## 2. Intranet · `sif-verifactu.php`
 
 ### ACTUAL
 
@@ -23,194 +27,347 @@ B --> C[Obrir panell incidències]
 C --> D[Fi]
 ```
 
-No hi havia ruta UC-010.
-
 ### FINAL
 
 ```mermaid
 flowchart TD
 A[Obrir resum VERI*FACTU] --> B{Acció}
-B -->|Incidències| C[panel=incidents]
-B -->|Configuració i versions| D[panel=versions]
-D --> E[POST sifPanelLaunch.php + CSRF]
-E --> F{target allowlisted?}
-F -->|No| G[422]
-F -->|Sí| H[Crear token HMAC path /sif/versions/]
-H --> I[POST autoform cap a pay.prisma.cat]
-I --> J[PanelLaunchAuthenticator anti-replay]
-J --> K[Sessió SIF de versions]
+B -->|Incidències| C[Obrir incidències]
+B -->|Configuració i versions| D[Botó sif-open-versions]
+D --> E[js launchPanel versions]
 ```
 
-## 3. Panell · Runtime observat
+La intranet no registra ni activa versions.
+
+## 3. Intranet · `ajax/sif/sifPanelLaunch.php`
+
+### ACTUAL
+
+Target orientat al panell d'incidències.
 
 ### FINAL
 
 ```mermaid
 flowchart TD
-A[Carregar pàgina] --> B[POST action=runtime]
-B --> C[Comprovar rol read/manage]
-C --> D[Verificar manifest contra bytes]
-D --> E[Calcular config hash]
-E --> F[MigrationRunner inspect]
-F --> G{Tot complet?}
-G -->|Sí| H[Mostrar Git / artifact / config / BD]
-G -->|No| I[Mostrar evidència incompleta]
-```
-
-És read-only.
-
-## 4. Panell · Registrar candidata
-
-```mermaid
-flowchart TD
-A[Usuari introdueix VERSION_CODE] --> B[JS genera request/correlation/idempotency]
-B --> C[POST register_current]
-C --> D{rol manage?}
+A[POST JSON] --> B{sessió intranet?}
+B -->|No| C[401]
+B -->|Sí| D{CSRF correcte?}
 D -->|No| E[403]
-D -->|Sí| F[Servidor inspecciona runtime]
-F --> G{complete?}
-G -->|No| H[503]
-G -->|Sí| I[INSERT DRAFT]
-I --> J[Audit + operational event]
-J --> K[Resposta candidata]
+D -->|Sí| F{panel incidents/versions?}
+F -->|No| G[422]
+F -->|Sí| H[Obtenir actor i rols]
+H --> I[SifPanelLaunchToken]
+I --> J[Retornar URL + fields HMAC]
 ```
 
-### Camps que NO existeixen al formulari
+## 4. Intranet · `SifPanelLaunchToken.php`
 
-- git revision;
-- artifact hash;
-- config hash;
-- database version.
+### ACTUAL
 
-Aquests valors són server-authoritative.
+Infra de launch compartida sense el contracte final específic de versions.
 
-## 5. Panell · Llistat i detall
+### FINAL
 
 ```mermaid
 flowchart TD
-A[action=list] --> B[versions ordenades per CREATED_AT]
-B --> C[Seleccionar fila]
-C --> D[action=view UUID]
-D --> E[Versió]
-D --> F[Última declaració APPROVED]
-D --> G[Journal activacions]
-E --> H[Render detall]
-F --> H
-G --> H
+A[URL + path + key + secret] --> B{HTTPS?}
+B -->|No| X[Error]
+B -->|Sí| C{host pay*.prisma.cat?}
+C -->|No| X
+C -->|Sí| D{query/fragment/credentials absents?}
+D -->|No| X
+D -->|Sí| E{URL path = signed path i /sif/?}
+E -->|No| X
+E -->|Sí| F[UUIDv4 + timestamp + roles ordenats]
+F --> G[HMAC SHA-256]
 ```
 
-## 6. Panell · Vincular declaració
+## 5. SIF · `/sif/versions/index.php`
+
+### ACTUAL
+
+No existia.
+
+### FINAL
 
 ```mermaid
 flowchart TD
-A[declaration_version + storage_key] --> B[POST attach_declaration]
-B --> C{manage?}
-C -->|No| D[403]
-C -->|Sí| E[Validar candidata]
-E --> F[Resoldre storage_key dins private root]
-F --> G{path segur i fitxer existeix?}
-G -->|No| H[404/422]
-G -->|Sí| I[SHA-256 bytes]
-I --> J[INSERT APPROVED idempotent]
-J --> K[Audit]
+A[Request] --> B{POST launch?}
+B -->|Sí| C[PanelLaunchAuthenticator]
+C --> D[VersionPanelSession establish]
+D --> E[303 GET]
+B -->|No| F[VersionPanelSession actor]
+E --> F
+F --> G{rol read/manage?}
+G -->|No| H[403]
+G -->|Sí| I[Render runtime/list/detail]
+I --> J{manage?}
+J -->|Sí| K[Render register/declaration/preflight/activate]
+J -->|No| L[Només lectura]
 ```
 
-No hi ha upload de fitxer en aquest cas d'ús.
+## 6. SIF · `/sif/versions/actions.php`
 
-## 7. Panell · Preflight
+### ACTUAL
+
+No existia.
+
+### FINAL
 
 ```mermaid
 flowchart TD
-A[Preflight UUID] --> B[activation_enabled?]
-B --> C[runtime complete?]
-C --> D[Git matches?]
-D --> E[Artifact matches?]
-E --> F[Config matches?]
-F --> G[DB version matches?]
-G --> H[Schema verified?]
-H --> I[Declaració APPROVED?]
-I --> J[Hash document físic matches?]
-J --> K{Backup obligatori?}
-K -->|Sí| L[Evidence same env + success + integrity]
-K -->|No| M[No cal]
-L --> N{Tots true?}
-M --> N
-N -->|Sí| O[GO tècnic]
-N -->|No| P[NO-GO + failed checks]
+A[HTTP request] --> B{POST?}
+B -->|No| C[405 Allow POST]
+B -->|Sí| D[Sessió + TTL]
+D --> E[CSRF]
+E --> F[action]
+F -->|runtime/list/view| G[SifVersionService read]
+F -->|register_current| H[SifVersionService register]
+F -->|attach_declaration| I[SifVersionService declaration]
+F -->|preflight| J[SifVersionService preflight]
+F -->|activate| K[SifVersionService activate]
+F -->|logout| L[destroy session]
+G --> M[JSON no-store]
+H --> M
+I --> M
+J --> M
+K --> M
 ```
 
-## 8. Panell · Activació
+Els 5xx interns es registren al servidor però no exposen el detall al navegador.
+
+## 7. SIF · `/sif/versions/app.js`
+
+### ACTUAL
+
+No existia.
+
+### FINAL · càrrega
 
 ```mermaid
 flowchart TD
-A[Confirmar activació] --> B[Idempotency replay?]
-B -->|Sí, mateix payload| C[Retornar activació existent]
-B -->|Sí, diferent| D[409]
-B -->|No| E[Preflight]
-E --> F{GO?}
-F -->|No| D
-F -->|Sí| G[BEGIN]
-G --> H[Lock sif_version_state ID=1]
-H --> I[Lock ACTIVE rows]
-I --> J{0 o 1 ACTIVE i pointer coherent?}
-J -->|No| K[ROLLBACK + 409]
-J -->|Sí| L[Revalidar runtime sota lock]
-L --> M[SUPERSEDED anterior]
-M --> N[ACTIVE candidata]
-N --> O[Actualitzar singleton]
-O --> P[INSERT activation journal]
-P --> Q[Audit + operational event]
-Q --> R[COMMIT]
+A[DOMContent] --> B[runtime]
+B --> C[list]
+C --> D[render]
+D --> E[view per UUID]
 ```
 
-## 9. Script · build-release-manifest.php
+### FINAL · mutacions
 
 ```mermaid
 flowchart TD
-A[CLI] --> B[Llegir SIF_RELEASE_MANIFEST_PATH]
-B --> C{directori existeix i fora public?}
-C -->|No| D[exit 1]
-C -->|Sí| E[Recórrer roots release]
-E --> F[SHA-256 de cada fitxer]
-F --> G[Ordenar paths]
-G --> H[artifact_hash mapa canònic]
-H --> I[escriptura temporal]
+A[Submit] --> B[operationId estable]
+B --> C[request/correlation/idempotency]
+C --> D[POST actions.php + CSRF]
+D --> E{Resultat}
+E -->|2xx| F[clear operationId + refresh]
+E -->|4xx| G[clear operationId perquè l'usuari corregeixi]
+E -->|network/5xx| H[conservar operationId per replay segur]
+```
+
+L'activació exigeix confirmació explícita de l'operador.
+
+## 8. Panell · runtime, candidata, detall, declaració, preflight i activació
+
+### ACTUAL
+
+No hi havia flux UC-010 executable per aquests apartats.
+
+### FINAL · runtime
+
+```mermaid
+flowchart TD
+A[action runtime] --> B[rol read/manage]
+B --> C[ReleaseManifestVerifier]
+C --> D[RuntimeConfigFingerprint]
+D --> E[MigrationRunner + guards]
+E --> F[Mostrar Git/artifact/config/DB/schema]
+```
+
+### FINAL · candidata
+
+```mermaid
+flowchart TD
+A[VERSION_CODE] --> B[fast replay]
+B --> C{reused?}
+C -->|Sí| D[resultat existent]
+C -->|No| E[inspeccionar runtime]
+E --> F{complete?}
+F -->|No| G[503]
+F -->|Sí| H[INSERT DRAFT]
+H --> I[audit + operational]
+```
+
+### FINAL · declaració
+
+```mermaid
+flowchart TD
+A[declaration_version + storage_key] --> B{DRAFT?}
+B -->|No| C[409]
+B -->|Sí| D[storage privat fora release]
+D --> E{path segur i fitxer?}
+E -->|No| F[404/422]
+E -->|Sí| G[SHA-256 bytes]
+G --> H[lock DRAFT]
+H --> I[INSERT APPROVED idempotent]
+I --> J[audit + operational]
+```
+
+### FINAL · preflight
+
+```mermaid
+flowchart TD
+A[UUID + backup?] --> B[activation_enabled]
+B --> C[runtime complete]
+C --> D[Git/artifact/config/DB matches]
+D --> E[schema verified]
+E --> F[ACTIVE state coherent]
+F --> G[declaració física]
+G --> H{backup obligatori?}
+H -->|Sí| I[same env + status + integrity]
+H -->|No| J[acceptable]
+I --> K{tots true?}
+J --> K
+K -->|Sí| L[GO tècnic]
+K -->|No| M[NO-GO + failed]
+```
+
+### FINAL · activació
+
+```mermaid
+flowchart TD
+A[Confirmar] --> B[preflight]
+B --> C{GO?}
+C -->|No| D[409]
+C -->|Sí| E[BEGIN]
+E --> F[lock singleton]
+F --> G[replay autoritatiu]
+G --> H{reused?}
+H -->|Sí| I[retornar existent]
+H -->|No| J[lock candidata + ACTIVE]
+J --> K{coherent i DRAFT?}
+K -->|No| L[ROLLBACK 409]
+K -->|Sí| M[re-preflight sota lock]
+M --> N[SUPERSEDED old]
+N --> O[ACTIVE candidate]
+O --> P[actualitzar singleton]
+P --> Q[append journal immutable]
+Q --> R[audit + operational]
+R --> S[COMMIT]
+```
+
+## 9. CLI · `build-release-manifest.php`
+
+### ACTUAL
+
+No existia; posteriorment la primera versió podia ignorar symlinks i només prohibia destination sota `public/`.
+
+### FINAL PR #212
+
+```mermaid
+flowchart TD
+A[CLI] --> B[ReleaseManifestBuilder]
+B --> C{destination fora de tot sif/?}
+C -->|No| X[exit 1]
+C -->|Sí| D[roots compartits amb verifier]
+D --> E{symlink?}
+E -->|Sí| X
+E -->|No| F[SHA-256 de cada fitxer]
+F --> G[ordenar mapa path→hash]
+G --> H[artifact_hash]
+H --> I[write temp]
 I --> J[rename atòmic + chmod 0640]
 J --> K[JSON resum]
 ```
 
-## 10. Script · preflight-version-governance.php
+## 10. CLI · `preflight-version-governance.php`
+
+### ACTUAL
+
+No existia.
+
+### FINAL
 
 ```mermaid
 flowchart TD
-A[CLI read-only] --> B[Comprovar rols]
-B --> C[Comprovar activation flag]
-C --> D[Comprovar private declaration root]
-D --> E[Comprovar taules UC-010]
-E --> F[RuntimeVersionInspector]
-F --> G{checks}
-G -->|tots true| H[ok=true]
-G -->|algun false| I[ok=false + failed]
-H --> J[production_authorized=false]
-I --> J
+A[CLI read-only] --> B[roles configurats]
+B --> C[activation flag]
+C --> D[HMAC panel + TTL]
+D --> E[manifest fora release]
+E --> F[declaration root privat fora release]
+F --> G[taules UC-010]
+G --> H[RuntimeVersionInspector]
+H --> I{tots true?}
+I -->|Sí| J[ok=true]
+I -->|No| K[ok=false + failed]
+J --> L[production_authorized=false]
+K --> L
 ```
 
-El camp `production_authorized=false` és intencional: un preflight tècnic no substitueix una decisió productiva.
+## 11. CLI · `verify-version-governance-evidence.php`
 
-## 11. Errors i recuperació per apartat
+### ACTUAL
+
+No existia.
+
+### FINAL
+
+```mermaid
+flowchart TD
+A[UUID_VERSION] --> B{production sense override?}
+B -->|Sí| C[exit 1]
+B -->|No| D[SifVersionEvidenceVerifier]
+D --> E[ACTIVE + singleton + count ACTIVE]
+E --> F[journal ACTIVATED]
+F --> G[declaració APPROVED + hash físic + snapshot]
+G --> H[runtime actual = versió = journal]
+H --> I[backup si requerit]
+I --> J[audit + operational activation]
+J --> K{checks}
+K -->|OK| L[ok=true]
+K -->|KO| M[ok=false + failed]
+L --> N[production_authorized=false]
+M --> N
+```
+
+## 12. Persistència i guards
+
+### ACTUAL
+
+`STATUS` de versió no acreditava exclusivitat ni existia journal immutable d'activació.
+
+### FINAL
+
+```mermaid
+flowchart TD
+A[sif_version_state ID=1] --> B[lock serialitza activacions]
+C[sif_version ACTIVE_UNIQUE_GUARD] --> D[unique index]
+E[sif_version_activation] --> F[CHECK ACTIVATED]
+E --> G[trigger no UPDATE]
+E --> H[trigger no DELETE]
+A --> I[CHECK ID=1]
+A --> J[trigger no DELETE]
+```
+
+**Pendent de decisió:** immutabilitat física de `sif_declaration`.
+
+## 13. Errors i recuperació
 
 | Apartat | Error | Resposta |
 | --- | --- | --- |
 | Launch | target no allowlisted | 422 |
 | Launch | replay/signatura/caducitat | 401/409 |
-| Sessió | no autenticada | 401 |
+| Sessió | expirada/no autenticada | 401 |
 | Mutació | CSRF | 403 |
-| Lectura | rol no configurat/no permès | 403 |
+| Lectura/manage | rol no configurat/no permès | 403 |
+| Builder | destination dins release | exit 1 |
+| Builder | symlink | exit 1 |
 | Candidata | runtime incomplet | 503 |
-| Declaració | path traversal | 422 |
+| Declaració | no DRAFT | 409 |
+| Declaració | traversal / storage insegur | 422 |
 | Declaració | fitxer absent | 404 |
-| Preflight | drift runtime | NO-GO |
+| Preflight | drift/runtime/schema/backup | NO-GO |
 | Activació | payload idempotent diferent | 409 |
-| Activació | múltiples ACTIVE | 409 |
-| Activació | pointer incoherent | 409 |
-| Activació | canvi d'evidència sota lock | 409/rollback |
+| Activació | múltiples ACTIVE/pointer incoherent | 409 |
+| Activació | canvi d'evidència sota lock | rollback / 409 |
+| Evidence CLI | incoherència postactivació | ok=false + failed[] |
