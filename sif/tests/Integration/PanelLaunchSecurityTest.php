@@ -144,6 +144,38 @@ final class PanelLaunchSecurityTest
         }
     }
 
+    public function testUnconfiguredLocalLaunchDoesNotFallbackToProduction(): void
+    {
+        $previousEnv = getenv('SIF_ENV');
+        $previousUrl = getenv('SIF_PANEL_INCIDENTS_URL');
+
+        try {
+            putenv('SIF_ENV=local');
+            putenv('SIF_PANEL_INCIDENTS_URL');
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    null,
+                    null,
+                    'panel-test-key',
+                    str_repeat('l', 48)
+                )
+            );
+        } finally {
+            if ($previousEnv === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previousEnv);
+            }
+            if ($previousUrl === false) {
+                putenv('SIF_PANEL_INCIDENTS_URL');
+            } else {
+                putenv('SIF_PANEL_INCIDENTS_URL=' . $previousUrl);
+            }
+        }
+    }
+
     public function testLaunchTokenRejectsExternalHostAndMismatchedUrlPath(): void
     {
         Assert::throws(
