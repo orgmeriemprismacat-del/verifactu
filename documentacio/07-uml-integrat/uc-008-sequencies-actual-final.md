@@ -265,12 +265,12 @@ participant IN as Intranet VERI*FACTU
 participant C as SifInternalIncidentClient [IMPLEMENTAT CODI]
 participant S as SIF incidents
 
-U->>IN: obrir VERI*FACTU
+U->>IN: obrir VERI*FACTU amb endpoints same-origin
 IN->>C: summary()
 C->>S: consulta autenticada read-only
 alt SIF disponible
   S-->>IN: obertes/crítiques/última actualització
-  IN-->>U: indicador + enllaç al panell
+  IN-->>U: indicador + handoff al panell del mateix entorn
 else SIF no disponible
   IN-->>U: indisponible + últim resum validat
 end
@@ -289,7 +289,7 @@ participant MENU as preflight menú
 participant MGR as Gestor real
 participant V as validate-uc008-evidence.php
 
-O->>PRE: SIF_ENV=preproduction + rols/secrets preprod
+O->>PRE: SIF_ENV=preproduction + rols/secrets preprod + SIF_INTRANET_BASE_URL=intranet-pre
 PRE->>PRE: preflight-incidents-panel.php
 PRE-->>O: ok=true
 
@@ -310,6 +310,7 @@ O->>PRE: preparar incidència sintètica UC008_E2E
 O->>MGR: executar ASSIGN + ADD_EVIDENCE + RESOLVE via intranet-pre
 MGR->>PRE: lifecycle sobre incidència sintètica
 PRE-->>O: manager evidence read-only
+Note over IPRE,PRE: launch=pay-pre i retorns/deep-links=intranet-pre; cap host productiu
 
 O->>V: preproduction.json + menu.json + manager.json
 V->>V: scopes + environment preproduction + no secrets + SHA-256
@@ -330,3 +331,8 @@ V-->>O: closure-validation ok=true
 - rol read-only → consulta sí, mutació no;
 - preproduction E2E amb host productiu/inesperat → fail abans d'HTTP;
 - menu evidence fora de `preproduction` → closure gate rebutjat.
+
+
+## 11. Addenda de seqüència · hardening 08/10/2026
+
+El transport de P-INC-04 queda explícitament separat per entorn: la intranet usa rutes same-origin per als AJAX UC-008; `SifPanelLaunchToken` valida allowlist, path i correspondència `SIF_ENV`/host; el panell rep `SIF_INTRANET_BASE_URL` per construir retorns i deep-links. Un mismatch de producció/preproducció falla abans del handoff.
