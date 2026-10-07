@@ -11,7 +11,7 @@ final class AeatSubmissionAttemptRepository
     public function __construct(string $environment = 'preproduction')
     {
         $environment = strtolower(trim($environment));
-        if (!in_array($environment, ['development', 'test', 'preproduction', 'production'], true)) {
+        if (!in_array($environment, ['preproduction', 'production'], true)) {
             throw new \InvalidArgumentException('Invalid AEAT submission attempt environment.');
         }
         $this->environment = $environment;
