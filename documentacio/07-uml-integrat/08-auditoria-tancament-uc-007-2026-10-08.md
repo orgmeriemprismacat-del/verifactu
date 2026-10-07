@@ -182,3 +182,9 @@ Per tant, aquesta evidència **no és un FAIL funcional del UC-007** i tampoc é
 No s'ha pogut recuperar el text de les anotacions ni els logs perquè l'endpoint de logs retorna `BlobNotFound`; no s'atribueix la causa concreta (quota, billing, runner o altra política) sense evidència.
 
 El workflow dirigit queda preparat perquè, quan Actions torni a executar jobs, produeixi un resultat independent dels errors funcionals d'altres UC.
+
+### UC007-CLOSE-09 · Faltava preflight específic de configuració
+
+**Tancat en codi.** S'ha afegit `sif/scripts/preflight-invoice-query.php` per validar de forma read-only els prerequisits UC-007/080 abans del rollout. El contracte està protegit per `InvoiceQueryPreflightScriptTest` i forma part del workflow dirigit.
+
+Continua pendent executar-lo a preproducció i conservar-ne la sortida JSON com a evidència de l'entorn real.
