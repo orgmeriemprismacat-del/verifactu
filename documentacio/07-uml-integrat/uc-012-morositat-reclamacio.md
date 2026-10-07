@@ -2,65 +2,111 @@
 
 **Objectiu del projecte:** controlar el deute, els avisos i les reclamacions **sense confondre morositat amb baixa acadèmica ni crear una rectificativa pel sol fet de reclamar**. Quan la reclamació acaba en un ingrés real, se'n registra el cobrament a la **factura que ja existeix** (UC-24), no s'emet una altra factura.
 
-**Estat verificat:** `ClaimPaymentService::registerByUuid()/registerByNumVisible()` i `ClaimPaymentPayloadBuilder::forExistingInvoice()` implementen el **registre d'un cobrament de reclamació ja rebut**; la factura original es consulta amb `ManualPaymentInvoiceRepository` i `PaymentService` registra el moviment. Els passos de **càlcul de morositat, calendari de recordatoris, pantalles legacy de reclamació, permisos, URL de pagament i outbox de comunicacions** figuren a la documentació, però no s'ha acreditat un orquestrador SIF executable de tot el cicle.
+**Revisió auditada:** 08/10/2026.
+
+**Estat global:** `[PARCIAL_IMPLEMENTAT]`. El **cobrament real derivat d'una reclamació** està implementat de punta a punta amb bridge d'intranet, API interna signada, autorització, resolució factura/inscripció, control de saldo, idempotència, auditoria i projecció legacy. El **cicle integral de reclamació** continua combinant pantalles/writers legacy amb un model FINAL encara pendent d'expedient estructurat i outbox.
+
+**Diagrames d'activitats ACTUAL/FINAL per pàgina:** [uc-012-activitats-morositat-reclamacio-actual-final.md](uc-012-activitats-morositat-reclamacio-actual-final.md).
 
 ## 1. Fitxa del cas d'ús
 
-| Element | Regla |
+| Element | Regla / estat auditat |
 | --- | --- |
-| Actors | Operador autoritzat de gestió; alumne, empresa o responsable del deute segons factura/relació; procés de recordatoris quan existeixi. No dirigir la reclamació només a la persona inscrita si l'obligat al pagament és una empresa. |
-| Dades d'entrada | `UUID_FACTURA`, `NUM_VISIBLE`, receptor/titular del deute, total, pagaments assignats i devolucions, venciment pactat, `ID_INSC`/grup i eventual pròrroga UC-96. La data de venciment i l'escalat no es calculen a `ClaimPaymentService`. |
-| Regles de deute | Factura emesa abans del cobrament **continua sent factura real** si està pendent; un recordatori no canvia el seu número, total fiscal, hash ni registre AEAT. Morositat, estat acadèmic i baixa són decisions separades (UC-95/96/72). |
-| Registre de reclamació | L'expedient objectiu conserva data, destinatari, canal, motiu, import pendent i resposta; `operational_event`/outbox estan definits, però **no** s'ha acreditat el writer complet del cicle de reclamacions. |
-| Cobrament real implementat | `ClaimPaymentPayloadBuilder`: `movement_type=CHARGE`, mètode `TRANSFERENCIA` o `MANUAL`, canal `INTRANET`, import positiu, data real i assignació `CLAIM_PAYMENT` **a la factura existent**. |
-| Idempotència del cobrament | Referència present: `CLAIM|REF:<referència>`. Sense referència, exigeix `created_by` i usa `CLAIM|FACT:<num_visible>|DATA:<data>|IMPORT:<import>|USUARI:<usuari>`. Reús d'una clau amb payload contradictori continua requerint control addicional. |
-| Pagament per inscripció | Si una factura d'empresa cobreix N inscripcions, el cobrament real únic pot aplicar-se a la factura, però la seva atribució individual exigeix el registre de fons proposat; el simple status `PAID` de factura no permet calcular automàticament la quota de cada persona. |
+| Actors | Operador autoritzat de gestió/cobraments; alumne, empresa o responsable del deute segons factura/relació. No dirigir la reclamació només a la persona inscrita si l'obligat al pagament és una empresa. |
+| Pantalles ACTUALS | Primera reclamació, recordatori de pagament final, reclamació final/baixa i control de morosos. Les quatre poden carregar `claim-payment-sif.js` sota `SIF_CLAIM_PAYMENT_UI_ENABLED=1`. |
+| Dades de deute | El legacy mostra `A_PAGAR`, `PAGAMENT`, pendent, `reclamat`, `data_reclamacio` i observacions. El cobrament SIF resol la factura real i calcula saldo des de `payment_allocation`. |
+| Regla fiscal | Un avís, reclamació o estat de morositat no crea número fiscal, factura, rectificativa, hash ni registre AEAT. |
+| Registre d'avís ACTUAL | Els writers legacy actualitzen camps de la inscripció i envien SMTP directament. No hi ha encara claim-case SIF complet ni outbox acreditat per a aquests avisos. |
+| Cobrament real | `claim-payment-sif.js` → `registerClaimPaymentSif.php` → `SifInternalClaimPaymentClient` → `/api/claim-payments/register.php` → serveis SIF. |
+| Idempotència del cobrament | La identitat del **claim case** es deriva al servidor i es manté separada de la identitat del **rebut extern**. `PaymentService` valida reús i conflictes econòmics; el rebut extern també es reconcilia per tipus/identificador. |
+| Concurrència | `ClaimPaymentBalanceGuard` bloqueja la factura amb `FOR UPDATE` i rebutja sobrecobrament o factura sense saldo pendent. |
+| Auditoria del cobrament | `PaymentActionGateway` i `PaymentActionEventRepository` registren `REQUESTED` i resultat terminal a `payment_action_event`. |
+| Projecció legacy | `ClaimPaymentLegacySyncService` exigeix baseline coherent abans del nou cobrament i projecta `PAGAMENT` després del commit SIF. Un error posterior retorna reconciliació pendent sense duplicar el CHARGE. |
+| Estat acadèmic | Certificat, baixa i Moodle són dimensions separades. El legacy encara les acobla en la reclamació final; el FINAL les deriva als UC específics. |
 
-### 1.1. Flux objectiu complet
+### 1.1. Flux ACTUAL de reclamació sense moviment monetari
 
-1. El canal d'operació consulta factura fiscal existent, total, assignacions, devolucions i deute real. Determina titular, venciment, pròrrogues i si ja hi ha una reclamació oberta. La regla concreta d'escalat/terminis de PrisMa **no queda fixada pel servei de cobrament**.
-2. El procés **pendent** obre/actualitza l'expedient de reclamació amb actor, abans/després, import i motiu. L'operador pot decidir un recordatori, pròrroga, incidència o baixa **acadèmica separada**, sense crear una rectificativa automàticament.
-3. Per a cada comunicació, es valida el destinatari real i el consentiment/canal quan pertoqui; el document de la factura només s'adjunta si el destinatari hi té accés. L'outbox i la generació d'enllaços de pagament final no estan acreditats com a integració executable del cicle.
-4. Si la persona/empresa paga després, l'operador verifica **ingrés real**, import/data i referència, i inicia UC-24 contra `UUID_FACTURA` o `NUM_VISIBLE`.
-5. `ClaimPaymentService` carrega la factura existent, `ClaimPaymentPayloadBuilder` construeix el `CHARGE` amb `CLAIM_PAYMENT` i `PaymentService::registerPayment()` crea o reutilitza l'`UUID_PAYMENT` i actualitza l'estat econòmic de factura. **No** es crida `issueInvoice()`.
-6. Si el deute era parcial o el pagament rebut no el cobreix tot, el nou saldo pendent es recalcula de les assignacions, sense donar per pagada tota la inscripció o el grup.
-7. Es correlacionen reclamació i cobrament, es tanca o reprograma l'expedient segons deute restant, i s'atribueix l'ingrés per inscripció quan existeixi el ledger; els documents fiscals originals es preserven.
+1. L'operador obre una de les pantalles legacy de reclamació/morositat.
+2. La pàgina carrega candidats segons les consultes de `Intranet.php`.
+3. Es mostra pendent, historial textual de reclamació i data corresponent.
+4. L'operador marca una o més files i confirma.
+5. L'endpoint legacy rep `idInsc` i delega en un writer de `Intranet.php`.
+6. El writer actualitza camps legacy com `reclamat`, `data_reclamacio` i/o `pag_observacions`.
+7. El mateix writer resol el destinatari i envia SMTP directament.
+8. No es crea cap `payment_transaction` si no hi ha ingrés real.
+9. No es crea cap factura o rectificativa només per reclamar.
 
-### 1.2. Casos alternatius i controls
+**Limitació:** aquest flux encara no té un expedient SIF estructurat, outbox idempotent ni traça funcional equivalent a la del cobrament.
 
-| Cas | Resposta |
+### 1.2. Flux ACTUAL de cobrament real derivat d'una reclamació
+
+1. `claim-payment-sif.js` detecta una fila amb `data-id-insc` i ofereix **Registrar cobrament**.
+2. L'operador informa referència externa, import, data/hora, mètode, banc i observacions.
+3. `registerClaimPaymentSif.php` exigeix POST, sessió, same-origin, CSRF, permís de pàgina i payload vàlid.
+4. El bridge deriva al servidor `claim_case_id = LEGACY-INSC:<idInsc>:<fase>`; el browser no decideix aquesta identitat.
+5. `SifInternalClaimPaymentClient` envia una petició interna signada.
+6. L'API SIF autentica la signatura i valida un rol admès a `SIF_CLAIM_PAYMENT_MANAGE_ROLES`.
+7. `ClaimPaymentInvoiceLinkRepository` resol o valida una única factura origen de la inscripció i el seu `IDPAG`.
+8. `ClaimPaymentReceiptResolver` reutilitza un rebut extern equivalent o bloqueja conflictes.
+9. Abans d'un nou CHARGE, `ClaimPaymentLegacySyncService::assertBaselineSynchronized()` comprova que el legacy no divergeix del ledger SIF.
+10. `ClaimPaymentBalanceGuard` bloqueja la factura i valida que l'import no supera el saldo.
+11. `ClaimPaymentService` construeix i registra un `CHARGE` amb allocation `CLAIM_PAYMENT` sobre la factura existent.
+12. `PaymentActionGateway` deixa traça `REQUESTED` i `SUCCEEDED/REUSED/FAILED` a `payment_action_event`.
+13. Després del commit SIF, `ClaimPaymentLegacySyncService::syncAfterSifSuccess()` projecta el nou total al legacy.
+14. Si aquesta projecció falla, l'API retorna `payment_persisted=true` i `requires_reconciliation=true`; el cobrament no es repeteix.
+
+### 1.3. Flux FINAL del cicle complet
+
+1. Consultar ledger SIF, factura, pagador, participants, venciment, pròrroga i claim-case obert.
+2. Revalidar que hi ha deute exigible abans de cada acció.
+3. Crear o reutilitzar un **expedient de reclamació** amb estat estructurat.
+4. Registrar decisió, actor, motiu, abans/després i correlació.
+5. Encolar notificacions a un **outbox idempotent** amb plantilla versionada i destinatari autoritzat.
+6. Enviar després del commit i registrar resultat/reintents.
+7. Quan entra un ingrés real, executar el flux de cobrament SIF ja implementat.
+8. Recalcular saldo. Si queda a zero, tancar l'expedient i cancel·lar avisos futurs; si no, reprogramar segons política.
+9. Si cal baixa, certificat o canvi Moodle, derivar a l'UC corresponent sense convertir la reclamació en una mutació acadèmica implícita.
+10. Preservar la factura fiscal original i la cadena AEAT.
+
+### 1.4. Casos alternatius i controls
+
+| Cas | Resposta exigible |
 | --- | --- |
-| Factura abans de cobrar | Es reclama sobre la factura existent; **cap segon número fiscal** quan arribi la transferència. |
-| Reclamació sense cobrament | No crear `payment_transaction` només per enviar correu, fer una trucada o generar URL. |
-| Deute parcial | Una nova fracció real és un `CHARGE` amb import efectiu, que no pot excedir arbitràriament el saldo pendent sense classificar sobrant; no crear factura nova pel recordatori. |
-| Pagament detectat al fitxer TPV/transferència | UC-25/56 comprova si ja hi ha `UUID_PAYMENT` abans de registrar; un ingrés no es registra dues vegades per haver-se reclamat. |
-| Reclamació d'empresa per grup | Una factura/deute a l'empresa, N participants acadèmics; retorn/saldo només segons pagador i atribució individual, no a cada alumne per defecte. |
-| Pròrroga vigent | UC-96 separa ajornament de baixa i reclamació; el codi `ClaimPaymentService` no valida automàticament terminis ni prohibeix recordatoris durant una pròrroga. |
-| Morositat amb baixa posterior | UC-72 classifica baixa i eventual impacte fiscal; l'impagament per si sol **no** anul·la la factura o el seu registre AEAT. |
-| Dos avisos idèntics | Política d'outbox idempotent a definir: no enviar dos correus per retry, ni deduir un segon deute. |
+| Factura abans de cobrar | Reclamar sobre la factura existent; cap segon número fiscal quan arribi la transferència. |
+| Reclamació sense cobrament | No crear `payment_transaction` només per enviar correu, trucar o generar URL. |
+| Deute parcial | Registrar únicament l'import efectivament rebut i recalcular saldo. |
+| Rebut bancari ja conciliat | Reutilitzar el `UUID_PAYMENT` equivalent; no registrar un segon CHARGE. |
+| DS_ORDER / provider ref | El canal autoritatiu ha d'haver creat el rebut; el claim flow només el reconcilia. |
+| Factura amb diversos orígens | Si no es pot resoldre una única inscripció origen, bloquejar i exigir assignació explícita. |
+| Pròrroga vigent | No enviar un recordatori obsolet; UC-96 governa la pròrroga. |
+| Morositat amb baixa posterior | La baixa es decideix separadament i classifica el seu impacte fiscal/econòmic. |
+| Error de sync legacy posterior | Mantenir el cobrament SIF i obrir reconciliació; mai repetir-lo per reparar la projecció. |
+| Retry idempotent | Reutilitzar resultat equivalent; payload contradictori retorna conflicte. |
 
-**Buits de tancament:** taula/estats de l'expedient de reclamació, regles de termini, permisos i titular, outbox i URLs, conciliació d'ingrés, traça de fons per inscripció i proves d'extrem a extrem. La implementació de `ClaimPaymentService` és **el cobrament final, no el cicle sencer**.
+### 1.5. Rutes i writers legacy auditats
 
-### 1.3. Rutes de reclamació, primera reclamació i baixa del llegat
+| Fase | Pàgina / JS | Endpoint de dades o mutació | Writer principal |
+| --- | --- | --- | --- |
+| Primera reclamació | `facturacio-primera-reclamacio-pagament.php` / `facturacio-primera-reclamacio-pagament.js` | `buscarRegistresReclamacio.php`, `updDadesPrimeraReclamacio.php` | `__updateSendMsg_Facturacio_Primera_Reclamacio()` |
+| Recordatori final | `facturacio-recordatori-pagament-final.php` / `facturacio-recordatori-pagament-final.js` | `buscarRegistresRecordatorisPagament.php`, `updDadesRecordatoriPagament.php` | `updateSendMsg_Facturacio_Recordatori_Pagament()` |
+| Reclamació final | `facturacio-reclamacio-final.php` / `facturacio-reclamacio-final.js` | `showMePeopleLastClaimPay.php`, `updLastClaimPay.php` | `updateSendMsg_LastClaimPay()` |
+| Morosos entitat | `facturacio-control-morosos.php` | `showMePeopleEntityClaimPayDefaulter.php`, `updEntityClaimPayDefaulter.php` | `updateSendMsg_EntityClaimPayDefaulter()` |
+| Morós sense certificat | `facturacio-control-morosos.php` | `showMePeopleAlumnNoCertClaimPayDefaulter.php`, `updAlumnNoCertClaimPayDefaulter.php` | `updateSendMsg_AlumnNoCertClaimPayDefaulter()` |
+| Morós amb certificat | `facturacio-control-morosos.php` | `showMePeopleAlumnCertClaimPayDefaulter.php`, `updAlumnCertClaimPayDefaulter.php` | `updateSendMsg_AlumnCertClaimPayDefaulter()` |
+| Cobrament SIF | `claim-payment-sif.js` | `registerClaimPaymentSif.php` | API interna `/api/claim-payments/register.php` |
 
-**Entrades identificades.** El mapa de rutes documenta `/facturacio/primera-reclamacio/` → `facturacio-primera-reclamacio-pagament.php`, `/facturacio/reclamacio-final/` → `facturacio-reclamacio-final.php` i `/facturacio/morosos/` → `facturacio-control-morosos.php`. El diccionari de `Intranet.php` conté `cnsReclamacions`, `cnsCursosRecordarPag`, `cnsAlumnesRecordarPag`, `cnsCursosClaimBaixes`, `cnsAlumnClaimPag`, `cnsAlumnClaimEntMoros`, `cnsAlumnClaimAlumnNoCertMoros`, `cnsAlumnClaimAlumnCertMoros` i `cnsEntMoros`; les actualitzacions inclouen `updPrimeraReclamacio`, `updClaimDonarBaixa`, `updClaimRecPag`, `updInscCursBaixaiMoros` i `updReclamatDefaulter`. La documentació identifica **vies separades de reclamació i baixa**, però no acredita que el servei nou d'UC-12 coordini aquests handlers.
-
-**Reclamació no equival a baixa ni factura rectificada.** `web.inscripcions.reclamat`, `data_reclamacio` i `pag_observacions` serveixen de seguiment administratiu. `INSC_CURS` és un estat acadèmic i `FACTURA_RELACIONADA` un vincle històric: cap dels dos acredita per si sol un moviment bancari nou. Una primera o última reclamació deixa la factura original vigent i no crea un `ALTA`, `REFUND` o rectificativa pel fet d'emetre l'avís. Si hi ha una **baixa real**, la decisió posterior sobre deute, retorn o saldo es tramita per UC-72/74/28/29 amb evidència per inscrit i pagador.
-
-**Via de regularització encara que hi hagi morositat.** El procediment de la fitxa d'alumne estableix que la persona morosa **ha de poder regularitzar el pagament**. Abans de cada recordatori, identificar si qui deu diners és l'alumne, una empresa o el responsable del grup, i si hi ha pròrroga, fracció, cobrament `UUID_PAYMENT` ja confirmat o `DS_ORDER` amb resultat pendent. Una factura d'empresa pot tenir URL pròpia: no reactivar el pagament individual d'un participant cobert, ni enviar-li el PDF complet o el deute conjunt per coincidència de correu.
-
-**Rutes de reclamació i cobrament posterior.** Si la reclamació deriva en transferència real, contrastar referència, import i data i localitzar `UUID_FACTURA` existent abans d'UC-24. Si el cobrament és visible al banc però només falta sincronitzar el llegat, recuperar `UUID_PAYMENT` i reprendre UC-47/53; no registrar un segon `CHARGE` per «tancar la reclamació». El recordatori futur UC-43 s'ha de cancel·lar o actualitzar quan es modifica el deute o entra en vigor una pròrroga.
-
-### 1.4. Proves addicionals de reclamació i baixa separades (no executades)
+### 1.6. Proves funcionals de tancament
 
 | ID | Escenari | Resultat exigible |
 | --- | --- | --- |
-| MR-12-01 | Primera reclamació sense ingrés real | Expedient/avís, factura original vigent i cap moviment monetari nou. |
-| MR-12-02 | Pròrroga aprovada abans d'un recordatori programat | Revalidar venciment i no enviar reclamació obsoleta. |
-| MR-12-03 | Factura d'empresa amb tres participants i una reclamació | Destinatari i via de pagament del pagador legítim; no tres deutes individuals ficticis. |
-| MR-12-04 | Transferència cobrada i `PAGAMENT` llegat encara pendent | Reconciliar `UUID_PAYMENT` existent, no segona factura/CHARGE. |
-| MR-12-05 | Baixa acadèmica després de reclamació | Classificar efecte fiscal/econòmic independent, sense anul·lació de factura automàtica. |
-| MR-12-06 | Alumne morós vol pagar i URL individual ha estat desactivada per factura d'empresa | Oferir la via autoritzada del responsable, sense restablir l'URL individual. |
+| MR-12-01 | Primera reclamació sense ingrés real | Avís registrat, factura original vigent i cap moviment monetari nou. |
+| MR-12-02 | Pròrroga aprovada abans d'un recordatori | Revalidar venciment i no enviar reclamació obsoleta. |
+| MR-12-03 | Factura d'empresa amb tres participants | Destinatari i via del pagador legítim; no tres deutes individuals ficticis. |
+| MR-12-04 | Transferència cobrada i legacy pendent | Reutilitzar/reconciliar `UUID_PAYMENT`; no segon CHARGE. |
+| MR-12-05 | Baixa acadèmica després de reclamació | Classificar efecte independent sense anul·lació automàtica de factura. |
+| MR-12-06 | Morós vol pagar però la factura és d'empresa | Oferir la via autoritzada del responsable, sense reactivar checkout individual. |
+| MR-12-07 | Ordenar qualsevol taula de reclamació amb UI SIF activa | Les files conserven `data-id-insc` i el botó Registrar cobrament continua disponible. |
+| MR-12-08 | Sync legacy falla després del commit SIF | HTTP 409 de reconciliació, cobrament preservat i retry sense duplicat. |
 
 ## 2. Diagrama UML de casos d'ús
 
@@ -69,130 +115,312 @@
 left to right direction
 actor "Operador de cobrament" as O
 actor "Responsable del deute" as R
-rectangle "SIF · morositat" {
- usecase "UC-12\nGestionar cicle de reclamació" as Main
- usecase "Consultar deute i venciment" as Debt
- usecase "Registrar avisos i decisions" as Remind
- usecase "UC-96\nConcedir pròrroga quan correspongui" as Delay
- usecase "UC-24\nRegistrar cobrament real" as Pay
- usecase "UC-95/72\nRevisar estat acadèmic" as Academy
+rectangle "UC-012 · Morositat i reclamació" {
+ usecase "Consultar deute exigible" as Debt
+ usecase "Registrar avís / reclamació" as Notice
+ usecase "Gestionar pròrroga
+UC-096" as Delay
+ usecase "Registrar cobrament real
+UC-024" as Pay
+ usecase "Resoldre estat acadèmic
+UC-095/124" as Academy
+ usecase "Classificar baixa
+UC-072/074" as Cancel
 }
-O --> Main
-R --> Pay
-Main ..> Debt : <<include>>
-Main ..> Remind : <<include>>
+O --> Debt
+O --> Notice
 O --> Delay
+O --> Pay
 O --> Academy
+O --> Cancel
+R --> Pay
+Notice ..> Debt : <<include>>
+Pay ..> Debt : <<include>>
 @enduml
 ```
 
-### Vista de casos d’ús per a GitHub (Mermaid)
-
-```mermaid
-flowchart LR
-  actor_0["Operador de cobrament"]
-  actor_1["Responsable del deute"]
-  subgraph SIF_BOX["SIF · morositat"]
-    uc_0(["UC-12<br/>Gestionar cicle de reclamació"])
-    uc_1(["Consultar deute i venciment"])
-    uc_2(["Registrar avisos i decisions"])
-    uc_3(["UC-96<br/>Concedir pròrroga quan correspongui"])
-    uc_4(["UC-24<br/>Registrar cobrament real"])
-    uc_5(["UC-95/72<br/>Revisar estat acadèmic"])
-  end
-  actor_0 --> uc_0
-  actor_1 --> uc_4
-  uc_0 -.->|include| uc_1
-  uc_0 -.->|include| uc_2
-  actor_0 --> uc_3
-  actor_0 --> uc_5
-```
-
-## 3. Classes: servei de cobrament existent i gestió del cicle pendent
+## 3. Diagrama de classes ACTUAL
 
 ```mermaid
 classDiagram
 direction LR
-class DebtClaimCoordinator {
- <<DISSENY: no acreditat>>
- +openClaim(invoice,actor) result
- +scheduleNotice(claimId,channel) result
- +resolveAfterPayment(claimId,uuidPayment) result
+
+class ClaimPaymentUi {
+  <<JS existent>>
+  +decorateRows()
+  +submitPayment()
 }
-class ClaimCaseRepository {
- <<DISSENY: model específic no acreditat>>
- +findOpenByInvoice(db,uuidFactura) case
- +appendDecision(db,event) result
+class ClaimPaymentBridge {
+  <<registerClaimPaymentSif.php>>
+  +validateSessionCsrfPermission()
+  +deriveClaimCaseId()
+}
+class SifInternalClaimPaymentClient {
+  <<PHP existent>>
+  +registerByInscription()
+  +registerByUuid()
+  +registerByNumVisible()
+}
+class InternalApiAuthenticator {
+  <<PHP existent>>
+  +authenticate()
+}
+class ClaimPaymentInvoiceLinkRepository {
+  <<PHP existent>>
+  +resolveUniqueOriginForInscription()
+  +assertUuidMatches()
+  +assertNumVisibleMatches()
+}
+class ClaimPaymentReceiptResolver {
+  <<PHP existent>>
+  +resolveExisting()
+  +assertMayCreateNew()
+}
+class ClaimPaymentBalanceGuard {
+  <<PHP existent>>
+  +assertMayCharge()
+}
+class ClaimPaymentLegacySyncService {
+  <<PHP existent>>
+  +assertBaselineSynchronized()
+  +syncAfterSifSuccess()
 }
 class ClaimPaymentService {
- <<PHP existent: cobrament efectiu>>
- +registerByUuid(db,uuidFactura,input) array
- +registerByNumVisible(db,numVisible,input) array
+  <<PHP existent>>
+  +registerByUuidInTransaction()
 }
 class ClaimPaymentPayloadBuilder {
- <<PHP existent>>
- +forExistingInvoice(uuidFactura,input) array
-}
-class ManualPaymentInvoiceRepository {
- <<PHP existent>>
- +findByUuid(db,uuid,forUpdate) array
- +findByNumVisible(db,numVisible,forUpdate) array
+  <<PHP existent>>
+  +forExistingInvoice()
 }
 class PaymentService {
- <<PHP existent>>
- +registerPayment(payload) array
+  <<PHP existent>>
+  +registerPaymentInTransaction()
 }
-DebtClaimCoordinator --> ClaimCaseRepository : expedient i avisos [DISSENY]
-ClaimPaymentService --> ManualPaymentInvoiceRepository : factura existent
-ClaimPaymentService --> ClaimPaymentPayloadBuilder : CHARGE de reclamació
-ClaimPaymentService --> PaymentService : moviment real
+class PaymentActionGateway {
+  <<PHP existent>>
+  +run()
+}
+class PaymentActionEventRepository {
+  <<PHP existent>>
+  +append()
+}
+
+ClaimPaymentUi --> ClaimPaymentBridge
+ClaimPaymentBridge --> SifInternalClaimPaymentClient
+SifInternalClaimPaymentClient --> InternalApiAuthenticator : signed request
+InternalApiAuthenticator --> ClaimPaymentInvoiceLinkRepository
+ClaimPaymentInvoiceLinkRepository --> ClaimPaymentReceiptResolver
+ClaimPaymentReceiptResolver --> ClaimPaymentBalanceGuard
+ClaimPaymentBalanceGuard --> ClaimPaymentService
+ClaimPaymentService --> ClaimPaymentPayloadBuilder
+ClaimPaymentService --> PaymentService
+PaymentActionGateway --> ClaimPaymentService : transactional action
+PaymentActionGateway --> PaymentActionEventRepository : audit
+PaymentActionGateway --> ClaimPaymentLegacySyncService : after SIF commit
 ```
 
-## 4. Seqüència A — reclamació sense moviment monetari (DISSENY)
+## 4. Diagrama de classes FINAL
 
 ```mermaid
-sequenceDiagram
-actor O as Operador
-participant UI as Intranet morositat [pendent]
-participant C as DebtClaimCoordinator [DISSENY]
-participant DB as BD SIF: factures i assignacions
-participant Outbox as Notificacions [DISSENY]
-O->>UI: Revisar factura pendent F
-UI->>C: openClaim(F,actor)
-C->>DB: Consultar TOTAL i pagaments reals, titular i venciment
-C-->>UI: Deute actual i estat de reclamació
-O->>UI: Confirmar avís/decisió
-UI->>C: scheduleNotice(claimId,channel)
-C->>Outbox: Encolar comunicació quan permís i dades verificades
-C-->>UI: Reclamació registrada, factura F intacta
-Note over C,Outbox: Cap factura nova, CHARGE o canvi AEAT per un avís
+classDiagram
+direction LR
+
+class DebtClaimCoordinator {
+  <<DISSENY pendent>>
+  +openOrReuseClaim()
+  +recordNoticeDecision()
+  +revalidateBeforeNotice()
+  +resolveAfterPayment()
+}
+class ClaimCaseRepository {
+  <<DISSENY pendent>>
+  +findOpenByDebt()
+  +create()
+  +appendTransition()
+  +close()
+}
+class ClaimPolicy {
+  <<DISSENY pendent>>
+  +isNoticeDue()
+  +nextDueAt()
+}
+class NotificationOutbox {
+  <<DISSENY pendent>>
+  +enqueueIdempotent()
+  +cancelPendingForClaim()
+}
+class ClaimPaymentService {
+  <<IMPLEMENTAT>>
+}
+class AcademicDecisionGateway {
+  <<UC-095/124>>
+}
+class CancellationGateway {
+  <<UC-072/074>>
+}
+
+DebtClaimCoordinator --> ClaimCaseRepository
+DebtClaimCoordinator --> ClaimPolicy
+DebtClaimCoordinator --> NotificationOutbox
+DebtClaimCoordinator --> ClaimPaymentService : when money is real
+DebtClaimCoordinator --> AcademicDecisionGateway : separate decision
+DebtClaimCoordinator --> CancellationGateway : separate decision
 ```
 
-## 5. Seqüència B — cobrament de reclamació executable
+## 5. Seqüència A — ACTUAL reclamació legacy sense moviment monetari
 
 ```mermaid
 sequenceDiagram
 autonumber
 actor O as Operador
-participant UI as Intranet/adapter [integració pendent]
-participant C as ClaimPaymentService
-participant R as ManualPaymentInvoiceRepository
-participant B as ClaimPaymentPayloadBuilder
-participant P as PaymentService
-participant DB as BD SIF
-O->>UI: Confirmar transferència ingressada d'una factura reclamada
-UI->>C: registerByUuid(db,UUID_FACTURA,amount,date,reference)
-C->>R: findByUuid(UUID_FACTURA)
-R-->>C: Factura emesa existent
-C->>B: forExistingInvoice(UUID_FACTURA,input)
-B-->>C: CHARGE i allocation CLAIM_PAYMENT a la mateixa factura
-C->>P: registerPayment(payload)
-P->>DB: INSERT payment_transaction + payment_allocation o reús idempotent
-P-->>C: UUID_PAYMENT i idempotency_reused
-C-->>UI: UUID_FACTURA original i UUID_PAYMENT
-Note over C,DB: No es crea una nova factura ni registre AEAT per cobrar una reclamació
+participant UI as Pantalla legacy
+participant AJAX as Endpoint legacy
+participant I as Intranet.php
+participant L as BD legacy
+participant SMTP as MailSMTPComvive
+
+O->>UI: Marca inscripció per reclamar
+UI->>AJAX: POST idInsc
+AJAX->>I: writer específic de fase
+I->>L: Llegir inscripció/curs/pagador
+I->>L: UPDATE reclamat/data_reclamacio/pag_obs
+I->>SMTP: Enviar correu directament
+SMTP-->>I: resultat/exception
+I-->>AJAX: OK o error textual
+AJAX-->>UI: resposta
+Note over I,SMTP: No hi ha outbox transaccional acreditat
 ```
 
-## 6. Traçabilitat
+## 6. Seqüència B — ACTUAL cobrament de reclamació SIF
 
-[UC-12 original](../06-fitxes-funcionals/uc-012.md) · [UC-24 cobrament](uc-024-registrar-cobrament-reclamacio.md) · [UC-96 pròrroga original](../06-fitxes-funcionals/uc-096.md) · [UC-95 estat acadèmic original](../06-fitxes-funcionals/uc-095.md) · [UC-25 TPV](uc-025-analitzar-fitxer-tpv.md) · [UC-56 assignar](uc-056-cercar-assignar-cobrament.md) · [ClaimPaymentService](../../sif/src/Service/ClaimPaymentService.php) · [ClaimPaymentPayloadBuilder](../../sif/src/Service/ClaimPaymentPayloadBuilder.php) · [Fluxos de morositat](../03-canvis-pendents/04-fluxos-facturacio.md) · [Traça dels fons](00-revisio-moviments-inscripcions.md).
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant UI as claim-payment-sif.js
+participant B as registerClaimPaymentSif.php
+participant C as SifInternalClaimPaymentClient
+participant A as InternalApiAuthenticator
+participant API as claim-payments/register.php
+participant Link as ClaimPaymentInvoiceLinkRepository
+participant Receipt as ClaimPaymentReceiptResolver
+participant Guard as ClaimPaymentBalanceGuard
+participant G as PaymentActionGateway
+participant CPS as ClaimPaymentService
+participant PS as PaymentService
+participant SIF as BD SIF
+participant Legacy as BD legacy
+
+O->>UI: Registrar ingrés confirmat
+UI->>B: POST + CSRF + requestId
+B->>B: sessió + same-origin + permís + fase
+B->>C: registerByInscription(...)
+C->>A: petició interna signada
+A-->>API: actor autenticat + request_id
+API->>API: validar role + payload
+API->>Link: resoldre factura/IDPAG de la inscripció
+Link-->>API: UUID_FACTURA + NUM_VISIBLE + IDPAG
+API->>Receipt: cercar rebut extern equivalent
+alt rebut existent vàlid
+  Receipt-->>API: UUID_PAYMENT reutilitzat
+else rebut nou admès
+  API->>Legacy: comprovar baseline
+  API->>Guard: assertMayCharge(F, import)
+  Guard->>SIF: SELECT factura FOR UPDATE + ledger
+  Guard-->>API: saldo anterior
+  API->>G: run(LINK_CLAIM_PAYMENT)
+  G->>SIF: payment_action_event REQUESTED
+  G->>CPS: registerByUuidInTransaction
+  CPS->>PS: registerPaymentInTransaction
+  PS->>SIF: payment_transaction + payment_allocation
+  G->>SIF: payment_action_event SUCCEEDED/REUSED
+end
+API->>Legacy: syncAfterSifSuccess
+alt sync OK
+  API-->>B: ok + payment + legacy_payment_sync
+else sync falla
+  API-->>B: 409 payment_persisted + requires_reconciliation
+end
+B-->>UI: JSON
+UI-->>O: resultat
+```
+
+## 7. Seqüència C — FINAL reclamació governada amb outbox
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant UI as Intranet
+participant D as DebtClaimCoordinator
+participant Ledger as Ledger/Factura SIF
+participant Case as ClaimCaseRepository
+participant Policy as ClaimPolicy
+participant Outbox as NotificationOutbox
+participant Worker as Notification worker
+
+O->>UI: Confirmar avis/reclamació
+UI->>D: request(claim/debt, actor)
+D->>Ledger: rellegir saldo, pagador, pròrroga
+D->>Policy: validar que l'avís és exigible
+alt NO_CHANGE / no exigible
+  D-->>UI: no canvi o reprogramació
+else exigible
+  D->>Case: open/reuse + append transition
+  D->>Outbox: enqueue idempotent
+  D-->>UI: commit + claim state
+  Worker->>Outbox: reclamar job
+  Worker->>Worker: enviar plantilla versionada
+  Worker->>Outbox: registrar lliurament/retry
+end
+Note over D,Ledger: Cap mutació fiscal pel simple avís
+```
+
+## 8. Traçabilitat
+
+| Àrea | Evidència |
+| --- | --- |
+| Fitxa funcional | [UC-012](../06-fitxes-funcionals/uc-012.md) |
+| Activitats per pàgina | [ACTUAL/FINAL](uc-012-activitats-morositat-reclamacio-actual-final.md) |
+| Cobrament derivat | [UC-024](uc-024-registrar-cobrament-reclamacio.md) |
+| Pròrroga | [UC-096](../06-fitxes-funcionals/uc-096.md) |
+| Estat acadèmic | [UC-095](../06-fitxes-funcionals/uc-095.md) |
+| UI cobrament | [claim-payment-sif.js](../../codi-drive/intranet-actual/js/claim-payment-sif.js) |
+| Bridge intranet | [registerClaimPaymentSif.php](../../codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php) |
+| Client intern | [SifInternalClaimPaymentClient.php](../../codi-drive/intranet-actual/SifInternalClaimPaymentClient.php) |
+| API SIF | [claim-payments/register.php](../../sif/public/api/claim-payments/register.php) |
+| Servei cobrament | [ClaimPaymentService.php](../../sif/src/Service/ClaimPaymentService.php) |
+| Payload/idempotència | [ClaimPaymentPayloadBuilder.php](../../sif/src/Service/ClaimPaymentPayloadBuilder.php) |
+| Factura ↔ inscripció | [ClaimPaymentInvoiceLinkRepository.php](../../sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php) |
+| Rebut extern | [ClaimPaymentReceiptResolver.php](../../sif/src/Service/ClaimPaymentReceiptResolver.php) |
+| Saldo/concurrència | [ClaimPaymentBalanceGuard.php](../../sif/src/Service/ClaimPaymentBalanceGuard.php) |
+| Sync legacy | [ClaimPaymentLegacySyncService.php](../../sif/src/Service/ClaimPaymentLegacySyncService.php) |
+| Auditoria | [PaymentActionGateway.php](../../sif/src/Service/PaymentActionGateway.php) · [PaymentActionEventRepository.php](../../sif/src/Repository/PaymentActionEventRepository.php) |
+| Ledger | [PaymentService.php](../../sif/src/Service/PaymentService.php) |
+| Regressions legacy | [ClaimPaymentLegacyBoundaryTest.php](../../sif/tests/Integration/ClaimPaymentLegacyBoundaryTest.php) |
+| Tests de claim payment | `sif/tests/Integration/ClaimPayment*Test.php` + `sif/tests/Unit/ClaimPaymentPayloadBuilderTest.php` |
+| Suite CI | [sif-tests.yml](../../.github/workflows/sif-tests.yml) |
+| Fluxos de facturació | [04-fluxos-facturacio.md](../03-canvis-pendents/04-fluxos-facturacio.md) |
+
+## 9. Estat documentat / implementat / verificat / pendent
+
+| Element | Documentat | Implementat | Verificat |
+| --- | --- | --- | --- |
+| Pantalles legacy de reclamació | Sí | Sí | Revisió estàtica |
+| Writers/correus legacy | Sí | Sí | Revisió estàtica; E2E pendent |
+| Botó/diàleg de cobrament SIF | Sí | Sí | Test boundary existent; CI verd pendent |
+| Bridge POST/CSRF/permisos | Sí | Sí | Tests existents; CI verd pendent |
+| API signada + rol | Sí | Sí | Tests existents; CI verd pendent |
+| Resolució factura/inscripció | Sí | Sí | Tests d'integració existents; CI verd pendent |
+| Idempotència/rebut extern | Sí | Sí | Tests d'integració/unitaris existents; CI verd pendent |
+| Balance guard | Sí | Sí | Tests d'integració existents; CI verd pendent |
+| Auditoria `payment_action_event` | Sí | Sí | Tests existents; CI verd pendent |
+| Sync SIF→legacy | Sí | Sí | Tests existents; CI verd pendent |
+| Claim case estructurat | Sí, FINAL | No | No |
+| Outbox notificacions | Sí, FINAL | No per UC-012 | No |
+| Política/versionat de terminis | Parcial | Legacy dispers | No |
+| Separació baixa/certificat/Moodle | Sí, FINAL | No completa | No |
+| Proves MR-12-01..08 | Sí | Parcialment automatitzades | E2E/preproducció pendent |
+
+**Criteri de tancament:** no marcar `DONE/VERIFIED` fins que la suite SIF estigui en verd, existeixi evidència E2E/preproducció dels casos crítics i es resolgui o s'accepti formalment la transició dels writers legacy a claim-case/outbox.
