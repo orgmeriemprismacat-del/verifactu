@@ -10,6 +10,24 @@ use Prisma\Sif\Service\PanelLaunchAuthenticator;
 $config = require dirname(__DIR__, 3) . '/config/sif.php';
 $panelConfig = $config['panel'] ?? [];
 
+$intranetBaseUrl = rtrim(trim((string) ($panelConfig['intranet_base_url'] ?? '')), '/');
+$intranetParts = parse_url($intranetBaseUrl);
+$intranetHost = is_array($intranetParts)
+    ? strtolower(trim((string) ($intranetParts['host'] ?? '')))
+    : '';
+if (
+    !is_array($intranetParts)
+    || strtolower((string) ($intranetParts['scheme'] ?? '')) !== 'https'
+    || preg_match('/^intranet(?:-(?:dev|test|pre))?\\.prisma\\.cat$/D', $intranetHost) !== 1
+    || isset($intranetParts['user'])
+    || isset($intranetParts['pass'])
+    || isset($intranetParts['query'])
+    || isset($intranetParts['fragment'])
+) {
+    throw new RuntimeException('SIF intranet base URL is not allowed');
+}
+$returnToIntranetUrl = $intranetBaseUrl . '/sif-verifactu.php';
+
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
@@ -55,7 +73,7 @@ if (!is_array($actor)) {
 <title>Incidències SIF</title><link rel="stylesheet" href="./style.css"></head>
 <body><main class="shell"><section class="empty-state"><h1>Incidències SIF</h1>
 <p><?= htmlspecialchars($launchError, ENT_QUOTES, 'UTF-8') ?></p>
-<p><a href="https://intranet.prisma.cat/sif-verifactu.php">Tornar a la intranet</a></p></section></main></body></html><?php
+<p><a href="<?= htmlspecialchars($returnToIntranetUrl, ENT_QUOTES, 'UTF-8') ?>">Tornar a la intranet</a></p></section></main></body></html><?php
     return;
 }
 
@@ -87,7 +105,8 @@ $csrf = $session->csrfToken();
 
 <main id="incident-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
-      data-can-manage="<?= $canManage ? '1' : '0' ?>">
+      data-can-manage="<?= $canManage ? '1' : '0' ?>"
+      data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
             <h1>Gestió d’incidències</h1>
