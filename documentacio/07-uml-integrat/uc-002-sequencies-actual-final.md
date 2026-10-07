@@ -1,6 +1,6 @@
 # UC-002 · Seqüències ACTUAL / FINAL — Registrar pagament
 
-**Revalidació:** 2026-10-07 · **Base:** `main@a26e58f4959b41bea76d11e500c77c524067a331`
+**Revalidació:** 2026-10-07 · **Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`
 
 ## 1. ACTUAL — `/alumnes/pagaments/` → SIF
 
