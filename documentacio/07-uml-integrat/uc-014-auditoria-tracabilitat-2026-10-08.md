@@ -213,6 +213,20 @@ Es mantenen:
 - merchant/terminal/key;
 - API interna HMAC.
 
+## 7.1 PR i verificació CI de la branca
+
+S'ha obert el **PR #227** `fix(UC-014): tancar frontera navegador-checkout i reconciliar auditoria` en estat **draft**, base `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`.
+
+Head inicial del PR: `9fcc7177091d207d51249bc0cb318917655abe2a`.
+
+Execucions observades sobre aquest head:
+
+- `UC-014 SIF course checks` — run `37705155510`, job `113077647810`: `failure`, però `runner_id=0`, `runner_name=""`, `steps=[]`, durada aproximada 2 s.
+- `SIF PHP MySQL tests` — run `37705155559`, job `113077647988`: mateix patró `runner_id=0`, `steps=[]`.
+- els altres workflows disparats pel PR mostren el mateix tipus de finalització sense steps.
+
+Conclusió: **NO EXECUTAT PER INFRAESTRUCTURA DE RUNNER**. No hi ha evidència d'un test PHP/MySQL fallit en aquesta branca, però tampoc hi ha evidència verda nova. El PR ha de continuar draft.
+
 ## 8. Pendent abans de fusionar aquesta branca
 
 1. Executar realment `php sif/tests/run-uc014-tests.php` o el workflow equivalent amb runner funcional.
