@@ -110,7 +110,7 @@ La suite global del mateix tall va quedar en **922 passades / 6 fallades**, tote
 
 ### Nova extensió d'evidència 2026-10-04
 
-Després d'aquest PASS s'ha incorporat la conciliació d'intents `UNCERTAIN` des d'evidència privada estructurada. Aquesta extensió té tests nous i **no s'ha de donar per verificada fins que el workflow dedicat del head final torni a PASS**.
+Després d'aquest PASS es va incorporar la conciliació d'intents `UNCERTAIN` des d'evidència privada estructurada. El HEAD final del PR #133 (`991accd...`) va acabar posteriorment amb `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` en **SUCCESS**, de manera que aquesta extensió queda verificada per aquell tall.
 
 
 ### Autorització i ownership d'evidència
@@ -124,4 +124,26 @@ Després del tall 57/57 s'han incorporat també:
 - mutacions AEAT autoritzades només amb `read && reconcile`;
 - `capabilities.reconcile` per no mostrar mutacions a rols només-lectura.
 
-Aquestes extensions **no substitueixen** l'evidència de preproducció real i només es poden marcar verificades quan el workflow `UC-009 AEAT audit` del head que les conté acaba en PASS.
+Aquestes extensions **no substitueixen** l'evidència de preproducció real. Per al tall del PR #133 consten verificades pel workflow del HEAD final; qualsevol canvi posterior requereix una nova execució sobre el seu propi HEAD.
+
+## 9. Reobertura tècnica — 2026-10-08
+
+Aquest document continua sent evidència històrica del tall 30/09–04/10. El UC-009 s'ha reobert tècnicament perquè els PR posteriors han afegit runtime AEAT TEST/PROD i release gate.
+
+### Canvis del PR #213
+
+- ledger d'intents: TEST=`preproduction`, PROD=`production`;
+- `AeatReleaseGateTest` incorporat al runner UC-009;
+- plantilles runtime TEST/PROD completades;
+- `SIF_AEAT_MODE` documentada com a variable canònica;
+- classes, seqüències, activitats i traçabilitat actualitzades.
+
+### Estat CI del nou tall
+
+Els workflows del PR #213 es creen però finalitzen en `failure` en pocs segons sense passos/logs disponibles. Per tant, el nou tall queda **IMPLEMENTAT / CI HEAD NO ACREDITAT** i no substitueix l'evidència verda dels commits històrics.
+
+### Estat operatiu
+
+Preproducció real continua pendent. Producció és **NO-GO**, encara que el transport PROD existeixi sota `AeatReleaseGate`.
+
+Referència consolidada: `documentacio/07-uml-integrat/uc-009-revalidacio-2026-10-08.md`.
