@@ -1,9 +1,9 @@
 # UC-010 · Diagrama de classes ACTUAL / FINAL
 
-**ACTUAL** = baseline de `main` abans de l'auditoria del 2026-10-03.  
-**FINAL** = arquitectura implementada a la branca `audit/uc-010-governanca-versio-2026-10-03`.
+**ACTUAL** = baseline històric anterior a la implementació executable UC-010.  
+**FINAL** = arquitectura actual de `main` més el hardening del builder incorporat al PR #212.
 
-## 1. ACTUAL — persistència sense servei UC-010
+## 1. ACTUAL — persistència sense writer executable
 
 ```mermaid
 classDiagram
@@ -12,47 +12,13 @@ direction LR
 class MigrationRunner {
   +migrate(PDO) array
   +inspect(PDO) array
-  +expectedSchema() array
 }
 class SifConfig {
   <<PHP config>>
-  env
-  db
-  internal_api
-  redsys
-  aeat
 }
-class sif_version {
-  <<SQL>>
-  UUID_VERSION
-  VERSION_CODE
-  GIT_REVISION
-  ARTIFACT_HASH
-  CONFIG_HASH
-  DATABASE_VERSION
-  STATUS
-  ACTIVATED_AT
-}
-class sif_declaration {
-  <<SQL>>
-  UUID_DECLARATION
-  UUID_VERSION
-  DOCUMENT_HASH
-  STORAGE_KEY
-  APPROVED_BY
-  STATUS
-}
-class backup_restore_evidence {
-  <<SQL>>
-  UUID_EVIDENCE
-  ENVIRONMENT
-  BACKUP_HASH
-  STATUS
-  INTEGRITY_RESULT
-}
-class PanelLaunchAuthenticator {
-  +authenticate(input,path) actor
-}
+class sif_version
+class sif_declaration
+class backup_restore_evidence
 class SifVersionManager {
   <<NO EXISTIA>>
 }
@@ -63,16 +29,12 @@ class VersionPanel {
 MigrationRunner ..> sif_version : schema only
 MigrationRunner ..> sif_declaration : schema only
 MigrationRunner ..> backup_restore_evidence : schema only
-SifConfig ..> MigrationRunner
-PanelLaunchAuthenticator ..> VersionPanel : infraestructura reutilitzable
 SifVersionManager ..> sif_version : absent
 ```
 
-### Lectura
+El baseline tenia estructures de dades, però no un únic writer, gate de runtime, manifest físic, activació serialitzada ni panell UC-010.
 
-El baseline tenia dades estructurals, però no un writer ni un gate UC-010. `STATUS` no era una exclusió transaccional.
-
-## 2. FINAL — domini de governança executable
+## 2. FINAL — domini executable
 
 ```mermaid
 classDiagram
@@ -90,19 +52,32 @@ class SifVersionService {
 class RuntimeVersionInspector {
   +inspect(PDO,config) array
 }
+class ReleaseManifestBuilder {
+  +build(baseDir,destination) array
+}
 class ReleaseManifestVerifier {
+  +governedRoots() array
   +verify(baseDir,manifestPath) array
 }
 class RuntimeConfigFingerprint {
   +hash(config) string
 }
+class SifVersionEvidenceVerifier {
+  +verify(PDO,uuidVersion) array
+}
 class MigrationRunner {
   +inspect(PDO) array
+}
+class PayloadIdempotencyValidator {
+  +calculateHash(payload) string
+  +assertMatches(payload,storedHash)
 }
 class SifVersionRepository {
   +registerCandidate(PDO,input) array
   +findByUuid(PDO,uuid,forUpdate) array
+  +state(PDO) array
   +lockState(PDO) array
+  +activeRows(PDO) array
   +activeRowsForUpdate(PDO) array
   +activate(PDO,uuid)
 }
@@ -125,15 +100,22 @@ class SifAuditEventRepository {
 class OperationalEventRepository {
   +append(PDO,event) string
 }
+class InternalApiRequestRepository {
+  +claim(PDO,requestId,keyId,actorId,roles,method,path,bodyHash,requestedAt)
+}
 class VersionPanelSession {
   +start()
   +establish(actor)
   +actor() array
   +csrfToken() string
   +assertCsrf(token)
+  +destroy()
 }
 class PanelLaunchAuthenticator {
   +authenticate(input,path) actor
+}
+class SifPanelLaunchToken {
+  +create(actorId,roles) array
 }
 class VersionActions {
   <<HTTP POST>>
@@ -141,6 +123,7 @@ class VersionActions {
 class VersionAppJS {
   <<Browser>>
 }
+
 class sif_version
 class sif_declaration
 class sif_version_state
@@ -148,7 +131,9 @@ class sif_version_activation
 class backup_restore_evidence
 class sif_audit_event
 class operational_event
+class internal_api_request
 
+ReleaseManifestBuilder ..> ReleaseManifestVerifier : governedRoots
 SifVersionService --> RuntimeVersionInspector
 RuntimeVersionInspector --> ReleaseManifestVerifier
 RuntimeVersionInspector --> RuntimeConfigFingerprint
@@ -159,6 +144,9 @@ SifVersionService --> BackupRestoreEvidenceRepository
 SifVersionService --> SifVersionActivationRepository
 SifVersionService --> SifAuditEventRepository
 SifVersionService --> OperationalEventRepository
+SifVersionRepository --> PayloadIdempotencyValidator
+SifDeclarationRepository --> PayloadIdempotencyValidator
+SifVersionActivationRepository --> PayloadIdempotencyValidator
 
 SifVersionRepository --> sif_version
 SifVersionRepository --> sif_version_state
@@ -167,25 +155,40 @@ BackupRestoreEvidenceRepository --> backup_restore_evidence
 SifVersionActivationRepository --> sif_version_activation
 SifAuditEventRepository --> sif_audit_event
 OperationalEventRepository --> operational_event
+InternalApiRequestRepository --> internal_api_request
 
+SifPanelLaunchToken --> PanelLaunchAuthenticator : HMAC contract
+PanelLaunchAuthenticator --> InternalApiRequestRepository : anti-replay
+PanelLaunchAuthenticator --> VersionPanelSession
 VersionAppJS --> VersionActions : JSON + CSRF
 VersionActions --> VersionPanelSession
 VersionActions --> SifVersionService
-PanelLaunchAuthenticator --> VersionPanelSession : launch HMAC
+
+SifVersionEvidenceVerifier --> RuntimeVersionInspector
+SifVersionEvidenceVerifier --> backup_restore_evidence
+SifVersionEvidenceVerifier --> sif_version
+SifVersionEvidenceVerifier --> sif_declaration
+SifVersionEvidenceVerifier --> sif_version_state
+SifVersionEvidenceVerifier --> sif_version_activation
+SifVersionEvidenceVerifier --> sif_audit_event
+SifVersionEvidenceVerifier --> operational_event
 ```
 
 ## 3. Responsabilitats i invariants
 
-| Component | Responsabilitat | No ha de fer |
+| Component | Responsabilitat | Invariant principal |
 | --- | --- | --- |
-| `RuntimeVersionInspector` | observar runtime | activar ni desplegar |
-| `SifVersionRepository` | candidata + estat actiu | verificar bytes |
-| `SifDeclarationRepository` | persistir aprovació/hash | crear/signar el document |
-| `SifVersionActivationRepository` | journal immutable | editar activacions antigues |
-| `SifVersionService` | orquestrar gate | executar FTP/deploy |
-| `VersionActions` | frontera HTTP | confiar en rols/valors del navegador |
-| `VersionAppJS` | UX | decidir hashes o permisos |
-| UC-85 | generar evidència backup | activar UC-010 |
+| `ReleaseManifestBuilder` | generar manifest determinista | fora del release i sense symlinks |
+| `ReleaseManifestVerifier` | verificar bytes/exhaustivitat | drift o fitxer extra → NO-GO |
+| `RuntimeVersionInspector` | observar runtime | no activa ni desplega |
+| `RuntimeConfigFingerprint` | fingerprint funcional | secrets reduïts a `SET/EMPTY` |
+| `SifVersionRepository` | candidata + singleton/ACTIVE | una sola ACTIVE |
+| `SifDeclarationRepository` | aprovació/hash | només DRAFT via servei |
+| `SifVersionActivationRepository` | journal | append-only |
+| `SifVersionService` | orquestrar gate | únic writer canònic |
+| `VersionPanelSession` | sessió/CSRF/TTL | fail-closed |
+| `SifPanelLaunchToken` + authenticator | launch HMAC | host/path/replay estrictes |
+| `SifVersionEvidenceVerifier` | evidència postactivació | read-only, no autoritza producció |
 
 ## 4. Persistència FINAL
 
@@ -208,6 +211,7 @@ erDiagram
     varchar STATUS
     varchar IDEMPOTENCY_KEY UK
     char IDEMPOTENCY_PAYLOAD_HASH
+    tinyint ACTIVE_UNIQUE_GUARD UK
     datetime ACTIVATED_AT
   }
   sif_version_state {
@@ -224,18 +228,34 @@ erDiagram
     varchar APPROVED_BY
     varchar STATUS
     varchar IDEMPOTENCY_KEY UK
+    char IDEMPOTENCY_PAYLOAD_HASH
   }
   sif_version_activation {
     bigint ID PK
     char UUID_ACTIVATION UK
     varchar IDEMPOTENCY_KEY UK
+    char IDEMPOTENCY_PAYLOAD_HASH
     char UUID_VERSION FK
     char PREVIOUS_UUID_VERSION FK
     char UUID_DECLARATION FK
     char UUID_BACKUP_EVIDENCE FK
+    char RUNTIME_GIT_REVISION
     char RUNTIME_ARTIFACT_HASH
     char RUNTIME_CONFIG_HASH
     varchar RUNTIME_DATABASE_VERSION
     json RUNTIME_EVIDENCE_JSON
+    varchar STATUS
   }
 ```
+
+## 5. Guards físics de BD
+
+- `uq_sif_version_single_active`: com a màxim una `ACTIVE`;
+- `chk_sif_version_status_uc010`;
+- `chk_sif_version_activation_status_uc010`;
+- `chk_sif_version_state_singleton_uc010`;
+- `trg_sif_version_activation_no_update`;
+- `trg_sif_version_activation_no_delete`;
+- `trg_sif_version_state_no_delete`.
+
+**Pendent de decisió:** `sif_declaration` no té encara guard SQL d'immutabilitat.
