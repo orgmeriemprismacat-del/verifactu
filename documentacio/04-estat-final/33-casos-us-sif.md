@@ -111,7 +111,7 @@ Les associacions discontínues amb AEAT indiquen funcionalitat prevista, no disp
 | UC-09 | Remetre registre a AEAT | `[DISSENY]` | `fiscal_queue` existent; client/certificat/respostes pendents |
 | UC-10 | Gestionar configuració i versió | `[IMPLEMENTAT EN BRANCA · CI/E2E PENDENT]` | governança executable, panell, manifest/config/BD, declaració, preflight i journal d'activació; producció no autoritzada |
 | UC-11 | Importar factura històrica | `[BASE]` | `HistoricalInvoiceMigrationService` i repositori propi |
-| UC-12 | Gestionar el cicle de morositat i reclamació | `[PARCIAL]` | pantalles legacy i decisió funcional; correus/outbox pendents |
+| UC-12 | Gestionar el cicle de morositat i reclamació | `[PARCIAL_IMPLEMENTAT]` | cobrament de reclamació SIF implementat i auditat; pantalles/writers legacy actius; claim-case, outbox, separació acadèmica i E2E pendents |
 | UC-13 | Orquestrar la doble facturació USOC | `[PARCIAL]` | `RedsysUsocInvoiceService` i `UsocEntityInvoiceService`; dades fiscals reals pendents |
 
 ## 5. UC-01 - Emetre o reutilitzar una factura
