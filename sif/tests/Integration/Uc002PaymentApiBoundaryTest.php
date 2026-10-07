@@ -24,6 +24,11 @@ final class Uc002PaymentApiBoundaryTest
         Assert::stringContainsString('array_intersect($roles, $allowedRoles)', $source);
         Assert::stringContainsString("Payment registration role is not authorized", $source);
         Assert::stringContainsString("Cache-Control: private, no-store", $source);
+        Assert::stringContainsString('InstallmentEnrollmentFundAllocationService', $source);
+        Assert::stringContainsString('EnrollmentFundMovementRepository', $source);
+        Assert::stringContainsString("'INSTALLMENT_PAYMENT'", $source);
+        Assert::stringContainsString("'enrollment_fund_allocation'", $source);
+        Assert::stringContainsString('registerPaymentInTransaction', $source);
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
