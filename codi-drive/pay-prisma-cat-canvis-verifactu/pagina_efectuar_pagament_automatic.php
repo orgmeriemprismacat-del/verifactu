@@ -14,7 +14,13 @@ $legacyDrainConfirmed = filter_var(
 );
 
 // DRAIN is a valid operational phase, but it must stop before DB access and
-// before creating a new SIF/Redsys payment intent.
+// before creating a new SIF/Redsys payment intent. The inverse combination
+// (cutover=0/drain=1) is invalid and must fail closed at runtime too.
+if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Configuració de tall de pagament no vàlida.');
+}
 if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
@@ -26,6 +32,7 @@ $sifMerchantUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
 $legacyMerchantUrl = trim((string) getenv('SIF_REDSYS_LEGACY_CALLBACK_URL'));
 $returnBaseUrl = rtrim(trim((string) getenv('SIF_REDSYS_RETURN_BASE_URL')), '/');
 $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+$expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
 $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 
 if ($gatewayUrl === '') {
@@ -33,6 +40,13 @@ if ($gatewayUrl === '') {
 }
 if (!str_starts_with($gatewayUrl, 'https://')) {
     throw new RuntimeException('REDSYS_GATEWAY_URL_MUST_USE_HTTPS');
+}
+if ($expectedGatewayHost === '') {
+    throw new RuntimeException('SIF_REDSYS_EXPECTED_GATEWAY_HOST_NOT_CONFIGURED');
+}
+$gatewayHost = strtolower((string) parse_url($gatewayUrl, PHP_URL_HOST));
+if ($gatewayHost === '' || !hash_equals($expectedGatewayHost, $gatewayHost)) {
+    throw new RuntimeException('REDSYS_GATEWAY_URL_HOST_MISMATCH');
 }
 
 if ($expectedPayHost === '') {
@@ -80,14 +94,26 @@ if ($courseCutoverEnabled) {
 // course/amount/approval from the POST form as its source of truth.
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
+require_once __DIR__ . '/CourseCheckoutToken.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
     }
+    $checkoutIdentity = CourseCheckoutToken::verify((string) ($_POST['checkout_token'] ?? ''));
+    $postedIdPag = trim((string) ($_POST['idPag'] ?? ''));
+    if ($postedIdPag === '' || !ctype_digit($postedIdPag)
+        || (int) $postedIdPag !== (int) $checkoutIdentity['idpag']
+    ) {
+        throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+    }
+
     $paymentGateDb = new ConnexioBBDDSTMT();
     $paymentGateDb->connectarBD();
     try {
         $validatedCheckout = JasomNovicePaymentGate::assertCanPrepare($paymentGateDb->connexio, $_POST);
+        if ((int) ($validatedCheckout['enrollment_id'] ?? 0) !== (int) $checkoutIdentity['enrollment_id']) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
     } finally {
         $paymentGateDb->desconectarBD();
     }
