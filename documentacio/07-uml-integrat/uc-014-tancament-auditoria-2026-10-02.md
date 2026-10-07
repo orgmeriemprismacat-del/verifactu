@@ -1,5 +1,7 @@
 # UC-014 — Tancament d'auditoria i implementació
 
+> **Estat revalidat 08/10/2026:** aquest tancament queda temporalment reobert. El nucli SIF no es considera regressat, però la [reauditoria 08/10](uc-014-auditoria-tracabilitat-2026-10-08.md) ha detectat i corregit a branca P1 de token/checkout/cutover/gateway; cal gate efectiu i verd abans de restaurar `AUDIT_CLOSED`.
+
 **Data:** 02/10/2026  
 **Cas:** UC-014 · Comprar curs normal per Redsys  
 **Estat:** **AUDITORIA TANCADA · IMPLEMENTACIÓ TANCADA · ACCEPTACIÓ OPERATIVA PENDENT**
