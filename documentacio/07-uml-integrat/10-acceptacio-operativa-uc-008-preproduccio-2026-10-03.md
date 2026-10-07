@@ -38,6 +38,7 @@ export SIF_PANEL_LAUNCH_SECRET="<PANEL_SECRET_PREPROD_MIN_32>"
 export SIF_PANEL_INCIDENTS_PATH="/sif/incidencies/"
 export SIF_PANEL_LAUNCH_MAX_SKEW=120
 export SIF_PANEL_SESSION_NAME="SIFPANELSESSID"
+export SIF_INTRANET_BASE_URL="https://intranet-pre.prisma.cat"
 
 export SIF_E2E_INCIDENT_PANEL_URL="https://pay-pre.prisma.cat/sif/incidencies/"
 export SIF_E2E_INCIDENT_EXPECTED_HOST="pay-pre.prisma.cat"
@@ -94,6 +95,10 @@ export SIF_PANEL_INCIDENTS_PATH="/sif/incidencies/"
 export SIF_PANEL_LAUNCH_KEY_ID="<MATEIX_PANEL_KEY_ID_PREPROD>"
 export SIF_PANEL_LAUNCH_SECRET="<MATEIX_PANEL_SECRET_PREPROD>"
 ```
+
+La superfície `sif-verifactu.php` i els seus AJAX/assets han de treballar amb **rutes same-origin**. No s'accepta cap `https://intranet.prisma.cat/...` hardcoded en aquesta pantalla quan s'executa a `intranet-pre`.
+
+El handoff del panell està vinculat a l'entorn: amb `SIF_ENV=preproduction`, `SifPanelLaunchToken` només admet `pay-pre.prisma.cat`; amb `SIF_ENV=production`, només `pay.prisma.cat`. Un mismatch és un **STOP**.
 
 ## 4. Evidència del menú a intranet-pre
 
@@ -199,11 +204,12 @@ Amb un usuari gestor real a **intranet-pre**:
 1. entrar a `/sif-verifactu.php`;
 2. prémer «Obrir incidències SIF»;
 3. comprovar que s'obre **pay-pre**, no pay de producció;
-4. obrir l'incident sintètic;
-5. `ASSIGN`;
-6. `ADD_EVIDENCE`;
-7. `RESOLVE` amb criteri de tancament, notes i evidència;
-8. comprovar el timeline i l'estat final `RESOLVED`.
+4. comprovar que els retorns i deep-links del panell apunten a **intranet-pre**, no a `intranet.prisma.cat`;
+5. obrir l'incident sintètic;
+6. `ASSIGN`;
+7. `ADD_EVIDENCE`;
+8. `RESOLVE` amb criteri de tancament, notes i evidència;
+9. comprovar el timeline i l'estat final `RESOLVED`.
 
 No usar `DISMISS` per aquesta evidència perquè el gate exigeix el flux de resolució.
 
