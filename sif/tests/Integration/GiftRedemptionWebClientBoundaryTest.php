@@ -22,13 +22,23 @@ final class GiftRedemptionWebClientBoundaryTest
         Assert::stringContainsString("X-SIF-Signature", $source);
         Assert::stringContainsString("hash('sha256', \$body)", $source);
         Assert::stringContainsString("requires HTTPS", $source);
-        Assert::stringContainsString("trusted_price_snapshot", $source);
-        Assert::stringContainsString("holder_party_key", $source);
+        Assert::stringContainsString(
+            "array_key_exists('holder_party_key', \$payload)",
+            $source
+        );
+        Assert::stringContainsString(
+            "array_key_exists('trusted_price_snapshot', \$payload)",
+            $source
+        );
+        Assert::stringContainsString(
+            'Gift holder and pricing must not be supplied by the web caller',
+            $source
+        );
         Assert::same(false, str_contains($source, '?gift_code='));
         Assert::same(false, str_contains($source, 'http_build_query'));
     }
 
-    public function testLegacyWriterIsNotYetSilentlyWiredToUntrustedBrowserIdentity(): void
+    public function testLegacyWriterIsNotYetWiredBeforeRetrySafetyIsClosed(): void
     {
         $root = dirname(__DIR__, 3);
         $source = file_get_contents(
