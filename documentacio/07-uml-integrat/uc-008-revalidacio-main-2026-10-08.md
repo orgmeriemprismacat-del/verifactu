@@ -34,7 +34,7 @@ Aquest buit s'ha corregit al PR #214. L'estat correcte després del hardening é
 
 ### 2.2. API interna i launch vinculats a entorn
 
-`SifInternalIncidentClient` restringeix l'API d'incidències a hosts `pay*.prisma.cat` per HTTPS i aplica la correspondència d'entorn. `SifPanelLaunchToken` manté la mateixa allowlist i afegeix la regla:
+`SifInternalIncidentClient` restringeix l'API d'incidències a hosts `pay*.prisma.cat` per HTTPS, aplica la correspondència d'entorn i exigeix que la URL real coincideixi amb el path HMAC signat, sense credentials/query/fragment ni ports no HTTPS. `SifPanelLaunchToken` manté la mateixa allowlist i afegeix la regla:
 
 - `SIF_ENV=preproduction` → únicament `pay-pre.prisma.cat`;
 - `SIF_ENV=production` → únicament `pay.prisma.cat`.
@@ -77,7 +77,7 @@ L'últim baseline global verd anterior al hardening és:
 - `1343 passed / 0 failed`;
 - inclou lifecycle, concurrència, HMAC, panell, preflight, evidence gate, manager E2E, Redsys i AEAT vinculats al UC-008.
 
-Els workflows del PR #214 han acabat en aproximadament 3–4 segons sense cap step disponible. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
+Els workflows del PR #214 han acabat en aproximadament 3–4 segons sense cap step disponible. En el re-run de `SIF PHP MySQL tests`, el job retorna `runner_id=0`, `runner_name=""` i `steps=[]`, és a dir, no arriba a assignar-se cap runner ni a executar codi. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
 
 Per tant:
 
