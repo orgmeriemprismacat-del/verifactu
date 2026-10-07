@@ -220,6 +220,73 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::stringContainsString('$url = $merchantUrl;', $cutoverBlock);
     }
 
+    public function testInvalidCutoverPhaseFailsClosedBeforeDependencies(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/pagina_efectuar_pagament_automatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php',
+            'codi-drive/web-actual/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/doit.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('if (!$courseCutoverEnabled && $legacyDrainConfirmed)', $source);
+
+            $invalidGuard = strpos($source, 'if (!$courseCutoverEnabled && $legacyDrainConfirmed)');
+            $firstInclude = strpos($source, 'include(');
+            $firstRequire = strpos($source, 'require_once');
+
+            $firstDependency = $firstInclude;
+            if ($firstDependency === false || ($firstRequire !== false && $firstRequire < $firstDependency)) {
+                $firstDependency = $firstRequire;
+            }
+
+            Assert::same(true, $invalidGuard !== false);
+            Assert::same(true, $firstDependency === false || $invalidGuard < $firstDependency);
+        }
+    }
+
+    public function testCourseCheckoutRequiresSignedIdpagAndEnrollmentIdentity(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/pagina_efectuar_pagament_automatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('CourseCheckoutToken::verify', $source);
+            Assert::stringContainsString("\$_POST['checkout_token']", $source);
+            Assert::stringContainsString("\$checkoutIdentity['idpag']", $source);
+            Assert::stringContainsString("\$checkoutIdentity['enrollment_id']", $source);
+
+            $tokenGuard = strpos($source, 'CourseCheckoutToken::verify');
+            $gate = strpos($source, 'JasomNovicePaymentGate::assertCanPrepare');
+            Assert::same(true, $tokenGuard !== false && $gate !== false && $tokenGuard < $gate);
+        }
+
+        foreach ([
+            'codi-drive/web-actual/PagamentCursAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/PagamentCursAutomatic.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('CourseCheckoutToken::issue', $source);
+            Assert::stringContainsString("name='checkout_token'", $source);
+            Assert::stringContainsString("getenv('UC014_COURSE_CHECKOUT_URL')", $source);
+            Assert::stringContainsString("getenv('SIF_REDSYS_EXPECTED_PAY_HOST')", $source);
+        }
+    }
+
+    public function testCandidateGatewayHostMustMatchEnvironmentConfiguration(): void
+    {
+        $source = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php'
+        );
+
+        Assert::stringContainsString("getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')", $source);
+        Assert::stringContainsString('SIF_REDSYS_EXPECTED_GATEWAY_HOST_NOT_CONFIGURED', $source);
+        Assert::stringContainsString('REDSYS_GATEWAY_URL_HOST_MISMATCH', $source);
+        Assert::stringContainsString('hash_equals($expectedGatewayHost, $gatewayHost)', $source);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
