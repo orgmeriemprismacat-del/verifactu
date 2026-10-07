@@ -12,8 +12,7 @@ include ('../../inc/missatgesError.php');
 include ('../../ClaimLegacyMutationGuard.php');
 
 try {
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
+	ClaimLegacyMutationGuard::restoreSessionObjects();
 
 	ClaimLegacyMutationGuard::assertAllowed($_SESSION['usuari'], $_SESSION['intranet']);
 
@@ -21,18 +20,17 @@ try {
 
 	$mostrar = 	$_SESSION['intranet']->updateSendMsg_LastClaimPay($idInsc);
 
-	$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = serialize($_SESSION['intranet']);
 
 	echo $mostrar;
 }
-catch(Exception $e) {
+catch(Throwable $e) {
 	$code = (int) $e->getCode();
 	$status = ($code >= 400 && $code <= 599) ? $code : 500;
 	http_response_code($status);
 	echo missatgeError($e->getCode());
-	$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = serialize($_SESSION['intranet']);
+}
+finally {
+	ClaimLegacyMutationGuard::persistSessionObjects();
 }
 
 ?>
