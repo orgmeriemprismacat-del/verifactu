@@ -11,7 +11,7 @@ final class FiscalYearResolverTest
     public function testUsesEuropeMadridIssueYear(): void
     {
         $resolver = new FiscalYearResolver(
-            new \DateTimeImmutable('2027-01-01T00:30:00+01:00')
+            new \DateTimeImmutable('2026-12-31T23:30:00+00:00')
         );
 
         Assert::same(2027, $resolver->currentIssueYear());
