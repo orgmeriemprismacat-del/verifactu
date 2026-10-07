@@ -7,51 +7,128 @@ include("../Text.php");
 include("../Numero.php");
 include("../Edicio.php");
 include("../PagamentGrupAutomatic.php");
+require_once __DIR__ . '/../inc/PackPaymentAccessToken.php';
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
 
 try {
-	$encr = substr(explode("?", $_SERVER["REQUEST_URI"])[1], "8", "-16");
+    $connexio = new ConnexioBBDDSTMT();
+    $connexio->connectarBD();
 
-	$connexio = new ConnexioBBDDSTMT();
-	$connexio->connectarBD();
+    $cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+                    AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+    $stmt = $connexio->prepare($cnsParam);
+    $stmt->bind_param("s", $tipusParam);
+    $tipusParam = 'keyEncriptar';
+    $stmt->execute();
+    $stmt->bind_result($keyEncr);
+    $stmt->fetch();
+    $connexio->closeStmt();
 
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
-	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
-	$connexio->closeStmt();
+    $secureToken = trim((string) ($_COOKIE['uc015_pack_payment_access'] ?? ''));
+    $originalIdPag = null;
 
-	$cipher = "AES-128-CBC";
-	$mostrar = '';
+    if ($secureToken !== '') {
+        try {
+            // SEC-015-02: pv2 autentica domini + IV + ciphertext abans de desxifrar.
+            $originalIdPag = PackPaymentAccessToken::decode($secureToken, $keyEncr);
+        }
+        catch (Throwable $tokenException) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
+    }
+    else {
+        /*
+         * Compatibilitat temporal per enllaços /pagaments/<legacy-token> ja enviats.
+         * És opt-in i fail-closed per defecte perquè el format històric no autentica l'IV.
+         * Retirar aquesta branca quan s'hagin migrat/expirat els enllaços antics compartits.
+         */
+        $legacyAllowed = filter_var(
+            getenv('PACK_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        );
+        if (!$legacyAllowed) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
 
-	$c = base64_decode($encr);
-   $cipher="AES-128-CBC";
-   $ivlen = openssl_cipher_iv_length($cipher);
-   $iv = substr($c, 0, $ivlen);
-   $hmac = substr($c, $ivlen, $sha2len=32);
-   $ciphertext_raw = substr($c, $ivlen+$sha2len);
-   $original_idInsc = openssl_decrypt($ciphertext_raw, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-   $calcmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-   if (hash_equals($hmac, $calcmac)) {
-		$pagament = new PagamentGrupAutomatic($original_idInsc);
-		$mostrar = $pagament->mostrar();
-   }
-	else {
-		$mostrar = missatgeError('1501');
-	}
+        $legacyToken = trim((string) ($_GET['keyEncr'] ?? ''));
+        if ($legacyToken === '' || strlen($legacyToken) > 2048) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
 
-	$connexio->desconectarBD();
+        $raw = base64_decode($legacyToken, true);
+        $cipher = 'AES-128-CBC';
+        $ivLength = openssl_cipher_iv_length($cipher);
+        $macLength = 32;
 
-	echo $mostrar;
+        if (!is_string($raw)
+            || !is_int($ivLength)
+            || $ivLength <= 0
+            || strlen($raw) < $ivLength + $macLength + 1
+        ) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
+
+        $iv = substr($raw, 0, $ivLength);
+        $mac = substr($raw, $ivLength, $macLength);
+        $ciphertext = substr($raw, $ivLength + $macLength);
+        $calculatedMac = hash_hmac('sha256', $ciphertext, $keyEncr, true);
+
+        // Encara que el format legacy no cobreix l'IV, mai desxifrar abans de validar la MAC disponible.
+        if (!hash_equals($mac, $calculatedMac)) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
+
+        $legacyPlain = openssl_decrypt(
+            $ciphertext,
+            $cipher,
+            $keyEncr,
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+        if (!is_string($legacyPlain)
+            || preg_match('/^[1-9][0-9]*$/D', $legacyPlain) !== 1
+        ) {
+            $connexio->desconectarBD();
+            http_response_code(400);
+            echo missatgeError('1501');
+            return;
+        }
+
+        $originalIdPag = (int) $legacyPlain;
+    }
+
+    $pagament = new PagamentGrupAutomatic($originalIdPag);
+    $mostrar = $pagament->mostrar();
+
+    $connexio->desconectarBD();
+    echo $mostrar;
 }
 catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+    if ($e->getCode() == 404) {
+        echo mostrarPagina404();
+    }
+    else {
+        echo missatgeError($e->getCode());
+    }
 }
 
 ?>
