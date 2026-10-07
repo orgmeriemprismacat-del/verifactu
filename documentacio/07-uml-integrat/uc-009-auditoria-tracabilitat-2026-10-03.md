@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | Fitxa funcional | DOCUMENTAT | existeix i és extensa; requeria revalidar estat CI/canal real |
 | Codi worker/cua | IMPLEMENTAT + VERIFICAT UC-009 | claim, fencing, intents, retry/dead-letter, REVIEW |
-| Transport AEAT | IMPLEMENTAT PREPROD | SOAP/mTLS restringit deliberadament a endpoint de proves |
+| Transport AEAT | IMPLEMENTAT TEST/PROD AMB GATE | endpoints canònics TEST/PROD; PROD exigeix `AeatReleaseGate` |
 | Panell intranet | IMPLEMENTAT | PHP + JS + bridge + HMAC + API interna |
 | Reconciliació REVIEW | IMPLEMENTAT + VERIFICAT UC-009 | sense segon SOAP, amb hash i latest attempt |
 | Classes ACTUAL/FINAL | FALTAVA FITXER SEPARAT | creat en aquesta auditoria |
@@ -20,7 +20,7 @@
 | Traçabilitat exhaustiva | PARCIAL | aquest document la completa |
 | CI específic intranet UC-009 | MANCANÇA | no disparava/lintava els fitxers del panell; corregit a la branca |
 | Preproducció real | PENDENT | no hi ha evidència de desplegament/rols/certificat/enviament real |
-| Producció | BLOQUEJADA | el transport rebutja endpoints diferents del de proves |
+| Producció | NO-GO OPERATIU | transport PROD implementat però condicionat a release gate, qualificació i evidència real |
 
 ## 2. Inventari 1:1 de superfícies i codi
 
@@ -282,3 +282,42 @@ Flux implementat al PR #133:
    - resposta validada per `ResponseParser`.
 6. Sense àncora DB, el panell no mostra l'acció de conciliació d'evidència i el backend retorna conflicte si s'intenta igualment.
 7. Una caiguda que impedeixi ancorar la resposta es manté `REVIEW`: no hi ha reenviament automàtic ni promoció fiscal basada només en fitxers locals.
+
+## 11. Reobertura 2026-10-08 — runtime TEST/PROD
+
+Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseGate`, separació `SIF_ENV` / `SIF_AEAT_MODE` i configuració runtime privada. Aquesta secció supersedeix les afirmacions anteriors que descrivien `SoapTransport` com a exclusivament TEST.
+
+### 11.1. Nous gaps i tractament
+
+| ID | Mancança | Impacte | Acció | Estat |
+| --- | --- | --- | --- | --- |
+| GAP09-29 | `aeat_submission_attempt.ENVIRONMENT` quedava fix a `preproduction` | fiscal/auditoria crític | propagar `SIF_ENV` `run-aeat-worker → SerialWorker → AeatSubmissionAttemptRepository`; prova production | TANCAT EN CODI · PENDENT CI #213 |
+| GAP09-30 | `AeatReleaseGateTest` no formava part del runner UC-009 | regressió PROD | incorporar-lo a `run-uc009-tests.php` | TANCAT · PENDENT CI #213 |
+| GAP09-31 | documentació usava `SIF_AEAT_TRANSPORT_MODE` com a variable principal | desplegament | `SIF_AEAT_MODE` canònica; fallback només compatibilitat | TANCAT DOC |
+| GAP09-32 | plantilla runtime PROD sense flag/release id/gate file | desplegament | completar `production.runtime-secrets.example.ini` | TANCAT DOC |
+| GAP09-33 | workflow focalitzat no cobria tota la frontera runtime/config | regressió | paths runtime + lint release gate/preflight/worker | TANCAT CONFIG · PENDENT CI #213 |
+
+### 11.2. Evidència CI
+
+- HEAD final PR #133 `991accd...`: `UC-009 AEAT audit` SUCCESS, `SIF PHP MySQL tests` SUCCESS, `SIF checks` SUCCESS.
+- HEAD PR #184 `80d8f0b...`: transport TEST/PROD + release gate amb els checks principals SUCCESS.
+- HEAD PR #213: no es declara verificat fins que finalitzin els workflows del tall vigent.
+
+### 11.3. Traçabilitat nova
+
+| Requisit | Implementació | Prova / evidència |
+| --- | --- | --- |
+| intent conserva entorn runtime | `SerialWorker::$runtimeEnvironment` + `AeatSubmissionAttemptRepository` | `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` |
+| PROD només amb gate | `AeatReleaseGate` + `SoapTransport` | `AeatReleaseGateTest` |
+| mode canònic | `SIF_AEAT_MODE` + `run-aeat-worker.php` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest` |
+| plantilla PROD completa | `production.runtime-secrets.example.ini` | revisió documental + workflow path |
+
+### 11.4. Estat de tancament revalidat
+
+**Codi/documentació:** implementat en PR #213, pendent CI del HEAD.
+
+**Preproducció:** pendent certificat/configuració/rols/menú/enviament AEAT TEST/evidència.
+
+**Producció:** NO-GO fins qualificació explícita encara que el transport productiu existeixi en codi.
+
+Vegeu `uc-009-revalidacio-2026-10-08.md` per al tall consolidat.
