@@ -305,3 +305,76 @@ A[Fitxa alumne] --> B[UUID factura autoritzada]
 B --> C[document_id]
 C --> D[UC-080]
 ```
+
+
+## Reconciliació d'activitats amb `main` — 2026-10-08
+
+### F02/F04/F05 · Consulta amb relacions resoltes de rectificatives — ACTUAL
+
+```mermaid
+flowchart TD
+A[Consulta per UUID / INSCRIPCIO / FACTURA_RELACIONADA] --> B[InvoiceReadRepository]
+B --> C[findRelations]
+B --> D[findResolvedRelations]
+D --> E{Factura rectificativa?}
+E -->|no| F[Relacions DIRECT]
+E -->|sí| G[factura_rectificacio -> original -> fact_rels]
+G --> H[Afegir RECTIFIED_ORIGIN]
+F --> I[InvoiceQueryService]
+H --> I
+I --> J[Policy FULL/MINIMAL]
+J --> K[Render resolved_relations]
+K --> L[Mostrar Original ↔ rectificatives]
+L --> M{Obrir UUID relacionat?}
+M -->|sí| N[Nova crida view UUID]
+N --> J
+M -->|no| O[Fi]
+```
+
+**Invariant:** `VISIBLE_ALUMNE` es conserva com a atribut de relació però no substitueix l'autorització server-side.
+
+### F05 · Correcció fiscal adjacent — FINAL actualitzat
+
+```mermaid
+flowchart TD
+A[Detall fiscal UC-007] --> B[Només lectura]
+B --> C{Cal corregir una factura emesa?}
+C -->|no| D[Fi]
+C -->|sí| E[UC-074: decisió/classificació executable]
+E --> F{Elegible i fingerprint vàlid?}
+F -->|no| G[Denegar / incidència]
+F -->|sí| H[UC-005: preview]
+H --> I[Confirmació explícita + CSRF + expected fingerprint]
+I --> J[UC-005 executa la rectificació]
+J --> K[Tornar a UC-007 per consultar el nou estat]
+```
+
+UC-007 no executa UPDATE directe de la factura emesa. Qualsevol mutació fiscal es manté fora de la frontera de consulta.
+
+### P-07-02 · Fitxa alumne amb panell UC-042 adjacent — ACTUAL
+
+```mermaid
+flowchart TD
+A[Fitxa alumne] --> B[alumnes-mostrar-alumne.js]
+A --> C{SIF_UC042_ECONOMIC_UI_ENABLED?}
+C -->|sí| D[alumnes-mostrar-alumne-economica-sif.js]
+C -->|no| E[Sense panell econòmic SIF]
+B --> F[Clic .cns-factura]
+F --> G[UC-007 view_by_enrollment]
+D --> H[Consulta econòmica UC-042]
+D --> I[Pot descarregar document via UC-080]
+D -. no captura .cns-factura .-> G
+```
+
+**Invariant:** UC-042 pot conviure a la mateixa pàgina però no substitueix AL-16/17/18.
+
+### Estat d'activitats 2026-10-08
+
+| Àrea | Documentat | Implementat | Verificat | Pendent |
+| --- | --- | --- | --- | --- |
+| relacions directes | sí | sí | tests/query | E2E |
+| `RECTIFIED_ORIGIN` | sí | sí | `InvoiceQueryServiceTest` | dades reals |
+| navegació original ↔ rectificativa | sí | sí | boundary/code | E2E |
+| UC-042 no intercepta UC-007 | sí | sí | `StudentEconomicMostrarAlumneBoundaryTest` | E2E combinat |
+| correcció fiscal fora de UC-007 | sí | sí com a frontera | contractes UC-005/074 | runtime propi UC-005/074 |
+| fallback legacy read-only | sí | sí | boundary tests | retirada final |
