@@ -1,11 +1,11 @@
-# UC-007 · Matriu de traçabilitat i estats — 2026-10-04
+# UC-007 · Matriu de traçabilitat i estats — revalidada 2026-10-08
 
 ## 1. Criteri d'estat
 
 - **DOCUMENTAT**: contracte/diagrama/traça presents.
-- **IMPLEMENTAT**: el codi existeix al head del PR #135.
-- **PASS CI INICIAL**: la prova constava PASS al primer head auditat `215aee90...`.
-- **CI HEAD FINAL PENDENT**: la prova/correcció s'ha afegit després i el run final encara no ha acabat.
+- **IMPLEMENTAT**: el codi existeix al main revalidat (base de revalidació a26e58f4959b41bea76d11e500c77c524067a331).
+- **PASS CI HISTÒRIC**: existeix evidència PASS en una execució anterior, però no equival a certificar el head actual.
+- **TEST PRESENT / CI ACTUAL NO ACREDITAT**: el test existeix al main, però falta evidència reproduïble de PASS sobre el head d'entrega.
 - **RUNTIME PENDENT**: requereix navegador, rols, BD/storage o feature flags de test/preproducció.
 - **PENDENT FINAL**: funcionalitat deliberadament fora del tall actual.
 
@@ -73,3 +73,82 @@ Les correccions i proves incorporades després del primer run s'han de validar a
 - `InternalInvoiceScopeResolver` conserva `invoice_scope_role`.
 - UC-080 grava aquest rol efectiu a `fiscal_document_access.ACTOR_ROLE`.
 - Un actor `SUPORT + FACTURACIO` amb FULL per `FACTURACIO` queda auditat com `FACTURACIO`.
+
+## 5. Revalidació contra el main vigent — 2026-10-08
+
+**Base de revalidació:** a26e58f4959b41bea76d11e500c77c524067a331.
+
+La taula de la secció 2 conserva el valor històric del PR #135. Per al tancament actual preval aquesta matriu.
+
+| Requisit / invariant | Implementació actual | Evidència automatitzada present | Estat 2026-10-08 |
+| --- | --- | --- | --- |
+| UUID és identitat canònica | validator + repository + query + deep links current-origin | InvoiceQueryServiceTest, Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E PENDENT |
+| consulta SIF no muta fiscal/econòmic | InvoiceReadRepository + InvoiceQueryService | query tests | IMPLEMENTAT · PASS HISTÒRIC · CI ACTUAL NO ACREDITAT |
+| criteris whitelist/exactes | InvoiceQueryCriteriaValidator | query tests | IMPLEMENTAT · TEST PRESENT |
+| actor/rol no ve del navegador | sessió refrescada + SifAuthenticatedActor + HMAC | InternalApiAuthenticatorTest, boundary | IMPLEMENTAT · TEST PRESENT |
+| HMAC + timestamp + anti-replay | InternalApiAuthenticator | testAuthenticatesSignedRequestAndRejectsReplay | IMPLEMENTAT · TEST PRESENT · SECRET/CLOCK REAL PENDENT |
+| FULL/MINIMAL fail-closed | InternalInvoiceScopeResolver + ResolvedInvoiceVisibilityPolicy | scope + visibility tests | IMPLEMENTAT · TEST PRESENT · ROLS REALS PENDENTS |
+| rol que concedeix scope queda traçat | invoice_scope_role | scope + document access tests | IMPLEMENTAT · TEST PRESENT |
+| estat factura/cobrament/AEAT separat | InvoiceQueryService read model | query tests | IMPLEMENTAT · TEST PRESENT |
+| flags de classificació de lectura | is_before_payment, is_rectificative, is_rectified_original, is_historical | InvoiceQueryServiceTest | IMPLEMENTAT · TEST PRESENT |
+| relacions directes | findRelations() | query tests | IMPLEMENTAT · TEST PRESENT |
+| relacions de rectificativa heretades de l'original | findResolvedRelations() + RECTIFIED_ORIGIN | InvoiceQueryServiceTest | IMPLEMENTAT · TEST PRESENT · DADES REALS PENDENTS |
+| VISIBLE_ALUMNE no és autorització | policy server-side conserva atribut sense confiar-hi | query/policy + contractes relacionats | IMPLEMENTAT · TEST PRESENT |
+| navegació original ↔ rectificatives | alumnes-factura.js torna a view(UUID) | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E PENDENT |
+| una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.5; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
+| asset fitxa alumne canònic | alumnes-mostrar-alumne.js?ver=2.1 | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
+| UC-042 no intercepta clic UC-007 | alumnes-mostrar-alumne-economica-sif.js?ver=1.1 sense router de factura | StudentEconomicMostrarAlumneBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E COMBINAT PENDENT |
+| AL-16 deep link no salta d'entorn | window.location.origin + /alumnes/factura/#/uuid/... | boundary | IMPLEMENTAT · TEST PRESENT |
+| AL-17 resol 1/N/NO_SIF | view_by_enrollment | boundary + codi bridge | IMPLEMENTAT · E2E PENDENT |
+| AL-18 SIF usa UC-080 | sifDocument.php | boundary/document tests | IMPLEMENTAT · STORAGE REAL PENDENT |
+| metadata UC-007 no exposa path/hash físic | findDocumentMetadata() | query/boundary | IMPLEMENTAT · VERIFICAT ESTÀTICAMENT |
+| UC-080 exigeix FULL | ResolvedDocumentAuthorizationPolicy | InvoiceDocumentAccessServiceTest | IMPLEMENTAT · TEST PRESENT |
+| path queda dins storage privat | PrivateDocumentStore | document test | IMPLEMENTAT · TEST PRESENT · FS REAL PENDENT |
+| SHA-256 abans de stream | PrivateDocumentStore::readVerified() | document test | IMPLEMENTAT · TEST PRESENT · HASH REAL PENDENT |
+| accés document ALLOWED/DENIED/FAILED | FiscalDocumentAccessRepository | document test | IMPLEMENTAT · TEST PRESENT · LEDGER REAL PENDENT |
+| fallback legacy és consulta des de UC-007 | UI elimina anul·lació/edició | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT |
+| descàrrega legacy no muta generada | generaFactura(..., true, false) | boundary | CORREGIT · TEST PRESENT · DADA REAL PENDENT |
+| PDF legacy temporal privat i concurrent | root privat + subdirectori aleatori per request | boundary | CORREGIT · TEST PRESENT |
+| mutació fiscal no pertany a UC-007 | UC-074 classifica / UC-005 executa sota controls propis | contractes i tests UC-005/074 | FRONTERA IMPLEMENTADA · RUNTIME UC-005/074 PENDENT |
+| canals externs alumne/empresa | UC-102/126 | — | PENDENT FINAL |
+| retirada del fallback legacy | migració futura | — | PENDENT FINAL |
+
+## 6. Evidència CI actual
+
+L'evidència del PR #135 continua sent útil com a **evidència històrica**: en el primer run auditat hi havia 921 PASS i 6 FAIL globals, amb les proves UC-007 disponibles en aquell head en PASS.
+
+Això **no certifica el main actual**. En la revalidació del 2026-10-08 els workflows del main consultats continuen mostrant fallades globals, i no s'ha pogut obtenir un log reproduïble que permeti classificar el conjunt UC-007 del head actual com a PASS o FAIL atribuïble.
+
+Per tant, fins que una execució sobre el head d'entrega no quedi conservada, els estats anteriors PASS CI INICIAL s'han de llegir com **PASS CI HISTÒRIC**, no com a certificació final.
+
+### 6.1. Criteri de promoció a VERIFICAT
+
+Per promocionar UC-007 a **VERIFICAT** cal conservar PASS, com a mínim, de:
+
+- Uc007IntranetBoundaryTest;
+- InvoiceQueryServiceTest;
+- ResolvedInvoiceVisibilityPolicyTest;
+- InternalInvoiceScopeResolverTest;
+- InternalApiAuthenticatorTest;
+- InvoiceDocumentAccessServiceTest;
+- StudentEconomicMostrarAlumneBoundaryTest.
+
+I, separadament, executar la matriu E2E/preproducció.
+
+## 7. Pendents d'entrega que continuen oberts
+
+1. CI reproduïble del head concret d'entrega.
+2. E2E /alumnes/factura/ i AL-16/17/18.
+3. FULL/MINIMAL i revocació de rol amb dades/configuració real.
+4. HMAC/secrets/clock real.
+5. SIF_DOCUMENT_ROOT, permisos, PDF/QR/XML i hashes reals.
+6. fiscal_document_access real.
+7. regressió amb històriques, rectificatives i empresa/grup.
+8. retirada del fallback legacy.
+9. canals externs UC-102/126 si entren en l'abast de producció.
+
+## 8. Estat global
+
+**DOCUMENTAT + IMPLEMENTAT EN CODI + VERIFICACIÓ AUTOMATITZADA PARCIAL/AVANÇADA + RUNTIME/PREPRODUCCIÓ PENDENT.**
+
+No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
