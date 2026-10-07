@@ -25,6 +25,19 @@ Ja està integrat a `main`:
 
 Això acredita un **E2E intern simulat** amb MySQL SIF real de test, la projecció llegada controlada i el **tooling de preproducció fail-closed**. **No acredita encara** una transacció contra Redsys/preproducció real ni el tall productiu.
 
+## Hardening de frontera revalidat 08/10/2026
+
+Abans d'executar el tall, la frontera navegador → checkout exigeix també:
+
+- links nous de pagament/confirmació emesos com `LegacyPaymentToken v2` AES-256-GCM amb `purpose`; els links v1 només es mantenen com a compatibilitat transitòria;
+- `CourseCheckoutToken` HMAC de curta durada vinculat a `IDPAG + ID_INSC`, verificat abans de BD al checkout;
+- `UC014_COURSE_CHECKOUT_URL` HTTPS amb host igual a `SIF_REDSYS_EXPECTED_PAY_HOST`;
+- `UC014_COURSE_CHECKOUT_HMAC_SECRET` compartit només entre emissor/verificador de l'entorn;
+- `SIF_REDSYS_EXPECTED_GATEWAY_HOST` coincident amb el host real de `REDSYS_GATEWAY_URL`;
+- `cutover=0/drain=1` tractat com a configuració **INVALID** i rebutjat en runtime.
+
+Aquests canvis són a `fix/uc-014-p1-boundary-hardening-2026-10-08` i **no s'han de considerar verificats/fusionables fins que el gate UC-014 s'executi realment i quedi verd**. Els runs recents sense runner/steps no compten com una fallada funcional ni com una verificació.
+
 ## Pas 1 — preproducció
 
 Configuració concreta de l'entorn: [UC-014 — Configuració segura de preproducció a pay-pre.prisma.cat](uc-014-config-preproduccio-pay-pre-2026-10-04.md).
