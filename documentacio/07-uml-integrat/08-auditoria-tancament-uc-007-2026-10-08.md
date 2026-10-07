@@ -170,8 +170,8 @@ Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina
 ## 9. Evidència CI de la branca de tancament
 
 **PR:** #219.  
-**Head observat:** `38f8476282061b3e9f794725f95a29ae522bf73b`.  
-**Workflow UC-007:** run `37704720624`, job `113076234347`.
+**Head observat:** `8ae97d4b8c107c672cdb4347648d09464bfe6acc`.  
+**Workflow UC-007:** run `37705132789`, job `113077574651`.
 
 El job UC-007 acaba en `failure`, però GitHub retorna **0 passos executats**. El mateix patró apareix simultàniament a SIF checks, SIF PHP MySQL tests, UC-006, UC-014, UC-015, UC-111 i Intranet AO: tots finalitzen en aproximadament 2–3 segons, amb dues anotacions i sense iniciar cap step.
 
