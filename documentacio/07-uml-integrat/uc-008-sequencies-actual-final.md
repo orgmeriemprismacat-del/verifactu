@@ -267,6 +267,7 @@ participant S as SIF incidents
 
 U->>IN: obrir VERI*FACTU amb endpoints same-origin
 IN->>C: summary()
+C->>C: validar HTTPS + pay host + SIF_ENV + signed path
 C->>S: consulta autenticada read-only
 alt SIF disponible
   S-->>IN: obertes/crítiques/última actualització
@@ -335,4 +336,4 @@ V-->>O: closure-validation ok=true
 
 ## 11. Addenda de seqüència · hardening 08/10/2026
 
-El transport de P-INC-04 queda explícitament separat per entorn: la intranet usa rutes same-origin per als AJAX UC-008; `SifPanelLaunchToken` valida allowlist, path i correspondència `SIF_ENV`/host; el panell rep `SIF_INTRANET_BASE_URL` per construir retorns i deep-links. Un mismatch de producció/preproducció falla abans del handoff.
+El transport de P-INC-04 queda explícitament separat per entorn: la intranet usa rutes same-origin per als AJAX UC-008; `SifInternalIncidentClient` valida l'API interna i el path signat; `SifPanelLaunchToken` valida allowlist, path i correspondència `SIF_ENV`/host; el panell rep `SIF_INTRANET_BASE_URL` per construir retorns i deep-links. Un mismatch de producció/preproducció falla abans del handoff.
