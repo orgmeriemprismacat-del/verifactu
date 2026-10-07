@@ -13,9 +13,11 @@ final class RedsysPaymentIntentService
     public function __construct(
         private RedsysPaymentIntentRepository $intents,
         private UuidGenerator $uuidGenerator,
-        private ?CourseIntentSnapshotValidator $courseSnapshots = null
+        private ?CourseIntentSnapshotValidator $courseSnapshots = null,
+        private ?GroupIntentSnapshotValidator $groupSnapshots = null
     ) {
         $this->courseSnapshots ??= new CourseIntentSnapshotValidator();
+        $this->groupSnapshots ??= new GroupIntentSnapshotValidator();
     }
 
     public function create(\PDO $db, array $input): array
