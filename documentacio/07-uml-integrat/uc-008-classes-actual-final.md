@@ -1,7 +1,7 @@
 # UC-008 — Diagrames de classes ACTUAL i FINAL
 
 **Data d'auditoria:** 30/09/2026  
-**Revalidació:** 03/10/2026 contra `main` `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`; no s'ha detectat divergència del nucli UC-008. Vegeu [inventari PHP/JS ACTUAL/FINAL](uc-008-inventari-codi-php-js-actual-final-2026-10-03.md) i [revalidació de `main`](uc-008-revalidacio-main-2026-10-03.md).  
+**Revalidació:** 08/10/2026 sobre el hardening del PR #214 (`fix/uc-008-preproduction-boundary-2026-10-08`, base `8beb42d9582febcaacebf6aea1b50a69f8478c92`). El nucli lifecycle continua estable; s'ha actualitzat la frontera d'entorn del panell/intranet. Vegeu [inventari PHP/JS ACTUAL/FINAL](uc-008-inventari-codi-php-js-actual-final-2026-10-03.md) i [revalidació de `main`](uc-008-revalidacio-main-2026-10-03.md).  
 **Estat de referència:** integrat a `main` mitjançant el PR #18 (2026-09-30); aquesta fitxa descriu el backend existent després del merge.  
 **Regla:** ACTUAL = codi PHP/SQL/JS real integrat a `main`. FINAL = arquitectura objectiu després de la implementació; els components ja codificats es marquen com a existents i només el desplegament/configuració d'entorn queda pendent.
 
@@ -131,7 +131,7 @@ FiscalQueueProcessor --> IncidentRepository : AEAT/integritat
 | `FiscalQueueProcessor` | INTEGRAT | incidència per integritat/dead-letter, deduplicada per `fiscal_queue.ID`; REVIEW per outcome incert |
 | `errors_verifactu` | AMPLIAT | capçalera/lifecycle |
 | `sif_incident_action` | AMPLIAT | idempotency key + payload hash; accions concurrents serialitzades per lock de capçalera |
-| UI de panell | IMPLEMENTADA AL CODI | handoff HMAC, sessió SIF, CSRF, vista, accions i resum intranet; desplegament pendent |
+| UI de panell | IMPLEMENTADA AL CODI + HARDENING PR #214 | handoff HMAC, sessió SIF, CSRF, vista i accions; endpoints intranet same-origin; host pay lligat a `SIF_ENV`; retorns/deep-links via `SIF_INTRANET_BASE_URL`; desplegament pendent |
 
 ## 3. CL-008-FINAL · Arquitectura objectiu reconciliada
 
@@ -184,7 +184,7 @@ class SifInternalIncidentClient {
 }
 
 class SifPanelLaunchToken {
-  <<IMPLEMENTAT INTRANET>>
+  <<IMPLEMENTAT INTRANET · ENV-BOUND>>
   +create(actorId,roles) array
 }
 
@@ -216,7 +216,7 @@ IncidentLifecycleService ..> RepairUseCase : derivació explícita
 
 ### Diferència ACTUAL / FINAL
 
-A nivell de codi, **ACTUAL i FINAL ja coincideixen en el nucli funcional**. El FINAL no requereix crear un segon controlador, una segona vista ni un segon client d'incidències. El que queda fora del repositori és:
+A nivell de codi, **ACTUAL i FINAL ja coincideixen en el nucli funcional**. El PR #214 tanca també el buit de frontera d'entorn detectat el 08/10: `preproduction` no pot llançar el panell cap a `pay.prisma.cat`, la intranet UC-008 usa rutes same-origin i el panell construeix retorns/deep-links des de la base d'intranet configurada. El FINAL no requereix crear un segon controlador, una segona vista ni un segon client d'incidències. El que queda fora del repositori és:
 
 - desplegament/configuració real;
 - rols i secrets reals;
@@ -240,3 +240,8 @@ No es crearà un segon `IncidentWorkflowService`. **UC-008 i UC-081 comparteixen
 
 
 **Nota d'arquitectura d'entorn:** el hardening del 03/10 no introdueix cap nova classe de domini. Les comprovacions de host i entorn resideixen als scripts de verificació/gate, perquè són responsabilitat d'acceptació operativa i no del `IncidentLifecycleService`.
+
+
+## 6. Addenda d'arquitectura · 08/10/2026
+
+El hardening no afegeix cap servei de domini nou. La separació d'entorns es manté a les fronteres de presentació/configuració: `SifPanelLaunchToken` valida l'host segons `SIF_ENV`, `sif-verifactu.php` evita hosts absoluts de producció, i `IncidentPanelPage` exposa al client una base d'intranet prèviament validada. Les mutacions continuen exclusivament a `IncidentLifecycleService`.
