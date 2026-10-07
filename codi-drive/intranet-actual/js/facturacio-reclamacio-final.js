@@ -1,3 +1,8 @@
+function claimCsrfToken() {
+	var meta = document.querySelector('meta[name="csrf-token-claim-payment"]');
+	return meta ? (meta.getAttribute('content') || '') : '';
+}
+
 let urlPagina = window.location.pathname.split('?')[0];
 let path = "https://intranet.prisma.cat/ajax/";
 
@@ -171,7 +176,7 @@ function confirmaReclamacio() {
 				method: "POST",
 				data: {
 					idInsc : idInsc,
-					csrfToken : document.querySelector('meta[name="csrf-token-claim-payment"]')?.getAttribute('content') || ''
+					csrfToken : claimCsrfToken()
 				},
 				dataType: "html"
 			});
