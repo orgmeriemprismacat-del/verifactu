@@ -25,8 +25,11 @@ Configuració de referència: [pay-pre.prisma.cat](uc-014-config-preproduccio-pa
 - SIF_REDSYS_CALLBACK_URL configurada amb HTTPS: SÍ / NO (no copiar secrets ni query sensible)
 - SIF_REDSYS_LEGACY_CALLBACK_URL configurada amb HTTPS i del mateix entorn quan `cutover=0`: SÍ / NO / N/A
 - SIF_REDSYS_RETURN_BASE_URL configurada amb HTTPS i del mateix entorn: SÍ / NO
-- SIF_REDSYS_EXPECTED_PAY_HOST configurat i coincideix amb callback SIF, API interna, retorns i callback legacy quan aplica: SÍ / NO
-- REDSYS_GATEWAY_URL configurada amb HTTPS i corresponent a l'entorn: SÍ / NO
+- SIF_REDSYS_EXPECTED_PAY_HOST configurat i coincideix amb callback SIF, API interna, retorns, checkout i callback legacy quan aplica: SÍ / NO
+- UC014_COURSE_CHECKOUT_URL configurada amb HTTPS i host esperat: SÍ / NO
+- UC014_COURSE_CHECKOUT_HMAC_SECRET configurat als hosts que emeten/verifiquen el token: SÍ / NO (no copiar el valor)
+- SIF_REDSYS_EXPECTED_GATEWAY_HOST configurat: SÍ / NO
+- REDSYS_GATEWAY_URL configurada amb HTTPS, host coincident i corresponent a l'entorn: SÍ / NO
 - SIF_INTERNAL_API_KEY_ID / SECRET configurats: SÍ / NO (no copiar els valors)
 - Paths HMAC `course-intent` i `course-status` coherents amb el pont: SÍ / NO
 - Credencial Redsys rotada/configurada via secret store o entorn: SÍ / NO (no copiar el valor)
@@ -155,10 +158,14 @@ Adjuntar només evidència sense secrets:
 - [ ] `SIF_REDSYS_CALLBACK_URL` configurada amb HTTPS
 - [ ] `SIF_REDSYS_LEGACY_CALLBACK_URL` configurada amb HTTPS i sense apuntar a producció quan `cutover=0`
 - [ ] `SIF_REDSYS_RETURN_BASE_URL` configurada amb HTTPS i amb retorns OK/KO del mateix entorn
-- [ ] `SIF_REDSYS_EXPECTED_PAY_HOST` configurat i coincideix amb callback SIF, `SIF_INTERNAL_API_BASE_URL`, retorns i, abans del cutover, callback legacy
-- [ ] `REDSYS_GATEWAY_URL` configurada amb HTTPS i sense endpoint hardcoded al codi
+- [ ] `SIF_REDSYS_EXPECTED_PAY_HOST` configurat i coincideix amb callback SIF, `SIF_INTERNAL_API_BASE_URL`, retorns, checkout i, abans del cutover, callback legacy
+- [ ] `UC014_COURSE_CHECKOUT_URL` configurada amb HTTPS i mateix host esperat
+- [ ] `UC014_COURSE_CHECKOUT_HMAC_SECRET` configurat i no exposat
+- [ ] `SIF_REDSYS_EXPECTED_GATEWAY_HOST` configurat
+- [ ] `REDSYS_GATEWAY_URL` configurada amb HTTPS, host coincident i sense endpoint hardcoded al codi
 - [ ] API interna configurada (`SIF_INTERNAL_API_KEY_ID`/`SECRET`) i paths HMAC coherents
 - [ ] clau Redsys del pont i clau del callback SIF corresponen al mateix comerç/entorn
+- [ ] combinació INVALID (`cutover=0`, `drain=1`) comprovada: checkout/callback legacy fallen abans de dependències
 - [ ] fase DRAIN provada (`cutover=1`, `drain=0`): preflight identifica `cutover_phase=DRAIN`, nous checkouts queden bloquejats **abans de crear intenció SIF** i callbacks antics encara són acceptats
 - [ ] evidència que no queden sessions legacy en vol
 - [ ] fase CUTOVER provada (`cutover=1`, `drain=1`): candidat→SIF i llegat→410
