@@ -6,6 +6,17 @@ use Prisma\Sif\Aeat\{EvidenceStore, XmlCodec};
 
 final class AeatSubmissionAttemptRepository
 {
+    private string $environment;
+
+    public function __construct(string $environment = 'preproduction')
+    {
+        $environment = strtolower(trim($environment));
+        if (!in_array($environment, ['development', 'test', 'preproduction', 'production'], true)) {
+            throw new \InvalidArgumentException('Invalid AEAT submission attempt environment.');
+        }
+        $this->environment = $environment;
+    }
+
     public function begin(\PDO $db, array $queueItem, array $payload): array
     {
         $fiscalOrder = $payload['fiscal_order'] ?? null;
@@ -40,7 +51,7 @@ final class AeatSubmissionAttemptRepository
             (int) $recordId,
             (int) $queueItem['ID'],
             (int) $queueItem['ATTEMPTS'],
-            'preproduction',
+            $this->environment,
             'AEAT_WORKER',
             $requestHash,
             $evidenceId,
