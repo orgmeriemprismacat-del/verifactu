@@ -1,6 +1,6 @@
 # UC-007 · Inventari de codi PHP/JS ACTUAL → FINAL
 
-**Tall consolidat:** 2026-10-04.  
+**Tall consolidat:** 2026-10-08.  
 **Auditoria canònica:** [06-auditoria-final-uc-007-2026-10-04.md](06-auditoria-final-uc-007-2026-10-04.md).
 
 ## 1. Regla de lectura
@@ -14,7 +14,7 @@
 
 | Fitxer | Responsabilitat | Estat actual | FINAL |
 | --- | --- | --- | --- |
-| `sif/src/Repository/InvoiceReadRepository.php` | factura, línies, relacions, rectificacions, pagaments, AEAT i metadata document | implementat | conservar |
+| `sif/src/Repository/InvoiceReadRepository.php` | factura, línies, relacions directes i resoltes (`RECTIFIED_ORIGIN`), rectificacions, pagaments, AEAT i metadata document | implementat | conservar |
 | `sif/src/Service/InvoiceQueryService.php` | `view/search` read-only | implementat | conservar |
 | `sif/src/Service/InvoiceQueryCriteriaValidator.php` | whitelist, formats i `source_type/source_ids` | implementat | conservar |
 | `sif/src/Contract/InvoiceVisibilityPolicyInterface.php` | contracte de visibilitat/projecció | implementat | conservar |
@@ -42,9 +42,9 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.3` |
+| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.5` |
 | `js/alumnes-factura.js` | canònic però coexistia amb override | únic JS UC-007 executable |
-| `js/alumnes-factura-sif.js` | duplicat divergent | no executable; retirar després d'inventari repo-wide |
+| `js/alumnes-factura-sif.js` | duplicat divergent | **retirat del repositori**; no forma part de la frontera executable |
 | `ajax/alumnes/sifFactures.php` | bridge SIF | conservar |
 | `SifInternalApiClient.php` | HMAC server-to-server | conservar |
 | `ajax/alumnes/sifDocument.php` | proxy UC-080 | conservar |
@@ -67,7 +67,7 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-mostrar-alumne.php` | executava minificat 1.6 + mòdul SIF separat | carrega `alumnes-mostrar-alumne.js?ver=1.9` |
+| `alumnes-mostrar-alumne.php` | executava minificat 1.6 + mòdul SIF separat | carrega `alumnes-mostrar-alumne.js?ver=2.1`; pot carregar `alumnes-mostrar-alumne-economica-sif.js?ver=1.1` sota flag UC-042 |
 | `js/alumnes-mostrar-alumne.min.js` | obsolet: GET download, `resD`, cleanup GET | no executable des de la pàgina |
 | `js/alumnes-mostrar-alumne.js` | font actualitzat | canònic |
 | `js/alumnes-mostrar-alumne-sif.js` | override duplicat | no executable |
@@ -120,14 +120,14 @@ Estat detallat de CI: [05-evidencia-ci-uc-007-pr135-2026-10-03.md](05-evidencia-
 
 ## 8. Peces que no són FINAL
 
-- `alumnes-factura-sif.js`
+- `alumnes-factura-sif.js` — **retirat**; conservar només la referència històrica documental
 - `alumnes-mostrar-alumne-sif.js`
 - `alumnes-mostrar-alumne.min.js` com a asset d'aquesta pàgina
 - wrappers de cerca/preview/download llegats
 - reconstrucció PDF viva per `FACTURA_RELACIONADA`
 - UPDATE directe de factura llegada
 
-No s'eliminen físicament els JS antics en aquesta branca sense completar l'inventari repo-wide de referències.
+`alumnes-factura-sif.js` ja s'ha eliminat. Els altres artefactes antics només es poden retirar quan l'inventari repo-wide confirmi que no tenen callers fora del UC-007.
 
 ## 9. Estat final d'inventari
 
@@ -139,3 +139,45 @@ Continuen pendents:
 - storage/rols/flags reals;
 - regressió de dades històriques;
 - retirada definitiva del fallback.
+
+
+## 10. Reconciliació executable — 2026-10-08
+
+### 10.1. Assets i superfícies vigents
+
+| Superfície | Asset/frontera executable actual | Observació |
+| --- | --- | --- |
+| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.5` | únic mòdul canònic UC-007 |
+| Fitxa alumne | `/js/alumnes-mostrar-alumne.js?ver=2.1` | conserva AL-16/17/18 |
+| Fitxa alumne — economia SIF | `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1` | només si `SIF_UC042_ECONOMIC_UI_ENABLED=1`; no intercepta `.cns-factura` |
+| Query browser→intranet | `ajax/alumnes/sifFactures.php` | POST, same-origin, actor/rol server-side |
+| Document browser→intranet | `ajax/alumnes/sifDocument.php` | POST, proxy UC-080 |
+| Query SIF | `sif/public/api/factures/query.php` | POST HMAC, `view/search` |
+| Document SIF | `sif/public/api/documents/download.php` | POST HMAC, scope FULL, no-store |
+
+### 10.2. Evolució del read model no reflectida al tall 2026-10-04
+
+- `InvoiceReadRepository::findResolvedRelations()` resol relacions de la rectificativa via factura original i marca `RELATION_RESOLUTION=DIRECT|RECTIFIED_ORIGIN`.
+- `InvoiceQueryService` projecta `resolved_relations` i els flags `is_before_payment`, `is_rectificative`, `is_rectified_original` i `is_historical`.
+- `alumnes-factura.js` mostra relacions resoltes i navegació **Original ↔ rectificatives**, revalidant cada UUID via `view`.
+- La frontera UC-007 continua read-only. La possible rectificació manual visible des del detall és UC-005/074 i està separada per feature flag/CSRF/autorització.
+- `StudentEconomicMostrarAlumneBoundaryTest` protegeix que el mòdul UC-042 no reemplaci el flux canònic de consulta UC-007.
+
+### 10.3. Proves que formen part de l'inventari actual
+
+A les proves ja inventariades s'hi afegeix explícitament:
+
+| Prova | Cobertura addicional actual |
+| --- | --- |
+| `InvoiceQueryServiceTest.php` | `resolved_relations`, `RECTIFIED_ORIGIN`, històriques i factura abans de cobrament |
+| `StudentEconomicMostrarAlumneBoundaryTest.php` | convivència UC-042 sense capturar el clic UC-007 |
+| `InvoiceDocumentAccessServiceTest.php` | rol efectiu `invoice_scope_role` a l'auditoria UC-080 |
+
+### 10.4. Pendent que no és solucionable només amb inventari
+
+- CI verd/reproduïble del head d'entrega;
+- E2E de navegador i dades reals;
+- storage privat i hashes reals;
+- configuració efectiva de rols, flags i secrets;
+- regressió històrica;
+- retirada final dels wrappers legacy.
