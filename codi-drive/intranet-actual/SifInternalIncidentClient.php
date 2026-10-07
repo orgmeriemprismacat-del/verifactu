@@ -158,6 +158,21 @@ final class SifInternalIncidentClient
         if ($scheme !== 'https') {
             throw new RuntimeException('SIF incident internal API requires HTTPS');
         }
+        if (
+            isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])
+            || (isset($parts['port']) && (int) $parts['port'] !== 443)
+        ) {
+            throw new RuntimeException('SIF incident internal API URL contains unsupported components');
+        }
+
+        $urlPath = (string) ($parts['path'] ?? '');
+        if ($urlPath !== $this->signedPath || !str_starts_with($urlPath, '/api/')) {
+            throw new RuntimeException('SIF incident internal API URL path must match the signed path');
+        }
+
         if (preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
             throw new RuntimeException('SIF incident internal API host is not allowed');
         }
