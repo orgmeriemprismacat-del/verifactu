@@ -214,3 +214,10 @@ Els `[x]` d'aquesta secció acrediten codi/contracte/test present, no producció
 - [ ] Reexecutar quan la infraestructura d'Actions permeti iniciar runners.
 
 Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàniament els altres workflows del repositori i no existeix cap assertion executada.
+
+### 12.7. Preflight UC-007/080
+
+- [x] Creat `sif/scripts/preflight-invoice-query.php` read-only.
+- [x] Creat `InvoiceQueryPreflightScriptTest` que bloqueja mutacions/secrets.
+- [x] Afegit al workflow UC-007 dirigit.
+- [ ] Executar-lo en preproducció amb la configuració real i conservar el JSON com a evidència.
