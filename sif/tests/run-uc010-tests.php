@@ -26,6 +26,7 @@ try {
 }
 
 $relativeFiles = [
+    'Unit/ReleaseManifestBuilderTest.php',
     'Unit/ReleaseManifestVerifierTest.php',
     'Unit/RuntimeConfigFingerprintTest.php',
     'Unit/VersionPanelSessionTest.php',
