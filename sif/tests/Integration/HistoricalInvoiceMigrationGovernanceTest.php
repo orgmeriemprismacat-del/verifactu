@@ -63,6 +63,35 @@ final class HistoricalInvoiceMigrationGovernanceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testRejectsSameLegacyOriginWithDifferentHistoricalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+
+        $first = $service->importHistoricalInvoice($this->input());
+
+        $second = $this->input();
+        $second['num_visible'] = 'A2024/000124';
+        $second['idempotency_key'] = 'HISTORIC|SECOND-FOR-SAME-LEGACY';
+        $second['request_id'] = 'req-uc011-9123-second';
+        $second['correlation_id'] = 'corr-uc011-9123-second';
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn (): array => $service->importHistoricalInvoice($second),
+            409
+        );
+
+        Assert::stringContainsString('legacy invoice origin', $exception->getMessage());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM historical_invoice_legacy_coverage'
+        )->fetchColumn());
+        Assert::same($first['uuid_factura'], (string) $db->query(
+            'SELECT UUID_FACTURA FROM historical_invoice_legacy_coverage LIMIT 1'
+        )->fetchColumn());
+    }
+
     public function testRejectsCurrentYearHistoricalNumberWithoutFiscalSequenceCheckpoint(): void
     {
         $db = TestDatabase::fresh();
@@ -166,6 +195,9 @@ final class HistoricalInvoiceMigrationGovernanceTest
 
         Assert::same(true, $second['idempotency_reused']);
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM historical_invoice_legacy_coverage'
+        )->fetchColumn());
     }
 
     private function service(\PDO $db): HistoricalInvoiceMigrationService
