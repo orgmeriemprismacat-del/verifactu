@@ -240,7 +240,10 @@
         fetch(documentEndpoint, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json; charset=utf-8' },
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
             body: JSON.stringify({ document_id: documentId })
         }).then(function (response) {
             if (!response.ok) {
