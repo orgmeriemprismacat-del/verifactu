@@ -50,13 +50,13 @@ final class GiftRedemptionEndpointBoundaryTest
             'GiftRedemptionTrustedContextResolver',
             $source
         );
-        Assert::same(
-            false,
-            str_contains($source, "\$payload['holder_party_key']")
+        Assert::stringContainsString(
+            "array_key_exists('holder_party_key', \$payload)",
+            $source
         );
-        Assert::same(
-            false,
-            str_contains($source, "\$payload['trusted_price_snapshot']")
+        Assert::stringContainsString(
+            "array_key_exists('trusted_price_snapshot', \$payload)",
+            $source
         );
         Assert::same(false, str_contains($source, '$_GET'));
         Assert::same(false, str_contains($source, '?gift_code='));
