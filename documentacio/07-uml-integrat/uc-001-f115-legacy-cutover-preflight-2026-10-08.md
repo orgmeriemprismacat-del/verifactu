@@ -48,6 +48,11 @@ No són secrets; es documenten al mateix fitxer de runtime perquè formen part d
 - `InvoiceIssuePreflightScriptTest` comprova que el preflight d'UC-001 conté els tres checks i els dos flags.
 - `GoNoGoPreproductionScriptTest` comprova que, sense flags, els tres checks són `false`.
 - Una prova executable addicional activa ambdós flags i exigeix que els tres checks siguin `true`, encara que el GO global pugui continuar sent NO-GO per altres prerequisits.
+- `LegacyInvoiceMutationGuardBoundaryTest` executa el guard real amb un client SIF controlat:
+  - cobertura SIF trobada → 409;
+  - guard actiu però UC-007 desactivada → 503;
+  - consulta SIF no disponible → 503 fail-closed;
+  - guard desactivat → el circuit llegat conserva el comportament anterior.
 
 ## 4. Què acredita
 
