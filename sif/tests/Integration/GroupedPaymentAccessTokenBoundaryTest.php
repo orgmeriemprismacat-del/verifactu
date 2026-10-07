@@ -1,0 +1,229 @@
+<?php
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Tests\Support\Assert;
+
+final class GroupedPaymentAccessTokenBoundaryTest
+{
+    public function testPackAndGroupProducersUseSharedVersionedToken(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $pack = file_get_contents(
+            $root . '/codi-drive/web-actual/ajax/enviarInscripcioPack.php'
+        );
+        $group = file_get_contents(
+            $root . '/codi-drive/web-actual/DescompteGrup.php'
+        );
+        if (!is_string($pack) || !is_string($group)) {
+            Assert::fail('Could not read grouped payment token producers');
+        }
+
+        Assert::stringContainsString(
+            "require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php'",
+            $pack
+        );
+        Assert::stringContainsString(
+            'GroupedPaymentAccessToken::encode($idPag, $keyEncr)',
+            $pack
+        );
+        Assert::stringContainsString(
+            '"https://www.prisma.cat/pagaments/#".$hashIdPag',
+            $pack
+        );
+        Assert::same(false, str_contains($pack, 'openssl_encrypt($idPag'));
+
+        Assert::stringContainsString(
+            "require_once __DIR__ . '/inc/GroupedPaymentAccessToken.php'",
+            $group
+        );
+        Assert::stringContainsString(
+            'GroupedPaymentAccessToken::encode($idPag, $keyEncr)',
+            $group
+        );
+        Assert::stringContainsString(
+            '"https://www.prisma.cat/pagaments/#".$hashIdPag',
+            $group
+        );
+    }
+
+    public function testPersistentPaymentPageExchangesFragmentForHttpOnlyCookieBeforeAnalytics(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $page = file_get_contents(
+            $root . '/codi-drive/web-actual/pagina_pagament_grup_automatic.php'
+        );
+        if (!is_string($page)) {
+            Assert::fail('Could not read grouped payment page');
+        }
+
+        Assert::stringContainsString("$_POST['paymentToken']", $page);
+        Assert::stringContainsString("'grouped_payment_access'", $page);
+        Assert::stringContainsString("$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString("'secure' => true", $page);
+        Assert::stringContainsString("'httponly' => true", $page);
+        Assert::stringContainsString("'samesite' => 'Strict'", $page);
+        Assert::stringContainsString('groupedPaymentFragmentMigration', $page);
+        Assert::stringContainsString('/^gp2\\.[A-Za-z0-9_-]+$/', $page);
+        Assert::stringContainsString(
+            "header('Location: https://www.prisma.cat/pagaments/', true, 303)",
+            $page
+        );
+        Assert::stringContainsString('Cache-Control: private, no-store', $page);
+        Assert::stringContainsString('Referrer-Policy: no-referrer', $page);
+        Assert::stringContainsString('X-Robots-Tag: noindex', $page);
+        Assert::stringContainsString("'send_page_view': false", $page);
+
+        $migration = strpos($page, 'groupedPaymentFragmentMigration');
+        $google = strpos($page, 'www.googletagmanager.com');
+        $jquery = strpos($page, 'cdnjs.cloudflare.com/ajax/libs/jquery');
+        Assert::same(true, $migration !== false && $google !== false && $jquery !== false);
+        Assert::same(true, $migration < $google);
+        Assert::same(true, $migration < $jquery);
+    }
+
+    public function testPersistentPaymentConsumerPrefersSecureCookieAndLegacyIsOptIn(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $source = file_get_contents(
+            $root . '/codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read grouped payment consumer');
+        }
+
+        Assert::stringContainsString(
+            "$_COOKIE['grouped_payment_access']",
+            $source
+        );
+        Assert::stringContainsString(
+            'GroupedPaymentAccessToken::decode($secureToken, $keyEncr)',
+            $source
+        );
+        Assert::stringContainsString(
+            "getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0'",
+            $source
+        );
+        Assert::same(false, str_contains($source, 'REQUEST_URI'));
+        Assert::stringContainsString('base64_decode($legacyToken, true)', $source);
+
+        $legacyStart = strpos($source, '$legacyToken =');
+        Assert::same(true, $legacyStart !== false);
+        $legacySource = substr($source, (int) $legacyStart);
+        $verify = strpos($legacySource, 'hash_equals($mac, $calculatedMac)');
+        $decrypt = strpos($legacySource, 'openssl_decrypt(');
+        Assert::same(true, $verify !== false && $decrypt !== false);
+        Assert::same(true, $verify < $decrypt);
+    }
+
+    public function testGroupConfirmationPostsTokenAndSharedAjaxAcceptsSecureCookie(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $js = file_get_contents(
+            $root . '/codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js'
+        );
+        $page = file_get_contents(
+            $root . '/codi-drive/web-actual/pagina_confirmacio_descompte_grup.php'
+        );
+        $ajax = file_get_contents(
+            $root . '/codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'
+        );
+        if (!is_string($js) || !is_string($page) || !is_string($ajax)) {
+            Assert::fail('Could not read shared group confirmation boundary');
+        }
+
+        Assert::stringContainsString('formConfirmacioGrup.method = "POST"', $js);
+        Assert::stringContainsString(
+            'formConfirmacioGrup.action = "https://www.prisma.cat/descompte-curs-grup/confirmacio/"',
+            $js
+        );
+        Assert::stringContainsString(
+            'inputTokenGrup.name = "groupedPaymentToken"',
+            $js
+        );
+
+        Assert::stringContainsString("$_POST['groupedPaymentToken']", $page);
+        Assert::stringContainsString("'grouped_payment_access'", $page);
+        Assert::stringContainsString("$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString("'secure' => true", $page);
+        Assert::stringContainsString("'httponly' => true", $page);
+        Assert::stringContainsString("'samesite' => 'Strict'", $page);
+        Assert::stringContainsString("'send_page_view': false", $page);
+        Assert::stringContainsString(
+            "header('Location: https://www.prisma.cat/descompte-curs-grup/confirmacio/', true, 303)",
+            $page
+        );
+
+        Assert::stringContainsString(
+            "$_COOKIE['grouped_payment_access']",
+            $ajax
+        );
+        Assert::stringContainsString(
+            'GroupedPaymentAccessToken::decode($groupedToken, $keyEncr)',
+            $ajax
+        );
+    }
+
+    public function testCleanRoutesAndAjaxCookieFlowArePresent(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $htaccess = file_get_contents($root . '/codi-drive/web-actual/.htaccess');
+        $js = file_get_contents(
+            $root . '/codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+        );
+        if (!is_string($htaccess) || !is_string($js)) {
+            Assert::fail('Could not read grouped payment routing boundary');
+        }
+
+        Assert::stringContainsString(
+            'RewriteRule ^pagaments/?$ /pagina_pagament_grup_automatic.php [L,QSA]',
+            $htaccess
+        );
+        Assert::stringContainsString(
+            'RewriteRule ^descompte-curs-grup/confirmacio/?$ /pagina_confirmacio_descompte_grup.php [L,QSA]',
+            $htaccess
+        );
+        Assert::stringContainsString(
+            'var paymentAjaxUrl = path + "ajax/mostrar_pagina_pagament_grup_automatic.php"',
+            $js
+        );
+        Assert::stringContainsString(
+            'paymentAjaxUrl += "?keyEncr=" + encodeURIComponent(keyEncr)',
+            $js
+        );
+    }
+
+    public function testSharedHelperAuthenticatesIvAndCiphertextBeforeDecrypting(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $source = file_get_contents(
+            $root . '/codi-drive/web-actual/inc/GroupedPaymentAccessToken.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read grouped payment access token helper');
+        }
+
+        Assert::stringContainsString("const PREFIX = 'gp2.'", $source);
+        Assert::stringContainsString("const CIPHER = 'AES-256-CBC'", $source);
+        Assert::stringContainsString(
+            'self::DOMAIN . $iv . $ciphertext',
+            $source
+        );
+        Assert::stringContainsString(
+            'GROUPED_PAYMENT_ACCESS_V2_ENCRYPTION',
+            $source
+        );
+        Assert::stringContainsString(
+            'GROUPED_PAYMENT_ACCESS_V2_MAC',
+            $source
+        );
+
+        $decode = strpos($source, 'public static function decode');
+        Assert::same(true, $decode !== false);
+        $decodeSource = substr($source, (int) $decode);
+        $verify = strpos($decodeSource, 'hash_equals($mac, $calculatedMac)');
+        $decrypt = strpos($decodeSource, 'openssl_decrypt(');
+        Assert::same(true, $verify !== false && $decrypt !== false);
+        Assert::same(true, $verify < $decrypt);
+    }
+}
