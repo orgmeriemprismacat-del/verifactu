@@ -76,7 +76,7 @@ final class InvoiceBeforePaymentCoverageRepository
                 );
             }
 
-            $origins[] = $sourceId;
+            $origins[$sourceId] = true;
         }
 
         if ($origins === []) {
@@ -85,6 +85,9 @@ final class InvoiceBeforePaymentCoverageRepository
             );
         }
 
-        return $origins;
+        $result = array_map('intval', array_keys($origins));
+        sort($result);
+
+        return $result;
     }
 }
