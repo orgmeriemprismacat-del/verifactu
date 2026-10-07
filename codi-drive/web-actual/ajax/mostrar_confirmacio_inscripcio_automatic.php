@@ -23,7 +23,7 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalId = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr);
+	$originalId = LegacyPaymentToken::decode((string) ($_GET['keyEncr'] ?? ''), (string) $keyEncr, 'confirmation');
 
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 	$stmt=$connexio->prepare($cnsInsc);
