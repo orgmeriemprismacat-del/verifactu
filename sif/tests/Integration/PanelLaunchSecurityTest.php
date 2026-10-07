@@ -84,6 +84,66 @@ final class PanelLaunchSecurityTest
         );
     }
 
+    public function testPreproductionLaunchDefaultsToPreproductionAndRejectsProductionHost(): void
+    {
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=preproduction');
+
+            $token = new \SifPanelLaunchToken(
+                null,
+                null,
+                'panel-test-key',
+                str_repeat('p', 48)
+            );
+            $launch = $token->create('meriem', ['SIF_ADMIN']);
+
+            Assert::same('https://pay-pre.prisma.cat/sif/incidencies/', $launch['url']);
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    'https://pay.prisma.cat/sif/incidencies/',
+                    '/sif/incidencies/',
+                    'panel-test-key',
+                    str_repeat('p', 48)
+                )
+            );
+        } finally {
+            if ($previous === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previous);
+            }
+        }
+    }
+
+    public function testProductionLaunchRejectsPreproductionHost(): void
+    {
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=production');
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    'https://pay-pre.prisma.cat/sif/incidencies/',
+                    '/sif/incidencies/',
+                    'panel-test-key',
+                    str_repeat('r', 48)
+                )
+            );
+        } finally {
+            if ($previous === false) {
+                putenv('SIF_ENV');
+            } else {
+                putenv('SIF_ENV=' . $previous);
+            }
+        }
+    }
+
     public function testLaunchTokenRejectsExternalHostAndMismatchedUrlPath(): void
     {
         Assert::throws(
