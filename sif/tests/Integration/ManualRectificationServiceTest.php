@@ -6,6 +6,7 @@ use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\RectificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Tests\Support\Assert;
@@ -308,6 +309,44 @@ final class ManualRectificationServiceTest
         Assert::same('21.00', $stored['IVA_PCT']);
         Assert::same('-10.50', $stored['IVA_IMPORT']);
         Assert::same('-60.50', $stored['TOTAL']);
+    }
+
+    public function testRectificationUsesCurrentIssueYearInsteadOfOriginalInvoiceYear(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|FISCAL-YEAR|ORIGINAL',
+        ]));
+
+        $invoice = $db->query(
+            'SELECT * FROM factura WHERE UUID_FACTURA = ' . $db->quote($original['uuid_factura'])
+        )->fetch(\PDO::FETCH_ASSOC);
+        $invoice['ANY_FACT'] = 2025;
+        $invoice['NUM_VISIBLE'] = 'A2025/000123';
+        $invoice['DATA_EMISSIO'] = '2025-12-31 12:00:00';
+
+        $builder = new ManualRectificationPayloadBuilder(
+            new FiscalYearResolver(new \DateTimeImmutable('2026-01-02T10:00:00+01:00'))
+        );
+        $payload = $builder->forOriginalInvoice($invoice, [
+            'amount' => '-10.00',
+            'reason' => 'AJUST_IMPORT',
+            'mode' => 'DIFERENCIES',
+        ]);
+
+        Assert::same(2026, $payload['year']);
+        Assert::same('A2025/000123', $payload['rectification']['original']['number']);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $builder->forOriginalInvoice($invoice, [
+                'amount' => '-10.00',
+                'reason' => 'AJUST_IMPORT',
+                'mode' => 'DIFERENCIES',
+                'year' => 2025,
+            ]),
+            422
+        );
     }
 
     public function testLinkFailureRollsBackEntireRectificationGraph(): void
