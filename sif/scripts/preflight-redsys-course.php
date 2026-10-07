@@ -16,6 +16,7 @@ $callbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
 $legacyCallbackUrl = trim((string) getenv('SIF_REDSYS_LEGACY_CALLBACK_URL'));
 $returnBaseUrl = rtrim(trim((string) getenv('SIF_REDSYS_RETURN_BASE_URL')), '/');
 $expectedPayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_PAY_HOST')));
+$expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
 $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $internalApiBaseUrl = rtrim(trim((string) getenv('SIF_INTERNAL_API_BASE_URL')), '/');
 $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
@@ -37,6 +38,7 @@ $returnHost = strtolower((string) parse_url($returnBaseUrl, PHP_URL_HOST));
 $legacyCallbackHost = strtolower((string) parse_url($legacyCallbackUrl, PHP_URL_HOST));
 $sifCallbackHost = strtolower((string) parse_url($callbackUrl, PHP_URL_HOST));
 $internalApiHost = strtolower((string) parse_url($internalApiBaseUrl, PHP_URL_HOST));
+$gatewayHost = strtolower((string) parse_url($gatewayUrl, PHP_URL_HOST));
 
 $cutoverPhase = match (true) {
     !$courseCutoverEnabled && !$legacyDrainConfirmed => 'NORMAL',
@@ -85,6 +87,10 @@ $checks = [
             && hash_equals($expectedPayHost, $legacyCallbackHost)
         ),
     'redsys_gateway_url_https_configured' => $gatewayUrl !== '' && str_starts_with($gatewayUrl, 'https://'),
+    'expected_redsys_gateway_host_configured' => $expectedGatewayHost !== '',
+    'redsys_gateway_host_matches_expected' => $expectedGatewayHost !== ''
+        && $gatewayHost !== ''
+        && hash_equals($expectedGatewayHost, $gatewayHost),
     'cutover_configuration_consistent' => !$courseCutoverEnabled
         || ($callbackUrl !== '' && str_starts_with($callbackUrl, 'https://')),
     'cutover_phase_valid' => $cutoverPhase !== 'INVALID',
