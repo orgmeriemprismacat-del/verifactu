@@ -2,7 +2,7 @@
 
 **Objectiu:** facturar i cobrar una **operació de pack** amb múltiples inscripcions, cadascuna amb curs, edició, import i descompte que li correspon. Un pagament del pack no és N cobraments bancaris independents, i la factura global no significa que es pugui perdre el detall de quantitat atribuïda a cada inscripció.
 
-**Estat (revalidat 2026-10-02):** codi i documentació UC-015 tancats. L'alta pública és POST-only, no envia PII a la query string, exigeix `PublicWebMutationAuthorization` (`WEB_ALLOWED_ORIGINS` + `X-Requested-With`) i conserva `Sec-Fetch-Site`; disposa d'idempotència server-side amb `REQUEST_ID`, fingerprint SHA-256 i replay `RID/RH1`. Totes les edicions es revaliden al servidor. L'ordre comercial v1 queda tancat com `ORDER BY c.DATAI, p.ID_CURS` i es congela a `PACK_ORDINAL`. Els dos callbacks fiscals PACK legacy productius han estat eliminats físicament. Resten només l'acceptació E2E real de preproducció i el lliurament/retries de notificacions sota UC-58.
+**Estat (reauditat 2026-10-08):** nucli funcional/fiscal UC-015 implementat. L'alta pública és POST-only, idempotent i server-authoritative; l'ordre comercial v1 i el snapshot estan congelats i el callback fiscal legacy productiu està retirat. PR #171 acredita SEC-015-01 amb **121/0 selectiu i 1305/0 global**. La reauditoria detecta **SEC-015-02** al canal persistent `/pagaments/...`; PR #216 implementa token `pv2`, fragment→POST→cookie HttpOnly i URL neta. Resten CI del HEAD actual, inventari/cutover del format legacy, acceptació Redsys/preproducció i delivery UC-58.
 
 **Codi consultat:** `PublicWebMutationAuthorization`, `enviarInscripcioPack.php`, `PackPaymentGate`, `SifPaymentIntentClient`, `RedsysPaymentIntentService`, `RedsysPackInvoiceService`, `LegacyPackInvoicePayloadBuilder`, `RedsysInvoicePayloadBuilder`, `InvoiceService`, ledger/outbox i infraestructura UC-63/03. El builder exigeix almenys dues línies i associa `PACK` i cada `INSCRIPCIO` a la factura. La composició, imports, receptor, ordinal i disponibilitat ja es validen al canal; el pendent és acreditar-ho en l'entorn real de preproducció.
 
@@ -224,7 +224,7 @@ class NotificationOutboxRepository {
 }
 EnviarInscripcioPack --> PublicWebMutationAuthorization : WEB_ALLOWED_ORIGINS
 EnviarInscripcioPack --> PackConfirmationToken : token temporal v2
-PackConfirmationToken --> ConfirmacioPackEndpoint : fragment + GET codificat
+PackConfirmationToken --> ConfirmacioPackEndpoint : POST + cookie HttpOnly + 303
 ConfirmacioPackEndpoint --> PagamentGrupAutomatic : ID_INSC validat
 PagamentGrupAutomatic --> PackPaymentGate : continuacio checkout
 EnviarInscripcioPack --> PackPaymentGate : IDPAG/snapshot
@@ -258,13 +258,52 @@ Contracte FINAL implementat al PR #171:
 - MAC abans de decrypt;
 - Base64URL;
 - `ID_INSC|issued_at`, TTL 24 h;
-- redirect `/packs/confirmacio/#TOKEN`;
+- client principal: POST `confirmationToken` a `/packs/confirmacio/`, cookie HttpOnly restringida i 303 a URL neta; la migració de fragment/path v2 queda només com compatibilitat de desplegament;
 - no-store/no-referrer/noindex;
 - `send_page_view=false`;
 - token legacy rebutjat fail-closed;
 - fallback temporal només per token v2 al path durant el desplegament.
 
 Vegeu [activitat PK-A04b](uc-015-activitats-pagines-pack-actual-final.md), [seqüències ACTUAL/FINAL](uc-015-sequencies-actual-final.md) i [reconciliació 04/10](uc-015-reconciliacio-main-2026-10-04.md).
+
+### 3.3. Frontera persistent de pagament PACK — SEC-015-02
+
+La reauditoria del 08/10 detecta que el canal separat enviat per correu continuava generant `/pagaments/<legacy-token>` amb AES-128-CBC, HMAC només del ciphertext i consumidor amb decrypt abans de MAC. Aquesta superfície no quedava representada explícitament als UML.
+
+**PR #216 implementa:**
+- `PackPaymentAccessToken` amb prefix `pv2.`;
+- AES-256-CBC + claus derivades separades;
+- HMAC sobre domini + IV + ciphertext, validada abans de decrypt;
+- URL nova `/pagaments/#pv2...`;
+- fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` restringida a l'AJAX → 303 `/pagaments/`;
+- `send_page_view=false`, `no-store`, `no-referrer`, `noindex`;
+- consumidor AJAX sense token a query per al flux nou;
+- fallback legacy només amb `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`, fail-closed per defecte.
+
+```mermaid
+sequenceDiagram
+autonumber
+participant Alta as enviarInscripcioPack.php
+participant Tok as PackPaymentAccessToken
+participant Mail as Correu
+participant Page as /pagaments/
+participant Ajax as payment AJAX
+participant Pay as PagamentGrupAutomatic
+
+Alta->>Tok: encode(IDPAG,key)
+Tok-->>Alta: pv2.Base64URL
+Alta->>Mail: /pagaments/#pv2...
+Mail->>Page: obrir URL
+Page->>Page: fragment -> POST paymentToken
+Page->>Page: Set-Cookie HttpOnly + 303 URL neta
+Page->>Ajax: GET + cookie restringida
+Ajax->>Tok: decode(cookie,key)
+Tok->>Tok: MAC abans de decrypt
+Tok-->>Ajax: IDPAG
+Ajax->>Pay: mostrar()
+```
+
+**Estat:** implementat en branca PR #216; proves escrites; CI, inventari de productors legacy i cutover pendents.
 
 ## 4. Diagrama de seqüència — pack pagat, factura i distribució
 
@@ -289,8 +328,8 @@ participant L as EnrollmentFundMovementRepository
 A->>Web: Comprar pack amb N inscripcions
 Web->>Token: encode(ID_INSC, key)
 Token-->>Web: token v2 temporal
-Web-->>A: /packs/confirmacio/#TOKEN
-A->>Confirm: obrir confirmació
+Web-->>A: POST /packs/confirmacio/ + token v2
+A->>Confirm: 303 + cookie HttpOnly; obrir URL neta
 Confirm->>Token: decode + MAC + TTL
 Token-->>Confirm: ID_INSC validat
 Confirm-->>A: vista i continuació de pagament
@@ -398,4 +437,4 @@ Notificacions: enqueue PACK i gate genèric `NotificationOutboxDeliveryService` 
 
 ### Estat del fix SEC-015-01
 
-El baseline anterior al fix continua acreditat pel PR #149 amb **971 passed / 0 failed**. Aquesta xifra no s'utilitza com a prova del nou codi de confirmació. `PackConfirmationTokenTest` i `PackConfirmationTokenBoundaryTest` estan incorporats al gate selectiu, però la **CI del PR #171** continua pendent mentre GitHub Actions mantingui els jobs en cua.
+El baseline anterior al fix continua acreditat pel PR #149 amb **971 passed / 0 failed**. Aquesta xifra no s'utilitza com a prova del nou codi de confirmació. `PackConfirmationTokenTest` i `PackConfirmationTokenBoundaryTest` estan incorporats al gate selectiu i el HEAD final del PR #171 va completar **121 passed / 0 failed** al gate UC-015 i **1305 passed / 0 failed** a la suite global.
