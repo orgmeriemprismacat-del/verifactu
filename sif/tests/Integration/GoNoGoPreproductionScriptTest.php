@@ -24,6 +24,9 @@ final class GoNoGoPreproductionScriptTest
         Assert::same(true, $json['checks']['academic_reconciliation_item_table']);
         Assert::same(false, $json['checks']['redsys_merchant_key_configured']);
         Assert::same(false, $json['checks']['legacy_database_configured']);
+        Assert::same(false, $json['checks']['legacy_invoice_mutation_guard_enabled']);
+        Assert::same(false, $json['checks']['legacy_invoice_query_protection_enabled']);
+        Assert::same(false, $json['checks']['legacy_invoice_cutover_consistent']);
         Assert::same('technical_preflight_only', $json['scope']);
         Assert::same(false, $json['production_authorized']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
@@ -85,6 +88,11 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('incident_panel_launch_secret_strong', $source);
         Assert::stringContainsString('incident_panel_circuit_present', $source);
         Assert::stringContainsString('preflight-incidents-panel.php', $source);
+        Assert::stringContainsString('legacy_invoice_mutation_guard_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_query_protection_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_cutover_consistent', $source);
+        Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $source);
+        Assert::stringContainsString('SIF_UC007_QUERY_ENABLED', $source);
         Assert::stringContainsString('manual_payment_circuit_present', $source);
         Assert::stringContainsString('manual_installment_circuit_present', $source);
         Assert::stringContainsString('manual_rectification_circuit_present', $source);
