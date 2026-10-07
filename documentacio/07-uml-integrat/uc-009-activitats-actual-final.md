@@ -508,13 +508,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[run-aeat-worker carrega SIF_ENV] --> B[Crear SerialWorker amb runtimeEnvironment]
-    B --> C[AeatSubmissionAttemptRepository runtimeEnvironment]
-    C --> D{Entorn admès?}
-    D -- No --> E[Fail closed]
-    D -- Sí --> F[begin attempt]
-    F --> G[INSERT ENVIRONMENT = runtimeEnvironment]
-    G --> H[Transport]
+    A[run-aeat-worker selecciona mode TEST/PROD] --> B[Derivar submissionEnvironment]
+    B --> C[TEST=preproduction / PROD=production]
+    C --> D[Crear SerialWorker amb submissionEnvironment]
+    D --> E[AeatSubmissionAttemptRepository]
+    E --> F{Entorn admès?}
+    F -- No --> G[Fail closed]
+    F -- Sí --> H[begin attempt]
+    H --> I[INSERT ENVIRONMENT = submissionEnvironment]
+    I --> J[Transport]
 ```
 
 **Invariant de traçabilitat:** un intent productiu s'ha de registrar com `production`; no pot quedar etiquetat com `preproduction`.
