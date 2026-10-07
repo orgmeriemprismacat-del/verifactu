@@ -7,16 +7,16 @@ header("Content-Security-Policy: frame-ancestors 'none'");
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
-$uc015PaymentCookie = 'uc015_pack_payment_access';
-$uc015PaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
+$groupedPaymentCookie = 'grouped_payment_access';
+$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
 
-$setUc015PaymentCookie = static function ($token) use (
-    $uc015PaymentCookie,
-    $uc015PaymentCookiePath
+$setGroupedPaymentCookie = static function ($token) use (
+    $groupedPaymentCookie,
+    $groupedPaymentCookiePath
 ) {
-    setcookie($uc015PaymentCookie, $token, [
+    setcookie($groupedPaymentCookie, $token, [
         'expires' => time() + 86400,
-        'path' => $uc015PaymentCookiePath,
+        'path' => $groupedPaymentCookiePath,
         'secure' => true,
         'httponly' => true,
         'samesite' => 'Strict',
@@ -26,9 +26,9 @@ $setUc015PaymentCookie = static function ($token) use (
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     $postedToken = trim((string) ($_POST['paymentToken'] ?? ''));
     if (strlen($postedToken) <= 2048
-        && preg_match('/^pv2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
+        && preg_match('/^gp2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
     ) {
-        $setUc015PaymentCookie($postedToken);
+        $setGroupedPaymentCookie($postedToken);
         header('Location: https://www.prisma.cat/pagaments/', true, 303);
         exit;
     }
@@ -36,17 +36,17 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     http_response_code(400);
 }
 else {
-    // Compatibilitat temporal només per tokens nous pv2 rebuts accidentalment al path.
+    // Compatibilitat temporal només per tokens nous gp2 rebuts accidentalment al path.
     // Es capturen abans de carregar analytics/scripts i es redirigeix a la URL neta.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if (is_string($requestPath)
         && preg_match(
-            '#^/pagaments/(pv2\.[A-Za-z0-9_-]+)/?$#D',
+            '#^/pagaments/(gp2\.[A-Za-z0-9_-]+)/?$#D',
             $requestPath,
             $pathMatch
         ) === 1
     ) {
-        $setUc015PaymentCookie($pathMatch[1]);
+        $setGroupedPaymentCookie($pathMatch[1]);
         header('Location: https://www.prisma.cat/pagaments/', true, 303);
         exit;
     }
@@ -56,7 +56,7 @@ else {
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
 		<script>
-		(function uc015PaymentFragmentMigration() {
+		(function groupedPaymentFragmentMigration() {
 			if (!window.location.hash || window.location.hash.length <= 1) return;
 			var token = '';
 			try {
@@ -65,7 +65,7 @@ else {
 			catch (e) {
 				token = '';
 			}
-			if (!/^pv2\.[A-Za-z0-9_-]+$/.test(token)) {
+			if (!/^gp2\.[A-Za-z0-9_-]+$/.test(token)) {
 				window.history.replaceState(null, document.title, window.location.pathname);
 				return;
 			}
