@@ -1,13 +1,13 @@
 # UC-011 · Matriu de traçabilitat funcional, codi, UML i proves
 
-**Tall:** 04/10/2026  
-**Branca:** `audit/uc-011-2026-10-03`
+**Tall:** 08/10/2026  
+**Branca:** `audit/uc-011-close-gaps-2026-10-08`
 
 ## 1. Inventari
 
 | Artefacte | Estat |
 | --- | --- |
-| Fitxa funcional | REESCRITA 3.0 |
+| Fitxa funcional | RECONCILIADA 3.1 |
 | UML integrat | RECONCILIAT |
 | Classes ACTUAL/FINAL | CREAT/ACTUALITZAT |
 | Seqüències ACTUAL/FINAL | CREAT/ACTUALITZAT |
@@ -18,6 +18,8 @@
 | Preflight | IMPLEMENTAT |
 | Service | IMPLEMENTAT/REFORÇAT |
 | Repository | IMPLEMENTAT/REFORÇAT |
+| Legacy identity coverage | IMPLEMENTAT · `historical_invoice_legacy_coverage` |
+| E_FACT before-payment coverage | IMPLEMENTAT · `invoice_before_payment_coverage` |
 | Tests unit/integration | AMPLIATS |
 | JS executor UC-011 | NO EXISTEIX; canal és CLI |
 
@@ -34,12 +36,16 @@
 | VISIBLE_ALUMNE=0 per defecte | sí | sí | tests | implementat |
 | Hash idempotent material | sí | sí | tests | implementat |
 | Mateixa clau + dades diferents → 409 | sí | sí | integration | implementat |
-| Número ocupat altra clau → 409 | sí | sí | governance test | CI pendent |
-| Número davant seqüència activa → 409 | sí | sí | governance test | CI pendent |
-| Any actual/futur sense checkpoint `fiscal_sequence` → 409 fail-closed | sí | sí | governance test | CI pendent |
-| Número darrere seqüència → no mutar LAST_NUM | sí | sí | governance test | CI pendent |
-| operational_event | sí | sí | governance test | CI pendent |
-| sif_audit_event | sí | sí | governance test | CI pendent |
+| Número ocupat altra clau → 409 | sí | sí | governance test + PR #132 MySQL | implementat |
+| Número davant seqüència activa → 409 | sí | sí | governance test + PR #132 MySQL | implementat |
+| Any actual/futur sense checkpoint `fiscal_sequence` → 409 fail-closed | sí | sí | governance test + PR #132 MySQL | implementat |
+| Número darrere seqüència → no mutar LAST_NUM | sí | sí | governance test + PR #132 MySQL | implementat |
+| Origen `HISTORIC_WEB_FACTURES+legacy_id` obligatori | sí | sí | builder test nou | CI branca 08/10 pendent |
+| Mateix `legacy_id` + altra factura → 409 + rollback | sí | sí | governance test nou + UNIQUE BD | CI branca 08/10 pendent |
+| Reintent mateixa factura reutilitza claim origen | sí | sí | governance test nou | CI branca 08/10 pendent |
+| `E_FACT=1` exigeix `INSCRIPCIO/ORIGIN` i claim | sí | sí | service test + cobertura UC-004 | implementat |
+| operational_event | sí | sí | governance test + PR #132 MySQL | implementat |
+| sif_audit_event | sí | sí | governance test + PR #132 MySQL | implementat |
 | Emissor/fiscalitat ampliada | sí | sí si font ho aporta | tests | implementat |
 | Sèrie ↔ tipus fiscal històric | sí | sí | builder + unit tests | implementat |
 | Any NUM_VISIBLE ↔ DATA_EMISSIO | sí | sí | builder + unit test | implementat |
@@ -56,7 +62,7 @@
 
 ### Escriu
 
-`factura`, `factura_linia`, `fact_rels`, `factura_documents` opcional, `operational_event`, `sif_audit_event`.
+`factura`, `factura_linia`, `fact_rels`, `factura_documents` opcional, `historical_invoice_legacy_coverage`, `invoice_before_payment_coverage` quan `E_FACT=1`, `operational_event`, `sif_audit_event`.
 
 ### No escriu
 
@@ -84,9 +90,11 @@ Valida:
 2. col·lisió de número amb altra clau;
 3. risc contra seqüència activa;
 4. import segur darrere LAST_NUM sense alterar-lo;
-5. retry idempotent després d'activar seqüència.
+5. retry idempotent després d'activar seqüència;
+6. bloqueig d'un segon UUID/número per al mateix `legacy_id`;
+7. persistència/reutilització del claim d'origen llegat.
 
-Els tres fitxers de governança nous/modificats passen `php -l` local. Resultat MySQL del head actual: pendent dels workflows GitHub.
+El paquet del PR #132 va superar `SIF PHP MySQL tests` i `SIF checks`. Els canvis de claim d'identitat del tall 08/10/2026 resten subjectes als checks de la branca de continuació.
 
 ## 5. PHP/JS
 
@@ -96,20 +104,22 @@ Implementació específica completa per import unitari no-production.
 
 ### JavaScript
 
-No hi ha JS executor. `alumnes-factura-sif.js` és consulta/cut-over.
+No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-factura.js`; `alumnes-factura-sif.js` ja no existeix al `main` actual.
 
 ## 6. Bloquejants reals
 
 1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
-2. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
-3. **Producció:** no hi ha canal productiu autoritzat.
-4. **Política fiscal històrica:** RESOLTA fail-closed; veure `uc-011-politica-fiscal-historica-i-multiemissor.md`.
+2. **Reconciliació material:** l'inventari actual acredita identitat/data/NIF/total/estats i documents, però no encara tota la fiscalitat, línies i relacions materials.
+3. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
+4. **Producció:** no hi ha canal productiu autoritzat.
+5. **Preflight de candidats:** el preflight de lot encara no prova cada `NOT_IMPORTED` amb les mateixes regles del Builder + MigrationPreflight.
+6. **Política fiscal històrica:** RESOLTA fail-closed; veure `uc-011-politica-fiscal-historica-i-multiemissor.md`.
 
 ## 7. Estat global
 
 - **Documentació:** COMPLETA per l'abast auditat.
 - **Import unitari no-production:** IMPLEMENTAT.
-- **Preflight/auditoria:** IMPLEMENTATS, CI MySQL pendent.
+- **Preflight/auditoria:** IMPLEMENTATS; PR #132 MySQL verd, claim d'identitat nou pendent de CI de la branca.
 - **Inventari/reconciliació:** IMPLEMENTAT read-only, evidència de lot real pendent.
 - **Custòdia privada:** IMPLEMENTADA no-production, evidència sif_pre pendent.
 - **Cut-over:** COBERT PER TESTS, prova d'entorn pendent.
