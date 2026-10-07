@@ -10,7 +10,8 @@ final class ManualInstallmentPaymentService
     public function __construct(
         private ManualPaymentInvoiceRepository $invoices,
         private ManualInstallmentPaymentPayloadBuilder $installments,
-        private PaymentService $payments
+        private PaymentService $payments,
+        private InstallmentEnrollmentFundAllocationService $funds
     ) {
     }
 
@@ -54,21 +55,37 @@ final class ManualInstallmentPaymentService
             $input
         );
 
-        $wrappedAfterPersist = $afterPersist === null
-            ? null
-            : function (\PDO $db, array $paymentPayload, array $paymentResult) use (
-                $afterPersist,
-                $invoice
-            ): void {
-                $enriched = $paymentResult;
-                $enriched['uuid_factura'] = $invoice['UUID_FACTURA'];
-                $enriched['num_visible'] = $invoice['NUM_VISIBLE'];
-                $afterPersist($db, $paymentPayload, $enriched);
-            };
+        $fundAllocation = null;
+        $wrappedAfterPersist = function (
+            \PDO $db,
+            array $paymentPayload,
+            array $paymentResult
+        ) use (
+            $afterPersist,
+            $invoice,
+            &$fundAllocation
+        ): void {
+            $fundAllocation = $this->funds->allocate(
+                $db,
+                $paymentPayload,
+                $paymentResult
+            );
+
+            if ($afterPersist === null) {
+                return;
+            }
+
+            $enriched = $paymentResult;
+            $enriched['uuid_factura'] = $invoice['UUID_FACTURA'];
+            $enriched['num_visible'] = $invoice['NUM_VISIBLE'];
+            $enriched['enrollment_fund_allocation'] = $fundAllocation;
+            $afterPersist($db, $paymentPayload, $enriched);
+        };
 
         $result = $this->payments->registerPayment($payload, $wrappedAfterPersist);
         $result['uuid_factura'] = $invoice['UUID_FACTURA'];
         $result['num_visible'] = $invoice['NUM_VISIBLE'];
+        $result['enrollment_fund_allocation'] = $fundAllocation;
 
         return $result;
     }
