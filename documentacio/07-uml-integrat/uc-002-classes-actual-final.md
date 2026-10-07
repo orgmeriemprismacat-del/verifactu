@@ -1,196 +1,177 @@
 # UC-002 · Classes ACTUAL / FINAL — Registrar pagament sobre factura existent
 
-**Data d’auditoria:** 2026-10-03  
-**Tall de partida:** `main@b0e8ff7150c5a8b415cc109d298d82f0db1f68df`  
-**Criteri:** ACTUAL només representa responsabilitats acreditades al codi del repositori. FINAL separa explícitament disseny objectiu de codi existent.
+**Revalidació:** 2026-10-07  
+**Tall de codi:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Criteri:** ACTUAL representa només responsabilitats comprovables al repositori. FINAL només conté buits que continuen oberts.
 
-## 1. Classes ACTUAL — nucli SIF executable
+## 1. ACTUAL — adaptador intranet i frontera SIF
 
-~~~mermaid
+```mermaid
 classDiagram
 direction LR
+class AlumnesPagamentsJS {
+  <<JavaScript>>
+  +sifAjaxJson(url,payload)
+  +loadWorkspace(uuid,target)
+  +submitPayment(form)
+}
+class EfectuarPagamentEndpoint {
+  <<PHP>>
+  +POST JSON
+  +session/same-origin/edit permission
+  +reload invoice before mutation
+}
+class LegacyInvoiceReadContext {
+  +open(page) array
+  +persist(user,intranet) void
+}
+class LegacyInvoiceMutationAuthorization {
+  +assertCanEdit(user,intranet,page) void
+  +assertSameOrigin() void
+}
+class SifAuthenticatedActor {
+  +fromUser(user) array
+}
+class SifPaymentWorkspace {
+  +projectInvoiceView(view) array
+  +decide(context,input) array
+  +buildPaymentPayload(context,input,actor) array
+  +buildInitialPayment(input,actor,type) array
+}
+class SifInternalApiClient {
+  +viewInvoice(actor,roles,uuid) array
+  +searchInvoices(actor,roles,criteria,limit) array
+  +registerPayment(actor,roles,payload) array
+  +applyCredit(actor,roles,credit,invoice,payment) array
+  +issueInvoiceWithPayment(actor,roles,invoice,payment) array
+}
+AlumnesPagamentsJS --> EfectuarPagamentEndpoint
+EfectuarPagamentEndpoint --> LegacyInvoiceReadContext
+EfectuarPagamentEndpoint --> LegacyInvoiceMutationAuthorization
+EfectuarPagamentEndpoint --> SifAuthenticatedActor
+EfectuarPagamentEndpoint --> SifPaymentWorkspace
+EfectuarPagamentEndpoint --> SifInternalApiClient
+```
+
+**Acreditat:** la mutació UC-002 ja no crida `Intranet::efectuarPagament()`. La pantalla és un adaptador sobre el SIF, genera `command_id` UUIDv4, rellegeix la factura abans de mutar i retorna JSON.
+
+## 2. ACTUAL — autenticació, auditoria i registre econòmic
+
+```mermaid
+classDiagram
+direction LR
+class PaymentRegisterEndpoint {
+  <<PHP API>>
+  +POST only
+  +authenticate signed request
+  +authorize payment role
+}
+class InternalApiAuthenticator {
+  +authenticate(server,rawBody,method,path) actor
+}
+class InternalApiRequestRepository {
+  +claim(db,requestId,keyId,actor,roles,method,path,hash,time) void
+}
+class PaymentAuditContextFactory {
+  +build(config,actor,payload,action) array
+}
+class PaymentActionGateway {
+  +run(context,operation) mixed
+}
+class PaymentActionEventRepository {
+  +append(db,event) string
+}
 class PaymentService {
-  +registerPayment(payload) array
-  -createOrReusePayment(payload) array
-  -reusePaymentAfterDuplicateKey(payload) array
-  -assertSamePayload(payload,existing) void
+  +registerPayment(payload,afterPersist) array
+  +registerPaymentInTransaction(db,payload,afterPersist) array
 }
 class PaymentPayloadValidator {
+  +validateIdempotencyKey(payload) string
   +validate(payload) array
-  -positiveMoneyToCents(value,message) int
+}
+class PaymentRepository {
+  +findByIdempotencyKey(db,key,lock) array?
+  +findByExternalReceipt(db,payload,lock) array?
+  +createPayment(db,payload) array
+}
+class PaymentStatusCalculator {
+  +calculate(total,charges,refunds) string
 }
 class PayloadIdempotencyValidator {
   +calculateHash(payload) string
   +assertMatches(payloadOrLegacy,hash) void
 }
-class TransactionRunner {
-  +run(callback) mixed
-}
-class PaymentRepository {
-  +findByIdempotencyKey(db,key,forUpdate) array?
-  +createPayment(db,payload) array
-  -createAllocation(db,payment,allocation) void
-  -refreshInvoicePaymentStatus(db,invoice) void
-}
-class PaymentStatusCalculator {
-  +calculate(invoiceTotal,charges,refunds) string
-}
-class UuidGenerator {
-  +generate() string
-}
-
+PaymentRegisterEndpoint --> InternalApiAuthenticator
+InternalApiAuthenticator --> InternalApiRequestRepository
+PaymentRegisterEndpoint --> PaymentAuditContextFactory
+PaymentRegisterEndpoint --> PaymentActionGateway
+PaymentActionGateway --> PaymentActionEventRepository
+PaymentActionGateway --> PaymentService
 PaymentService --> PaymentPayloadValidator
 PaymentService --> PayloadIdempotencyValidator
-PaymentService --> TransactionRunner
 PaymentService --> PaymentRepository
 PaymentRepository --> PaymentStatusCalculator
-PaymentRepository --> UuidGenerator
-~~~
+```
 
-### Responsabilitats acreditades
+### Responsabilitats ACTUAL acreditades
 
-- `PaymentPayloadValidator` valida camps obligatoris, tipus/mètode, imports estrictament positius, precisió monetària de dos decimals i que la suma de les assignacions coincideixi exactament amb l’import del moviment.
-- `PaymentService` serialitza per clau idempotent, compara el payload versionat i reutilitza només una petició equivalent.
-- `PaymentRepository` persisteix `payment_transaction` i `payment_allocation`, bloqueja la factura i recalcula `ESTAT_COBRAMENT`.
-- `PaymentStatusCalculator` resol `PENDING`, `PARTIAL`, `PAID`, `OVERPAID`, `PARTIALLY_REFUNDED` i `REFUNDED`.
+- HMAC, timestamp, `request_id`, actor, rols i replay guard abans d’entrar a la mutació.
+- allowlist `SIF_PAYMENT_WRITE_ROLES` fail-closed.
+- `PaymentActionGateway` registra `REQUESTED` i terminal `SUCCEEDED/REUSED/FAILED` al camí autoritzat.
+- idempotència v1/v2 i conflicte de payload.
+- deduplicació entre claus diferents per `DS_ORDER` o `reference` amb `payment_external_receipt_claim`.
+- `SUM(allocations)=payment.amount`, imports positius i precisió màxima de dos decimals.
+- bloqueig de factura amb `FOR UPDATE`; un CHARGE/COMPENSATION no pot superar el pendent.
+- bloqueig fail-closed de cobrament a una original rectificada o factura rectificativa aïllada.
+- persistència a `payment_transaction` + `payment_allocation` i recàlcul de `factura.ESTAT_COBRAMENT`.
 
-## 2. Classes ACTUAL — adaptador manual
+## 3. ACTUAL — inscripcions i fluxos específics
 
-~~~mermaid
+Existeixen `EnrollmentFundMovementRepository` i serveis d’atribució específics, i els fraccionaments validen que l’`inscription_id` estigui coberta per la factura. Això **no acredita encara** que el registre genèric UC-002 generi sempre el ledger `enrollment_fund_movement` per totes les inscripcions afectades.
+
+## 4. FINAL — només buits oberts
+
+```mermaid
 classDiagram
 direction LR
-class ManualPaymentService {
-  +registerByUuid(db,uuid,input) array
-  +registerByNumVisible(db,number,input) array
+class GenericEnrollmentAllocationOrchestrator {
+  <<PENDENT>>
+  +allocatePaymentPerEnrollment(payment,invoice,relations) array
 }
-class ManualPaymentInvoiceRepository {
-  +findByUuid(db,uuid,forUpdate) array?
-  +findByNumVisible(db,number,forUpdate) array?
+class PaymentOutcomeContract {
+  <<DECISIO PENDENT>>
+  +mapToDeliveryStatus(result,error) string
 }
-class ManualPaymentPayloadBuilder {
-  +forExistingInvoice(uuid,input) array
+class PaymentRejectionAudit {
+  <<PENDENT SI UC-86 HO EXIGEIX>>
+  +recordDeniedOrInvalidAttempt(context,error) void
 }
-class PaymentService
+class InvoicePaymentDraftProducer {
+  <<PARCIAL / PENDENT PER ORIGEN>>
+  +prepareServerSideDraft(origin) draft
+}
+class FiscalFamilyEconomicResolver {
+  <<PENDENT>>
+  +resolveCollectableBalance(fiscalFamily) array
+}
+PaymentService --> GenericEnrollmentAllocationOrchestrator : quan correspongui
+PaymentRegisterEndpoint --> PaymentOutcomeContract : si s'adopta enum final
+PaymentRegisterEndpoint --> PaymentRejectionAudit : rebuigs previs
+EfectuarPagamentEndpoint --> InvoicePaymentDraftProducer : si no hi ha factura
+SifPaymentWorkspace --> FiscalFamilyEconomicResolver : rectificacions
+```
 
-ManualPaymentService --> ManualPaymentInvoiceRepository
-ManualPaymentService --> ManualPaymentPayloadBuilder
-ManualPaymentService --> PaymentService
-~~~
+## 5. Estat d’entrega
 
-Aquest adaptador existeix i és executable des dels scripts de preflight/preview/process. No acredita, per si sol, la pantalla llegada de la intranet.
-
-## 3. Classes ACTUAL — infraestructura existent però no connectada al registre genèric
-
-~~~mermaid
-classDiagram
-direction LR
-class PaymentActionGateway {
-  +run(auditContext,operation) mixed
-}
-class PaymentActionEventWriter {
-  <<interface>>
-  +append(db,event) string
-}
-class PaymentActionEventRepository {
-  +append(db,event) string
-}
-class EnrollmentFundMovementRepository {
-  +lockPayment(db,payment) array
-  +findInvoiceLineForInscription(db,invoice,idInsc) array
-  +insertOrReuseExternalAllocation(db,movement) array
-  +insertOrReuseCompensationAllocation(db,movement) array
-}
-PaymentActionGateway --> PaymentActionEventWriter
-PaymentActionEventWriter <|.. PaymentActionEventRepository
-~~~
-
-**Important:** aquestes classes existeixen, però `sif/public/api/payments/register.php` i `PaymentService::registerPayment()` no passen actualment per `PaymentActionGateway`, i `PaymentRepository::createPayment()` no crea moviments a `enrollment_fund_movement`.
-
-## 4. Frontera llegada ACTUAL
-
-~~~mermaid
-classDiagram
-direction LR
-class AlumnesPagamentsJS {
-  <<JavaScript>>
-  +buscar()
-  +mostrarConfirmacio()
-  +aplicarPagament()
-}
-class EfectuarPagamentEndpoint {
-  <<PHP script>>
-  +POST only
-  +valida sessio
-  +valida origen AJAX
-  +valida rol pagina pagaments
-  +valida import data banc
-}
-class Usuari {
-  +tePermisVisualitzacio(roles)
-}
-class Intranet {
-  <<snapshot no auditable>>
-  +consultaRolsEdiicio(page)
-  +efectuarPagament(...)
-}
-AlumnesPagamentsJS --> EfectuarPagamentEndpoint
-EfectuarPagamentEndpoint --> Usuari
-EfectuarPagamentEndpoint --> Intranet
-~~~
-
-El fitxer `codi-drive/intranet-actual/Intranet.php` del repositori és buit. Per tant, la signatura anterior reflecteix les crides observables als endpoints, però **la implementació interna de `efectuarPagament()` no es pot considerar verificada des de GitHub**.
-
-## 5. Classes FINAL — contracte objectiu
-
-~~~mermaid
-classDiagram
-direction LR
-class PaymentCommandEndpoint {
-  <<FINAL / pendent>>
-  +POST signed command
-}
-class InternalApiAuthenticator {
-  +authenticate(server,rawBody,method,path) actor
-}
-class PaymentAuthorizationPolicy {
-  <<FINAL / pendent>>
-  +authorize(actor,command) decision
-}
-class ExternalReceiptReconciler {
-  <<FINAL / pendent>>
-  +identifyEvidence(command) receipt
-}
-class PaymentActionGateway {
-  +run(context,operation) mixed
-}
-class PaymentService {
-  +registerPayment(payload) array
-}
-class EnrollmentFundAllocationService {
-  <<FINAL / parcial en fluxos especifics>>
-  +allocatePerEnrollment(payment,invoice,lines) array
-}
-class LegacyPaymentSync {
-  <<FINAL / pendent>>
-  +syncAfterSifCommit(result) void
-}
-
-PaymentCommandEndpoint --> InternalApiAuthenticator
-PaymentCommandEndpoint --> PaymentAuthorizationPolicy
-PaymentCommandEndpoint --> ExternalReceiptReconciler
-PaymentCommandEndpoint --> PaymentActionGateway
-PaymentActionGateway --> PaymentService
-PaymentService --> EnrollmentFundAllocationService
-PaymentService --> LegacyPaymentSync : post-commit
-~~~
-
-### Invariants FINAL
-
-1. Cap mutació econòmica per GET.
-2. Actor autenticat, rol autoritzat i petició correlacionada abans de mutar.
-3. Evidència d’ingrés extern identificable; una clau interna no substitueix prova bancària/TPV.
-4. Un únic `CHARGE` per fet econòmic; reintents equivalents reutilitzen el resultat i conflictes fallen tancats.
-5. `SUM(payment_allocation)=payment_transaction.IMPORT`.
-6. Quan hi ha diverses inscripcions, l’atribució individual usa el ledger `enrollment_fund_movement` sense inventar entrades de caixa.
-7. Cada acció i resultat deixa `payment_action_event`.
-8. La sincronització llegada és posterior al commit SIF i mai autoritat fiscal/econòmica primària.
+| Component | Estat |
+|---|---|
+| Adaptador intranet → SIF | IMPLEMENTAT EN CODI |
+| HMAC/replay/roles | IMPLEMENTAT EN CODI |
+| PaymentActionGateway | IMPLEMENTAT EN CODI |
+| Idempotència + referència externa | IMPLEMENTAT EN CODI |
+| Ledger genèric per `ID_INSC` | PARCIAL |
+| Contracte final d’estat JSON | DECISIÓ PENDENT |
+| Auditoria de rebuigs previs | PENDENT SI ÉS REQUISIT |
+| Draft server-side per tots els orígens | PARCIAL |
+| Família fiscal consolidada | PENDENT |
+| CI/MySQL + E2E/preproducció | NO VERIFICAT |
