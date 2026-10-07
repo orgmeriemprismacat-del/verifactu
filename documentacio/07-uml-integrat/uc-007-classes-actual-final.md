@@ -208,3 +208,137 @@ SifLegacyInvoiceMutationGuard --> SifAuthenticatedActor
 - La política de lectura no rep scope fiable del navegador.
 - El fallback llegat no forma part del model FINAL.
 - Els adaptadors externs d'alumne/empresa requereixen política per recurs pròpia; el scope intern “all + projection” és exclusiu d'actors interns autoritzats.
+
+
+## 6. Reconciliació de classes amb `main` — 2026-10-08
+
+El model anterior continua sent vàlid com a columna vertebral, però el `main` actual incorpora relacions resoltes de rectificatives i una UI econòmica adjacent UC-042. El diagrama següent és el complement canònic per al tall actual.
+
+### 6.1. ACTUAL — read model amb relacions resoltes i fronteres adjacents
+
+```mermaid
+classDiagram
+direction LR
+
+class InvoiceReadRepository {
+  +findByUuid()
+  +search()
+  +findRelations()
+  +findResolvedRelations()
+  +findRectifications()
+  +findPayments()
+  +latestFiscalRecord()
+  +findDocumentMetadata()
+}
+
+class InvoiceQueryService {
+  +view(actor, uuid)
+  +search(actor, criteria, limit)
+  -buildView()
+  -classifyInvoice()
+}
+
+class ResolvedInvoiceVisibilityPolicy {
+  +canView()
+  +project()
+}
+
+class InvoiceQueryGateway {
+  +view()
+  +search()
+}
+
+class InternalInvoiceScopeResolver {
+  +resolve(actor)
+  +invoice_scope_role
+}
+
+class BrowserInvoicePage {
+  +search()
+  +view(uuid)
+  +openRelatedInvoice(uuid)
+  +download(documentId)
+}
+
+class BrowserStudentPage {
+  +viewByEnrollment(id)
+  +legacyFallback(id)
+}
+
+class StudentEconomicUiUc042 {
+  +renderEconomicPosition()
+  +downloadDocument(documentId)
+}
+
+class InvoiceDocumentAccessService {
+  +download(actor, documentId)
+}
+
+class PrivateDocumentStore {
+  +readVerified(path, hash)
+}
+
+class FiscalDocumentAccessRepository {
+  +append(event)
+}
+
+InvoiceQueryGateway --> InternalInvoiceScopeResolver
+InvoiceQueryGateway --> InvoiceQueryService
+InvoiceQueryService --> ResolvedInvoiceVisibilityPolicy
+InvoiceQueryService --> InvoiceReadRepository : direct + resolved relations
+BrowserInvoicePage --> InvoiceQueryGateway : via intranet/HMAC adapters
+BrowserStudentPage --> InvoiceQueryGateway : view_by_enrollment
+BrowserInvoicePage --> InvoiceDocumentAccessService : via UC-080 adapters
+BrowserStudentPage --> InvoiceDocumentAccessService : via UC-080 adapters
+StudentEconomicUiUc042 --> InvoiceDocumentAccessService : adjacent read-only document access
+InvoiceDocumentAccessService --> PrivateDocumentStore
+InvoiceDocumentAccessService --> FiscalDocumentAccessRepository
+StudentEconomicUiUc042 ..> BrowserStudentPage : does not intercept .cns-factura
+```
+
+### 6.2. Semàntica de `findResolvedRelations()`
+
+`InvoiceReadRepository::findResolvedRelations()` retorna:
+
+- relacions directes amb `RELATION_RESOLUTION=DIRECT`;
+- relacions heretades d'una factura original quan la factura consultada és rectificativa, amb `RELATION_RESOLUTION=RECTIFIED_ORIGIN`.
+
+La resolució és de **lectura**. No duplica físicament `fact_rels` ni converteix `VISIBLE_ALUMNE` en autorització.
+
+### 6.3. Classificació del read model
+
+`InvoiceQueryService` projecta, entre altres, aquests flags:
+
+- `is_before_payment`;
+- `is_rectificative`;
+- `is_rectified_original`;
+- `is_historical`.
+
+Aquests flags pertanyen a la projecció del UC-007 i no representen cap mutació.
+
+### 6.4. Frontera UC-007 ↔ UC-005/074
+
+```mermaid
+classDiagram
+direction LR
+class InvoiceQueryService {
+  <<UC-007 read-only>>
+}
+class FiscalCorrectionDecision {
+  <<UC-074>>
+}
+class ManualRectificationService {
+  <<UC-005>>
+}
+InvoiceQueryService ..> FiscalCorrectionDecision : exposes eligible decision metadata
+FiscalCorrectionDecision --> ManualRectificationService : explicit gated action
+```
+
+La presència de metadata/acció UC-005 a la UI no canvia la responsabilitat del UC-007: la consulta continua sense UPDATE directe de factura emesa.
+
+### 6.5. Estat documental
+
+**DOCUMENTAT:** sí.  
+**IMPLEMENTAT:** sí al `main` actual.  
+**VERIFICAT:** estàticament i amb tests específics de query/boundary.  
+**PENDENT:** E2E/preproducció i CI del head d'entrega.
