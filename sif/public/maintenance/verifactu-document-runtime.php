@@ -88,7 +88,7 @@ try {
         (string) ($issuer['nif'] ?? ''),
         (int) ($documents['qr_size_mm'] ?? 35),
         $storageRoot,
-        $sifRoot . '/public'
+        runtimePublicRoot($sifRoot)
     );
 
     $result = $verifier->verify();
@@ -106,6 +106,16 @@ try {
 
 header('Content-Type: text/html; charset=utf-8');
 renderPage($tokenReady, $result, $error);
+
+function runtimePublicRoot(string $sifRoot): string
+{
+    $documentRoot = trim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($documentRoot !== '' && realpath($documentRoot) !== false) {
+        return $documentRoot;
+    }
+
+    return $sifRoot . '/public';
+}
 
 function renderPage(bool $tokenReady, ?array $result, ?string $error): void
 {
