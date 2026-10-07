@@ -6,6 +6,8 @@
 
 > Aquest inventari complementa la fitxa funcional i els UML. No acredita desplegament ni una transacció Redsys real de preproducció.
 
+> **Addenda 08/10/2026:** per a la frontera actualitzada de links/checkout/cutover/gateway preval [la reauditoria 08/10](uc-014-auditoria-tracabilitat-2026-10-08.md). S'hi incorporen `LegacyPaymentToken v2`, `CourseCheckoutToken`, `UC014_COURSE_CHECKOUT_URL`, `SIF_REDSYS_EXPECTED_GATEWAY_HOST` i el fail-closed de l'estat INVALID.
+
 ## 1. Llegenda
 
 - **DOCUMENTAT**: hi ha fitxa/diagrama/matriu que descriu la superfície.
