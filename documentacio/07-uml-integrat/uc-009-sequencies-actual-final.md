@@ -429,7 +429,7 @@ alt preflight no ready
  PF-->>CLI: ready=false
  CLI-->>O: bloqueig
 else ready
- CLI->>W: crear worker amb runtimeEnvironment=SIF_ENV
+ CLI->>W: crear worker amb submissionEnvironment=preproduction|production
 end
 ```
 
@@ -479,14 +479,15 @@ participant W as SerialWorker
 participant R as AeatSubmissionAttemptRepository
 participant DB as BD SIF
 
-CLI->>W: runtimeEnvironment = SIF_ENV
-W->>R: new AeatSubmissionAttemptRepository(runtimeEnvironment)
-R->>R: validar development|test|preproduction|production
+CLI->>CLI: derivar submissionEnvironment: TEST=preproduction, PROD=production
+CLI->>W: submissionEnvironment
+W->>R: new AeatSubmissionAttemptRepository(submissionEnvironment)
+R->>R: validar preproduction|production
 W->>R: begin(queue,payload)
-R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = runtimeEnvironment
+R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = submissionEnvironment
 ```
 
-**Invariant:** un enviament productiu no pot quedar auditat com a `preproduction`. La prova `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` cobreix específicament `production`.
+**Invariant:** un enviament productiu no pot quedar auditat com a `preproduction`. La prova `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` cobreix específicament `production`.
 
 ## 14. Matriu addicional post-runtime
 
@@ -494,4 +495,4 @@ R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = runtimeEnvironment
 | --- | --- | --- |
 | SQ09-11 | `run-aeat-worker.php`, `AeatPreflight` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest`; HEAD #213 pendent |
 | SQ09-12 | `AeatReleaseGate`, `SoapTransport` | `AeatReleaseGateTest` incorporat al runner UC-009; HEAD #213 pendent |
-| SQ09-13 | `SerialWorker`, `AeatSubmissionAttemptRepository` | prova production ENVIRONMENT nova; HEAD #213 pendent |
+| SQ09-13 | `run-aeat-worker.php`, `SerialWorker`, `AeatSubmissionAttemptRepository` | TEST=`preproduction` + PROD=`production`; HEAD #213 pendent |
