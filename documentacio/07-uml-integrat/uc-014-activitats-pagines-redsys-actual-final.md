@@ -1,15 +1,15 @@
 # UC-014 — Diagrames d'activitat ACTUAL i FINAL per pàgina i apartat
 
-**Data d'auditoria/revalidació:** 02/10/2026  
+**Data d'auditoria/revalidació:** 08/10/2026  
 **Compliment RM-037:** aquest document separa pàgines, apartats i processos servidor. Les capçaleres, cookies i components comuns no es reclasifiquen com UC-014.
 
 ## 0. Superfícies i apartats
 
 | ID | Pàgina/procés | Apartats UC-014 |
 | --- | --- | --- |
-| P-CUR-01 | `pagina_confirmacio_inscripcio_automatic.php` + AJAX + `PagamentCursAutomatic::mostrarPaginaConfirmacio()` + `mostrarConfirmacioInscripcioAutomatic.min.js` | A càrrega/AJAX; B estat/preu; C validació UX; D targeta/transferència; E variants/descompte compartides |
-| P-CUR-02 | `pagina_pagament_automatic.php` + AJAX + `PagamentCursAutomatic::mostrar()` + `mostrarPagamentAutomatic.min.js` | A dades curs; B pendent; C validació UX; D targeta; E transferència; F fraccionat |
-| P-CUR-03 | `pagina_efectuar_pagament_automatic.php` + `JasomNovicePaymentGate` + `mostrarEfectuarPagamentAutomatic.js` | A POST; B gate autoritatiu; C DS_ORDER fallback / intenció candidat; D imports; E formulari Redsys; F cancel·lar/confirmar |
+| P-CUR-01 | `pagina_confirmacio_inscripcio_automatic.php` + AJAX + `LegacyPaymentToken` + `PagamentCursAutomatic::mostrarPaginaConfirmacio()` + `mostrarConfirmacioInscripcioAutomatic.min.js` | A link `confirmation`; B càrrega/AJAX; C estat/preu; D validació UX; E targeta/transferència |
+| P-CUR-02 | `pagina_pagament_automatic.php` + AJAX + `LegacyPaymentToken` + `PagamentCursAutomatic::mostrar()` + `CourseCheckoutToken` + `mostrarPagamentAutomatic.min.js` | A link `payment`; B dades curs; C pendent; D token checkout; E targeta/transferència; F fraccionat |
+| P-CUR-03 | `pagina_efectuar_pagament_automatic.php` + `CourseCheckoutToken` + `JasomNovicePaymentGate` + `mostrarEfectuarPagamentAutomatic.js` | A POST tokenitzat; B verificació `IDPAG+ID_INSC`; C gate BD; D DS_ORDER fallback / intenció candidat; E imports; F formulari Redsys |
 | P-CUR-04 | Redsys + `realitzaPagamentAutomatic.php` | A recepció; B validació; C factura; D cobrament/fracció; E correus/estat |
 | P-CUR-05 | `respostaOkPagamentAutomatic.php` / `respostaKoPagamentAutomatic.php` + JS OK/KO | A retorn navegador; B missatge; C consulta estat real FINAL; D JS només presentacional |
 | P-CUR-06 | SIF asíncron | A intenció; B callback; C cua; D worker; E factura/cobrament; F `EXTERNAL_ALLOCATION`; G sync/outbox |
@@ -23,7 +23,9 @@
 title P-CUR-01 ACTUAL | Confirmació d'inscripció
 start
 :Carregar pàgina;
-:`mostrarConfirmacioInscripcioAutomatic.min.js` carrega l'AJAX i omple el contenidor;
+:`mostrarConfirmacioInscripcioAutomatic.min.js` extreu `keyEncr`;
+:`LegacyPaymentToken::decode(..., confirmation)` valida GCM+purpose (o compat v1);
+:AJAX omple el contenidor;
 :PagamentCursAutomatic recupera inscripció per IDPAG;
 :Recupera curs/edició;
 :Calcula A_PAGAR - PAGAMENT;
@@ -72,6 +74,7 @@ stop
 @startuml
 title P-CUR-02 ACTUAL | Estat i opcions
 start
+:`LegacyPaymentToken::decode(..., payment)` valida el link;
 :SELECT inscripcions per IDPAG;
 :SELECT curs per ANY/MES/CURS;
 :Calcula faltaPagar;
@@ -89,6 +92,8 @@ else (Sí)
     :Mostra pagat, pendent i import a introduir;
   endif
 endif
+:Emetre `CourseCheckoutToken(IDPAG, ID_INSC)` amb TTL 30 min;
+:Construir action des de `UC014_COURSE_CHECKOUT_URL` i validar host esperat;
 :Usuari inicia pas de confirmació TPV;
 stop
 @enduml
@@ -126,8 +131,11 @@ stop
 @startuml
 title P-CUR-03 ACTUAL | Preparar Redsys
 start
-:Rebre POST idPag, curs, titular, email i import sol·licitat;
+:Rebre POST idPag, checkout_token, curs, titular, email i import sol·licitat;
+:Validar `CourseCheckoutToken` abans de BD;
+:Contrastar IDPAG del token amb el POST;
 :JasomNovicePaymentGate rellegeix inscripció;
+:Contrastar ID_INSC rellegit amb el token;
 :Validar saldo, FRACCIONAT, curs i estat JASOM al servidor;
 if (No autoritzat?) then (Sí)
   :HTTP 409 sense formulari;
@@ -141,6 +149,7 @@ endif
 :Crear DS_MERCHANT_AMOUNT en cèntims deterministes;
 :Crear DS_MERCHANT_MERCHANTDATA amb IDPAG/import/frac autoritatius;
 :Carregar merchant code/key/terminal/gateway des d'entorn [fusionat PR #118];
+:Validar `SIF_REDSYS_EXPECTED_GATEWAY_HOST` contra el host real del gateway;
 :Signar petició Redsys;
 :Renderitzar formulari sanejat;
 if (Usuari confirma?) then (Sí)
@@ -178,7 +187,7 @@ stop
 @enduml
 ```
 
-**Implementació al repositori:** el pont candidat ja crea/reutilitza la intenció mitjançant `SifRedsysCourseIntentClient`. La MerchantURL SIF exigeix `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1`, `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1` i `SIF_REDSYS_CALLBACK_URL` HTTPS. Amb `cutover=1/drain=0` es bloquegen nous checkouts però es mantenen callbacks llegats en vol; amb `cutover=0/drain=0` es conserva el circuit de transició/rollback. El tall d'entorn continua **PENDENT D'ACREDITAR**.
+**Implementació al repositori:** el pont candidat ja crea/reutilitza la intenció mitjançant `SifRedsysCourseIntentClient`. El POST final exigeix `CourseCheckoutToken` curt vinculat a `IDPAG + ID_INSC`; `UC014_COURSE_CHECKOUT_URL`, callback/returns/API interna i gateway es validen contra hosts esperats. La MerchantURL SIF exigeix `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1`, `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1` i `SIF_REDSYS_CALLBACK_URL` HTTPS. Amb `cutover=1/drain=0` es bloquegen nous checkouts però es mantenen callbacks llegats en vol; `cutover=0/drain=1` és INVALID i falla en runtime; amb `cutover=0/drain=0` es conserva el circuit de transició/rollback. El tall d'entorn continua **PENDENT D'ACREDITAR**.
 
 ## 4. P-CUR-04 — Callback servidor
 
@@ -411,12 +420,12 @@ stop
 - Taller i jornada continuen a UC-014a/014b.
 
 
-## 9. Estat 02/10/2026
+## 9. Estat 08/10/2026
 
 - **DOCUMENTAT:** P-CUR-01..06 ACTUAL/FINAL, inclosos AJAX i JS reals.
 - **IMPLEMENTAT:** PHP/JS ACTUAL, gate autoritatiu, pont candidat, SIF asíncron, `EXTERNAL_ALLOCATION` per inscripció, sync, outbox i retorn autoritatiu; hardening del fallback fusionat via PR #118.
 - **VERIFICAT:** E2E intern/cutover/retorn/outbox al PR #79, fund allocation al PR #95 (841/0 + quatre workflows verds) i hardening ACTUAL fusionat i gate selectiu UC-014 125/0 al PR #119; PR #153 recrea i amplia el gate sobre `main`.
-- **PENDENT:** Redsys real de preproducció, rotació/configuració de secrets, cutover i delivery UC-58.
+- **PENDENT:** reexecució efectiva del gate sobre el `main` actual, acreditar/retirar la idempotència del fallback legacy, Redsys real de preproducció, configuració de `UC014_COURSE_CHECKOUT_HMAC_SECRET`/checkout URL/hosts, rotació de secrets, cutover i delivery UC-58.
 
 Vegeu [inventari executable PHP/JS](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md) i [auditoria exhaustiva 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md).
 
@@ -427,8 +436,12 @@ Vegeu [inventari executable PHP/JS](uc-014-inventari-codi-php-js-actual-final-20
 @startuml
 title UC-014 | Drain de sessions TPV abans del cutover
 start
+if (cutover=0 and drain=1?) then (Sí)
+  :Configuració INVALID -> fail closed;
+  stop
+endif
 if (cutover=0?) then (Sí)
-  :Flux normal / rollback disponible;
+  :Flux NORMAL / rollback disponible;
   stop
 endif
 if (drain confirmat?) then (No)
