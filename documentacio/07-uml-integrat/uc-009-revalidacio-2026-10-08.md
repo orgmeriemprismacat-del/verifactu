@@ -79,6 +79,17 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT DOCUMENTALMENT.
 
+### GAP09-34 — plantilles AEAT sense identitat fiscal mínima
+
+**Problema:** les plantilles per entorn no incloïen `SIF_ISSUER_NIF` / `SIF_ISSUER_NAME`, tot i que el preflight exigeix l'emissor; les plantilles TEST també deixaven l'endpoint com a placeholder encara que el runtime només admet el TEST canònic.
+
+**Correcció:**
+- totes les plantilles incorporen emissor i productor SIF;
+- development/test/preproduction fixen l'endpoint TEST canònic;
+- production fixa l'endpoint PROD canònic i conserva el release gate;
+- `AeatWorkerPreflightScriptTest` comprova aquests contractes.
+
+**Estat:** TANCAT DOC + TEST · PENDENT EXECUCIÓ CI.
 ### GAP09-33 — workflow UC-009 no cobria tota la frontera runtime
 
 **Correcció:**
