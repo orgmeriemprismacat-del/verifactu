@@ -10,6 +10,7 @@ use Prisma\Sif\Service\PanelLaunchAuthenticator;
 $config = require dirname(__DIR__, 3) . '/config/sif.php';
 $panelConfig = $config['panel'] ?? [];
 
+$environment = strtolower(trim((string) ($config['env'] ?? 'local')));
 $intranetBaseUrl = rtrim(trim((string) ($panelConfig['intranet_base_url'] ?? '')), '/');
 $intranetParts = parse_url($intranetBaseUrl);
 $intranetHost = is_array($intranetParts)
@@ -18,7 +19,14 @@ $intranetHost = is_array($intranetParts)
 if (
     !is_array($intranetParts)
     || strtolower((string) ($intranetParts['scheme'] ?? '')) !== 'https'
-    || preg_match('/^intranet(?:-(?:dev|test|pre))?\\.prisma\\.cat$/D', $intranetHost) !== 1
+    || preg_match('/^intranet(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $intranetHost) !== 1
+    || (
+        match ($environment) {
+            'production' => 'intranet.prisma.cat',
+            'preproduction' => 'intranet-pre.prisma.cat',
+            default => $intranetHost,
+        }
+    ) !== $intranetHost
     || isset($intranetParts['user'])
     || isset($intranetParts['pass'])
     || isset($intranetParts['query'])
