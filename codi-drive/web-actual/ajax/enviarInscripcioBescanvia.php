@@ -7,6 +7,7 @@ include("../Numero.php");
 include("../Date.php");
 include("../Text.php");
 include("../MailSMTPComvive.php");
+require_once "../inc/SifGiftRedemptionClient.php";
 
 try {
 	$textNom = new Text($_GET['nom']);
@@ -115,6 +116,65 @@ try {
 	$stmt->bind_result($datai, $dataf, $hores, $data_resol);
 	$stmt->fetch();
 	$connexio->closeStmt();
+
+	/* ######################################################################### */
+	// UC-018: si un intent anterior ja va inserir la matrícula però el SIF va
+	// fallar abans de consumir el regal, el reintent ha de reutilitzar el mateix ID.
+	$giftRedemptionSifEnabled = filter_var(
+		getenv('SIF_GIFT_REDEMPTION_ENABLED') ?: '0',
+		FILTER_VALIDATE_BOOLEAN
+	);
+	if ($giftRedemptionSifEnabled) {
+		$giftCodeReplay = $textCodiRegal->obtenirText();
+		$identityReplay = $textDocumentacio->convertirMaj();
+		$courseReplay = $textCodiCurs->convertirMaj();
+		$yearReplay = $numAny->obtenirNumero();
+		$editionReplay = $textEdicio->obtenirText();
+
+		$findReplay = "SELECT i.ID
+			FROM inscripcions i
+			JOIN regal r ON r.CODI=? AND r.FACT_REL=i.FACTURA_RELACIONADA
+			WHERE i.pag_observacions=? AND i.DNI=? AND i.CURS=?
+			  AND i.ANY=? AND i.MES=? AND i.A_PAGAR=0
+			  AND i.OBSERVACIONS LIKE '%CURS REGAL%'
+			ORDER BY i.ID DESC LIMIT 1";
+		$stmtReplay = $connexio->prepare($findReplay);
+		$stmtReplay->bind_param(
+			"ssssds",
+			$giftCodeReplay,
+			$giftCodeReplay,
+			$identityReplay,
+			$courseReplay,
+			$yearReplay,
+			$editionReplay
+		);
+		$stmtReplay->execute();
+		$stmtReplay->bind_result($existingGiftEnrollmentId);
+		$hasExistingGiftEnrollment = $stmtReplay->fetch();
+		$connexio->closeStmt();
+
+		if ($hasExistingGiftEnrollment && intval($existingGiftEnrollmentId) > 0) {
+			$sifGiftClient = new SifGiftRedemptionClient();
+			$sifGiftClient->redeemCommittedEnrollment([
+				'enrollment_id' => intval($existingGiftEnrollmentId),
+				'gift_code' => $giftCodeReplay,
+			]);
+
+			$ivlen = openssl_cipher_iv_length($cipher);
+			$iv = openssl_random_pseudo_bytes($ivlen);
+			$ciphertext_raw = openssl_encrypt(
+				$existingGiftEnrollmentId,
+				$cipher,
+				$keyEncr,
+				$options=OPENSSL_RAW_DATA,
+				$iv
+			);
+			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+			echo base64_encode($iv.$hmac.$ciphertext_raw);
+			$connexio->desconectarBD();
+			exit;
+		}
+	}
 
 	/* ######################################################################### */
 	$textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
@@ -499,6 +559,16 @@ try {
 	$stmt->fetch();
 	$connexio->closeStmt();
 	$connexio->releaseIdPag();
+
+	// UC-018: la fila legacy ja està compromesa per autocommit. Només ara es
+	// pot demanar al SIF que reclami/consumeixi el dret GIFT de forma idempotent.
+	if ($giftRedemptionSifEnabled) {
+		$sifGiftClient = new SifGiftRedemptionClient();
+		$sifGiftClient->redeemCommittedEnrollment([
+			'enrollment_id' => intval($idInserit),
+			'gift_code' => $codiRegalBD,
+		]);
+	}
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
