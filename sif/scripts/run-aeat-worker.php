@@ -83,7 +83,8 @@ try {
         $transport,
         $aeat['max_attempts'],
         $aeat['base_retry_seconds'],
-        $aeat['max_retry_seconds']
+        $aeat['max_retry_seconds'],
+        $appEnvironment
     );
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
