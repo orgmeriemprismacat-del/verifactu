@@ -10,7 +10,7 @@ La família documental d'UC-015 ja existeix: fitxa funcional, UML integrat, clas
 
 Aquesta passada afegeix l'inventari que faltava per poder respondre de manera directa a «quin PHP/JS real implementa cada bloc?».
 
-**Conclusió de codi actualitzada:** la primera passada no va trobar un gap P0/P1 al nucli fiscal/econòmic, però la continuació pàgina per pàgina sí ha detectat **SEC-015-01** a la frontera de confirmació legacy: IV AES-CBC no autenticat, decrypt abans de MAC i token al path. El gap queda corregit al PR #171 amb `PackConfirmationToken` v2; la verificació CI d'aquest nou codi continua pendent.
+**Conclusió actualitzada 08/10:** el nucli fiscal/econòmic continua sense gap P0/P1. SEC-015-01 queda corregit i verificat al PR #171 (**121/0 selectiu; 1305/0 global**). La reauditoria detecta **SEC-015-02** a l'accés persistent `/pagaments/...`: PR #216 implementa `PackPaymentAccessToken pv2`, URL fragment, POST→cookie HttpOnly i URL neta. Resten CI del PR #216, inventari/cutover del format legacy compartit i acceptació runtime.
 
 ## 2. PK-A01 · Llistat de packs
 
@@ -111,7 +111,31 @@ Troballa:
 - endpoint amb `$_GET['keyEncr']` i `encodeURIComponent`;
 - fallback temporal només per token **v2** al path.
 
-**Estat:** DOCUMENTAT / IMPLEMENTAT AL PR #171 / VERIFICAT PER INSPECCIÓ / CI I E2E PENDENTS.
+**Estat:** DOCUMENTAT / IMPLEMENTAT AL PR #171 / VERIFICAT PER INSPECCIÓ I CI (121/0 selectiu; 1305/0 global) / E2E PENDENT.
+
+
+## 5c. PK-A04c · Accés persistent al pagament — SEC-015-02
+
+### ACTUAL auditat a main abans del PR #216
+- `codi-drive/web-actual/ajax/enviarInscripcioPack.php` generava `IDPAG` amb AES-128-CBC;
+- HMAC només sobre ciphertext, deixant IV fora de la integritat;
+- correu amb `https://www.prisma.cat/pagaments/<base64>`;
+- `mostrarPagamentGrupAutomatic.min.js` recuperava el bearer del path i l'enviava com `?keyEncr=`;
+- `ajax/mostrar_pagina_pagament_grup_automatic.php` usava parsing legacy i feia decrypt abans de validar HMAC;
+- `pagina_pagament_grup_automatic.php` no evitava pageview automàtic de la URL amb bearer.
+
+### FINAL implementat en branca PR #216
+- `codi-drive/web-actual/inc/PackPaymentAccessToken.php`;
+- prefix `pv2.`, AES-256-CBC, claus derivades separades i HMAC SHA-256 sobre domini + IV + ciphertext;
+- `enviarInscripcioPack.php` genera `/pagaments/#pv2...`;
+- `pagina_pagament_grup_automatic.php` fa fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` → 303 URL neta;
+- `mostrarPagamentGrupAutomatic.min.js` no afegeix `keyEncr` quan treballa amb la cookie;
+- consumidor AJAX prioritza cookie i `PackPaymentAccessToken::decode()`;
+- legacy només si `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`, per defecte fail-closed, i valida la MAC disponible abans del decrypt;
+- `.htaccess` admet `/pagaments/` net;
+- tests: `PackPaymentAccessTokenTest` i `PackPaymentAccessTokenBoundaryTest`.
+
+**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI + INVENTARI/CUTOVER LEGACY + E2E PENDENTS.
 
 ## 6. PK-A05 · Intenció i TPV Redsys
 
@@ -226,14 +250,17 @@ La suite selectiva creada el 2026-10-04 és `sif/tests/run-uc015-tests.php` i qu
 
 Inclou boundaries d'alta pública, transport, idempotència, atomicitat, disponibilitat, ordre comercial, privacitat Redsys, checkout, callback legacy retirat, snapshot/builder, factura PACK, worker E2E, evidència/preproducció, intenció i guards compartits rellevants.
 
-El PR #149 va alinear cinc proves desfasades i acredita el **baseline anterior al fix SEC-015-01** amb **971 passed / 0 failed**. El token v2, PK-A04b i les proves noves pertanyen al PR #171 i necessiten la seva pròpia CI.
+El PR #149 acredita el baseline anterior amb **971/0**. El PR #171 acredita PK-A04b/SEC-015-01 amb **121/0** al gate selectiu UC-015 i **1305/0** a la suite global. PK-A04c/SEC-015-02 pertany al PR #216 i requereix la seva pròpia CI.
 
 ## 14. Pendents reals
 
 1. Executar un PACK real en preproducció i conservar evidència de DS_ORDER, callback, cua, factura, payment, ledger, outbox i sync legacy.
 2. Executar PK-01..PK-11 de navegador amb configuració real d'entorn.
 3. Acreditar el drenatge/transport real de l'outbox PACK i el seu cutover operatiu.
-4. Validar en navegador/preproducció la confirmació v2: token correcte, IV/ciphertext manipulat, caducat, fragment URL i fallback v2 de desplegament.\n5. Mantenir el gate selectiu UC-015 verd en qualsevol canvi que afecti el circuit.
+4. Validar en navegador/preproducció la confirmació v2: token correcte, IV/ciphertext manipulat, caducat, POST/cookie i compatibilitat de desplegament.
+5. Validar SEC-015-02: `pv2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada i legacy compat ON/OFF.
+6. Inventariar i retirar/acotar els productors/consumidors legacy de `/pagaments/`; no deixar `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1` com a configuració indefinida.
+7. Mantenir el gate selectiu UC-015 verd en qualsevol canvi que afecti el circuit.
 
 
 ## 15. Paritat de desplegament web / pay
