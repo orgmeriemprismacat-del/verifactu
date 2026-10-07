@@ -49,6 +49,7 @@ final class RedsysCallbackQueueRepository
 
     public function claimNext(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
+        $workerId = $this->requiredWorkerId($workerId);
         $timestamp = $now->format('Y-m-d H:i:s');
         $db->beginTransaction();
 
