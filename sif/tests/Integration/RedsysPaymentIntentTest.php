@@ -590,6 +590,29 @@ final class RedsysPaymentIntentTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
+    public function testRejectsGroupIntentWhenSnapshotPaymentAmountDiffersFromExpectedAmount(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
+        $snapshot = $this->groupSnapshot(702, ['120.00', '80.00']);
+        $snapshot['payment']['amount'] = '199.99';
+
+        Assert::throws(SifException::class, function () use ($db, $service, $snapshot): void {
+            $service->create($db, [
+                'ds_order' => 'ORDERGROUPINT702',
+                'idpag' => 702,
+                'source_type' => 'GRUP',
+                'source_id' => '702',
+                'expected_amount' => '200.00',
+                'currency' => 'EUR',
+                'terminal' => '1',
+                'snapshot' => $snapshot,
+            ]);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     private function intentInput(string $dsOrder): array
     {
         return [
