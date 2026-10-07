@@ -629,6 +629,38 @@ final class AeatWorkflowTest
         Assert::same(1, (int) $attempt['ATTEMPT_NO']);
     }
 
+    public function testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->payload('AEAT-PRODUCTION-ENVIRONMENT-LEDGER')
+        );
+        $transport = new class implements AeatTransport {
+            public function send(array $payload): array
+            {
+                return [
+                    'status' => 'ACCEPTED',
+                    'response' => [
+                        'csv' => 'PRODUCTION-ENV-CSV',
+                        'flow_wait_seconds' => 60,
+                        'evidence_id' => (string) ($payload['_sif_submission_attempt']['evidence_id'] ?? ''),
+                        'response_sha256' => hash('sha256', 'synthetic-production-environment-response'),
+                        'evidence_http_status' => 200,
+                    ],
+                    'request_xml' => (new XmlCodec())->request($payload['aeat']),
+                ];
+            }
+        };
+
+        $result = (new SerialWorker($db, $transport, 3, 60, 3600, 'production'))->runOnce();
+
+        Assert::same('ACCEPTED', $result['aeat_status']);
+        Assert::same(
+            'production',
+            $db->query('SELECT ENVIRONMENT FROM aeat_submission_attempt')->fetchColumn()
+        );
+    }
+
     public function testUncertainDeliveryMovesQueueToReviewAndNeverBlindlyRetries(): void
     {
         $db = TestDatabase::fresh();
