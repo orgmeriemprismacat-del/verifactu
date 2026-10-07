@@ -387,6 +387,7 @@ Note over D,Ledger: Cap mutació fiscal pel simple avís
 | Pròrroga | [UC-096](../06-fitxes-funcionals/uc-096.md) |
 | Estat acadèmic | [UC-095](../06-fitxes-funcionals/uc-095.md) |
 | UI cobrament | [claim-payment-sif.js](../../codi-drive/intranet-actual/js/claim-payment-sif.js) |
+| Guard writers legacy | [ClaimLegacyMutationGuard.php](../../codi-drive/intranet-actual/ClaimLegacyMutationGuard.php) |
 | Bridge intranet | [registerClaimPaymentSif.php](../../codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php) |
 | Client intern | [SifInternalClaimPaymentClient.php](../../codi-drive/intranet-actual/SifInternalClaimPaymentClient.php) |
 | API SIF | [claim-payments/register.php](../../sif/public/api/claim-payments/register.php) |
@@ -408,7 +409,7 @@ Note over D,Ledger: Cap mutació fiscal pel simple avís
 | Element | Documentat | Implementat | Verificat |
 | --- | --- | --- | --- |
 | Pantalles legacy de reclamació | Sí | Sí | Revisió estàtica |
-| Writers/correus legacy | Sí | Sí | Revisió estàtica; E2E pendent |
+| Writers/correus legacy | Sí | Sí; guard POST/same-origin/CSRF/permisos compartit | Revisió estàtica; idempotència i E2E pendents |
 | Botó/diàleg de cobrament SIF | Sí | Sí | Test boundary existent; CI verd pendent |
 | Bridge POST/CSRF/permisos | Sí | Sí | Tests existents; CI verd pendent |
 | API signada + rol | Sí | Sí | Tests existents; CI verd pendent |
