@@ -57,7 +57,10 @@ final class UsocIntranetUiContractTest
         Assert::stringContainsString('assertCanEdit', $controller);
 
         Assert::stringContainsString('SIF_USOC_UI_ENABLED', $modalPage);
+        Assert::stringContainsString('SIF_USOC_MENU_ROLES', $page);
         Assert::stringContainsString('alumnes-mostrar-alumne-usoc.js', $modalPage);
+        Assert::same(false, str_contains($page, 'https://intranet.prisma.cat/'));
+        Assert::same(false, str_contains($modalPage, 'https://intranet.prisma.cat/'));
         Assert::stringContainsString('shown.bs.modal', $modalJs);
         Assert::stringContainsString('capabilities.manage === true', $modalJs);
         Assert::stringContainsString("cp: value('#uc013-billing-postal-code')", $modalJs);
