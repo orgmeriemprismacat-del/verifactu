@@ -67,11 +67,7 @@ PHP;
             $end = strpos($php, "\n\tpublic function ", $start + 20);
             $block = substr($php, $start, $end === false ? null : $end - $start);
 
-            Assert::stringContainsString(
-                'data-id-insc=',
-                $block,
-                $functionName . ' must keep data-id-insc after sorting'
-            );
+            Assert::stringContainsString('data-id-insc=', $block);
         }
     }
 
