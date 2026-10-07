@@ -1,7 +1,7 @@
 # UC-002 · Inventari de codi PHP/JS ACTUAL / FINAL
 
 **Revalidació:** 2026-10-07  
-**Tall auditat:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Tall auditat:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
 **Nota:** el nom del fitxer conserva `2026-10-03` per compatibilitat d’enllaços; el contingut és l’inventari revalidat.
 
 ## 1. Frontera intranet
@@ -72,7 +72,7 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 
 ## 6. CI
 
-Al HEAD `a26e58f...`, el run `37494913793` (`SIF PHP MySQL tests`, 2026-10-06) consta `failure`, però el job consultat no exposa passos executats. No s’interpreta com una regressió UC-002 concreta ni com una verificació satisfactòria.
+Al HEAD `8beb42d...`, el run `37494913793` (`SIF PHP MySQL tests`, 2026-10-06) consta `failure`, però el job consultat no exposa passos executats. No s’interpreta com una regressió UC-002 concreta ni com una verificació satisfactòria.
 
 **Pendent:** obtenir un run útil/verd sobre MySQL i conservar evidència.
 
