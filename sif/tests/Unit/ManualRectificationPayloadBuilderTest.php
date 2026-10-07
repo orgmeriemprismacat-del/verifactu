@@ -34,6 +34,23 @@ final class ManualRectificationPayloadBuilderTest
         Assert::same('2026-10-01 10:00:00', $payload['rectification']['invoices'][0]['issue_date']);
         Assert::same(false, array_key_exists('aeat_fields', $payload));
         Assert::same(false, array_key_exists('aeat_header', $payload));
+        Assert::same(false, array_key_exists('year', $payload));
+    }
+
+    public function testDoesNotInheritFiscalYearFromOriginalInvoiceOrCaller(): void
+    {
+        $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+            $this->invoice(['ANY_FACT' => 2025]),
+            [
+                'amount' => '-40.00',
+                'reason' => 'DEVOLUCIO_PARCIAL',
+                'mode' => 'DIFERENCIES',
+                'year' => 2024,
+            ]
+        );
+
+        Assert::same(false, array_key_exists('year', $payload));
+        Assert::same('A2026/000001', $payload['rectification']['original_invoice_number']);
     }
 
     public function testUsesImmutableOriginalAeatOnlyAsNormalizedFiscalSource(): void
