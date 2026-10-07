@@ -199,3 +199,10 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 ### 12.4. Criteri de tancament
 
 Els `[x]` d'aquesta secció acrediten codi/contracte/test present, no producció. UC-007 només passa a **IMPLEMENTAT I PROVAT / TANCAT** quan el workflow dirigit queda verd sobre el head d'entrega i la matriu runtime/preproducció disposa d'evidència conservada.
+
+### 12.5. Descàrrega UC-080 des de panell UC-042
+
+- [x] El `fetch` de `alumnes-mostrar-alumne-economica-sif.js` envia el header XHR requerit per `sifDocument.php`.
+- [x] Asset actualitzat a `?ver=1.2`.
+- [x] `StudentEconomicMostrarAlumneBoundaryTest` fixa el contracte.
+- [ ] E2E preproducció: descarregar PDF/QR/XML des del panell econòmic amb resposta 200 i nom/MIME correctes.
