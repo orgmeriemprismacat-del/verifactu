@@ -1,139 +1,233 @@
 # UC-005 · Tancament de l'auditoria i gates de producció
 
-**Data de reconciliació:** 2026-10-04  
-**Branca:** `audit/uc-005-2026-10-03`  
-**PR:** #131  
-**Estat de l'auditoria:** **TANCADA A NIVELL DOCUMENTAL I DE RECONCILIACIÓ DE CODI**  
-**Estat de posada en producció:** **NO-GO FINS SUPERAR ELS GATES PENDENTS**
+**Tancament inicial:** 2026-10-04  
+**Revalidació:** 2026-10-08  
+**Base revalidada:** `main` a 2026-10-07 + PR #218  
+**Estat de l'auditoria:** **TANCADA ESTRUCTURALMENT I REVALIDADA**  
+**Estat de producció:** **NO-GO FINS SUPERAR ELS GATES PENDENTS**
 
-## 1. Conclusió
+## 1. Resum executiu
 
-UC-005 ja no és un cas d'ús només dissenyat. La branca conté un nucli executable per emetre/reutilitzar una factura rectificativa, vincular-la a l'original i marcar l'original com `RECTIFIED` dins la mateixa transacció; també conté command `preview/confirm`, autorització interna signada, consumidor intranet segur, consum d'una decisió UC-74 persistent, auditoria i un mapper AEAT fail-closed per al perfil simple acreditat.
+UC-005 disposa d'un core executable i defensiu per:
 
-Això **no** converteix UC-005 en productiu per si sol. El productor/classificador UC-74, els perfils AEAT no coberts, el pipeline documental UC-55 i l'evidència executable actual/preproducció continuen fora del gate.
+- consumir una decisió fiscal UC-074 persistent;
+- previsualitzar la rectificació;
+- congelar un fingerprint;
+- confirmar sobre el mateix snapshot;
+- emetre/reutilitzar una factura sèrie R;
+- vincular-la amb l'original;
+- marcar l'original `RECTIFIED`;
+- registrar auditoria i event operacional;
+- encadenar i encolar el registre AEAT;
+- encolar PDF/XML/QR;
+- consultar posteriorment la família original ↔ rectificatives.
+
+La revalidació del 2026-10-08 corregeix tres desalineacions importants de l'auditoria anterior:
+
+1. **concurrència:** ja hi ha evidència CI multiprocés verda a la baseline del PR #131;
+2. **worker documental:** ja existeix; PR #218 completa el dispatch PDF/XML/QR;
+3. **mapping AEAT:** el FINAL executable és el pipeline immutable central, no `AeatRectificationMapper`.
+
+Això no converteix encara UC-005 en productiu: falta UC-074 productor, una execució CI efectiva del head final i l'E2E de preproducció.
 
 ## 2. Estat per capa
 
-| Capa | Estat | Evidència / límit |
-| --- | --- | --- |
-| Fitxa funcional | **RECONCILIADA** | `../06-fitxes-funcionals/uc-005.md` |
-| Inventari PHP/JS | **RECONCILIAT** | `uc-005-inventari-artefactes.md` |
-| Cas d'ús ACTUAL/FINAL | **RECONCILIAT** | `uc-005-cas-us-actual-final.md` |
-| Classes ACTUAL/FINAL | **RECONCILIAT** | `uc-005-classes-actual-final.md` |
-| Seqüències ACTUAL/FINAL | **RECONCILIAT** | `uc-005-sequencies-actual-final.md` |
-| Activitats/pantalles | **RECONCILIADES** | `uc-005-activitats-pagines-actual-final.md` |
-| Atomicitat R + relació + estat | **IMPLEMENTADA** | fase `beforeCommit`, lock i rollback |
-| Idempotència | **IMPLEMENTADA** | mateixa correcció reutilitza R; payload divergent falla |
-| Fiscalitat local | **FAIL-CLOSED IMPLEMENTADA** | IVA ambigu exigeix snapshot fiscal explícit |
-| SUBSTITUCIO receptor | **IMPLEMENTADA** | billing corregit només en mode permès |
-| UC-74 consumidor | **IMPLEMENTAT** | event persistent + fingerprint exacte |
-| UC-74 productor/classificador | **PENDENT / BLOQUEJANT** | no hi ha criteri fiscal aprovat executable que es pugui inventar |
-| Endpoint intern | **IMPLEMENTAT** | POST HMAC, replay guard, rol explícit |
-| Proxy intranet | **IMPLEMENTAT** | sessió, permís, same-origin, CSRF i HMAC |
-| Panell intranet UC-005 | **IMPLEMENTAT COM A CONSUMIDOR** | només decisió/correction aprovades; sense selector R1-R5 |
-| Decisió ja consumida | **IMPLEMENTAT** | read model la marca executada i la UI no torna a oferir confirmació |
-| Mapper AEAT simple | **IMPLEMENTAT FAIL-CLOSED** | un únic desglossament compatible |
-| AEAT complex | **PENDENT** | múltiples desglossaments, recàrrec, ISP/no-subjecció, canvi de perfil |
-| Correcció total zero | **PENDENT DECISIÓ FISCAL** | builder la bloqueja |
-| Concurrència multiprocés | **PROVA IMPLEMENTADA** | execució CI actual pendent |
-| PDF/QR/XML | **PENDENT TRANSVERSAL UC-55** | accés/custòdia parcial existeixen; generador/worker no acreditat |
-| Preproducció | **PENDENT** | no hi ha evidència de desplegament/cicle complet |
+| Capa | Estat 2026-10-08 | Evidència / límit |
+|---|---|---|
+| Fitxa funcional | **RECONCILIADA PARCIALMENT** | contracte correcte; estats històrics encara s'han d'actualitzar |
+| Inventari | **RECONCILIAT** | `uc-005-inventari-artefactes.md` |
+| Classes ACTUAL/FINAL | **RECONCILIADES** | pipeline AEAT central + documents PDF/XML/QR |
+| Seqüències ACTUAL/FINAL | **RECONCILIADES** | UI canònica, commit atòmic, workers |
+| Activitats/pantalles | **RECONCILIADES** | activitats P01–P13 |
+| Atomicitat R + relació + estat | **IMPLEMENTADA / VERIFICADA BASELINE** | rollback + callback beforeCommit |
+| Idempotència | **IMPLEMENTADA / VERIFICADA BASELINE** | reuse mateixa R; payload divergent falla |
+| Concurrència multiprocés | **VERIFICADA BASELINE** | PR #131: 57/57 |
+| Any fiscal R | **CORREGIT PR #218** | no hereta `ANY_FACT`; any derivat d'`issuedAt` Madrid |
+| Fiscalitat local | **FAIL-CLOSED** | casos no demostrables es rebutgen |
+| SUBSTITUCIO receptor | **IMPLEMENTADA** | billing corregit només a la nova R |
+| UC-074 resolver/guard | **IMPLEMENTATS** | event persistent + correction fingerprint |
+| UC-074 productor/classificador | **PENDENT / BLOQUEJANT** | política fiscal executable absent |
+| Endpoint intern | **IMPLEMENTAT** | POST, HMAC, replay, rol |
+| Proxy intranet | **IMPLEMENTAT** | sessió, permís, same-origin, CSRF |
+| UI UC-005 | **IMPLEMENTADA COM A CONSUMIDOR** | `alumnes-factura.js` |
+| Mapping AEAT | **CENTRALITZAT PR #218** | `FiscalSnapshotFactory -> Aeat\FiscalMapper -> RegistrationSnapshot` |
+| Perfils AEAT complexos | **PENDENTS / FAIL-CLOSED** | no inventar desglossaments |
+| Jobs PDF/XML/QR | **IMPLEMENTATS** | mateix commit de la R |
+| Worker documental | **IMPLEMENTAT** | processor + storage + registre |
+| Renderer PDF | **IMPLEMENTAT** | existent |
+| Renderer XML | **IMPLEMENTAT PR #218** | `XmlCodec` sobre snapshot AEAT immutable |
+| Renderer QR | **IMPLEMENTAT PR #218** | PNG standalone, nivell M |
+| Worker AEAT | **IMPLEMENTAT TRANSVERSALMENT** | serial, preflight, mTLS, evidence store |
+| CI head PR #218 | **NO ACREDITADA** | jobs failure sense steps/logs |
+| Preproducció | **PENDENT / BLOQUEJANT GO** | falta E2E complet |
 
-## 3. Garanties implementades
+## 3. Invariants que ja es poden considerar tancats
 
-1. **Immutabilitat:** cap flux UC-005 modifica imports, receptor o línies de la factura original.
-2. **Atomicitat:** nova R, `factura_rectificacio`, canvi d'estat de l'original i auditoria terminal comparteixen el commit fiscal.
-3. **Idempotència:** la mateixa petició lògica no consumeix un segon número R.
-4. **Concurrència defensiva:** l'original es rellegeix sota `FOR UPDATE` i es compara amb el snapshot anterior al commit.
-5. **Preview/confirm:** un fingerprint canònic evita confirmar un payload diferent del previsualitzat.
-6. **Decisió fiscal externa:** UC-005 no classifica pel text d'un botó ni per dades enviades pel navegador.
-7. **Vinculació UC-74:** `classification_event_uuid` ha de pertànyer a la mateixa factura i el seu `correction_fingerprint` ha de coincidir amb la correcció exacta.
-8. **Tipus R1-R5:** el tipus fiscal prové de la decisió UC-74, no del caller.
-9. **AEAT server-side:** identitat d'emissor/SIF i snapshot original provenen del servidor.
-10. **UI no destructiva:** la factura SIF continua read-only; el panell només inicia preview/confirm.
-11. **Decisió consumida:** una decisió que ja té `RECTIFICATION_CONFIRM SUCCEEDED/REUSED` queda mostrada com executada.
-12. **Fail closed:** qualsevol cas fiscal que el mapper no pot demostrar es rebutja en lloc de fabricar un XML.
+1. **Immutabilitat:** una factura emesa no s'edita fiscalment.
+2. **Atomicitat:** R + relació + estat original + jobs + auditoria terminal comparteixen transacció.
+3. **Idempotència:** retry equivalent retorna la mateixa R.
+4. **Concurrència:** dues peticions simultànies no creen dues R.
+5. **TOCTOU:** original i snapshot AEAT es rellegeixen/revaliden sota lock.
+6. **No confiar en navegador:** R1-R5, S/I i camps AEAT no provenen del client.
+7. **UC-074 persistent:** el command exigeix event immutable i fingerprint de correcció.
+8. **Any fiscal server-owned:** la R no reutilitza automàticament l'any de l'original.
+9. **AEAT immutable central:** l'emissió genera un únic snapshot fiscal autoritatiu.
+10. **Documents:** la R encola PDF/XML/QR idempotents.
+11. **UI read-only:** l'acció UC-005 és preview/confirm, no edició de factura.
 
 ## 4. Evidència de proves
 
-### Executada
+### Baseline verda
 
-Existeix evidència prèvia d'una execució específica UC-005 amb **34 proves passades i 0 fallades**, que incloïa el rollback transaccional i els controls existents en aquell tall.
+El run de PR #131 va completar:
 
-### Afegida després d'aquella execució
+**UC-005: 57 passed, 0 failed**
 
-La branca ha incorporat posteriorment proves per:
+Incloent:
 
-- decisió UC-74 persistida i fingerprint de correcció;
-- mapper AEAT des del snapshot original;
-- canvi del snapshot AEAT entre preview i confirm;
-- contracte del proxy intranet;
-- read model de decisió UC-74;
-- decisió ja executada;
-- concurrència multiprocés sobre la mateixa factura.
+- atomicitat/rollback;
+- idempotència;
+- fiscalitat;
+- mapping AEAT rectificatiu;
+- canvi del snapshot entre preview i confirm;
+- command preview/confirm;
+- endpoint HMAC;
+- proxy intranet;
+- read model UC-074;
+- resolver de decisió;
+- concurrència multiprocés.
 
-Aquestes proves formen part de `sif/tests/run-uc005-tests.php`, però **la nova execució completa no es pot declarar verda mentre GitHub Actions continuï en cua**.
+### Refactor UI posterior
 
-## 5. Gate de concurrència
+Un run posterior va quedar en:
 
-`ManualRectificationConcurrencyTest` utilitza dos processos PHP i dues connexions:
+**56 passed, 1 failed**
 
-1. el procés A entra a la transacció UC-005 i manté el lock abans del commit;
-2. el procés B intenta la mateixa correcció mentre A encara està obert;
-3. A confirma;
-4. B només pot reutilitzar la mateixa R o rebre conflicte per snapshot obsolet;
-5. la BD ha de conservar exactament una factura sèrie R i una relació `factura_rectificacio`;
-6. un reintent posterior ha de retornar la mateixa R amb `idempotency_reused=true`.
+perquè el test seguia intentant llegir `js/alumnes-factura-sif.js` després d'haver migrat la implementació a `js/alumnes-factura.js`.
 
-**Gate:** no marcar concurrència com verificada fins executar aquesta prova en MySQL `sif_test*` i repetir l'escenari crític en preproducció.
+El test actual ja està corregit i apunta al mòdul canònic.
 
-## 6. Dependències que UC-005 no ha de duplicar
+### PR #218
 
-### UC-74 — Classificar una correcció fiscal
+La PR #218 afegeix:
 
-UC-005 ja consumeix la decisió, però **no ha d'inventar el classificador**. Fins que UC-74 no disposi de regles aprovades, una decisió dubtosa ha de romandre pendent de revisió humana.
+- fix any fiscal;
+- centralització AEAT;
+- renderer XML;
+- renderer QR;
+- dispatcher PDF/XML/QR;
+- nova prova documental;
+- actualització del workflow UC-005.
 
-### UC-55 — Generar/reintentar/custodiar documents
+Els workflows associats han finalitzat amb `failure`, però els jobs retornats per GitHub no tenen **cap step executat ni logs disponibles**. Per tant:
 
-La branca disposa de:
+- **no es declara verd**;
+- **tampoc s'atribueix encara la fallada al codi**;
+- cal una execució efectiva abans del merge.
 
-- `factura_documents`;
-- `DocumentRepository`;
-- `PrivateDocumentStore`;
-- descàrrega signada;
-- validació SHA-256;
-- auditoria `fiscal_document_access`;
-- esquema `document_job`.
+## 5. Gate UC-074
 
-No s'ha localitzat un productor/worker que generi automàticament PDF/QR/XML a partir del snapshot immutable i completi el job. UC-005 no ha de crear un generador propi: ha de consumir el pipeline transversal UC-55 quan estigui implementat.
+UC-005 ja sap consumir la decisió, però no ha d'inventar-la.
 
-## 7. NO-GO productiu si falla qualsevol d'aquests punts
+Per passar a GO cal un productor UC-074 que:
 
-- no existeix una decisió UC-74 aprovada i vinculada a la correcció exacta;
-- el perfil fiscal requereix un cas AEAT que el mapper actual rebutja;
-- la suite UC-005 actual no ha passat;
-- la prova de concurrència no ha passat;
-- el certificat/configuració AEAT de l'entorn no està validat;
-- el cicle document immutable PDF/QR/XML no està disponible quan sigui exigible;
-- la preproducció no demostra preview → confirm → R → cua AEAT → document → consulta;
+1. carregui fets fiscals i de negoci;
+2. determini la figura fiscal segons política aprovada;
+3. determini R1-R5 i S/I quan correspongui;
+4. construeixi el `correction` executable;
+5. calculi `correction_fingerprint`;
+6. persisteixi `FISCAL_CORRECTION_CLASSIFIED`;
+7. deixi traça de versió de política i actor.
+
+Fins que això no existeixi, la UI no ha d'oferir selectors manuals.
+
+## 6. Gate fiscal
+
+### Suportat
+
+- DIFERENCIES simple;
+- SUBSTITUCIO simple;
+- exempt;
+- IVA simple amb bloc fiscal coherent;
+- identitat de la factura original congelada;
+- `FacturasRectificadas`;
+- `ImporteRectificacion` quan S.
+
+### No acreditat / fail-closed
+
+- múltiples desglossaments;
+- múltiples règims/tipus;
+- recàrrec d'equivalència complet;
+- canvi de perfil fiscal;
+- variants complexes ISP/no-subjecció;
+- correccions amb total zero.
+
+Aquests casos no s'han de desbloquejar sense regla i prova específica.
+
+## 7. Gate documental
+
+Amb PR #218 el pipeline queda:
+
+`document_job -> FiscalDocumentJobProcessor -> snapshot immutable -> dispatcher -> PDF/XML/QR -> PrivateDocumentWriter -> factura_documents`.
+
+Cal conservar evidència de preproducció per als tres formats:
+
+- job `COMPLETED`;
+- document `READY`;
+- hash SHA-256 coherent;
+- storage privat;
+- descàrrega autoritzada;
+- PDF amb QR correcte;
+- XML derivat de l'AEAT immutable;
+- QR PNG llegible.
+
+## 8. Gate AEAT
+
+El worker transversal existeix:
+
+- preflight;
+- serialització;
+- certificat client;
+- transport SOAP;
+- evidence store;
+- retry/dead-letter/review.
+
+Per UC-005 falta provar una R real:
+
+`R creada -> fiscal_queue -> worker TEST -> resposta AEAT -> evidència -> estat consultable`.
+
+No és necessari reimplementar cap worker específic de rectificatives.
+
+## 9. NO-GO productiu si falla qualsevol punt
+
+- UC-074 no produeix una decisió executable i immutable;
+- el perfil fiscal no està suportat;
+- la suite UC-005 del head final no s'ha executat efectivament;
+- preflight UC-005/AEAT no és verd en l'entorn;
+- storage/binaris/certificat/configuració no estan disponibles;
+- PDF/XML/QR no completen el seu cicle real;
+- una R no arriba correctament a AEAT TEST;
+- consulta posterior no mostra original, R, estats i documents;
 - existeix una incidència fiscal/documental bloquejant.
 
-## 8. Criteri per declarar UC-005 productiu
+## 10. Criteri de GO
 
-UC-005 podrà passar de **NO-GO** a **GO** només quan es conservi evidència de:
+UC-005 podrà passar a GO només amb evidència conservada de:
 
-1. productor UC-74 validat per les casuístiques aprovades;
-2. suite UC-005 actual completament verda;
-3. concurrència multiprocés verda;
-4. perfil o perfils AEAT que realment s'activaran validats contra protocol/XSD;
-5. pipeline UC-55 disponible o política operativa que bloquegi el flux fins que el document requerit existeixi;
-6. prova preproducció completa amb permisos reals, feature flags i configuració de l'entorn;
-7. evidència de consulta posterior de l'original i la R, amb auditoria i document/estat correcte.
+1. UC-074 productor validat;
+2. suite UC-005 verda sobre el commit exacte d'entrega;
+3. concurrència/verificació MySQL del mateix commit;
+4. perfils fiscals realment activats validats;
+5. PDF/XML/QR generats i custodiats;
+6. enviament AEAT TEST d'una rectificativa;
+7. preproducció completa amb permisos/flags/configuració reals;
+8. consulta posterior de la família fiscal i auditoria.
 
-## 9. Veredicte
+## 11. Veredicte revalidat
 
-**Auditoria UC-005: TANCADA.**  
-**Implementació core UC-005: AVANÇADA I FAIL-CLOSED.**  
-**Producció UC-005: NO-GO fins tancar dependències i evidència.**
-
-No s'ha de reobrir l'auditoria estructural per aquests pendents; s'han de tancar els gates UC-74, UC-55, AEAT/preproducció i proves, i després registrar una revalidació final.
+**Auditoria estructural UC-005: TANCADA I REVALIDADA.**  
+**Core UC-005: IMPLEMENTAT I DEFENSIU.**  
+**Mancances tècniques internes principals: reduïdes a PR #218.**  
+**Dependència funcional principal: UC-074 productor.**  
+**Evidència final: CI executable + preproducció/E2E pendents.**  
+**Producció: NO-GO.**
