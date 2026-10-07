@@ -1,162 +1,136 @@
 # UC-002 · Activitats ACTUAL / FINAL per pàgina i apartat
 
-**Data:** 2026-10-03  
-**Objectiu:** traçar cada superfície visible/executable i evitar confondre codi existent amb disseny final.
+**Revalidació:** 2026-10-07  
+**Base:** `main@a26e58f4959b41bea76d11e500c77c524067a331`
 
 ## P-PAG-01 · `/alumnes/pagaments/` — cerca
 
 ### ACTUAL
-~~~mermaid
+```mermaid
 flowchart TD
-A[Obrir Pagaments] --> B[Buscar per DNI, codi regal o factura]
+A[Obrir Pagaments] --> B[Indicar DNI/NIF, codi regal o factura]
 B --> C{exactament un criteri?}
-C -- no --> E[Error client]
-C -- si --> D[GET buscarInfomacioPagament.php]
-D --> F[mostrarPagaments()]
-F --> G[Render resultats]
-~~~
+C -- no --> X[Error UI]
+C -- sí --> D[POST JSON buscarInfomacioPagament.php]
+D --> E[Sessió + same-origin + actor]
+E --> F[SifInternalApiClient::searchInvoices]
+F --> G[Factures SIF canòniques]
+G --> H[Render resultats]
+```
 
-**Estat:** JS i endpoint de cerca localitzats; cos de `Intranet::mostrarPagaments()` no auditable perquè el snapshot `Intranet.php` és buit.
+El legacy només ajuda a resoldre `ID_INSC` o relació de regal; no és la font econòmica final.
 
 ### FINAL
-La cerca ha de ser només lectura, amb sessió/rol, minimització de dades i traça d’accés quan la governança ho exigeixi. No ha de registrar cap moviment econòmic.
+Mateix flux, amb evidència E2E i política de minimització/traça de lectura validada en preproducció.
 
-## P-PAG-02 · Resultat i edició del cobrament
+## P-PAG-02 · Workspace de factura
 
 ### ACTUAL
-~~~mermaid
+```mermaid
 flowchart TD
-A[Seleccionar registre] --> B[Editar import/data/banc]
-B --> C[Validacions JS]
-C --> D{efact=1?}
-D -- si --> E[GET modal confirmacio]
-E --> F[Confirmar]
-D -- no --> F
-F --> G[aplicarPagament]
-~~~
+A[Obrir situació econòmica] --> B[POST mostrarModalInfoPag.php]
+B --> C[viewInvoice SIF]
+C --> D[projectInvoiceView]
+D --> E[Mostrar total/cobrat/pendent/AEAT/cronologia]
+E --> F[Generar command_id UUIDv4]
+```
 
-**Estat:** implementat al JS. Les validacions client no substitueixen les del servidor.
+La UI mostra explícitament `EMESA_ABANS_COBRAMENT`, moviments, referència, banc, import i, quan correspon, inscripció del fraccionament.
 
-### FINAL
-La UI ha de mostrar factura SIF identificada, import pendent, evidència/referència del cobrament, destí per inscripció quan pertoqui i estat de conciliació.
+## P-PAG-03 · `ajax/alumnes/efectuarPagament.php`
 
-## P-PAG-03 · `ajax/alumnes/efectuarPagament.php` — mutació llegada
-
-### ACTUAL després de l’auditoria
-~~~mermaid
+### ACTUAL
+```mermaid
 flowchart TD
-A[POST] --> B{sessio valida?}
-B -- no --> X[401]
-B -- si --> C{origen AJAX autoritzat?}
-C -- no --> Y[403]
-C -- si --> D{rol de /alumnes/pagaments/?}
-D -- no --> Y
-D -- si --> E{import>0, data+banc, efact valid?}
-E -- no --> Z[422]
-E -- si --> F[Intranet::efectuarPagament]
-F --> G[Resposta text/html]
-~~~
+A[POST JSON] --> B[Sessió / lectura autoritzada]
+B --> C[Same-origin + permís edició]
+C --> D[Actor + rols]
+D --> E[Rellegir factura SIF]
+E --> F[SifPaymentWorkspace::decide]
+F --> G{Acció}
+G -- REGISTER_PAYMENT --> H[registerPayment SIF]
+G -- APPLY_CREDIT --> I[applyCredit SIF]
+G -- ISSUE_AND_PAY --> J[issueInvoiceWithPayment SIF]
+G -- UC específica --> K[No mutar; retornar route/resolution]
+H --> L[Rellegir factura]
+I --> L
+J --> L
+L --> M[JSON final]
+```
 
-**Implementat:** POST-only, `Cache-Control: no-store`, sessió, comprovació d’origen/XHR, rol i validació servidor d’import/data/banc.
-
-**Pendent:** token CSRF explícit si es requereix més enllà del guard d’origen; clau idempotent durable; resposta JSON tipificada; integració demostrable amb SIF. El cos de `Intranet::efectuarPagament()` no és al repositori.
+**Retirat:** `Intranet::efectuarPagament()` i resposta HTML/text com a writer econòmic UC-002.
 
 ## P-PAG-04 · `/api/payments/register.php`
 
 ### ACTUAL
-~~~mermaid
-flowchart TD
-A[JSON input] --> B[PaymentService]
-B --> C[PaymentPayloadValidator]
-C --> D[PaymentRepository]
-D --> E[payment_transaction + allocation]
-E --> F[recalcular ESTAT_COBRAMENT]
-~~~
-
-**Implementat:** nucli econòmic.
-
-**Pendent bloquejant:** POST-only, autenticació HMAC/replay guard, actor/rol i audit gateway en aquesta frontera concreta.
-
-### FINAL
-~~~mermaid
+```mermaid
 flowchart TD
 A[POST signat] --> B[InternalApiAuthenticator]
-B --> C[PaymentAuthorizationPolicy]
-C --> D[ExternalReceiptReconciler]
-D --> E[PaymentActionGateway REQUESTED]
-E --> F[PaymentService]
-F --> G[Ledger per factura]
-G --> H[Ledger per ID_INSC si aplica]
-H --> I[Audit terminal]
-I --> J[JSON tipificat]
-~~~
+B --> C[Replay guard internal_api_request]
+C --> D[Allowlist SIF_PAYMENT_WRITE_ROLES]
+D --> E[PaymentAuditContextFactory]
+E --> F[PaymentActionGateway REQUESTED]
+F --> G[PaymentService::registerPaymentInTransaction]
+G --> H[Idempotència + external receipt]
+H --> I[PaymentRepository]
+I --> J[payment_transaction + allocations + estat]
+J --> K[PaymentActionGateway terminal]
+K --> L[JSON]
+```
 
-## P-PAG-05 · Preflight / preview / process manual
+**Pendent:** evidència runtime i, si UC-86 ho exigeix, events funcionals específics pels rebuigs que ocorren abans d’entrar al gateway.
 
-### ACTUAL
-- `preflight-manual-payment.php`: CLI-only, rebutja producció i comprova BD/taules/seed fiscal.
-- `preview-manual-payment.php`: CLI-only, rebutja producció, resol factura i construeix payload sense mutar.
-- `process-manual-payment.php`: camí executable de pagament manual.
-
-**Estat:** implementat; les proves de servei cobreixen UUID, número visible, reintent i pagament parcial.
-
-### FINAL
-Mantenir aquests scripts com a eina controlada de preproducció/operació, amb actor, evidència i correlació si s’utilitzen fora de test.
-
-## P-PAG-06 · Persistència econòmica i estat
+## P-PAG-05 · Persistència i invariants
 
 ### ACTUAL
-~~~mermaid
-flowchart TD
-A[PaymentRepository createPayment] --> B[INSERT payment_transaction]
-B --> C[INSERT N payment_allocation]
-C --> D[lock factura]
-D --> E[sum charges/compensations/refunds]
-E --> F[PaymentStatusCalculator]
-F --> G[UPDATE factura.ESTAT_COBRAMENT]
-~~~
+- imports i assignacions positius, dos decimals, suma exacta;
+- `FOR UPDATE` sobre la factura abans de validar saldo pendent;
+- CHARGE/COMPENSATION no poden superar el pendent;
+- original rectificada o factura R* queda bloquejada per cobrament aïllat;
+- `payment_external_receipt_claim` evita duplicar el mateix `DS_ORDER`/referència externa;
+- recàlcul de `ESTAT_COBRAMENT` després de cada assignació.
 
-**Estat:** implementat. La validació comuna ara obliga imports positius i conservació monetària abans d’entrar al repositori.
-
-### FINAL
-Afegir constraints DB equivalents si es decideix defensa en profunditat; actualment les taules base no imposen `IMPORT > 0` ni suma entre capçalera i assignacions.
-
-## P-PAG-07 · Atribució per inscripció
+## P-PAG-06 · Fraccionament / inscripció
 
 ### ACTUAL
-La migració `2026_09_30_000030_add_enrollment_fund_movement.sql` i `EnrollmentFundMovementRepository` existeixen. El repositori valida imports positius, ordre, tipus i idempotència de l’atribució.
+La UI resol `enrollment_ids`; el fraccionament exigeix una inscripció quan n’hi ha més d’una i `PaymentRepository` valida cobertura per `fact_rels`.
 
-**Però:** el `PaymentRepository` genèric de UC-002 no l’invoca.
+### FINAL PENDENT
+Quan la semàntica del cas exigeixi atribució per inscripció, persistir/reconciliar també `enrollment_fund_movement` sense crear una segona entrada de caixa.
 
-### FINAL
-Quan una factura cobreix una o més inscripcions, el moviment extern únic ha de mantenir atribucions `EXTERNAL_ALLOCATION` per `ID_INSC`, reconciliades amb la factura i el total del cobrament.
-
-## P-PAG-08 · Auditoria operacional
+## P-PAG-07 · Auditoria operacional
 
 ### ACTUAL
-`PaymentActionGateway` i `PaymentActionEventRepository` existeixen i la taula `payment_action_event` està modelada, però el registre genèric `api/payments/register.php -> PaymentService` no passa per aquesta capa.
+`PaymentActionGateway` està connectat al registre genèric i conserva `REQUESTED` + `SUCCEEDED/REUSED/FAILED`, amb actor, rol, request i correlació.
 
-### FINAL
-Cada `REQUESTED`, `SUCCEEDED`, `REUSED`, `REJECTED` o `FAILED` ha de conservar request/correlation/actor/role i enllaç amb `UUID_PAYMENT`.
+### FINAL PENDENT
+Decidir si `ACCESS_DENIED`/`VALIDATION_REJECTED` han de quedar també a `payment_action_event` quan la petició falla abans del gateway.
 
-## P-PAG-09 · Reintents i conflictes
+## P-PAG-08 · TPV / Redsys
 
 ### ACTUAL
-- mateixa clau + payload equivalent: reutilització;
-- mateixa clau + payload diferent: 409;
-- col·lisió SQL concurrent: rellegir i comparar;
-- hash v1 històric: semàntica legacy;
-- hash v2: payload canònic.
+`analitzarFitxerTPV.php` rep CSV, calcula SHA-256, parseja les files, deriva a `reconcileTpvFile()` i retorna explícitament `creates_payments=false` i `creates_invoices=false`.
 
-**Estat:** implementat al SIF i cobert per proves definides.
+### FINAL PENDENT
+Validar capçalera, variants i devolucions amb CSV productiu real.
 
-### FINAL
-La mateixa propietat ha d’arribar també a la pantalla llegada mitjançant un request-id/idempotency-key durable; encara no es pot implementar correctament sense el cos real del servei llegat o un adaptador SIF explícit.
+## P-PAG-09 · Confirmació legacy
+
+### ACTUAL
+`mostrarModalConfPag.php` retorna HTTP 410 `LEGACY_PAYMENT_CONFIRMATION_RETIRED`. No és una superfície executable de cobrament.
 
 ## P-PAG-10 · Errors i recuperació
 
 ### ACTUAL
-El nucli SIF fa rollback de la transacció si falla una assignació/factura. La pantalla llegada retorna text/HTML i no té contracte de recuperació SIF acreditat.
+El registre SIF és transaccional i els reintents equivalents reutilitzen el moviment. Una referència externa repetida amb economia incompatible produeix conflicte; una fallada de validació no persisteix el cobrament.
 
-### FINAL
-Resposta tipificada `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`, sense repetir el cobrament quan només ha fallat la sincronització secundaria.
+### FINAL PENDENT
+Fixar un únic contracte d’entrega: mantenir HTTP + `ok/idempotency_reused/resolution` o implementar/documentar l’enum `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
+
+## P-PAG-11 · Elements fora del tancament UC-002 estricte
+
+- UC-104: detecció i bloqueig implementats; orquestrador del sobrant és un cas relacionat.
+- UC-105: detecció fail-closed implementada; reassignació append-only és un cas relacionat.
+- família fiscal rectificada: bloqueig implementat; situació consolidada encara pendent.
+- emissió + cobrament: infraestructura existent; falten productors de draft server-side per tots els orígens.
+- E2E/preproducció i CI/MySQL verd: pendents d’evidència.
