@@ -206,3 +206,11 @@ Els `[x]` d'aquesta secció acrediten codi/contracte/test present, no producció
 - [x] Asset actualitzat a `?ver=1.2`.
 - [x] `StudentEconomicMostrarAlumneBoundaryTest` fixa el contracte.
 - [ ] E2E preproducció: descarregar PDF/QR/XML des del panell econòmic amb resposta 200 i nom/MIME correctes.
+
+### 12.6. Estat del primer run del workflow dirigit
+
+- [x] El workflow UC-007 s'ha creat i GitHub l'ha programat al PR #219.
+- [ ] **No hi ha encara resultat de tests:** el job acaba abans del primer step i GitHub retorna 0 passos executats.
+- [ ] Reexecutar quan la infraestructura d'Actions permeti iniciar runners.
+
+Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàniament els altres workflows del repositori i no existeix cap assertion executada.
