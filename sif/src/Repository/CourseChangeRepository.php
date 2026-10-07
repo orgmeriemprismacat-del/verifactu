@@ -151,10 +151,18 @@ final class CourseChangeRepository
         );
         $stmt->execute([$key]);
         $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $status = strtoupper(trim((string) ($movement['status'] ?? 'COMMITTED')));
+        if ($status === '' || strlen($status) > 30) {
+            throw SifException::validation(
+                'Invalid course-change economic movement status'
+            );
+        }
+
         if (is_array($existing)) {
             if ((string) $existing['UUID_EVENT'] !== $uuidEvent
                 || (string) $existing['MOVEMENT_TYPE'] !== (string) $movement['type']
                 || $this->money($existing['AMOUNT']) !== $this->money($movement['amount'])
+                || strtoupper((string) $existing['STATUS']) !== $status
             ) {
                 throw SifException::conflict(
                     'Course-change economic idempotency key exists with another payload'
@@ -167,14 +175,15 @@ final class CourseChangeRepository
         $db->prepare(
             'INSERT INTO course_change_economic_movement (
                 UUID_MOVEMENT, UUID_EVENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE,
-                AMOUNT, DETAILS_JSON
-             ) VALUES (?, ?, ?, ?, ?, ?)'
+                AMOUNT, STATUS, DETAILS_JSON
+             ) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $uuid,
             $uuidEvent,
             $key,
             $movement['type'],
             $this->money($movement['amount']),
+            $status,
             $this->json($movement),
         ]);
 
