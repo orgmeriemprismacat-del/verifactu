@@ -179,7 +179,7 @@ class PanelLaunchAuthenticator {
 }
 
 class SifInternalIncidentClient {
-  <<IMPLEMENTAT INTRANET>>
+  <<IMPLEMENTAT INTRANET · ENV-BOUND>>
   +request(actorId,roles,payload) array
 }
 
@@ -244,4 +244,4 @@ No es crearà un segon `IncidentWorkflowService`. **UC-008 i UC-081 comparteixen
 
 ## 6. Addenda d'arquitectura · 08/10/2026
 
-El hardening no afegeix cap servei de domini nou. La separació d'entorns es manté a les fronteres de presentació/configuració: `SifPanelLaunchToken` valida l'host segons `SIF_ENV`, `sif-verifactu.php` evita hosts absoluts de producció, i `IncidentPanelPage` exposa al client una base d'intranet prèviament validada. Les mutacions continuen exclusivament a `IncidentLifecycleService`.
+El hardening no afegeix cap servei de domini nou. La separació d'entorns es manté a les fronteres de presentació/configuració: `SifInternalIncidentClient` i `SifPanelLaunchToken` validen host i path segons `SIF_ENV`, `sif-verifactu.php` evita hosts absoluts de producció, i `IncidentPanelPage` exposa al client una base d'intranet prèviament validada. Les mutacions continuen exclusivament a `IncidentLifecycleService`.
