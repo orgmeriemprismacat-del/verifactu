@@ -11,10 +11,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
-use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\GiftEnrollmentStager;
-use Prisma\Sif\Service\GiftRedemptionNotificationBundleService;
-use Prisma\Sif\Service\GiftRedemptionOrchestrator;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -68,35 +65,59 @@ try {
 
     $enrollmentId = positiveGiftEnrollmentId($payload['enrollment_id'] ?? null);
     $giftCode = requiredGiftString($payload['gift_code'] ?? null, 'gift_code', 200);
+    if (array_key_exists('holder_party_key', $payload)
+        || array_key_exists('trusted_price_snapshot', $payload)
+    ) {
+        throw SifException::validation(
+            'Gift holder and pricing are resolved inside the SIF boundary'
+        );
+    }
 
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
-    $execution = (new GiftRedemptionOrchestrator(
-        new GiftRedemptionTrustedContextResolver($entitlements),
-        new GiftEnrollmentStager(new UuidGenerator(), $entitlements),
-        new GiftRedemptionService(
-            $entitlements,
-            new EnrollmentFundMovementRepository(new UuidGenerator())
-        ),
-        new LegacyGiftUsageReconciler()
-    ))->execute(
+    $trustedContext = (new GiftRedemptionTrustedContextResolver(
+        $entitlements
+    ))->resolve(
+        $db,
+        $legacyDb,
+        $enrollmentId,
+        $giftCode
+    );
+    $holderPartyKey = (string) $trustedContext['holder_party_key'];
+    $trustedPrice = (array) $trustedContext['trusted_price_snapshot'];
+
+    $stage = (new GiftEnrollmentStager(
+        new UuidGenerator(),
+        $entitlements
+    ))->stage(
         $db,
         $legacyDb,
         $enrollmentId,
         $giftCode,
-        'WEB',
-        (string) ($actor['request_id'] ?? ''),
-        (string) ($actor['actor_id'] ?? '')
+        $holderPartyKey,
+        $trustedPrice,
+        'WEB'
     );
 
-    $stage = (array) $execution['stage'];
-    $notificationBundle = (new GiftRedemptionNotificationBundleService(
-        new NotificationOutboxRepository(new UuidGenerator())
-    ))->enqueue(
+    $result = (new GiftRedemptionService(
+        $entitlements,
+        new EnrollmentFundMovementRepository(new UuidGenerator())
+    ))->redeem(
         $db,
+        [
+            'code' => $giftCode,
+            'holder_party_key' => $holderPartyKey,
+            'destination_operation_uuid' => (string) $stage['uuid_operation'],
+            'idempotency_key' => (string) $stage['redemption_idempotency_key'],
+            'correlation_id' => (string) ($actor['request_id'] ?? ''),
+            'actor_id' => (string) ($actor['actor_id'] ?? ''),
+        ]
+    );
+
+    $legacyReconciliation = (new LegacyGiftUsageReconciler())->reconcile(
         $legacyDb,
-        $enrollmentId,
-        $execution
+        $giftCode,
+        $enrollmentId
     );
 
     JsonResponse::send([
@@ -108,9 +129,8 @@ try {
             'status' => (string) $stage['status'],
             'idempotency_reused' => (bool) $stage['idempotency_reused'],
         ],
-        'redemption' => $execution['redemption'],
-        'legacy_reconciliation' => $execution['legacy_reconciliation'],
-        'notification_bundle' => $notificationBundle,
+        'redemption' => $result,
+        'legacy_reconciliation' => $legacyReconciliation,
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
