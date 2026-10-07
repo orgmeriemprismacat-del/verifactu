@@ -1,0 +1,174 @@
+# UC-009 · Revalidació exhaustiva post-runtime AEAT — 2026-10-08
+
+**Cas:** UC-009 · Remetre registre fiscal a AEAT  
+**Repositori:** `orgmeriemprismacat-del/verifactu`  
+**Base de reobertura:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca:** `audit/uc-009-completar-pendents-2026-10-08`  
+**PR:** #213
+
+## 1. Motiu de la reobertura
+
+El paquet UC-009 del 03–04/10 va quedar tècnicament revalidat i el HEAD final del PR #133 va obtenir PASS als workflows `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks`.
+
+Després d'aquell tall, els PR #184, #202 i #203 van evolucionar el runtime AEAT:
+- separació explícita TEST / PROD;
+- `AeatReleaseGate` fail-closed;
+- `SIF_AEAT_MODE` com a selector canònic;
+- `--send-test` / `--send-production`;
+- configuració runtime privada per entorn.
+
+Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi i va exposar una incoherència al ledger d'intents.
+
+## 2. Veredicte revalidat
+
+| Dimensió | Estat 08/10/2026 |
+| --- | --- |
+| Panell intranet | IMPLEMENTAT |
+| API HMAC + READ/RECONCILE | IMPLEMENTAT |
+| Worker/cua/fencing | IMPLEMENTAT |
+| REVIEW i no-retry cec | IMPLEMENTAT |
+| Evidència preassignada + àncora MySQL | IMPLEMENTAT |
+| Reconciliació terminal | IMPLEMENTAT |
+| Reconciliació UNCERTAIN des d'evidència | IMPLEMENTAT |
+| Transport TEST | IMPLEMENTAT |
+| Transport PROD + release gate | IMPLEMENTAT EN CODI / NO QUALIFICAT |
+| Ledger ENVIRONMENT | CORREGIT EN PR #213 |
+| CI focalitzat postcorrecció | PENDENT RESULTAT DEL HEAD #213 |
+| Preproducció real | PENDENT |
+| Producció real | NO-GO |
+
+## 3. Correccions de codi del PR #213
+
+### GAP09-29 — entorn de l'intent AEAT
+
+**Problema:** `AeatSubmissionAttemptRepository::begin()` persistia literalment `ENVIRONMENT='preproduction'`, fins i tot si el worker s'executava amb `SIF_ENV=production` i transport PROD.
+
+**Correcció:**
+- `AeatSubmissionAttemptRepository` rep l'entorn runtime com a dependència;
+- només admet `development|test|preproduction|production`;
+- `SerialWorker` propaga l'entorn al repositori;
+- `run-aeat-worker.php` passa `SIF_ENV` al worker;
+- prova de regressió: un worker configurat com `production` ha de persistir `aeat_submission_attempt.ENVIRONMENT='production'`.
+
+**Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
+
+### GAP09-30 — release gate fora del runner UC-009
+
+**Problema:** `AeatReleaseGateTest` existia, però no formava part de `run-uc009-tests.php`.
+
+**Correcció:** s'incorpora al runner focalitzat.
+
+**Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
+
+### GAP09-31 — variable de mode inconsistent a la documentació
+
+**Problema:** part de la guia encara presentava `SIF_AEAT_TRANSPORT_MODE` com a variable principal.
+
+**Correcció:** `SIF_AEAT_MODE` queda documentada com a variable canònica; `SIF_AEAT_TRANSPORT_MODE` només és fallback de compatibilitat.
+
+**Estat:** TANCAT DOCUMENTALMENT.
+
+### GAP09-32 — plantilla PROD incompleta
+
+**Problema:** `production.runtime-secrets.example.ini` no contenia les claus necessàries per obrir la porta productiva:
+- `SIF_AEAT_PRODUCTION_ENABLED`;
+- `SIF_AEAT_RELEASE_ID`;
+- `SIF_AEAT_RELEASE_GATE_FILE`.
+
+**Correcció:** s'incorporen i l'endpoint PROD queda explicitat.
+
+**Estat:** TANCAT DOCUMENTALMENT.
+
+### GAP09-33 — workflow UC-009 no cobria tota la frontera runtime
+
+**Correcció:**
+- paths de plantilles runtime i release example;
+- lint explícit de `AeatReleaseGate`, `SerialWorker`, `AeatPreflight`, scripts worker/preflight;
+- runner focalitzat amb release gate.
+
+**Estat:** TANCAT EN CONFIGURACIÓ CI · PENDENT EXECUCIÓ.
+
+## 4. Runtime ACTUAL després del PR #213
+
+### TEST
+
+```text
+SIF_ENV=development|test|preproduction
+SIF_AEAT_MODE=test
+--send-test
+endpoint = SoapTransport::TEST_ENDPOINT
+attempt.ENVIRONMENT = SIF_ENV real
+```
+
+### PROD
+
+```text
+SIF_ENV=production
+SIF_AEAT_MODE=production
+--send-production
+endpoint = SoapTransport::PRODUCTION_ENDPOINT
+AeatReleaseGate = obligatori
+attempt.ENVIRONMENT = production
+```
+
+La porta PROD exigeix simultàniament:
+- flag explícit de producció;
+- release id vàlid;
+- fitxer privat de release;
+- fitxer no symlink, fora del codi i amb permisos privats;
+- schema, entorn, endpoint i release id coherents;
+- preflight satisfactori.
+
+`SoapTransport` revalida el gate abans de cada enviament productiu.
+
+## 5. Estat de verificació
+
+### Evidència històrica vàlida
+
+- HEAD final PR #133 (`991accd...`): `UC-009 AEAT audit` SUCCESS, `SIF PHP MySQL tests` SUCCESS, `SIF checks` SUCCESS.
+- HEAD PR #184 (`80d8f0b...`): transport TEST/PROD + release gate amb workflows principals SUCCESS.
+
+Aquestes evidències són vàlides per als commits que documenten, però no substitueixen el CI del HEAD #213.
+
+### Evidència exigida per tancar aquest tall
+
+Cal obtenir en el HEAD final del PR #213:
+1. `UC-009 AEAT audit = SUCCESS`;
+2. `SIF PHP MySQL tests = SUCCESS`;
+3. `SIF checks = SUCCESS`;
+4. prova `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` PASS;
+5. `AeatReleaseGateTest` PASS dins del runner UC-009.
+
+Fins llavors l'estat correcte és **IMPLEMENTAT / PENDENT CI HEAD**.
+
+## 6. Pendents operatius que NO es tanquen amb aquest PR
+
+1. desplegar SIF i intranet a preproducció;
+2. aplicar/verificar migracions;
+3. configurar secrets HMAC i rols READ/RECONCILE reals;
+4. acreditar l'alta del menú `/sif-registres-aeat.php`;
+5. provar usuari autoritzat i no autoritzat;
+6. provar summary/list/detail/preflight sobre el runtime desplegat;
+7. executar un REVIEW controlat sense segon SOAP;
+8. instal·lar i validar certificat privat des del mateix worker;
+9. executar un enviament real a l'endpoint AEAT TEST;
+10. custodiar request/response, hashes, estat/CSV i evidència no secreta;
+11. mantenir PROD en NO-GO fins qualificació i release explícita.
+
+## 7. Criteri de tancament
+
+### Tancament tècnic/documental
+
+Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan:
+- el CI del HEAD #213 sigui verd;
+- fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
+- no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
+- la traçabilitat GAP09-29...33 quedi actualitzada.
+
+### Tancament operatiu
+
+Només després de l'evidència real de preproducció.
+
+### Producció
+
+Continua **NO-GO** fins que existeixi qualificació explícita, certificat/configuració reals, preflight verd, release gate autoritzat i evidència operativa conservada.
