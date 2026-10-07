@@ -54,8 +54,14 @@ final class SifPanelLaunchToken
         if ($requiredHost !== null && $host !== $requiredHost) {
             throw new RuntimeException('SIF panel launch URL does not match the configured environment');
         }
-        if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
-            throw new RuntimeException('SIF panel launch URL must not contain credentials, query or fragment');
+        if (
+            isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['query'])
+            || isset($parts['fragment'])
+            || (isset($parts['port']) && (int) $parts['port'] !== 443)
+        ) {
+            throw new RuntimeException('SIF panel launch URL must not contain credentials, query, fragment or a non-HTTPS port');
         }
 
         $urlPath = (string) ($parts['path'] ?? '');
