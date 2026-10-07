@@ -16,6 +16,7 @@ use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -24,15 +25,17 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
-    JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
+    JsonResponse::send(['ok' => false, 'outcome' => 'ERROR', 'error' => 'Method not allowed'], 405);
     return;
 }
 
 $rawBody = file_get_contents('php://input');
 if ($rawBody === false) {
-    JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
+    JsonResponse::send(['ok' => false, 'outcome' => 'ERROR', 'error' => 'Could not read request body'], 400);
     return;
 }
+
+$outcomes = new PaymentOutcomeMapper();
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -131,10 +134,15 @@ try {
         }
     );
 
+    $result['outcome'] = $outcomes->success($result);
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
     JsonResponse::send($result);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    JsonResponse::send([
+        'ok' => false,
+        'outcome' => $outcomes->failure($exception),
+        'error' => $exception->getMessage(),
+    ], $outcomes->status($exception));
 }
