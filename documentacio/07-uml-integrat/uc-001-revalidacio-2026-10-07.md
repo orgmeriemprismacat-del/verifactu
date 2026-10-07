@@ -17,7 +17,7 @@
 | Operació comercial → factura | Sí | Sí quan hi ha `uuid_operation` | Sí | Universalitzar callers |
 | Línia comercial → línia fiscal | Sí | Sí | Sí #178 | Universalitzar callers |
 | Mapper fiscal central | Sí | Sí #186 | Sí al head de #186 | Integració final #207 |
-| F-112 doble mapper | Sí | Corregit a #207 | **CI del head final pendent** | No fusionar abans de verd |
+| F-112 doble mapper | Sí | Corregit a #207 | **CI INCONCLUSIU: jobs fallen abans d'executar passos** | No fusionar fins tenir execució real |
 | UI consulta factura | Sí | Sí | Inspecció de codi | Cutover/preprod |
 | UML/classes/seqüències/activitats | Sí | — | Reconciliats 07/10 | Render/acceptació formal |
 | Producció | Criteris definits | No acreditada | No | **NO-GO** |
@@ -142,7 +142,7 @@ Els documents del 02–04/10 es mantenen com a historial, però aquesta revalida
 
 ## 7. Pendent real després de F-112
 
-1. CI verd del head final de #207.
+1. Restablir/obtenir una execució CI real del head final de #207. Els runs del 07/10 fallen en 3–5 segons, els jobs no exposen cap pas executat i els logs no estan disponibles; el mateix patró apareix simultàniament en una branca UC-016 no relacionada. Es classifica com a **CI_BLOCKED / NO TEST EXECUTION EVIDENCE**, no com a regressió funcional demostrada.
 2. Acceptació E2E de PREPRODUCTION amb configuració runtime real.
 3. Regla d'any fiscal separada de l'any acadèmic per tots els builders/callers.
 4. Coverage comercial global entre claus idempotents diferents per una mateixa obligació.
@@ -163,7 +163,7 @@ Els documents del 02–04/10 es mantenen com a historial, però aquesta revalida
 
 ### Verificació
 
-**PENDENT DEL CI DEL HEAD FINAL #207**. No convertir aquesta línia a PASS per inspecció.
+**CI_BLOCKED / INCONCLUSIU.** Els workflows del head final #207 acaben en `failure`, però els jobs no mostren cap step i els logs retornen 404; una branca UC-016 no relacionada presenta el mateix patró al mateix moment. Per tant, no hi ha evidència que la suite PHP/MySQL hagi arribat a executar-se. No convertir aquesta línia a PASS ni a FAIL funcional fins disposar d'una execució real.
 
 ### Preproducció/producció
 
