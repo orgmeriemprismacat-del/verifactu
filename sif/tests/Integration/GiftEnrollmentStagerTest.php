@@ -110,23 +110,54 @@ final class GiftEnrollmentStagerTest
         )->fetchColumn());
     }
 
-    public function testRejectsCanonicalParticipantThatDoesNotOwnGiftEntitlement(): void
+    public function testUnclaimedGiftIsClaimedOnceAndRejectsAnotherParticipant(): void
     {
-        [$db, $code] = $this->fixture();
+        [$db, $code, $holder] = $this->fixture();
+        $service = $this->stager();
 
-        Assert::throws(SifException::class, function () use ($db, $code): void {
-            $this->stager()->stage(
+        $first = $service->stage(
+            $db,
+            $db,
+            501,
+            $code,
+            $holder,
+            $this->price()
+        );
+
+        Assert::same($holder, (string) $db->query(
+            'SELECT HOLDER_PARTY_KEY FROM commercial_entitlement'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
+        )->fetchColumn());
+
+        $db->prepare(
+            'INSERT INTO inscripcions
+             (ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
+              FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            502, 2026, '09', 'COURSE-TEST', '87654321X', 'Altra', 'Persona',
+            '0.00', '987', $code, 9002, 'CURS REGAL',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db, $code, $service): void {
+            $service->stage(
                 $db,
                 $db,
-                501,
+                502,
                 $code,
-                'student:canonical:other',
+                'person:id:' . hash('sha256', '87654321X'),
                 $this->price()
             );
         }, 409);
 
-        Assert::same(0, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        Assert::same($first['uuid_operation'], (string) $db->query(
+            "SELECT UUID_OPERATION FROM commercial_operation
+             WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID='501'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
         )->fetchColumn());
     }
 
@@ -294,7 +325,7 @@ final class GiftEnrollmentStagerTest
     {
         $db = TestDatabase::fresh();
         $code = 'GIFT-STAGE-SECRET-001';
-        $holder = 'student:canonical:12345678Z';
+        $holder = 'person:id:' . hash('sha256', '12345678Z');
 
         $db->exec(
             'CREATE TEMPORARY TABLE inscripcions (
@@ -443,7 +474,9 @@ final class GiftEnrollmentStagerTest
             $entitlement,
             'GIFT',
             hash('sha256', $code),
-            $holder,
+            CommercialEntitlementRepository::unclaimedGiftHolderKey(
+                hash('sha256', $code)
+            ),
             $origin,
             'GIFT_V1',
             '{}',
