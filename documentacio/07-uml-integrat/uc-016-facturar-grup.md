@@ -24,7 +24,7 @@
 4. `LegacyGroupInvoicePayloadBuilder::build()` valida que hi hagi almenys un participant, obté `IDPAG` i receptor del bloc `responsible`, crea una línia i relació `INSCRIPCIO` per persona i calcula totals sumant les línies.
 5. `RedsysInvoicePayloadBuilder` incorpora un `payment` inicial amb notificació validada i clau idempotent derivada de `DS_ORDER`; `InvoiceService` crea/reutilitza la factura, registre fiscal, relacions i cobrament inicial.
 6. El worker marca `PROCESSED`, conserva UUIDs i deixa pendent la sincronització d'inscripcions/accés si no queda acreditada. El pagament global no s'ha de distribuir per «nombre de participants» sinó pels imports de cada línia.
-7. **Requisit addicional pendent:** N atribucions quantitatives `EXTERNAL → INSCRIPCIÓ` referenciant el mateix `UUID_PAYMENT` i, quan sigui possible, `factura_linia` i `payment_allocation`; suma exacta de quantitats efectivament cobrades.
+7. **Implementat en la branca UC-016 2026-10-07:** `GroupEnrollmentFundAllocationService` crea/reutilitza N atribucions quantitatives `EXTERNAL → INSCRIPCIÓ` referenciant el mateix `UUID_PAYMENT`, `UUID_FACTURA` i `factura_linia`; la suma ha de coincidir exactament amb el cobrament i la factura.
 8. L'accés a factura i documents complets queda restringit al receptor/actor autoritzat; no es fa visible a cada alumne la factura amb dades dels altres.
 
 ### 1.2. Variants, errors i dades a protegir
@@ -41,7 +41,7 @@
 | Transferència única per diverses inscripcions | Una entrada bancària, factura/assignació fiscal pertinent i N moviments d'atribució; no crear N transferències externes artificials. |
 | Dret a saldo d'una baixa d'alumne pagat per centre | Cal validar el titular real abans d'emetre `REFUND` o saldo; el fet que una inscripció tingui nom d'alumne no prova que sigui creditor. |
 
-**Proves localitzades, no executades:** `RedsysGroupInvoiceServiceTest`, `ManualGroupInvoiceServiceTest`, `ManualGroupInvoicePayloadBuilderTest`. Falta acreditar el control d'accés final i el repartiment dels imports per participant.
+**Proves existents/ampliades:** `RedsysGroupInvoiceServiceTest`, `ManualGroupInvoiceServiceTest`, `ManualGroupInvoicePayloadBuilderTest`, `GroupPaymentGateTest`, casos GRUP a `RedsysPaymentIntentTest` i `RedsysGroupWorkerEndToEndTest`. La PR #210 ha intentat executar CI, però els jobs han fallat abans de publicar passos/logs; per tant l'evidència runtime encara no està acreditada. El control d'accés final continua depenent d'UC-007.
 
 ### 1.3. Contrast de preus, justificació individual i responsable real — xat original
 
@@ -154,15 +154,22 @@ class InvoiceBeforePaymentService {
 class InvoiceService {
  +issueInvoice(payload) array
 }
+class GroupEnrollmentFundAllocationService {
+ <<PHP implementat>>
+ +allocate(db,dsOrder,snapshot,invoiceResult) array
+}
 class EnrollmentFundMovementRepository {
- <<PROPOSTA>>
- +append(db,movement) string
+ <<PHP existent>>
+ +insertOrReuseExternalAllocation(db,movement) array
+ +findInvoiceLineForInscription(db,uuidFactura,idInsc) array
 }
 RedsysGroupInvoiceService ..|> RedsysIntentHandler
 RedsysGroupInvoiceService --> LegacyGroupSnapshotRepository : ruta legacy alternativa
 RedsysGroupInvoiceService --> LegacyGroupInvoicePayloadBuilder : N línies
 RedsysGroupInvoiceService --> RedsysInvoicePayloadBuilder : callback validat
 RedsysGroupInvoiceService --> InvoiceService : factura+payment inicial
+RedsysGroupInvoiceService --> GroupEnrollmentFundAllocationService : N atribucions per inscrit
+GroupEnrollmentFundAllocationService --> EnrollmentFundMovementRepository : ledger quantitatiu
 ManualGroupInvoiceService --> InvoiceService : camí manual amb payment
 InvoiceBeforePaymentService --> InvoiceService : camí previ sense payment
 ```
@@ -173,7 +180,7 @@ InvoiceBeforePaymentService --> InvoiceService : camí previ sense payment
 sequenceDiagram
 autonumber
 actor P as Empresa/responsable
-participant UI as Ecommerce [adaptador pendent]
+participant UI as Ecommerce [GroupPaymentGate implementat]
 participant Intent as RedsysPaymentIntentService
 participant Bank as Redsys
 participant CB as RedsysCallbackService
@@ -183,7 +190,7 @@ participant H as RedsysGroupInvoiceService
 participant B as LegacyGroupInvoicePayloadBuilder
 participant R as RedsysInvoicePayloadBuilder
 participant I as InvoiceService
-participant L as EnrollmentFundMovementRepository [PROPOSTA]
+participant L as GroupEnrollmentFundAllocationService
 P->>UI: Comprar grup: responsable i N participants
 UI->>Intent: create(GRUP, DS_ORDER, total, snapshot)
 Intent-->>UI: UUID_INTENT
@@ -203,12 +210,11 @@ H->>I: issueInvoice(payload)
 I-->>H: UUID_FACTURA i UUID_PAYMENT
 H-->>Worker: Resultat
 Worker->>Q: PROCESSED
-opt Atribució individual [DISSENY]
- loop Cada inscripció
-  Worker->>L: append(EXTERNAL→ID_INSC, import_i, UUID_PAYMENT)
- end
+Worker->>L: allocate(DS_ORDER,snapshot,resultat factura)
+loop Cada inscripció
+ L->>L: insertOrReuseExternalAllocation(ID_INSC, import_i, UUID_PAYMENT)
 end
-Note over Worker,L: La distribució ha de ser atòmica o reconciliable, no comprovada en la implementació actual
+Note over Worker,L: La suma de línies, factura, CHARGE i atribucions ha de coincidir; el replay és idempotent
 ```
 
 ## 5. Seqüència B — factura d'empresa abans del cobrament
@@ -259,4 +265,12 @@ Note over UI,F: La consulta comercial, els permisos i el classificador postemiss
 ```
 ## 6. Traçabilitat
 
-[Fitxa base UC-16](../06-fitxes-funcionals/uc-016.md) · [UC-21 factura a responsable](uc-021-empresa-responsable-paga-inscripcions.md) · [UC-07 consulta](uc-007-consultar-factura-estat-document.md) · [Revisió de fons](00-revisio-moviments-inscripcions.md) · [RedsysGroupInvoiceService](../../sif/src/Service/RedsysGroupInvoiceService.php) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualGroupInvoiceService](../../sif/src/Service/ManualGroupInvoiceService.php) · [RedsysGroupInvoiceServiceTest](../../sif/tests/Integration/RedsysGroupInvoiceServiceTest.php).
+[Fitxa base UC-16](../06-fitxes-funcionals/uc-016.md) · [Activitats ACTUAL/FINAL per pàgina](uc-016-activitats-pagines-actual-final.md) · [UC-21 factura a responsable](uc-021-empresa-responsable-paga-inscripcions.md) · [UC-07 consulta](uc-007-consultar-factura-estat-document.md) · [Revisió de fons](00-revisio-moviments-inscripcions.md) · [RedsysGroupInvoiceService](../../sif/src/Service/RedsysGroupInvoiceService.php) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualGroupInvoiceService](../../sif/src/Service/ManualGroupInvoiceService.php) · [RedsysGroupInvoiceServiceTest](../../sif/tests/Integration/RedsysGroupInvoiceServiceTest.php).
+
+
+## 7. Estat reconciliat — branca 2026-10-07
+
+- **Implementat en aquesta branca:** gate servidor del checkout GRUP, intent Redsys GRUP amb snapshot validat, callback SIF, invariant aritmètica de línia, reconciliació factura/cobrament, N atribucions per participant i sincronització legacy post-SIF.
+- **Conservat temporalment:** `realitzaPagamentGrupAutomatic.php` per compatibilitat amb callbacks antics; el checkout nou ja no hi apunta.
+- **Pendent per tancar UC-016 base:** evidència de suite/preproducció, política versionada de `descomptes_grup`, cutover final del callback llegat i validació final d'autorització de consulta.
+- **Fora d'aquest tancament base:** UC-016A i UC-016B continuen pendents d'integració específica.
