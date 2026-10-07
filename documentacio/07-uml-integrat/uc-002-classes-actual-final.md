@@ -1,7 +1,7 @@
 # UC-002 · Classes ACTUAL / FINAL — Registrar pagament sobre factura existent
 
 **Revalidació:** 2026-10-07  
-**Tall de codi:** `main@a26e58f4959b41bea76d11e500c77c524067a331`  
+**Tall de codi:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
 **Criteri:** ACTUAL representa només responsabilitats comprovables al repositori. FINAL només conté buits que continuen oberts.
 
 ## 1. ACTUAL — adaptador intranet i frontera SIF
