@@ -216,7 +216,7 @@ return [
         'launch_secret' => getenv('SIF_PANEL_LAUNCH_SECRET') ?: '',
         'launch_path' => getenv('SIF_PANEL_INCIDENTS_PATH') ?: '/sif/incidencies/',
         'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
-        'intranet_base_url' => getenv('SIF_INTRANET_BASE_URL') ?: match (strtolower((string) (getenv('SIF_ENV') ?: 'local'))) {
+        'intranet_base_url' => getenv('SIF_INTRANET_BASE_URL') ?: match (strtolower((string) (getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'local'))) {
             'production' => 'https://intranet.prisma.cat',
             'preproduction' => 'https://intranet-pre.prisma.cat',
             'test' => 'https://intranet-test.prisma.cat',
