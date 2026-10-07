@@ -1,124 +1,114 @@
 # UC-005 · Activitats per pàgina/apartat ACTUAL / FINAL
 
-**Tall:** 2026-10-03 · branca `audit/uc-005-2026-10-03`
+**Revalidació:** 2026-10-08  
+**Tall:** `audit/uc-005-gaps-2026-10-08` sobre `main` 2026-10-07.
 
 ## P01 — Cerca i consulta de factura
 
-### ACTUAL
+### ACTUAL / FINAL executable
+
 ```mermaid
 flowchart TD
-A[Obrir alumnes/factura] --> B[Introduir criteri]
-B --> C{SIF query habilitada?}
-C -- sí --> D[POST sifFactures search/view]
-D --> E{resultats?}
-E -- sí --> F[Mostrar factura SIF read-only]
-E -- no --> G[Fallback llegat]
-C -- no --> G
+A[Obrir /alumnes/factura/] --> B[Cercar factura]
+B --> C[POST consulta SIF]
+C --> D[InvoiceQueryService]
+D --> E[Factura + línies + pagaments + relacions + família fiscal + documents]
+E --> F{Decisió UC-074 executable?}
+F -- no --> G[Mostrar només lectura / pendent classificació]
+F -- sí --> H[Mostrar panell UC-005 read-only]
 ```
 
-### FINAL
+**Codi canònic:** `alumnes-factura.php` + `js/alumnes-factura.js`.  
+`js/alumnes-factura-sif.js` ja no forma part del runtime vigent.
+
+## P02 — Classificació fiscal abans d'UC-005
+
+### FINAL pendent
+
 ```mermaid
 flowchart TD
-A[Consultar factura] --> B[Carregar snapshot SIF]
-B --> C[Mostrar estat fiscal/econòmic/documental]
-C --> D{rol pot proposar correcció?}
-D -- no --> E[Només lectura]
-D -- sí --> F[Acció Rectificar]
-F --> G[Proxy intranet segur]
+A[Fets de negoci i factura immutable] --> B[UC-074 productor]
+B --> C{Decisió fiscal}
+C -- RECTIFICATION --> D[Persistir R1-R5 + S/I + correction + fingerprint]
+C -- SUBSANATION --> E[Derivar UC subsanació]
+C -- CANCELLATION --> F[Derivar UC anul·lació]
+C -- NONE --> G[Cap mutació fiscal]
+D --> H[UC-005 pot consumir event UUID]
 ```
 
-## P02 — Proposar canvi sobre factura emesa
-
-### ACTUAL
-```mermaid
-flowchart TD
-A[Llapis edició llegada] --> B[Modificar camps]
-B --> C[POST guardarDadesFactura_Factures]
-C --> D[Auth + same-origin + guard]
-D --> E[UPDATE llegat si permès]
-```
-
-### FINAL
-```mermaid
-flowchart TD
-A[Sol·licitar canvi] --> B[Capturar motiu i dades proposades]
-B --> C[Servidor rellegeix factura immutable]
-C --> D[UC-74 classifica]
-D --> E{decisió}
-E -- RECTIFICATION --> F[UC-005 preview]
-E -- SUBSANATION --> G[UC-31]
-E -- ANNULMENT --> H[UC-30]
-E -- NONE --> I[No mutació fiscal]
-```
-
-**Regla:** el navegador no pot autoassignar `source_uc=UC-74`; la decisió fiscal ha de provenir del servidor.
+**Estat:** 🔴 productor/classificador UC-074 pendent i bloquejant.  
+**Regla:** el navegador no crea ni modifica aquesta classificació.
 
 ## P03 — Preview UC-005
 
-### BACKEND IMPLEMENTAT
 ```mermaid
 flowchart TD
-A[POST intern signat action=preview] --> B[HMAC + replay guard]
-B --> C[Resoldre rol de rectificació]
-C --> D[Guard UC-74]
-D --> E[Builder fail-closed]
-E --> F[Fingerprint fiscal immutable]
-F --> G[Audit PREVIEW/SUCCEEDED]
-G --> H[Retornar billing/totals/lines + fingerprint]
+A[Operador prem Previsualitzar] --> B[POST proxy intranet]
+B --> C[Sessió + permís + same-origin + CSRF]
+C --> D[Client intern HMAC]
+D --> E[InternalApiAuthenticator + replay guard]
+E --> F[Resolver event UC-074 persistent]
+F --> G[Guard RECTIFICATION + R1-R5 + mode]
+G --> H[Builder rectificatiu fail-closed]
+H --> I[Fingerprint]
+I --> J[Audit PREVIEW/SUCCEEDED]
+J --> K[Retornar billing + totals + lines + fingerprint]
 ```
 
-### INTRANET IMPLEMENTADA COM A CONSUMIDOR UC-005
-```mermaid
-flowchart TD
-A[Detall factura SIF] --> B{fiscal_correction_decision?}
-B -- no --> C[Pendent UC-74; bloquejar UC-005]
-B -- sí --> D{ready_for_uc005_ui?}
-D -- no --> E[Decisió no rectificativa o sense correction snapshot]
-D -- sí --> F[Mostrar decisió i correction read-only]
-F --> G[Previsualitzar]
-G --> H[POST proxy sessió + permís + same-origin + CSRF]
-H --> I[POST SIF HMAC + classification_event_uuid]
-I --> J[Resolver event + fingerprint]
-J --> K[Retornar preview + expected fingerprint]
-K --> L[Confirmació explícita]
-L --> M[Confirm mateixa correction + event_uuid + fingerprint]
-```
+**Estat:** 🟢 implementat.
 
 ## P04 — Rectificació per diferències
 
 ```mermaid
 flowchart TD
-A[UC-74 decideix DIFERENCIES] --> B{Original subjecte a IVA?}
-B -- no/exempt --> C[Preservar règim + causa exempció]
-B -- sí --> D[Exigir bloc fiscal complet]
+A[UC-074 decideix DIFERENCIES] --> B{Fiscalitat original simple i acreditada?}
+B -- sí/exempt --> C[Construir línia rectificativa normalitzada]
+B -- sí/IVA --> D[Exigir bloc fiscal explícit i coherent]
+B -- multi-desglossament o perfil no suportat --> X[422 fail-closed]
 C --> E[Preview]
 D --> E
 E --> F[Confirmar fingerprint]
-F --> G[Emetre R atòmicament]
-G --> H[TipoRectificativa AEAT = I via mapper server-side]
+F --> G[Emetre R]
+G --> H[Central Aeat/FiscalMapper]
+H --> I[TipoRectificativa=I + FacturasRectificadas]
 ```
 
-**Implementat:** el builder no torna a assumir que `amount = base = total` per factures amb IVA.  
-**Pendent:** productor UC-74 i perfils AEAT complexos; R1-R5 no els selecciona el navegador.
+**Estat:** 🟢 perfil simple; 🔴 perfils complexos continuen bloquejats deliberadament.
 
 ## P05 — Rectificació per substitució
 
 ```mermaid
 flowchart TD
-A[UC-74 decideix SUBSTITUCIO] --> B[Construir snapshot corregit]
-B --> C[Permetre billing nou]
+A[UC-074 decideix SUBSTITUCIO] --> B[Snapshot correcció]
+B --> C[Permetre billing corregit]
 C --> D[Validar fiscalitat]
 D --> E[Preview + fingerprint]
-E --> F[Confirmar]
-F --> G[Emetre R sense modificar original]
-G --> H[TipoRectificativa AEAT = S]
-H --> I[ImporteRectificacion obligatori]
+E --> F[Confirm]
+F --> G[Emetre R sense modificar dades fiscals de l'original]
+G --> H[Central Aeat/FiscalMapper]
+H --> I[TipoRectificativa=S]
+I --> J[FacturasRectificadas + ImporteRectificacion]
 ```
 
-**Implementat:** la nova R pot congelar nom/CIF/adreça corregits; `DIFERENCIES` rebutja mutacions de receptor.  
-**Implementat en cas compatible:** `ImporteRectificacion` i identitat original es deriven del snapshot AEAT congelat; resten múltiples desglossaments, recàrrec/canvis de perfil i evidència preproducció.
+**Estat:** 🟢 receptor corregit i imports substituïts per perfil suportat.
 
-## P06 — Confirmació i commit
+## P06 — Any fiscal i numeració de la R
+
+### ACTUAL corregit a PR #218
+
+```mermaid
+flowchart TD
+A[Payload rectificatiu] --> B[Ignorar year del caller]
+B --> C[No copiar ANY_FACT de l'original]
+C --> D[InvoiceRepository crea issuedAt Europe/Madrid]
+D --> E[Derivar any de issuedAt]
+E --> F[Reservar seqüència R de l'any d'emissió]
+F --> G[NUM_VISIBLE RYYYY/nnnnnn]
+```
+
+**Garantia:** una factura original d'un exercici anterior no força la rectificativa a reutilitzar aquell exercici.
+
+## P07 — Confirmació i commit
 
 ```mermaid
 flowchart TD
@@ -127,86 +117,136 @@ B --> C{coincideix?}
 C -- no --> D[409 + nou preview]
 C -- sí --> E[BEGIN]
 E --> F[Crear/reutilitzar factura R]
-F --> G[FOR UPDATE original]
-G --> H[Revalidar snapshot]
-H --> I[INSERT/REUSE factura_rectificacio]
-I --> J[Original -> RECTIFIED]
-J --> K[Audit + operational_event]
-K --> L[COMMIT]
-L --> M[CREATED o REUSED]
+F --> G[Crear registre fiscal + fiscal_queue]
+G --> H[FOR UPDATE original]
+H --> I[Revalidar snapshot original]
+I --> J[INSERT/REUSE factura_rectificacio]
+J --> K[Original -> RECTIFIED]
+K --> L[Enqueue PDF + XML + QR]
+L --> M[operational_event + sif_audit_event]
+M --> N[COMMIT]
+N --> O[CREATED o REUSED]
 ```
 
-**Garantia:** si falla vincle, lock, revalidació o auditoria terminal, la factura R nova no es confirma.
+**Garantia:** qualsevol fallada abans del COMMIT desfà tota la nova R.
 
-## P07 — Reintent idempotent
+## P08 — Reintent i concurrència
 
 ```mermaid
 flowchart TD
-A[Repetir la mateixa correcció] --> B[Nou preview]
-B --> C[Fingerprint immutable igual]
-C --> D[Confirm]
-D --> E[InvoiceService troba idempotency key]
-E --> F[Validar payload hash]
-F --> G[Reutilitzar mateix UUID R]
-G --> H[Audit REUSED]
+A[Reintent equivalent] --> B[Mateixa idempotency key]
+B --> C[Payload hash coherent]
+C --> D[Reutilitzar mateixa R]
+D --> E[Audit REUSED]
+
+F[Dos processos simultanis] --> G[Locks MySQL]
+G --> H[Primer crea R]
+H --> I[Segon revalida després del lock]
+I --> J[REUSED; mai segona R]
 ```
 
-El canvi esperat de l'original `ISSUED -> RECTIFIED` no forma part del fingerprint immutable i no força una segona factura R.
+**Verificació baseline:** 🟢 prova multiprocés inclosa en l'execució UC-005 **57/57** del PR #131.  
+**Pendent:** repetir en preproducció.
 
-## P08 — “Anul·lar” factura llegada
+## P09 — Mapping AEAT
 
-### ACTUAL
-```mermaid
-flowchart TD
-A[Botó anul·lar llegat] --> B[Modal import/data/obs]
-B --> C[POST anularFactura_Factures]
-C --> D[Auth + guard]
-D --> E[Intranet::anularFactura]
-```
-
-### FINAL
-```mermaid
-flowchart TD
-A[Acció de correcció] --> B[UC-74 server-side]
-B --> C{què correspon?}
-C -- Rectificativa --> D[UC-005]
-C -- Registre improcedent --> E[UC-30]
-C -- Subsanació --> F[UC-31]
-C -- Baixa --> G[UC-27/72]
-C -- Devolució --> H[UC-28]
-```
-
-El text històric del botó no determina la figura fiscal.
-
-## P09 — Resultat, document i AEAT
+### FINAL reconciliat
 
 ```mermaid
 flowchart TD
-A[Commit UC-005] --> B[Mostrar factura R + original]
-B --> C[Mostrar relació + motiu + audit]
-C --> D[Generar/assegurar document]
-D --> E{AEAT rectificativa preparada?}
-E -- no --> F[No declarar flux productiu VERI*FACTU]
-E -- sí --> G[Validar XSD + cua AEAT]
-G --> H[Mostrar estat AEAT/document]
+A[Payload normalitzat R] --> B[InvoiceService validate]
+B --> C[InvoiceRepository]
+C --> D[FiscalSnapshotFactory]
+D --> E[Aeat/FiscalMapper]
+E --> F[RegistrationSnapshot]
+F --> G[RecordFactory]
+G --> H[factura_registres immutable]
+H --> I[fiscal_queue]
 ```
 
-## P10 — Estat per capa
+**Autoritat fiscal:** la cadena anterior.  
+`Service\AeatFiscalMapper` i `AeatRectificationMapper` no s'han de tractar com a autoritat activa del FINAL UC-005.
 
-| Capa | Estat |
+## P10 — Documents PDF/XML/QR
+
+### FINAL implementat a PR #218
+
+```mermaid
+flowchart TD
+A[document_job PENDING] --> B[FiscalDocumentJobProcessor]
+B --> C[Carregar snapshot immutable + verificar hash]
+C --> D{DOCUMENT_TYPE}
+D -- PDF --> E[VerifactuFiscalPdfRenderer]
+D -- XML --> F[VerifactuFiscalXmlRenderer]
+D -- QR --> G[VerifactuFiscalQrRenderer]
+E --> H[PrivateDocumentWriter]
+F --> H
+G --> H
+H --> I[Verificar SHA-256]
+I --> J[factura_documents READY]
+J --> K[document_job COMPLETED]
+```
+
+- PDF inclou QR VERI*FACTU.
+- XML prové de `payload.aeat` immutable i passa per `XmlCodec`.
+- QR independent és PNG, URL AEAT, correcció M.
+- retry/lease/incidència terminal ja els gestiona `FiscalDocumentJobProcessor`.
+
+**Pendent:** E2E amb storage/configuració real.
+
+## P11 — AEAT worker
+
+```mermaid
+flowchart TD
+A[fiscal_queue] --> B[preflight AEAT]
+B --> C{ready?}
+C -- no --> D[No enviar]
+C -- sí --> E[SerialWorker]
+E --> F[SoapTransport mTLS]
+F --> G[AEAT TEST/PROD]
+G --> H[EvidenceStore]
+H --> I[SENT / RETRY / REVIEW / DEAD_LETTER]
+```
+
+**Estat:** worker transversal implementat.  
+**Pendent UC-005:** prova real de R en TEST/preproducció i custòdia d'evidència.
+
+## P12 — Resultat i consulta posterior
+
+```mermaid
+flowchart TD
+A[UC-005 confirmat] --> B[Recarregar original]
+B --> C[Mostrar Original rectificada]
+C --> D[Mostrar família original ↔ R]
+D --> E[Mostrar estat AEAT]
+E --> F[Mostrar documents READY]
+F --> G[Descàrrega segura separada]
+```
+
+**Traçabilitat real:** les relacions de l'origen es resolen dinàmicament a través de `factura_rectificacio`; el vincle tècnic `RECTIFIES` no concedeix visibilitat.
+
+## P13 — Estat per capa
+
+| Capa | Estat 2026-10-08 |
 |---|---|
 | Consulta SIF intranet | **IMPLEMENTADA / read-only** |
-| Mutació llegada protegida | **IMPLEMENTADA**, però no és UC-005 |
-| Builder rectificatiu local | **IMPLEMENTAT / fail-closed** |
-| SUBSTITUCIO amb receptor corregit | **IMPLEMENTADA al backend** |
+| JS canònic | **`alumnes-factura.js`** |
+| Builder rectificatiu | **IMPLEMENTAT / fail-closed** |
+| DIFERENCIES perfil simple | **IMPLEMENTAT** |
+| SUBSTITUCIO + receptor corregit | **IMPLEMENTAT** |
+| Any fiscal server-owned | **CORREGIT PR #218** |
 | Atomicitat R + vincle + original | **IMPLEMENTADA** |
-| Fingerprint + reintent | **IMPLEMENTAT** |
-| HMAC/replay + rol backend | **IMPLEMENTAT** |
+| Fingerprint + idempotència | **IMPLEMENTATS** |
+| Concurrència MySQL | **VERIFICADA baseline 57/57** |
+| HMAC/replay + rol backend | **IMPLEMENTATS** |
 | Audit SIF/operacional | **IMPLEMENTAT** |
-| Guard de decisió UC-74 | **IMPLEMENTAT** |
-| Classificador UC-74 genèric | **PENDENT / BLOQUEJANT** |
-| Proxy intranet sessió+CSRF UC-005 | **IMPLEMENTAT** |
-| `RecordFactory` AEAT S/I | **IMPLEMENTAT** |
-| Mapper AEAT rectificatiu R1-R5 | **PARCIAL / FAIL-CLOSED** |
-| Suite MySQL UC-005 | **DEFINIDA; inclou concurrència multiprocés; revalidació CI EN CUA** |
-| E2E/preproducció | **PENDENT** |
+| Resolver/guard UC-074 | **IMPLEMENTATS** |
+| Productor UC-074 | **PENDENT / BLOQUEJANT** |
+| Mapping AEAT central | **RECONCILIAT PR #218** |
+| Perfils AEAT complexos | **PENDENTS / FAIL-CLOSED** |
+| PDF | **IMPLEMENTAT** |
+| XML | **IMPLEMENTAT PR #218** |
+| QR independent | **IMPLEMENTAT PR #218** |
+| Worker AEAT | **IMPLEMENTAT transversalment** |
+| CI PR #218 | **NO EXECUTADA EFECTIVAMENT: jobs failure sense steps/logs** |
+| E2E/preproducció | **PENDENT / BLOQUEJANT GO** |
