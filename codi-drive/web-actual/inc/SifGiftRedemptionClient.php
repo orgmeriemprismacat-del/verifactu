@@ -5,9 +5,9 @@ declare(strict_types=1);
 /**
  * Server-to-server client for UC-018.
  *
- * The caller MUST resolve holder_party_key and trusted_price_snapshot from
- * authoritative backend sources before calling this class. Do not pass values
- * copied from browser fields as authoritative identity or pricing.
+ * The caller identifies only the committed legacy enrollment and proves
+ * possession of the gift code. Canonical participant identity and pricing are
+ * resolved inside the SIF boundary; browser-supplied holder/amount data are rejected.
  */
 final class SifGiftRedemptionClient
 {
@@ -123,23 +123,16 @@ final class SifGiftRedemptionClient
             throw new InvalidArgumentException('Invalid trusted enrollment ID');
         }
 
-        foreach ([
-            'gift_code' => 200,
-            'holder_party_key' => 100,
-        ] as $field => $max) {
-            $value = trim((string) ($payload[$field] ?? ''));
-            if ($value === '' || strlen($value) > $max) {
-                throw new InvalidArgumentException(
-                    'Invalid trusted gift redemption field: ' . $field
-                );
-            }
+        $giftCode = trim((string) ($payload['gift_code'] ?? ''));
+        if ($giftCode === '' || strlen($giftCode) > 200) {
+            throw new InvalidArgumentException('Invalid gift redemption code');
         }
 
-        if (!is_array($payload['trusted_price_snapshot'] ?? null)
-            || ($payload['trusted_price_snapshot'] ?? []) === []
+        if (array_key_exists('holder_party_key', $payload)
+            || array_key_exists('trusted_price_snapshot', $payload)
         ) {
             throw new InvalidArgumentException(
-                'Trusted gift price snapshot is required'
+                'Gift holder and pricing must not be supplied by the web caller'
             );
         }
     }
