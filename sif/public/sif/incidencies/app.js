@@ -87,6 +87,18 @@
         alertBox.className = 'alert hidden';
     }
 
+    async function runMutation(task, successMessage, resetForm = null) {
+        hideAlert();
+        try {
+            await task();
+            showAlert(successMessage, 'success');
+            if (resetForm) resetForm.reset();
+            await refreshAll();
+        } catch (error) {
+            showAlert(error instanceof Error ? error.message : 'Operació SIF fallida.');
+        }
+    }
+
     async function loadSummary() {
         const response = await call({action: 'summary'});
         const data = response.summary || {};
@@ -247,21 +259,23 @@
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
-                reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Assignació registrada.', 'success');
-            await refreshAll();
+            await runMutation(
+                () => call({...operationBase('assign'), assignee_id: data.get('assignee_id'), severity: data.get('severity'),
+                    reason_code: data.get('reason_code'), details: data.get('details') || null}),
+                'Assignació registrada.'
+            );
         });
 
         document.getElementById('evidence-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('evidence'), reason_code: data.get('reason_code'),
-                details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}});
-            showAlert('Evidència registrada.', 'success');
-            event.currentTarget.reset();
-            await refreshAll();
+            await runMutation(
+                () => call({...operationBase('evidence'), reason_code: data.get('reason_code'),
+                    details: data.get('details') || null, evidence: {reference: String(data.get('evidence_ref') || '')}}),
+                'Evidència registrada.',
+                event.currentTarget
+            );
         });
 
         document.getElementById('close-form').addEventListener('submit', async event => {
@@ -274,20 +288,22 @@
                 showAlert('RESOLVED exigeix evidència de verificació.');
                 return;
             }
-            await call({...operationBase(action), reason_code: data.get('reason_code'),
-                closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
-                evidence: evidenceRef ? {reference: evidenceRef} : null});
-            showAlert('Expedient tancat.', 'success');
-            await refreshAll();
+            await runMutation(
+                () => call({...operationBase(action), reason_code: data.get('reason_code'),
+                    closure_criteria: data.get('closure_criteria'), resolution_notes: data.get('resolution_notes'),
+                    evidence: evidenceRef ? {reference: evidenceRef} : null}),
+                'Expedient tancat.'
+            );
         });
 
         document.getElementById('reopen-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentIncidentId) return;
             const data = new FormData(event.currentTarget);
-            await call({...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null});
-            showAlert('Incidència reoberta.', 'success');
-            await refreshAll();
+            await runMutation(
+                () => call({...operationBase('reopen'), reason_code: data.get('reason_code'), details: data.get('details') || null}),
+                'Incidència reoberta.'
+            );
         });
     }
 
