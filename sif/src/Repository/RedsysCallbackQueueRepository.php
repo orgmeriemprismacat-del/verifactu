@@ -95,8 +95,14 @@ final class RedsysCallbackQueueRepository
         }
     }
 
-    public function markProcessed(\PDO $db, int $id, array $result, \DateTimeImmutable $now): void
-    {
+    public function markProcessed(
+        \PDO $db,
+        int $id,
+        array $result,
+        \DateTimeImmutable $now,
+        string $workerId
+    ): void {
+        $workerId = $this->requiredWorkerId($workerId);
         $json = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {
             throw SifException::validation('Invalid Redsys callback result');
@@ -106,7 +112,7 @@ final class RedsysCallbackQueueRepository
             "UPDATE redsys_callback_queue
              SET STATUS = 'PROCESSED', RESULT_JSON = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?,
                  PROCESSED_AT = ?, LOCKED_AT = NULL, LOCKED_BY = NULL, LAST_ERROR = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ?"
         );
         $stmt->execute([
             $json,
@@ -114,6 +120,7 @@ final class RedsysCallbackQueueRepository
             $result['uuid_payment'] ?? null,
             $now->format('Y-m-d H:i:s'),
             $id,
+            $workerId,
         ]);
 
         if ($stmt->rowCount() !== 1) {
@@ -125,33 +132,46 @@ final class RedsysCallbackQueueRepository
         \PDO $db,
         int $id,
         \DateTimeImmutable $availableAt,
-        string $error
+        string $error,
+        string $workerId
     ): void {
+        $workerId = $this->requiredWorkerId($workerId);
         $stmt = $db->prepare(
             "UPDATE redsys_callback_queue
              SET STATUS = 'RETRY', AVAILABLE_AT = ?, LAST_ERROR = ?,
                  LOCKED_AT = NULL, LOCKED_BY = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ?"
         );
-        $stmt->execute([$availableAt->format('Y-m-d H:i:s'), $error, $id]);
+        $stmt->execute([$availableAt->format('Y-m-d H:i:s'), $error, $id, $workerId]);
 
         if ($stmt->rowCount() !== 1) {
             throw SifException::conflict('Redsys callback job is not owned by this worker');
         }
     }
 
-    public function markIncident(\PDO $db, int $id, string $error): void
+    public function markIncident(\PDO $db, int $id, string $error, string $workerId): void
     {
+        $workerId = $this->requiredWorkerId($workerId);
         $stmt = $db->prepare(
             "UPDATE redsys_callback_queue
              SET STATUS = 'INCIDENT', LAST_ERROR = ?, LOCKED_AT = NULL, LOCKED_BY = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ?"
         );
-        $stmt->execute([$error, $id]);
+        $stmt->execute([$error, $id, $workerId]);
 
         if ($stmt->rowCount() !== 1) {
             throw SifException::conflict('Redsys callback job is not owned by this worker');
         }
+    }
+
+    private function requiredWorkerId(string $workerId): string
+    {
+        $workerId = trim($workerId);
+        if ($workerId === '') {
+            throw SifException::validation('Redsys callback worker ID is required');
+        }
+
+        return $workerId;
     }
 
     public function recoverStaleLocks(\PDO $db, \DateTimeImmutable $now): int
