@@ -78,6 +78,65 @@ final class IssueInvoiceTest
         }
     }
 
+    public function testQualifiedEnvironmentUsesOnlyCentralAeatMapper(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->makeService($db);
+        $names = [
+            'SIF_ENV',
+            'SIF_ISSUER_NIF',
+            'SIF_ISSUER_NAME',
+            'SIF_AEAT_SYSTEM_NAME',
+            'SIF_AEAT_SYSTEM_ID',
+            'SIF_AEAT_SYSTEM_VERSION',
+            'SIF_AEAT_INSTALLATION_ID',
+        ];
+        $previous = [];
+        foreach ($names as $name) {
+            $previous[$name] = getenv($name);
+        }
+
+        try {
+            putenv('SIF_ENV=preproduction');
+            putenv('SIF_ISSUER_NIF=89890001K');
+            putenv('SIF_ISSUER_NAME=EMISOR DE PROVES');
+            putenv('SIF_AEAT_SYSTEM_NAME=SIF PrisMa TEST');
+            putenv('SIF_AEAT_SYSTEM_ID=PM');
+            putenv('SIF_AEAT_SYSTEM_VERSION=uc005-test');
+            putenv('SIF_AEAT_INSTALLATION_ID=PRE-TEST-01');
+
+            $result = $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|AEAT-CENTRAL-MAPPER|UC005',
+                'source_channel' => 'INTRANET',
+            ]));
+
+            Assert::same(true, $result['ok']);
+            $stored = json_decode(
+                (string) $db->query('SELECT PAYLOAD_JSON FROM factura_registres LIMIT 1')->fetchColumn(),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+            Assert::same('RegistroAlta', $stored['aeat']['type']);
+            Assert::same(
+                '89890001K',
+                $stored['aeat']['record']['IDFactura']['IDEmisorFactura']
+            );
+            Assert::same(
+                'PM',
+                $stored['aeat']['record']['SistemaInformatico']['IdSistemaInformatico']
+            );
+        } finally {
+            foreach ($previous as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
+            }
+        }
+    }
+
     public function testIssueInvoiceCreatesFiscalRecordAndQueue(): void
     {
         $db = TestDatabase::fresh();
