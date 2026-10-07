@@ -43,8 +43,11 @@ final class InvoiceService
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
-        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
+        // Native AEAT data is generated once, from the immutable fiscal snapshot,
+        // inside InvoiceRepository -> FiscalSnapshotFactory -> RegistrationSnapshot.
+        // Keeping legacy aeat_fields/aeat_header out of this boundary avoids two
+        // competing mapping authorities and is required by FiscalSnapshotFactory.
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(
                 'Invoice-before-payment payload requires the UC-004 coverage repository.'
