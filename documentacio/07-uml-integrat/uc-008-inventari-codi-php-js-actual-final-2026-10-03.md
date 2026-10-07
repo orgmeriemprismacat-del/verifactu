@@ -1,8 +1,9 @@
-# UC-008 · Inventari de codi PHP/JS ACTUAL/FINAL · 03/10/2026
+# UC-008 · Inventari de codi PHP/JS ACTUAL/FINAL · revalidat 08/10/2026
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
-**Branca d'auditoria:** `audit/uc-008-revalidacio-2026-10-03`  
-**Main de referència:** `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`
+**Branca de hardening:** `fix/uc-008-preproduction-boundary-2026-10-08`  
+**Base `main` del PR #214:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Estat CI del PR:** workflows abortats en 3–4 s sense steps; no constitueixen una regressió funcional acreditada.
 
 ## 1. Objectiu
 
@@ -38,11 +39,11 @@ La implementació aplica rols de lectura/gestió fail-closed, transaccions, idem
 
 | Superfície | Fitxer real | Blob SHA | Estat |
 | --- | --- | --- | --- |
-| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `c85255ee5df1937e11043533c868e9b387939c6b` | IMPLEMENTAT |
+| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `1157ec0cc5039599e289ea588431c0f3bd595ce7` | IMPLEMENTAT |
 | Endpoint de sessió/accions | `sif/public/sif/incidencies/actions.php` | `a3b3d80685a3ce9562b38441fe6f266640d201f7` | IMPLEMENTAT |
-| JS de llistat/detall/lifecycle | `sif/public/sif/incidencies/app.js` | `fbc5a23ef80e5dfee913f16beeb5091ce6820e9f` | IMPLEMENTAT |
+| JS de llistat/detall/lifecycle | `sif/public/sif/incidencies/app.js` | `ee249a2619b11eaf5a6ab9816ecc57785b9a8c8b` | IMPLEMENTAT |
 | Sessió del panell | `sif/src/Http/IncidentPanelSession.php` | `d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4` | IMPLEMENTAT |
-| Autenticació del launch | `sif/src/Service/PanelLaunchAuthenticator.php` | `dcc074922f12ba00da6b37c6167adfebf9aba490` | IMPLEMENTAT |
+| Autenticació del launch | `sif/src/Service/PanelLaunchAuthenticator.php` | `a794fe86c41fd37abfeb4ee9ca323d72a4d906ca` | IMPLEMENTAT |
 
 Correspondència amb activitats:
 
@@ -53,18 +54,18 @@ Correspondència amb activitats:
 - **P-INC-03C · resolve/dismiss:** formulari de tancament → `resolve()/dismiss()`;
 - **P-INC-03D · reopen:** formulari de reobertura → `reopen()`.
 
-El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents per mutació i no delega la decisió d'autorització al navegador.
+El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents per mutació, mostra els errors retornats per mutacions i no delega la decisió d'autorització al navegador. Els deep-links/retorns a intranet es construeixen des de `SIF_INTRANET_BASE_URL`, sense host de producció hardcoded.
 
 ## 4. Intranet VERI*FACTU · P-INC-04
 
 | Peça | Fitxer real | Blob SHA | Estat |
 | --- | --- | --- | --- |
-| Pantalla resum read-only | `codi-drive/intranet-actual/sif-verifactu.php` | `41c45daf9cbc3d1eb0dd69f17c94687b7b5f2ebb` | IMPLEMENTAT |
-| JS resum/launch | `codi-drive/intranet-actual/js/sif-verifactu.js` | `0fbf538e7a0d275fbea1eea1126bab186749fe33` | IMPLEMENTAT |
+| Pantalla resum read-only | `codi-drive/intranet-actual/sif-verifactu.php` | `2fd8df0bd7cf4475f52717c4db4f09fb45ee0641` | IMPLEMENTAT |
+| JS resum/launch | `codi-drive/intranet-actual/js/sif-verifactu.js` | `17fc401500ad96c636547168d5e2f430f7127276` | IMPLEMENTAT |
 | Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `36e0a8a1fd40394de981ed776982c4a3dcd2fdde` | IMPLEMENTAT |
 | AJAX read-only | `codi-drive/intranet-actual/ajax/sif/sifIncidents.php` | `87aa720f9d4b8aab102a29baacdc75cf2732d20a` | IMPLEMENTAT |
-| AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `6dfcfdc3875b2d339c5597a8c799b311c0356a1c` | IMPLEMENTAT |
-| Preflight menú BD | `codi-drive/intranet-actual/preflight-sif-verifactu-menu.php` | `5250c0948670c9b1d6ea9f7c63a0e22ce04f4ea0` | IMPLEMENTAT |
+| AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `482a98e77402cdb9a45fc75c22410ecbc471ca26` | IMPLEMENTAT |
+| Preflight menú BD | `codi-drive/intranet-actual/preflight-sif-verifactu-menu.php` | `52a5b023095817364509fcf87ef26e93cc262a36` | IMPLEMENTAT |
 
 La frontera està ben separada:
 
@@ -72,7 +73,9 @@ La frontera està ben separada:
 - SIF → **mutacions del lifecycle**;
 - HMAC inclou actor, rols, timestamp, request id i hash del body;
 - HTTP insegur només és admissible explícitament per localhost de proves;
-- no hi ha mutació UC-008 directa des de la pàgina resum de la intranet.
+- no hi ha mutació UC-008 directa des de la pàgina resum de la intranet;
+- AJAX, assets i navegació interna de `sif-verifactu.php` són same-origin;
+- `SifPanelLaunchToken` bloqueja `preproduction -> pay.prisma.cat` i `production -> pay-pre.prisma.cat`.
 
 ## 5. Obertura automàtica · A-INC-05
 
@@ -106,11 +109,11 @@ Per tant, `A-INC-06 FINAL` és una derivació traçable, no una mutació genèri
 | Eina | Fitxer real | Blob SHA | Estat |
 | --- | --- | --- | --- |
 | Preflight panell | `sif/scripts/preflight-incidents-panel.php` | `f981024741b019415f6e00e66baad04e158cdd1c` | IMPLEMENTAT |
-| E2E read-only | `sif/scripts/e2e-incidents-panel.php` | `2049c31027c9a7f2079a7348c436628a4163712f` | IMPLEMENTAT |
+| E2E read-only | `sif/scripts/e2e-incidents-panel.php` | `b120c2aa965889fc2e638626dbcffa02b1a16e84` | IMPLEMENTAT |
 | Verificador preproducció | `sif/scripts/verify-incidents-panel-preproduction.php` | `2019751f1fb5eb3107592f52fcf0da91a80d10f2` | IMPLEMENTAT |
 | Preparador gestor | `sif/scripts/prepare-incident-manager-e2e.php` | `43ee53b4c032844c6f09efa12cb860668a37fdcb` | IMPLEMENTAT |
 | Verificador evidència gestor | `sif/scripts/verify-incident-manager-evidence.php` | `74c4610707c9b5cf3450484cae205064cad3dccb` | IMPLEMENTAT |
-| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `bb1182a561c88fd68e04c3704f6e981fb18c8ab3` | IMPLEMENTAT |
+| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `27c617f83fce6d0cb5ba3beae699ae9c21376509` | IMPLEMENTAT |
 
 Aquest tooling està implementat; el pendent és executar-lo **contra preproducció real** amb rols/secrets/BD reals i conservar-ne les sortides.
 
@@ -121,12 +124,13 @@ Aquest tooling està implementat; el pendent és executar-lo **contra preproducc
 | Lifecycle | `sif/tests/Integration/IncidentLifecycleTest.php` | `2ad4d13c84d70136216778c46091bdeda220b648` | transicions, idempotència, evidència, rols |
 | Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `497424fd80fb90789c4ab38adf2f5a93ef3b29e4` | obertura/assignació concurrent |
 | API/HMAC | `sif/tests/Integration/IncidentInternalApiSecurityTest.php` | `d23237a9abd40863cd052395cddcbb3412e288ec` | signatura, timestamp, replay, permisos |
-| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `bfa96156324950c21fce195e346467cd47c64f1a` | HTML/JS/API del panell |
-| Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `3cfd8caa33ab293a6e207b9c804028746f29e8ff` | read-only/launch |
+| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `5496c1c6ff00baa09be051adc58d7ac11f371efa` | HTML/JS/API del panell |
+| Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `639344d4e8449a71018e56224abf7a984c271ce4` | read-only/launch |
 | Launch auth | `sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php` | `fca5155b56577c9e61ce7ab949b7a572c696f09e` | HMAC launch |
+| Aïllament host launch | `sif/tests/Integration/PanelLaunchSecurityTest.php` | `2346799cd6e375836fc2ccdeb6e1e842854a567b` | prod/preprod, host/path allowlist |
 | Preflight | `sif/tests/Integration/IncidentPanelPreflightScriptTest.php` | `7b23b4bffe03b7b593f82a53a35193fe19babad8` | rols, secrets, superfície |
-| E2E tècnic | `sif/tests/Integration/IncidentPanelE2eScriptTest.php` | `3e37ab90f717dddb39a62dd645cc5d2078db3654` | fail-closed + read-only |
-| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `ddc3d208beab5ca2906c142a8e8bb821f493073a` | closure JSON |
+| E2E tècnic | `sif/tests/Integration/IncidentPanelE2eScriptTest.php` | `02b57dc28c5cd9b2cf7fa05b83343775f8e4a054` | fail-closed + read-only |
+| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `8f100f1308679082900f8fb046a86dba886be6ef` | closure JSON |
 | Verificació preprod | `sif/tests/Integration/IncidentPanelPreproductionVerificationScriptTest.php` | `3ca6c88d6ea2463404bd7857a0b5ccbcdaa3278d` | bundle de preproducció |
 
 A més, `RedsysCallbackWorkerTest.php` cobreix la derivació Redsys→incidència i la suite AEAT cobreix la derivació de cues/review/dead-letter.
@@ -160,3 +164,12 @@ Vegeu també:
 - [seqüències ACTUAL/FINAL](uc-008-sequencies-actual-final.md);
 - [activitats ACTUAL/FINAL](uc-008-activitats-pagines-incidencies-actual-final.md);
 - [revalidació contra main](uc-008-revalidacio-main-2026-10-03.md).
+
+
+## 11. Addenda de revalidació · 08/10/2026
+
+La reauditoria posterior ha detectat URLs absolutes de producció incompatibles amb l'acceptació de `intranet-pre`. El PR #214 les elimina, vincula el host de launch a `SIF_ENV` i configura els retorns/deep-links del panell mitjançant `SIF_INTRANET_BASE_URL`.
+
+L'últim baseline global verd anterior al hardening continua sent el run `37240661111` del 04/10/2026, amb **1343 passed / 0 failed**. Els workflows del PR #214 han finalitzat en pocs segons sense cap step disponible, igual que els workflows recents de `main`; per tant, l'estat correcte és **CI no executable / pendent de reexecució**, no `UC-008 regression failed`.
+
+Continuen pendents les quatre evidències reals de preproducció i `ENVIRONMENT_CLOSED`.
