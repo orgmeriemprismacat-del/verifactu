@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
@@ -76,6 +77,28 @@ final class IssueInvoiceTest
                 putenv('SIF_ENV=' . $previous);
             }
         }
+    }
+
+    public function testRejectsFiscalYearDifferentFromServerIssueYearBeforeMutation(): void
+    {
+        $db = TestDatabase::fresh();
+        $resolver = new FiscalYearResolver(
+            new \DateTimeImmutable('2027-01-10T12:00:00+01:00')
+        );
+        $service = self::serviceFor($db, $resolver);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|FISCAL-YEAR|MISMATCH',
+                'source_channel' => 'INTRANET',
+                'year' => 2026,
+            ])),
+            422
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
     }
 
     public function testIssueInvoiceCreatesFiscalRecordAndQueue(): void
@@ -536,7 +559,7 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
     }
 
-    public static function serviceFor(\PDO $db): InvoiceService
+    public static function serviceFor(\PDO $db, ?FiscalYearResolver $fiscalYears = null): InvoiceService
     {
         return new InvoiceService(
             new TransactionRunner($db),
@@ -547,7 +570,11 @@ final class IssueInvoiceTest
             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
             null,
             new InvoiceBeforePaymentCoverageRepository(),
-            new OperationalEventRepository(new UuidGenerator())
+            new OperationalEventRepository(new UuidGenerator()),
+            null,
+            null,
+            null,
+            $fiscalYears
         );
     }
 
