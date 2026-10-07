@@ -52,6 +52,8 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
 
+**Compatibilitat BD:** la taula existent defineix `ENVIRONMENT VARCHAR(20) NOT NULL`; `preproduction` i `production` hi caben i no cal una migració addicional.
+
 ### GAP09-30 — release gate fora del runner UC-009
 
 **Problema:** `AeatReleaseGateTest` existia, però no formava part de `run-uc009-tests.php`.
