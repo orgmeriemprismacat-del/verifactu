@@ -166,3 +166,19 @@ Correcció:
 - `StudentEconomicMostrarAlumneBoundaryTest` exigeix el header i la versió executable.
 
 Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina un 403 reproduïble per contracte abans de l'E2E.
+
+## 9. Evidència CI de la branca de tancament
+
+**PR:** #219.  
+**Head observat:** `38f8476282061b3e9f794725f95a29ae522bf73b`.  
+**Workflow UC-007:** run `37704720624`, job `113076234347`.
+
+El job UC-007 acaba en `failure`, però GitHub retorna **0 passos executats**. El mateix patró apareix simultàniament a SIF checks, SIF PHP MySQL tests, UC-006, UC-014, UC-015, UC-111 i Intranet AO: tots finalitzen en aproximadament 2–3 segons, amb dues anotacions i sense iniciar cap step.
+
+Per tant, aquesta evidència **no és un FAIL funcional del UC-007** i tampoc és un PASS. La classificació correcta és:
+
+> **CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED**
+
+No s'ha pogut recuperar el text de les anotacions ni els logs perquè l'endpoint de logs retorna `BlobNotFound`; no s'atribueix la causa concreta (quota, billing, runner o altra política) sense evidència.
+
+El workflow dirigit queda preparat perquè, quan Actions torni a executar jobs, produeixi un resultat independent dels errors funcionals d'altres UC.
