@@ -125,6 +125,18 @@ final class SifPaymentWorkspace
             ];
         }
 
+        $isInstallment = (bool) ($input['is_installment'] ?? false);
+        $isClaim = (bool) ($input['is_claim'] ?? false);
+        $enrollmentDecision = self::enrollmentAllocationDecision(
+            $context,
+            $amount,
+            $isInstallment,
+            $isClaim
+        );
+        if (($enrollmentDecision['mutation_allowed'] ?? true) !== true) {
+            return $enrollmentDecision;
+        }
+
         return [
             'action' => 'REGISTER_PAYMENT',
             'route' => self::routeForVariant(
@@ -134,6 +146,8 @@ final class SifPaymentWorkspace
             ),
             'mutation_allowed' => true,
             'amount' => $amount,
+            'enrollment_allocations' =>
+                $enrollmentDecision['enrollment_allocations'] ?? [],
         ];
     }
 
@@ -220,6 +234,11 @@ final class SifPaymentWorkspace
 
         if ($isInstallment) {
             $payload['inscription_id'] = $inscriptionId;
+        } elseif (isset($decision['enrollment_allocations'])
+            && is_array($decision['enrollment_allocations'])
+            && $decision['enrollment_allocations'] !== []
+        ) {
+            $payload['enrollment_allocations'] = $decision['enrollment_allocations'];
         }
 
         foreach ([
@@ -386,6 +405,131 @@ final class SifPaymentWorkspace
             'EMPRESA_RESPONSABLE' => 'UC-22/UC-50',
             default => 'UC-02/UC-22',
         };
+    }
+
+    private static function enrollmentAllocationDecision(
+        array $context,
+        string $amount,
+        bool $isInstallment,
+        bool $isClaim
+    ): array {
+        if ($isInstallment || $isClaim) {
+            return ['mutation_allowed' => true];
+        }
+
+        $enrollmentIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            (array) ($context['enrollment_ids'] ?? [])
+        ), static fn (int $id): bool => $id > 0)));
+        sort($enrollmentIds, SORT_NUMERIC);
+
+        if ($enrollmentIds === []) {
+            return ['mutation_allowed' => true];
+        }
+
+        $paid = self::money((string) (($context['financial']['paid'] ?? '0.00')));
+        $outstanding = self::money(
+            (string) (($context['financial']['outstanding'] ?? '0.00'))
+        );
+        $total = self::money(
+            (string) (($context['financial']['total'] ?? $outstanding))
+        );
+
+        if (self::cents($paid) !== 0
+            || self::cents($amount) !== self::cents($outstanding)
+            || self::cents($outstanding) !== self::cents($total)
+        ) {
+            return [
+                'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                'route' => count($enrollmentIds) === 1 ? 'UC-23' : 'UC-105',
+                'mutation_allowed' => false,
+                'reason' => count($enrollmentIds) === 1
+                    ? 'Un cobrament parcial sobre una inscripció s’ha de registrar com a fracció explícita.'
+                    : 'Un cobrament parcial o posterior sobre diverses inscripcions requereix un repartiment explícit; no es dedueix automàticament.',
+            ];
+        }
+
+        $uuidFactura = trim((string) (($context['invoice']['uuid_factura'] ?? '')));
+        if ($uuidFactura === '') {
+            return [
+                'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                'route' => 'UC-105',
+                'mutation_allowed' => false,
+                'reason' => 'No es pot construir una atribució per inscripció sense UUID de factura.',
+            ];
+        }
+
+        $lines = is_array($context['lines'] ?? null) ? $context['lines'] : [];
+        $plan = [];
+        $seenIds = [];
+        $sumCents = 0;
+
+        foreach ($lines as $index => $line) {
+            if (!is_array($line)) {
+                continue;
+            }
+
+            $sourceType = strtoupper(trim((string) (
+                $line['SOURCE_TYPE'] ?? $line['source_type'] ?? ''
+            )));
+            $sourceId = (int) ($line['SOURCE_ID'] ?? $line['source_id'] ?? 0);
+            if ($sourceType !== 'INSCRIPCIO' || $sourceId <= 0) {
+                return [
+                    'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                    'route' => 'UC-105',
+                    'mutation_allowed' => false,
+                    'reason' => 'La factura conté línies que no es poden atribuir inequívocament a una inscripció.',
+                ];
+            }
+            if (isset($seenIds[$sourceId])) {
+                return [
+                    'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                    'route' => 'UC-105',
+                    'mutation_allowed' => false,
+                    'reason' => 'Una inscripció apareix en més d’una línia fiscal; cal repartiment explícit.',
+                ];
+            }
+
+            $lineAmount = self::money((string) (
+                $line['TOTAL'] ?? $line['total'] ?? '0.00'
+            ));
+            $lineCents = self::cents($lineAmount);
+            if ($lineCents <= 0) {
+                return [
+                    'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                    'route' => 'UC-105',
+                    'mutation_allowed' => false,
+                    'reason' => 'La línia fiscal d’inscripció no té un import positiu atribuïble.',
+                ];
+            }
+
+            $seenIds[$sourceId] = true;
+            $sumCents += $lineCents;
+            $plan[] = [
+                'uuid_factura' => $uuidFactura,
+                'inscription_id' => $sourceId,
+                'amount' => self::amount($lineCents),
+                'order' => (int) ($line['ORDRE'] ?? $line['ordre'] ?? ($index + 1)),
+            ];
+        }
+
+        $lineEnrollmentIds = array_keys($seenIds);
+        sort($lineEnrollmentIds, SORT_NUMERIC);
+        if ($lineEnrollmentIds !== $enrollmentIds
+            || $sumCents !== self::cents($amount)
+        ) {
+            return [
+                'action' => 'ROUTE_ENROLLMENT_ALLOCATION',
+                'route' => 'UC-105',
+                'mutation_allowed' => false,
+                'reason' => 'Les línies fiscals no permeten reconstruir exactament el repartiment del cobrament.',
+            ];
+        }
+
+        return [
+            'mutation_allowed' => true,
+            'enrollment_allocations' => $plan,
+        ];
     }
 
     private static function allocationType(
