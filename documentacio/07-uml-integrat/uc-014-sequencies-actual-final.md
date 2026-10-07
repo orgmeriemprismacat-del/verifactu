@@ -1,6 +1,6 @@
 # UC-014 — Diagrames de seqüència ACTUAL i FINAL
 
-**Data/revalidació:** 02/10/2026.  
+**Data/revalidació:** 08/10/2026.  
 **Objectiu:** separar el recorregut llegat que factura dins del callback de l'arquitectura final asíncrona del SIF.
 
 ## 1. ACTUAL — compra i callback llegat
@@ -10,7 +10,9 @@ sequenceDiagram
 autonumber
 actor A as Alumne/pagador
 participant J as JS pagament/confirmació
+participant Link as LegacyPaymentToken
 participant P as PagamentCursAutomatic
+participant Tok as CourseCheckoutToken
 participant E as pagina_efectuar_pagament_automatic.php
 participant G as JasomNovicePaymentGate
 participant R as Redsys
@@ -20,20 +22,27 @@ participant M as Mail
 participant OK as respostaOk/Ko
 
 A->>J: Obre pagament / confirma inscripció
-J->>P: AJAX + keyEncr
+J->>Link: AJAX + keyEncr
+Link->>Link: valida v2 GCM + purpose (compat v1 només links antics)
+Link->>P: ID autoritzat
 P->>DB: SELECT inscripcions + curs
 DB-->>P: preu, pagat, FRACCIONAT, curs, IDPAG
-P-->>J: HTML targeta/transferència
+P->>Tok: issue(IDPAG, ID_INSC), TTL 30 min
+Tok-->>P: checkout_token
+P-->>J: HTML targeta/transferència + token
 J-->>A: mostra estat i valida UX
-A->>E: POST decisió/import
+A->>E: POST decisió/import + checkout_token
+E->>Tok: verify() abans de BD
+Tok-->>E: IDPAG + ID_INSC
 E->>G: assertCanPrepare(DB, POST)
+E->>E: contrasta token amb IDPAG POST + ID_INSC rellegit
 G->>DB: rellegeix saldo, FRACCIONAT i estat JASOM
 DB-->>G: context autoritatiu
 G-->>E: import/fraccionament autoritzats
 E->>E: DS_ORDER = random_int(12 dígits) [fallback]
 E->>R: formulari TPV amb amount/order + MerchantData signat (IDPAG/import/frac)
 R->>C: POST notificació; query legacy només compatibilitat
-C->>C: valida HMAC_SHA256_V1
+C->>C: valida HMAC_SHA512_V2 / HMAC_SHA256_V1
 C->>C: extreu IDPAG/import/frac de Ds_MerchantData signat
 C->>C: valida amount + currency=978 + terminal + merchant code + Ds_Response numèric
 C->>C: valida order + amount + coherència del query si existeix
@@ -53,7 +62,7 @@ OK-->>A: missatge visual
 ### Punts que el diagrama ACTUAL encara no resol arquitectònicament
 
 1. El paquet fusionat via PR #118 endureix signatura, import, `IDPAG`, secrets, fraccionament, moneda, terminal, merchant code i `Ds_Response` del fallback mitjançant `Ds_MerchantData` signat i configuració d'entorn; la MerchantURL ja no porta context funcional. Tot i així, `DS_ORDER` i la factura encara neixen fora del SIF mentre aquest fallback sigui actiu.
-2. La numeració/facturació del callback llegat no és idempotent com el nucli SIF i s'ha de retirar després del cutover.
+2. La numeració/facturació del callback llegat no acredita al repositori una unicitat concurrent per `num_comanda/DS_ORDER`; mentre sigui fallback s'ha de considerar risc temporal i retirar-se després del cutover.
 3. El retorn OK/KO del navegador llegat no és prova suficient de persistència fiscal/econòmica; el pont candidat sí consulta estat SIF.
 4. La rotació de credencials històriques i l'evidència del runtime desplegat continuen pendents.
 5. El callback llegat és només una via temporal de rollback; no s'ha de considerar disseny FINAL.
@@ -64,6 +73,7 @@ OK-->>A: missatge visual
 sequenceDiagram
 autonumber
 actor A as Alumne/pagador
+participant Tok as CourseCheckoutToken
 participant Web as pagina_efectuar_pagament_automatic.php
 participant IC as SifRedsysCourseIntentClient
 participant Intent as RedsysCoursePaymentIntentService
@@ -81,7 +91,10 @@ participant Ret as respostaOk/KoPagamentAutomatic.php
 participant SC as SifRedsysCourseStatusClient
 participant Status as RedsysCoursePaymentStatusService
 
-A->>Web: Confirma pagament de la inscripció
+A->>Web: Confirma pagament amb checkout_token
+Web->>Tok: verify abans de BD
+Tok-->>Web: IDPAG + ID_INSC
+Web->>Web: gate BD + contrast token/inscripció
 Web->>IC: create(IDPAG, import sol·licitat, terminal)
 IC->>Intent: POST HMAC /api/redsys/course-intent.php
 Intent->>Intent: rellegeix inscripció i saldo pendent
@@ -117,7 +130,7 @@ Status-->>SC: PENDING/PROCESSING/CONFIRMED/REJECTED/REVIEW
 SC-->>Ret: estat read-only
 Ret-->>A: mostra estat autoritatiu
 Note over Ret,Status: CONFIRMED només amb PROCESSED + UUID_FACTURA + UUID_PAYMENT
-Note over Web,C: el tall final exigeix cutover=1 + drain=1 + URL SIF HTTPS; cutover=1/drain=0 només bloqueja nous checkouts i drena callbacks llegats
+Note over Web,C: NORMAL=0/0; DRAIN=1/0; CUTOVER=1/1; 0/1 és INVALID i falla en runtime. Checkout/callback/gateway han de coincidir amb els hosts esperats de l'entorn.
 ```
 
 **Implementat i verificat per CI anterior:** intenció SIF, callback/cua/worker, factura+cobrament, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, outbox CURS, consulta read-only d'estat i retorn OK/KO fail-closed. El PR #95 acredita fund allocation amb suites SIF 841/0 i quatre workflows verds. **Pendent d'entorn:** configurar MerchantURL/cutover, rotar secrets i executar Redsys/preproducció real. El gate selectiu UC-014 del PR #119 va acabar en **125 passed / 0 failed**; el PR #153 el recrea i amplia sobre la base actual.
@@ -170,7 +183,7 @@ end
 **DOCUMENTAT:** seqüència ACTUAL, FINAL nominal, duplicat i conflicte.  
 **IMPLEMENTAT:** serveis SIF centrals, pont candidat d'intenció, callback/cua/worker, `CourseEnrollmentFundAllocationService` + `EnrollmentFundMovementRepository`, sync llegada, productor `notification_outbox` CURS i retorn autoritatiu OK/KO.  
 **VERIFICAT:** CI amb E2E intern simulat, `EXTERNAL_ALLOCATION` idempotent, mismatch fail-closed, duplicat, parcial→complet, boundaries de preproducció i tests del retorn autoritatiu; PR #95 amb 841 passed / 0 failed.  
-**PENDENT:** lliurament/retries d'email UC-58, desplegament/preproducció amb Redsys real, rotació/configuració de secrets, activació del flag de cutover i retirada posterior de l'autoritat fiscal llegada.
+**PENDENT:** reexecució efectiva del gate UC-014 actual, verificació/idempotència temporal del fallback legacy, lliurament/retries d'email UC-58, desplegament/preproducció amb Redsys real, configuració dels secrets/hosts nous, activació del cutover i retirada posterior de l'autoritat fiscal llegada.
 
 
 **Inventari executable relacionat:** [PHP/JS ACTUAL, pont candidat i SIF — 02/10](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md).
@@ -187,6 +200,8 @@ participant WebC as Checkout candidat
 participant Legacy as Callback legacy
 participant SIF as Callback SIF
 
+O->>WebA: cutover=0, drain=1
+WebA-->>O: 503 / configuració INVALID
 O->>WebA: cutover=1, drain=0
 WebA-->>O: 503 / no crea nova sessió
 WebC-->>O: fail-closed / drain no confirmat
