@@ -1,0 +1,255 @@
+# UC-010 · Auditoria detallada reconciliada per lliurament · 2026-10-08
+
+**Cas d'ús:** UC-010 — Gestionar configuració i versió del SIF  
+**Repositori:** `orgmeriemprismacat-del/verifactu`  
+**Base auditada:** `main` SHA `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca de tancament:** `audit/uc-010-tancament-2026-10-08`  
+**PR de tancament:** #212 (draft)  
+**Antecedents integrats:** PR #139 i PR #165, tots dos fusionats a `main` el 2026-10-04.  
+**Evidència automàtica antecedent:** head final PR #165 `786bfdf626986af299a3441d52f9c9ad55ce0491`, workflow UC-010 amb **29 passed / 0 failed** sobre MySQL 8.0, lint PHP i lint JavaScript.
+
+## 1. Dictamen executiu
+
+UC-010 **està implementat a `main`**. El circuit real inclou:
+
+- launch HMAC anti-replay des de la intranet;
+- sessió pròpia del panell amb TTL i CSRF;
+- consulta de runtime observat;
+- registre de candidata `DRAFT` amb valors server-authoritative;
+- manifest físic del release i `ARTIFACT_HASH`;
+- fingerprint de configuració;
+- verificació de ledger/esquema i guards UC-010;
+- declaració física aprovada i hash dels bytes;
+- preflight fail-closed;
+- activació serialitzada amb singleton + locks;
+- exclusivitat física d'una sola `ACTIVE`;
+- journal immutable d'activació;
+- audit i operational events;
+- verificador read-only d'evidència postactivació.
+
+El head final del PR #165 està verificat automàticament. Això **no equival** a tenir el `main` actual ni la preproducció verificats, perquè des de llavors s'han incorporat nous commits, configuració i migracions.
+
+### Estat per entrega
+
+| Àrea | Estat |
+| --- | --- |
+| Documentació funcional | ACTUALITZADA EN PR #212 |
+| Implementació UC-010 | IMPLEMENTADA A `main` |
+| CI head final PR #165 | VERD · 29/0 |
+| CI del PR #212 | PENDENT EN AQUEST TALL |
+| E2E `sif_test*` / preproducció | PENDENT |
+| Evidència real de declaració | PENDENT D'ENTORN |
+| Evidència UC-85 | DEPENDÈNCIA NO TANCADA |
+| Producció | NO AUTORITZADA |
+
+## 2. Fitxa funcional contra codi real
+
+### Runtime i candidata
+
+**DOCUMENTAT:** la UI només aporta `VERSION_CODE` i metadades d'operació.
+
+**IMPLEMENTAT:** `SifVersionService::registerCurrentRuntime()` obté Git declarat, artifact hash, config fingerprint i database version des de `RuntimeVersionInspector`.
+
+**VERIFICAT:** cobertura automàtica positiva al head final PR #165.
+
+**PENDENT:** `SIF_RUNTIME_GIT_REVISION` continua sent una dada declarada de runtime. UC-010 acredita els bytes amb `ARTIFACT_HASH`, però la relació commit↔artefacte depèn del procediment de build/deploy.
+
+### Declaració
+
+**DOCUMENTAT:** document físic sota storage privat, hash SHA-256 i aprovador servidor.
+
+**IMPLEMENTAT:** path traversal bloquejat, root fora del release, hash dels bytes, candidata `DRAFT` obligatòria abans i dins transacció.
+
+**VERIFICAT:** integració positiva.
+
+**PENDENT:** `sif_declaration` encara no és immutable físicament a SQL. No s'endureix en aquest PR sense confirmar abans que cap altre UC necessiti transicions d'estat directes sobre aquesta taula.
+
+### Preflight
+
+**IMPLEMENTAT:** activation flag, runtime, Git, artifact, config, DB version, schema, declaració, coherència singleton/ACTIVE i backup quan s'exigeix.
+
+**PENDENT:** UC-85 continua sent una dependència funcional. `BackupRestoreEvidenceRepository::isAcceptable()` comprova entorn, estat i integritat, però no substitueix una prova de recuperabilitat completa.
+
+### Activació
+
+**IMPLEMENTAT:** preflight inicial, `BEGIN`, lock de `sif_version_state(ID=1)`, replay autoritatiu sota lock, candidata `DRAFT`, locks d'ACTIVE, re-preflight, `SUPERSEDED` anterior, `ACTIVE` candidata, singleton, journal, audit i operational event.
+
+**VERIFICAT:** replay, guards SQL, incoherència del pointer i drift de bytes tenen cobertura.
+
+**PENDENT:** prova de concurrència real amb dues connexions simultànies en preproducció.
+
+## 3. Hardening aplicat en aquest tancament
+
+### UC010-AUD-32 · Builder i verifier discrepaven sobre symlinks
+
+**Severitat:** Alta.
+
+**Abans:** `build-release-manifest.php` ignorava symlinks amb `continue`, mentre `ReleaseManifestVerifier` els considerava `UNEXPECTED_SYMLINK`.
+
+**Correcció:** nou `ReleaseManifestBuilder` compartit. El builder falla tancat si troba qualsevol symlink dins els roots governats.
+
+### UC010-AUD-33 · Ubicació del manifest inconsistent
+
+**Severitat:** Alta.
+
+**Abans:** el builder només prohibia el manifest sota `public/`; el verifier exigia que fos fora de tot l'arbre del release SIF.
+
+**Correcció:** el builder exigeix ara la mateixa regla que el verifier: `SIF_RELEASE_MANIFEST_PATH` ha de resoldre fora de tot l'arbre `sif/`.
+
+### UC010-AUD-34 · Builder no tenia proves pròpies
+
+**Severitat:** Mitjana.
+
+**Correcció:** `ReleaseManifestBuilderTest` cobreix:
+
+1. builder → manifest → verifier OK;
+2. symlink governat → error fail-closed;
+3. manifest dins del release → error fail-closed.
+
+La suite selectiva UC-010 i el workflow observen ara tant el component com aquestes proves.
+
+## 4. Config fingerprint
+
+`RuntimeConfigFingerprint` no publica secrets. Les claus sensibles es normalitzen a presència `SET/EMPTY`.
+
+Per tant:
+
+- una rotació de secret no altera el fingerprint;
+- passar de secret configurat a buit sí l'altera;
+- canvis funcionals no sensibles sí l'alteren;
+- `runtime_git_revision`, `release_manifest_path` i `activation_enabled` queden fora del fingerprint.
+
+**Interpretació correcta per documentació:** és un **fingerprint funcional de configuració amb secrets reduïts a presència**, no un hash byte-a-byte de tota la configuració efectiva.
+
+## 5. PHP/JS i superfícies
+
+| Superfície | Estat real |
+| --- | --- |
+| `codi-drive/intranet-actual/sif-verifactu.php` | accés al panell UC-010 |
+| `js/sif-verifactu.js` | launch `versions` allowlisted |
+| `ajax/sif/sifPanelLaunch.php` | sessió intranet + CSRF + target allowlist |
+| `SifPanelLaunchToken.php` | HTTPS + host/path strict + UUIDv4 + HMAC |
+| `/sif/versions/index.php` | panell runtime/candidata/declaració/preflight/activació |
+| `/sif/versions/actions.php` | POST-only + sessió + CSRF + servei |
+| `/sif/versions/app.js` | UX, idempotència, confirmació i retries |
+| `build-release-manifest.php` | delega a `ReleaseManifestBuilder` |
+| `preflight-version-governance.php` | gate tècnic read-only |
+| `verify-version-governance-evidence.php` | verificació read-only postactivació |
+
+## 6. Persistència i invariants
+
+### Implementats
+
+- `sif_version`: candidata i estat;
+- `sif_version_state`: singleton serialitzable;
+- `sif_version_activation`: journal;
+- idempotency keys + payload hashes;
+- unique guard físic per una sola `ACTIVE`;
+- CHECKs d'estats UC-010;
+- triggers no-update/no-delete del journal;
+- trigger no-delete del singleton;
+- backfill segur del pointer si existia exactament una ACTIVE.
+
+### Pendent de decisió
+
+La declaració no té encara trigger append-only. Abans d'afegir-lo cal reconciliar UC-46/UC-83 i qualsevol altra superfície que pugui requerir transicions sobre `sif_declaration`.
+
+## 7. Proves i evidència
+
+### Evidència confirmada PR #165
+
+Workflow `UC-010 SIF version governance checks`:
+
+- PHP 8.4;
+- MySQL 8.0;
+- lint PHP;
+- lint JavaScript;
+- suite selectiva;
+- **29 passed / 0 failed**.
+
+Inclou registre, declaració, preflight, activació, replay, drift, guards SQL, sessió TTL, HMAC, anti-replay, host/path, UI contract i evidència CLI.
+
+### PR #212
+
+Afegeix proves del builder i queda subjecte a una nova CI abans de considerar aquest hardening integrable.
+
+## 8. Traçabilitat requisit → codi → prova
+
+| Invariant | Codi | Prova | Estat |
+| --- | --- | --- | --- |
+| Runtime server-authoritative | `RuntimeVersionInspector`, `SifVersionService` | `SifVersionServiceTest` | COBERT |
+| Bytes release | `ReleaseManifestVerifier` | `ReleaseManifestVerifierTest` | COBERT |
+| Builder fail-closed | `ReleaseManifestBuilder` | `ReleaseManifestBuilderTest` | NOU PR #212 |
+| Candidata DRAFT | servei + repositori | integració | COBERT |
+| Declaració física | `inspectDeclarationFile` | integració | COBERT |
+| Una sola ACTIVE | unique guard + locks | integració | COBERT |
+| Journal immutable | triggers SQL | integració | COBERT |
+| Idempotència | `PayloadIdempotencyValidator` | integració | COBERT |
+| Launch HMAC | token + authenticator | `PanelLaunchSecurityTest` | COBERT |
+| Sessió/TTL/CSRF | session + HTTP | unit/UI contract | COBERT |
+| Evidència postactivació | `SifVersionEvidenceVerifier` | UI contract + ús E2E pendent | PARCIAL |
+| Backup recuperable | UC-85 | no complet | BLOQUEJAT |
+
+## 9. UML i documentació
+
+En aquest PR es reconcilien:
+
+- estat de la fitxa: ja no “implementat en branca”;
+- PR #139/#165 com a antecedents ja fusionats;
+- classes FINAL amb builder, evidence verifier, idempotency validator i launch token;
+- seqüències FINAL per launch HMAC i evidence CLI;
+- activitats FINAL per builder fail-closed i evidence CLI;
+- configuració: manifest fora de tot el release i semàntica real del config fingerprint.
+
+Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen l'arquitectura entregable.
+
+## 10. Dependències amb altres UC
+
+- **UC-38:** configuració/certificat/secrets encara té fitxa pròpia no tancada.
+- **UC-46:** activació/declaració formal encara figura `NOT_COMPLETE`; no ha de crear un writer paral·lel.
+- **UC-60:** monitorització ha de consumir estat read-only.
+- **UC-83:** registrar/activar versió i declaració continua `NOT_COMPLETE`; ha de reutilitzar el writer UC-010.
+- **UC-85:** backup/restauració continua `NOT_COMPLETE / DISSENY-BLOQUEJANT`; és la dependència principal del gate de backup.
+
+## 11. Pendent real abans de tancar
+
+1. CI verd del PR #212 sobre el head final.
+2. E2E en `sif_test*` o preproducció:
+   - migracions;
+   - manifest real després del deploy;
+   - launch des d'intranet;
+   - candidata;
+   - declaració física real;
+   - backup evidence si la política l'exigeix;
+   - preflight GO;
+   - activació controlada;
+   - replay;
+   - drift → NO-GO.
+3. Guardar JSON de `verify-version-governance-evidence.php`.
+4. Decidir maker-checker declaració/activació.
+5. Decidir immutabilitat física de `sif_declaration`.
+6. Tancar el contracte UC-85.
+7. Conservar evidència de la relació build/deploy entre commit declarat i artefacte.
+8. Decisió productiva separada.
+
+## 12. Classificació final
+
+### DOCUMENTAT
+
+**Sí en el PR #212**, una vegada fusionades les actualitzacions de fitxa/UML/auditoria.
+
+### IMPLEMENTAT
+
+**Sí a `main`**, amb hardening addicional pendent d'integrar via PR #212.
+
+### VERIFICAT
+
+**Automàticament sí per al head final PR #165.**  
+**El hardening PR #212 necessita la seva pròpia CI.**  
+**L'entorn/preproducció continua pendent.**
+
+### PENDENT
+
+CI final, E2E, evidència d'entorn, UC-85 i decisions maker-checker/immutabilitat de declaració.
+
+**UC-010 no autoritza producció.**
