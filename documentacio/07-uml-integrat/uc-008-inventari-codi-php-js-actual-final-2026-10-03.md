@@ -39,7 +39,7 @@ La implementació aplica rols de lectura/gestió fail-closed, transaccions, idem
 
 | Superfície | Fitxer real | Blob SHA | Estat |
 | --- | --- | --- | --- |
-| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `48fd9699ece978e3565478a24452a77ef2136aed` | IMPLEMENTAT |
+| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `e0429fc2cf8440848ef42952d4049974514338db` | IMPLEMENTAT |
 | Endpoint de sessió/accions | `sif/public/sif/incidencies/actions.php` | `a3b3d80685a3ce9562b38441fe6f266640d201f7` | IMPLEMENTAT |
 | JS de llistat/detall/lifecycle | `sif/public/sif/incidencies/app.js` | `ee249a2619b11eaf5a6ab9816ecc57785b9a8c8b` | IMPLEMENTAT |
 | Sessió del panell | `sif/src/Http/IncidentPanelSession.php` | `d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4` | IMPLEMENTAT |
@@ -62,7 +62,7 @@ El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents p
 | --- | --- | --- | --- |
 | Pantalla resum read-only | `codi-drive/intranet-actual/sif-verifactu.php` | `2fd8df0bd7cf4475f52717c4db4f09fb45ee0641` | IMPLEMENTAT |
 | JS resum/launch | `codi-drive/intranet-actual/js/sif-verifactu.js` | `17fc401500ad96c636547168d5e2f430f7127276` | IMPLEMENTAT |
-| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `0c4167808d808ef42a45918ed7ff899d4bbd1dde` | IMPLEMENTAT |
+| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `9c416a60fbec3e410b51c0d668bf6777c2b77a9b` | IMPLEMENTAT |
 | AJAX read-only | `codi-drive/intranet-actual/ajax/sif/sifIncidents.php` | `87aa720f9d4b8aab102a29baacdc75cf2732d20a` | IMPLEMENTAT |
 | AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `482a98e77402cdb9a45fc75c22410ecbc471ca26` | IMPLEMENTAT |
 | Preflight menú BD | `codi-drive/intranet-actual/preflight-sif-verifactu-menu.php` | `52a5b023095817364509fcf87ef26e93cc262a36` | IMPLEMENTAT |
@@ -76,7 +76,7 @@ La frontera està ben separada:
 - no hi ha mutació UC-008 directa des de la pàgina resum de la intranet;
 - AJAX, assets i navegació interna de `sif-verifactu.php` són same-origin;
 - `SifPanelLaunchToken` bloqueja `preproduction -> pay.prisma.cat` i `production -> pay-pre.prisma.cat`;
-- `SifInternalIncidentClient` aplica la mateixa frontera al trànsit servidor→servidor i només admet hosts `pay*.prisma.cat` per HTTPS, amb excepció HTTP limitada a localhost de proves.
+- `SifInternalIncidentClient` aplica la mateixa frontera al trànsit servidor→servidor, només admet hosts `pay*.prisma.cat` per HTTPS, rebutja credentials/query/fragment/ports no previstos i exigeix que el path real coincideixi amb el path HMAC signat; l'excepció HTTP queda limitada a localhost de proves.
 
 ## 5. Obertura automàtica · A-INC-05
 
@@ -126,7 +126,7 @@ Aquest tooling està implementat; el pendent és executar-lo **contra preproducc
 | Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `497424fd80fb90789c4ab38adf2f5a93ef3b29e4` | obertura/assignació concurrent |
 | API/HMAC | `sif/tests/Integration/IncidentInternalApiSecurityTest.php` | `d23237a9abd40863cd052395cddcbb3412e288ec` | signatura, timestamp, replay, permisos |
 | UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `ee19898b2b8fa848c943e30417116640cac84e23` | HTML/JS/API del panell |
-| Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `fcfaae1e16be9b6b31f0413fd1e863f918619ef1` | read-only/launch |
+| Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `34271cac45f82a4367d6c1981ca4b86da0a33ca6` | read-only/launch |
 | Launch auth | `sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php` | `fca5155b56577c9e61ce7ab949b7a572c696f09e` | HMAC launch |
 | Aïllament host launch | `sif/tests/Integration/PanelLaunchSecurityTest.php` | `db33df6894f231e7a3757ad126d54a83b88f847e` | prod/preprod, host/path allowlist |
 | Preflight | `sif/tests/Integration/IncidentPanelPreflightScriptTest.php` | `7b23b4bffe03b7b593f82a53a35193fe19babad8` | rols, secrets, superfície |
