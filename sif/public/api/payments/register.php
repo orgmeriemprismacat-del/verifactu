@@ -16,6 +16,7 @@ use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
@@ -113,9 +114,17 @@ try {
             new PaymentStatusCalculator()
         )
     );
+    $fundMovements = new EnrollmentFundMovementRepository($uuids);
     $installmentFunds = new InstallmentEnrollmentFundAllocationService(
-        new EnrollmentFundMovementRepository($uuids)
+        $fundMovements
     );
+    $paymentFunds = new PaymentEnrollmentFundAllocationService(
+        $fundMovements
+    );
+
+    $hasExplicitEnrollmentPlan = isset($payload['enrollment_allocations'])
+        && is_array($payload['enrollment_allocations'])
+        && $payload['enrollment_allocations'] !== [];
 
     $hasInstallmentAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
@@ -144,7 +153,9 @@ try {
         static function (\PDO $txDb) use (
             $service,
             $payload,
+            $hasExplicitEnrollmentPlan,
             $hasInstallmentAllocation,
+            $paymentFunds,
             $installmentFunds
         ): array {
             $paymentResult = $service->registerPaymentInTransaction(
@@ -152,7 +163,14 @@ try {
                 $payload
             );
 
-            if ($hasInstallmentAllocation) {
+            if ($hasExplicitEnrollmentPlan) {
+                $paymentResult['enrollment_fund_allocation'] =
+                    $paymentFunds->allocate(
+                        $txDb,
+                        $payload,
+                        $paymentResult
+                    );
+            } elseif ($hasInstallmentAllocation) {
                 $paymentResult['enrollment_fund_allocation'] =
                     $installmentFunds->allocate(
                         $txDb,
