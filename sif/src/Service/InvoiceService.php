@@ -30,7 +30,8 @@ final class InvoiceService
         private ?OperationalEventRepository $operationalEvents = null,
         private ?SifAuditEventRepository $auditEvents = null,
         private ?CommercialOperationRepository $commercialOperations = null,
-        private ?AeatFiscalMapper $aeatFiscalMapper = null
+        private ?AeatFiscalMapper $aeatFiscalMapper = null,
+        private ?FiscalYearResolver $fiscalYears = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
@@ -38,11 +39,13 @@ final class InvoiceService
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
         $this->aeatFiscalMapper ??= new AeatFiscalMapper();
+        $this->fiscalYears ??= new FiscalYearResolver();
     }
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
+        $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
         $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
