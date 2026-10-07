@@ -1,6 +1,7 @@
 # UC-009 · Desplegament del panell intern «Registres AEAT»
 
-**Data:** 2026-09-30  
+**Data inicial:** 2026-09-30  
+**Revalidació runtime:** 2026-10-08  
 **Àmbit:** intranet Prisma + SIF intern.  
 **URL prevista:** `/sif-registres-aeat.php`.
 
@@ -39,6 +40,31 @@ SIF_AEAT_EVIDENCE_DIR=<directori-privat-fora-del-webroot>
 ```
 
 Els rols reals s'han d'alinear amb els valors que ja utilitza la taula `apartats.ROLS_VISUALITZAR`.
+
+### Worker AEAT per entorn
+
+TEST/preproducció:
+```text
+SIF_ENV=preproduction
+SIF_AEAT_MODE=test
+SIF_AEAT_ENDPOINT=https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
+SIF_ISSUER_NIF=<issuer-nif>
+SIF_ISSUER_NAME=<issuer-name>
+```
+
+PROD:
+```text
+SIF_ENV=production
+SIF_AEAT_MODE=production
+SIF_AEAT_ENDPOINT=https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP
+SIF_AEAT_PRODUCTION_ENABLED=1
+SIF_AEAT_RELEASE_ID=<release-id>
+SIF_AEAT_RELEASE_GATE_FILE=<fitxer-privat-release>
+SIF_ISSUER_NIF=<issuer-nif>
+SIF_ISSUER_NAME=<issuer-name>
+```
+
+Les plantilles completes són a `sif/config/environments/*.runtime-secrets.example.ini`. `SIF_AEAT_MODE` és la variable canònica; `SIF_AEAT_TRANSPORT_MODE` només és fallback de compatibilitat.
 
 ## 3. Alta de la pàgina al menú d'intranet
 
@@ -129,7 +155,20 @@ El servidor torna a validar totes aquestes condicions dins d'una transacció.
 
 ## 7. Producció
 
-Aquest panell no habilita l'enviament AEAT de producció. `SoapTransport` continua limitat a l'endpoint de proves fins a la qualificació corresponent.
+Aquest panell no habilita per si mateix l'enviament AEAT de producció. El runtime actual **sí** implementa l'endpoint PROD, però només sota `AeatReleaseGate` fail-closed.
+
+Per enviar a PROD cal simultàniament:
+1. `SIF_ENV=production`;
+2. `SIF_AEAT_MODE=production`;
+3. endpoint PROD canònic;
+4. `SIF_AEAT_PRODUCTION_ENABLED=1`;
+5. release id vàlid;
+6. fitxer privat de release coherent;
+7. preflight satisfactori;
+8. certificat/configuració qualificats;
+9. aprovació operativa explícita.
+
+Fins que aquests punts i l'evidència de preproducció no estiguin acreditats, l'estat és **NO-GO productiu**.
 
 
 ## 8. Evidència històrica executada el 2026-09-30
@@ -275,3 +314,13 @@ Abans d'habilitar la conciliació d'evidència a preproducció:
 7. confirmar que bundle+àncora+metadata+request+resposta coincidents permeten `REVIEW → SENT` sense segon SOAP.
 
 Una evidència local completa **no és suficient per si sola** per a una mutació fiscal automàtica.
+
+## 16. Revalidació runtime TEST/PROD — 2026-10-08
+
+- El PR #213 corregeix `aeat_submission_attempt.ENVIRONMENT`: TEST registra `preproduction` i PROD registra `production`.
+- Les plantilles per entorn incorporen emissor, productor SIF i endpoints canònics; PROD incorpora també flag, release id i gate file.
+- `AeatReleaseGateTest` passa a formar part del runner focalitzat UC-009.
+- El workflow UC-009 inclou les plantilles runtime i lint explícit de release gate, worker i preflight.
+- Els runs del PR #213 finalitzen actualment en `failure` abans d'exposar passos/logs; no es considera CI funcional executat.
+
+Abans del tancament operatiu continua sent obligatori executar la prova real AEAT TEST des del servidor/worker de preproducció i custodiar l'evidència.
