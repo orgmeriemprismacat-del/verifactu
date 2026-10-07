@@ -54,6 +54,20 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(str_repeat('a', 64), $payload['document']['hash']);
     }
 
+    public function testRejectsInvalidHistoricalDocumentStatus(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new HistoricalInvoicePayloadBuilder())->build($this->input([
+                'document' => [
+                    'type' => 'PDF',
+                    'path' => '/historic/factures/A2024-000123.pdf',
+                    'hash' => str_repeat('a', 64),
+                    'status' => 'BROKEN',
+                ],
+            ]));
+        }, 422);
+    }
+
     public function testRequiresExplicitRectifyingTypeAndRejectsSeriesTypeMismatch(): void
     {
         Assert::throws(SifException::class, function (): void {
