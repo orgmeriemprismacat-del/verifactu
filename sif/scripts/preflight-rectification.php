@@ -34,6 +34,14 @@ $roles = array_values(array_filter(
 $issuerNif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
 $issuerName = trim((string) ($issuer['name'] ?? ''));
 $generatorVersion = trim((string) ($documents['generator_version'] ?? ''));
+$documentRoot = trim((string) ($documents['root'] ?? ''));
+$qrBinary = trim((string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode'));
+$dompdfAutoload = trim((string) ($documents['dompdf_autoload'] ?? ''));
+$qrBaseUrl = trim((string) ($documents['verifactu_qr_base_url'] ?? ''));
+
+$dompdfAvailable = class_exists('Dompdf\\Dompdf')
+    || class_exists('DOMPDF')
+    || ($dompdfAutoload !== '' && is_file($dompdfAutoload));
 
 $checks = [
     'uc005_feature_enabled' => ($rectification['enabled'] ?? false) === true,
@@ -47,6 +55,28 @@ $checks = [
     'issuer_name_configured' => $issuerName !== '',
     'document_generator_version_configured' => $generatorVersion !== ''
         && mb_strlen($generatorVersion, 'UTF-8') <= 80,
+    'document_root_ready' => $documentRoot !== ''
+        && is_dir($documentRoot)
+        && is_writable($documentRoot),
+    'document_qrencode_available' => $qrBinary !== ''
+        && is_file($qrBinary)
+        && is_executable($qrBinary),
+    'document_dompdf_available' => $dompdfAvailable,
+    'document_qr_base_url_configured' => $qrBaseUrl !== ''
+        && filter_var($qrBaseUrl, FILTER_VALIDATE_URL) !== false
+        && str_starts_with(strtolower($qrBaseUrl), 'https://'),
+    'document_pdf_renderer_available' => class_exists(
+        \Prisma\Sif\Service\VerifactuFiscalPdfRenderer::class
+    ),
+    'document_xml_renderer_available' => class_exists(
+        \Prisma\Sif\Service\VerifactuFiscalXmlRenderer::class
+    ),
+    'document_qr_renderer_available' => class_exists(
+        \Prisma\Sif\Service\VerifactuFiscalQrRenderer::class
+    ),
+    'document_dispatcher_available' => class_exists(
+        \Prisma\Sif\Service\VerifactuFiscalDocumentRenderer::class
+    ),
     'aeat_system_name_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['system_name'] ?? '')) !== '',
     'aeat_system_id_configured' => !$qualifiedEnvironment
