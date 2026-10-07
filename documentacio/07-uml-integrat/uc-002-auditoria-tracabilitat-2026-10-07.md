@@ -3,7 +3,7 @@
 ## 1. Tall i criteri
 
 - Repositori: `orgmeriemprismacat-del/verifactu`.
-- Tall revalidat: `main@a26e58f4959b41bea76d11e500c77c524067a331`.
+- Tall revalidat: `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`. Els 13 commits posteriors a `a26e58f...` només toquen verificació runtime/documental VERI*FACTU i no modifiquen els fitxers UC-002 auditats.
 - Branca de tancament documental: `audit/uc-002-closeout-2026-10-07`.
 - Criteri: `DOCUMENTAT`, `IMPLEMENTAT EN CODI`, `VERIFICAT ESTÀTICAMENT`, `VERIFICAT RUNTIME` i `PENDENT` són estats diferents.
 
@@ -74,7 +74,7 @@ El codi usa HTTP + `ok`, `idempotency_reused`, `resolution`, `route`; alguns doc
 
 ## 6. Verificació CI observada
 
-El run `37494913793` de `SIF PHP MySQL tests` sobre `a26e58f...` consta `failure`; el job retornat pel connector no exposa steps i el log descarregable no estava disponible. Aquesta evidència no permet atribuir la fallada a UC-002.
+El run `37494913793` de `SIF PHP MySQL tests` sobre `8beb42d...` consta `failure`; el job retornat pel connector no exposa steps i el log descarregable no estava disponible. Aquesta evidència no permet atribuir la fallada a UC-002.
 
 ## 7. Criteri de tancament
 
