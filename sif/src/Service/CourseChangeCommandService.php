@@ -68,7 +68,10 @@ final class CourseChangeCommandService
             ['RECTIFY_DIFFERENCE', 'RECTIFY_AND_REISSUE'],
             true
         );
-        $status = $requiresFiscal ? 'FISCAL_PENDING' : 'ACADEMIC_PENDING';
+        $pendingEconomicTypes = $this->pendingEconomicExecutionTypes($plan);
+        $status = $pendingEconomicTypes !== []
+            ? 'FAILED_REQUIRES_REVIEW'
+            : ($requiresFiscal ? 'FISCAL_PENDING' : 'ACADEMIC_PENDING');
         $correlation = trim((string) ($input['correlation_id'] ?? ''));
         if ($correlation === '') {
             $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
@@ -136,6 +139,13 @@ final class CourseChangeCommandService
                 );
 
                 foreach ($plan['movements'] as $index => $movement) {
+                    $type = strtoupper((string) ($movement['type'] ?? ''));
+                    $movement['status'] = in_array(
+                        $type,
+                        $pendingEconomicTypes,
+                        true
+                    ) ? 'PLANNED' : 'COMMITTED';
+
                     $this->events->appendEconomicMovement(
                         $this->db,
                         $uuid,
@@ -143,16 +153,34 @@ final class CourseChangeCommandService
                         $movement
                     );
                 }
+
+                $economicPhaseDetails = $plan;
+                $economicPhaseDetails['pending_execution_types'] =
+                    $pendingEconomicTypes;
+
                 $this->events->appendPhase(
-                    $this->db, $uuid, 'ECONOMIC', 'COMMITTED',
-                    $plan, $resolvedActor['actor_id']
+                    $this->db,
+                    $uuid,
+                    'ECONOMIC',
+                    $pendingEconomicTypes !== []
+                        ? 'PENDING_EXECUTION'
+                        : 'COMMITTED',
+                    $economicPhaseDetails,
+                    $resolvedActor['actor_id']
                 );
+
                 $this->events->appendPhase(
                     $this->db,
                     $uuid,
                     'FISCAL',
-                    $requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT',
-                    ['action' => $fiscalAction],
+                    $pendingEconomicTypes !== []
+                        ? 'BLOCKED_ECONOMIC'
+                        : ($requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT'),
+                    [
+                        'action' => $fiscalAction,
+                        'blocked_by_economic_types' =>
+                            $pendingEconomicTypes,
+                    ],
                     $resolvedActor['actor_id']
                 );
             }
@@ -479,6 +507,35 @@ final class CourseChangeCommandService
             'movements' => $this->events->movements($this->db, $uuid),
             'phases' => $this->events->phases($this->db, $uuid),
         ];
+    }
+
+    /**
+     * Economic movement rows describe the confirmed decision, but these
+     * movement types still need a canonical UC-006 executor before academic
+     * state may change. Fail closed instead of treating the plan as money
+     * already moved.
+     */
+    private function pendingEconomicExecutionTypes(array $plan): array
+    {
+        $requiresExecution = [
+            'REALLOCATE_COLLECTED_FUNDS',
+            'APPLY_CREDIT',
+            'REFUND_EXCESS',
+            'CREATE_CREDIT_EXCESS',
+        ];
+        $pending = [];
+
+        foreach ((array) ($plan['movements'] ?? []) as $movement) {
+            if (!is_array($movement)) {
+                continue;
+            }
+            $type = strtoupper(trim((string) ($movement['type'] ?? '')));
+            if (in_array($type, $requiresExecution, true)) {
+                $pending[$type] = true;
+            }
+        }
+
+        return array_keys($pending);
     }
 
     private function fingerprint(array $preview, array $input): string
