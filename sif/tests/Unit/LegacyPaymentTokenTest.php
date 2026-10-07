@@ -10,18 +10,52 @@ require_once dirname(__DIR__, 3) . '/codi-drive/web-actual/inc/LegacyPaymentToke
 
 final class LegacyPaymentTokenTest
 {
-    public function testValidTokenIsAuthenticatedBeforeReturningPositiveIdentifier(): void
+    public function testValidV2PaymentTokenIsAuthenticatedBeforeReturningPositiveIdentifier(): void
     {
-        $key = 'uc020-test-key';
-        $token = $this->encode(12345, $key);
+        $key = 'uc014-test-key';
+        $token = \LegacyPaymentToken::issue(12345, $key, 'payment');
 
-        Assert::same(12345, \LegacyPaymentToken::decode($token, $key));
+        Assert::same(12345, \LegacyPaymentToken::decode($token, $key, 'payment'));
     }
 
-    public function testTamperedTokenIsRejected(): void
+    public function testV2IvTamperingIsRejected(): void
     {
-        $key = 'uc020-test-key';
-        $token = $this->encode(12345, $key);
+        $key = 'uc014-test-key';
+        $token = \LegacyPaymentToken::issue(12345, $key, 'payment');
+        $encoded = substr($token, strlen('v2.'));
+        $raw = $this->base64UrlDecode($encoded);
+
+        $raw[0] = chr(ord($raw[0]) ^ 1);
+        $tampered = 'v2.' . $this->base64UrlEncode($raw);
+
+        Assert::throws(\RuntimeException::class, static function () use ($tampered, $key): void {
+            \LegacyPaymentToken::decode($tampered, $key, 'payment');
+        }, 400);
+    }
+
+    public function testV2TokenCannotBeReusedAcrossPurposes(): void
+    {
+        $key = 'uc014-test-key';
+        $token = \LegacyPaymentToken::issue(12345, $key, 'confirmation');
+
+        Assert::same(12345, \LegacyPaymentToken::decode($token, $key, 'confirmation'));
+        Assert::throws(\RuntimeException::class, static function () use ($token, $key): void {
+            \LegacyPaymentToken::decode($token, $key, 'payment');
+        }, 400);
+    }
+
+    public function testAlreadyIssuedLegacyV1TokenRemainsReadable(): void
+    {
+        $key = 'uc014-test-key';
+        $token = $this->encodeLegacyV1('12345', $key);
+
+        Assert::same(12345, \LegacyPaymentToken::decode($token, $key, 'payment'));
+    }
+
+    public function testTamperedLegacyV1CiphertextIsRejected(): void
+    {
+        $key = 'uc014-test-key';
+        $token = $this->encodeLegacyV1('12345', $key);
         $raw = base64_decode($token, true);
         if ($raw === false) {
             Assert::fail('Could not decode fixture token.');
@@ -32,29 +66,30 @@ final class LegacyPaymentTokenTest
         $tampered = base64_encode($raw);
 
         Assert::throws(\RuntimeException::class, static function () use ($tampered, $key): void {
-            \LegacyPaymentToken::decode($tampered, $key);
+            \LegacyPaymentToken::decode($tampered, $key, 'payment');
         }, 400);
     }
 
-    public function testMalformedOrNonPositivePayloadIsRejected(): void
+    public function testMalformedOrNonPositiveLegacyPayloadIsRejected(): void
     {
         Assert::throws(\RuntimeException::class, static function (): void {
-            \LegacyPaymentToken::decode('not-base64-@@', 'key');
+            \LegacyPaymentToken::decode('not-base64-@@', 'key', 'payment');
         }, 400);
 
-        $token = $this->encodeRaw('0', 'key');
+        $token = $this->encodeLegacyV1('0', 'key');
         Assert::throws(\RuntimeException::class, static function () use ($token): void {
-            \LegacyPaymentToken::decode($token, 'key');
+            \LegacyPaymentToken::decode($token, 'key', 'payment');
         }, 400);
     }
 
-    public function testLegacyEndpointsUseStructuredQueryParameterAndJsEncodesToken(): void
+    public function testEndpointsBindTokenToExpectedPurposeAndJsEncodesToken(): void
     {
         $root = dirname(__DIR__, 3);
-        foreach ([
-            'ajax/mostrar_confirmacio_inscripcio_automatic.php',
-            'ajax/mostrar_pagina_pagament_automatic.php',
-        ] as $relative) {
+        $endpoints = [
+            'ajax/mostrar_confirmacio_inscripcio_automatic.php' => "'confirmation'",
+            'ajax/mostrar_pagina_pagament_automatic.php' => "'payment'",
+        ];
+        foreach ($endpoints as $relative => $purpose) {
             $source = file_get_contents($root . '/codi-drive/web-actual/' . $relative);
             if ($source === false) {
                 Assert::fail('Could not read token endpoint ' . $relative);
@@ -62,6 +97,7 @@ final class LegacyPaymentTokenTest
 
             Assert::stringContainsString("LegacyPaymentToken::decode", $source);
             Assert::stringContainsString("\$_GET['keyEncr']", $source);
+            Assert::stringContainsString($purpose, $source);
             Assert::same(false, str_contains($source, 'REQUEST_URI'));
             Assert::same(false, str_contains($source, 'base64_decode($encr)'));
         }
@@ -78,22 +114,61 @@ final class LegacyPaymentTokenTest
         }
     }
 
-    private function encode(int $id, string $key): string
+    public function testCurrentCourseIssuerUsesV2HelperInsteadOfManualCbcEnvelope(): void
     {
-        return $this->encodeRaw((string) $id, $key);
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            'ajax/enviarInscripcio.php',
+            'ajax/enviarInscripcio2.php',
+        ] as $relative) {
+            $source = file_get_contents($root . '/codi-drive/web-actual/' . $relative);
+            if ($source === false) {
+                Assert::fail('Could not read course issuer ' . $relative);
+            }
+
+            Assert::stringContainsString(
+                "LegacyPaymentToken::issue((int) \$idPag, (string) \$keyEncr, 'payment')",
+                $source
+            );
+            Assert::stringContainsString(
+                "LegacyPaymentToken::issue((int) \$idInserit, (string) \$keyEncr, 'confirmation')",
+                $source
+            );
+        }
     }
 
-    private function encodeRaw(string $payload, string $key): string
+    private function encodeLegacyV1(string $payload, string $key): string
     {
         $cipher = 'AES-128-CBC';
         $ivLength = openssl_cipher_iv_length($cipher);
         $iv = str_repeat("\x01", $ivLength);
         $ciphertext = openssl_encrypt($payload, $cipher, $key, OPENSSL_RAW_DATA, $iv);
         if ($ciphertext === false) {
-            Assert::fail('Could not encrypt fixture.');
+            Assert::fail('Could not encrypt legacy fixture.');
         }
 
         $mac = hash_hmac('sha256', $ciphertext, $key, true);
+
         return base64_encode($iv . $mac . $ciphertext);
+    }
+
+    private function base64UrlEncode(string $raw): string
+    {
+        return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+    }
+
+    private function base64UrlDecode(string $encoded): string
+    {
+        $padding = strlen($encoded) % 4;
+        if ($padding !== 0) {
+            $encoded .= str_repeat('=', 4 - $padding);
+        }
+
+        $raw = base64_decode(strtr($encoded, '-_', '+/'), true);
+        if (!is_string($raw)) {
+            Assert::fail('Could not decode v2 fixture.');
+        }
+
+        return $raw;
     }
 }
