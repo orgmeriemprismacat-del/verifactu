@@ -3,6 +3,7 @@
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
+require_once("../inc/LegacyPaymentToken.php");
 include("../Numero.php");
 include("../Text.php");
 include("../Date.php");
@@ -212,11 +213,7 @@ try {
 
 	$idPag = $connexio->reserveIdPag();
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+	$hashIdPag = LegacyPaymentToken::issue((int) $idPag, (string) $keyEncr, 'payment');
 
 	$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
@@ -720,11 +717,7 @@ try {
 	$connexio->closeStmt();
 	$connexio->releaseIdPag();
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idInserit, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
+	$hashIdInserit = LegacyPaymentToken::issue((int) $idInserit, (string) $keyEncr, 'confirmation');
 
 	echo $hashIdInserit;
 
