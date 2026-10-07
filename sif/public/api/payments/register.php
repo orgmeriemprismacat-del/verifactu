@@ -8,9 +8,11 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
@@ -68,14 +70,29 @@ try {
     }
 
     $transactions = new TransactionRunner($db);
+    $uuids = new UuidGenerator();
     $service = new PaymentService(
         $transactions,
         new PaymentPayloadValidator(),
         new PaymentRepository(
-            new UuidGenerator(),
+            $uuids,
             new PaymentStatusCalculator()
         )
     );
+    $installmentFunds = new InstallmentEnrollmentFundAllocationService(
+        new EnrollmentFundMovementRepository($uuids)
+    );
+
+    $hasInstallmentAllocation = false;
+    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+        if (is_array($allocation)
+            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
+                === 'INSTALLMENT_PAYMENT'
+        ) {
+            $hasInstallmentAllocation = true;
+            break;
+        }
+    }
 
     $auditContext = (new PaymentAuditContextFactory())->build(
         $config,
@@ -87,11 +104,31 @@ try {
     $result = (new PaymentActionGateway(
         $db,
         $transactions,
-        new PaymentActionEventRepository(new UuidGenerator())
+        new PaymentActionEventRepository($uuids)
     ))->run(
         $auditContext,
-        static fn (\PDO $txDb): array =>
-            $service->registerPaymentInTransaction($txDb, $payload)
+        static function (\PDO $txDb) use (
+            $service,
+            $payload,
+            $hasInstallmentAllocation,
+            $installmentFunds
+        ): array {
+            $paymentResult = $service->registerPaymentInTransaction(
+                $txDb,
+                $payload
+            );
+
+            if ($hasInstallmentAllocation) {
+                $paymentResult['enrollment_fund_allocation'] =
+                    $installmentFunds->allocate(
+                        $txDb,
+                        $payload,
+                        $paymentResult
+                    );
+            }
+
+            return $paymentResult;
+        }
     );
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
