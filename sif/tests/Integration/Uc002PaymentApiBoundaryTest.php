@@ -29,6 +29,9 @@ final class Uc002PaymentApiBoundaryTest
         Assert::stringContainsString("'INSTALLMENT_PAYMENT'", $source);
         Assert::stringContainsString("'enrollment_fund_allocation'", $source);
         Assert::stringContainsString('registerPaymentInTransaction', $source);
+        Assert::stringContainsString('PaymentOutcomeMapper', $source);
+        Assert::stringContainsString("\$result['outcome'] = \$outcomes->success(\$result)", $source);
+        Assert::stringContainsString("'outcome' => \$outcomes->failure(\$exception)", $source);
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
