@@ -708,13 +708,16 @@ reclamacio/morositat
     -> recalcul ESTAT_COBRAMENT
 ```
 
-Estat tecnic 2026-06-14:
+Estat tecnic auditat 2026-10-08:
 
-- circuit CLI preparat amb `ClaimPaymentPayloadBuilder`, `ClaimPaymentService`, `preflight-claim-payment.php`, `preview-claim-payment.php` i `process-claim-payment.php`;
-- localitza factura per `UUID_FACTURA` o `NUM_VISIBLE`;
-- no crea factura, no crea registre fiscal, no toca hash chain i no sincronitza legacy;
-- idempotencia `CLAIM|REF:{REFERENCIA_RECLAMACIO}` si hi ha referencia, o fallback `CLAIM|FACT:{NUM_VISIBLE}|DATA:{DATA}|IMPORT:{IMPORT}|USUARI:{USUARI}` quan no n'hi ha;
-- pendent d'integrar pantalla/URL/correus finals de reclamacio i executar PHP/MySQL de test.
+- el cobrament de reclamacio ja esta integrat a la intranet sota `SIF_CLAIM_PAYMENT_UI_ENABLED=1`: `claim-payment-sif.js` -> `registerClaimPaymentSif.php` -> client intern signat -> `/api/claim-payments/register.php`;
+- resol factura i `IDPAG` a partir de la inscripcio, o valida `UUID_FACTURA`/`NUM_VISIBLE`, i rebutja origens ambigus;
+- separa `claim_case_id` de la identitat economica del rebut extern; `BANK_REFERENCE`, `DS_ORDER` i `PROVIDER_REF` tenen conciliacio propia;
+- `ClaimPaymentBalanceGuard` bloqueja la factura i impedeix sobrecobrament; `PaymentService` valida idempotencia/payload i assignacions;
+- el cobrament escriu `payment_transaction` + `payment_allocation(CLAIM_PAYMENT)` i audita `LINK_CLAIM_PAYMENT` a `payment_action_event`;
+- no crea factura, registre fiscal ni canvi de hash chain pel fet de cobrar una reclamacio;
+- `ClaimPaymentLegacySyncService` comprova baseline i projecta el ledger SIF al legacy despres del commit; si falla, retorna reconciliacio pendent sense duplicar el cobrament;
+- continuen pendents el claim-case SIF complet, l'outbox de notificacions, la politica versionada de terminis i l'evidencia E2E/preproduccio del cicle complet.
 
 ## Payloads SIF per cas
 
