@@ -1,5 +1,29 @@
 # UC-006 · Auditoria detallada i traçabilitat — 2026-10-03
 
+> **ADDENDUM DE RECONCILIACIÓ — 2026-10-08.** Aquesta auditoria continua essent la base històrica, però el diagnòstic ACTUAL ha canviat després de la PR #136. Han entrat a `main` el flux canònic de baixa UC-027/072, l'orquestrador de canvi de curs UC-026/071 i l'enduriment de pagaments/compensació. Les conclusions següents prevalen en cas de contradicció:
+>
+> 1. **Baixa:** ja existeix orquestració econòmica UC-006 executable mitjançant `EnrollmentCancellationExecutionService`; no s'ha de mantenir «sense orquestrador» com a blocker general.
+> 2. **Refund en baixa:** requereix `refund_confirmed`, canal, referència externa i timestamp abans de crear `REFUND`; continua pendent verificació automàtica del proveïdor extern.
+> 3. **Saldo/compensació:** `CreditBalanceService` comprova titular fiscal contra factura destí; la titularitat ja no és un blocker global d'aquesta primitiva.
+> 4. **Canvi de curs:** `CourseChangeCommandService` persisteix `course_change_economic_movement`, però encara no executa totes les primitives econòmiques UC-006. Aquest és el principal blocker funcional actual.
+> 5. **Verificació:** la PR #136 té `UC-006 SIF economic flow checks` en **success**. Els canvis posteriors necessiten reexecució satisfactòria i E2E `sif_test`/`sif_pre`.
+> 6. **Anul·lació legacy:** `A TORNAR` continua sense ser prova d'un retorn SIF; el guard SIF evita usar el camí legacy sobre objectes governats pel SIF.
+
+## 0. Matriu reconciliada 2026-10-08
+
+| Àmbit | DOCUMENTAT | IMPLEMENTAT | VERIFICAT | PENDENT |
+| --- | --- | --- | --- | --- |
+| REFUND + `REFUND_EXIT` | sí | sí | CI base PR #136 | E2E actual i verificació externa |
+| CREDIT + `CREDIT_CREATE` | sí | sí | CI base PR #136 | E2E actual |
+| COMPENSATION + `COMPENSATION_ALLOCATION` | sí | sí | CI base PR #136 + tests titularitat | E2E actual |
+| Baixa → decisió UC-006 | sí, documents antics a reconciliar | sí | estàtic + tests de servei | E2E intranet/Moodle |
+| Canvi curs → planner/event | sí | sí | tests presents | reexecució actual |
+| Canvi curs → efecte econòmic real | sí com a FINAL | parcial | no | **bloquejant** |
+| Anul·lació factura legacy | risc documentat | legacy protegit | estàtic | no usar com a REFUND |
+| UML ACTUAL | sí però antic | — | — | actualitzar |
+| preproducció | pla existent | — | no | **bloquejant** |
+
+
 ## 1. Objecte de l’auditoria
 
 Auditoria estàtica exhaustiva de **UC-006 — Registrar devolució, saldo o compensació** sobre `main` a partir del commit base `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`.
