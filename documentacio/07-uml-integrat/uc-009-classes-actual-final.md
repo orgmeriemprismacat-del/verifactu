@@ -1,12 +1,13 @@
 # UC-009 · Diagrama de classes ACTUAL / FINAL — remissió AEAT
 
-**Revalidació:** 2026-10-03  
-**Tall auditat:** `main@b0e8ff7150c5a8b415cc109d298d82f0db1f68df`  
+**Revalidació:** 2026-10-08  
+**Tall base actual:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca de correcció:** `audit/uc-009-completar-pendents-2026-10-08`  
 **Objectiu:** separar el codi executable actual del model final necessari per tancar preproducció i, més endavant, habilitar producció de manera explícita.
 
 ## 1. Cobertura
 
-Aquesta vista cobreix les cinc fronteres executables del UC-009:
+Aquesta vista cobreix les sis fronteres executables del UC-009:
 
 1. panell intranet `/sif-registres-aeat.php`;
 2. bridge AJAX + client HMAC servidor-servidor;
@@ -132,6 +133,12 @@ class EvidenceStore {
 class AeatPreflight {
   +check(config) array
 }
+class AeatReleaseGate {
+  +fromConfig(config,runtimeEnvironment) AeatReleaseGate
+  +checks(expectedEndpoint) array
+  +assertProductionAllowed(expectedEndpoint) void
+  +releaseId() string
+}
 
 IntranetAeatPage --> IntranetAeatJs
 IntranetAeatJs --> SifAeatBridge
@@ -157,6 +164,7 @@ SoapTransport --> ClientCertificate
 SoapTransport --> XmlCodec
 SoapTransport --> ResponseParser
 SoapTransport --> EvidenceStore
+SoapTransport --> AeatReleaseGate : PROD only
 ```
 
 ### 2.1. Responsabilitats verificades
@@ -174,7 +182,7 @@ SoapTransport --> EvidenceStore
 | `AeatReviewReconciliationService` | tancar `REVIEW` amb resultat terminal ja persistit | codi + tests |
 | `AeatEvidenceReconciliationService` | validar bundle privat, metadata, request immutable i resposta abans de `UNCERTAIN → terminal` | codi + tests |
 | `EvidenceVerifier` | integritat, no symlinks, hashes, HTTP i metadata d'ownership | codi + tests |
-| `SoapTransport` | SOAP/mTLS només endpoint AEAT de proves | codi + tests |
+| `SoapTransport` | SOAP/mTLS només als endpoints canònics TEST/PROD; PROD exigeix `AeatReleaseGate` i el revalida abans de `send()` | codi + tests |
 
 ## 3. FINAL — separació de responsabilitats exigida
 
@@ -200,11 +208,11 @@ class AeatWorkerRuntime {
   +single issuer lock
   +scheduled execution
 }
-class AeatEnvironmentPolicy {
-  <<FINAL / pending>>
-  +environment() string
-  +allowedEndpoint() string
-  +releaseQualified() bool
+class AeatReleaseGate {
+  <<existing / qualification pending>>
+  +checks(endpoint) array
+  +assertProductionAllowed(endpoint) void
+  +releaseId() string
 }
 class AeatCertificateProvider {
   <<FINAL / pending operational proof>>
@@ -228,7 +236,7 @@ AeatInternalApi --> AeatEvidenceReconciliationService
 AeatEvidenceReconciliationService --> EvidenceVerifier
 AeatWorkerRuntime --> FiscalQueueProcessor
 FiscalQueueProcessor --> SoapTransport
-SoapTransport --> AeatEnvironmentPolicy
+SoapTransport --> AeatReleaseGate
 SoapTransport --> AeatCertificateProvider
 SoapTransport --> AeatEvidenceCustody
 ```
@@ -237,13 +245,13 @@ SoapTransport --> AeatEvidenceCustody
 
 | Punt | ACTUAL | FINAL / criteri de sortida |
 | --- | --- | --- |
-| endpoint | constructor bloquejat a proves | producció només via política/release explícits |
+| endpoint | TEST i PROD canònics; PROD exigeix `AeatReleaseGate` | acreditar configuració/release real abans de PROD |
 | certificat | validació criptogràfica local | evidència d'ús/representació a preproducció |
 | panell | codi versionat | desplegat, menú i rols verificats |
-| worker | executable preproducció manual `--send-test` | planificació i operació verificades |
-| intents | `ENVIRONMENT='preproduction'` fix al repositori | entorn derivat de configuració si s'habilita més d'un runtime |
+| worker | `--send-test` en development/test/preproduction i `--send-production` només en production + gate | planificació i operació verificades a l'entorn |
+| intents | PR #213 propaga `SIF_ENV` fins a `aeat_submission_attempt.ENVIRONMENT` | CI del HEAD + evidència runtime |
 | evidència | custòdia privada implementada | ruta, permisos i retenció acreditats a l'entorn |
-| CI | tests UC-009 passen al run 02/10 | pipeline global verd o excepció de baseline documentada abans de merge/release |
+| CI | HEAD #133 i #184 amb checks verds; HEAD #213 pendent | exigir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` verds al tall vigent |
 
 ## 4. Classes que NO s'han d'inventar
 
@@ -253,7 +261,7 @@ No hi ha evidència d'una classe `AeatPanelController` ni d'un `AeatProductionTr
 
 - **Documentat:** complet per classes ACTUAL/FINAL.
 - **Implementat:** nucli preexistent a `main`; correccions i extensió d'evidència implementades al PR #133.
-- **Verificat:** tall anterior del PR amb 57/57 UC-009 PASS; el head amb conciliació d'evidència i doble gate de rol requereix el PASS dedicat corresponent.
+- **Verificat:** HEAD final PR #133 amb `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` SUCCESS; transport TEST/PROD del PR #184 també amb checks principals SUCCESS. El HEAD #213 requereix el seu propi PASS.
 - **Pendent:** evidència de desplegament/preproducció i política d'activació de producció.
 
 
@@ -312,3 +320,12 @@ Abans de `STARTED → terminal` exigeix:
 5. intent encara `STARTED`.
 
 Si qualsevol condició falla, el processador no consolida el resultat fiscal: passa a `REVIEW`, l'intent queda `UNCERTAIN` i el worker no torna a invocar el transport automàticament.
+
+
+## 9. Revalidació TEST/PROD — 2026-10-08
+
+El model ACTUAL inclou ara explícitament `AeatReleaseGate`. No s'ha de representar `AeatEnvironmentPolicy` com una classe pendent: la política executable existent és la combinació de `SIF_ENV`, `SIF_AEAT_MODE`, selecció CLI, endpoint canònic i `AeatReleaseGate`.
+
+El PR #213 tanca la divergència del ledger d'intents: `AeatSubmissionAttemptRepository` rep l'entorn runtime des de `SerialWorker` i deixa de fixar `preproduction`.
+
+**Pendent FINAL:** CI del HEAD #213 i acreditació d'entorn; no una nova arquitectura.
