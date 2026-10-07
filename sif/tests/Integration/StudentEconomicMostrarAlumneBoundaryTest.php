@@ -23,10 +23,12 @@ final class StudentEconomicMostrarAlumneBoundaryTest
         );
 
         Assert::stringContainsString('SIF_UC042_ECONOMIC_UI_ENABLED', $page);
-        Assert::stringContainsString('alumnes-mostrar-alumne-economica-sif.js', $page);
+        Assert::stringContainsString('/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2', $page);
         Assert::same(false, str_contains($page, 'alumnes-mostrar-alumne-economia-sif.js'));
 
         Assert::stringContainsString('/ajax/alumnes/sifSituacioEconomica.php', $ui);
+        Assert::stringContainsString('/ajax/alumnes/sifDocument.php', $ui);
+        Assert::stringContainsString("'X-Requested-With': 'XMLHttpRequest'", $ui);
         Assert::stringContainsString('#dades-pagament .editar-apartat', $ui);
         Assert::stringContainsString('#dades-pagament .save-result', $ui);
         Assert::stringContainsString('#dades-pagament .send-result', $ui);
