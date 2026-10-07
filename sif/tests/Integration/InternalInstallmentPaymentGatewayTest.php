@@ -4,10 +4,12 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InstallmentPaymentAuditTrail;
 use Prisma\Sif\Service\InternalInstallmentPaymentGateway;
 use Prisma\Sif\Service\ManualInstallmentPaymentPayloadBuilder;
@@ -225,7 +227,10 @@ final class InternalInstallmentPaymentGatewayTest
             new ManualInstallmentPaymentService(
                 new ManualPaymentInvoiceRepository(),
                 new ManualInstallmentPaymentPayloadBuilder(),
-                RegisterPaymentTest::paymentServiceFor($db)
+                RegisterPaymentTest::paymentServiceFor($db),
+                new InstallmentEnrollmentFundAllocationService(
+                    new EnrollmentFundMovementRepository($uuids)
+                )
             ),
             $roles,
             new InstallmentPaymentAuditTrail(
