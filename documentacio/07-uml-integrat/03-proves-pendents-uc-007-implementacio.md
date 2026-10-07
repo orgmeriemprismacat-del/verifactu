@@ -97,7 +97,7 @@ Aquests checks són **estàtics**. La marca `[x]` no acredita navegador, BD, sto
 - [ ] AL-17 llegat: 2+ pàgines, fletxes esquerra/dreta funcionals.
 - [ ] AL-18 llegat: download POST inicia un únic PDF sense `ReferenceError`.
 - [ ] Confirmar que no es carrega cap `alumnes-*-sif.js` duplicat a Network/DevTools.
-- [ ] Confirmar cache-busting dels assets 1.4/2.0 en preproducció.
+- [ ] Confirmar cache-busting dels assets 1.5/2.1 en preproducció.
 
 ### Evidència CI del PR #135
 
@@ -136,11 +136,11 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 ## 9. Aïllament dev/pre/prod — 2026-10-04
 
 - [x] JS UC-007 usa `window.location.origin + "/ajax/"`.
-- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.4`.
-- [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.0`.
+- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.5`.
+- [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.1`.
 - [x] Boundary test impedeix hardcode de `https://intranet.prisma.cat/ajax/`.
 - [ ] A `intranet-pre.prisma.cat`, Network ha de mostrar totes les crides UC-007 contra `intranet-pre.prisma.cat`, mai contra producció.
-- [ ] Confirmar que els assets 1.4/2.0 existeixen realment al document root de preproducció abans d'activar flags.
+- [ ] Confirmar que els assets 1.5/2.1 existeixen realment al document root de preproducció abans d'activar flags.
 
 ## 10. F02 · comodins de cerca llegada — 2026-10-04
 
@@ -157,3 +157,45 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 - [x] Cleanup d'èxit elimina PDF i subdirectori abans de respondre.
 - [x] `finally` intenta cleanup també quan hi ha excepció.
 - [ ] Preproducció: dues descàrregues simultànies de la mateixa factura han de retornar dos PDFs correctes sense 404/500 ni temporals residuals.
+
+## 12. Consolidació de pendents — 2026-10-08
+
+### 12.1. Ja cobert en codi/test i que no s'ha de continuar tractant com a «sense prova»
+
+- [x] Relacions resoltes de rectificatives via original amb `RECTIFIED_ORIGIN` tenen cobertura a `InvoiceQueryServiceTest`.
+- [x] Flags `is_before_payment`, `is_rectificative`, `is_rectified_original` i `is_historical` tenen cobertura de read model.
+- [x] `invoice_scope_role` queda resolt i provat a `InternalInvoiceScopeResolverTest` i utilitzat per UC-080.
+- [x] La UI econòmica UC-042 no intercepta `.cns-factura`; `StudentEconomicMostrarAlumneBoundaryTest` protegeix la frontera.
+- [x] `js/alumnes-factura-sif.js` ha estat retirat; `/alumnes/factura/` carrega només el mòdul canònic.
+- [x] Assets executables actuals: `alumnes-factura.js?ver=1.5` i `alumnes-mostrar-alumne.js?ver=2.1`.
+
+### 12.2. CI específic introduït per al tancament
+
+- [x] El runner `sif/tests/run-tests.php` admet `SIF_TEST_CLASSES` de forma optativa; sense filtre conserva el comportament complet anterior.
+- [x] Existeix `.github/workflows/uc007-sif-checks.yml` amb lint PHP/JS, MySQL i execució dirigida de:
+  - `Uc007IntranetBoundaryTest`;
+  - `InvoiceQueryServiceTest`;
+  - `ResolvedInvoiceVisibilityPolicyTest`;
+  - `InternalInvoiceScopeResolverTest`;
+  - `InternalApiAuthenticatorTest`;
+  - `InvoiceDocumentAccessServiceTest`;
+  - `StudentEconomicMostrarAlumneBoundaryTest`.
+- [ ] Conservar el primer run PASS d'aquest workflow sobre el head d'entrega i enllaçar-lo a l'evidència final.
+
+### 12.3. Pendents estrictament runtime/preproducció
+
+- [ ] E2E AL-16: número factura → `#/uuid/<UUID>` → detall correcte.
+- [ ] E2E AL-17 amb una factura i amb múltiples factures.
+- [ ] E2E AL-18 SIF → UC-080 i fallback legacy → PDF binari.
+- [ ] FULL/MINIMAL amb rols reals i revocació de rol durant sessió.
+- [ ] HMAC amb secret/clock/configuració reals.
+- [ ] `SIF_DOCUMENT_ROOT` real, permisos, PDF/QR/XML, hash correcte, hash incorrecte i fitxer absent.
+- [ ] Comprovar `fiscal_document_access` real per ALLOWED/DENIED/FAILED i rol efectiu.
+- [ ] Regressió empresa/grup, històriques i original/rectificativa amb dades reals.
+- [ ] Verificar `generada IS NULL` abans/després de descàrrega legacy.
+- [ ] Dues descàrregues legacy concurrents sense col·lisió ni temporals residuals.
+- [ ] Retirada definitiva del fallback quan totes les factures consultables quedin governades pel model SIF.
+
+### 12.4. Criteri de tancament
+
+Els `[x]` d'aquesta secció acrediten codi/contracte/test present, no producció. UC-007 només passa a **IMPLEMENTAT I PROVAT / TANCAT** quan el workflow dirigit queda verd sobre el head d'entrega i la matriu runtime/preproducció disposa d'evidència conservada.
