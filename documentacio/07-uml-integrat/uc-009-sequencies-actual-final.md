@@ -1,7 +1,7 @@
 # UC-009 · Diagrames de seqüència ACTUAL / FINAL per superfície
 
-**Revalidació:** 2026-10-03  
-**Tall auditat:** `main@b0e8ff7150c5a8b415cc109d298d82f0db1f68df`
+**Revalidació:** 2026-10-08  
+**Tall base actual:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`
 
 ## 1. SQ09-01 · Obrir panell i carregar resum/cua
 
@@ -397,5 +397,101 @@ Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de r
 
 - **Documentat:** sí, seqüències ACTUAL/FINAL separades.
 - **Implementat:** totes les seqüències ACTUAL, excepte desplegament/menú real d'entorn.
-- **Verificat:** proves UC-009 passen al run CI del 02/10; nova cobertura queda pendent del CI de la branca.
+- **Verificat:** HEAD final PR #133 amb check UC-009 i suites SIF en SUCCESS; transport TEST/PROD del PR #184 també verificat. El HEAD #213 queda pendent del seu CI.
 - **Pendent:** prova preproducció real, certificat/configuració, rols i menú desplegats, enviament AEAT de proves acreditat.
+
+## 11. SQ09-11 · Selecció de mode TEST / PROD
+
+### ACTUAL / FINAL
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant CLI as run-aeat-worker.php
+participant CFG as sif.php / runtime secrets
+participant PF as AeatPreflight
+participant W as SerialWorker
+
+O->>CLI: --send-test o --send-production
+CLI->>CFG: carregar SIF_ENV + SIF_AEAT_MODE + endpoint
+alt cap objectiu o tots dos
+ CLI-->>O: bloqueig abans de xarxa
+else --send-test
+ CLI->>CLI: exigir mode=test i env development|test|preproduction
+ CLI->>CLI: endpoint = TEST_ENDPOINT
+else --send-production
+ CLI->>CLI: exigir mode=production i env=production
+ CLI->>CLI: endpoint = PRODUCTION_ENDPOINT
+end
+CLI->>PF: check(config)
+alt preflight no ready
+ PF-->>CLI: ready=false
+ CLI-->>O: bloqueig
+else ready
+ CLI->>W: crear worker amb runtimeEnvironment=SIF_ENV
+end
+```
+
+## 12. SQ09-12 · Release gate productiu
+
+### ACTUAL / FINAL
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant CLI as run-aeat-worker.php
+participant G as AeatReleaseGate
+participant T as SoapTransport
+participant AEAT as AEAT PROD
+
+O->>CLI: --send-production
+CLI->>G: fromConfig(aeat, production)
+CLI->>G: assertProductionAllowed(PRODUCTION_ENDPOINT)
+alt gate tancat
+ G--xCLI: RuntimeException
+ CLI-->>O: no envia
+else gate obert
+ CLI->>T: construir transport PROD + gate
+ T->>G: assertProductionAllowed(PRODUCTION_ENDPOINT)
+ CLI->>T: send(payload)
+ T->>G: assertProductionAllowed(PRODUCTION_ENDPOINT)
+ alt gate revocat abans del send
+  G--xT: bloqueig
+ else gate encara obert
+  T->>AEAT: SOAP/mTLS
+ end
+end
+```
+
+La revalidació al moment de `send()` impedeix que una instància de transport creada abans d'una revocació continuï enviant.
+
+## 13. SQ09-13 · Persistir l'entorn real de l'intent
+
+### ACTUAL corregit al PR #213 / FINAL
+
+```mermaid
+sequenceDiagram
+autonumber
+participant CLI as run-aeat-worker.php
+participant W as SerialWorker
+participant R as AeatSubmissionAttemptRepository
+participant DB as BD SIF
+
+CLI->>W: runtimeEnvironment = SIF_ENV
+W->>R: new AeatSubmissionAttemptRepository(runtimeEnvironment)
+R->>R: validar development|test|preproduction|production
+W->>R: begin(queue,payload)
+R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = runtimeEnvironment
+```
+
+**Invariant:** un enviament productiu no pot quedar auditat com a `preproduction`. La prova `testWorkerPersistsConfiguredRuntimeEnvironmentOnSubmissionAttempt` cobreix específicament `production`.
+
+## 14. Matriu addicional post-runtime
+
+| Seqüència | Implementació | Verificació |
+| --- | --- | --- |
+| SQ09-11 | `run-aeat-worker.php`, `AeatPreflight` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest`; HEAD #213 pendent |
+| SQ09-12 | `AeatReleaseGate`, `SoapTransport` | `AeatReleaseGateTest` incorporat al runner UC-009; HEAD #213 pendent |
+| SQ09-13 | `SerialWorker`, `AeatSubmissionAttemptRepository` | prova production ENVIRONMENT nova; HEAD #213 pendent |
