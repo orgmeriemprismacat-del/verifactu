@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
@@ -12,6 +13,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 final class HistoricalInvoiceMigrationService
 {
     private HistoricalInvoiceMigrationPreflight $preflight;
+    private HistoricalInvoiceLegacyCoverageRepository $legacyCoverage;
     private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
@@ -23,9 +25,11 @@ final class HistoricalInvoiceMigrationService
         ?HistoricalInvoiceMigrationPreflight $preflight = null,
         ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         ?OperationalEventRepository $operationalEvents = null,
-        ?SifAuditEventRepository $auditEvents = null
+        ?SifAuditEventRepository $auditEvents = null,
+        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
+        $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
         $this->beforePaymentCoverage = $beforePaymentCoverage
             ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
@@ -39,10 +43,53 @@ final class HistoricalInvoiceMigrationService
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
+            $this->reconcileLegacyIdentity($db, $payload, $result);
             $this->reconcileBeforePaymentCoverage($db, $payload, $result);
 
             return $this->appendAudit($db, $payload, $result);
         });
+    }
+
+    private function reconcileLegacyIdentity(
+        \PDO $db,
+        array $payload,
+        array $result
+    ): void {
+        $legacyInvoiceId = (int) ($payload['legacy_id'] ?? 0);
+        if ($legacyInvoiceId <= 0) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical invoice requires a positive legacy invoice ID'
+            );
+        }
+
+        $claim = $this->legacyCoverage->findClaim($db, $legacyInvoiceId);
+        if ($claim === null) {
+            try {
+                $this->legacyCoverage->claim(
+                    $db,
+                    $legacyInvoiceId,
+                    (string) $result['uuid_factura'],
+                    (string) $payload['idempotency_key']
+                );
+            } catch (\PDOException $exception) {
+                if ((string) $exception->getCode() === '23000') {
+                    throw \Prisma\Sif\Exception\SifException::conflict(
+                        'Historical legacy invoice origin is already claimed by another SIF invoice'
+                    );
+                }
+                throw $exception;
+            }
+
+            return;
+        }
+
+        if ((string) ($claim['UUID_FACTURA'] ?? '') !== (string) $result['uuid_factura']
+            || (string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Historical legacy invoice origin is owned by another SIF invoice'
+            );
+        }
     }
 
     private function reconcileBeforePaymentCoverage(
@@ -157,8 +204,7 @@ final class HistoricalInvoiceMigrationService
 
         $occurredAt = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
             ->format('Y-m-d H:i:s.u');
-        $firstRelation = $payload['relations'][0] ?? [];
-        $sourceId = $firstRelation['source_id'] ?? null;
+        $sourceId = $payload['legacy_id'] ?? null;
         $reasonCode = $reused
             ? 'HISTORICAL_INVOICE_REUSED'
             : 'HISTORICAL_INVOICE_IMPORTED';
