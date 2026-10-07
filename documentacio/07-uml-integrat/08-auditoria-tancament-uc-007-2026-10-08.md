@@ -93,6 +93,7 @@ amb:
 - execució dirigida de:
   - `Uc007IntranetBoundaryTest`;
   - `InvoiceQueryServiceTest`;
+  - `InvoiceQueryScriptTest`;
   - `ResolvedInvoiceVisibilityPolicyTest`;
   - `InternalInvoiceScopeResolverTest`;
   - `InternalApiAuthenticatorTest`;
