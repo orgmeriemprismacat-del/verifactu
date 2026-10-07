@@ -65,6 +65,26 @@ final class ManualInstallmentPaymentServiceTest
 
         $allocationType = (string) $db->query('SELECT DISTINCT TIPUS_ASSIGNACIO FROM payment_allocation')->fetchColumn();
         Assert::same('INSTALLMENT_PAYMENT', $allocationType);
+        Assert::same(
+            2,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+        Assert::same(
+            '120.00',
+            number_format(
+                (float) $db->query(
+                    "SELECT COALESCE(SUM(IMPORT), 0)
+                     FROM enrollment_fund_movement
+                     WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                       AND ID_INSC_DESTI = 10"
+                )->fetchColumn(),
+                2,
+                '.',
+                ''
+            )
+        );
+        Assert::same(false, $first['enrollment_fund_allocation']['idempotency_reused']);
+        Assert::same(true, $repeat['enrollment_fund_allocation']['idempotency_reused']);
     }
 
     public function testRegistersTwoEqualInstallmentsWhenTheyHaveDifferentEventIdentifiers(): void
@@ -222,6 +242,14 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+        Assert::same(
+            10,
+            (int) $db->query('SELECT ID_INSC_DESTI FROM enrollment_fund_movement')->fetchColumn()
+        );
     }
 
     public function testRejectsCrossChannelReferenceWhenAmountDiffers(): void
@@ -297,6 +325,105 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same($existing['uuid_payment'], $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+    }
+
+    public function testRejectsInstallmentAboveTargetEnrollmentLineAmountAtomically(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->multiEnrollmentInvoicePayload()
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '80.00',
+                'movement_date' => '2026-06-12',
+                'id_insc' => 10,
+                'user' => 'adam',
+                'operation_id' => 'BANK-LINE-OVERPAY-80',
+            ]);
+        }, 409);
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+        Assert::same(
+            'PENDING',
+            (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn()
+        );
+    }
+
+    public function testSameExternalPaymentCannotBeAttributedToDifferentEnrollment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->multiEnrollmentInvoicePayload()
+        );
+
+        $transfer = new ManualPaymentService(
+            new ManualPaymentInvoiceRepository(),
+            new ManualPaymentPayloadBuilder(),
+            RegisterPaymentTest::paymentServiceFor($db)
+        );
+        $existing = $transfer->registerByUuid($db, $invoice['uuid_factura'], [
+            'amount' => '60.00',
+            'movement_date' => '2026-06-12',
+            'reference' => 'TRF-UC023-MULTI-001',
+            'bank' => 'CAIXA',
+        ]);
+
+        $service = $this->service($db);
+        $first = $service->registerByUuid($db, $invoice['uuid_factura'], [
+            'amount' => '60.00',
+            'movement_date' => '2026-06-12',
+            'id_insc' => 10,
+            'user' => 'adam',
+            'reference' => 'TRF-UC023-MULTI-001',
+            'operation_id' => 'MANUAL-UC023-MULTI-A',
+        ]);
+
+        Assert::same($existing['uuid_payment'], $first['uuid_payment']);
+        Assert::same(
+            10,
+            (int) $db->query('SELECT ID_INSC_DESTI FROM enrollment_fund_movement')->fetchColumn()
+        );
+
+        Assert::throws(SifException::class, function () use ($service, $db, $invoice): void {
+            $service->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '60.00',
+                'movement_date' => '2026-06-12',
+                'id_insc' => 11,
+                'user' => 'adam',
+                'reference' => 'TRF-UC023-MULTI-001',
+                'operation_id' => 'MANUAL-UC023-MULTI-B',
+            ]);
+        }, 409);
+
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+        Assert::same(
+            10,
+            (int) $db->query('SELECT ID_INSC_DESTI FROM enrollment_fund_movement')->fetchColumn()
+        );
     }
 
     public function testRejectsUnknownInvoiceBeforeRegisteringInstallment(): void
@@ -314,6 +441,68 @@ final class ManualInstallmentPaymentServiceTest
 
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
+    private function multiEnrollmentInvoicePayload(): array
+    {
+        return Fixtures::invoicePayload([
+            'idempotency_key' => 'UC023|MULTI|INVOICE',
+            'emesa_abans_cobrament' => 1,
+            'lines' => [
+                [
+                    'concept' => 'Curs individual A',
+                    'detail' => 'Curs de prova A',
+                    'quantity' => '1.00',
+                    'unit_price' => '60.00',
+                    'base' => '60.00',
+                    'import_base' => '60.00',
+                    'discount_amount' => '0.00',
+                    'taxable_base' => '60.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                    'iva_pct' => '0.00',
+                    'iva_import' => '0.00',
+                    'total' => '60.00',
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 10,
+                ],
+                [
+                    'concept' => 'Curs individual B',
+                    'detail' => 'Curs de prova B',
+                    'quantity' => '1.00',
+                    'unit_price' => '60.00',
+                    'base' => '60.00',
+                    'import_base' => '60.00',
+                    'discount_amount' => '0.00',
+                    'taxable_base' => '60.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                    'iva_pct' => '0.00',
+                    'iva_import' => '0.00',
+                    'total' => '60.00',
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ],
+            ],
+            'relations' => [
+                [
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 10,
+                    'factura_relacionada' => 500,
+                    'idpag' => 123,
+                    'ds_order' => '999990',
+                    'visible_alumne' => 1,
+                ],
+                [
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'factura_relacionada' => 501,
+                    'idpag' => 124,
+                    'ds_order' => '999991',
+                    'visible_alumne' => 1,
+                ],
+            ],
+        ]);
     }
 
     private function service(\PDO $db): ManualInstallmentPaymentService
