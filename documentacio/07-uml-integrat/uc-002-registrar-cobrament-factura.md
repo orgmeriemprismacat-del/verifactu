@@ -1,5 +1,9 @@
 # UC-02 · Registrar un pagament sobre factura existent — fitxa i UML integrats
 
+> **REVALIDACIÓ 2026-10-07 — ACTUALITZACIÓ AUTORITATIVA.** El contingut històric del 03/10 es conserva com a evidència d’auditoria, però les afirmacions que indiquen que falten HMAC/rols, `PaymentActionGateway`, idempotència intranet o delegació intranet→SIF han quedat superades pel refactor del 04/10. L’estat actual és el de la [fitxa funcional 1.3](../06-fitxes-funcionals/uc-002.md) i de l’[auditoria 2026-10-07](uc-002-auditoria-tracabilitat-2026-10-07.md).
+>
+> **Pendents reals:** CI/MySQL + E2E, decisió sobre ledger genèric per `ID_INSC`, productors de draft per orígens sense factura, orquestradors UC-104/105, família fiscal consolidada, contracte de resultat i eventual auditoria dels rebuigs previs al gateway.
+
 **Estat revalidat 2026-10-03:** nucli `PaymentService`/`PaymentRepository`, idempotència v2 i estats de cobrament implementats; invariants monetaris endurits en aquesta auditoria; mutació llegada `efectuarPagament.php` passada a POST amb sessió/origen/rol. Continuen bloquejant el tancament l’absència del cos real `Intranet::efectuarPagament()`, l’autenticació/rol de `api/payments/register.php`, el wiring de `PaymentActionGateway`, la idempotència intranet i la integració genèrica per `ID_INSC`. **Casos relacionats:** UC-01, UC-04, UC-22, UC-23, UC-24, UC-28, UC-29a, UC-56, UC-86 i UC-105.
 
 **Paquet exhaustiu:** [classes ACTUAL/FINAL](uc-002-classes-actual-final.md) · [seqüències ACTUAL/FINAL](uc-002-sequencies-actual-final.md) · [activitats per pàgina](uc-002-activitats-pagines-actual-final.md) · [inventari PHP/JS](uc-002-inventari-codi-php-js-actual-final-2026-10-03.md) · [auditoria/traçabilitat](uc-002-auditoria-tracabilitat-2026-10-03.md).
