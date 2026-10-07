@@ -43,7 +43,6 @@ final class InvoiceService
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
-        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(
