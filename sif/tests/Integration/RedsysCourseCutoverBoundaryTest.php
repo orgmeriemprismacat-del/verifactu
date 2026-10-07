@@ -287,6 +287,16 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::stringContainsString('hash_equals($expectedGatewayHost, $gatewayHost)', $source);
     }
 
+    public function testCandidateCourseViewInitializesNoviceFlagInsteadOfComparingIt(): void
+    {
+        $source = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/PagamentCursAutomatic.php'
+        );
+
+        Assert::stringContainsString('$recentTitulat = 0;', $source);
+        Assert::same(false, str_contains($source, '$recentTitulat == 0;'));
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
