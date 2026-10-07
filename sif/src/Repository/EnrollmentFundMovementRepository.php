@@ -52,6 +52,60 @@ final class EnrollmentFundMovementRepository
         return $rows[0];
     }
 
+    public function findExternalAllocationsForPayment(
+        \PDO $db,
+        string $uuidPayment,
+        bool $forUpdate = false
+    ): array {
+        $uuidPayment = trim($uuidPayment);
+        if ($uuidPayment === '') {
+            throw SifException::validation('Missing payment UUID for enrollment fund lookup');
+        }
+
+        $sql =
+            "SELECT ID, UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_DESTI, IMPORT, CURRENCY, CORRELATION_ID
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+             ORDER BY ID";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidPayment]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function findFundAllocationsForInvoiceLine(
+        \PDO $db,
+        int $invoiceLineId,
+        bool $forUpdate = false
+    ): array {
+        if ($invoiceLineId <= 0) {
+            throw SifException::validation('Invalid invoice line for enrollment fund lookup');
+        }
+
+        $sql =
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, UUID_PAYMENT,
+                    UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_DESTI, IMPORT
+             FROM enrollment_fund_movement
+             WHERE ID_FACTURA_LINIA = ?
+               AND MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION')
+             ORDER BY ID";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$invoiceLineId]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function insertOrReuseExternalAllocation(
         \PDO $db,
         array $movement
