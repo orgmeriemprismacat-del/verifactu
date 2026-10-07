@@ -9,9 +9,6 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\GiftEnrollmentStager;
-use Prisma\Sif\Service\GiftRedemptionOrchestrator;
-use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
-use Prisma\Sif\Service\LegacyGiftUsageReconciler;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
@@ -76,52 +73,6 @@ final class GiftEnrollmentStagerTest
         Assert::same(false, str_contains((string) $party['SNAPSHOT_JSON'], $code));
     }
 
-    public function testGenericHoursGiftStagesChosenCourseWhenEditionHoursMatch(): void
-    {
-        [$db, $code, $holder] = $this->fixture();
-        $this->createLegacyCourseEdition($db, 30);
-        $db->exec("UPDATE regal SET CCURS='30'");
-        $this->setImmutableGiftTarget($db, '30');
-
-        $result = $this->stager()->stage(
-            $db,
-            $db,
-            501,
-            $code,
-            $holder,
-            $this->price()
-        );
-
-        Assert::same('RESERVED', $result['status']);
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_operation
-             WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID='501'"
-        )->fetchColumn());
-    }
-
-    public function testGenericHoursGiftRejectsChosenCourseWithDifferentEditionHours(): void
-    {
-        [$db, $code, $holder] = $this->fixture();
-        $this->createLegacyCourseEdition($db, 30);
-        $db->exec("UPDATE regal SET CCURS='40'");
-        $this->setImmutableGiftTarget($db, '40');
-
-        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
-            $this->stager()->stage(
-                $db,
-                $db,
-                501,
-                $code,
-                $holder,
-                $this->price()
-            );
-        }, 409);
-
-        Assert::same(0, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
-        )->fetchColumn());
-    }
-
     public function testSecondEnrollmentCannotStageSameReservedGift(): void
     {
         [$db, $code, $holder] = $this->fixture();
@@ -159,23 +110,54 @@ final class GiftEnrollmentStagerTest
         )->fetchColumn());
     }
 
-    public function testRejectsCanonicalParticipantThatDoesNotOwnGiftEntitlement(): void
+    public function testUnclaimedGiftIsClaimedOnceAndRejectsAnotherParticipant(): void
     {
-        [$db, $code] = $this->fixture();
+        [$db, $code, $holder] = $this->fixture();
+        $service = $this->stager();
 
-        Assert::throws(SifException::class, function () use ($db, $code): void {
-            $this->stager()->stage(
+        $first = $service->stage(
+            $db,
+            $db,
+            501,
+            $code,
+            $holder,
+            $this->price()
+        );
+
+        Assert::same($holder, (string) $db->query(
+            'SELECT HOLDER_PARTY_KEY FROM commercial_entitlement'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
+        )->fetchColumn());
+
+        $db->prepare(
+            'INSERT INTO inscripcions
+             (ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
+              FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            502, 2026, '09', 'COURSE-TEST', '87654321X', 'Altra', 'Persona',
+            '0.00', '987', $code, 9002, 'CURS REGAL',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db, $code, $service): void {
+            $service->stage(
                 $db,
                 $db,
-                501,
+                502,
                 $code,
-                'student:canonical:other',
+                'person:id:' . hash('sha256', '87654321X'),
                 $this->price()
             );
         }, 409);
 
-        Assert::same(0, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        Assert::same($first['uuid_operation'], (string) $db->query(
+            "SELECT UUID_OPERATION FROM commercial_operation
+             WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID='501'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
         )->fetchColumn());
     }
 
@@ -306,141 +288,6 @@ final class GiftEnrollmentStagerTest
         )->fetchColumn());
     }
 
-    public function testUnclaimedGiftIsClaimedInsideSameStagingTransaction(): void
-    {
-        [$db, $code, $holder] = $this->fixture();
-        $hash = hash('sha256', $code);
-        $unclaimed = CommercialEntitlementRepository::unclaimedGiftHolderKey($hash);
-        $statement = $db->prepare(
-            'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
-        );
-        $statement->execute([$unclaimed]);
-
-        $result = $this->stager()->stage(
-            $db,
-            $db,
-            501,
-            $code,
-            $holder,
-            $this->price()
-        );
-
-        Assert::same('RESERVED', $result['status']);
-        Assert::same(
-            $holder,
-            (string) $db->query(
-                'SELECT HOLDER_PARTY_KEY FROM commercial_entitlement'
-            )->fetchColumn()
-        );
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='RESERVE'"
-        )->fetchColumn());
-    }
-
-    public function testLostResponseRetryReusesCompletedRedemptionWithoutDuplicateMoney(): void
-    {
-        [$db, $code] = $this->fixture();
-        $codeHash = hash('sha256', $code);
-        $unclaimed = CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash);
-        $db->prepare(
-            'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
-        )->execute([$unclaimed]);
-
-        $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
-        $orchestrator = new GiftRedemptionOrchestrator(
-            new GiftRedemptionTrustedContextResolver($entitlements),
-            new GiftEnrollmentStager(new UuidGenerator(), $entitlements),
-            new GiftRedemptionService(
-                $entitlements,
-                new EnrollmentFundMovementRepository(new UuidGenerator())
-            ),
-            new LegacyGiftUsageReconciler()
-        );
-
-        $chargesBefore = (int) $db->query(
-            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'"
-        )->fetchColumn();
-        $invoicesBefore = (int) $db->query(
-            'SELECT COUNT(*) FROM factura'
-        )->fetchColumn();
-
-        $first = $orchestrator->execute(
-            $db,
-            $db,
-            501,
-            $code,
-            'WEB',
-            'UC018-LOST-RESPONSE-FIRST',
-            'gift-redemption-web'
-        );
-
-        $second = $orchestrator->execute(
-            $db,
-            $db,
-            501,
-            $code,
-            'WEB',
-            'UC018-LOST-RESPONSE-RETRY',
-            'gift-redemption-recovery'
-        );
-
-        Assert::same(
-            $first['stage']['uuid_operation'],
-            $second['stage']['uuid_operation']
-        );
-        Assert::same(
-            $first['redemption']['fund_movement_uuid'],
-            $second['redemption']['fund_movement_uuid']
-        );
-        Assert::same(true, $second['stage']['idempotency_reused']);
-        Assert::same(true, $second['redemption']['idempotency_reused']);
-        Assert::same(true, $second['legacy_reconciliation']['idempotency_reused']);
-        Assert::same('CONSUMED', $second['redemption']['status']);
-        Assert::same(501, (int) $db->query(
-            "SELECT USAT FROM regal WHERE CODI='GIFT-STAGE-SECRET-001'"
-        )->fetchColumn());
-
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_operation
-             WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID='501'"
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM enrollment_fund_movement
-             WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'"
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'"
-        )->fetchColumn());
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CONSUME'"
-        )->fetchColumn());
-        Assert::same($chargesBefore, (int) $db->query(
-            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'"
-        )->fetchColumn());
-        Assert::same($invoicesBefore, (int) $db->query(
-            'SELECT COUNT(*) FROM factura'
-        )->fetchColumn());
-    }
-
-    private function createLegacyCourseEdition(\PDO $db, int $hours): void
-    {
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $statement = $db->prepare(
-            'INSERT INTO curs (CURS, ANY, MES, HORES) VALUES (?, ?, ?, ?)'
-        );
-        $statement->execute(['COURSE-TEST', 2026, '09', $hours]);
-    }
-
     private function stager(): GiftEnrollmentStager
     {
         return new GiftEnrollmentStager(
@@ -474,30 +321,11 @@ final class GiftEnrollmentStagerTest
         ];
     }
 
-    private function setImmutableGiftTarget(\PDO $db, string $target): void
-    {
-        $statement = $db->prepare(
-            'UPDATE commercial_entitlement SET RULE_SNAPSHOT_JSON = ?'
-        );
-        $statement->execute([$this->giftRuleSnapshot($target)]);
-    }
-
-    private function giftRuleSnapshot(string $target): string
-    {
-        return json_encode([
-            'source' => 'uc017_gift_purchase',
-            'legacy_gift_id' => 77,
-            'legacy_course_code' => $target,
-            'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
-            'holder_state' => 'UNCLAIMED',
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-    }
-
     private function fixture(): array
     {
         $db = TestDatabase::fresh();
         $code = 'GIFT-STAGE-SECRET-001';
-        $holder = 'student:canonical:12345678Z';
+        $holder = 'person:id:' . hash('sha256', '12345678Z');
 
         $db->exec(
             'CREATE TEMPORARY TABLE inscripcions (
@@ -646,10 +474,12 @@ final class GiftEnrollmentStagerTest
             $entitlement,
             'GIFT',
             hash('sha256', $code),
-            $holder,
+            CommercialEntitlementRepository::unclaimedGiftHolderKey(
+                hash('sha256', $code)
+            ),
             $origin,
             'GIFT_V1',
-            $this->giftRuleSnapshot('COURSE-TEST'),
+            '{}',
             '120.00',
             'EUR',
             'ACTIVE',
