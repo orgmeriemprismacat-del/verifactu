@@ -12,7 +12,7 @@ Vegeu [classes](uc-008-classes-actual-final.md), [seqüències](uc-008-sequencie
 | P-INC-01 | `pay.prisma.cat/sif/incidencies` · llistat | filtres, prioritat/estat, obrir detall | UI implementada al codi; desplegament no verificat | panell autenticat |
 | P-INC-02 | detall d'incidència | capçalera, recurs, timeline, evidències | UI + timeline implementats al codi | expedient complet |
 | P-INC-03 | accions de lifecycle | assignar, evidència, resoldre, dismiss, reobrir | UI + API + servei implementats; E2E pendent | controls per rol |
-| P-INC-04 | Intranet · VERI*FACTU | indicador, resum, fallback i handoff | resum read-only + fallback de sessió + handoff implementats | desplegament + E2E real |
+| P-INC-04 | Intranet · VERI*FACTU | indicador, resum, fallback i handoff | resum read-only + fallback + endpoints same-origin + handoff vinculat a entorn | desplegament + E2E real |
 | A-INC-05 | obertura automàtica | Redsys, AEAT integritat/dead-letter | implementat per les fonts auditades del UC-008 | ampliar només quan s'incorpori un nou detector |
 | A-INC-06 | reparació | derivació a UC específic | manual/orquestrada per cas | derivació explícita correlacionada |
 | A-INC-07 | acceptació d'entorn | pay-pre, intranet-pre, E2E, menú, gestor, gate | tooling implementat i fail-closed | evidència real `ok=true` |
@@ -260,7 +260,9 @@ K -->|no| M[Mostrar indisponibilitat; mai fals 0]
 I --> N[Usuari prem Obrir incidències SIF]
 N --> O[sifPanelLaunch.php valida sessió + CSRF]
 O --> P[SifPanelLaunchToken crea handoff HMAC d'un sol ús]
-P --> Q[POST cap al SIF configurat per l'entorn]
+P --> R{host compatible amb SIF_ENV?}
+R -->|no| X[STOP]
+R -->|sí| Q[POST cap al SIF configurat per l'entorn]
 ```
 
 ### FINAL
@@ -304,8 +306,9 @@ L -->|sí| M[uc-008-closure-validation.json ok=true]
 ```mermaid
 flowchart TD
 A[Acceptació a pay-pre + intranet-pre] --> B[Cap prova toca producció]
-B --> C[Host E2E lligat explícitament a pay-pre]
-C --> D[Menú acreditat com preproduction]
+B --> C[Host runtime i E2E lligats explícitament a pay-pre]
+C --> C2[Retorns/deep-links lligats a intranet-pre]
+C2 --> D[Menú acreditat com preproduction]
 D --> E[Lifecycle gestor sintètic complet]
 E --> F[Gate final amb SHA-256 i sense secrets]
 F --> G[ENVIRONMENT_CLOSED]
@@ -318,3 +321,8 @@ F --> G[ENVIRONMENT_CLOSED]
 **Parells ACTUAL/FINAL:** 10.  
 **UI implementada al repositori:** 4 de 4 superfícies; acceptació real de preproducció encara pendent.  
 **No s'ha inventat cap pantalla com a implementada.**
+
+
+## 12. Addenda de revalidació · 08/10/2026
+
+P-INC-04 ja no depèn de URLs absolutes de producció: els AJAX i assets de la intranet són same-origin; el launch valida la correspondència entre `SIF_ENV` i el host pay; i el panell SIF rep una base d'intranet per entorn per als retorns i deep-links. L'acceptació real continua pendent fins executar el runbook a `pay-pre`/`intranet-pre`.
