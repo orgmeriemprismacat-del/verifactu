@@ -18,7 +18,7 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CourseChangeCommandServiceTest
 {
-    public function testNoInvoiceFollowsEconomicBeforeAcademicThenCommunications(): void
+    public function testUnmaterializedCollectedFundsBlockAcademicPhase(): void
     {
         $db = TestDatabase::fresh();
         $service = $this->service($db);
@@ -35,22 +35,43 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi sol·licitat',
         ]));
 
-        Assert::same('ACADEMIC_PENDING', $confirmed['status']);
+        Assert::same('FAILED_REQUIRES_REVIEW', $confirmed['status']);
+        Assert::same('REVIEW', $confirmed['next_phase']);
         Assert::same(
             ['CONFIRMATION', 'EVENT', 'ECONOMIC', 'FISCAL'],
             array_column($confirmed['phases'], 'PHASE')
         );
-        Assert::same('REALLOCATE_PARTIAL_AND_COLLECT_DIFFERENCE', $confirmed['economic_action']);
-
-        $completed = $service->completeAcademic($actor, [
-            'uuid_event' => $confirmed['uuid_event'],
-            'target_enrollment_id' => 99,
-            'academic_result' => ['moodle' => 'OK'],
-        ]);
-        Assert::same('COMPLETED', $completed['status']);
         Assert::same(
-            ['CONFIRMATION', 'EVENT', 'ECONOMIC', 'FISCAL', 'ACADEMIC', 'COMMUNICATIONS'],
-            array_column($completed['phases'], 'PHASE')
+            'PENDING_EXECUTION',
+            (string) $confirmed['phases'][2]['RESULT']
+        );
+        Assert::same(
+            'BLOCKED_ECONOMIC',
+            (string) $confirmed['phases'][3]['RESULT']
+        );
+        Assert::same(
+            'REALLOCATE_PARTIAL_AND_COLLECT_DIFFERENCE',
+            $confirmed['economic_action']
+        );
+
+        $statuses = [];
+        foreach ($confirmed['movements'] as $movement) {
+            $statuses[(string) $movement['MOVEMENT_TYPE']] =
+                (string) $movement['STATUS'];
+        }
+        Assert::same('PLANNED', $statuses['REALLOCATE_COLLECTED_FUNDS']);
+        Assert::same('COMMITTED', $statuses['RECEIVABLE']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeAcademic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'academic_result' => ['moodle' => 'OK'],
+                ]);
+            },
+            409
         );
 
         $reused = $service->confirm($actor, array_merge($input, [
@@ -59,8 +80,7 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi sol·licitat',
         ]));
         Assert::same(true, $reused['idempotency_reused']);
-        Assert::same('COMPLETED', $reused['status']);
-        Assert::same(99, $reused['target_enrollment_id']);
+        Assert::same('FAILED_REQUIRES_REVIEW', $reused['status']);
     }
 
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
@@ -101,7 +121,7 @@ final class CourseChangeCommandServiceTest
             'expected_preview_fingerprint' => $firstPreview['preview_fingerprint'],
             'reason' => 'Primer canvi pendent',
         ]));
-        Assert::same('ACADEMIC_PENDING', $first['status']);
+        Assert::same('FAILED_REQUIRES_REVIEW', $first['status']);
 
         $secondInput = $this->input(61, 'A', 'C', '100.00', '130.00', '40.00');
         $secondPreview = $service->preview($actor, $secondInput);
