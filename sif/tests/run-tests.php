@@ -32,11 +32,42 @@ foreach ($testFiles as $file) {
     require_once $file;
 }
 
+$requestedTestClasses = array_values(array_filter(
+    array_map(
+        static fn (string $value): string => trim($value),
+        explode(',', (string) (getenv('SIF_TEST_CLASSES') ?: ''))
+    ),
+    static fn (string $value): bool => $value !== ''
+));
+
 $classes = array_filter(
     get_declared_classes(),
-    static fn (string $class): bool => str_starts_with($class, 'Prisma\\Sif\\Tests\\')
-        && str_ends_with($class, 'Test')
+    static function (string $class) use ($requestedTestClasses): bool {
+        if (!str_starts_with($class, 'Prisma\\Sif\\Tests\\') || !str_ends_with($class, 'Test')) {
+            return false;
+        }
+
+        if ($requestedTestClasses === []) {
+            return true;
+        }
+
+        $separator = strrpos($class, '\\');
+        $shortName = $separator === false ? $class : substr($class, $separator + 1);
+
+        return in_array($class, $requestedTestClasses, true)
+            || in_array($shortName, $requestedTestClasses, true);
+    }
 );
+
+if ($requestedTestClasses !== [] && $classes === []) {
+    fwrite(
+        STDERR,
+        '[INFRASTRUCTURE FAIL] No test classes matched SIF_TEST_CLASSES='
+        . implode(',', $requestedTestClasses)
+        . PHP_EOL
+    );
+    exit(1);
+}
 
 $passed = 0;
 $failed = 0;
