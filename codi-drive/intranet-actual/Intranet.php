@@ -35380,7 +35380,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			else $dateReclamat = '';
 
 			$buttonValidar = 	$this->obtenirLabel('reclamar-'.$idInsc, 'lightRed no_marcat pointer w-100', 'NO'.$this->obtenirIconaMaterials('', '', 'sentiment_very_dissatisfied', 'dona de baixa'));
-				$table .= "<tr ".$classAccess.">
+				$table .= "<tr data-id-insc='".$idInsc."' ".$classAccess.">
 					".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $labels)."
 					".$this->mostrarFilaTaulaResponsive($titolsInscr[1], $any)."
 					".$this->mostrarFilaTaulaResponsive($titolsInscr[2], $mes)."
@@ -36473,7 +36473,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				$buttonValidar = 	$this->obtenirLabel('', 'red error pointer w-100', 'NO HI HA DATA DE RECLAMACIÓ');
 			}
 
-			$table .= "<tr>
+			$table .= "<tr data-id-insc='".$idInsc."'>
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $any)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[1], $mes)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[2], $curs)."
@@ -36926,7 +36926,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				$buttonValidar = 	$this->obtenirLabel('', 'red error pointer w-100', 'NO HI HA DATA DE RECLAMACIÓ');
 			}
 
-			$table .= "<tr>
+			$table .= "<tr data-id-insc='".$idInsc."'>
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $any)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[1], $mes)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[2], $curs)."
@@ -37302,7 +37302,7 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				$buttonValidar = 	$this->obtenirLabel('', 'red error pointer w-100', 'NO HI HA DATA DE RECLAMACIÓ');
 			}
 
-			$table .= "<tr>
+			$table .= "<tr data-id-insc='".$idInsc."'>
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $any)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[1], $mes)."
 			".$this->mostrarFilaTaulaResponsive($titolsInscr[2], $curs)."
