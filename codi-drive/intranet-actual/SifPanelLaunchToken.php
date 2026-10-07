@@ -14,7 +14,7 @@ final class SifPanelLaunchToken
         ?string $secret = null
     ) {
         $environment = strtolower(trim((string) (
-            getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'production'
+            getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'local'
         )));
         $defaultUrl = match ($environment) {
             'preproduction' => 'https://pay-pre.prisma.cat/sif/incidencies/',
