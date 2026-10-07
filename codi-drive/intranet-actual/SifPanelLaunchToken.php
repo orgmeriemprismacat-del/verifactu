@@ -20,7 +20,8 @@ final class SifPanelLaunchToken
             'preproduction' => 'https://pay-pre.prisma.cat/sif/incidencies/',
             'test' => 'https://pay-test.prisma.cat/sif/incidencies/',
             'development', 'dev' => 'https://pay-dev.prisma.cat/sif/incidencies/',
-            default => 'https://pay.prisma.cat/sif/incidencies/',
+            'production' => 'https://pay.prisma.cat/sif/incidencies/',
+            default => '',
         };
 
         $this->url = trim((string) ($url ?? getenv('SIF_PANEL_INCIDENTS_URL') ?: $defaultUrl));
@@ -41,7 +42,7 @@ final class SifPanelLaunchToken
         }
 
         $host = strtolower(trim((string) ($parts['host'] ?? '')));
-        if (preg_match('/^pay(?:-(?:dev|test|pre))?\\.prisma\\.cat$/D', $host) !== 1) {
+        if (preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
             throw new RuntimeException('SIF panel launch URL host is not allowed');
         }
 
