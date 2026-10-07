@@ -78,7 +78,7 @@ EnviarInscripcioPack --> EdicioPack : determina components/preus
 - `EdicioPack.php`: resol edició, curs, dates, preu i obertura; `inscripcioOberta()` usa ara una data límit amb signe (`data_inici + dies`) i comparació real contra avui.
 - `InscripcioPack.php`: genera el formulari.
 - `PublicWebMutationAuthorization.php`: és l'única autoritat per `Origin`/`Referer` de la mutació pública; llegeix `WEB_ALLOWED_ORIGINS`, exigeix `X-Requested-With: XMLHttpRequest` i falla amb 403 fora de l'allowlist.
-- `PackConfirmationToken.php`: encapsula el token temporal de confirmació PACK v2; usa AES-256-CBC amb clau derivada, HMAC SHA-256 amb clau separada sobre domini + IV + ciphertext, Base64URL i TTL de 24 h. La MAC es valida abans de desxifrar.\n- `mostrar_pagina_confirmacio_pagament_grup_automatic.php`: consumidor exclusiu de la confirmació PACK; llegeix `$_GET['keyEncr']`, delega tota la criptografia al helper i només després construeix `PagamentGrupAutomatic`.\n- `enviarInscripcioPack.php`: rep dades per **POST**, delega `Origin`/`Referer` al guard configurable i conserva `Sec-Fetch-Site` com a defensa addicional; valida `REQUEST_ID` UUID v4 i fingerprint SHA-256, serialitza reintents amb named lock i resol `REUSED/409` abans dels validators legacy i de rellegir el pack actual. Per una alta nova exigeix que **totes les edicions** continuïn obertes, recalcula imports des de BD, genera `IDPAG` i crea N files `inscripcions` amb snapshot comercial + `RID/RH1` dins una transacció única. En error fa rollback i garanteix l'alliberament dels locks.
+- `PackConfirmationToken.php`: encapsula el token temporal de confirmació PACK v2; usa AES-256-CBC amb clau derivada, HMAC SHA-256 amb clau separada sobre domini + IV + ciphertext, Base64URL i TTL de 24 h. La MAC es valida abans de desxifrar.\n- `pagina_confirmacio_grup_automatic.php` rep el token v2 per POST, el converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path restringit i redirigeix amb 303 a URL neta; `mostrar_pagina_confirmacio_pagament_grup_automatic.php` llegeix la cookie i delega tota la criptografia al helper.\n- `PackPaymentAccessToken.php` (PR #216) protegeix l'accés persistent al pagament PACK amb prefix `pv2`, MAC sobre domini+IV+ciphertext i claus derivades separades; `pagina_pagament_grup_automatic.php` intercanvia el fragment per cookie HttpOnly i el consumidor AJAX prioritza aquesta cookie.\n- `enviarInscripcioPack.php`: rep dades per **POST**, delega `Origin`/`Referer` al guard configurable i conserva `Sec-Fetch-Site` com a defensa addicional; valida `REQUEST_ID` UUID v4 i fingerprint SHA-256, serialitza reintents amb named lock i resol `REUSED/409` abans dels validators legacy i de rellegir el pack actual. Per una alta nova exigeix que **totes les edicions** continuïn obertes, recalcula imports des de BD, genera `IDPAG` i crea N files `inscripcions` amb snapshot comercial + `RID/RH1` dins una transacció única. En error fa rollback i garanteix l'alliberament dels locks.
 - Els dos `realitzaPagamentPackAutomatic.php` productius han estat **eliminats físicament**. Només resta l'arnès `realitzaPagamentPackAutomaticProva.php`, restringit a test/preproducció i fail-closed.
 
 ## 2. Classes ACTUAL — SIF ja implementat
@@ -171,7 +171,7 @@ InvoiceService --> PaymentRepository
 
 ## 3. Classes FINAL / contracte tancat
 
-El disseny FINAL propi d'UC-015 ja no té una classe de negoci pendent de crear. Les peces que defineixen el contracte executable són les mateixes que consten a l'ACTUAL endurit; el que resta és **acceptació d'entorn** i la dependència UC-58, no programació UC-015.
+El nucli fiscal/econòmic FINAL d'UC-015 no té una classe de negoci pendent de crear. **Reauditoria 08/10:** la frontera d'accés persistent al pagament sí requereix el nou `PackPaymentAccessToken` del PR #216 i el cutover del format legacy; per tant no es pot afirmar encara que només resti acceptació d'entorn.
 
 ```mermaid
 classDiagram
@@ -226,7 +226,7 @@ class LegacySyncService {
 
 EnviarInscripcioPack --> PublicWebMutationAuthorization
 EnviarInscripcioPack --> PackConfirmationToken : token temporal v2
-PackConfirmationToken --> ConfirmacioPackEndpoint : fragment -> GET codificat
+PackConfirmationToken --> ConfirmacioPackEndpoint : POST -> cookie HttpOnly -> 303
 ConfirmacioPackEndpoint --> PagamentGrupAutomatic : ID_INSC validat
 PagamentGrupAutomatic --> PackPaymentGate : formulari continua al checkout
 EnviarInscripcioPack --> PackPaymentGate : IDPAG creat
@@ -262,7 +262,7 @@ RedsysLegacySyncingProcessor --> LegacySyncService
 
 - **Documentat:** sí.
 - **Implementat:** sí, inclosa frontera pública configurable, ordre comercial v1, retirada del callback productiu, fiscal/econòmic, ledger, outbox enqueue i sync legacy.
-- **Verificat:** el baseline anterior a SEC-015-01 està acreditat pel PR #149 (`SIF checks` + `SIF PHP MySQL tests`, **971 passed / 0 failed**). `PackConfirmationToken` i la nova frontera de confirmació estan verificats per inspecció i tests escrits, però **la CI del PR #171 és pendent**.
+- **Verificat:** PR #171 acredita la frontera de confirmació amb **121 passed / 0 failed** al gate selectiu UC-015 i **1305 passed / 0 failed** a la suite global. El nou SEC-015-02/PR #216 té proves escrites però necessita la seva pròpia CI i el cutover legacy.
 - **Pendent d'acceptació operativa:** evidència navegador/Redsys sobre preproducció i transport/cutover real de l'outbox PACK. `NotificationOutboxDeliveryService` ja aporta el gate genèric claim/complete; el worker/transport SMTP productiu no queda acreditat aquí.
 
 
@@ -282,3 +282,55 @@ RedsysLegacySyncingProcessor --> LegacySyncService
 - El PR #149 només corregeix proves desfasades; no introdueix una arquitectura productiva diferent.
 - Per a notificacions, el model ACTUAL incorpora ara el gate genèric `NotificationOutboxDeliveryService`; l'adaptador/worker de transport operatiu continua fora del tancament de codi UC-015.
 - Vegeu [inventari PHP/JS 04/10](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) i [reconciliació main 04/10](uc-015-reconciliacio-main-2026-10-04.md).
+
+
+## 8. Reauditoria de classes — SEC-015-02 · 2026-10-08
+
+La revisió del canal persistent afegeix una frontera que no constava als diagrames anteriors:
+
+```mermaid
+classDiagram
+direction LR
+class EnviarInscripcioPack {
+  +crea IDPAG i N inscripcions
+  +genera PackPaymentAccessToken pv2
+}
+class PackPaymentAccessToken {
+  <<PR216>>
+  +encode(idPag,key) token
+  +decode(token,key) idPag
+  +AES-256-CBC
+  +HMAC domini+IV+ciphertext
+}
+class PaginaPagamentPersistent {
+  <<PR216>>
+  +fragment pv2 -> POST
+  +cookie Secure HttpOnly SameSite=Strict
+  +303 URL neta
+  +send_page_view=false
+}
+class MostrarPaginaPagamentAjax {
+  <<PR216>>
+  +cookie pv2 primer
+  +legacy opt-in
+}
+class PagamentGrupAutomatic {
+  +mostrar()
+}
+class PackPaymentGate {
+  +assertCanPrepare()
+}
+class SifPaymentIntentClient {
+  +create()
+}
+
+EnviarInscripcioPack --> PackPaymentAccessToken : token persistent
+PackPaymentAccessToken --> PaginaPagamentPersistent : /pagaments/#pv2
+PaginaPagamentPersistent --> MostrarPaginaPagamentAjax : cookie restringida
+MostrarPaginaPagamentAjax --> PackPaymentAccessToken : decode abans de mostrar
+MostrarPaginaPagamentAjax --> PagamentGrupAutomatic
+PagamentGrupAutomatic --> PackPaymentGate
+PackPaymentGate --> SifPaymentIntentClient
+```
+
+**Legacy:** el consumidor antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda darrere `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`; el format no autentica l'IV i no forma part del FINAL. Fins inventariar tots els productors compartits i retirar aquesta compatibilitat, l'estat de la frontera és **IMPLEMENTAT EN BRANCA / CUTOVER PENDENT**.
