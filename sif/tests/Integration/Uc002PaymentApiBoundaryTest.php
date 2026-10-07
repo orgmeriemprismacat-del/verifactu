@@ -32,6 +32,10 @@ final class Uc002PaymentApiBoundaryTest
         Assert::stringContainsString('PaymentOutcomeMapper', $source);
         Assert::stringContainsString("\$result['outcome'] = \$outcomes->success(\$result)", $source);
         Assert::stringContainsString("'outcome' => \$outcomes->failure(\$exception)", $source);
+        Assert::stringContainsString("'VALIDATION_REJECTED'", $source);
+        Assert::stringContainsString("'ACCESS_DENIED'", $source);
+        Assert::stringContainsString("'result' => 'REJECTED'", $source);
+        Assert::stringContainsString("'UC002_ACCESS_DENIED'", $source);
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
