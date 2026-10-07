@@ -1,0 +1,154 @@
+# UC-007 · Auditoria de tancament — 2026-10-08
+
+**Cas d'ús:** Consultar factura, estat i document.  
+**Repositori:** `orgmeriemprismacat-del/verifactu`.  
+**Base revalidada:** `main` a `a26e58f4959b41bea76d11e500c77c524067a331`.  
+**Branca de tancament:** `audit/uc-007-tancament-2026-10-08`.
+
+## 1. Objectiu
+
+Reconciliar el paquet UC-007 amb el `main` posterior al PR #135 i separar de forma auditable:
+
+- **DOCUMENTAT**;
+- **IMPLEMENTAT**;
+- **VERIFICAT EN TEST**;
+- **PENDENT RUNTIME/PREPRODUCCIÓ**.
+
+La revisió no confon existència de codi amb evidència de producció ni PASS històric amb PASS del head d'entrega.
+
+## 2. Troballes que s'han tancat documentalment
+
+### UC007-CLOSE-01 · Fitxa funcional desactualitzada
+
+**Tancat.** La fitxa passa a versió 2.2 i incorpora:
+
+- relacions resoltes de rectificatives;
+- classificació `is_before_payment/is_rectificative/is_rectified_original/is_historical`;
+- assets executables actuals;
+- separació UC-007/UC-042;
+- frontera UC-007 → UC-074/005;
+- criteri actual de tancament.
+
+### UC007-CLOSE-02 · Inventari PHP/JS no reflectia els assets actuals
+
+**Tancat.**
+
+Estat executable:
+
+- `/js/alumnes-factura.js?ver=1.5`;
+- `/js/alumnes-mostrar-alumne.js?ver=2.1`;
+- `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1` sota flag UC-042;
+- `js/alumnes-factura-sif.js` retirat.
+
+### UC007-CLOSE-03 · UML de classes no incloïa relacions resoltes
+
+**Tancat documentalment.**
+
+S'ha afegit `findResolvedRelations()`, `RECTIFIED_ORIGIN`, flags del read model i fronteres UC-042/UC-005/074.
+
+### UC007-CLOSE-04 · UML de seqüència no cobria rectificativa → original → fact_rels
+
+**Tancat documentalment.**
+
+S'han afegit:
+
+- S10 relacions resoltes;
+- S11 convivència UC-042;
+- S12 transició explícita a UC-074/005.
+
+### UC007-CLOSE-05 · Activitats no reflectien el main actual
+
+**Tancat documentalment.**
+
+S'ha afegit el flux de relacions resoltes, el panell UC-042 adjacent i el flux de correcció fiscal fora de UC-007.
+
+### UC007-CLOSE-06 · Traçabilitat continuava ancorada al head del PR #135
+
+**Tancat documentalment.**
+
+La matriu diferencia ara:
+
+- PASS CI històric;
+- test present;
+- CI actual no acreditat;
+- runtime pendent.
+
+## 3. Millora de verificació introduïda
+
+### UC007-CLOSE-07 · No hi havia un CI independent del UC-007
+
+**Tancat en infraestructura de proves.**
+
+`sif/tests/run-tests.php` admet ara `SIF_TEST_CLASSES` de forma optativa. Sense aquesta variable conserva exactament el comportament de suite completa.
+
+S'ha afegit:
+
+`.github/workflows/uc007-sif-checks.yml`
+
+amb:
+
+- MySQL de test;
+- lint PHP de les fronteres UC-007/080;
+- lint JavaScript de les dues pantalles i UI UC-042 adjacent;
+- execució dirigida de:
+  - `Uc007IntranetBoundaryTest`;
+  - `InvoiceQueryServiceTest`;
+  - `ResolvedInvoiceVisibilityPolicyTest`;
+  - `InternalInvoiceScopeResolverTest`;
+  - `InternalApiAuthenticatorTest`;
+  - `InvoiceDocumentAccessServiceTest`;
+  - `StudentEconomicMostrarAlumneBoundaryTest`.
+
+Això permet separar una regressió UC-007 de fallades globals de PACK, Redsys o altres UC.
+
+## 4. Estat funcional actual
+
+| Bloc | Documentat | Implementat | Test present | Runtime pendent |
+| --- | --- | --- | --- | --- |
+| query UUID/criteris | sí | sí | sí | E2E |
+| relacions directes | sí | sí | sí | dades reals |
+| relacions `RECTIFIED_ORIGIN` | sí | sí | sí | dades reals |
+| FULL/MINIMAL | sí | sí | sí | rols reals |
+| HMAC/anti-replay | sí | sí | sí | secret/clock real |
+| /alumnes/factura/ | sí | sí | sí | navegador |
+| AL-16/17/18 | sí | sí | sí | navegador |
+| UC-080 | sí | sí | sí | storage/hash real |
+| UC-042 convivència | sí | sí | sí | E2E combinat |
+| fallback legacy read-only | sí | sí | sí | retirada final |
+
+## 5. Pendents que continuen oberts
+
+Aquests no es poden tancar només editant codi/documentació local:
+
+1. conservar un run PASS del workflow UC-007 sobre el head d'entrega;
+2. E2E de `/alumnes/factura/`;
+3. AL-16, AL-17 i AL-18 en preproducció;
+4. FULL/MINIMAL amb rols reals i revocació durant sessió;
+5. HMAC/secrets/clock de l'entorn;
+6. storage privat real, permisos, PDF/QR/XML i hashes;
+7. ledger `fiscal_document_access` real;
+8. històriques, grup/empresa, original i rectificativa amb dades reals;
+9. factura legacy amb `generada IS NULL` abans/després de descàrrega;
+10. concurrència real del PDF temporal;
+11. retirada definitiva del fallback;
+12. canals externs UC-102/126 si entren en l'abast.
+
+## 6. Criteri de tancament
+
+### Es pot afirmar
+
+**UC-007 està documentat i implementat en codi, amb cobertura automatitzada específica disponible.**
+
+### Encara no es pot afirmar
+
+**UC-007 està implementat i provat en producció.**
+
+Per promocionar-lo a tancat cal:
+
+- workflow UC-007 verd sobre el head concret;
+- matriu E2E/preproducció amb evidència;
+- storage/rols/secrets/flags reals verificats.
+
+## 7. Estat global
+
+**DOCUMENTAT + IMPLEMENTAT EN CODI + VERIFICACIÓ AUTOMATITZADA PARCIAL/AVANÇADA + RUNTIME/PREPRODUCCIÓ PENDENT.**
