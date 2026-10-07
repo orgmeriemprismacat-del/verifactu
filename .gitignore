@@ -40,3 +40,6 @@ codi-drive/**/parametres_connexio.php
 
 # Artefactes temporals generats durant les revisions locals.
 .codex-temp/
+
+# Token temporal del verificador runtime via FTP/HTTP.
+sif/config/runtime-verification.token
