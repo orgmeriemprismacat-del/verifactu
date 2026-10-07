@@ -354,26 +354,39 @@ La reconciliació no pot crear una factura nova ni alterar el registre fiscal im
 
 ## 13. A09-12 · Activació de producció
 
-### ACTUAL
+### ACTUAL — release gate implementat
 
 ```mermaid
 flowchart TD
-    A[Intent endpoint producció] --> B[SoapTransport constructor]
-    B --> C[Rebutjat]
+    A[run-aeat-worker --send-production] --> B{SIF_ENV=production?}
+    B -- No --> Z[Bloqueig sense xarxa]
+    B -- Sí --> C{SIF_AEAT_MODE=production?}
+    C -- No --> Z
+    C -- Sí --> D{Endpoint = PROD canònic?}
+    D -- No --> Z
+    D -- Sí --> E[AeatReleaseGate fromConfig]
+    E --> F{Flag + release id + fitxer privat coherents?}
+    F -- No --> Z
+    F -- Sí --> G[AeatPreflight]
+    G --> H{ready?}
+    H -- No --> Z
+    H -- Sí --> I[Construir SoapTransport PROD + gate]
+    I --> J[Abans de send: revalidar gate]
+    J --> K{gate encara obert?}
+    K -- No --> Z
+    K -- Sí --> L[SOAP/mTLS AEAT PROD]
 ```
 
-### FINAL
+### FINAL / criteri de sortida
 
-```mermaid
-flowchart TD
-    A[Release candidata] --> B[Tests locals]
-    B --> C[Tests integració sif_test]
-    C --> D[Preproducció AEAT acreditada]
-    D --> E[Certificat/representació validats]
-    E --> F[Procediment rollback i incidències]
-    F --> G[Aprovació de release]
-    G --> H[Permetre endpoint producció]
-```
+El flux de codi ja existeix. El FINAL no requereix una arquitectura nova, sinó acreditar:
+1. CI del tall vigent;
+2. configuració privada real;
+3. certificat/representació vàlids;
+4. preproducció AEAT TEST satisfactòria;
+5. procediment rollback/incidències;
+6. release id i fitxer d'aprovació;
+7. evidència que el ledger d'intents conserva l'entorn real.
 
 ---
 
@@ -399,7 +412,7 @@ flowchart TD
 - **Implementat backend preproducció:** sí, amb fencing, ledger d'intents i REVIEW fusionats a `main`.
 - **Panell web:** implementat; alta/configuració del menú de preproducció pendent.
 - **Proves escrites:** sí; ampliades per intents, resultat incert, fencing, consulta operativa i reconciliació REVIEW.
-- **Proves UC-009 revalidades:** 558/0 (30/09) i 917/6 global (02/10) són evidències històriques. El workflow dedicat del PR va acreditar posteriorment 57/57 UC-009 PASS abans de les extensions d'evidència/autorització; el head final necessita el seu propi PASS.
+- **Proves UC-009 revalidades:** el HEAD final del PR #133 va obtenir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` en SUCCESS; el PR #184 també va verificar el transport TEST/PROD. El HEAD #213 necessita el seu propi PASS.
 - **Enviament AEAT real de preproducció:** pendent d'evidència.
 - **Producció:** no habilitada.
 
@@ -443,9 +456,9 @@ flowchart TD
 | P-AEAT-07 | Preflight modal | booleans segurs de `AeatPreflight` | incorporar al checklist release |
 | P-AEAT-08 | Bridge AJAX | POST + sessió; CSRF per mutació | mantenir secrets només servidor |
 | P-AEAT-09 | API operativa | read/reconcile roles fail-closed | configurar rols reals |
-| P-AEAT-10 | Worker CLI | preproduction + `--send-test` | planificació/operació d'entorn |
+| P-AEAT-10 | Worker CLI | `--send-test` amb `SIF_AEAT_MODE=test` en development/test/preproduction; `--send-production` només en production + gate | planificació/operació d'entorn i CI del tall |
 | P-AEAT-11 | Menu `apartats` | no acreditat a l'entorn | preflight read-only + alta idempotent |
-| P-AEAT-12 | Producció | bloquejada per `SoapTransport` | habilitació explícita post-qualificació |
+| P-AEAT-12 | Producció | transport PROD implementat amb `AeatReleaseGate`; NO-GO operatiu | qualificació, certificat/configuració, release i evidència real |
 
 Vegeu també [classes ACTUAL/FINAL](./uc-009-classes-actual-final.md), [seqüències ACTUAL/FINAL](./uc-009-sequencies-actual-final.md) i [auditoria/traçabilitat 03/10](./uc-009-auditoria-tracabilitat-2026-10-03.md).
 
@@ -488,3 +501,27 @@ flowchart TD
     L -- No --> M[No mostrar botons reconcile]
     L -- Sí --> N[Mostrar accions + CSRF]
 ```
+
+## 18. A09-14 · Persistència de l'entorn de l'intent
+
+### ACTUAL corregit al PR #213 / FINAL
+
+```mermaid
+flowchart TD
+    A[run-aeat-worker carrega SIF_ENV] --> B[Crear SerialWorker amb runtimeEnvironment]
+    B --> C[AeatSubmissionAttemptRepository runtimeEnvironment]
+    C --> D{Entorn admès?}
+    D -- No --> E[Fail closed]
+    D -- Sí --> F[begin attempt]
+    F --> G[INSERT ENVIRONMENT = runtimeEnvironment]
+    G --> H[Transport]
+```
+
+**Invariant de traçabilitat:** un intent productiu s'ha de registrar com `production`; no pot quedar etiquetat com `preproduction`.
+
+## 19. Revalidació d'activitats post-runtime — 2026-10-08
+
+- A09-12 deixa de representar PROD com a impossible en codi: ara és release-gated i continua NO-GO operatiu.
+- A09-14 cobreix el GAP09-29 i la propagació de `SIF_ENV` fins al ledger.
+- P-AEAT-10 i P-AEAT-12 queden alineats amb `SIF_AEAT_MODE` i els dos objectius CLI.
+- El tancament tècnic d'aquest tall resta pendent del CI del HEAD #213; el tancament operatiu resta pendent de preproducció real.
