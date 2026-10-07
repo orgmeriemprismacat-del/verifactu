@@ -136,17 +136,19 @@ final class VerifactuDocumentRuntimeVerifier
     {
         $root = realpath(trim($this->storageRoot));
         if ($root === false) {
-            throw new \RuntimeException('Private document root could not be resolved');
+            throw new \\RuntimeException('Private document root could not be resolved');
         }
 
         $nonce = bin2hex(random_bytes(12));
         $storageKey = 'runtime-checks/probe-' . $nonce . '.txt';
-        $probe = "VERIFACTU_RUNTIME_PROBE\n" . $nonce;
+        $probe = "VERIFACTU_RUNTIME_PROBE\\n" . $nonce;
         $target = rtrim($root, DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR
             . str_replace('/', DIRECTORY_SEPARATOR, $storageKey);
 
         $written = null;
+        $bytes = null;
+        $readHash = null;
         $probeRemoved = false;
 
         try {
@@ -160,14 +162,6 @@ final class VerifactuDocumentRuntimeVerifier
             if (!hash_equals(hash('sha256', $probe), $readHash)) {
                 throw SifException::conflict('Private storage read-back hash differs from source bytes');
             }
-
-            return [
-                'hash' => $readHash,
-                'size' => strlen($bytes),
-                'writer_reported_hash' => (string) ($written['hash'] ?? ''),
-                'reused' => (bool) ($written['reused'] ?? false),
-                'probe_removed' => false,
-            ];
         } finally {
             if (is_file($target)) {
                 $probeRemoved = @unlink($target);
@@ -179,26 +173,13 @@ final class VerifactuDocumentRuntimeVerifier
             if (is_dir($directory)) {
                 @rmdir($directory);
             }
-
-            if (isset($bytes) && isset($readHash) && is_array($written)) {
-                // The return value is built after cleanup so the evidence records
-                // whether the non-fiscal probe was actually removed.
-                $result = [
-                    'hash' => $readHash,
-                    'size' => strlen($bytes),
-                    'writer_reported_hash' => (string) ($written['hash'] ?? ''),
-                    'reused' => (bool) ($written['reused'] ?? false),
-                    'probe_removed' => $probeRemoved,
-                ];
-            }
         }
 
-        /** @phpstan-ignore-next-line */
-        return $result ?? [
-            'hash' => '',
-            'size' => 0,
-            'writer_reported_hash' => '',
-            'reused' => false,
+        return [
+            'hash' => (string) $readHash,
+            'size' => strlen((string) $bytes),
+            'writer_reported_hash' => (string) ($written['hash'] ?? ''),
+            'reused' => (bool) ($written['reused'] ?? false),
             'probe_removed' => $probeRemoved,
         ];
     }
