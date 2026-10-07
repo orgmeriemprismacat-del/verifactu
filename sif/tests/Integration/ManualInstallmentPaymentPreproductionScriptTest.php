@@ -25,6 +25,8 @@ final class ManualInstallmentPaymentPreproductionScriptTest
         Assert::stringContainsString('new OperationalEventRepository(', $source);
         Assert::stringContainsString('new SifAuditEventRepository(', $source);
         Assert::stringContainsString('new ManualInstallmentPaymentService(', $source);
+        Assert::stringContainsString('new InstallmentEnrollmentFundAllocationService(', $source);
+        Assert::stringContainsString('new EnrollmentFundMovementRepository(', $source);
         Assert::stringContainsString('new ManualPaymentInvoiceRepository()', $source);
         Assert::stringContainsString('new ManualInstallmentPaymentPayloadBuilder()', $source);
         Assert::stringContainsString('--uuid-factura=', $source);
