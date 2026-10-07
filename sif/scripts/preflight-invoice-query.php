@@ -1,0 +1,147 @@
+<?php
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "This script can only run from CLI.\n");
+    exit(1);
+}
+
+$config = require dirname(__DIR__) . '/config/sif.php';
+$environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+$qualifiedEnvironment = in_array(
+    $environment,
+    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+    true
+);
+
+$invoiceQuery = $config['invoice_query'] ?? [];
+$internalApi = $config['internal_api'] ?? [];
+$documents = $config['documents'] ?? [];
+
+$fullRoles = cleanRoles((array) ($invoiceQuery['full_read_roles'] ?? []));
+$minimalRoles = cleanRoles((array) ($invoiceQuery['minimal_read_roles'] ?? []));
+$queryEnabled = filter_var(
+    getenv('SIF_UC007_QUERY_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$documentEnabled = filter_var(
+    getenv('SIF_UC080_DOCUMENT_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+
+$documentRoot = trim((string) ($documents['root'] ?? ''));
+$resolvedDocumentRoot = $documentRoot !== '' ? realpath($documentRoot) : false;
+$maxResults = (int) ($invoiceQuery['max_results'] ?? 0);
+$maxClockSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
+
+$checks = [
+    'php_openssl' => extension_loaded('openssl'),
+    'php_pdo_mysql' => extension_loaded('pdo_mysql'),
+    'uc007_query_enabled' => !$qualifiedEnvironment || $queryEnabled,
+    'uc080_document_enabled' => !$qualifiedEnvironment || $documentEnabled,
+    'invoice_full_read_roles_configured' => $fullRoles !== [],
+    'invoice_any_read_role_configured' => $fullRoles !== [] || $minimalRoles !== [],
+    'invoice_query_max_results_valid' => $maxResults >= 1 && $maxResults <= 100,
+    'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
+    'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
+    'internal_api_clock_skew_valid' => $maxClockSkew > 0 && $maxClockSkew <= 3600,
+    'invoice_query_signed_path_configured' => trim((string) ($internalApi['signed_path'] ?? '')) !== '',
+    'document_signed_path_configured' => trim((string) ($internalApi['document_signed_path'] ?? '')) !== '',
+    'document_root_configured' => !$qualifiedEnvironment || $documentRoot !== '',
+    'document_root_exists' => !$qualifiedEnvironment
+        || ($resolvedDocumentRoot !== false && is_dir($resolvedDocumentRoot)),
+    'document_root_readable' => !$qualifiedEnvironment
+        || ($resolvedDocumentRoot !== false && is_readable($resolvedDocumentRoot)),
+    'document_max_bytes_valid' => (int) ($documents['max_bytes'] ?? 0) >= 1024,
+    'sif_database_connectivity' => false,
+    'factura_table' => false,
+    'factura_linia_table' => false,
+    'fact_rels_table' => false,
+    'factura_rectificacio_table' => false,
+    'payment_transaction_table' => false,
+    'payment_allocation_table' => false,
+    'factura_registres_table' => false,
+    'factura_documents_table' => false,
+    'fiscal_document_access_table' => false,
+    'internal_api_request_table' => false,
+];
+
+$errors = [];
+
+try {
+    $db = ConnectionFactory::make($config);
+    $checks['sif_database_connectivity'] = true;
+
+    foreach ([
+        'factura',
+        'factura_linia',
+        'fact_rels',
+        'factura_rectificacio',
+        'payment_transaction',
+        'payment_allocation',
+        'factura_registres',
+        'factura_documents',
+        'fiscal_document_access',
+        'internal_api_request',
+    ] as $table) {
+        $checks[$table . '_table'] = tableExists($db, $table);
+    }
+} catch (\Throwable $exception) {
+    $errors['sif_database'] = $exception->getMessage();
+}
+
+$failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
+$result = [
+    'ok' => $failed === [],
+    'environment' => (string) ($config['env'] ?? 'local'),
+    'qualified_environment' => $qualifiedEnvironment,
+    'feature_flags' => [
+        'uc007_query_enabled' => $queryEnabled,
+        'uc080_document_enabled' => $documentEnabled,
+    ],
+    'configured_role_counts' => [
+        'full' => count($fullRoles),
+        'minimal' => count($minimalRoles),
+    ],
+    'checks' => $checks,
+];
+
+if ($failed !== []) {
+    $result['failed'] = $failed;
+}
+if ($errors !== []) {
+    $result['errors'] = $errors;
+}
+
+echo json_encode(
+    $result,
+    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+), PHP_EOL;
+
+exit($failed === [] ? 0 : 1);
+
+function cleanRoles(array $roles): array
+{
+    return array_values(array_unique(array_filter(
+        array_map(
+            static fn (mixed $role): string => strtoupper(trim((string) $role)),
+            $roles
+        ),
+        static fn (string $role): bool => $role !== ''
+    )));
+}
+
+function tableExists(\PDO $db, string $table): bool
+{
+    $statement = $db->prepare(
+        'SELECT TABLE_NAME
+         FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?'
+    );
+    $statement->execute([$table]);
+
+    return $statement->fetchColumn() !== false;
+}
