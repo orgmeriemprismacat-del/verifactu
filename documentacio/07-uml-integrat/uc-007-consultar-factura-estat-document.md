@@ -2,7 +2,7 @@
 
 **Àmbit:** consulta autoritzada de l'estat fiscal, econòmic i dels documents d'una factura SIF. **No** equival a emetre, cobrar, rectificar, generar de nou un PDF, donar accés d'auditor ni exposar les dades de tots els inscrits d'una factura de grup.
 
-**Estat:** implementació executable en codi, amb revalidació estàtica 2026-10-03; runtime/preproducció pendent. Existeixen `InvoiceReadRepository`, `InvoiceQueryService`, `InvoiceVisibilityPolicyInterface`, `ResolvedInvoiceVisibilityPolicy`, endpoint intern HMAC `api/factures/query.php`, client servidor→servidor de la intranet i guard de convivència amb el llegat. UC-080 també disposa d'endpoint intern de download, `InvoiceDocumentAccessService`, `PrivateDocumentStore`, política FULL i writer `fiscal_document_access`. **Pendents:** configuració/desplegament per entorn i proves E2E/preproducció; el navegador no rep secrets ni paths interns.
+**Estat:** implementació executable en codi, revalidada contra main el 2026-10-08; runtime/preproducció pendent. Existeixen `InvoiceReadRepository`, `InvoiceQueryService`, `InvoiceVisibilityPolicyInterface`, `ResolvedInvoiceVisibilityPolicy`, endpoint intern HMAC `api/factures/query.php`, client servidor→servidor de la intranet i guard de convivència amb el llegat. UC-080 també disposa d'endpoint intern de download, `InvoiceDocumentAccessService`, `PrivateDocumentStore`, política FULL i writer `fiscal_document_access`. **Pendents:** configuració/desplegament per entorn i proves E2E/preproducció; el navegador no rep secrets ni paths interns.
 
 ## 1. Fitxa funcional
 
@@ -37,11 +37,11 @@
 
 ### 1.3. Evidència de dades existent
 
-`factura_documents` conté `UUID_FACTURA`, `TIPUS`, `PATH_FITXER`, `HASH_FITXER` i `ESTAT`. `fiscal_document_access` està definit en la migració d'auditoria amb referència al document/factura, acció, resultat, actor, canal i correlació. **No hi ha en aquesta revisió una prova d'integració que executi el flux actor→autorització→descàrrega→event.**
+`factura_documents` conté `UUID_FACTURA`, `TIPUS`, `PATH_FITXER`, `HASH_FITXER` i `ESTAT`. `fiscal_document_access` està definit en la migració d'auditoria amb referència al document/factura, acció, resultat, actor, canal i correlació. Existeix cobertura automatitzada d'InvoiceDocumentAccessService per autorització, bytes/hash/path i auditoria; continua pendent acreditar el mateix contracte amb storage i configuració reals de preproducció.
 
 ### 1.4. Cerca i consulta a la intranet llegada vs autorització del SIF
 
-**Pantalla real.** `/alumnes/factura/` presenta «Consulta - Edita - Anul·la factura», i `consultaUsuarisFacturaRelacionada.php` permet cercar per DNI/NIE, correu, factura relacionada o número fiscal visible; quan la cerca retorna diversos candidats, `mostrarTaulaUsuaris2.php` en demana selecció, i `mostrarTotesFacturesUsuari_Factures.php` ofereix la llista. `mostraModalConsultaInformacio_Factures.php` mostra simultàniament dades d'inscripció (`A PAGAR`, fracció, pagaments) i dades de factura (número, receptor, CIF, concepte i import). **Localitzar per DNI d'un participant o per `FACTURA_RELACIONADA` no atorga dret a llegir tot el document d'una empresa o grup.** L'autorització final es comprova al servidor per receptor fiscal, relació concreta i canal.
+**Pantalla real.** `/alumnes/factura/` funciona actualment com a consulta SIF/read-only; i `consultaUsuarisFacturaRelacionada.php` permet cercar per DNI/NIE, correu, factura relacionada o número fiscal visible; quan la cerca retorna diversos candidats, `mostrarTaulaUsuaris2.php` en demana selecció, i `mostrarTotesFacturesUsuari_Factures.php` ofereix la llista. `mostraModalConsultaInformacio_Factures.php` mostra simultàniament dades d'inscripció (`A PAGAR`, fracció, pagaments) i dades de factura (número, receptor, CIF, concepte i import). **Localitzar per DNI d'un participant o per `FACTURA_RELACIONADA` no atorga dret a llegir tot el document d'una empresa o grup.** L'autorització final es comprova al servidor per receptor fiscal, relació concreta i canal.
 
 **Accions diferents en una mateixa pantalla antiga.** Els controls de llista inclouen consulta, «anul·lar» i previsualitzar/descarregar PDF. La consulta SIF és **només lectura**; el llapis `.editar-apartat`, la crida `guardarDadesFactura_Factures.php` i `anularFactura_Factures.php` pertanyen als fluxos històrics que han de derivar a UC-05/28/30/31 quan correspongui. La marca `E_FACT` s'ha de gestionar com a acció administrativa diferenciada UC-32, no com a efecte de mostrar o descarregar una factura.
 
@@ -137,6 +137,7 @@ class InvoiceReadRepository {
  +findByUuid(db,uuid) array?
  +findLines(db,uuid) array
  +findRelations(db,uuid) array
+ +findResolvedRelations(db,uuid) array
  +findRectifications(db,uuid) array
  +findPayments(db,uuid) array
  +latestFiscalRecord(db,uuid) array?
@@ -175,7 +176,7 @@ InvoiceDocumentAccessService --> FiscalDocumentAccessRepository
 sequenceDiagram
 autonumber
 actor O as Operador intranet
-participant UI as alumnes-factura-sif.js
+participant UI as alumnes-factura.js
 participant B as sifFactures.php
 participant S as SifInternalApiClient
 participant API as /api/factures/query.php
@@ -261,13 +262,13 @@ Punts de tancament documental:
 
 ## 6. Proves pendents i evidència existent
 
-**Tests localitzats, no executats en aquesta revisió:** DocumentsAndIncidentsTest comprova metadata/hash de registre; HistoricalInvoiceMigrationServiceTest comprova importació històrica sense alta/cua fiscal; HttpEndpointsTest cobreix textualment endpoints existents d'emissió/pagament/redsys. Cap d'aquests acredita encara actor → consulta autoritzada → document → audit d'accés.
+**Cobertura automatitzada actual:** Uc007IntranetBoundaryTest, InvoiceQueryServiceTest, ResolvedInvoiceVisibilityPolicyTest, InternalInvoiceScopeResolverTest, InternalApiAuthenticatorTest, InvoiceDocumentAccessServiceTest i StudentEconomicMostrarAlumneBoundaryTest cobreixen la frontera UC-007/080, relacions resoltes, autorització, HMAC/anti-replay, assets executables i convivència UC-042. Falta conservar PASS reproduïble sobre el head d'entrega i executar E2E/preproducció.
 
 La matriu executable pendent és a l'auditoria detallada i inclou autorització per recurs, original/rectificativa, cerca, estats independents, històric, bytes/hash, token/grant, repetició/concurrència i invariants de zero mutació.
 
 [Fitxa funcional UC-07](../06-fitxes-funcionals/uc-007.md) · [Auditoria detallada UC-007](02-auditoria-detallada-uc-007-consultar-factura-estat-document-2026-09-29.md) · [Catàleg i regles de visibilitat](../04-estat-final/33-casos-us-sif.md) · [UC-55 custòdia](uc-055-custodiar-reintentar-documents.md) · [UC-78 generació/custòdia](uc-078-generar-custodiar-pdf-qr-xml.md) · [UC-80 accés documental](uc-080-servir-registrar-acces-document-fiscal.md) · [DocumentRepository](../../sif/src/Repository/DocumentRepository.php) · [Test metadades](../../sif/tests/Integration/DocumentsAndIncidentsTest.php).
 
-**Estat final d'aquesta revisió:** DOCUMENTAT I IMPLEMENTAT PARCIALMENT: consulta interna signada, scope per rols, UI intranet, streaming privat UC-080 i bloqueig del llegat ja tenen codi. Pendents: desplegament/configuració per entorn i proves E2E ajornades.
+**Estat final revalidat 2026-10-08:** DOCUMENTAT + IMPLEMENTAT EN CODI + VERIFICACIÓ AUTOMATITZADA PARCIAL/AVANÇADA. Continuen pendents el CI reproduïble del head d'entrega, el desplegament/configuració real i les proves E2E/preproducció.
 
 
 ## 7. Paquet 1:1 revalidat — 2026-10-03
@@ -282,3 +283,48 @@ A més del diagrama integrat, l'UC-007 disposa ara de peces separades per facili
 - [Revalidació exhaustiva 2026-10-03](04-auditoria-revalidacio-uc-007-2026-10-03.md)
 
 La revalidació també diferencia asset font d'asset real carregat. Les correccions de la branca no es consideren verificades en runtime fins que CI i preproducció aportin evidència.
+
+## 8. Reconciliació amb main — 2026-10-08
+
+### 8.1. Read model actual
+
+A més de les relacions directes, InvoiceReadRepository::findResolvedRelations() resol per lectura les relacions funcionals d'una rectificativa via factura original:
+
+rectificativa -> factura_rectificacio -> original -> fact_rels.
+
+Les files heretades es marquen amb RELATION_RESOLUTION=RECTIFIED_ORIGIN. No es dupliquen físicament relacions ni s'usa VISIBLE_ALUMNE com a credencial.
+
+InvoiceQueryService també exposa classificació explícita:
+
+- is_before_payment;
+- is_rectificative;
+- is_rectified_original;
+- is_historical.
+
+### 8.2. UI actual
+
+- /alumnes/factura/ carrega només /js/alumnes-factura.js?ver=1.5.
+- js/alumnes-factura-sif.js ha estat retirat.
+- La fitxa alumne carrega /js/alumnes-mostrar-alumne.js?ver=2.1.
+- Amb SIF_UC042_ECONOMIC_UI_ENABLED=1 també es carrega /js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1, però aquest mòdul no captura .cns-factura; la consulta canònica continua a UC-007.
+- La UI mostra resolved_relations i navegació original ↔ rectificatives. Cada UUID relacionat torna a passar per view() i policy.
+
+### 8.3. Frontera de correcció
+
+UC-007 continua read-only. Quan hi ha una correcció fiscal executable:
+
+UC-007 consulta -> UC-074 decisió/classificació -> UC-005 preview/confirmació.
+
+La mutació no forma part del servei de consulta.
+
+### 8.4. Estat d'entrega
+
+No es pot marcar encara com a tancat en producció. Falten:
+
+1. CI reproduïble del head d'entrega;
+2. E2E /alumnes/factura/ i AL-16/17/18;
+3. rols/flags/HMAC reals;
+4. storage privat, permisos, PDF/QR/XML i hashes reals;
+5. auditoria real fiscal_document_access;
+6. regressió històrica/empresa/grup/rectificatives;
+7. retirada final del fallback legacy.
