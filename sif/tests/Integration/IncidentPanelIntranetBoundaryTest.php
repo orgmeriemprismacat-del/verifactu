@@ -73,6 +73,28 @@ final class IncidentPanelIntranetBoundaryTest
         }
     }
 
+    public function testIntranetUc008SurfaceUsesSameOriginEndpointsAndAssets(): void
+    {
+        $js = $this->readIntranet('js/sif-verifactu.js');
+        $page = $this->readIntranet('sif-verifactu.php');
+
+        Assert::stringContainsString("const queryEndpoint = '/ajax/sif/sifIncidents.php';", $js);
+        Assert::stringContainsString("const launchEndpoint = '/ajax/sif/sifPanelLaunch.php';", $js);
+        Assert::stringContainsString('href="/sif-registres-aeat.php"', $page);
+        Assert::stringContainsString('src="/js/sif-verifactu.js?ver=1.0"', $page);
+
+        foreach ([
+            'https://intranet.prisma.cat/ajax/sif/',
+            'https://intranet.prisma.cat/css/',
+            'https://intranet.prisma.cat/js/',
+            'https://intranet.prisma.cat/sif-registres-aeat.php',
+        ] as $productionUrl) {
+            if (str_contains($js, $productionUrl) || str_contains($page, $productionUrl)) {
+                Assert::fail('UC-008 intranet surface must stay same-origin: ' . $productionUrl);
+            }
+        }
+    }
+
     private function readIntranet(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/codi-drive/intranet-actual/' . $relativePath;
