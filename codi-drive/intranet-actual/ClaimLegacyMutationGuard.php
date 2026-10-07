@@ -4,6 +4,40 @@ require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
 
 final class ClaimLegacyMutationGuard
 {
+    public static function restoreSessionObjects(): void
+    {
+        if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+            throw new RuntimeException('Sessió no vàlida.', 401);
+        }
+
+        $userRaw = $_SESSION['usuari'];
+        $intranetRaw = $_SESSION['intranet'];
+
+        if (!is_string($userRaw) || !is_string($intranetRaw)) {
+            throw new RuntimeException('Sessió no vàlida.', 401);
+        }
+
+        $user = @unserialize($userRaw);
+        $intranet = @unserialize($intranetRaw);
+
+        if (!is_object($user) || !is_object($intranet)) {
+            throw new RuntimeException('Sessió no vàlida.', 401);
+        }
+
+        $_SESSION['usuari'] = $user;
+        $_SESSION['intranet'] = $intranet;
+    }
+
+    public static function persistSessionObjects(): void
+    {
+        if (is_object($_SESSION['usuari'] ?? null)) {
+            $_SESSION['usuari'] = serialize($_SESSION['usuari']);
+        }
+        if (is_object($_SESSION['intranet'] ?? null)) {
+            $_SESSION['intranet'] = serialize($_SESSION['intranet']);
+        }
+    }
+
     public static function assertAllowed($user, $intranet): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
