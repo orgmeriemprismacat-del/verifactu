@@ -2,7 +2,8 @@
 
 **Data:** 2026-09-30  
 **Cas:** UC-009 · Remetre registre fiscal a AEAT  
-**Estat de codi/documentació:** TANCAT TÈCNICAMENT  
+**Estat de codi/documentació del tall 30/09–04/10:** TANCAT TÈCNICAMENT  
+**Estat actual 08/10:** REOBERT PER CANVIS RUNTIME TEST/PROD · PR #213 EN CURS  
 **Estat operatiu d'entorn:** PENDENT DE PREPRODUCCIÓ/AEAT
 
 ## 1. Merge i versió
