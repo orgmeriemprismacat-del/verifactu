@@ -10,10 +10,13 @@
 | `sif/src/Service/InternalInvoiceIssueScopeResolver.php` | Rol d'escriptura UC-001. | Nou |
 | `sif/src/Service/InternalInvoiceIssuePayloadPolicy.php` | Actor/rol servidor, no Redsys/no UC-004, emissor i `SistemaInformatico` server-owned; guard de snapshot oficial per entorn. | Nou |
 | `sif/src/Service/InvoicePayloadValidator.php` | Estructura, exempció, idempotència i coherència monetària. | Endurit |
-| `sif/src/Service/InvoiceService.php` | Idempotència, guard AEAT transversal en entorns qualificats, transacció, numeració, factura/reús, payment inicial amb `movement_date` estable obligatòria, projecció d’estats i traça `operational_event`/`sif_audit_event`. | Endurit a branca |
+| `sif/src/Service/InvoiceService.php` | Idempotència, transacció, numeració, factura/reús, payment inicial amb `movement_date` estable obligatòria, projecció d’estats i traça. A PR #207 ja no executa el mapper AEAT intermedi. | Endurit; F-112 a PR #207 |
 | `sif/src/Repository/InvoiceRepository.php` | Factura/línies/registre/control/cua/relacions, projecció d’estats i vincle relació↔línia unívoc. | Endurit |
 | `sif/src/Repository/FiscalSequenceRepository.php` | Numeració per sèrie/any. | Main |
-| `sif/src/Aeat/RegistrationSnapshot.php` | Snapshot AEAT condicional. | Parcial |
+| `sif/src/Aeat/FiscalSnapshotFactory.php` | Congela el snapshot fiscal immutable, emissor/productor/SIF i rebutja estructures AEAT natives del caller. | Implementat #186 |
+| `sif/src/Aeat/FiscalMapper.php` | Única autoritat snapshot immutable → camps AEAT natius; F1/F2/R1–R5, E1–E8, S1/S2, N1/N2 i coherència de totals. | Implementat #186 |
+| `sif/src/Aeat/RegistrationSnapshot.php` | Construeix el `RegistroAlta` des del snapshot fiscal central i l'encadena via `RecordFactory`. | Implementat #186 |
+| `sif/src/Service/AeatFiscalMapper.php` | Mapper intermediari introduït abans del pipeline #186. PR #207 deixa d'invocar-lo des d'`InvoiceService`; queda com a peça residual/deprecable fins neteja separada. | No autoritat canònica |
 | `sif/src/Service/FiscalQueueProcessor.php` | Worker AEAT postcommit; integritat de payload, intents, REVIEW i recuperació de locks amb `CLAIM_TOKEN`. | Implementat |
 | `sif/src/Repository/AeatSubmissionAttemptRepository.php` | Ledger d'intents, evidence id, ancoratge immutable de resposta i estat `UNCERTAIN`. | Implementat |
 | `sif/src/Service/AeatEvidenceReconciliationService.php` | Reconciliació `UNCERTAIN` des d'evidència privada verificada. | Implementat |
@@ -40,7 +43,7 @@
 
 | Superfície | Fitxers localitzats | Observació |
 | --- | --- | --- |
-| Factures | `alumnes-factura.php`, `js/alumnes-factura-sif.js`, `js/alumnes-factura.js`, `ajax/alumnes/sifFactures.php` | SIF read-only + fallback llegat; el JS general redefineix `window.uc007SifSearch` al final de la càrrega. |
+| Factures | `alumnes-factura.php`, `js/alumnes-factura.js`, `ajax/alumnes/sifFactures.php` | SIF read-only + documents + fallback llegat consolidats a `alumnes-factura.js?ver=1.5`; `alumnes-factura-sif.js` ja no es carrega. |
 | Guards de mutació llegada | `LegacyInvoiceMutationAuthorization.php`, `SifLegacyInvoiceMutationGuard.php`, `ajax/alumnes/guardarDadesFactura_Factures.php`, `ajax/alumnes/anularFactura_Factures.php` | Sessió/rol/same-origin i bloqueig 409 si la factura és governada pel SIF; depèn dels flags de cutover. |
 | Factura abans de pagar | `alumnes-genera-factura-abans-pagar.php`, `js/alumnes-genera-factura-abans-pagar.js`, `ajax/alumnes/sifFacturaAbansPagar.php`, `SifInternalApiClient.php` | UC-004: selecció → preview servidor/fingerprint → confirmació → UUID/número. |
 | Consulta alumne | `js/alumnes-mostrar-alumne-sif.js` i adapters PHP | Lectura/visibilitat, no emissió directa. |
@@ -52,7 +55,7 @@
 - guard general de cobertura comercial entre claus diferents;
 - extensió de `commercial_operation`/`commercial_operation_line` a pack, grup, regal, USOC, manual i altres descomptes; el flux Alumne PrisMa ja està materialitzat end-to-end;
 - coverage guard comercial general per callers que encara no creen una operació autoritativa;
-- assembler servidor del snapshot AEAT complet.
+- acceptació E2E de preproducció del mapper central amb configuració real; l'assembler/mapping server-side ja existeix.
 
 ## 5. Reconciliació amb `main` i execució — 2026-10-03
 
@@ -75,4 +78,12 @@
 - `InvoicePayloadValidator`: una línia comercial no és vàlida sense operació comercial.
 - `InvoiceRepository`: abans de materialitzar el link comprova `UUID_OPERATION` i `NET_AMOUNT` de la línia comercial.
 - El worker AEAT actual té evidència ancorada i reconciliació `UNCERTAIN`, peces absents de l'inventari 02/10.
-- Continuen absents: assembler AEAT transversal, coverage guard comercial global i propagació universal d'operació/línies.
+- El mapper AEAT transversal ja és ACTUAL via #186. Continuen pendents: coverage guard comercial global, propagació universal d'operació/línies, any fiscal transversal i acceptació de preproducció.
+
+## 8. Delta 07/10/2026
+
+- F-112: detectada coexistència executable entre `Service\\AeatFiscalMapper` i el pipeline central #186.
+- PR #207 elimina la crida `sealAndMap()` d'`InvoiceService` i deixa `FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot` com a pipeline canònic.
+- Prova nova de PREPRODUCTION: `IssueInvoiceTest::testQualifiedEnvironmentBuildsOfficialSnapshotServerSide`.
+- La UI `alumnes-factura.php` ja carrega un únic `alumnes-factura.js`; l'inventari anterior de doble JS queda supersedit.
+- Estat: codi/documentació corregits a PR #207; verificació final condicionada al CI del head.
