@@ -55,8 +55,26 @@ try {
         (string) ($internalApi['payment_signed_path'] ?? '/api/payments/register.php')
     );
 
+    $uuids = new UuidGenerator();
+    $auditEvents = new PaymentActionEventRepository($uuids);
+    $auditFactory = new PaymentAuditContextFactory();
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
+        $rejection = $auditFactory->build(
+            $config,
+            $actor,
+            [],
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'INVALID_JSON'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'INVALID_JSON',
+        ]));
+
         throw SifException::validation('Invalid JSON');
     }
 
@@ -69,11 +87,24 @@ try {
         (array) ($config['payments']['write_roles'] ?? [])
     )));
     if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+        $rejection = $auditFactory->build(
+            $config,
+            $actor,
+            $payload,
+            'ACCESS_DENIED',
+            null,
+            'UC002_ACCESS_DENIED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_ACCESS_DENIED',
+        ]));
+
         throw SifException::forbidden('Payment registration role is not authorized');
     }
 
     $transactions = new TransactionRunner($db);
-    $uuids = new UuidGenerator();
     $service = new PaymentService(
         $transactions,
         new PaymentPayloadValidator(),
@@ -97,7 +128,7 @@ try {
         }
     }
 
-    $auditContext = (new PaymentAuditContextFactory())->build(
+    $auditContext = $auditFactory->build(
         $config,
         $actor,
         $payload,
@@ -107,7 +138,7 @@ try {
     $result = (new PaymentActionGateway(
         $db,
         $transactions,
-        new PaymentActionEventRepository($uuids)
+        $auditEvents
     ))->run(
         $auditContext,
         static function (\PDO $txDb) use (
