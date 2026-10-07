@@ -32,14 +32,14 @@ Aquest buit s'ha corregit al PR #214. L'estat correcte després del hardening é
 - navegació AEAT same-origin;
 - retorn d'error de sessió same-origin.
 
-### 2.2. Launch vinculat a entorn
+### 2.2. API interna i launch vinculats a entorn
 
-`SifPanelLaunchToken` manté allowlist de hosts PrisMa i afegeix la regla:
+`SifInternalIncidentClient` restringeix l'API d'incidències a hosts `pay*.prisma.cat` per HTTPS i aplica la correspondència d'entorn. `SifPanelLaunchToken` manté la mateixa allowlist i afegeix la regla:
 
 - `SIF_ENV=preproduction` → únicament `pay-pre.prisma.cat`;
 - `SIF_ENV=production` → únicament `pay.prisma.cat`.
 
-Un host incompatible provoca error abans de generar el handoff.
+Un host incompatible provoca error abans de fer la crida interna o abans de generar el handoff. En entorns sense configuració explícita, el launch ja no cau silenciosament al host productiu.
 
 ### 2.3. Retorns i deep-links del panell
 
@@ -63,7 +63,8 @@ Les mutacions del panell passen per `runMutation()`. Errors `409/422/500` queden
 
 ## 3. Proves afegides
 
-- `PanelLaunchSecurityTest`: aïllament prod/preprod;
+- `PanelLaunchSecurityTest`: aïllament prod/preprod i absència de fallback implícit a producció;
+- `IncidentPanelIntranetBoundaryTest`: client servidor→servidor preprod→pay-pre i rebuig de pay productiu;
 - `IncidentPanelIntranetBoundaryTest`: endpoints/assets same-origin;
 - `IncidentPanelUiContractTest`: base d'intranet configurable, absència de hardcodes productius i feedback d'errors.
 
