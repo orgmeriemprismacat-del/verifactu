@@ -35,6 +35,8 @@ participant B as Builder
 participant P as Preflight
 participant R as Repository
 participant I as PayloadIdempotencyValidator
+participant LC as LegacyCoverageRepository
+participant BC as BeforePaymentCoverageRepository
 participant OP as OperationalEventRepository
 participant AU as SifAuditEventRepository
 participant DB as SIF
@@ -69,6 +71,17 @@ else segur / retry mateixa clau
   end
   R-->>S: created
  end
+ S->>LC: findClaim(legacy_id) / claim()
+ LC->>DB: lock o INSERT historical_invoice_legacy_coverage
+ alt origen llegat reclamat per altra factura
+  LC--xS: 409
+  S->>DB: ROLLBACK
+ else identitat coherent
+  opt E_FACT=1
+   S->>BC: findClaims()/claim(INSCRIPCIO ORIGIN)
+   BC->>DB: invoice_before_payment_coverage
+  end
+ end
  S->>OP: append event
  OP->>DB: operational_event
  S->>AU: append audit
@@ -83,7 +96,7 @@ end
 ~~~mermaid
 sequenceDiagram
 actor U as Usuari intranet
-participant JS as alumnes-factura-sif.js
+participant JS as alumnes-factura.js
 participant API as sifFactures.php
 participant G as SifLegacyInvoiceMutationGuard
 participant L as Llegat
@@ -107,4 +120,4 @@ end
 
 ## 4. Seqüència productiva encara pendent
 
-Abans d'un lot real encara cal afegir inventari, autorització, custòdia d'originals i reconciliació de completitud.
+Abans d'un lot real encara cal autorització productiva, executar inventari/custòdia a `sif_pre`, validar cada candidat amb el mateix Builder + preflight transaccional i conservar l'evidència de reconciliació.
