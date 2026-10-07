@@ -105,12 +105,12 @@ final class InvoiceRepository
     public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState): array
     {
         $uuid = $this->uuidGenerator->generate();
-        $year = (int) ($payload['year'] ?? date('Y'));
+        $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $year = (int) ($payload['year'] ?? $issuedAt->format('Y'));
         $numVisible = sprintf('%s%d/%06d', $payload['series'], $year, $seq);
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
-        $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
         $fiscalSnapshot = $this->fiscalSnapshots->freeze($payload, $numVisible, $issuedAt);
         $recordPayload = $this->recordPayload(
             $payload,
