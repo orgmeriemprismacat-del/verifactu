@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/GroupedPaymentAccessToken.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -1584,15 +1585,9 @@ class DescompteGrup {
 		$stmt->fetch();
 		$connexio->closeStmt();
 
-		$cipher = "AES-128-CBC";
-
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-		$urlIdPag = "https://www.prisma.cat/pagaments/".$hashIdPag;
+		// Frontera compartida GRUP/PACK: token versionat, IV autenticat i URL via fragment.
+		$hashIdPag = GroupedPaymentAccessToken::encode($idPag, $keyEncr);
+		$urlIdPag = "https://www.prisma.cat/pagaments/#".$hashIdPag;
 
 		$insertBD = "INSERT INTO respGrups (NOM, COGNOMS, DNI, TELEFON, CORREU,
 						 ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
