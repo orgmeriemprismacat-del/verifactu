@@ -11,6 +11,8 @@
 | PK-A02 | Fitxa de pack | valida totes les edicions obertes | oferta versionada |
 | PK-A03 | Formulari inscripció | **POST + `PublicWebMutationAuthorization` (`WEB_ALLOWED_ORIGINS`, X-Requested-With) + Sec-Fetch-Site + REQUEST_ID + revalidació de totes les edicions** | acceptació E2E/replay navegador-preproducció |
 | PK-A04 | Alta N inscripcions | snapshot + transacció atòmica + suma exacta + replay idempotent + ordre v1 `DATAI, ID_CURS` implementats | evolució a posició manual/versionada només si negoci ho demana |
+| PK-A04b | Confirmació immediata | token v2 + POST + cookie HttpOnly + URL neta | implementat i verificat al PR #171; E2E pendent |
+| PK-A04c | Accés persistent des de correu | **SEC-015-02: legacy insegur a main; `pv2` implementat al PR #216** | fragment → POST → cookie HttpOnly; inventari/cutover legacy + CI pendents |
 | PK-A05 | Creació URL/intenció | **intenció SIF implementada per PACK** | verificador CLI preparat; falta DS_ORDER real |
 | PK-A06 | Callback Redsys | **callback SIF únic autoritatiu; callbacks productius legacy eliminats** | preflight/preview/process/verifier preparats; falta execució real |
 | PK-A07 | Factura pack | **InvoiceService al flux SIF; callbacks productius d'emissió PACK legacy eliminats** | evidència runtime |
@@ -168,29 +170,75 @@ J -- no --> L[Error 1501]
 ```mermaid
 flowchart TD
 A[Alta commitada] --> B[PackConfirmationToken::encode]
-B --> C[AES-256-CBC amb clau derivada]
-C --> D[HMAC SHA-256 amb clau MAC separada sobre domini + IV + ciphertext]
-D --> E[Payload ID_INSC + issued_at · TTL 24h]
-E --> F[Token v2 Base64URL]
-F --> G[JS redirigeix /packs/confirmacio/#TOKEN]
-G --> H[Pàgina no-store / no-referrer / noindex]
-H --> I[Analytics sense page_view automàtic]
-I --> J[JS llegeix fragment i envia encodeURIComponent keyEncr]
-J --> K[AJAX usa $_GET keyEncr]
-K --> L[PackConfirmationToken::decode]
-L --> M{MAC vàlida i token vigent?}
-M -- no --> N[HTTP 400 + error 1501]
-M -- sí --> O[Desxifrar i validar ID_INSC]
-O --> P[PagamentGrupAutomatic::mostrarPaginaConfirmacio]
+B --> C[AES-256-CBC + HMAC domini + IV + ciphertext]
+C --> D[Payload ID_INSC + issued_at · TTL 24h]
+D --> E[Token v2 Base64URL]
+E --> F[JS crea POST confirmationToken]
+F --> G[/packs/confirmacio/]
+G --> H[Set-Cookie Secure HttpOnly SameSite=Strict]
+H --> I[303 /packs/confirmacio/ URL neta]
+I --> J[Pàgina no-store / no-referrer / noindex]
+J --> K[Analytics send_page_view=false]
+K --> L[AJAX GET sense token a query]
+L --> M[PackConfirmationToken::decode cookie]
+M --> N{MAC vàlida i token vigent?}
+N -- no --> O[HTTP 400 + error 1501]
+N -- sí --> P[Desxifrar i validar ID_INSC]
+P --> Q[PagamentGrupAutomatic::mostrarPaginaConfirmacio]
 ```
 
 Controls addicionals:
-- el fragment `#TOKEN` no arriba al servidor ni als access logs en clients actualitzats;
-- es manté temporalment fallback de lectura d'un token **v2** al path per absorbir JS antic durant el desplegament;
+- el token principal no queda al path ni a la query: el navegador el POSTa i el servidor el converteix en cookie restringida;
+- existeix migració temporal de fragment/path v2 cap al mateix POST+cookie;
 - els tokens legacy no versionats fallen tancat;
 - `.htaccess` admet `/packs/confirmacio/` sense token al path;
-- el correu de l'alta ja conté el canal `/pagaments/...` separat, de manera que la caducitat de 24 h del token de confirmació no bloqueja pagaments posteriors;
-- `PackConfirmationTokenTest` i `PackConfirmationTokenBoundaryTest` blinden integritat, TTL, URL segura i ordre MAC→decrypt.
+- `PackConfirmationTokenTest` i `PackConfirmationTokenBoundaryTest` blinden integritat, TTL, cookie i ordre MAC→decrypt;
+- CI final del PR #171: **121/0 selectiu i 1305/0 global**.
+
+
+## PK-A04c · Accés persistent al pagament des del correu
+
+### ACTUAL auditat abans del PR #216
+
+```mermaid
+flowchart TD
+A[Alta PACK] --> B[AES-128-CBC IDPAG]
+B --> C[HMAC només ciphertext]
+C --> D[URL /pagaments/base64 IV+MAC+ciphertext]
+D --> E[Correu]
+E --> F[Usuari obre URL amb token al path]
+F --> G[mostrarPagamentGrupAutomatic.min.js]
+G --> H[GET AJAX ?keyEncr=token]
+H --> I[Consumidor legacy]
+I --> J[Decrypt abans de MAC]
+J --> K[PagamentGrupAutomatic]
+```
+
+**SEC-015-02:** el format no autentica l'IV; el bearer apareix al path/query i el pageview podia capturar la URL.
+
+### FINAL implementat en branca al PR #216
+
+```mermaid
+flowchart TD
+A[Alta PACK] --> B[PackPaymentAccessToken::encode IDPAG]
+B --> C[AES-256-CBC + HMAC domini+IV+ciphertext]
+C --> D[URL /pagaments/#pv2...]
+D --> E[Correu]
+E --> F[Fragment local]
+F --> G[POST paymentToken a /pagaments/]
+G --> H[Cookie Secure HttpOnly SameSite=Strict]
+H --> I[303 /pagaments/ URL neta]
+I --> J[AJAX sense token a query]
+J --> K[PackPaymentAccessToken::decode cookie]
+K --> L{MAC vàlida abans de decrypt?}
+L -- no --> M[400 / error 1501]
+L -- sí --> N[IDPAG]
+N --> O[PagamentGrupAutomatic -> PackPaymentGate]
+```
+
+**Compatibilitat:** `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1` activa temporalment el format antic; per defecte és fail-closed. Aquesta compatibilitat és un pendent de cutover, no part del FINAL.
+
+**Proves:** `PackPaymentAccessTokenTest` + `PackPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
 
 ## PK-A05 · Intenció de pagament
 
@@ -365,11 +413,11 @@ El 2026-09-30 la suite SIF ha finalitzat amb **706 passed / 0 failed** al commit
 
 ## Reconciliació de les activitats — 2026-10-04
 
-- PK-A01..PK-A10 continuen presents i la revisió per pàgina ha afegit **PK-A04b · Confirmació d'alta**, que faltava com a frontera explícita ACTUAL/FINAL.
+- PK-A01..PK-A10 continuen presents; la revisió del 04/10 va afegir **PK-A04b · Confirmació d'alta** i la reauditoria del 08/10 afegeix **PK-A04c · Accés persistent al pagament des del correu** per cobrir SEC-015-02.
 - PK-A03/PK-A04 reflecteixen el transport POST, guard configurable, REQUEST_ID, idempotència i atomicitat reals.
 - PK-A05/PK-A06 reflecteixen intenció SIF i callback/cua/worker autoritatius.
 - PK-A07/PK-A08 reflecteixen una factura/payment i N atribucions monetàries.
 - PK-A09 s'actualitza perquè ja existeix `NotificationOutboxDeliveryService`; el pendent és el transport/cutover real de l'outbox PACK.
 - PK-A10 continua bloquejant fraccionament al checkout públic.
-- Evidència de regressió del baseline: PR #149, **971 passed / 0 failed**. La nova activitat PK-A04b/SEC-015-01 disposa de tests al PR #171 però la seva CI continua pendent.
+- Evidència: PR #149 = **971/0**; PR #171 = **121/0 selectiu + 1305/0 global** per SEC-015-01. PK-A04c/SEC-015-02 disposa de tests al PR #216 i necessita CI pròpia + inventari/cutover legacy.
 - Vegeu [inventari PHP/JS 04/10](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) i [reconciliació main 04/10](uc-015-reconciliacio-main-2026-10-04.md).
