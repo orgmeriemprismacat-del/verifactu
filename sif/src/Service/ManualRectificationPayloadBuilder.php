@@ -6,6 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class ManualRectificationPayloadBuilder
 {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(?FiscalYearResolver $fiscalYears = null)
+    {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
+    }
+
     public function forOriginalInvoice(array $invoice, array $input, ?array $originalAeat = null): array
     {
         if (array_key_exists('aeat_desglose', $input)
@@ -38,7 +45,9 @@ final class ManualRectificationPayloadBuilder
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
             'series' => 'R',
-            'year' => (int) ($input['year'] ?? $invoice['ANY_FACT'] ?? date('Y')),
+            'year' => $this->fiscalYears->resolveNewInvoiceYear(
+                $input['fiscal_year'] ?? $input['year'] ?? null
+            ),
             'type' => strtoupper($this->optionalString($input, ['type', 'tipus_factura'], 'R1')),
             'source_channel' => 'INTRANET',
             'source_type' => 'RECTIFICATIVA',
