@@ -13,7 +13,17 @@ final class SifPanelLaunchToken
         ?string $keyId = null,
         ?string $secret = null
     ) {
-        $this->url = trim((string) ($url ?? getenv('SIF_PANEL_INCIDENTS_URL') ?: 'https://pay.prisma.cat/sif/incidencies/'));
+        $environment = strtolower(trim((string) (
+            getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'production'
+        )));
+        $defaultUrl = match ($environment) {
+            'preproduction' => 'https://pay-pre.prisma.cat/sif/incidencies/',
+            'test' => 'https://pay-test.prisma.cat/sif/incidencies/',
+            'development', 'dev' => 'https://pay-dev.prisma.cat/sif/incidencies/',
+            default => 'https://pay.prisma.cat/sif/incidencies/',
+        };
+
+        $this->url = trim((string) ($url ?? getenv('SIF_PANEL_INCIDENTS_URL') ?: $defaultUrl));
         $this->path = trim((string) ($path ?? getenv('SIF_PANEL_INCIDENTS_PATH') ?: '/sif/incidencies/'));
         $this->keyId = trim((string) (
             $keyId ?? getenv('SIF_PANEL_LAUNCH_KEY_ID') ?: getenv('SIF_INTERNAL_API_KEY_ID') ?: ''
@@ -31,8 +41,17 @@ final class SifPanelLaunchToken
         }
 
         $host = strtolower(trim((string) ($parts['host'] ?? '')));
-        if (preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
+        if (preg_match('/^pay(?:-(?:dev|test|pre))?\\.prisma\\.cat$/D', $host) !== 1) {
             throw new RuntimeException('SIF panel launch URL host is not allowed');
+        }
+
+        $requiredHost = match ($environment) {
+            'production' => 'pay.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            default => null,
+        };
+        if ($requiredHost !== null && $host !== $requiredHost) {
+            throw new RuntimeException('SIF panel launch URL does not match the configured environment');
         }
         if (isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
             throw new RuntimeException('SIF panel launch URL must not contain credentials, query or fragment');
