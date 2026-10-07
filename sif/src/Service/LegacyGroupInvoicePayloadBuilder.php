@@ -269,6 +269,14 @@ final class LegacyGroupInvoicePayloadBuilder
         return number_format((float) $value, 2, '.', '');
     }
 
+    private function cents(mixed $value): int
+    {
+        $normalized = $this->money($value);
+        [$euros, $decimals] = explode('.', $normalized, 2);
+
+        return ((int) $euros * 100) + (int) $decimals;
+    }
+
     private function requiredArray(array $data, string $key): array
     {
         if (!array_key_exists($key, $data) || !is_array($data[$key])) {
