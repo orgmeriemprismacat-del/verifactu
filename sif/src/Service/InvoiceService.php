@@ -85,6 +85,8 @@ final class InvoiceService
                 return $result;
             }
 
+            $this->assertCommercialCoverageAvailable($db, $payload);
+
             $year = (int) ($payload['year'] ?? date('Y'));
             $seq = $this->sequences->next($db, $payload['series'], $year);
             $chainState = $this->invoices->lockChainState($db);
@@ -126,6 +128,78 @@ final class InvoiceService
     {
         if ($beforeCommit !== null) {
             $beforeCommit($db, $result);
+        }
+    }
+
+    private function assertCommercialCoverageAvailable(\PDO $db, array $payload): void
+    {
+        $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
+        if ($uuidOperation === '') {
+            return;
+        }
+
+        // First resolve the source without a lock. Locking one operation before
+        // the whole source set could deadlock two concurrent operations A/B
+        // for the same source. The source-range lock below is the canonical lock.
+        $operation = $this->commercialOperations->findByUuid($db, $uuidOperation, false);
+        if ($operation === null) {
+            throw SifException::notFound('Commercial operation not found');
+        }
+
+        $sourceType = trim((string) ($operation['SOURCE_TYPE'] ?? ''));
+        $sourceId = trim((string) ($operation['SOURCE_ID'] ?? ''));
+
+        if ($sourceType === '' || $sourceId === '') {
+            // Operations without a canonical source cannot participate in the
+            // cross-key coverage guard; still fail closed if this exact
+            // operation is already linked to an invoice.
+            $locked = $this->commercialOperations->findByUuid($db, $uuidOperation, true);
+            if ($locked === null) {
+                throw SifException::notFound('Commercial operation not found');
+            }
+            if (trim((string) ($locked['UUID_FACTURA'] ?? '')) !== '') {
+                throw SifException::conflict(
+                    'Commercial operation is already covered by an invoice'
+                );
+            }
+
+            return;
+        }
+
+        $sourceOperations = $this->commercialOperations->findBySource(
+            $db,
+            $sourceType,
+            $sourceId,
+            true
+        );
+
+        $currentFound = false;
+        foreach ($sourceOperations as $candidate) {
+            $candidateUuid = strtolower(trim((string) ($candidate['UUID_OPERATION'] ?? '')));
+            if ($candidateUuid === $uuidOperation) {
+                $currentFound = true;
+            }
+
+            $coveredInvoice = trim((string) ($candidate['UUID_FACTURA'] ?? ''));
+            if ($coveredInvoice === '') {
+                continue;
+            }
+
+            if ($candidateUuid === $uuidOperation) {
+                throw SifException::conflict(
+                    'Commercial operation is already covered by an invoice'
+                );
+            }
+
+            throw SifException::conflict(
+                'Commercial source is already covered by another invoiced operation'
+            );
+        }
+
+        if (!$currentFound) {
+            throw SifException::conflict(
+                'Commercial operation source changed before invoice issuance'
+            );
         }
     }
 
