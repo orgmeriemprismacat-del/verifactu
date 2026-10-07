@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -255,6 +256,20 @@ final class LegacyUsocInvoicePayloadBuilderTest
                 'student_invoice_uuid' => '11111111-2222-3333-4444-555555555555',
             ]);
         }, 422);
+    }
+
+    public function testFiscalYearIsIndependentFromUsocAcademicYear(): void
+    {
+        $snapshot = $this->usocSnapshot();
+        $snapshot['inscription']['ANY'] = 2025;
+
+        $builder = new LegacyUsocInvoicePayloadBuilder(
+            new FiscalYearResolver(new \DateTimeImmutable('2027-05-01T09:00:00+02:00'))
+        );
+        $payload = $builder->buildStudentPayload($snapshot);
+
+        Assert::same(2027, $payload['year']);
+        Assert::same('Convocatoria 2025/06 - COM', $payload['lines'][0]['detail']);
     }
 
     private function usocSnapshot(): array
