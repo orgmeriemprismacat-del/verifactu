@@ -1,3 +1,55 @@
+<?php
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: frame-ancestors 'none'");
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+
+$groupedPaymentCookie = 'grouped_payment_access';
+$groupedPaymentCookiePath = '/ajax/';
+
+$setGroupedPaymentCookie = static function ($token) use (
+    $groupedPaymentCookie,
+    $groupedPaymentCookiePath
+) {
+    setcookie($groupedPaymentCookie, $token, [
+        'expires' => time() + 86400,
+        'path' => $groupedPaymentCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
+    $postedToken = trim((string) ($_POST['groupedPaymentToken'] ?? ''));
+    if (strlen($postedToken) <= 2048
+        && preg_match('/^gp2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
+    ) {
+        $setGroupedPaymentCookie($postedToken);
+        header('Location: https://www.prisma.cat/descompte-curs-grup/confirmacio/', true, 303);
+        exit;
+    }
+
+    http_response_code(400);
+}
+else {
+    $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (is_string($requestPath)
+        && preg_match(
+            '#^/descompte-curs-grup/confirmacio/(gp2\.[A-Za-z0-9_-]+)/?$#D',
+            $requestPath,
+            $pathMatch
+        ) === 1
+    ) {
+        $setGroupedPaymentCookie($pathMatch[1]);
+        header('Location: https://www.prisma.cat/descompte-curs-grup/confirmacio/', true, 303);
+        exit;
+    }
+}
+?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
@@ -26,7 +78,8 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DD77YFRVS0"></script>
 <script>
   gtag('js', new Date());
-  gtag('config', 'G-DD77YFRVS0');gtag('config', 'AW-10936157157');
+  gtag('config', 'G-DD77YFRVS0', {'send_page_view': false});
+  gtag('config', 'AW-10936157157', {'send_page_view': false});
 
   function consentGrantedAdStorage() {
     console.log('consentGrantedAdStorage');
