@@ -80,7 +80,7 @@ Si falla qualsevol check: **STOP**.
 
 ## 3. Configurar intranet-pre
 
-A `intranet-pre.prisma.cat`, el client intern ha d'apuntar exclusivament a pay-pre:
+A `intranet-pre.prisma.cat`, el client intern ha d'apuntar exclusivament a pay-pre. El codi ho valida: amb `SIF_ENV=preproduction`, `SifInternalIncidentClient` rebutja `pay.prisma.cat` i hosts HTTPS fora de `pay*.prisma.cat`:
 
 ```bash
 export SIF_ENV=preproduction
