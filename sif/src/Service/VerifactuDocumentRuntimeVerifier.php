@@ -72,6 +72,9 @@ final class VerifactuDocumentRuntimeVerifier
         }
 
         $storage = $this->verifyStorageRoundTrip();
+        if (($storage['probe_removed'] ?? false) !== true) {
+            throw SifException::conflict('Runtime storage probe could not be removed');
+        }
 
         return [
             'ok' => true,
@@ -159,7 +162,12 @@ final class VerifactuDocumentRuntimeVerifier
             );
 
             $readHash = hash('sha256', $bytes);
-            if (!hash_equals(hash('sha256', $probe), $readHash)) {
+            $writerHash = (string) ($written['hash'] ?? '');
+            if (
+                !hash_equals(hash('sha256', $probe), $readHash)
+                || $writerHash === ''
+                || !hash_equals($writerHash, $readHash)
+            ) {
                 throw SifException::conflict('Private storage read-back hash differs from source bytes');
             }
         } finally {
