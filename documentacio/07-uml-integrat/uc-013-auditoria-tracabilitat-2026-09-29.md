@@ -132,11 +132,11 @@ Aquesta peça està **IMPLEMENTADA I PROVADA EN CI** mitjançant `UsocValidation
 **DOC:** ampliada i específica.  
 **IMP:** parcial.  
 **VERIFICACIÓ ESTÀTICA:** sí.  
-**TEST EXECUTAT:** no acreditat.  
+**TEST EXECUTAT:** sí, amb evidència CI històrica UC-013; regressió del SHA de la branca de tancament pendent.  
 **PREPRODUCCIÓ:** no acreditada.  
 **PRODUCCIÓ:** no acreditada.
 
-Els P0 estructurals estan implementats. El run `36660979100` acredita l'E2E de doble facturació; la decisió durable `VALID_DESC` també està implementada/provada. Per la baixa USOC, el run `36942709607` acaba **SUCCESS, 838 passed / 0 failed** i acredita l'executor per pagador, límits de refund, retry idempotent i decisions diferides. El UC-013 encara no es marca TANCAT perquè falta acreditar el contracte final de handoff UI→SIF→legacy, provar-lo en preproducció/navegador, implementar l'execució de canvi de curs i resoldre decisions funcionals/fiscals pendents.
+Els P0 estructurals estan implementats. El run `36660979100` acredita l'E2E de doble facturació; la decisió durable `VALID_DESC` també està implementada/provada. Per la baixa USOC, el run `36942709607` acaba **SUCCESS, 838 passed / 0 failed** i acredita l'executor per pagador, límits de refund, retry idempotent i decisions diferides. El UC-013 encara no es marca TANCAT perquè falta CI del SHA de tancament, preproducció/navegador, implementació específica del canvi de curs USOC a partir del `main` actual i resolució de les decisions funcionals/fiscals pendents. El handoff de **baixa** sí està implementat i acreditat històricament.
 
 
 ### Evidència addicional · regla comercial no codificada al SIF
@@ -146,3 +146,31 @@ El run `36730189405` acaba **SUCCESS, 730 passed / 0 failed** i incorpora:
 - `testRejectsZeroStudentAmountUntilFreeUsocCircuitIsDefined`: 0,00 € per la part alumne es rebutja amb validació fins que existeixi un circuit funcional/fiscal específic.
 
 Per tant, la discrepància 20 %/25 % queda com a decisió de negoci, no com a constant tècnica del SIF.
+
+
+## 8. Revalidació 08/10/2026 · inici del tancament sobre main actual
+
+**Branca nova:** `audit/uc-013-tancament-2026-10-08`. No es reutilitza ni es fusiona directament el PR #152, perquè havia quedat fortament divergit de `main`.
+
+### Mancances tancades en codi/documentació de la branca
+
+| ID | Troballa | Estat 08/10 |
+| --- | --- | --- |
+| UC13-GAP-DOC-CLASSES | Falta classes ACTUAL/FINAL separades a main | **TANCAT EN BRANCA** |
+| UC13-GAP-DOC-SEQUENCES | Falta seqüències ACTUAL/FINAL separades | **TANCAT EN BRANCA** |
+| UC13-GAP-COURSE-CONTRACT | Falta contracte FINAL separat del canvi de curs | **TANCAT DOCUMENTALMENT**; executor encara pendent |
+| UC13-GAP-MONEY-FLOAT | Imports UC-013 comparats/calculats amb float | **TANCAT EN NUCLI AUDITAT DE LA BRANCA** amb `DecimalAmount`; CI pendent |
+| UC13-GAP-PREPROD-ASSET-HOST | JS/CSS carregats des de producció en preproducció | **TANCAT EN BRANCA** a superfícies auditades; contract-test afegit |
+| UC13-GAP-MENU-FLAG | Menú podia aparèixer amb UI deshabilitada | **TANCAT EN BRANCA** |
+| UC13-GAP-PREFLIGHT-INTRANET-RUNTIME | No hi havia preflight del host intranet | **TANCAT EN CODI**; execució real pendent |
+| UC13-GAP-CROSS-HOST-CONFIG | Sense comparació SIF ↔ intranet | **TANCAT EN CODI**; evidència real pendent |
+| UC13-GAP-COURSE-EXEC | Canvi de curs específic USOC executiu | **PENDENT** |
+
+### Estat d'acceptació
+
+- **DOCUMENTAT:** avançat; paquet ACTUAL/FINAL completat a la branca.
+- **IMPLEMENTAT:** nucli de doble facturació + baixa complet; canvi de curs específic pendent.
+- **VERIFICAT ESTÀTICAMENT:** sí per les peces revisades.
+- **CI SHA BRANCA:** pendent.
+- **PREPRODUCCIÓ/NAVEGADOR:** pendent.
+- **PRODUCCIÓ:** no acreditada.
