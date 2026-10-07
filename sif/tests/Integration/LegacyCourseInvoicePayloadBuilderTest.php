@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyCourseInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -254,6 +255,22 @@ final class LegacyCourseInvoicePayloadBuilderTest
         Assert::throws(SifException::class, function () use ($snapshot): void {
             (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
         }, 422);
+    }
+
+    public function testFiscalYearIsIndependentFromAcademicEditionYear(): void
+    {
+        $snapshot = $this->courseSnapshot();
+        $snapshot['inscription']['ANY'] = 2025;
+        $snapshot['course']['DATAI'] = '2025-06-10';
+        $snapshot['course']['DATAF'] = '2025-06-20';
+
+        $builder = new LegacyCourseInvoicePayloadBuilder(
+            new FiscalYearResolver(new \DateTimeImmutable('2027-01-10T12:00:00+01:00'))
+        );
+        $payload = $builder->build($snapshot);
+
+        Assert::same(2027, $payload['year']);
+        Assert::same('Convocatoria 06 2025. Pagament fraccionat', $payload['lines'][0]['detail']);
     }
 
     private function courseSnapshot(): array
