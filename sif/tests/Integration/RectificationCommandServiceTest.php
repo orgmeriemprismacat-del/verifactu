@@ -194,7 +194,6 @@ final class RectificationCommandServiceTest
             new SifAuditEventRepository(new UuidGenerator()),
             new OperationalEventRepository(new UuidGenerator()),
             'test',
-            null,
             new DocumentJobRepository(new UuidGenerator()),
             'uc005-test-documents-v1'
         );
