@@ -192,6 +192,7 @@ Afegeix proves del builder i queda subjecte a una nova CI abans de considerar aq
 | Una sola ACTIVE | unique guard + locks | integració | COBERT |
 | Activacions concurrents reals | singleton `FOR UPDATE` | dos workers/processos MySQL | NOU PR #212 |
 | Journal immutable | triggers SQL | integració | COBERT |
+| Una activació per versió | `uq_sif_version_activation_once` + evidence count | SQL directe + verifier | NOU PR #212 |
 | Declaració immutable | triggers SQL | SQL directe UPDATE/DELETE | NOU PR #212 |
 | Idempotència | `PayloadIdempotencyValidator` | integració | COBERT |
 | Launch HMAC | token + authenticator | `PanelLaunchSecurityTest` | COBERT |
@@ -304,3 +305,13 @@ El nou orquestrador **no registra, no activa i no desplega**; només valida una 
 | UC010-AUD-43 | Operativa | candidata→declaració→activació/replay de preproducció depenia d'una checklist manual | `e2e-version-governance-preproduction.php` amb triple guard: env test/preproduction + `--execute` + `SIF_UC010_E2E_MUTATION_ENABLED=1`; dry-run per defecte i `RUN_ID` idempotent |
 
 Després d'aquests canvis, el pendent E2E és **executar** les eines sobre l'entorn real i custodiar els JSON, no desenvolupar el recorregut.
+
+
+## 18. Continuació 2026-10-08 · invariants físics finals
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-44 | Alta | el verifier bloquejava symlink de fitxer, però un root governat complet (`src/`, `config/`…) necessitava detecció explícita, fins i tot si apuntava dins del release | verificació de symlink en cada segment del path + inventari de root symlink + regressió `SYMLINK_NOT_ALLOWED` / `UNEXPECTED_SYMLINK` |
+| UC010-AUD-45 | Alta | el servei només permet activar una versió una vegada, però SQL directe podia afegir un segon journal per la mateixa `UUID_VERSION` | índex únic `uq_sif_version_activation_once`, schema check, evidence check `single_activation_for_version` i regressió `INSERT ... SELECT` directa |
+
+Aquests controls porten a BD els invariants que ja imposava el servei i eviten que una escriptura SQL externa fabriqui una història d'activació incompatible amb el model d'estats.
