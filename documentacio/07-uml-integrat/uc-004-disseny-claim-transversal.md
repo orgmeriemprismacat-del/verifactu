@@ -123,7 +123,7 @@ Dins la mateixa transacció fiscal:
 
 1. lock `FOR UPDATE`;
 2. exigir `COVERAGE_MODE=ALLOCATED`;
-3. congelar/validar `CAPACITY_CENTS` des d'un context de coverage autoritatiu. `CourseFiscalOriginCoverageContextResolver` ja crea `COURSE_ORIGIN_COVERAGE_V1` **fora del payload fiscal** amb `source_id`, `IDPAG`, `DS_ORDER`, import cobert, `A_PAGAR` com a límit legacy, senyals de fraccionament i mode `EXCLUSIVE/ALLOCATED/REVIEW_REQUIRED`. Això evita alterar hashes idempotents històrics. `A_PAGAR` continua sent un **límit superior legacy**, no necessàriament la capacitat fiscal exacta quan hi ha descomptes/promocions;
+3. congelar/validar `CAPACITY_CENTS` des d'un context de coverage autoritatiu. `CourseFiscalOriginCoverageContextResolver` ja crea `COURSE_ORIGIN_COVERAGE_V1` **fora del payload fiscal** amb `enforcement=OBSERVABILITY_ONLY`, `source_id`, `IDPAG`, `DS_ORDER`, import cobert, `A_PAGAR` com a límit legacy, senyals de fraccionament i mode `EXCLUSIVE/ALLOCATED/REVIEW_REQUIRED`. Això evita alterar hashes idempotents històrics i deixa explícit que encara no existeix lock transaccional compartit. `A_PAGAR` continua sent un **límit superior legacy**, no necessàriament la capacitat fiscal exacta quan hi ha descomptes/promocions;
 4. calcular suma `COVERED_CENTS` activa; mentre el claim compartit no existeixi, `CrossChannelCoverageClassifier.existing_total` serveix només com a diagnòstic de les factures ja detectades, no com a capacitat autoritzada;
 5. exigir `sum + new <= CAPACITY_CENTS`;
 6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
