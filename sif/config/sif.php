@@ -121,6 +121,7 @@ return [
         'key_id' => getenv('SIF_INTERNAL_API_KEY_ID') ?: '',
         'secret' => getenv('SIF_INTERNAL_API_SECRET') ?: '',
         'max_clock_skew_seconds' => (int) (getenv('SIF_INTERNAL_API_MAX_SKEW') ?: 300),
+        'replay_retention_seconds' => (int) (getenv('SIF_INTERNAL_API_REPLAY_RETENTION_SECONDS') ?: 86400),
         'signed_path' => getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php',
         'student_economics_signed_path' => getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php',
         'payment_signed_path' => getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH') ?: '/api/payments/register.php',
