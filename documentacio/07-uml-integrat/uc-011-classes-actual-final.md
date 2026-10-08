@@ -11,22 +11,13 @@ class HistoricalInvoiceMigrationRepository
 class TransactionRunner
 class UuidGenerator
 
-HistoricalInvoicePayloadBuilderFactory --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> TransactionRunner
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
 HistoricalInvoiceMigrationRepository --> UuidGenerator
-HistoricalInvoiceInventoryService --> PrivateDocumentStore
-HistoricalInvoiceDocumentCustodyService --> PrivateDocumentStore
-HistoricalInvoiceDocumentCustodyService --> OperationalEventRepository
-HistoricalInvoiceDocumentCustodyService --> SifAuditEventRepository
-HistoricalInvoiceCandidatePreflightService --> HistoricalInvoicePayloadBuilder
-HistoricalInvoiceCandidatePreflightService --> HistoricalInvoiceMigrationPreflight
-HistoricalInvoiceProductionGate ..> HistoricalInvoicePayloadBuilderFactory : emissor configurat
-InternalApiAuthenticator --> InternalApiRequestRepository : anti-replay
 ~~~
 
-**Limitacions de l'ACTUAL original:** reús per clau sense contrast material, data original amb default, visibilitat permissiva, sense preflight i sense auditoria operativa.
+**Limitacions de l'ACTUAL original:** reús per clau sense contrast material, data original amb default, visibilitat permissiva, sense preflight, sense claim únic de l'origen, sense auditoria operativa i sense governança productiva.
 
 ## 2. FINAL implementat · tall 08/10/2026
 
@@ -65,6 +56,7 @@ class HistoricalInvoiceInventoryService
 class HistoricalInvoiceDocumentCustodyService
 class PrivateDocumentStore
 class HistoricalInvoiceCandidatePreflightService
+class HistoricalInvoicePreflightEvidenceVerifier
 class HistoricalInvoiceProductionGate
 class InternalApiAuthenticator
 class InternalApiRequestRepository
@@ -116,7 +108,7 @@ Aquesta superfície no executa UC-011; només consulta i governa el cut-over.
 
 ## 4. FINAL productiu encara pendent
 
-El canal productiu UC-011 ja disposa de boundary tècnic fail-closed (HMAC + anti-replay + rol + production gate privat), però continua deshabilitat fins a evidència real.
+El canal productiu UC-011 ja disposa de boundary tècnic fail-closed (HMAC + anti-replay + rol + evidència privada de `sif_pre` + production gate privat), però continua deshabilitat fins a configuració i evidència real.
 
 Continuen fora de tancament:
 - suport multiemissor transversal (UC-011 adopta single issuer);
@@ -126,4 +118,4 @@ Continuen fora de tancament:
 
 ## 5. Estat
 
-El FINAL de codi incorpora validació fiscal fail-closed, preflight, auditoria, inventari read-only i custòdia privada. El FINAL productiu continua pendent per model multiemissor/canal productiu i evidència d'entorn.
+El FINAL de codi incorpora validació fiscal fail-closed, preflight per candidat, auditoria, inventari read-only, custòdia privada, single-issuer explícit i canal productiu governat. El tancament operatiu continua pendent de proves/evidències reals a `sif_pre` i de l'activació controlada del gate.
