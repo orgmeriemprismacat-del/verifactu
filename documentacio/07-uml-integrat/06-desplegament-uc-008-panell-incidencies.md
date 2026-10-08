@@ -268,4 +268,4 @@ El gate final rebutja l'evidència del menú si no declara `environment=preprodu
 
 ## 12. Estat de CI del hardening 08/10/2026
 
-El PR #214 conté els guards i proves de separació d'entorn. GitHub Actions, però, no està arribant a executar els jobs: en el re-run de `SIF PHP MySQL tests`, GitHub informa `runner_id=0`, `runner_name=""` i `steps=[]`. Per tant, abans del merge cal obtenir una execució efectiva del SHA final. L'últim baseline global executable i verd localitzat és `37240661111` (04/10/2026), **1343 passed / 0 failed**.
+El PR #236 conté els guards i proves de separació d'entorn. GitHub Actions, però, no està arribant a executar els jobs: en el re-run de `SIF PHP MySQL tests`, GitHub informa `runner_id=0`, `runner_name=""` i `steps=[]`. Per tant, abans del merge cal obtenir una execució efectiva del SHA final. L'últim baseline global executable i verd localitzat és `37240661111` (04/10/2026), **1343 passed / 0 failed**.
