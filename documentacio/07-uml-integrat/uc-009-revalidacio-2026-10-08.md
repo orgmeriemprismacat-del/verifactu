@@ -271,6 +271,16 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 **Correcció:** carregar explícitament la pàgina al segon test, adaptar els asserts a `schema_ready + declared_invoice_scope_valid`, i deixar una única declaració del mètode.
 
 **Estat:** TANCAT TEST · CI HEAD NO EXECUTAT.
+### GAP09-52 — errors interns exposaven massa detall
+
+**Problema:** `preflight-aeat-worker.php` retornava `Throwable::getMessage()` dins `database_error`, amb risc d'exposar detalls de BD/esquema/paths en una evidència exportada. L'API interna AEAT també delegava qualsevol `Throwable` a `JsonResponse::fromThrowable()`, que retorna el missatge original.
+
+**Correcció:**
+- el CLI retorna només `DATABASE_OR_SCHEMA_CHECK_FAILED` i manté `ready_to_send=false`;
+- `/api/aeat/operations.php` conserva missatges només per `SifException` controlades i retorna `SIF AEAT operation failed` per errors interns inesperats;
+- contract tests impedeixen recuperar la filtració.
+
+**Estat:** TANCAT SEGURETAT + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
@@ -348,7 +358,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29…51 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
+- la traçabilitat GAP09-29…52 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
 
 ### Tancament operatiu
 
