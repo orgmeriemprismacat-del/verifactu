@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\GroupLegacyPaymentSyncService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
@@ -79,6 +80,15 @@ try {
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
+        if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
+            $result['group_legacy_payment_sync'] = (new GroupLegacyPaymentSyncService())->sync(
+                $legacyDb,
+                (int) ($legacySync['idpag'] ?? 0),
+                (string) ($legacySync['amount'] ?? ''),
+                (string) ($legacySync['ds_order'] ?? ''),
+                (string) ($legacySync['movement_date'] ?? '')
+            );
+        }
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
