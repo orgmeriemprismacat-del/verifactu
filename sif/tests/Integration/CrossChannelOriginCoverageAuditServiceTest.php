@@ -58,6 +58,44 @@ final class CrossChannelOriginCoverageAuditServiceTest
         );
     }
 
+    public function testFlagsMultipleBillingNifsAsPotentialSplitPayerReview(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $this->issue(
+            $db,
+            'MANUAL|CURS|SPLIT-A',
+            'INTRANET',
+            13,
+            null,
+            '60.00',
+            '11111111H'
+        );
+        $this->issue(
+            $db,
+            'MANUAL|CURS|SPLIT-B',
+            'INTRANET',
+            13,
+            null,
+            '40.00',
+            'G22222222'
+        );
+
+        $audit = (new CrossChannelOriginCoverageAuditService())->audit($db);
+        $origin = $audit['multi_invoice_origins'][0];
+
+        Assert::same('MULTI_BILLING_ORIGIN_REVIEW', $origin['classification']);
+        Assert::same(
+            'MULTIPLE_BILLING_NIFS_SAME_INSCRIPTION_ORIGIN',
+            $origin['reason_code']
+        );
+        Assert::same(true, $origin['review_required']);
+        Assert::same(
+            ['11111111H', 'G22222222'],
+            array_column($origin['invoices'], 'billing_nif')
+        );
+    }
+
     public function testMixedChannelsRemainManualReview(): void
     {
         $db = TestDatabase::fresh();
@@ -96,7 +134,8 @@ final class CrossChannelOriginCoverageAuditServiceTest
         string $channel,
         int $sourceId,
         ?int $idpag,
-        string $total
+        string $total,
+        ?string $billingNif = null
     ): array {
         $relation = [
             'source_type' => 'INSCRIPCIO',
@@ -107,10 +146,9 @@ final class CrossChannelOriginCoverageAuditServiceTest
             $relation['idpag'] = $idpag;
         }
 
-        return IssueInvoiceTest::serviceFor($db)->issueInvoice(
-            Fixtures::invoicePayload([
-                'idempotency_key' => $key,
-                'source_channel' => $channel,
+        $overrides = [
+            'idempotency_key' => $key,
+            'source_channel' => $channel,
                 'totals' => [
                     'import_base' => $total,
                     'discount' => '0.00',
@@ -121,16 +159,25 @@ final class CrossChannelOriginCoverageAuditServiceTest
                     'total' => $total,
                 ],
                 'relations' => [$relation],
-                'lines' => [[
-                    'source_type' => 'INSCRIPCIO',
-                    'source_id' => $sourceId,
-                    'unit_price' => $total,
-                    'base' => $total,
-                    'import_base' => $total,
-                    'taxable_base' => $total,
-                    'total' => $total,
-                ]],
-            ])
+            'lines' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $sourceId,
+                'unit_price' => $total,
+                'base' => $total,
+                'import_base' => $total,
+                'taxable_base' => $total,
+                'total' => $total,
+            ]],
+        ];
+
+        if ($billingNif !== null) {
+            $billing = Fixtures::invoicePayload()['billing'];
+            $billing['nif'] = $billingNif;
+            $overrides['billing'] = $billing;
+        }
+
+        return IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload($overrides)
         );
     }
 }
