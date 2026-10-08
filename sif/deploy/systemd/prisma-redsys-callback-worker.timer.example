@@ -1,0 +1,17 @@
+# Reference template. Pair with prisma-redsys-callback-worker.service.
+# One-shot execution every minute. systemd prevents overlapping starts of the
+# same service unit while the previous invocation is still active.
+
+[Unit]
+Description=Run PrisMa SIF Redsys callback worker every minute
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+RandomizedDelaySec=5s
+Persistent=true
+Unit=prisma-redsys-callback-worker.service
+
+[Install]
+WantedBy=timers.target
