@@ -1481,8 +1481,7 @@ final class EnrollmentFundMovementRepository
                    FROM enrollment_fund_movement r
                    WHERE r.MOVEMENT_TYPE = 'REVERSAL'
                      AND r.REVERSES_UUID_MOVEMENT = c.UUID_MOVEMENT
-               )
-             FOR UPDATE"
+               )"
         );
         $stmt->execute([$uuidSourceMovement]);
 
