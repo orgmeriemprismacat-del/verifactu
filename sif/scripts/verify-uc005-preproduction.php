@@ -253,7 +253,11 @@ try {
     $result['checks']['aeat_attempt_accepted_with_evidence'] =
         is_array($attempt)
         && strtoupper((string) $attempt['STATUS']) === 'ACCEPTED'
-        && trim((string) ($attempt['EVIDENCE_ID'] ?? '')) !== ''
+        && trim((string) ($attempt['RESPONSE_CSV'] ?? '')) !== ''
+        && preg_match(
+            '/^\\d{8}T\\d{6}Z-[a-f0-9]{24}$/D',
+            trim((string) ($attempt['EVIDENCE_ID'] ?? ''))
+        ) === 1
         && preg_match(
             '/^[a-f0-9]{64}$/D',
             strtolower(trim((string) ($attempt['EVIDENCE_RESPONSE_SHA256'] ?? '')))
@@ -308,10 +312,23 @@ try {
                 (string) $document['PATH_FITXER']
             );
 
+        $storedFile = is_array($job)
+            ? verifyStoredDocument(
+                (string) ($config['documents']['root'] ?? ''),
+                (string) ($job['STORAGE_KEY'] ?? ''),
+                (string) ($job['OUTPUT_HASH'] ?? ''),
+                $type,
+                $rectificationUuid
+            )
+            : ['ok' => false, 'size' => 0];
+        $result['checks'][$prefix . '_storage_file_verified'] =
+            ($storedFile['ok'] ?? false) === true;
+
         $documentEvidence[$type] = [
             'job_status' => is_array($job) ? (string) $job['STATUS'] : null,
             'document_status' => is_array($document) ? (string) $document['ESTAT'] : null,
             'hash' => is_array($job) ? (string) $job['OUTPUT_HASH'] : null,
+            'stored_size' => (int) ($storedFile['size'] ?? 0),
         ];
     }
     $result['document_evidence'] = $documentEvidence;
@@ -428,6 +445,79 @@ function runJsonScript(array $command, string $cwd): array
     }
 
     return ['exit_code' => $exitCode, 'json' => $json];
+}
+
+
+function verifyStoredDocument(
+    string $root,
+    string $storageKey,
+    string $expectedHash,
+    string $type,
+    string $uuidFactura
+): array {
+    $resolvedRoot = realpath(trim($root));
+    $storageKey = trim(str_replace('\\\\', '/', $storageKey), '/');
+    $expectedHash = strtolower(trim($expectedHash));
+    $expectedPrefix = 'factures/' . strtolower($uuidFactura) . '/';
+
+    if ($resolvedRoot === false
+        || $storageKey === ''
+        || !str_starts_with(strtolower($storageKey), $expectedPrefix)
+        || str_contains($storageKey, '..')
+        || preg_match('/^[a-f0-9]{64}$/D', $expectedHash) !== 1
+    ) {
+        return ['ok' => false, 'size' => 0];
+    }
+
+    $target = $resolvedRoot . DIRECTORY_SEPARATOR
+        . str_replace('/', DIRECTORY_SEPARATOR, $storageKey);
+    $resolvedTarget = realpath($target);
+    $rootPrefix = rtrim($resolvedRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    if ($resolvedTarget === false
+        || !str_starts_with($resolvedTarget, $rootPrefix)
+        || !is_file($resolvedTarget)
+        || !is_readable($resolvedTarget)
+    ) {
+        return ['ok' => false, 'size' => 0];
+    }
+
+    $bytes = file_get_contents($resolvedTarget);
+    if (!is_string($bytes) || $bytes === '' || !hash_equals($expectedHash, hash('sha256', $bytes))) {
+        return ['ok' => false, 'size' => 0];
+    }
+
+    $contentValid = match (strtoupper($type)) {
+        'PDF' => str_starts_with($bytes, '%PDF-'),
+        'XML' => validXmlDocument($bytes),
+        'QR' => str_starts_with($bytes, "\x89PNG\r\n\x1a\n"),
+        default => false,
+    };
+
+    return [
+        'ok' => $contentValid,
+        'size' => strlen($bytes),
+    ];
+}
+
+function validXmlDocument(string $xml): bool
+{
+    if (strlen($xml) > 8 * 1024 * 1024
+        || preg_match('/<!DOCTYPE|<!ENTITY/i', $xml) === 1
+    ) {
+        return false;
+    }
+
+    $previous = libxml_use_internal_errors(true);
+    try {
+        $document = new DOMDocument();
+
+        return $document->loadXML($xml, LIBXML_NONET)
+            && $document->documentElement instanceof DOMElement
+            && $document->documentElement->localName === 'Envelope';
+    } finally {
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+    }
 }
 
 function safeError(Throwable $exception): string
