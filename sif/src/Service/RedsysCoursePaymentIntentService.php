@@ -252,6 +252,15 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
+        // Reuse is safe only while the original intent is still pending.
+        // A failed/cancelled/completed intent without a local notification must
+        // never be returned as a fresh checkout. Reconciliation comes first.
+        if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
+            throw SifException::conflict(
+                'Course payment intent is not pending and requires reconciliation before retry'
+            );
+        }
+
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification !== null) {
             throw SifException::conflict(
