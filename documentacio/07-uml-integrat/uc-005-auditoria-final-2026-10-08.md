@@ -76,7 +76,7 @@ No s'han obert casos fiscals que no disposen de criteri/prova suficient. Aquests
 | XML | Sí | Sí | Unit/contract | storage real |
 | QR | Sí | Sí | Unit/contract | lectura real |
 | Worker documental | Sí | Sí | Codi + tests | execució real |
-| Worker AEAT | Sí | Sí, transversal | Suites transversals | R real en TEST |
+| Worker AEAT | Sí | Sí, amb guard final de font UC-005 | Suites transversals + guard específic | R real en TEST |
 | E2E UC-074 → UC-005 | Sí | Sí | Test de servei/MySQL | HTTP/preprod |
 | Preflight backend | Sí | Sí | Contract test | executar entorn |
 | Preflight intranet | Sí | Sí | Contract test | executar entorn |
@@ -328,6 +328,19 @@ L'endpoint UC-005 no construeix `AeatRectificationMapper` com a autoritat.
 
 Això evita que una selecció humana formalment vàlida R1–R5 generi un tipus incompatible amb l'original.
 
+### Porta final abans de l'enviament AEAT
+
+`RectificationSourceAeatSendGuard` revalida la dependència just abans del transport:
+
+- si el registre no té `factura_rectificacio`, el worker transversal continua igual;
+- si és una R UC-005, la factura original i el seu darrer registre han de tenir el mateix estat AEAT;
+- només `ACCEPTED` o `ACCEPTED_WITH_ERRORS` permeten enviar la R;
+- `REJECTED`, divergència o manca d'estat mouen la R a `REVIEW`;
+- s'obre `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED`;
+- no es fa cap crida de transport per aquella R i la cua serial queda aturada fins conciliació.
+
+Això cobreix el cas en què la R s'havia preparat mentre l'original encara era pendent però l'original és rebutjada abans del torn d'enviament de la R.
+
 ### Fail-closed
 
 No s'activen per inferència:
@@ -494,7 +507,7 @@ Preview + confirm sobre aquella decisió.
 
 ### Gate 5 — AEAT TEST
 
-R acceptada i evidència conservada.
+Original en estat AEAT compatible al moment d'enviament de la R; R acceptada i evidència conservada.
 
 ### Gate 6 — documents
 
