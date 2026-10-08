@@ -276,3 +276,29 @@ productiva paral·lela.
 4. acreditar la comunicació post-commit i la reconciliació Moodle/accessos;
 5. integrar la UI específica de grup;
 6. executar E2E amb factura de grup PENDING, PAID i amb disposició parcial.
+
+
+### 6.1. Pont UC-016B → UC-027/072 implementat
+
+`GroupParticipantRemovalCanonicalBridge` tradueix la decisió específica del
+grup al contracte d'`EnrollmentCancellationDecisionValidator`:
+
+- `refund_amount`, `credit_amount`, compensació i no-retornable es mapen a
+  `RETURN/CREDIT/COMPENSATE/PARTIAL/NO_RETURN/PENDING`;
+- una rectificativa del participant només es declara
+  `RECTIFICATION_COMPLETED` quan existeix el seu UUID;
+- `NO_RECTIFICATION_APPROVED` exigeix evidència UC-74 abans de convertir-se
+  en `NO_FISCAL_EFFECT`;
+- sense evidència fiscal, el pont retorna `PENDING` i no habilita baixa
+  acadèmica;
+- `REPRICE_REMAINING_SEPARATELY` no habilita el handoff: primer s'ha de
+  classificar/corregir l'afectació sobre la resta del grup.
+
+L'API signada `plan_remove` retorna ara `canonical_cancellation`. Aquest
+payload està cobert per prova de contracte contra
+`EnrollmentCancellationDecisionValidator`.
+
+Això evita que UC-016B mantingui una segona lògica productiva de refund/saldo
+paral·lela a UC-027/072. Els coordinadors de la PR #234 resten útils per
+proves de saga i classificació, però la via productiva prevista és la baixa
+canònica existent.
