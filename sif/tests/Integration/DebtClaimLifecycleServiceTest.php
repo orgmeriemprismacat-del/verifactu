@@ -7,8 +7,11 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -282,6 +285,97 @@ final class DebtClaimLifecycleServiceTest
         Assert::same(false, $openKey !== null);
     }
 
+    public function testPreparedNoticeUsesScopedOutboxAndDeliveryIsAtMostOnce(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->serviceWithOutbox($db);
+        $actor = $this->actor();
+        $recipientHash = hash('sha256', 'INSC|48');
+
+        $prepared = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '48',
+            'stage' => 'FIRST',
+            'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
+            'reason_code' => 'FIRST_PAYMENT_CLAIM',
+            'extension_active' => false,
+            'payer_type' => 'INDIVIDUAL',
+            'payer_key_hash' => $recipientHash,
+        ]);
+
+        Assert::same(true, $prepared['should_execute']);
+        Assert::same(
+            'PENDING',
+            $prepared['notification']['status']
+        );
+
+        $uuidNotification = $prepared['notification']['uuid_notification'];
+        $row = $db->query(
+            "SELECT TEMPLATE_CODE, RECIPIENT_TYPE, RECIPIENT_HASH,
+                    PAYLOAD_JSON, STATUS
+             FROM notification_outbox
+             WHERE UUID_NOTIFICATION = '" . $uuidNotification . "'"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('UC012_DEBT_CLAIM_FIRST', $row['TEMPLATE_CODE']);
+        Assert::same('INDIVIDUAL', $row['RECIPIENT_TYPE']);
+        Assert::same($recipientHash, $row['RECIPIENT_HASH']);
+        Assert::same('PENDING', $row['STATUS']);
+        Assert::same(
+            false,
+            str_contains((string) $row['PAYLOAD_JSON'], '@')
+        );
+
+        $claim = $service->claimNotificationDelivery(
+            $actor,
+            $uuidNotification
+        );
+        Assert::same(true, $claim['should_send']);
+        Assert::same('CLAIMED', $claim['reason']);
+
+        $secondClaim = $service->claimNotificationDelivery(
+            $actor,
+            $uuidNotification
+        );
+        Assert::same(false, $secondClaim['should_send']);
+        Assert::same(
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+            $secondClaim['reason']
+        );
+
+        $delivery = $service->completeNotificationDelivery($actor, [
+            'uuid_notification' => $uuidNotification,
+            'uuid_delivery_attempt' => $claim['uuid_delivery_attempt'],
+            'accepted' => true,
+        ]);
+        Assert::same('SENT', $delivery['status']);
+
+        $afterSent = $service->claimNotificationDelivery(
+            $actor,
+            $uuidNotification
+        );
+        Assert::same(false, $afterSent['should_send']);
+        Assert::same('ALREADY_SENT', $afterSent['reason']);
+
+        $service->completeNotice($actor, [
+            'uuid_event' => $prepared['event']['uuid_event'],
+            'accepted' => true,
+            'result' => [
+                'legacy_status' => 'OK',
+                'uuid_notification' => $uuidNotification,
+                'uuid_delivery_attempt' => $claim['uuid_delivery_attempt'],
+            ],
+        ]);
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM notification_delivery_attempt
+                 WHERE UUID_NOTIFICATION = '" . $uuidNotification . "'"
+            )->fetchColumn()
+        );
+    }
+
     private function service(\PDO $db): DebtClaimLifecycleService
     {
         return new DebtClaimLifecycleService(
@@ -292,6 +386,24 @@ final class DebtClaimLifecycleServiceTest
             ),
             new DebtClaimPolicy('UC012-TEST-V1', 30),
             ['GESTIO']
+        );
+    }
+
+    private function serviceWithOutbox(
+        \PDO $db
+    ): DebtClaimLifecycleService {
+        return new DebtClaimLifecycleService(
+            $db,
+            new DebtClaimCaseRepository(
+                new UuidGenerator(),
+                new PayloadIdempotencyValidator()
+            ),
+            new DebtClaimPolicy('UC012-TEST-V1', 30),
+            ['GESTIO'],
+            new DebtClaimNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator())
+            ),
+            new NotificationOutboxDeliveryService(new UuidGenerator())
         );
     }
 
