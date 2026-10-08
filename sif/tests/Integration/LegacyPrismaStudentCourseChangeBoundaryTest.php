@@ -150,6 +150,24 @@ PHP;
         );
     }
 
+    public function testEconomicRetryAcceptsAlreadyCompletedEvent(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            "['ACADEMIC_PENDING', 'COMPLETED']",
+            $source
+        );
+        Assert::stringContainsString(
+            "$economicCourseStatus === 'COMPLETED'",
+            $source
+        );
+        Assert::stringContainsString(
+            '|IDEMPOTENT_REUSE',
+            $source
+        );
+    }
+
     public function testAcademicFinalizationRechecksProjectionUnderLock(): void
     {
         $source = $this->readEndpoint();
