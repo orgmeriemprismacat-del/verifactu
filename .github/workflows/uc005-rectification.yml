@@ -28,6 +28,7 @@ on:
       - "sif/public/api/factures/rectify.php"
       - "sif/public/api/factures/classify-correction.php"
       - "sif/scripts/preflight-rectification.php"
+      - "sif/scripts/verify-uc005-preproduction.php"
       - "sif/scripts/run-document-worker.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/SifRectificationAccess.php"
@@ -49,6 +50,7 @@ on:
       - "sif/tests/Integration/FiscalCorrectionClassifierTest.php"
       - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php"
+      - "sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
@@ -122,6 +124,7 @@ jobs:
           php -l sif/public/api/factures/rectify.php
           php -l sif/public/api/factures/classify-correction.php
           php -l sif/scripts/preflight-rectification.php
+          php -l sif/scripts/verify-uc005-preproduction.php
           php -l sif/scripts/run-document-worker.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
           php -l codi-drive/intranet-actual/SifRectificationAccess.php
@@ -143,6 +146,7 @@ jobs:
           php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
           php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php
+          php -l sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php
           php -l sif/tests/run-uc005-tests.php
 
       - name: UC-005 isolated MySQL suite
