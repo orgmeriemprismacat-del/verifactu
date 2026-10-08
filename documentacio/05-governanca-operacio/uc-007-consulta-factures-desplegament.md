@@ -85,7 +85,7 @@ SIF_INTERNAL_DOCUMENT_SIGNED_PATH=/api/documents/download.php
 
 SIF_UC007_QUERY_ENABLED=0
 SIF_UC080_DOCUMENT_ENABLED=0
-SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0
+SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0  # opcional: UC-007 actiu ja activa el guard
 
 INTRANET_ALLOWED_ORIGINS=https://intranet.prisma.cat
 ```
@@ -158,15 +158,18 @@ Els JSON dels dos scripts formen part de l'evidència de desplegament.
 - API interna només per POST.
 - HMAC SHA-256 sobre mètode, path, timestamp, request id, actor, rols i hash del cos.
 - finestra temporal configurable;
-- `REQUEST_ID` únic anti-replay;
+- `REQUEST_ID` únic anti-replay, verificat també al preflight sobre l'esquema real;
 - rols del navegador no són autoritat: la intranet signa els rols de la sessió revalidada;
 - `InternalInvoiceScopeResolver` torna a filtrar segons rols configurats al SIF i denega si FULL/MINIMAL se solapen;
 - consultes sensibles amb `no-store`;
 - document: path privat, `realpath`, root fix, mida màxima i SHA-256;
 - document: denegacions i lliuraments a `fiscal_document_access`;
-- proxy intranet exigeix same-origin/AJAX.
+- proxy intranet exigeix same-origin/AJAX;
+- els wrappers legacy de cerca amb PII són POST-only;
+- el fallback UC-007 es renderitza read-only al servidor, no només s'amaga amb JavaScript;
+- documents de zero bytes es rebutgen encara que el hash fos formalment coincident.
 
-## 8. Proves ajornades per més endavant
+## 8. Proves i evidència pendents
 
 La llista canònica de proves queda a:
 
@@ -189,3 +192,28 @@ No retirar-lo fins que:
 - Si no es defineix, s'utilitza `sys_get_temp_dir()/prisma-uc007-invoices`.
 - El procés PHP ha de poder crear/escriure el directori; no ha de quedar sota el document root públic.
 - A preproducció, verificar que el PDF temporal no és accessible per HTTP i que s'elimina després de cada resposta.
+
+
+## 4.1. Gate executable de preflight
+
+Abans de qualsevol activació a preproducció o producció executar:
+
+```bash
+php sif/scripts/preflight-invoice-query.php
+```
+
+El procés ha de sortir amb codi `0` i JSON `"ready": true`. El gate comprova, com a mínim:
+
+- secret HMAC i key id presents i no trivials;
+- paths signats de query i document;
+- URLs server-to-server configurades i HTTPS en entorns qualificats;
+- `INTRANET_ALLOWED_ORIGINS` configurat i HTTPS en entorns qualificats;
+- almenys un rol de lectura i conjunts FULL/MINIMAL **disjunts**;
+- `SIF_DOCUMENT_ROOT` existent, llegible, escrivible i fora del document root públic;
+- taules requerides;
+- `internal_api_request.REQUEST_ID` amb índex únic anti-replay;
+- `factura_documents.HASH_FITXER` i `STORAGE_REF`;
+- `fact_rels.VISIBLE_ALUMNE`;
+- `factura_rectificacio.UUID_FACTURA_RECTIFICADA` i `UUID_FACTURA_RECTIFICATIVA`.
+
+Si qualsevol check falla, **no activar** UC-007/UC-080.
