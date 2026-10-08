@@ -355,7 +355,7 @@ if ($validatedPackCheckout !== null) {
       // Valores de entrada
       $fuc="11250743";
       $terminal="1";
-      if ($validatedPackCheckout !== null) {
+      if ($validatedPackCheckout !== null || $validatedGroupCheckout !== null) {
          $fuc = $packMerchantCode;
          $terminal = $packTerminal;
       }
@@ -363,6 +363,9 @@ if ($validatedPackCheckout !== null) {
       $trans="0";
       if ($validatedPackCheckout !== null) {
          $order = (string) $packOrder;
+         $id = $order;
+      } elseif ($validatedGroupCheckout !== null) {
+         $order = (string) $groupOrder;
          $id = $order;
       }
       else {
@@ -373,13 +376,22 @@ if ($validatedPackCheckout !== null) {
       $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK="https://www.prisma.cat/respostaOkPagamentAutomatic.php";
       $urlKO="https://www.prisma.cat/respostaKoPagamentAutomatic.php";
-      if ($validatedPackCheckout === null) {
+      if ($validatedPackCheckout === null && $validatedGroupCheckout === null) {
          $urlOK .= "?email=".rawurlencode($email);
          $urlKO .= "?email=".rawurlencode($email);
       }
 
-      if ( $tipusInsc == 'G' )
-         $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+      if ( $tipusInsc == 'G' ) {
+         if ($validatedGroupCheckout !== null) {
+            if ($groupCallbackUrl === null) {
+               http_response_code(409);
+               exit('Aquest pagament de grup no està disponible.');
+            }
+            $url = $groupCallbackUrl;
+         } else {
+            $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+         }
+      }
       if ( $tipusInsc == 'P' ) {
          if ($validatedPackCheckout === null || $packCallbackUrl === null) {
             http_response_code(409);
@@ -392,7 +404,7 @@ if ($validatedPackCheckout !== null) {
 
       $amount=$importPagare * 100;
 
-      $redsysPaymentUrl = $validatedPackCheckout !== null
+      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupCheckout !== null)
          ? $packPaymentUrl
          : 'https://sis.redsys.es/sis/realizarPago';
 
@@ -400,6 +412,9 @@ if ($validatedPackCheckout !== null) {
 
       if ($validatedPackCheckout !== null) {
          $producto = 'Pack P' . (string) $validatedPackCheckout['pack_id'];
+         $redsysTitular = trim($nomTitularPag);
+      } elseif ($validatedGroupCheckout !== null) {
+         $producto = 'Grup IDPAG ' . (string) $validatedGroupCheckout['idpag'];
          $redsysTitular = trim($nomTitularPag);
       }
       else {
