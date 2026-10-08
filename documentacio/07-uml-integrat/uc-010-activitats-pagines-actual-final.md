@@ -16,7 +16,7 @@
 | `verify-version-governance-evidence.php` | no existia | evidència postactivació read-only |
 | `verify-version-governance-preproduction.php` | no existia | agrega preflight + panell E2E + evidència en test/preproducció |
 | `e2e-version-panel.php` | no existia | HMAC/sessió/CSRF/runtime/list/logout read-only |
-| `e2e-version-governance-preproduction.php` | no existia | dry-run + backend E2E mutador amb triple guard |
+| `e2e-version-governance-preproduction.php` | no existia | dry-run + backend E2E mutador amb quàdruple gate i BD exacta |
 | Guards SQL UC-010 | STATUS sense exclusió física | singleton + unique guard + CHECKs + triggers |
 
 ## 2. Intranet · `sif-verifactu.php`
@@ -358,7 +358,8 @@ E --> H[trigger no DELETE]
 E --> H2[UNIQUE UUID_VERSION]
 A --> I[CHECK ID=1]
 A --> J[trigger no DELETE]
-K[sif_declaration APPROVED] --> L[trigger no UPDATE]
+K[sif_declaration APPROVED] --> K2[CHECK STATUS=APPROVED]
+K --> L[trigger no UPDATE]
 K --> M[trigger no DELETE]
 ```
 
@@ -425,16 +426,18 @@ D --> E{--execute?}
 E -->|No| F[dry-run: JSON sense mutacions]
 E -->|Sí| G{SIF_UC010_E2E_MUTATION_ENABLED=1?}
 G -->|No| X
-G -->|Sí| H[register candidate idempotent]
-H --> I[attach declaration idempotent]
-I --> J{candidate DRAFT?}
-J -->|Sí| K[preflight activator]
-J -->|ACTIVE replay| L[replay path]
-K --> M[activate]
-L --> M
-M --> N[repetir activate mateix key]
-N --> O{reused=true?}
-O -->|No| X
-O -->|Sí| P[SifVersionEvidenceVerifier]
-P --> Q[JSON production_authorized=false]
+G -->|Sí| H{EXPECTED_DB = SELECT DATABASE()?}
+H -->|No| X
+H -->|Sí| I[register candidate idempotent]
+I --> J[attach declaration idempotent]
+J --> K{candidate DRAFT?}
+K -->|Sí| L[preflight activator]
+K -->|ACTIVE replay| M[replay path]
+L --> N[activate]
+M --> N
+N --> O[repetir activate mateix key]
+O --> P{reused=true?}
+P -->|No| X
+P -->|Sí| Q[SifVersionEvidenceVerifier]
+Q --> R[JSON production_authorized=false]
 ```
