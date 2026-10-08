@@ -55,6 +55,10 @@ final class GroupInvoiceCommercialStager
         }
 
         $totals = $this->requiredArray($invoicePayload, 'totals');
+        $sourceChannel = strtoupper(trim((string) ($invoicePayload['source_channel'] ?? 'REDSYS')));
+        if (!in_array($sourceChannel, ['WEB', 'REDSYS', 'INTRANET'], true)) {
+            throw SifException::validation('Invalid group commercial source channel');
+        }
         $gross = $this->money($totals['import_base'] ?? null, 'group gross amount');
         $discount = $this->money($totals['discount'] ?? '0.00', 'group discount amount');
         $net = $this->positiveMoney($totals['total'] ?? null, 'group net amount');
@@ -84,7 +88,7 @@ final class GroupInvoiceCommercialStager
                     'uuid_operation' => $uuidOperation,
                     'idempotency_key' => $idempotencyKey,
                     'operation_type' => 'GROUP_INVOICE',
-                    'source_channel' => 'REDSYS',
+                    'source_channel' => $sourceChannel,
                     'source_type' => 'GRUP_INVOICE',
                     'source_id' => $sourceId,
                     'product_type' => 'GRUP',
