@@ -410,6 +410,150 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testCreditCompensationBindsReplacementInvoiceToTarget(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertInvoice($db, 42);
+        $this->seedLegacyEnrollmentFunds($db, 88, '20.00');
+
+        $credit = $this->creditService($db)->createCredit([
+            'idempotency_key' => 'UC071-CREDIT-COMP-20',
+            'holder_type' => 'STUDENT',
+            'holder_name' => 'Client Test',
+            'holder_nif_cif' => '12345678Z',
+            'amount' => '20.00',
+            'source_type' => 'COURSE_CHANGE_TEST',
+            'source_id' => 88,
+            'source_enrollment_id' => 88,
+            'correlation_id' => 'UC071|TEST|CREDIT|88',
+        ]);
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = array_merge(
+            $this->input(42, 'A', 'B', '100.00', '120.00', '100.00'),
+            [
+                'compensation_amount' => '20.00',
+                'uuid_credit' => $credit['uuid_credit'],
+            ]
+        );
+
+        $preview = $service->preview($actor, $input);
+        Assert::same('ONE', $preview['invoice_resolution']);
+        Assert::same('20.00', $preview['balance']['available']);
+        Assert::same(true, $preview['can_confirm']);
+
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-CREDIT-COMP-CHANGE',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi amb diferència compensada amb saldo',
+        ]));
+        Assert::same('FISCAL_PENDING', $confirmed['status']);
+
+        $this->insertFiscalEvidence($db, '120.00');
+
+        $fiscal = $service->completeFiscal($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'classification_event_uuid' =>
+                '11111111-1111-4111-8111-111111111111',
+            'rectification_invoice_uuid' =>
+                '22222222-2222-4222-8222-222222222222',
+            'replacement_invoice_uuid' =>
+                '33333333-3333-4333-8333-333333333333',
+        ]);
+        Assert::same('ECONOMIC_PENDING', $fiscal['status']);
+
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same('0.00', $economic['remaining_source_funds']);
+        Assert::same(
+            '33333333-3333-4333-8333-333333333333',
+            $economic['executions']['APPLY_CREDIT']['target_invoice_binding']
+                ['uuid_factura']
+        );
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
+        Assert::same('120.00', $funds->availableAmountForInscription($db, 99));
+        Assert::same(
+            '0.00',
+            (string) $db->query(
+                "SELECT IMPORT_DISPONIBLE FROM credit_balance
+                 WHERE UUID_CREDIT = " . $db->quote(
+                    (string) $credit['uuid_credit']
+                )
+            )->fetchColumn()
+        );
+        Assert::same(
+            'USED',
+            (string) $db->query(
+                "SELECT ESTAT FROM credit_balance
+                 WHERE UUID_CREDIT = " . $db->quote(
+                    (string) $credit['uuid_credit']
+                )
+            )->fetchColumn()
+        );
+
+        $relation = $db->query(
+            "SELECT fr.SOURCE_ID, fr.RELATION_TYPE, fr.ID_FACTURA_LINIA,
+                    fl.SOURCE_TYPE, fl.SOURCE_ID AS LINE_SOURCE_ID,
+                    fl.TOTAL
+             FROM fact_rels fr
+             JOIN factura_linia fl ON fl.ID = fr.ID_FACTURA_LINIA
+             WHERE fr.UUID_FACTURA =
+                '33333333-3333-4333-8333-333333333333'
+               AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fr.SOURCE_ID = 99"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(99, (int) $relation['SOURCE_ID']);
+        Assert::same(
+            'COURSE_CHANGE_TARGET',
+            (string) $relation['RELATION_TYPE']
+        );
+        Assert::same('COURSE_CHANGE', (string) $relation['SOURCE_TYPE']);
+        Assert::same(42, (int) $relation['LINE_SOURCE_ID']);
+        Assert::same('120.00', (string) $relation['TOTAL']);
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+                   AND ID_INSC_DESTI = 99
+                   AND UUID_FACTURA =
+                    '33333333-3333-4333-8333-333333333333'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM operational_event
+                 WHERE OPERATION_TYPE =
+                    'COURSE_CHANGE_TARGET_INVOICE_BINDING'
+                   AND SOURCE_ID = '99'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM fact_rels_context frc
+                 JOIN fact_rels fr ON fr.ID = frc.FACT_RELS_ID
+                 WHERE fr.UUID_FACTURA =
+                    '33333333-3333-4333-8333-333333333333'
+                   AND fr.SOURCE_ID = 99
+                   AND frc.RELATION_REASON =
+                    'COURSE_CHANGE_TARGET'"
+            )->fetchColumn()
+        );
+    }
+
     public function testSuccessiveChangeLinksPreviousCompletedEvent(): void
     {
         $db = TestDatabase::fresh();
@@ -502,6 +646,23 @@ final class CourseChangeCommandServiceTest
                     new OperationalEventRepository(new UuidGenerator())
                 )
             )
+        );
+    }
+
+    private function creditService(\PDO $db): CreditBalanceService
+    {
+        return new CreditBalanceService(
+            new TransactionRunner($db),
+            new CreditBalanceRepository(new UuidGenerator()),
+            new ManualPaymentInvoiceRepository(),
+            new CreditBalancePayloadBuilder(),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            ),
+            new PayloadIdempotencyValidator(),
+            new EnrollmentFundMovementRepository(new UuidGenerator())
         );
     }
 
@@ -755,13 +916,19 @@ final class CourseChangeCommandServiceTest
         ]);
     }
 
-    private function insertFiscalEvidence(\PDO $db): void
-    {
+    private function insertFiscalEvidence(
+        \PDO $db,
+        string $replacementTotal = '100.00'
+    ): void {
+
         $original = '00000000-0000-4000-8000-000000000071';
         foreach ([
             ['22222222-2222-4222-8222-222222222222', 72, 'R1'],
             ['33333333-3333-4333-8333-333333333333', 73, 'F1'],
         ] as [$uuid, $seq, $type]) {
+            $invoiceTotal = $type === 'F1'
+                ? $replacementTotal
+                : '100.00';
             $db->prepare(
                 'INSERT INTO factura (
                     UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT, NUM_SEQ, NUM_VISIBLE,
@@ -783,13 +950,30 @@ final class CourseChangeCommandServiceTest
                 'PENDING',
                 'Client Test',
                 '12345678Z',
-                '100.00',
-                '100.00',
-                '100.00',
+                $invoiceTotal,
+                $invoiceTotal,
+                $invoiceTotal,
                 'TEST',
                 'test',
             ]);
         }
+
+        $db->prepare(
+            'INSERT INTO factura_linia (
+                UUID_FACTURA, ORDRE, CONCEPTE, QUANTITAT,
+                PREU_UNITARI, IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                SOURCE_TYPE, SOURCE_ID
+             ) VALUES (?, 1, ?, 1, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '33333333-3333-4333-8333-333333333333',
+            'Curs reemès pel canvi',
+            $replacementTotal,
+            $replacementTotal,
+            $replacementTotal,
+            $replacementTotal,
+            'COURSE_CHANGE',
+            42,
+        ]);
 
         $db->prepare(
             'INSERT INTO factura_rectificacio (
