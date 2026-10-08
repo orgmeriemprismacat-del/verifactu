@@ -68,6 +68,7 @@ No cal crear més diagrames només per duplicar informació. Un nou fitxer nomé
 | Auditor consistència coverage UC-004 | `sif/src/Service/InvoiceBeforePaymentCoverageAuditService.php` | **EXISTEIX · missing/orphan/idempotency** |
 | Auditor multi-factura intercanal | `sif/src/Service/CrossChannelOriginCoverageAuditService.php` | **EXISTEIX · inventari read-only per INSCRIPCIO/ORIGIN** |
 | Script inventari intercanal | `sif/scripts/audit-cross-channel-origin-coverage.php` | **EXISTEIX · test/preproduction, no muta** |
+| Auditor capacitat fraccionada | `sif/scripts/audit-redsys-course-fraction-capacity.php` | **EXISTEIX · compara multi-factura Redsys amb `A_PAGAR` legacy, read-only** |
 | Loader selecció | `sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php` | EXISTEIX |
 | Resolver receptor | `sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php` | EXISTEIX |
 | Preparació servidor | `sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php` | EXISTEIX |
