@@ -352,6 +352,30 @@ final class CreditBalanceServiceTest
         Assert::same('60.00', $movement['IMPORT']);
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $reconciled = $funds->insertOrReuseCreditCompensationAllocation(
+            $db,
+            [
+                'idempotency_key' =>
+                    'RECON|ALT|COMP|' . $first['uuid_payment'],
+                'order' => 99,
+                'uuid_payment' => $first['uuid_payment'],
+                'uuid_credit' => $credit['uuid_credit'],
+                'uuid_factura' => $target['uuid_factura'],
+                'invoice_line_id' => (int) $movement['ID_FACTURA_LINIA'],
+                'id_insc' => 20,
+                'amount' => '60.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'RECON|ALT|COMP',
+            ]
+        );
+        Assert::same(true, $reconciled['idempotency_reused']);
+        Assert::same(
+            3,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+
         Assert::same('40.00', $funds->availableAmountForInscription($db, 10));
         Assert::same('60.00', $funds->availableAmountForInscription($db, 20));
         Assert::same('20.00', (string) $db->query(
