@@ -567,8 +567,15 @@ final class EnrollmentFundMovementRepository
         );
         if ($existing !== null) {
             $this->assertInternalTransferMatches($existing, $normalized);
+            $result = $this->transferResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->transferResult($existing, true);
+            return $result;
         }
 
         $available = $this->availableAmountForInscription(
@@ -629,7 +636,15 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        return $this->transferResult($created, false);
+        $result = $this->transferResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseInternalTransferReversal(
@@ -705,6 +720,16 @@ final class EnrollmentFundMovementRepository
         $normalized['currency'] = (string) $original['CURRENCY'];
         $normalized['id_insc_origin'] = (int) $original['ID_INSC_ORIGEN'];
         $normalized['id_insc_destination'] = (int) $original['ID_INSC_DESTI'];
+
+        $this->ensureOriginConsumptionProvenance(
+            $db,
+            $normalized['id_insc_origin'],
+            (string) $original['UUID_MOVEMENT']
+        );
+        $this->assertTransferSourceNotConsumed(
+            $db,
+            (string) $original['UUID_MOVEMENT']
+        );
 
         if ($existing !== null) {
             $this->assertInternalTransferReversalMatches($existing, $normalized);
@@ -829,8 +854,15 @@ final class EnrollmentFundMovementRepository
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
             $this->assertCreditCreateMatches($existing, $normalized);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->exitResult($existing, true);
+            return $result;
         }
 
         $creditStmt = $db->prepare(
@@ -898,7 +930,15 @@ final class EnrollmentFundMovementRepository
             throw new \RuntimeException('Created credit enrollment fund exit could not be loaded');
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseNonReturnExit(
@@ -949,7 +989,14 @@ final class EnrollmentFundMovementRepository
         );
         if ($existing !== null) {
             $this->assertNonReturnExitMatches($existing, $normalized);
-            return $this->exitResult($existing, true);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
+            return $result;
         }
 
         $available = $this->availableAmountForInscription(
@@ -1007,7 +1054,15 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseRefundExit(
@@ -1052,8 +1107,15 @@ final class EnrollmentFundMovementRepository
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
             $this->assertRefundExitMatches($existing, $normalized);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->exitResult($existing, true);
+            return $result;
         }
 
         $payment = $this->lockPayment($db, $normalized['uuid_payment']);
@@ -1071,7 +1133,14 @@ final class EnrollmentFundMovementRepository
             true
         );
         if ($equivalent !== null) {
-            return $this->exitResult($equivalent, true);
+            $result = $this->exitResult($equivalent, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $equivalent['UUID_MOVEMENT']
+                );
+            return $result;
         }
 
         $allocated = $this->refundExitAmountForPayment(
@@ -1134,7 +1203,15 @@ final class EnrollmentFundMovementRepository
             throw new \RuntimeException('Created refund enrollment fund exit could not be loaded');
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     private function refundExitAmountForPayment(
