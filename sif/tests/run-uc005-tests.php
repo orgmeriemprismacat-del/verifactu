@@ -47,6 +47,7 @@ $files = [
     __DIR__ . '/Unit/InternalRectificationScopeResolverTest.php',
     __DIR__ . '/Unit/InternalFiscalCorrectionScopeResolverTest.php',
     __DIR__ . '/Unit/SifRectificationInputTest.php',
+    __DIR__ . '/Unit/FiscalCorrectionSourceGuardTest.php',
     __DIR__ . '/Unit/AeatRectificationProtocolTest.php',
     __DIR__ . '/Unit/VerifactuFiscalDocumentRendererTest.php',
 ];
@@ -83,6 +84,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\InternalRectificationScopeResolverTest::class,
     \Prisma\Sif\Tests\Unit\InternalFiscalCorrectionScopeResolverTest::class,
     \Prisma\Sif\Tests\Unit\SifRectificationInputTest::class,
+    \Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::class,
     \Prisma\Sif\Tests\Unit\AeatRectificationProtocolTest::class,
     \Prisma\Sif\Tests\Unit\VerifactuFiscalDocumentRendererTest::class,
 ];
