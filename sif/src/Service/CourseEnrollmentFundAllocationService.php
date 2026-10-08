@@ -62,14 +62,16 @@ final class CourseEnrollmentFundAllocationService
                 throw SifException::conflict('Payment is not eligible for course enrollment allocation');
             }
 
-            $invoiceStmt = $db->prepare(
-                'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+            $allocatedPaymentCents = $this->cents(
+                $this->movements->paymentAllocationAmount(
+                    $db,
+                    $uuidPayment,
+                    $uuidFactura
+                )
             );
-            $invoiceStmt->execute([$uuidFactura]);
-            $invoiceTotal = $invoiceStmt->fetchColumn();
-            if ($invoiceTotal === false || $this->cents($invoiceTotal) !== $expectedCents) {
+            if ($allocatedPaymentCents !== $expectedCents) {
                 throw SifException::conflict(
-                    'Invoice total does not match course enrollment allocation'
+                    'Payment allocation does not match course enrollment amount'
                 );
             }
 
@@ -78,20 +80,28 @@ final class CourseEnrollmentFundAllocationService
                 $uuidFactura,
                 $idInsc
             );
-            if ($this->cents($line['TOTAL']) !== $expectedCents) {
+            $movementKey = sprintf(
+                'FUND|CURS|ORDER:%s|INSC:%d',
+                $dsOrder,
+                $idInsc
+            );
+            $alreadyAllocatedCents = $this->cents(
+                $this->movements->externalAllocatedAmountForInvoiceLineExcludingKey(
+                    $db,
+                    (int) $line['ID'],
+                    $movementKey
+                )
+            );
+            if ($alreadyAllocatedCents + $expectedCents > $this->cents($line['TOTAL'])) {
                 throw SifException::conflict(
-                    'Invoice line total does not match course enrollment allocation'
+                    'Course payment exceeds remaining enrollment invoice line amount'
                 );
             }
 
             $movement = $this->movements->insertOrReuseExternalAllocation(
                 $db,
                 [
-                    'idempotency_key' => sprintf(
-                        'FUND|CURS|ORDER:%s|INSC:%d',
-                        $dsOrder,
-                        $idInsc
-                    ),
+                    'idempotency_key' => $movementKey,
                     'order' => 1,
                     'uuid_payment' => $uuidPayment,
                     'uuid_factura' => $uuidFactura,
