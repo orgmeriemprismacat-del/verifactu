@@ -58,12 +58,26 @@ $dompdfAvailable = class_exists('Dompdf\\Dompdf')
 $checks = [
     'uc005_feature_enabled' => ($rectification['enabled'] ?? false) === true,
     'uc005_write_roles_configured' => $roles !== [],
+    'uc005_write_roles_audit_safe' => $roles !== []
+        && count(array_filter(
+            $roles,
+            static fn (string $role): bool =>
+                mb_strlen($role, 'UTF-8') > 80
+        )) === 0,
     'uc074_feature_enabled' => ($fiscalCorrection['enabled'] ?? false) === true,
     'uc074_write_roles_configured' => $classificationRoles !== [],
+    'uc074_write_roles_audit_safe' => $classificationRoles !== []
+        && count(array_filter(
+            $classificationRoles,
+            static fn (string $role): bool =>
+                mb_strlen($role, 'UTF-8') > 80
+        )) === 0,
     'uc074_policy_version_configured' => $classificationPolicyVersion !== ''
         && mb_strlen($classificationPolicyVersion, 'UTF-8') <= 40,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
-    'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
+    'internal_api_secret_strong' => strlen(
+        (string) ($internalApi['secret'] ?? '')
+    ) >= 32,
     'rectification_signed_path_configured' => trim((string) (
         $internalApi['rectification_signed_path'] ?? ''
     )) !== '',
