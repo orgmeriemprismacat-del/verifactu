@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Unit;
 use Prisma\Sif\Tests\Support\Assert;
 
 require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifInternalApiClient.php';
+require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifInternalDocumentClient.php';
 
 final class SifInternalApiClientTest
 {
@@ -50,4 +51,26 @@ final class SifInternalApiClientTest
             $reflection->getProperty('paymentUrl')->getValue($client)
         );
     }
+
+    public function testInternalClientsRejectWeakSharedSecret(): void
+    {
+        Assert::throws(\RuntimeException::class, static function (): void {
+            new \SifInternalApiClient(
+                'https://pay.prisma.cat/sif/public/api/factures/before-payment.php',
+                '/api/factures/before-payment.php',
+                'test-key',
+                'short-secret'
+            );
+        });
+
+        Assert::throws(\RuntimeException::class, static function (): void {
+            new \SifInternalDocumentClient(
+                'https://pay.prisma.cat/sif/public/api/factures/before-payment-document.php',
+                '/api/factures/before-payment-document.php',
+                'test-key',
+                'short-secret'
+            );
+        });
+    }
+
 }
