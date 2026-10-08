@@ -25,8 +25,37 @@ final class BackupRestoreEvidenceRepository
         $status = strtoupper(trim((string) ($evidence['STATUS'] ?? '')));
         $integrity = strtoupper(trim((string) ($evidence['INTEGRITY_RESULT'] ?? '')));
         $actualEnvironment = strtolower(trim((string) ($evidence['ENVIRONMENT'] ?? '')));
+        $operationType = strtoupper(trim((string) ($evidence['OPERATION_TYPE'] ?? '')));
+        $backupReference = trim((string) ($evidence['BACKUP_REFERENCE'] ?? ''));
+        $backupHash = strtolower(trim((string) ($evidence['BACKUP_HASH'] ?? '')));
+        $scopeJson = trim((string) ($evidence['SCOPE_JSON'] ?? ''));
+        $scope = $scopeJson === '' ? null : json_decode($scopeJson, true);
+
+        $rpo = filter_var(
+            $evidence['RPO_MINUTES'] ?? null,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 0]]
+        );
+        $rto = filter_var(
+            $evidence['RTO_MINUTES'] ?? null,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 0]]
+        );
+
+        $startedAt = strtotime(trim((string) ($evidence['STARTED_AT'] ?? '')));
+        $finishedAt = strtotime(trim((string) ($evidence['FINISHED_AT'] ?? '')));
 
         return $actualEnvironment === strtolower(trim($environment))
+            && $operationType !== ''
+            && $backupReference !== ''
+            && preg_match('/^[0-9a-f]{64}$/D', $backupHash) === 1
+            && is_array($scope)
+            && $scope !== []
+            && $rpo !== false
+            && $rto !== false
+            && $startedAt !== false
+            && $finishedAt !== false
+            && $finishedAt >= $startedAt
             && in_array($status, ['SUCCESS', 'COMPLETED', 'VERIFIED'], true)
             && in_array($integrity, ['OK', 'PASS', 'VERIFIED'], true);
     }
