@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\GroupPricingSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
@@ -14,7 +15,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
-        private ?GroupEnrollmentFundAllocationService $fundAllocations = null
+        private ?GroupEnrollmentFundAllocationService $fundAllocations = null,
+        private ?GroupPricingSnapshotRepository $pricingSnapshots = null
     ) {
     }
 
@@ -29,7 +31,11 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
 
-        $result = $this->invoices->issueInvoice($payload);
+        $idpag = $this->snapshotIdpag($snapshot);
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            $this->pricingBeforeCommit($snapshot, $idpag)
+        );
         if ($this->fundAllocations !== null) {
             $result['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
@@ -58,7 +64,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            $this->pricingBeforeCommit($snapshot, $idpag)
+        );
         if ($this->fundAllocations !== null) {
             $result['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
@@ -75,6 +84,45 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function snapshotIdpag(array $snapshot): int
+    {
+        $payment = $snapshot['payment'] ?? null;
+        $idpag = is_array($payment) ? (int) ($payment['idpag'] ?? 0) : 0;
+        if ($idpag <= 0) {
+            throw SifException::validation('Group pricing snapshot requires IDPAG');
+        }
+
+        return $idpag;
+    }
+
+    private function pricingBeforeCommit(array $snapshot, int $idpag): ?callable
+    {
+        if ($this->pricingSnapshots === null) {
+            return null;
+        }
+
+        $pricing = $snapshot['pricing'] ?? null;
+        if (!is_array($pricing)) {
+            throw SifException::validation('Group invoice requires frozen pricing snapshot');
+        }
+
+        return function (\PDO $db, array $result) use ($idpag, $pricing): void {
+            $uuidFactura = trim((string) ($result['uuid_factura'] ?? ''));
+            if ($uuidFactura === '') {
+                throw SifException::conflict(
+                    'Group pricing snapshot requires issued invoice identity'
+                );
+            }
+
+            $this->pricingSnapshots->createOrReuse(
+                $db,
+                $uuidFactura,
+                $idpag,
+                $pricing
+            );
+        };
     }
 
     private function assertPaymentMatchesInvoice(array $payload): void
