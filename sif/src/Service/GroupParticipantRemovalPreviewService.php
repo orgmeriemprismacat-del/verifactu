@@ -113,7 +113,11 @@ final class GroupParticipantRemovalPreviewService
                 'fiscal_correction_required_to_classify' => true,
                 'repricing_policy_required' => true,
                 'automatic_commit_allowed' => false,
-                'reason' => 'GROUP_POST_ISSUE_REPRICING_AND_FISCAL_POLICY_REQUIRED',
+                'fund_scope_ambiguous' => $fundSnapshot['scope_ambiguous'],
+                'fund_scope_reason' => $fundSnapshot['scope_reason'],
+                'reason' => $fundSnapshot['scope_ambiguous']
+                    ? 'GROUP_PARTICIPANT_FUND_SCOPE_REQUIRES_RECONCILIATION'
+                    : 'GROUP_POST_ISSUE_REPRICING_AND_FISCAL_POLICY_REQUIRED',
             ],
             'fund_movements' => $fundSnapshot['movements'],
         ];
@@ -191,9 +195,53 @@ final class GroupParticipantRemovalPreviewService
             throw SifException::conflict('Enrollment fund ledger has negative available amount');
         }
 
+        $scope = $this->fundScopeAmbiguity($db, $idInsc, $uuidFactura);
+
         return [
             'available_cents' => $cents,
             'movements' => $rows,
+            'scope_ambiguous' => $scope['ambiguous'],
+            'scope_reason' => $scope['reason'],
+        ];
+    }
+
+    private function fundScopeAmbiguity(
+        \PDO $db,
+        int $idInsc,
+        string $uuidFactura
+    ): array {
+        $stmt = $db->prepare(
+            "SELECT MOVEMENT_TYPE, UUID_FACTURA, ID_INSC_ORIGEN, ID_INSC_DESTI
+             FROM enrollment_fund_movement
+             WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?
+             ORDER BY ID"
+        );
+        $stmt->execute([$idInsc, $idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        foreach ($rows as $movement) {
+            $type = strtoupper((string) ($movement['MOVEMENT_TYPE'] ?? ''));
+            if ($type === 'INTERNAL_TRANSFER') {
+                return [
+                    'ambiguous' => true,
+                    'reason' => 'INTERNAL_TRANSFER_WITHOUT_INVOICE_PROVENANCE',
+                ];
+            }
+
+            if (in_array($type, ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
+                $movementInvoice = trim((string) ($movement['UUID_FACTURA'] ?? ''));
+                if ($movementInvoice === '') {
+                    return [
+                        'ambiguous' => true,
+                        'reason' => 'ATTRIBUTION_WITHOUT_INVOICE_PROVENANCE',
+                    ];
+                }
+            }
+        }
+
+        return [
+            'ambiguous' => false,
+            'reason' => null,
         ];
     }
 
