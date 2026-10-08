@@ -327,6 +327,95 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRecipientCorrectionMustBeR4SubstitutionAndMonetaryNeutral(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|RECIPIENT-POLICY',
+        ]));
+
+        $baseCorrection = [
+            'amount' => '120.00',
+            'reason' => 'CANVI_RECEPTOR',
+            'mode' => 'SUBSTITUCIO',
+            'billing' => [
+                'name' => 'Empresa Corregida, SL',
+                'nif' => 'B12345678',
+            ],
+        ];
+
+        $wrongType = [
+            'reason_code' => 'RECIPIENT_CORRECTION',
+            'invoice_type' => 'R1',
+            'rectification_mode' => 'SUBSTITUCIO',
+        ];
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a026'),
+                $issued['uuid_factura'],
+                $baseCorrection,
+                $wrongType
+            ),
+            422
+        );
+
+        $wrongModeCorrection = $baseCorrection;
+        $wrongModeCorrection['mode'] = 'DIFERENCIES';
+        $wrongMode = [
+            'reason_code' => 'RECIPIENT_CORRECTION',
+            'invoice_type' => 'R4',
+            'rectification_mode' => 'DIFERENCIES',
+        ];
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a027'),
+                $issued['uuid_factura'],
+                $wrongModeCorrection,
+                $wrongMode
+            ),
+            422
+        );
+
+        $changedAmount = $baseCorrection;
+        $changedAmount['amount'] = '-40.00';
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a028'),
+                $issued['uuid_factura'],
+                $changedAmount,
+                [
+                    'reason_code' => 'RECIPIENT_CORRECTION',
+                    'invoice_type' => 'R4',
+                    'rectification_mode' => 'SUBSTITUCIO',
+                ]
+            ),
+            422
+        );
+
+        $unchangedBilling = $baseCorrection;
+        $unchangedBilling['billing'] = [
+            'name' => 'Alumne Prova',
+            'nif' => '12345678Z',
+        ];
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a029'),
+                $issued['uuid_factura'],
+                $unchangedBilling,
+                [
+                    'reason_code' => 'RECIPIENT_CORRECTION',
+                    'invoice_type' => 'R4',
+                    'rectification_mode' => 'SUBSTITUCIO',
+                ]
+            ),
+            422
+        );
+    }
+
     public function testApprovesSimpleTaxedRectificationWithExplicitFiscalBlock(): void
     {
         $db = TestDatabase::fresh();
