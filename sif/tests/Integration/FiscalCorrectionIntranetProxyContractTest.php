@@ -95,6 +95,8 @@ final class FiscalCorrectionIntranetProxyContractTest
         Assert::stringContainsString('desglossament explícit', $javascript);
         Assert::stringContainsString('derivar a subsanació', $javascript);
         Assert::stringContainsString('estat_aeat_divergent', $javascript);
+        Assert::stringContainsString('NO_VERIFACTU', $javascript);
+        Assert::stringContainsString('tractament històric corresponent', $javascript);
         Assert::stringContainsString('Cal reconciliar-los abans de classificar', $javascript);
         Assert::stringContainsString("estat_aeat || '').toUpperCase() === 'REJECTED'", $javascript);
         Assert::stringContainsString('uc074NormalizeExactDecimal', $javascript);
