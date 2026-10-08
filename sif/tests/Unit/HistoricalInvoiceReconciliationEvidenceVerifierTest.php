@@ -32,6 +32,48 @@ final class HistoricalInvoiceReconciliationEvidenceVerifierTest
         }
     }
 
+    public function testRejectsFinalReportThatDoesNotCoverExactMaterialItemSet(): void
+    {
+        [$report, $material] = $this->files([], [
+            'items' => [
+                [
+                    'legacy_id' => 9123,
+                    'num_visible' => 'A2024/000123',
+                    'uuid_factura' => '00000000-0000-4000-8000-000000000001',
+                    'source_document_hash' => str_repeat('a', 64),
+                    'legacy_material_hash' => str_repeat('b', 64),
+                    'sif_material_hash' => str_repeat('c', 64),
+                    'fiscal_review' => 'MATCH',
+                    'source_material_review' => 'MATCH',
+                    'review_reference' => 'revision-fiscal-uc011-9123',
+                ],
+                [
+                    'legacy_id' => 9124,
+                    'num_visible' => 'A2024/000124',
+                    'uuid_factura' => '00000000-0000-4000-8000-000000000002',
+                    'source_document_hash' => str_repeat('d', 64),
+                    'legacy_material_hash' => str_repeat('e', 64),
+                    'sif_material_hash' => str_repeat('f', 64),
+                    'fiscal_review' => 'MATCH',
+                    'source_material_review' => 'MATCH',
+                    'review_reference' => 'revision-fiscal-uc011-9124',
+                ],
+            ],
+        ]);
+
+        try {
+            Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoiceReconciliationEvidenceVerifier())
+                    ->verify($report, $material, 'preproduction'),
+                409
+            );
+        } finally {
+            @unlink($report);
+            @unlink($material);
+        }
+    }
+
     public function testRejectsCrossEnvironmentIncompleteOrDifferentMaterialEvidence(): void
     {
         [$report, $material] = $this->files();
@@ -163,12 +205,15 @@ final class HistoricalInvoiceReconciliationEvidenceVerifierTest
             'materially_reconciled' => true,
             'fully_reconciled' => true,
             'summary' => [
+                'total' => 1,
+                'imported_match' => 1,
                 'blocking' => 0,
                 'not_imported' => 0,
                 'mismatch' => 0,
                 'ambiguous' => 0,
                 'invalid_legacy' => 0,
                 'documents_unverified' => 0,
+                'document_evidence_missing' => 0,
             ],
             'items' => [[
                 'legacy_id' => 9123,
