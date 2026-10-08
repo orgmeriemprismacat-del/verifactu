@@ -23,6 +23,14 @@ final class DebtClaimInternalApiContractTest
         Assert::stringContainsString('InternalApiAuthenticator', $api);
         Assert::stringContainsString('InternalApiRequestRepository', $api);
         Assert::stringContainsString('DebtClaimLifecycleService', $api);
+        Assert::stringContainsString(
+            "['enabled']",
+            $api
+        );
+        Assert::stringContainsString(
+            'Debt claim lifecycle is disabled',
+            $api
+        );
         Assert::stringContainsString('prepare_notice', $api);
         Assert::stringContainsString('complete_notice', $api);
         Assert::stringContainsString('claim_delivery', $api);
