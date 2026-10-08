@@ -156,6 +156,7 @@ try {
             ),
             'expected_issuer_nif' => $issuerNif,
             'expected_document_hash' => $documentHash,
+            'expected_document_hash' => $documentHash,
         ];
 
         $productionAuthorized = true;
