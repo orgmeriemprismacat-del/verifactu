@@ -1,0 +1,434 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\DebtClaimCaseRepository;
+
+final class DebtClaimLifecycleService
+{
+    public function __construct(
+        private \PDO $db,
+        private DebtClaimCaseRepository $cases,
+        private DebtClaimPolicy $policy,
+        private array $manageRoles
+    ) {
+        $this->manageRoles = $this->roles($this->manageRoles);
+    }
+
+    public function prepareNotice(array $actor, array $input): array
+    {
+        $this->assertManageRole($actor);
+
+        $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
+        $sourceId = trim((string) ($input['source_id'] ?? ''));
+        $stage = strtoupper(trim((string) ($input['stage'] ?? '')));
+        $idempotencyKey = trim((string) ($input['idempotency_key'] ?? ''));
+        $reasonCode = strtoupper(trim((string) ($input['reason_code'] ?? 'LEGACY_CLAIM_NOTICE')));
+
+        if ($sourceType !== 'LEGACY_INSCRIPTION') {
+            throw SifException::validation(
+                'Debt claim source type is not supported yet'
+            );
+        }
+        if (filter_var(
+            $sourceId,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        ) === false) {
+            throw SifException::validation('Invalid debt claim source id');
+        }
+        if ($idempotencyKey === ''
+            || strlen($idempotencyKey) > 180
+            || preg_match('/^[A-Za-z0-9._:@|\/-]+$/D', $idempotencyKey) !== 1
+        ) {
+            throw SifException::validation(
+                'Invalid debt claim idempotency key'
+            );
+        }
+
+        $extensionActive = $input['extension_active'] ?? false;
+        if (!is_bool($extensionActive)) {
+            throw SifException::validation(
+                'Debt claim extension flag must be boolean'
+            );
+        }
+
+        $legacyLastNoticeAt = $this->optionalDate(
+            $input['last_notice_at'] ?? null
+        );
+        $uuidFactura = $this->optionalString(
+            $input['uuid_factura'] ?? null
+        );
+        $payerType = $this->optionalString(
+            $input['payer_type'] ?? null
+        );
+        $payerKeyHash = $this->optionalString(
+            $input['payer_key_hash'] ?? null
+        );
+
+        $now = new \DateTimeImmutable(
+            'now',
+            new \DateTimeZone('Europe/Madrid')
+        );
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $case = $this->cases->openOrReuse(
+                $this->db,
+                $sourceType,
+                $sourceId,
+                $stage,
+                $this->policy->version(),
+                $reasonCode,
+                (string) $actor['actor_id'],
+                (array) ($actor['roles'] ?? []),
+                $uuidFactura,
+                $payerType,
+                $payerKeyHash
+            );
+
+            if ((string) $case['STATE'] !== 'OPEN') {
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+
+                return [
+                    'ok' => true,
+                    'allowed' => false,
+                    'should_execute' => false,
+                    'reason' => 'CASE_' . (string) $case['STATE'],
+                    'case' => $this->caseResult($case),
+                ];
+            }
+
+            $caseLastNoticeAt = $this->optionalDate(
+                $case['LAST_NOTICE_AT'] ?? null
+            );
+            $effectiveLastNotice = $this->latest(
+                $caseLastNoticeAt,
+                $legacyLastNoticeAt
+            );
+
+            $policy = $this->policy->evaluate(
+                $stage,
+                $effectiveLastNotice,
+                $extensionActive,
+                $now
+            );
+
+            if (($policy['allowed'] ?? false) !== true) {
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+
+                return [
+                    'ok' => true,
+                    'allowed' => false,
+                    'should_execute' => false,
+                    'reason' => (string) $policy['reason'],
+                    'policy' => $policy,
+                    'case' => $this->caseResult($case),
+                ];
+            }
+
+            $eventPayload = [
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'stage' => $stage,
+                'reason_code' => $reasonCode,
+                'legacy_last_notice_at' => $legacyLastNoticeAt?->format(
+                    'Y-m-d H:i:s.u'
+                ),
+                'extension_active' => $extensionActive,
+                'uuid_factura' => $uuidFactura,
+                'payer_type' => $payerType !== null
+                    ? strtoupper($payerType)
+                    : null,
+                'payer_key_hash' => $payerKeyHash,
+                'policy_version' => $this->policy->version(),
+            ];
+
+            $event = $this->cases->prepareNotice(
+                $this->db,
+                (string) $case['UUID_CASE'],
+                $idempotencyKey,
+                (string) ($actor['request_id'] ?? $idempotencyKey),
+                $stage,
+                $eventPayload,
+                (string) $actor['actor_id'],
+                $this->primaryRole($actor),
+                (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+                $now->format('Y-m-d H:i:s.u')
+            );
+
+            $reused = (bool) ($event['_reused'] ?? false);
+            $eventResult = strtoupper((string) $event['RESULT']);
+            $shouldExecute = !$reused;
+            $reason = 'PREPARED';
+
+            if ($reused) {
+                $shouldExecute = false;
+                $reason = match ($eventResult) {
+                    'APPLIED' => 'ALREADY_APPLIED',
+                    'FAILED' => 'FAILED_REQUIRES_NEW_REQUEST',
+                    'REVIEW_REQUIRED' => 'REVIEW_REQUIRED',
+                    default => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+                };
+            }
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'ok' => true,
+                'allowed' => true,
+                'should_execute' => $shouldExecute,
+                'reason' => $reason,
+                'policy' => $policy,
+                'case' => $this->caseResult($case),
+                'event' => $this->eventResult($event),
+            ];
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function completeNotice(array $actor, array $input): array
+    {
+        $this->assertManageRole($actor);
+
+        $uuidEvent = trim((string) ($input['uuid_event'] ?? ''));
+        if (!array_key_exists('accepted', $input)
+            || !is_bool($input['accepted'])
+        ) {
+            throw SifException::validation(
+                'Debt claim completion accepted flag is required'
+            );
+        }
+
+        $result = $input['result'] ?? [];
+        if (!is_array($result)) {
+            throw SifException::validation(
+                'Debt claim completion result must be an object'
+            );
+        }
+
+        $completedAt = new \DateTimeImmutable(
+            'now',
+            new \DateTimeZone('Europe/Madrid')
+        );
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $before = $this->cases->findEventByUuid(
+                $this->db,
+                $uuidEvent,
+                true
+            );
+            if ($before === null) {
+                throw SifException::notFound(
+                    'Debt claim event not found'
+                );
+            }
+
+            $nextActionAt = null;
+            if ((bool) $input['accepted']) {
+                $nextPolicy = $this->policy->evaluate(
+                    (string) $before['STAGE'],
+                    $completedAt,
+                    false,
+                    $completedAt
+                );
+                $nextActionAt = $nextPolicy['next_action_at'] ?? null;
+            }
+
+            $event = $this->cases->completeNotice(
+                $this->db,
+                $uuidEvent,
+                (bool) $input['accepted'],
+                $result,
+                $completedAt->format('Y-m-d H:i:s.u'),
+                is_string($nextActionAt) ? $nextActionAt : null
+            );
+
+            $case = $this->cases->findByUuid(
+                $this->db,
+                (string) $event['UUID_CASE'],
+                true
+            ) ?? throw SifException::conflict(
+                'Debt claim case disappeared'
+            );
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'ok' => true,
+                'event' => $this->eventResult($event),
+                'case' => $this->caseResult($case),
+            ];
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function viewOpen(array $actor, array $input): array
+    {
+        $this->assertManageRole($actor);
+
+        $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
+        $sourceId = trim((string) ($input['source_id'] ?? ''));
+        if ($sourceType === '' || $sourceId === '') {
+            throw SifException::validation(
+                'Debt claim source is required'
+            );
+        }
+
+        $case = $this->cases->findOpenBySource(
+            $this->db,
+            $sourceType,
+            $sourceId
+        );
+
+        return [
+            'ok' => true,
+            'case' => $case === null ? null : $this->caseResult($case),
+        ];
+    }
+
+    private function assertManageRole(array $actor): void
+    {
+        $actorRoles = $this->roles((array) ($actor['roles'] ?? []));
+        if ($this->manageRoles === []
+            || array_intersect($actorRoles, $this->manageRoles) === []
+        ) {
+            throw SifException::forbidden(
+                'Debt claim management role is not authorized'
+            );
+        }
+
+        if (trim((string) ($actor['actor_id'] ?? '')) === '') {
+            throw SifException::unauthorized(
+                'Debt claim actor is required'
+            );
+        }
+    }
+
+    private function primaryRole(array $actor): ?string
+    {
+        $roles = $this->roles((array) ($actor['roles'] ?? []));
+        $matches = array_values(
+            array_intersect($roles, $this->manageRoles)
+        );
+        return $matches[0] ?? ($roles[0] ?? null);
+    }
+
+    private function roles(array $roles): array
+    {
+        $result = [];
+        foreach ($roles as $role) {
+            $value = strtoupper(trim((string) $role));
+            if ($value !== '') {
+                $result[$value] = true;
+            }
+        }
+        $result = array_keys($result);
+        sort($result, SORT_STRING);
+        return $result;
+    }
+
+    private function optionalDate(mixed $value): ?\DateTimeImmutable
+    {
+        if ($value === null || trim((string) $value) === '') {
+            return null;
+        }
+
+        try {
+            return new \DateTimeImmutable(
+                trim((string) $value),
+                new \DateTimeZone('Europe/Madrid')
+            );
+        } catch (\Throwable) {
+            throw SifException::validation(
+                'Invalid debt claim last notice date'
+            );
+        }
+    }
+
+    private function latest(
+        ?\DateTimeImmutable $a,
+        ?\DateTimeImmutable $b
+    ): ?\DateTimeImmutable {
+        if ($a === null) {
+            return $b;
+        }
+        if ($b === null) {
+            return $a;
+        }
+        return $a >= $b ? $a : $b;
+    }
+
+    private function optionalString(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $value = trim((string) $value);
+        return $value === '' ? null : $value;
+    }
+
+    private function caseResult(array $case): array
+    {
+        return [
+            'uuid_case' => (string) $case['UUID_CASE'],
+            'source_type' => (string) $case['SOURCE_TYPE'],
+            'source_id' => (string) $case['SOURCE_ID'],
+            'uuid_factura' => $case['UUID_FACTURA'] !== null
+                ? (string) $case['UUID_FACTURA']
+                : null,
+            'state' => (string) $case['STATE'],
+            'current_stage' => (string) $case['CURRENT_STAGE'],
+            'policy_version' => (string) $case['POLICY_VERSION'],
+            'last_notice_at' => $case['LAST_NOTICE_AT'] !== null
+                ? (string) $case['LAST_NOTICE_AT']
+                : null,
+            'next_action_at' => $case['NEXT_ACTION_AT'] !== null
+                ? (string) $case['NEXT_ACTION_AT']
+                : null,
+            'correlation_id' => (string) $case['CORRELATION_ID'],
+            'lock_version' => (int) $case['LOCK_VERSION'],
+        ];
+    }
+
+    private function eventResult(array $event): array
+    {
+        return [
+            'uuid_event' => (string) $event['UUID_EVENT'],
+            'uuid_case' => (string) $event['UUID_CASE'],
+            'idempotency_key' => (string) $event['IDEMPOTENCY_KEY'],
+            'stage' => (string) $event['STAGE'],
+            'result' => (string) $event['RESULT'],
+            'correlation_id' => (string) $event['CORRELATION_ID'],
+            'idempotency_reused' => (bool) ($event['_reused'] ?? false),
+        ];
+    }
+}
