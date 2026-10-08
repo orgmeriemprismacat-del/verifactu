@@ -233,6 +233,19 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 **Correcció:** aquests fitxers queden incorporats als `paths` de `.github/workflows/uc-009-audit.yml`; el lint i la suite focalitzada continuen sent el gate quan Actions torni a assignar runner.
 
 **Estat:** TANCAT CONFIG CI · EXECUCIÓ BLOQUEJADA PER GAP09-36.
+
+### GAP09-35 — GitHub Actions no arriba a executar passos
+
+**Evidència:** el PR #192 encara executa 10 passos del workflow UC-009 i acaba en SUCCESS. El PR #194 és el primer tall observat on el mateix workflow acaba en FAILURE amb `steps=null`; el mateix patró apareix després als PR #196, #197, #201, #202, #203 i #213.
+
+Al PR #213 el run `37704630888` s'ha reexecutat manualment i l'intent 2 torna a fallar abans de crear passos.
+
+**Conclusió:** bloqueig de CI/runner/admissió no determinat; no és evidència d'una regressió funcional UC-009.
+
+**Estat:** OBERT D'INFRAESTRUCTURA · bloqueja acreditació CI del HEAD, però no converteix el codi en FAIL funcional.
+
+Vegeu `documentacio/09-evidencies/UC-009/01-incidencia-ci-github-actions-2026-10-08.md`.
+
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
