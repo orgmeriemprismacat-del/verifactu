@@ -310,6 +310,13 @@ function sifCourseChangeResponseOk(array $response): bool
 
 $usuariDeserialitzat = false;
 $intranetDeserialitzada = false;
+$client = null;
+$actorId = '';
+$roles = [];
+$idInsc = 0;
+$uuidEvent = '';
+$targetEnrollmentId = 0;
+$economicCommitted = false;
 
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -694,6 +701,10 @@ try {
         $status = 'ACADEMIC_PENDING';
     }
 
+    if ($status === 'ACADEMIC_PENDING') {
+        $economicCommitted = true;
+    }
+
     $academicLock = acquireLegacyCourseChangeProjectionLock(
         $uuidEvent
     );
@@ -762,6 +773,49 @@ try {
 
     echo 'OK|SIF_EVENT:' . $uuidEvent . '|TARGET_INSC:' . $targetEnrollmentId;
 } catch (Throwable $e) {
+    if ($economicCommitted
+        && $client instanceof SifInternalApiClient
+        && $actorId !== ''
+        && $roles !== []
+        && $uuidEvent !== ''
+    ) {
+        try {
+            $client->openIncident(
+                $actorId,
+                $roles,
+                [
+                    'idempotency_key' =>
+                        'UC071|LEGACY_DIVERGENCE|' . $uuidEvent,
+                    'correlation_id' =>
+                        'UC071|COURSE_CHANGE|' . $uuidEvent,
+                    'resource_type' => 'COURSE_CHANGE_EVENT',
+                    'resource_id' => $uuidEvent,
+                    'source_type' => 'INTRANET',
+                    'source_id' => $actorId,
+                    'type' => 'COURSE_CHANGE_LEGACY_DIVERGENCE',
+                    'severity' => 'HIGH',
+                    'reason_code' =>
+                        'POST_ECONOMIC_LEGACY_FAILURE',
+                    'message' =>
+                        'UC-006 economic commit completed but legacy academic projection/finalization did not complete.',
+                    'evidence' => [
+                        'source_enrollment_id' => $idInsc,
+                        'target_enrollment_id' =>
+                            $targetEnrollmentId > 0
+                                ? $targetEnrollmentId
+                                : null,
+                        'uuid_event' => $uuidEvent,
+                        'event_status' => 'ACADEMIC_PENDING',
+                        'error_class' => get_class($e),
+                        'error_code' => (int) $e->getCode(),
+                    ],
+                ]
+            );
+        } catch (Throwable) {
+            // Incident reporting is fail-soft: preserve the original failure.
+        }
+    }
+
     $code = (int) $e->getCode();
     $status = http_response_code();
     if (!is_int($status) || $status < 400) {
