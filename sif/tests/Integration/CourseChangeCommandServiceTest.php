@@ -234,6 +234,55 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testSharedInvoicePaymentRequiresAttributedLedgerBeforeConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertSharedInvoice($db, 42, 77);
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(
+            42,
+            'A',
+            'B',
+            '60.00',
+            '80.00',
+            '100.00'
+        );
+
+        $preview = $service->preview($actor, $input);
+        Assert::same('ONE', $preview['invoice_resolution']);
+        Assert::same(false, $preview['can_confirm']);
+        Assert::same(
+            'SIF_INVOICE_ATTRIBUTION_REVIEW',
+            $preview['source_funds']['provenance']
+        );
+        Assert::same(
+            false,
+            $preview['source_funds']['invoice_directly_attributable']
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $input, $preview): void {
+                $service->confirm($actor, array_merge($input, [
+                    'idempotency_key' => 'UC071-SHARED-INVOICE-REVIEW',
+                    'expected_preview_fingerprint' =>
+                        $preview['preview_fingerprint'],
+                    'reason' =>
+                        'Factura compartida sense atribució econòmica per inscripció',
+                ]));
+            },
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM course_change_event')
+                ->fetchColumn()
+        );
+    }
+
     public function testIssuedInvoiceBlocksAcademicUntilFiscalEvidence(): void
     {
         $db = TestDatabase::fresh();
@@ -551,6 +600,104 @@ final class CourseChangeCommandServiceTest
                 UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
              ) VALUES (?, ?, ?, ?)'
         )->execute([$paymentUuid, $uuid, '100.00', 'INVOICE_PAYMENT']);
+    }
+
+    private function insertSharedInvoice(
+        \PDO $db,
+        int $sourceEnrollmentId,
+        int $otherEnrollmentId
+    ): void {
+        $uuid = '00000000-0000-4000-8000-000000000072';
+        $db->prepare(
+            'INSERT INTO factura (
+                UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT, NUM_SEQ,
+                NUM_VISIBLE, TIPUS_FACTURA, DATA_EMISSIO, ESTAT_COBRAMENT,
+                ESTAT_FACTURA, ESTAT_AEAT, BILLING_NOM_RAO, BILLING_NIF_CIF,
+                IMPORT_BASE, BASE_IMPOSABLE, TOTAL, SOURCE_CHANNEL, CREATED_BY
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid,
+            'UC071-SHARED-INVOICE',
+            'A',
+            2026,
+            72,
+            'A2026/000072',
+            'F1',
+            '2026-10-04 11:00:00',
+            'PAID',
+            'ISSUED',
+            'PENDING',
+            'Client Test',
+            '12345678Z',
+            '100.00',
+            '100.00',
+            '100.00',
+            'TEST',
+            'test',
+        ]);
+
+        foreach ([
+            [1, $sourceEnrollmentId, '60.00'],
+            [2, $otherEnrollmentId, '40.00'],
+        ] as [$order, $idInsc, $amount]) {
+            $db->prepare(
+                'INSERT INTO factura_linia (
+                    UUID_FACTURA, ORDRE, CONCEPTE, QUANTITAT, PREU_UNITARI,
+                    IMPORT_BASE, BASE_IMPOSABLE, TOTAL, SOURCE_TYPE, SOURCE_ID
+                 ) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                $uuid,
+                $order,
+                'Curs compartit ' . $order,
+                $amount,
+                $amount,
+                $amount,
+                $amount,
+                'INSCRIPCIO',
+                $idInsc,
+            ]);
+            $lineId = (int) $db->lastInsertId();
+            $db->prepare(
+                'INSERT INTO fact_rels (
+                    UUID_FACTURA, SOURCE_TYPE, SOURCE_ID,
+                    RELATION_TYPE, ID_FACTURA_LINIA
+                 ) VALUES (?, ?, ?, ?, ?)'
+            )->execute([
+                $uuid,
+                'INSCRIPCIO',
+                $idInsc,
+                'ORIGIN',
+                $lineId,
+            ]);
+        }
+
+        $paymentUuid = '10000000-0000-4000-8000-000000000072';
+        $db->prepare(
+            'INSERT INTO payment_transaction (
+                UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, METODE,
+                SOURCE_CHANNEL, IMPORT, DATA_MOVIMENT, PAYLOAD_HASH, ESTAT
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $paymentUuid,
+            'UC071-SHARED-PAYMENT',
+            'CHARGE',
+            'TRANSFERENCIA',
+            'TEST',
+            '100.00',
+            '2026-10-04 11:01:00',
+            str_repeat('8', 64),
+            'CONFIRMED',
+        ]);
+        $db->prepare(
+            'INSERT INTO payment_allocation (
+                UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+             ) VALUES (?, ?, ?, ?)'
+        )->execute([
+            $paymentUuid,
+            $uuid,
+            '100.00',
+            'INVOICE_PAYMENT',
+        ]);
     }
 
     private function insertFiscalEvidence(\PDO $db): void
