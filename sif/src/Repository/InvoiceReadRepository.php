@@ -130,7 +130,8 @@ final class InvoiceReadRepository
     public function latestFiscalCorrectionDecision(\PDO $db, string $uuidFactura): ?array
     {
         $stmt = $db->prepare(
-            "SELECT UUID_EVENT, RESULT, REASON_CODE, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+            "SELECT UUID_EVENT, RESULT, REASON_CODE, SOURCE_ENVIRONMENT,
+                    CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
              FROM sif_audit_event
              WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
                AND RESULT = 'SUCCEEDED'
