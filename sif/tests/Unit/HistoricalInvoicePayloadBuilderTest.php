@@ -316,6 +316,49 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(0, $payload['totals']['inversion_subjecte_passiu']);
     }
 
+    public function testRejectsContradictoryCriticalAliases(): void
+    {
+        foreach ([
+            ['num_factura' => 'A2024/000124'],
+            ['data_emissio' => '2024-03-16 10:00:00'],
+            ['estat_cobrament' => 'PENDING'],
+            ['E_FACT' => 1, 'legacy_e_fact' => 0],
+        ] as $overrides) {
+            Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoicePayloadBuilder())
+                    ->build($this->input($overrides)),
+                422
+            );
+        }
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())
+                ->build($this->input([
+                    'issuer' => [
+                        'nif' => 'G12345678',
+                        'name' => 'Associacio Prisma',
+                    ],
+                    'emissor_nif' => 'B87654321',
+                ])),
+            422
+        );
+    }
+
+    public function testCanonicalizesEquivalentVisibleNumberAliases(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'num_visible' => 'a2024/000123',
+            'num_factura' => 'A2024/000123',
+        ]));
+
+        Assert::same('A2024/000123', $payload['num_visible']);
+        Assert::same('A', $payload['series']);
+        Assert::same(123, $payload['num_seq']);
+        Assert::same('HISTORIC|FACT:A2024/000123', $payload['idempotency_key']);
+    }
+
     public function testRequiresExactlyOneConcreteLegacyInvoiceOrigin(): void
     {
         Assert::throws(SifException::class, function (): void {
