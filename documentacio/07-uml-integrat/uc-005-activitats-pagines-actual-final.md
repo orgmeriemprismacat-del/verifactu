@@ -30,7 +30,7 @@ flowchart TD
 A[Fets de negoci i factura immutable] --> B[Panell UC-074 separat / actor fiscal]
 B --> C[Productor UC-074 signat]
 C --> D{Decisió fiscal aprovada}
-D -- RECTIFICATION --> E[Persistir R1-R5 + S/I + correction + fingerprint]
+D -- RECTIFICATION --> E[Persistir R1-R5 + S/I + correction/source fingerprints]
 D -- SUBSANATION --> F[Derivar UC subsanació - classificador general pendent]
 D -- CANCELLATION --> G[Derivar UC anul·lació - classificador general pendent]
 D -- NONE --> H[Cap mutació fiscal - classificador general pendent]
@@ -49,7 +49,9 @@ B --> C[Sessió + permís + same-origin + CSRF]
 C --> D[Client intern HMAC]
 D --> E[InternalApiAuthenticator + replay guard]
 E --> F[Resolver event UC-074 persistent]
-F --> G[Guard RECTIFICATION + R1-R5 + mode]
+F --> V{Policy + entorn + source fingerprint + estat AEAT vigents?}
+V -- no --> X[Bloqueig + reclassificació/subsanació/reconciliació]
+V -- sí --> G[Guard RECTIFICATION + R1-R5 + mode]
 G --> H[Builder rectificatiu fail-closed]
 H --> I[Fingerprint]
 I --> J[Audit PREVIEW/SUCCEEDED]
@@ -242,6 +244,7 @@ F --> G[Descàrrega segura separada]
 | HMAC/replay + rol backend | **IMPLEMENTATS** |
 | Audit SIF/operacional | **IMPLEMENTAT** |
 | Resolver/guard UC-074 | **IMPLEMENTATS** |
+| Source fingerprint + guard AEAT | **IMPLEMENTATS PR #218** |
 | Classificador UC-074 genèric multi-via | **PENDENT** |
 | Productor UC-074 RECTIFICATION | **IMPLEMENTAT PR #218** |
 | Mapping AEAT central | **RECONCILIAT PR #218** |
