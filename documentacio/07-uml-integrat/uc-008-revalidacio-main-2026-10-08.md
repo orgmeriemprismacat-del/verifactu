@@ -105,6 +105,12 @@ En la revisió dels commits posteriors del mateix PR s'han detectat i corregit t
 
 S'han afegit regressions específiques per al default 100/fallback fail-closed i per als dos camins de reconciliació AEAT.
 
+### 4 ter. Journal d'obertura automàtica
+
+La reauditoria de traçabilitat ha detectat que els productors automàtics documentats creaven la capçalera amb `openDetailed()` però no sempre una acció inicial `OPEN`. El contracte queda unificat amb `openDetailedWithJournal()`.
+
+A partir d'aquest tall, lifecycle manual, documents, AEAT i Redsys escriuen una alta nova com **capçalera + OPEN append-only**; els retries idempotents reutilitzen l'expedient sense duplicar el journal. Les proves de cada productor exigeixen explícitament aquesta acció.
+
 ## 5. Pendent obligatori
 
 Abans de `ENVIRONMENT_CLOSED` cal:
