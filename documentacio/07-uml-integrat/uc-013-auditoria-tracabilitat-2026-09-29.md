@@ -29,6 +29,7 @@
 | Conciliar dues parts | CLI/preproducció | `reconcile-usoc-case.php` | `UsocCaseReconciler` | actualitza `usoc_financing_case` segons estats de factura i imports | UC-013 | Sí | Sí | Sí | Test afegit, execució no acreditada |
 | Canvi/baixa | intranet + preview/planner USOC | `LegacyUsocLifecycleGuard` / `lifecycle_guard` / `lifecycle_plan` | guard + planner | bloqueig fail-closed + snapshot/pla separat per pagador | UC-013/026/027 | Sí | Sí | Sí | 744/744 als runs previs |
 | Executar baixa USOC | modal intranet + API signada | `execute_cancellation` + checkpoint sessió | `UsocCancellationExecutionService` → rectificativa/refund per pagador | `usoc_lifecycle_execution`, `operational_event`, `enrollment_cancellation_event`, factures/payment | UC-013/027/005/002 | Sí | Sí | Sí | **run `36942709607`: 838/838 servei**; contracte handoff **PASS · run 36943206570** |
+| Executar canvi de curs USOC | modal intranet + preview/prepare + API signada | `sifUsocCourseChangePreview.php`, `sifUsocCourseChangePrepare.php`, endpoint legacy | `UsocCourseChange*` + adaptador legacy SIF-managed | `usoc_lifecycle_execution`, factures/rectificacions, payments/allocations, `enrollment_fund_movement`, `usoc_financing_case` | UC-013/026/005/002 | Sí | **PR #223** | Verificació estàtica/contractual | CI/preproducció pendent |
 
 ## 3. Evidència específica
 
@@ -136,7 +137,7 @@ Aquesta peça està **IMPLEMENTADA I PROVADA EN CI** mitjançant `UsocValidation
 **PREPRODUCCIÓ:** no acreditada.  
 **PRODUCCIÓ:** no acreditada.
 
-Els P0 estructurals estan implementats. El run `36660979100` acredita l'E2E de doble facturació; la decisió durable `VALID_DESC` també està implementada/provada. Per la baixa USOC, el run `36942709607` acaba **SUCCESS, 838 passed / 0 failed** i acredita l'executor per pagador, límits de refund, retry idempotent i decisions diferides. El UC-013 encara no es marca TANCAT perquè falta CI del SHA de tancament, preproducció/navegador, implementació específica del canvi de curs USOC a partir del `main` actual i resolució de les decisions funcionals/fiscals pendents. El handoff de **baixa** sí està implementat i acreditat històricament.
+Els P0 estructurals estan implementats. El run `36660979100` acredita l'E2E de doble facturació; la decisió durable `VALID_DESC` també està implementada/provada. Per la baixa USOC, el run `36942709607` acaba **SUCCESS, 838 passed / 0 failed** i acredita l'executor per pagador, límits de refund, retry idempotent i decisions diferides. El UC-013 encara no es marca TANCAT perquè falta CI executable del SHA final, preproducció/navegador i resolució de les decisions funcionals/fiscals pendents. La implementació específica del canvi de curs USOC ja està reconciliada al PR #223. El handoff de **baixa** sí està implementat i acreditat històricament.
 
 
 ### Evidència addicional · regla comercial no codificada al SIF
@@ -164,12 +165,12 @@ Per tant, la discrepància 20 %/25 % queda com a decisió de negoci, no com a co
 | UC13-GAP-MENU-FLAG | Menú podia aparèixer amb UI deshabilitada | **TANCAT EN BRANCA** |
 | UC13-GAP-PREFLIGHT-INTRANET-RUNTIME | No hi havia preflight del host intranet | **TANCAT EN CODI**; execució real pendent |
 | UC13-GAP-CROSS-HOST-CONFIG | Sense comparació SIF ↔ intranet | **TANCAT EN CODI**; evidència real pendent |
-| UC13-GAP-COURSE-EXEC | Canvi de curs específic USOC executiu | **PENDENT** |
+| UC13-GAP-COURSE-EXEC | Canvi de curs específic USOC executiu | **TANCAT EN CODI AL PR #223**; CI/preproducció pendent |
 
 ### Estat d'acceptació
 
 - **DOCUMENTAT:** avançat; paquet ACTUAL/FINAL completat a la branca.
-- **IMPLEMENTAT:** nucli de doble facturació + baixa complet; canvi de curs específic pendent.
+- **IMPLEMENTAT:** nucli de doble facturació + baixa a `main`; canvi de curs específic implementat al PR #223.
 - **VERIFICAT ESTÀTICAMENT:** sí per les peces revisades.
 - **CI SHA BRANCA:** pendent.
 - **PREPRODUCCIÓ/NAVEGADOR:** pendent.
