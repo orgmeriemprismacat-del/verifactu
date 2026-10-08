@@ -20,7 +20,7 @@ La revisió no confon existència de codi amb evidència de producció ni PASS h
 
 ### UC007-CLOSE-01 · Fitxa funcional desactualitzada
 
-**Tancat.** La fitxa passa a versió 2.2 i incorpora:
+**Tancat.** La fitxa passa a versió 2.3 i incorpora:
 
 - relacions resoltes de rectificatives;
 - classificació `is_before_payment/is_rectificative/is_rectified_original/is_historical`;
@@ -36,7 +36,7 @@ La revisió no confon existència de codi amb evidència de producció ni PASS h
 Estat executable:
 
 - `/js/alumnes-factura.js?ver=1.8`;
-- `/js/alumnes-mostrar-alumne.js?ver=2.2`;
+- `/js/alumnes-mostrar-alumne.js?ver=2.3`;
 - `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042;
 - `js/alumnes-factura-sif.js` retirat.
 
@@ -255,6 +255,6 @@ Tots dos són CLI/read-only i tenen test contractual separat.
 
 Cache-bump:
 - `alumnes-factura.js?ver=1.8`;
-- `alumnes-mostrar-alumne.js?ver=2.2`.
+- `alumnes-mostrar-alumne.js?ver=2.3`.
 
 `Uc007IntranetBoundaryTest` i el preflight intranet comproven que totes les crides query mantinguin l'header explícit.
