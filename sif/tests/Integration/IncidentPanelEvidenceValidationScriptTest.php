@@ -40,6 +40,10 @@ final class IncidentPanelEvidenceValidationScriptTest
             $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
             Assert::same(true, $json['ok']);
             Assert::same(true, $json['checks']['preproduction_ok']);
+            Assert::same(true, $json['checks']['preproduction_runtime_git_revision_valid']);
+            Assert::same(true, $json['checks']['preproduction_expected_git_revision_valid']);
+            Assert::same(true, $json['checks']['preproduction_runtime_revision_matches_expected']);
+            Assert::same(true, $json['checks']['preproduction_runtime_revision_fields_match']);
             Assert::same(true, $json['checks']['preproduction_sha256_valid']);
             Assert::same(true, $json['checks']['menu_sha256_valid']);
             Assert::same(true, $json['checks']['manager_e2e_sha256_valid']);
@@ -72,6 +76,53 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(true, $json['checks']['menu_bridge_same_origin_surface_contract']);
             Assert::same(true, $json['checks']['preproduction_no_secrets']);
             Assert::same(true, $json['checks']['menu_no_secrets']);
+        } finally {
+            @unlink($preproduction);
+            @unlink($menu);
+            @unlink($manager);
+        }
+    }
+
+    public function testRuntimeRevisionMismatchCannotCloseEnvironmentGate(): void
+    {
+        [$preproduction, $menu, $manager] = $this->evidenceFiles(
+            [
+                'ok' => true,
+                'scope' => 'uc-008-preproduction-verification',
+                'environment' => 'preproduction',
+                'production_authorized' => false,
+                'runtime_git_revision' => str_repeat('a', 40),
+                'expected_git_revision' => str_repeat('b', 40),
+                'checks' => [
+                    'preflight_ok' => true,
+                    'e2e_ok' => true,
+                    'runtime_git_revision_valid' => true,
+                    'expected_git_revision_valid' => true,
+                    'runtime_git_revision_matches_expected' => false,
+                ],
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-menu-discovery',
+                'read_only' => true,
+                'target_url' => '/sif-verifactu.php',
+                'existing_target_count' => 1,
+                'status' => 'ALREADY_PRESENT',
+            ]
+        );
+
+        try {
+            $result = ScriptRunner::run(
+                'scripts/validate-uc008-evidence.php',
+                [],
+                [$preproduction, $menu, $manager]
+            );
+
+            Assert::same(1, $result['exit_code']);
+            $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(false, $json['ok']);
+            Assert::same(false, $json['checks']['preproduction_runtime_revision_matches_expected']);
+            Assert::same(false, $json['checks']['preproduction_runtime_revision_fields_match']);
         } finally {
             @unlink($preproduction);
             @unlink($menu);
@@ -571,6 +622,9 @@ final class IncidentPanelEvidenceValidationScriptTest
         Assert::stringContainsString('preproduction_environment_valid', $source);
         Assert::stringContainsString('preproduction_preflight_ok', $source);
         Assert::stringContainsString('preproduction_e2e_ok', $source);
+        Assert::stringContainsString('preproduction_runtime_git_revision_valid', $source);
+        Assert::stringContainsString('preproduction_runtime_revision_matches_expected', $source);
+        Assert::stringContainsString('preproduction_runtime_revision_fields_match', $source);
         Assert::stringContainsString('preproduction_sha256', $source);
         Assert::stringContainsString('menu_sha256', $source);
         Assert::stringContainsString('manager_e2e_sha256', $source);
@@ -612,6 +666,16 @@ final class IncidentPanelEvidenceValidationScriptTest
         array $menu,
         ?array $manager = null
     ): array {
+        $preproduction += [
+            'runtime_git_revision' => str_repeat('a', 40),
+            'expected_git_revision' => str_repeat('a', 40),
+        ];
+        $preproduction['checks'] = array_replace([
+            'runtime_git_revision_valid' => true,
+            'expected_git_revision_valid' => true,
+            'runtime_git_revision_matches_expected' => true,
+        ], is_array($preproduction['checks'] ?? null) ? $preproduction['checks'] : []);
+
         $menu += [
             'environment' => 'preproduction',
             'bridge' => [
