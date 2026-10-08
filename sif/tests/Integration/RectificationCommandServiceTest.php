@@ -136,6 +136,33 @@ final class RectificationCommandServiceTest
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
     }
 
+    public function testPreviewRejectsOversizedCausationIdWithoutAuditMutation(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|COMMAND|CAUSATION-BOUND',
+        ]));
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->commands($db)->preview(
+                $this->actor('99999999-9999-4999-8999-999999999999'),
+                $original['uuid_factura'],
+                $this->input(),
+                $this->classification(),
+                ['causation_id' => str_repeat('c', 121)]
+            ),
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = "RECTIFICATION_PREVIEW"'
+            )->fetchColumn()
+        );
+    }
+
     public function testConfirmRejectsChangedPayloadBeforeIssuing(): void
     {
         $db = TestDatabase::fresh();
