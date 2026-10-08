@@ -36,6 +36,9 @@ final class SifPanelLaunchToken
         if ($this->url === '' || $this->path === '' || $this->keyId === '' || $this->secret === '') {
             throw new RuntimeException('SIF panel launch is not configured');
         }
+        if (strlen($this->secret) < 32) {
+            throw new RuntimeException('SIF panel launch secret is too weak');
+        }
         $parts = parse_url($this->url);
         if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
             throw new RuntimeException('SIF panel launch URL requires HTTPS');
