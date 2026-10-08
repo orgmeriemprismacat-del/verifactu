@@ -22,6 +22,11 @@ final class ManualPackPreflightScriptTest
         Assert::stringContainsString('legacy_database_connectivity', $source);
         Assert::stringContainsString('payment_transaction', $source);
         Assert::stringContainsString('payment_allocation', $source);
+        Assert::stringContainsString('commercial_operation', $source);
+        Assert::stringContainsString('commercial_operation_party', $source);
+        Assert::stringContainsString('commercial_operation_line', $source);
+        Assert::stringContainsString('operation_line_invoice_link', $source);
+        Assert::stringContainsString('PackPaymentCommercialStager.php', $source);
         Assert::stringContainsString('inscripcions', $source);
         Assert::stringContainsString('info_pack', $source);
         Assert::stringContainsString('curs', $source);
