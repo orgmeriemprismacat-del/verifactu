@@ -50,7 +50,8 @@ final class AeatReviewReconciliationService
 
             $attempt = $db->prepare(
                 'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
-                        RELEASE_ID, REQUEST_HASH, RESPONSE_JSON,
+                        RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
+                        EVIDENCE_HTTP_STATUS, RESPONSE_JSON,
                         RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
                  FROM aeat_submission_attempt
@@ -94,6 +95,24 @@ final class AeatReviewReconciliationService
                 );
             }
 
+            $evidenceId = trim((string) ($row['EVIDENCE_ID'] ?? ''));
+            $evidenceHash = strtolower(trim((string) ($row['EVIDENCE_RESPONSE_SHA256'] ?? '')));
+            $evidenceHttpStatus = $row['EVIDENCE_HTTP_STATUS'] ?? null;
+            if (preg_match('/^\d{8}T\d{6}Z-[a-f0-9]{24}$/D', $evidenceId) !== 1
+                || preg_match('/^[a-f0-9]{64}$/D', $evidenceHash) !== 1
+                || (int) $evidenceHttpStatus !== 200
+                || !hash_equals($evidenceId, trim((string) ($response['evidence_id'] ?? '')))
+                || !hash_equals(
+                    $evidenceHash,
+                    strtolower(trim((string) ($response['response_sha256'] ?? '')))
+                )
+                || (int) ($response['evidence_http_status'] ?? 0) !== 200
+            ) {
+                throw SifException::conflict(
+                    'AEAT review terminal result is missing its anchored response evidence'
+                );
+            }
+
             $payload = json_decode((string) ($item['PAYLOAD_JSON'] ?? ''), true);
             if (!is_array($payload)
                 || !isset($payload['fiscal_order'])
@@ -133,6 +152,8 @@ final class AeatReviewReconciliationService
                     'attempt_status' => $remoteStatus,
                     'environment' => $environment,
                     'release_id' => $releaseId !== '' ? $releaseId : null,
+                    'evidence_id' => $evidenceId,
+                    'evidence_response_sha256' => $evidenceHash,
                 ],
                 'after_snapshot' => [
                     'queue_status' => 'SENT',
