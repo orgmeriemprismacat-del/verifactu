@@ -1,0 +1,123 @@
+# UC-001 · Candidata integrada d'entrega — 2026-10-08
+
+**Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca:** `integration/uc-001-delivery-candidate-2026-10-08`
+
+Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Serveix per demostrar que les correccions UC-001 es poden reconciliar en una única fotografia tècnica abans de tocar `main`.
+
+## 1. Correccions integrades
+
+| Troballa | PR origen | Estat a la candidata |
+| --- | --- | --- |
+| F-112 · doble mapper AEAT executable | #207 | **Integrat**: `InvoiceService` ja no executa `Service\\AeatFiscalMapper::sealAndMap()`; el mapper canònic és `FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot`. |
+| F-107 · any fiscal = any acadèmic | #220 | **Integrat**: `FiscalYearResolver`, guard transversal a `InvoiceService`, builders i rectificatives separen any fiscal d'edició. |
+| F-114 · coverage comercial entre claus/operacions | #225 | **Integrat**: cobertura bloquejada amb `FOR UPDATE` abans de `FiscalSequenceRepository::next()` quan existeix `uuid_operation`. |
+| F-115 · cutover legacy només documentat | #226 | **Integrat**: preflight UC-001 i go/no-go de preproducció exigeixen guard de mutació llegada + consulta UC-007. |
+
+## 2. Pipeline final combinat
+
+```text
+caller/adaptador autoritzat
+    -> InvoicePayloadValidator
+    -> FiscalYearResolver
+    -> TransactionRunner
+       -> idempotency lock
+       -> CommercialOperation coverage lock (si uuid_operation)
+       -> FiscalSequenceRepository
+       -> fiscal chain lock
+       -> InvoiceRepository
+          -> factura / factura_linia
+          -> FiscalSnapshotFactory
+          -> Aeat\FiscalMapper
+          -> RegistrationSnapshot / RecordFactory
+          -> factura_registres / factura_registre_control
+          -> fiscal_queue
+          -> fact_rels / operation_line_invoice_link
+       -> commercial_operation.UUID_FACTURA
+       -> payment inicial opcional
+       -> operational_event / sif_audit_event
+    -> resposta amb estats independents
+```
+
+El caller no pot seleccionar una seqüència fiscal d'un altre any ni aportar estructures AEAT natives.
+
+## 3. Invariants combinades
+
+Abans de numerar:
+
+1. payload estructural i imports validats;
+2. any fiscal = any d'expedició server-side en `Europe/Madrid`;
+3. mateixa K reutilitza només payload equivalent;
+4. si hi ha `uuid_operation`, l'origen comercial es bloqueja i ha d'estar lliure de cobertura fiscal;
+5. només després es reserva número i cadena.
+
+Durant la persistència:
+
+6. `uuid_operation_line` ha de pertànyer a la mateixa operació;
+7. `commercial_operation_line.NET_AMOUNT` ha de quadrar amb la línia fiscal;
+8. snapshot fiscal i mapping AEAT es construeixen server-side;
+9. payment inicial necessita `movement_date` estable;
+10. auditories i projecció d'estats formen part de la mateixa transacció.
+
+## 4. Històric
+
+`HistoricalInvoiceMigrationService` queda fora del guard de “current fiscal year”.
+
+La migració històrica preserva:
+- número visible;
+- sèrie;
+- any i seqüència originals;
+- data d'expedició original;
+- estat `HISTORICAL / NO_VERIFACTU`.
+
+No es renumeren factures antigues.
+
+## 5. Cutover de la intranet
+
+Per considerar preproducció candidata a GO:
+
+```text
+SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1
+SIF_UC007_QUERY_ENABLED=1
+```
+
+El preflight i el go/no-go ho comproven explícitament.
+
+Això no substitueix l'E2E: encara s'ha de demostrar en l'entorn que editar/anul·lar una factura governada pel SIF via endpoint llegat retorna 409 i que una fallada de consulta SIF no obre un bypass.
+
+## 6. Proves incorporades a la candidata
+
+La candidata conserva les proves de F-107 i afegeix les de F-112/F-114:
+
+- PREPRODUCTION amb identitat AEAT completa -> snapshot/RegistroAlta server-side;
+- any fiscal incompatible -> 422 sense consumir seqüència;
+- canvi d'any Europe/Madrid;
+- curs/pack/grup/regal/USOC acadèmic d'un any i factura fiscal d'un altre;
+- rectificativa emesa en any posterior a l'original;
+- mateixa operació + nova clau fiscal -> 409 abans de numerar;
+- dues operacions diferents amb el mateix origen, una ja facturada -> 409 abans de numerar;
+- preflight/go-no-go del cutover legacy.
+
+## 7. Estat de verificació
+
+**Implementació combinada:** preparada en aquesta branca.
+
+**CI:** no es pot considerar verificat encara. El 07/10 i inici del 08/10 GitHub Actions ha mostrat fallades immediates sense steps/logs en múltiples branques no relacionades. El criteri continua sent: no confondre `failure` d'infraestructura amb regressió funcional, però tampoc marcar PASS sense execució.
+
+## 8. Pendent real després d'aquesta candidata
+
+1. Execució real de la suite PHP/MySQL sobre la candidata integrada.
+2. Materialitzar `commercial_operation` + línies comercials autoritatives per pack, grup, regal, USOC, manual i altres fluxos que encara no les creen.
+3. Definir la clau de coverage específica de cada família quan un mateix origen pugui generar obligacions fiscals legítimament diferents.
+4. E2E de preproducció: emissió, reús, conflicte, AEAT, documents, cutover legacy i rollback.
+5. Evidència externa AEAT/preproducció abans de producció.
+6. Deutes Redsys adjacents (especialment fencing) al seu UC.
+
+## 9. Criteri d'entrega
+
+**DOCUMENTACIÓ:** reconciliada fins a la candidata 08/10.  
+**CORE UC-001:** implementat a nivell de codi en la candidata.  
+**VERIFICACIÓ:** pendent de CI executable i preproducció.  
+**PRODUCCIÓ:** **NO-GO**.
+
+Aquesta és la fotografia que s'ha de revisar abans de fusionar els PR individuals.
