@@ -52,7 +52,7 @@ El head final del PR #165 està verificat automàticament. Això **no equival** 
 
 **VERIFICAT:** cobertura automàtica positiva al head final PR #165.
 
-**PENDENT:** `SIF_RUNTIME_GIT_REVISION` continua sent una dada declarada de runtime. UC-010 acredita els bytes amb `ARTIFACT_HASH`, però la relació commit↔artefacte depèn del procediment de build/deploy.
+**ENDURIT AL PR #212:** `SIF_RUNTIME_GIT_REVISION` continua sent declarada pel procés de runtime/deploy, però `ReleaseManifestBuilder` la congela com a `git_revision`, `ReleaseManifestVerifier` n'exigeix el format i `RuntimeVersionInspector` falla tancat si manifest i runtime difereixen. Això elimina mismatches accidentals commit↔artefacte. **Límit residual:** no és una prova criptogràfica que la SHA provingui d'un checkout Git concret; aquesta procedència continua sent responsabilitat del build/deploy.
 
 ### Declaració
 
@@ -62,7 +62,7 @@ El head final del PR #165 està verificat automàticament. Això **no equival** 
 
 **VERIFICAT:** integració positiva.
 
-**PENDENT:** `sif_declaration` encara no és immutable físicament a SQL. No s'endureix en aquest PR sense confirmar abans que cap altre UC necessiti transicions d'estat directes sobre aquesta taula.
+**IMPLEMENTAT AL PR #212:** `sif_declaration` és append-only també físicament amb triggers `NO UPDATE` / `NO DELETE`, verificats per `RuntimeVersionInspector` i per regressió SQL directa.
 
 ### Preflight
 
@@ -235,10 +235,10 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
    - activació controlada;
    - replay;
    - drift → NO-GO.
-3. Guardar JSON de `verify-version-governance-evidence.php`.
+3. Executar i guardar JSON de `verify-version-governance-preproduction.php UUID_VERSION`, que agrega preflight + `verify-version-governance-evidence.php`.
 4. Decidir el valor operatiu de `SIF_VERSION_REQUIRE_MAKER_CHECKER` per entorn; el suport tècnic ja està implementat i provat al PR #212.
 5. Tancar el contracte UC-85.
-6. Conservar evidència de la relació build/deploy entre commit declarat i artefacte.
+6. Conservar evidència externa de procedència del build/deploy (checkout/release); dins UC-010, SHA declarada i manifest ja queden vinculats i verificats.
 7. Decisió productiva separada.
 
 ## 12. Classificació final
@@ -259,7 +259,7 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
 
 ### PENDENT
 
-CI final, E2E, evidència d'entorn, UC-85 i decisions maker-checker/immutabilitat de declaració.
+CI final executable, E2E/evidència d'entorn, UC-85, valor maker-checker per entorn i decisió productiva.
 
 **UC-010 no autoritza producció.**
 
@@ -291,3 +291,13 @@ Això redueix el risc d'acceptar evidència incompleta, però **no converteix UC
 | UC010-AUD-39 | Governança | El mateix rol `manage` podia aprovar declaració i activar; no existia capacitat tècnica de segregació | `SIF_VERSION_REQUIRE_MAKER_CHECKER=1` afegeix check de separació per actor a preflight i activació; default 0 per no imposar política |
 
 La decisió pendent ja no és de programació, sinó de **configuració per entorn**.
+
+
+## 16. Continuació 2026-10-08 · vinculació Git/manifest i evidència agregada
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-40 | Alta | `SIF_RUNTIME_GIT_REVISION` i `ARTIFACT_HASH` eren evidències separades sense cap camp de manifest que les vinculés | el builder exigeix SHA de 40 hex, l'escriu com `git_revision`, el verifier la valida i el runtime exigeix coincidència exacta |
+| UC010-AUD-41 | Operativa | el tancament de preproducció exigia executar i conservar separadament preflight i verifier d'evidència | `verify-version-governance-preproduction.php UUID_VERSION` els orquestra read-only en `test/preproduction`, agrega checks i retorna sempre `production_authorized=false` |
+
+El nou orquestrador **no registra, no activa i no desplega**; només valida una activació ja feta de manera controlada.
