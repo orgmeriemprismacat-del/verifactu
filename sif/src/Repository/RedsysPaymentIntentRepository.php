@@ -83,6 +83,38 @@ final class RedsysPaymentIntentRepository
         return $stmt->fetchColumn() !== false;
     }
 
+    public function markReviewByDsOrder(\PDO $db, string $dsOrder): void
+    {
+        $stmt = $db->prepare(
+            "UPDATE redsys_payment_intent
+             SET STATUS = 'REVIEW'
+             WHERE DS_ORDER = ?"
+        );
+        $stmt->execute([$dsOrder]);
+
+        if ($stmt->rowCount() > 1) {
+            throw new \RuntimeException('Multiple Redsys intents updated for one DS_ORDER');
+        }
+    }
+
+    public function hasReviewIntentForSource(
+        \PDO $db,
+        string $sourceType,
+        string $sourceId
+    ): bool {
+        $stmt = $db->prepare(
+            "SELECT 1
+             FROM redsys_payment_intent
+             WHERE SOURCE_TYPE = ?
+               AND SOURCE_ID = ?
+               AND STATUS = 'REVIEW'
+             LIMIT 1"
+        );
+        $stmt->execute([$sourceType, $sourceId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function hasReviewNotificationForSource(
         \PDO $db,
         string $sourceType,
