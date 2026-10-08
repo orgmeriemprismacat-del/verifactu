@@ -103,7 +103,7 @@ php sif/scripts/validate-uc008-evidence.php \
   | tee uc-008-closure-validation.json
 ```
 
-El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks. En particular, el JSON de menú no és suficient amb la fila `ALREADY_PRESENT`: ha d'acreditar també `scope=uc-008-intranet-bridge-contract`, `production_authorized=false`, `internal_client_contract=true`, `panel_launch_contract=true` i `same_origin_surface_contract=true`.
+El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks. En particular, el JSON de menú no és suficient amb la fila `ALREADY_PRESENT`: ha d'acreditar també `scope=uc-008-intranet-bridge-contract`, `environment=preproduction`, `internal_host=pay-pre.prisma.cat`, `panel_host=pay-pre.prisma.cat`, `production_authorized=false`, `internal_client_contract=true`, `panel_launch_contract=true` i `same_origin_surface_contract=true`.
 
 ## 6. Traçabilitat
 
