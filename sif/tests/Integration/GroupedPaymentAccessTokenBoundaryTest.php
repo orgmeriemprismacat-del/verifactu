@@ -58,8 +58,11 @@ final class GroupedPaymentAccessTokenBoundaryTest
         }
 
         Assert::stringContainsString("\$_POST['paymentToken']", $page);
-        Assert::stringContainsString("'grouped_payment_access'", $page);
-        Assert::stringContainsString("\$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString("'grouped_confirmation_access'", $page);
+        Assert::stringContainsString(
+            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'",
+            $page
+        );
         Assert::stringContainsString("'secure' => true", $page);
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
@@ -252,13 +255,16 @@ final class GroupedPaymentAccessTokenBoundaryTest
 
         Assert::stringContainsString("\$_POST['groupedPaymentToken']", $page);
         Assert::stringContainsString("'grouped_payment_access'", $page);
-        Assert::stringContainsString("\$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString(
+            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
+            $page
+        );
         Assert::stringContainsString("'secure' => true", $page);
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
         Assert::stringContainsString("'send_page_view': false", $page);
         Assert::stringContainsString(
-            'mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.3',
+            'mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.4',
             $page
         );
         Assert::stringContainsString(
@@ -277,12 +283,12 @@ final class GroupedPaymentAccessTokenBoundaryTest
             Assert::fail('Could not read PACK confirmation page');
         }
         Assert::stringContainsString(
-            "setcookie('grouped_payment_access', ''",
+            "setcookie('grouped_confirmation_access', ''",
             $packPage
         );
 
         Assert::stringContainsString(
-            "\$_COOKIE['grouped_payment_access']",
+            "\$_COOKIE['grouped_confirmation_access']",
             $ajax
         );
         Assert::stringContainsString(
@@ -326,6 +332,28 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::same(false, str_contains($js, 'vectUrlPagina'));
         Assert::same(false, str_contains($js, 'window.location.pathname'));
         Assert::same(false, str_contains($js, 'encodeURIComponent(keyEncr)'));
+
+        $paymentPage = file_get_contents(
+            $root . '/codi-drive/web-actual/pagina_pagament_grup_automatic.php'
+        );
+        $paymentAjax = file_get_contents(
+            $root . '/codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php'
+        );
+        if (!is_string($paymentPage) || !is_string($paymentAjax)) {
+            Assert::fail('Could not read persistent payment cookie scope');
+        }
+        Assert::stringContainsString(
+            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
+            $paymentPage
+        );
+        Assert::stringContainsString(
+            "'path' => '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
+            $paymentAjax
+        );
+        Assert::same(
+            false,
+            str_contains($paymentPage, "\$groupedPaymentCookiePath = '/ajax/';")
+        );
     }
 
     public function testSharedHelperAuthenticatesIvAndCiphertextBeforeDecrypting(): void
