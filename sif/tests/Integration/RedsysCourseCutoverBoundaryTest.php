@@ -389,6 +389,31 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::same($webHelper, $bridgeHelper);
     }
 
+    public function testCourseProcessorsWireInvoiceBeforePaymentCoverageAndPaymentService(): void
+    {
+        foreach ([
+            'sif/scripts/process-redsys-callback-queue.php',
+            'sif/scripts/process-redsys-course.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('InvoiceBeforePaymentCoverageRepository', $source);
+            Assert::stringContainsString('PaymentService', $source);
+            Assert::stringContainsString('$beforePaymentCoverage', $source);
+            Assert::stringContainsString('$paymentService', $source);
+            Assert::stringContainsString('new RedsysCourseInvoiceService(', $source);
+
+            $handler = strpos($source, 'new RedsysCourseInvoiceService(');
+            $coverage = strpos($source, '$beforePaymentCoverage', $handler === false ? 0 : $handler);
+            $payments = strpos($source, '$paymentService', $handler === false ? 0 : $handler);
+            Assert::same(true, $handler !== false && $coverage !== false && $payments !== false);
+        }
+
+        $service = $this->read('sif/src/Service/RedsysCourseInvoiceService.php');
+        Assert::stringContainsString('findCoveredInvoice(', $service);
+        Assert::stringContainsString('registerPayment($payment)', $service);
+        Assert::stringContainsString("'invoice_before_payment_reused' => true", $service);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
