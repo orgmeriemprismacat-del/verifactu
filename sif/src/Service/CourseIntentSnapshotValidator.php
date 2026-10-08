@@ -53,6 +53,19 @@ final class CourseIntentSnapshotValidator
             throw SifException::conflict('Redsys course snapshot payment amount does not match expected amount');
         }
 
+        $coverageCapacity = $inscription['A_PAGAR'] ?? $inscription['a_pagar'] ?? null;
+        if (!is_numeric($coverageCapacity) || (float) $coverageCapacity <= 0) {
+            throw SifException::validation(
+                'Redsys course snapshot requires positive inscription.A_PAGAR for fiscal coverage'
+            );
+        }
+        $coverageCapacity = number_format((float) $coverageCapacity, 2, '.', '');
+        if ((float) $paymentAmount - (float) $coverageCapacity > 0.01) {
+            throw SifException::conflict(
+                'Redsys course payment amount exceeds inscription fiscal coverage capacity'
+            );
+        }
+
         $discount = $snapshot['discount'] ?? null;
         if ($discount === null) {
             return;
