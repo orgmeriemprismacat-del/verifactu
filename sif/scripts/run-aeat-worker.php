@@ -10,7 +10,7 @@ use Prisma\Sif\Aeat\{
     SerialWorker,
     SoapTransport
 };
-use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Service\AeatPreflight;
 
 $config = require dirname(__DIR__) . '/config/sif.php';
@@ -82,8 +82,14 @@ try {
         getenv('SIF_AEAT_CA_FILE') ?: null,
         $releaseGate
     );
+    $db = ConnectionFactory::make($config);
+    $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+    if (in_array(false, $schemaChecks, true)) {
+        throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
+    }
+
     $worker = new SerialWorker(
-        ConnectionFactory::make($config),
+        $db,
         $transport,
         $aeat['max_attempts'],
         $aeat['base_retry_seconds'],
