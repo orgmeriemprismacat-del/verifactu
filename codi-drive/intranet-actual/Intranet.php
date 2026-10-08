@@ -9107,6 +9107,147 @@ class Intranet
 	}
 
 	/**
+	 * Projecta al legacy l'economia ja confirmada pel SIF.
+	 * La fila destí continua sent una projecció; el SIF és l'autoritat.
+	 */
+	public function projectarEconomiaCanviCursSif_modalCanviCurs(
+		$targetEnrollmentId,
+		$projectedPaid,
+		$uuidEvent
+	) {
+		$targetEnrollmentId = intval($targetEnrollmentId);
+		$uuidEvent = strtolower(trim((string) $uuidEvent));
+		$projectedPaid = number_format(
+			max(0, (float) $projectedPaid),
+			2,
+			'.',
+			''
+		);
+		if ( $targetEnrollmentId <= 0 || $uuidEvent == '' ) {
+			throw new Exception(
+				'Context SIF de projecció econòmica no vàlid',
+				409
+			);
+		}
+
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( $stmt=$conWeb->prepare(
+				"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,
+				        pag_observacions
+				 FROM inscripcions WHERE ID = ? LIMIT 1"
+			) ) {
+				$stmt->bind_param("i", $targetEnrollmentId);
+				$stmt->execute();
+				$stmt->store_result();
+				if ( $stmt->num_rows() !== 1 ) {
+					$conWeb->closeStmt();
+					throw new Exception(
+						'Projecció destí SIF no trobada per projectar economia',
+						409
+					);
+				}
+				$stmt->bind_result(
+					$targetTotal,
+					$currentPaid,
+					$targetStatus,
+					$targetObs,
+					$paymentObs
+				);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception(
+					'No es pot carregar la projecció econòmica destí',
+					409
+				);
+			}
+
+			$eventMarker = '[SIF_EVENT:'.$uuidEvent.']';
+			$economicMarker =
+				'[SIF_ECONOMIC_PROJECTED:'.$uuidEvent.']';
+			if ( strpos((string) $targetObs, $eventMarker) === false
+				|| strtoupper(trim((string) $targetStatus)) !== '0'
+			) {
+				throw new Exception(
+					'La projecció destí no és una reserva SIF inactiva vàlida',
+					409
+				);
+			}
+
+			$targetTotal = number_format(
+				max(0, (float) $targetTotal),
+				2,
+				'.',
+				''
+			);
+			if ( (float) $projectedPaid > (float) $targetTotal + 0.00001 ) {
+				throw new Exception(
+					'La projecció econòmica supera el total del curs destí',
+					409
+				);
+			}
+
+			if ( strpos((string) $paymentObs, $economicMarker) !== false ) {
+				if ( number_format((float) $currentPaid, 2, '.', '')
+					!== $projectedPaid
+				) {
+					throw new Exception(
+						'La projecció econòmica SIF existent no coincideix amb el reintent',
+						409
+					);
+				}
+				return $targetEnrollmentId;
+			}
+
+			$dataPagProjectada = (float) $projectedPaid > 0
+				? (new DateTime("now"))->format('Y-m-d H:i:s')
+				: null;
+			$fraccionatProjectat =
+				(float) $projectedPaid > 0
+				&& (float) $projectedPaid < (float) $targetTotal
+				? 1
+				: 0;
+			$paymentObsProjectada = trim((string) $paymentObs);
+			$paymentObsProjectada .=
+				($paymentObsProjectada == '' ? '' : ' ')
+				. $economicMarker;
+
+			if ( $stmt=$conWeb->prepare(
+				"UPDATE inscripcions
+				 SET PAGAMENT = ?, `DATA PAG` = ?, FRACCIONAT = ?,
+				     pag_observacions = ?
+				 WHERE ID = ? AND `INSC CURS` = '0'"
+			) ) {
+				$stmt->bind_param(
+					"dsisi",
+					$projectedPaid,
+					$dataPagProjectada,
+					$fraccionatProjectat,
+					$paymentObsProjectada,
+					$targetEnrollmentId
+				);
+				$stmt->execute();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception(
+					'No es pot projectar l\'economia SIF al curs destí',
+					409
+				);
+			}
+
+			return $targetEnrollmentId;
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+	}
+
+	/**
 	 * Finalitza la fase acadèmica d'un canvi de curs governat pel SIF.
 	 *
 	 * Precondició: la inscripció destí ja existeix com a projecció inactiva i
