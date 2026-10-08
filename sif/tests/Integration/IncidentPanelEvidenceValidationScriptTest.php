@@ -48,6 +48,7 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(64, strlen((string) $json['inputs']['manager_e2e_sha256']));
             Assert::same(true, $json['checks']['manager_e2e_ok']);
             Assert::same(true, $json['checks']['manager_e2e_synthetic_incident']);
+            Assert::same(true, $json['checks']['manager_e2e_synthetic_prepare_contract']);
             Assert::same(true, $json['checks']['manager_e2e_assign_correlation_matches']);
             Assert::same(true, $json['checks']['manager_e2e_add_evidence_correlation_matches']);
             Assert::same(true, $json['checks']['manager_e2e_resolve_correlation_matches']);
@@ -411,6 +412,55 @@ final class IncidentPanelEvidenceValidationScriptTest
         }
     }
 
+    public function testManagerEvidenceWithoutSyntheticPrepareContractCannotCloseEnvironmentGate(): void
+    {
+        [$preproduction, $menu, $manager] = $this->evidenceFiles(
+            [
+                'ok' => true,
+                'scope' => 'uc-008-preproduction-verification',
+                'environment' => 'preproduction',
+                'production_authorized' => false,
+                'checks' => ['preflight_ok' => true, 'e2e_ok' => true],
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-menu-discovery',
+                'read_only' => true,
+                'target_url' => '/sif-verifactu.php',
+                'existing_target_count' => 1,
+                'status' => 'ALREADY_PRESENT',
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-manager-e2e-evidence',
+                'environment' => 'preproduction',
+                'read_only' => true,
+                'production_authorized' => false,
+                'checks' => array_replace(
+                    $this->validManagerChecks(),
+                    ['synthetic_prepare_contract' => false]
+                ),
+            ]
+        );
+
+        try {
+            $result = ScriptRunner::run(
+                'scripts/validate-uc008-evidence.php',
+                [],
+                [$preproduction, $menu, $manager]
+            );
+
+            Assert::same(1, $result['exit_code']);
+            $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(false, $json['ok']);
+            Assert::same(false, $json['checks']['manager_e2e_synthetic_prepare_contract']);
+        } finally {
+            @unlink($preproduction);
+            @unlink($menu);
+            @unlink($manager);
+        }
+    }
+
     public function testManagerEvidenceWithoutOfficialPanelOriginCannotCloseEnvironmentGate(): void
     {
         [$preproduction, $menu, $manager] = $this->evidenceFiles(
@@ -633,6 +683,7 @@ final class IncidentPanelEvidenceValidationScriptTest
             'manage_roles_configured' => true,
             'incident_exists' => true,
             'synthetic_manager_incident' => true,
+            'synthetic_prepare_contract' => true,
             'incident_resolved' => true,
             'assignee_present' => true,
             'resolved_at_present' => true,
