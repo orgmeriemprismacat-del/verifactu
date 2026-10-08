@@ -35,7 +35,7 @@ Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han 
 | Pack | relació `PACK` + cada component com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER COMPONENT** | El pack és una factura agregada, però cada curs/inscripció component conserva origin fiscal directe |
 | Factura original posteriorment `RECTIFIED` | conserva `INSCRIPCIO/ORIGIN` històric | **NEEDS_REVIEW PER UC-004** | La rectificació no allibera genèricament l'origen; una reemissió ha de passar pel flux fiscal explícit |
 | Canvi de curs amb `RECTIFY_AND_REISSUE` | original + rectificativa + factura reemesa | **CLAIM ORIGINAL CONSERVAT; NOU ORIGIN AL DESTÍ** | La fase acadèmica exigeix que la factura reemesa cobreixi `target_enrollment_id` com `INSCRIPCIO/ORIGIN` |
-| Cancel·lació/anul·lació sense resolució fiscal explícita | depèn de l'estat fiscal existent | **NEEDS_REVIEW** | No s'ha d'ignorar una factura ja emesa només perquè el procés funcional s'hagi cancel·lat |
+| Cancel·lació/anul·lació sense resolució fiscal explícita | si existeix factura, `EnrollmentCancellationExecutionService` exigeix resolució fiscal abans de completar la baixa | **NEEDS_REVIEW / NO ALLIBERA ORIGIN** | Refund o cancel·lació acadèmica no fan l'origen reutilitzable; rectificació conserva genealogia i pot deixar la cobertura `SUPERSEDED` |
 
 ## 3. Comportament fail-closed actual
 
@@ -102,5 +102,6 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Grups:** RESOLT per al model actual · cada participant=`INSCRIPCIO/ORIGIN` i bloqueja una nova UC-004.
 - **Packs:** RESOLT per al model actual · cada component=`INSCRIPCIO/ORIGIN`; el `PACK` agregador no substitueix els origins dels components.
 - **Split payer genèric amb receptors/pagadors diferents:** NO HI HA CIRCUIT DEDICAT SUPORTAT. És detectable com `MULTI_BILLING_ORIGIN_REVIEW`; el builder manual genèric demostra que el claim compartit haurà d'estar al nucli comú d'emissió. Pendent de contracte fiscal explícit abans de permetre `ALLOCATED` multi-billing.
-- **Claim/lock transversal compartit:** PENDENT fins modelar les excepcions anteriors.
+- **Lifecycle de cancel·lació/rectificació:** RESOLT semànticament · cap `RELEASE` automàtic; la genealogia fiscal es conserva i la reemissió reclama l'origin destí.
+- **Claim/lock transversal compartit:** PENDENT d'implementació transaccional i validació de capacitat `ALLOCATED` en preproducció.
 - **Prova concurrent entre dos canals reals:** PENDENT de preproducció.
