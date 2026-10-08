@@ -77,6 +77,7 @@ operation.line_uuid
 - mateixa compra + mateixa intenció pendent -> reutilitza operació/intenció;
 - DS_ORDER diferent mentre existeix una intenció pendent -> 409;
 - intenció caducada -> 409 + reconciliació;
+- la caducitat explícita de la nova intenció queda limitada pel TTL configurat (`SIF_REDSYS_GIFT_INTENT_TTL_SECONDS`, entre 300 i 7200 segons); una data més llunyana rep 422, i no es crea cap operació/intenció;
 - callback validat -> 409;
 - `FACT_REL>0` -> 409.
 
@@ -200,6 +201,15 @@ falsament com a staging comercial previ.
 
 Per obtenir el guard **abans de numerar** cal combinar F-119 amb F-114
 (#225 / candidata #229).
+
+
+## 10b. Correccions d'auditoria del 08/10/2026 (sense Actions)
+
+- Corregida sintaxi PHP invàlida de `\\DateTimeImmutable` a `\DateTimeImmutable` a `RedsysGiftPaymentIntentService::newExpiry()`. Cal acreditar `php -l` i PHP/MySQL per considerar-ho verificat, però el defecte era visible al fitxer font.
+- Ara el límit de TTL s'aplica a qualsevol caducitat, inclosa la data explícita proporcionada per un client signat; abans aquesta via podia acceptar una data excessivament llunyana.
+- Proves afegides: `testExplicitGiftIntentExpiryCannotExceedConfiguredTtl` (422 + rollback sense registres) i `testExplicitGiftIntentExpiryWithinTtlIsStoredAndCanBeReused` (reutilització de la mateixa operació/intenció).
+- Les GitHub Actions estan inoperatives. Aquestes correccions estan **implementades a la branca**, però les noves proves **no han estat executades** amb resultat acreditat. Necessitem `php -l`, MySQL 8 aïllat, worker E2E, reintents Redsys i un verificador de preproducció real.
+- Per al merge fiscal, segueix pendent la dependència de F-114 (#225), no el semàfor d'Actions.
 
 ## 11. Estat
 
