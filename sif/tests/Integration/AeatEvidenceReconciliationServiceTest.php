@@ -196,6 +196,87 @@ final class AeatEvidenceReconciliationServiceTest
     }
 
 
+    public function testRejectsEvidenceWhoseTransportEnvironmentDoesNotMatchAttemptLedger(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issue($db, 'AEAT|EVIDENCE|ENVIRONMENT|MISMATCH');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestXml = (new XmlCodec())->request($payload['aeat']);
+        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+
+        $attemptUuid = 'abababab-cdcd-4efe-8a8a-000000000009';
+        [$dir, $evidenceId] = $this->createEvidence(
+            $requestXml,
+            $responseXml,
+            $attemptUuid,
+            (string) $queue['UUID_FACTURA'],
+            (int) $payload['fiscal_order']
+        );
+
+        try {
+            $metadataPath = $dir . '/' . $evidenceId . '/request.json';
+            $metadata = json_decode((string) file_get_contents($metadataPath), true);
+            $metadata['environment'] = 'production';
+            $metadata['aeat_transport_mode'] = 'production';
+            $metadata['endpoint'] = SoapTransport::PRODUCTION_ENDPOINT;
+            $metadata['release_id'] = 'REL-20261008-MISMATCH';
+            file_put_contents(
+                $metadataPath,
+                json_encode($metadata, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT)
+            );
+
+            $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+                  EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS, STATUS,
+                  STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, ?, 'UNCERTAIN',
+                         NOW(6), NOW(6))"
+            )->execute([
+                $attemptUuid,
+                $recordId,
+                (int) $queue['ID'],
+                hash('sha256', $requestXml),
+                $evidenceId,
+                hash('sha256', $responseXml),
+                200,
+            ]);
+
+            Assert::throws(
+                SifException::class,
+                fn () => (new AeatEvidenceReconciliationService(
+                    new TransactionRunner($db),
+                    new FiscalQueueRepository(),
+                    new IncidentRepository(),
+                    new AeatSubmissionAttemptRepository(),
+                    $dir
+                ))->reconcile(
+                    (int) $queue['ID'],
+                    $attemptUuid,
+                    'tester'
+                ),
+                409
+            );
+
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same(
+                'UNCERTAIN',
+                $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn()
+            );
+            Assert::same(
+                'PENDING',
+                $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn()
+            );
+        } finally {
+            $this->removeEvidence($dir, $evidenceId);
+        }
+    }
+
     public function testDoesNotGuessOutcomeForStartedAttemptEvenWithValidEvidence(): void
     {
         $db = TestDatabase::fresh();
