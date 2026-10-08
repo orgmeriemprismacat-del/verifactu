@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Exception\SifException;
+
 final class PaymentAuditContextFactory
 {
     public function build(
@@ -12,17 +14,37 @@ final class PaymentAuditContextFactory
         ?string $sourceChannel = null,
         ?string $reasonCode = null
     ): array {
-        $requestId = trim((string) (
-            $actor['request_id']
-            ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '')
-        ));
-        if ($requestId === '') {
-            throw new \RuntimeException('Payment audit requires request_id');
+        $requestRaw = $actor['request_id']
+            ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
+        if (!is_string($requestRaw)) {
+            throw SifException::validation(
+                'Payment audit requires a valid request_id'
+            );
         }
 
-        $correlationId = trim((string) ($payload['correlation_id'] ?? $requestId));
-        if ($correlationId === '') {
+        $requestId = trim($requestRaw);
+        if ($requestId === '' || mb_strlen($requestId, 'UTF-8') > 120) {
+            throw SifException::validation(
+                'Payment audit requires a valid request_id'
+            );
+        }
+
+        $correlationRaw = $payload['correlation_id'] ?? null;
+        if ($correlationRaw === null || $correlationRaw === '') {
             $correlationId = $requestId;
+        } elseif (!is_string($correlationRaw)) {
+            throw SifException::validation(
+                'Invalid payment audit correlation_id'
+            );
+        } else {
+            $correlationId = trim($correlationRaw);
+            if ($correlationId === ''
+                || mb_strlen($correlationId, 'UTF-8') > 120
+            ) {
+                throw SifException::validation(
+                    'Invalid payment audit correlation_id'
+                );
+            }
         }
 
         $roles = array_values(array_filter(array_map(
@@ -45,14 +67,18 @@ final class PaymentAuditContextFactory
 
         return [
             'uuid_payment' => null,
-            'payment_idempotency_key' => isset($payload['idempotency_key'])
-                ? trim((string) $payload['idempotency_key'])
-                : null,
+            'payment_idempotency_key' => $this->optionalString(
+                $payload,
+                'idempotency_key',
+                120
+            ),
             'request_id' => $requestId,
             'correlation_id' => $correlationId,
-            'causation_id' => isset($payload['causation_id'])
-                ? trim((string) $payload['causation_id'])
-                : null,
+            'causation_id' => $this->optionalString(
+                $payload,
+                'causation_id',
+                120
+            ),
             'action' => strtoupper(trim($action)),
             'source_environment' => $this->environment(
                 (string) ($config['env'] ?? 'local')
@@ -96,7 +122,36 @@ final class PaymentAuditContextFactory
             'LEGACY_SYNC' => 'LEGACY_SYNC',
             'MIGRATION' => 'MIGRATION',
             'ADMIN_TOOL' => 'ADMIN_TOOL',
-            default => 'SIF_API',
+            default => throw SifException::validation(
+                'Invalid payment audit source_channel'
+            ),
         };
+    }
+
+    private function optionalString(
+        array $payload,
+        string $field,
+        int $maxLength
+    ): ?string {
+        if (!array_key_exists($field, $payload)
+            || $payload[$field] === null
+        ) {
+            return null;
+        }
+
+        if (!is_string($payload[$field])) {
+            throw SifException::validation(
+                'Invalid payment audit ' . $field
+            );
+        }
+
+        $value = trim($payload[$field]);
+        if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+            throw SifException::validation(
+                'Invalid payment audit ' . $field
+            );
+        }
+
+        return $value;
     }
 }
