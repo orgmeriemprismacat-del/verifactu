@@ -124,7 +124,7 @@
                 $('<div>', {'class': 'alert alert-warning'})
                     .text('Preview USOC calculat al servidor. Encara no s’ha aplicat cap efecte. '
                         + 'En continuar, la confirmació final reservarà un destí idempotent i '
-                        + 'vincularà el checkpoint SIF abans del canvi legacy.'),
+                        + 'prepararà el checkpoint SIF abans del canvi i vincularà la destinació abans dels efectes fiscals.'),
                 $('<div>', {'class': 'fw-bold mb-2'}).text('Canvi de curs USOC · dos pagadors'),
                 $('<div>').text(
                     'Curs destí: '
