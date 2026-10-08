@@ -56,6 +56,19 @@ final class DebtClaimNotificationService
             $recipientType = 'LEGACY_PAYER';
         }
 
+        $eventPayload = json_decode(
+            (string) ($event['PAYLOAD_JSON'] ?? '{}'),
+            true
+        );
+        if (!is_array($eventPayload)) {
+            $eventPayload = [];
+        }
+        $reasonCode = strtoupper(trim((string) (
+            $eventPayload['reason_code']
+                ?? $case['REASON_CODE']
+                ?? 'LEGACY_CLAIM_NOTICE'
+        )));
+
         return $this->outbox->enqueue($db, [
             'idempotency_key' => 'NOTIFY|UC012|' . $uuidEvent,
             'template_code' => 'UC012_DEBT_CLAIM_' . $stage,
@@ -71,7 +84,7 @@ final class DebtClaimNotificationService
                 'uuid_event' => $uuidEvent,
                 'stage' => $stage,
                 'policy_version' => (string) $case['POLICY_VERSION'],
-                'reason_code' => (string) $case['REASON_CODE'],
+                'reason_code' => $reasonCode,
                 'recipient_resolution' => 'LEGACY_WRITER_AT_DELIVERY',
                 'contains_raw_recipient' => false,
             ],
