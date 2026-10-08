@@ -135,7 +135,11 @@ final class ManualInstallmentPaymentPayloadBuilder
     private function requiredString(array $data, array $keys, string $label): string
     {
         $value = $this->required($data, $keys, $label);
-        $string = trim((string) $value);
+        if (!is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $string = trim($value);
         if ($string === '') {
             throw SifException::validation("Missing {$label}");
         }
@@ -160,7 +164,11 @@ final class ManualInstallmentPaymentPayloadBuilder
             return $default;
         }
 
-        $string = trim((string) $value);
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid installment text field');
+        }
+
+        $string = trim($value);
 
         return $string === '' ? $default : $string;
     }
