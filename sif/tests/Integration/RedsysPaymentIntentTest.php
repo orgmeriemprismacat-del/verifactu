@@ -82,6 +82,13 @@ final class RedsysPaymentIntentTest
         $snapshot = json_decode((string) $loaded['SNAPSHOT_JSON'], true);
 
         Assert::same(false, $created['idempotency_reused']);
+        Assert::same(915, $created['idpag']);
+        Assert::same('PACK', $created['source_type']);
+        Assert::same('77', $created['source_id']);
+        Assert::same('210.00', $created['expected_amount']);
+        Assert::same('EUR', $created['currency']);
+        Assert::same('1', $created['terminal']);
+        Assert::same('PENDING', $created['status']);
         Assert::same('PACK', $loaded['SOURCE_TYPE']);
         Assert::same('77', (string) $loaded['SOURCE_ID']);
         Assert::same('210.00', number_format((float) $loaded['EXPECTED_AMOUNT'], 2, '.', ''));
@@ -194,6 +201,13 @@ final class RedsysPaymentIntentTest
 
         Assert::same($first['uuid_intent'], $second['uuid_intent']);
         Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['idpag'], $second['idpag']);
+        Assert::same($first['source_type'], $second['source_type']);
+        Assert::same($first['source_id'], $second['source_id']);
+        Assert::same($first['expected_amount'], $second['expected_amount']);
+        Assert::same($first['currency'], $second['currency']);
+        Assert::same($first['terminal'], $second['terminal']);
+        Assert::same($first['status'], $second['status']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
