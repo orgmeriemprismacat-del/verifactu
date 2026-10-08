@@ -108,6 +108,14 @@ try {
             actionHasEvidence($actions, 'ADD_EVIDENCE');
         $result['checks']['resolve_evidence_payload_present'] =
             actionHasEvidence($actions, 'RESOLVE');
+
+        $flow = managerFlow($actions);
+        $result['flow'] = $flow['summary'];
+        $result['checks']['manager_flow_same_cycle'] = $flow['same_cycle'];
+        $result['checks']['manager_flow_order_valid'] = $flow['order_valid'];
+        $result['checks']['manager_flow_same_actor'] = $flow['same_actor'];
+        $result['checks']['manager_flow_final_resolve_is_last_action'] =
+            $flow['final_resolve_is_last_action'];
     } else {
         foreach ([
             'synthetic_manager_incident',
@@ -130,6 +138,10 @@ try {
             'resolve_correlation_matches',
             'add_evidence_payload_present',
             'resolve_evidence_payload_present',
+            'manager_flow_same_cycle',
+            'manager_flow_order_valid',
+            'manager_flow_same_actor',
+            'manager_flow_final_resolve_is_last_action',
         ] as $check) {
             $result['checks'][$check] = false;
         }
@@ -169,6 +181,113 @@ function actionRows(PDO $db, int $incidentId): array
     );
     $stmt->execute([$incidentId]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function managerFlow(array $actions): array
+{
+    $normalized = [];
+    foreach ($actions as $index => $action) {
+        $normalized[] = [
+            'index' => $index,
+            'id' => (int) ($action['ID'] ?? 0),
+            'type' => strtoupper(trim((string) ($action['ACTION_TYPE'] ?? ''))),
+            'actor_id' => trim((string) ($action['ACTOR_ID'] ?? '')),
+            'created_at' => (string) ($action['CREATED_AT'] ?? ''),
+        ];
+    }
+
+    $resolveIndexes = [];
+    foreach ($normalized as $row) {
+        if ($row['type'] === 'RESOLVE') {
+            $resolveIndexes[] = $row['index'];
+        }
+    }
+    $finalResolveIndex = $resolveIndexes === [] ? null : max($resolveIndexes);
+
+    $cycleStartIndex = null;
+    if ($finalResolveIndex !== null) {
+        foreach ($normalized as $row) {
+            if (
+                $row['index'] < $finalResolveIndex
+                && in_array($row['type'], ['OPEN', 'REOPEN'], true)
+            ) {
+                $cycleStartIndex = $row['index'];
+            }
+        }
+    }
+
+    $assignIndex = null;
+    $evidenceIndex = null;
+    if ($cycleStartIndex !== null && $finalResolveIndex !== null) {
+        foreach ($normalized as $row) {
+            if ($row['index'] <= $cycleStartIndex || $row['index'] >= $finalResolveIndex) {
+                continue;
+            }
+            if ($assignIndex === null && $row['type'] === 'ASSIGN') {
+                $assignIndex = $row['index'];
+                continue;
+            }
+            if (
+                $assignIndex !== null
+                && $evidenceIndex === null
+                && $row['index'] > $assignIndex
+                && $row['type'] === 'ADD_EVIDENCE'
+            ) {
+                $evidenceIndex = $row['index'];
+            }
+        }
+    }
+
+    $sameCycle = $cycleStartIndex !== null
+        && $assignIndex !== null
+        && $evidenceIndex !== null
+        && $finalResolveIndex !== null
+        && $cycleStartIndex < $assignIndex
+        && $assignIndex < $evidenceIndex
+        && $evidenceIndex < $finalResolveIndex;
+
+    $actorIds = [];
+    foreach ([$assignIndex, $evidenceIndex, $finalResolveIndex] as $index) {
+        if ($index === null || !isset($normalized[$index])) {
+            $actorIds[] = '';
+            continue;
+        }
+        $actorIds[] = $normalized[$index]['actor_id'];
+    }
+    $sameActor = $sameCycle
+        && $actorIds[0] !== ''
+        && $actorIds[0] === $actorIds[1]
+        && $actorIds[1] === $actorIds[2];
+
+    $lastIndex = $normalized === [] ? null : count($normalized) - 1;
+    $finalResolveIsLastAction = $finalResolveIndex !== null
+        && $lastIndex !== null
+        && $finalResolveIndex === $lastIndex;
+
+    $summaryFor = static function (?int $index) use ($normalized): ?array {
+        if ($index === null || !isset($normalized[$index])) {
+            return null;
+        }
+        return [
+            'id' => $normalized[$index]['id'],
+            'type' => $normalized[$index]['type'],
+            'actor_id' => $normalized[$index]['actor_id'],
+            'created_at' => $normalized[$index]['created_at'],
+        ];
+    };
+
+    return [
+        'same_cycle' => $sameCycle,
+        'order_valid' => $sameCycle,
+        'same_actor' => $sameActor,
+        'final_resolve_is_last_action' => $finalResolveIsLastAction,
+        'summary' => [
+            'cycle_start' => $summaryFor($cycleStartIndex),
+            'assign' => $summaryFor($assignIndex),
+            'add_evidence' => $summaryFor($evidenceIndex),
+            'resolve' => $summaryFor($finalResolveIndex),
+        ],
+    ];
 }
 
 function actionHasEvidence(array $actions, string $type): bool
