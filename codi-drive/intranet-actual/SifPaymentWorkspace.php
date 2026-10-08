@@ -114,6 +114,27 @@ final class SifPaymentWorkspace
         $outstanding = self::money(
             (string) (($context['financial']['outstanding'] ?? '0.00'))
         );
+        $isInstallment = (bool) ($input['is_installment'] ?? false);
+        $isClaim = (bool) ($input['is_claim'] ?? false);
+        $variant = strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS')));
+
+        if ($method === 'COMPENSACIO') {
+            return [
+                'action' => 'APPLY_CREDIT',
+                'route' => 'UC-06',
+                'mutation_allowed' => true,
+                'amount' => $amount,
+            ];
+        }
+
+        if ($isClaim || $variant === 'RECLAMACIO') {
+            return [
+                'action' => 'ROUTE_CLAIM_PAYMENT',
+                'route' => 'UC-24',
+                'mutation_allowed' => false,
+                'reason' => 'Els cobraments de reclamació requereixen el flux UC-024 amb identitat de cas, evidència externa, balance guard i sincronització específica.',
+            ];
+        }
         if (self::cents($amount) > self::cents($outstanding)) {
             return [
                 'action' => 'ROUTE_UC104',
@@ -126,26 +147,6 @@ final class SifPaymentWorkspace
             ];
         }
 
-        if ($method === 'COMPENSACIO') {
-            return [
-                'action' => 'APPLY_CREDIT',
-                'route' => 'UC-06',
-                'mutation_allowed' => true,
-                'amount' => $amount,
-            ];
-        }
-
-        $isInstallment = (bool) ($input['is_installment'] ?? false);
-        $isClaim = (bool) ($input['is_claim'] ?? false);
-        $variant = strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS')));
-        if ($isClaim || $variant === 'RECLAMACIO') {
-            return [
-                'action' => 'ROUTE_CLAIM_PAYMENT',
-                'route' => 'UC-24',
-                'mutation_allowed' => false,
-                'reason' => 'Els cobraments de reclamació requereixen el flux UC-024 amb identitat de cas, evidència externa, balance guard i sincronització específica.',
-            ];
-        }
         $enrollmentDecision = self::enrollmentAllocationDecision(
             $context,
             $amount,
