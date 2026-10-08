@@ -30,7 +30,6 @@ final class MigrationRunner
             SHA256 CHAR(64) NOT NULL,
             APPLIED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-        $this->ensureSeedLedger($db);
         $applied = $db->query('SELECT MIGRATION_FILE, SHA256 FROM sif_schema_migration')->fetchAll(\PDO::FETCH_KEY_PAIR);
         $files = $this->files();
         // Validate the entire ledger before running any pending DDL.
@@ -40,6 +39,13 @@ final class MigrationRunner
                 throw new \RuntimeException("Applied migration {$name} is missing or has changed; create a new additive migration instead.");
             }
         }
+        $tablesBefore = $db->query(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        if (in_array('sif_seed_migration', $tablesBefore, true)) {
+            $this->validateSeedLedger($db);
+        }
+
         $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
         $messages = [];
         foreach ($files as $file) {
@@ -59,20 +65,11 @@ final class MigrationRunner
 
     public function seed(\PDO $db, bool $force = false): void
     {
-        $this->ensureSeedLedger($db);
+        $this->assertSeedLedgerAvailable($db);
         $applied = $db->query(
             'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
         )->fetchAll(\PDO::FETCH_KEY_PAIR);
         $files = $this->seedFiles();
-
-        foreach ($applied as $name => $hash) {
-            $path = $this->databaseDir . '/seeds/' . $name;
-            if (!in_array($path, $files, true) || !hash_equals($hash, hash_file('sha256', $path))) {
-                throw new \RuntimeException(
-                    "Applied seed {$name} is missing or has changed; create a new additive seed instead."
-                );
-            }
-        }
 
         $record = $db->prepare(
             'INSERT INTO sif_seed_migration (SEED_FILE, SHA256) VALUES (?, ?)'
@@ -91,13 +88,36 @@ final class MigrationRunner
         }
     }
 
-    private function ensureSeedLedger(\PDO $db): void
+    private function validateSeedLedger(\PDO $db): void
     {
-        $db->exec('CREATE TABLE IF NOT EXISTS sif_seed_migration (
-            SEED_FILE VARCHAR(255) NOT NULL PRIMARY KEY,
-            SHA256 CHAR(64) NOT NULL,
-            APPLIED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+        $this->assertSeedLedgerAvailable($db);
+        $applied = $db->query(
+            'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $files = $this->seedFiles();
+
+        foreach ($applied as $name => $hash) {
+            $path = $this->databaseDir . '/seeds/' . $name;
+            if (!in_array($path, $files, true) || !hash_equals($hash, hash_file('sha256', $path))) {
+                throw new \RuntimeException(
+                    "Applied seed {$name} is missing or has changed; create a new additive seed instead."
+                );
+            }
+        }
+    }
+
+    private function assertSeedLedgerAvailable(\PDO $db): void
+    {
+        $exists = (int) $db->query(
+            "SELECT COUNT(*)
+             FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'sif_seed_migration'"
+        )->fetchColumn();
+
+        if ($exists !== 1) {
+            throw new \RuntimeException('Seed migration ledger is not available.');
+        }
     }
 
     /** Schema names come exclusively from checked-in SQL, never from user input. */
