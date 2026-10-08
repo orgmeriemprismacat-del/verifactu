@@ -255,6 +255,66 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::same(true, $expiry <= $before->modify('+31 minutes'));
     }
 
+    public function testExplicitGiftIntentExpiryCannotExceedConfiguredTtl(): void
+    {
+        $sifDb = TestDatabase::fresh();
+
+        Assert::throws(SifException::class, function () use ($sifDb): void {
+            $this->service()->create(
+                $sifDb,
+                new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
+                [
+                    'gift_id' => 77,
+                    'terminal' => '1',
+                    'ds_order' => '770000000016',
+                    'expires_at' => (new \DateTimeImmutable('+1 day'))
+                        ->format('Y-m-d H:i:s'),
+                ]
+            );
+        }, 422);
+
+        Assert::same(
+            0,
+            (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn()
+        );
+    }
+
+    public function testExplicitGiftIntentExpiryWithinTtlIsStoredAndCanBeReused(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $expiresAt = (new \DateTimeImmutable('+10 minutes'))->format('Y-m-d H:i:s');
+        $legacy = new RedsysGiftIntentLegacySpyPdo([
+            $this->giftRow(),
+            $this->giftRow(),
+        ]);
+
+        $first = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77,
+            'terminal' => '1',
+            'ds_order' => '770000000017',
+            'expires_at' => $expiresAt,
+        ]);
+        $second = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77,
+            'terminal' => '1',
+        ]);
+
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($first['uuid_operation'], $second['uuid_operation']);
+        Assert::same(
+            $expiresAt,
+            (string) $sifDb->query(
+                "SELECT EXPIRES_AT FROM redsys_payment_intent
+                 WHERE DS_ORDER='770000000017'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsAlreadyInvoicedGift(): void
     {
         $sifDb = TestDatabase::fresh();
