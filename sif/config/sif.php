@@ -215,6 +215,9 @@ return [
                     ?: ''
             )
         ))),
+        'extension_guard_mode' => strtoupper(trim(
+            getenv('SIF_DEBT_CLAIM_EXTENSION_GUARD_MODE') ?: 'BLOCK'
+        )),
         'policy_version' => getenv('SIF_DEBT_CLAIM_POLICY_VERSION')
             ?: 'UC012-2026-10-V1',
         'defaulter_repeat_days' => (int) (
