@@ -83,7 +83,6 @@ final class HistoricalInvoicePreflightEvidenceVerifier
             'existing_imports_unambiguous',
             'existing_imports_consistent',
             'candidate_payloads_complete',
-            'candidate_payloads_scope_exact',
             'candidate_payloads_valid',
             'single_issuer_mode',
             'single_issuer_configured',
@@ -96,6 +95,14 @@ final class HistoricalInvoicePreflightEvidenceVerifier
                     'Historical migration preflight evidence has failed required checks'
                 );
             }
+        }
+
+        if (array_key_exists('candidate_payloads_scope_exact', $checks)
+            && ($checks['candidate_payloads_scope_exact'] ?? null) !== true
+        ) {
+            throw SifException::conflict(
+                'Historical migration preflight evidence contains candidates outside the approved scope'
+            );
         }
 
         $candidateFound = false;
