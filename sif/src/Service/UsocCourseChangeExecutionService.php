@@ -102,6 +102,9 @@ final class UsocCourseChangeExecutionService
         }
 
         $effectiveAt = $this->dateTime($input['effective_at'] ?? null);
+        $notificationRecipients = $this->notificationRecipients(
+            $input['notification_recipients'] ?? []
+        );
         $sourceStudent = $this->payerAction($lifecycle, 'student');
         $sourceEntity = $this->payerAction($lifecycle, 'entity');
         $studentSourceInvoice = $this->requiredInvoice($db, $sourceStudent, 'student');
@@ -306,7 +309,7 @@ final class UsocCourseChangeExecutionService
                 $idInsc,
                 $targetIdInsc,
                 (string) ($targetMeta['course'] ?? ''),
-                (array) ($input['notification_recipients'] ?? [])
+                $notificationRecipients
             );
 
             $this->executions->complete($db, $requestId, $result);
@@ -316,6 +319,51 @@ final class UsocCourseChangeExecutionService
                 $db->rollBack();
             }
             throw $exception;
+        }
+
+        return $result;
+    }
+
+    private function notificationRecipients(mixed $value): array
+    {
+        if (!is_array($value) || count($value) > 10) {
+            throw SifException::validation(
+                'Invalid USOC course change notification recipients'
+            );
+        }
+
+        $result = [];
+        $seen = [];
+
+        foreach ($value as $recipient) {
+            if (!is_array($recipient)) {
+                throw SifException::validation(
+                    'Invalid USOC course change notification recipient'
+                );
+            }
+
+            $type = strtoupper(trim((string) ($recipient['recipient_type'] ?? 'STUDENT')));
+            $hash = strtolower(trim((string) ($recipient['recipient_hash'] ?? '')));
+
+            if (
+                $type !== 'STUDENT'
+                || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            ) {
+                throw SifException::validation(
+                    'Invalid USOC course change notification recipient'
+                );
+            }
+
+            $key = $type . '|' . $hash;
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $result[] = [
+                'recipient_type' => $type,
+                'recipient_hash' => $hash,
+            ];
         }
 
         return $result;
@@ -338,14 +386,8 @@ final class UsocCourseChangeExecutionService
                 );
             }
 
-            $type = strtoupper(trim((string) ($recipient['recipient_type'] ?? 'STUDENT')));
-            $hash = strtolower(trim((string) ($recipient['recipient_hash'] ?? '')));
-
-            if ($type === '' || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
-                throw SifException::validation(
-                    'Invalid USOC course change notification recipient'
-                );
-            }
+            $type = (string) $recipient['recipient_type'];
+            $hash = (string) $recipient['recipient_hash'];
 
             $result[] = $this->notifications->enqueue($db, [
                 'idempotency_key' => $this->keys->key(
