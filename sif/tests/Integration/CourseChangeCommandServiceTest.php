@@ -178,6 +178,54 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testLedgerBackedExcessCreatesCreditWithoutSifInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '100.00');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = array_merge(
+            $this->input(42, 'A', 'B', '100.00', '80.00', '100.00'),
+            ['excess_resolution' => 'CREDIT']
+        );
+
+        $preview = $service->preview($actor, $input);
+        Assert::same('NONE', $preview['invoice_resolution']);
+        Assert::same('ENROLLMENT_LEDGER', $preview['source_funds']['provenance']);
+        Assert::same(true, $preview['can_confirm']);
+
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-LEDGER-CREDIT-EXCESS',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi amb excés convertit en saldo',
+        ]));
+        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same('0.00', $economic['remaining_source_funds']);
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
+        Assert::same('80.00', $funds->availableAmountForInscription($db, 99));
+
+        $credit = $db->query(
+            "SELECT HOLDER_NIF_CIF, HOLDER_NOM_RAO, IMPORT_ORIGINAL,
+                    IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID
+             FROM credit_balance LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('12345678Z', (string) $credit['HOLDER_NIF_CIF']);
+        Assert::same('Client Test', (string) $credit['HOLDER_NOM_RAO']);
+        Assert::same('20.00', (string) $credit['IMPORT_ORIGINAL']);
+        Assert::same('20.00', (string) $credit['IMPORT_DISPONIBLE']);
+        Assert::same('COURSE_CHANGE', (string) $credit['SOURCE_TYPE']);
+        Assert::same(42, (int) $credit['SOURCE_ID']);
+    }
+
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
     {
         $db = TestDatabase::fresh();
@@ -474,6 +522,8 @@ final class CourseChangeCommandServiceTest
             'proposed_target_amount' => $targetAmount,
             'paid_amount' => $paid,
             'management_fee' => '0.00',
+            'holder_nif_cif' => '12345678Z',
+            'holder_name' => 'Client Test',
             'discounts' => [],
         ];
     }
