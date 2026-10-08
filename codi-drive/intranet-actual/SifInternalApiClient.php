@@ -25,8 +25,6 @@ class SifInternalApiClient
     private string $creditApplySignedPath;
     private string $invoiceIssueUrl;
     private string $invoiceIssueSignedPath;
-    private string $incidentUrl;
-    private string $incidentSignedPath;
     private int $timeout;
 
     public function __construct(
@@ -50,9 +48,7 @@ class SifInternalApiClient
         ?string $creditApplyUrl = null,
         ?string $creditApplySignedPath = null,
         ?string $invoiceIssueUrl = null,
-        ?string $invoiceIssueSignedPath = null,
-        ?string $incidentUrl = null,
-        ?string $incidentSignedPath = null
+        ?string $invoiceIssueSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -136,20 +132,6 @@ class SifInternalApiClient
             ?? getenv('SIF_INVOICE_ISSUE_API_URL')
             ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath, $this->signedPath)
         ));
-        $this->incidentSignedPath = trim((string) (
-            $incidentSignedPath
-            ?? getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH')
-            ?: '/api/incidents/manage.php'
-        ));
-        $this->incidentUrl = trim((string) (
-            $incidentUrl
-            ?? getenv('SIF_INCIDENT_API_URL')
-            ?: $this->urlWithPath(
-                $this->url,
-                $this->incidentSignedPath,
-                $this->signedPath
-            )
-        ));
         $this->timeout = max(1, min(30, $timeout));
 
         if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
@@ -176,7 +158,6 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->paymentReconciliationUrl);
         $this->assertSecureUrl($this->creditApplyUrl);
         $this->assertSecureUrl($this->invoiceIssueUrl);
-        $this->assertSecureUrl($this->incidentUrl);
     }
 
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
@@ -431,26 +412,6 @@ class SifInternalApiClient
         return $this->requestTo(
             $this->courseChangeManageUrl,
             $this->courseChangeManageSignedPath,
-            $actorId,
-            $roles,
-            $payload
-        );
-    }
-
-    public function openIncident(
-        string $actorId,
-        array $roles,
-        array $payload
-    ): array {
-        if ($this->incidentUrl === '' || $this->incidentSignedPath === '') {
-            throw new RuntimeException('SIF incident API is not configured');
-        }
-
-        $payload['action'] = 'open';
-
-        return $this->requestTo(
-            $this->incidentUrl,
-            $this->incidentSignedPath,
             $actorId,
             $roles,
             $payload
