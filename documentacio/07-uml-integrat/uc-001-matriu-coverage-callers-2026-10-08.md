@@ -7,7 +7,7 @@ Aquesta matriu respon una sola pregunta:
 | Caller / flux | Construeix `commercial_operation` | La intenció queda vinculada | `RedsysInvoicePayloadBuilder` pot propagar `uuid_operation` | Coverage F-114 actual |
 | --- | --- | --- | --- | --- |
 | Alumne PrisMa / UC-020 curs | **Sí** · `PrismaStudentCourseCheckoutService` | **Sí** · `linkIntent()` | **Sí** | **FORT / EXECUTABLE** |
-| Curs Redsys normal | No acreditat al caller genèric | Només si un servei extern l'ha vinculada | Condicional | **PARCIAL / NO UNIVERSAL** |
+| Curs Redsys normal | **Sí** · `CoursePaymentCommercialStager` | **Sí** · `RedsysCoursePaymentIntentService` | **Sí**, inclosa línia comercial única | **FORT / EXECUTABLE amb F-114** |
 | Pack Redsys | No al `RedsysPackInvoiceService` ni al servei genèric d'intenció | No per defecte | Només si preexisteix operació vinculada | **PENDENT** |
 | Grup Redsys | No al `RedsysGroupInvoiceService` | No per defecte | Condicional | **PENDENT** |
 | Regal Redsys | `RedsysGiftPaymentIntentService` serialitza i valida el regal, però no crea `commercial_operation` | No | No per defecte | **PENDENT** |
@@ -65,7 +65,7 @@ No convé implementar-lo cegament dins UC-001:
 3. definir-la per REGAL;
 4. modelar les dues potes USOC sense fer-les col·lisionar;
 5. decidir la clau de coverage de facturació manual;
-6. crear/reutilitzar `commercial_operation` i `commercial_operation_line`;
+6. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
 7. vincular la intenció Redsys quan correspongui;
 8. només després exigir `uuid_operation` al builder/caller.
 
