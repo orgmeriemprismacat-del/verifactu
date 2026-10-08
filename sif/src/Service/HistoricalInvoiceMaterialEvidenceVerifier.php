@@ -10,8 +10,16 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
 {
     private const SCHEMA = 'sif-historical-invoice-material-evidence/v1';
 
-    public function load(string $evidenceFile): array
-    {
+    public function load(
+        string $evidenceFile,
+        string $expectedEnvironment = 'preproduction'
+    ): array {
+        $expectedEnvironment = $this->normalizeEnvironment($expectedEnvironment);
+        if (!in_array($expectedEnvironment, ['preproduction', 'production'], true)) {
+            throw SifException::validation(
+                'Historical material evidence requires preproduction or production environment'
+            );
+        }
         $evidenceFile = trim($evidenceFile);
         $real = $evidenceFile === '' ? false : realpath($evidenceFile);
         if ($real === false || !is_file($real) || !is_readable($real)) {
@@ -58,13 +66,16 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
             );
         }
 
+        $evidenceEnvironment = $this->normalizeEnvironment(
+            (string) ($document['environment'] ?? '')
+        );
         if (!is_array($document)
             || ($document['schema'] ?? null) !== self::SCHEMA
             || ($document['approved'] ?? null) !== true
-            || strtolower(trim((string) ($document['environment'] ?? ''))) !== 'preproduction'
+            || $evidenceEnvironment !== $expectedEnvironment
         ) {
             throw SifException::conflict(
-                'Historical material reconciliation evidence is not an approved preproduction artifact'
+                'Historical material reconciliation evidence does not match the required environment'
             );
         }
 
@@ -137,10 +148,20 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
 
         return [
             'ok' => true,
+            'environment' => $evidenceEnvironment,
             'evidence_hash' => hash('sha256', $raw),
             'approved_at' => $approvedAt->format(DATE_ATOM),
             'items' => $normalized,
         ];
+    }
+
+    private function normalizeEnvironment(string $value): string
+    {
+        return match (strtolower(trim($value))) {
+            'prod', 'production' => 'production',
+            'preprod', 'preproduction' => 'preproduction',
+            default => strtolower(trim($value)),
+        };
     }
 
     private function positiveInt(mixed $value, string $label): int
