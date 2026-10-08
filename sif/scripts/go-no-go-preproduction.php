@@ -137,6 +137,11 @@ $checks = [
         'scripts/preview-invoice-before-payment-from-legacy.php',
         'scripts/process-invoice-before-payment-from-legacy.php',
     ]),
+    'invoice_before_payment_cross_channel_audit_present' => allFilesPresent($baseDir, [
+        'src/Service/CrossChannelOriginCoverageAuditService.php',
+        'scripts/audit-cross-channel-origin-coverage.php',
+        'tests/Integration/CrossChannelOriginCoverageAuditServiceTest.php',
+    ]),
     'invoice_before_payment_document_runtime_verifier_present' => allFilesPresent($baseDir, [
         'src/Service/VerifactuFiscalPdfRenderer.php',
         'src/Service/VerifactuDocumentRuntimeVerifier.php',
