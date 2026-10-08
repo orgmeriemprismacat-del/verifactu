@@ -21,6 +21,8 @@ final class CourseChangePreviewService
         $idInsc = $this->positiveInt($input['source_enrollment_id'] ?? null, 'source_enrollment_id');
         $sourceCourse = $this->text($input['source_course'] ?? null, 'source_course', 180);
         $targetCourse = $this->text($input['target_course'] ?? null, 'target_course', 180);
+        $holderName = trim((string) ($input['holder_name'] ?? ''));
+        $holderNif = trim((string) ($input['holder_nif_cif'] ?? ''));
 
         $invoiceRows = $this->invoices->search($this->db, [
             'source_type' => 'INSCRIPCIO',
@@ -152,6 +154,10 @@ final class CourseChangePreviewService
             'source_enrollment_id' => $idInsc,
             'source_course' => $sourceCourse,
             'target_course' => $targetCourse,
+            'holder' => [
+                'name' => $holderName,
+                'nif_cif' => $holderNif,
+            ],
             'invoice_resolution' => $invoiceResolution,
             'invoice' => $invoiceContext,
             'invoices' => $invoiceContexts,
