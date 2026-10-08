@@ -142,9 +142,9 @@ A més, `RedsysCallbackWorkerTest.php` cobreix la derivació Redsys→incidènci
 | --- | --- | --- | --- | --- |
 | Model i lifecycle | Sí | Sí | Sí, CI | — |
 | Idempotència/concurrència | Sí | Sí | Sí, MySQL/CI | — |
-| API interna HMAC | Sí | Sí | Sí, CI | secrets reals d'entorn |
-| Panell SIF | Sí | Sí | contractes/preflight/E2E tècnic | navegador real preprod |
-| Intranet read-only | Sí | Sí | contractes/CI | menú BD real |
+| API interna HMAC | Sí | Sí | baseline CI sí; guard env/path nou pendent de CI executable | secrets reals d'entorn |
+| Panell SIF | Sí | Sí | baseline contractes/E2E sí; hardening 08/10 pendent de CI executable | navegador real preprod |
+| Intranet read-only | Sí | Sí | baseline CI sí; same-origin/env-bound nou pendent de CI executable | menú BD real |
 | Redsys→incident | Sí | Sí | tests actuals PASS | observabilitat real preprod |
 | AEAT→incident | Sí | Sí | suite transversal | evidència real preprod |
 | Gestor ASSIGN→EVIDENCE→RESOLVE | Sí | Sí | preparador/verificador CI | execució humana/real |
