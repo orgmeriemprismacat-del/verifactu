@@ -1,5 +1,7 @@
 # UC-005 · Auditoria detallada i traçabilitat — 2026-10-03
 
+> **DOCUMENT HISTÒRIC — SUPERSEDIT PER LA REVALIDACIÓ 2026-10-08.** Les dades 34/34, concurrència pendent, productor UC-074 pendent i worker documental pendent descriuen el tall del 3 d’octubre. Per l’estat entregable actual, prevalen `uc-005-tancament-auditoria-2026-10-04.md`, `uc-005-inventari-artefactes.md` i la fitxa funcional UC-005 v1.4.
+
 ## 1. Resum executiu
 
 UC-005 **no estava sense codi**: existeix un nucli SIF executable per crear una factura sèrie R, relacionar-la amb l'original i marcar l'original com `RECTIFIED`. També existeixen scripts de preview/process i proves. El que faltava era reconciliar-lo amb la pantalla real, separar ACTUAL/FINAL i documentar els buits.
