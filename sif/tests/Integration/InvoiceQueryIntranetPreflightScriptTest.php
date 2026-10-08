@@ -50,6 +50,9 @@ final class InvoiceQueryIntranetPreflightScriptTest
 
         foreach ([
             "PHP_SAPI !== 'cli'",
+            'environment_declared',
+            'environment_supported',
+            'supportedEnvironment',
             'uc007_query_flag_declared',
             'uc080_document_flag_declared',
             'invoice_query_api_url_configured',
