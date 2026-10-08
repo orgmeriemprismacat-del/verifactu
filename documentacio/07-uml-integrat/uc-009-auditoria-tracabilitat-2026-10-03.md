@@ -308,6 +308,8 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-43 | reconcile terminal no exigia àncora de resposta | integritat de resultat remot | exigir `EVIDENCE_ID` + SHA256 + HTTP 200 i coincidència amb `RESPONSE_JSON` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-44 | CLI `required_checks` no incloïa `schema_ready` | coherència preflight | afegir schema al conjunt bloquejant després de `MigrationRunner::inspect()` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-45 | plantilla PROD portava `SIF_AEAT_PRODUCTION_ENABLED=1` | risc d'activació operativa | distribuir exemple amb `0`; passar a `1` només en release aprovada | TANCAT SEGURETAT+TEST |
+| GAP09-46 | `reconcile_evidence` no exigia `ENDPOINT_CODE=AEAT_WORKER` | ownership/canal | validar canal emissor abans de conciliar | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-47 | workflow UC-009 sense paths de schema/preflight/runtime nous | regressió futura | afegir `AeatPreflight`, `MigrationRunner`, loader, schema test i migració release | TANCAT CONFIG CI · GAP09-36 BLOQUEJA EXECUCIÓ |
 
 ### 11.2. Evidència CI
 
