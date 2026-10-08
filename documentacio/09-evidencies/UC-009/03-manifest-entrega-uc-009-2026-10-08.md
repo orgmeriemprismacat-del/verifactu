@@ -206,7 +206,8 @@ La traçabilitat completa és al document d'auditoria. El bloc post-runtime incl
 - GAP09-36 — Actions no inicia passos;
 - GAP09-37 — release id sense àncora MySQL;
 - GAP09-38 — manca de schema gate abans del worker;
-- GAP09-39 — visibilitat operativa `ENVIRONMENT`/`RELEASE_ID` al panell.
+- GAP09-39 — visibilitat operativa `ENVIRONMENT`/`RELEASE_ID` al panell;
+- GAP09-40 — preflight web sense schema gate.
 
 Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obert com a bloqueig d'infraestructura/compte.
 
@@ -220,7 +221,7 @@ Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obe
 | P-AEAT-04 | detall registre | JS/API | implementat |
 | P-AEAT-05 | intents | read model + UI amb `ENVIRONMENT`/`RELEASE_ID` | implementat |
 | P-AEAT-06 | reconcile | API/service | implementat |
-| P-AEAT-07 | preflight | UI/CLI | implementat |
+| P-AEAT-07 | preflight | UI/CLI amb `schema_ready` fail-closed | implementat |
 | P-AEAT-08 | bridge AJAX | PHP | implementat |
 | P-AEAT-09 | API operativa | SIF | implementat |
 | P-AEAT-10 | worker CLI | SIF | implementat |
