@@ -232,29 +232,36 @@ PaymentActionGateway --> ClaimPaymentLegacySyncService : after SIF commit
 classDiagram
 direction LR
 
-class DebtClaimCoordinator {
-  <<DISSENY pendent>>
-  +openOrReuseClaim()
-  +recordNoticeDecision()
-  +revalidateBeforeNotice()
-  +resolveAfterPayment()
+class DebtClaimLifecycleService {
+  <<IMPLEMENTAT_NO_VERIFICAT>>
+  +prepareNotice(actor,input)
+  +completeNotice(actor,input)
+  +claimNotificationDelivery(actor,uuidNotification)
+  +completeNotificationDelivery(actor,input)
+  +resolveAfterPayment(actor,input)
 }
-class ClaimCaseRepository {
-  <<DISSENY pendent>>
-  +findOpenByDebt()
-  +create()
-  +appendTransition()
-  +close()
+class DebtClaimCaseRepository {
+  <<IMPLEMENTAT_NO_VERIFICAT>>
+  +openOrReuse()
+  +prepareNotice()
+  +completeNotice()
+  +recordPaymentLink()
+  +findOpenBySource()
 }
-class ClaimPolicy {
-  <<DISSENY pendent>>
-  +isNoticeDue()
-  +nextDueAt()
+class DebtClaimPolicy {
+  <<IMPLEMENTAT_NO_VERIFICAT>>
+  +evaluate(stage,lastNoticeAt,extensionActive,now,context)
+  +version()
 }
-class NotificationOutbox {
-  <<DISSENY pendent>>
-  +enqueueIdempotent()
-  +cancelPendingForClaim()
+class DebtClaimNotificationService {
+  <<IMPLEMENTAT_NO_VERIFICAT>>
+  +enqueue(db,case,event)
+}
+class NotificationOutboxDeliveryService {
+  <<IMPLEMENTAT_NO_VERIFICAT>>
+  +claim(db,uuidNotification,channel)
+  +complete(db,uuidNotification,uuidAttempt,accepted)
+  +cancelPending(db,uuidNotification,reason)
 }
 class ClaimPaymentService {
   <<IMPLEMENTAT>>
@@ -266,12 +273,13 @@ class CancellationGateway {
   <<UC-072/074>>
 }
 
-DebtClaimCoordinator --> ClaimCaseRepository
-DebtClaimCoordinator --> ClaimPolicy
-DebtClaimCoordinator --> NotificationOutbox
-DebtClaimCoordinator --> ClaimPaymentService : when money is real
-DebtClaimCoordinator --> AcademicDecisionGateway : separate decision
-DebtClaimCoordinator --> CancellationGateway : separate decision
+DebtClaimLifecycleService --> DebtClaimCaseRepository
+DebtClaimLifecycleService --> DebtClaimPolicy
+DebtClaimLifecycleService --> DebtClaimNotificationService
+DebtClaimLifecycleService --> NotificationOutboxDeliveryService
+DebtClaimLifecycleService --> ClaimPaymentService : when money is real
+DebtClaimLifecycleService --> AcademicDecisionGateway : separate decision
+DebtClaimLifecycleService --> CancellationGateway : separate decision
 ```
 
 ## 5. Seqüència A — ACTUAL reclamació legacy sense moviment monetari
