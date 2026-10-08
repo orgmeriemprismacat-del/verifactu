@@ -38,6 +38,42 @@ final class ReleaseManifestBuilderTest
         }
     }
 
+    public function testBuilderAndVerifierCoverRuntimeResources(): void
+    {
+        $release = $this->tempDir();
+        $evidence = $this->tempDir();
+
+        try {
+            mkdir($release . '/src', 0700, true);
+            mkdir($release . '/resources/aeat', 0700, true);
+            file_put_contents($release . '/src/runtime.php', '<?php echo 1;');
+            file_put_contents($release . '/resources/aeat/SuministroLR.xsd', '<schema/>');
+
+            $destination = $evidence . '/release-manifest.json';
+            $result = (new ReleaseManifestBuilder())->build(
+                $release,
+                $destination,
+                str_repeat('a', 40)
+            );
+
+            Assert::same(2, $result['file_count']);
+            $initial = (new ReleaseManifestVerifier())->verify($release, $destination);
+            Assert::same(true, $initial['ok']);
+
+            file_put_contents($release . '/resources/aeat/SuministroLR.xsd', '<schema changed="1"/>');
+
+            $changed = (new ReleaseManifestVerifier())->verify($release, $destination);
+            Assert::same(false, $changed['ok']);
+            Assert::same(
+                'HASH_MISMATCH',
+                $changed['mismatches']['resources/aeat/SuministroLR.xsd'] ?? null
+            );
+        } finally {
+            $this->removeTree($release);
+            $this->removeTree($evidence);
+        }
+    }
+
     public function testBuilderRequiresValidRuntimeGitRevision(): void
     {
         $release = $this->tempDir();
