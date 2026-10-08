@@ -236,6 +236,12 @@ Abans de poder tancar UC-008, `validate-uc008-evidence.php` exigeix que aquesta 
 - `target_url=/sif-verifactu.php`;
 - `existing_target_count=1`;
 - `status=ALREADY_PRESENT`;
+- `bridge.ok=true`;
+- `bridge.scope=uc-008-intranet-bridge-contract`;
+- `bridge.read_only=true` i `bridge.production_authorized=false`;
+- `bridge.checks.internal_client_contract=true`;
+- `bridge.checks.panel_launch_contract=true`;
+- `bridge.checks.same_origin_surface_contract=true`;
 - absència de claus de secrets/passwords/signatures.
 
 L'estat `CONFIRM_PARENT_ROLES_ORDER_BEFORE_INSERT` és una descoberta vàlida però **no tanca l'entorn**. Després de l'alta s'ha de repetir el preflight i conservar el JSON que retorni `ALREADY_PRESENT`.
