@@ -218,3 +218,95 @@ El preflight retorna 409 específic quan un número ja està ocupat per un altre
 ## 10. Navegació
 
 [Fitxa](../06-fitxes-funcionals/uc-011.md) · [UML](uc-011-importar-factura-historica.md) · [Classes](uc-011-classes-actual-final.md) · [Seqüències](uc-011-sequencies-actual-final.md) · [Activitats](uc-011-activitats-actual-final.md) · [Traçabilitat](uc-011-tracabilitat-implementacio.md) · [Governança](uc-011-governanca-preflight-auditoria.md)
+
+
+---
+
+## 11. Continuació 08/10/2026 · tancament de mancances detectades contra main
+
+Aquesta secció preval sobre els estats antics d'aquest document quan hi hagi contradicció. La part 03–04/10 es conserva com a historial d'auditoria.
+
+### A-011-17 · Identitat de l'origen llegat — RESOLTA
+
+S'ha afegit `historical_invoice_legacy_coverage` amb unicitat `SOURCE_TYPE + SOURCE_ID`.
+
+El builder exigeix exactament un `HISTORIC_WEB_FACTURES + legacy_id` positiu. El claim es fa dins la transacció i un segon UUID/número pel mateix origen retorna 409 + rollback.
+
+### A-011-18 · Preflight diferent del processament real — RESOLTA
+
+`HistoricalInvoiceCandidatePreflightService` executa el mateix Builder i `HistoricalInvoiceMigrationPreflight` de l'import real, i ara també comparteix amb el repository la mateixa validació `IDEMPOTENCY_PAYLOAD_HASH`.
+
+Per tant, un reintent amb mateixa clau però payload material divergent ja falla al preflight.
+
+### A-011-19 · Reconciliació massa optimista — RESOLTA TÈCNICAMENT
+
+L'inventari separa:
+
+- `operationally_reconciled`;
+- `materially_reconciled`;
+- `fully_reconciled`.
+
+La falta d'evidència fiscal/material ja no pot produir `fully_reconciled=true`.
+
+S'ha incorporat `HistoricalInvoiceMaterialEvidenceVerifier`, vinculat a un fingerprint canònic de l'estat SIF i a un original PDF/XML privat verificat.
+
+El fingerprint inclou capçalera, fiscalitat, línies, procedència dels descomptes, relacions i `DS_ORDER`, sense dependre d'IDs autoincrementals.
+
+### A-011-20 · Multiemissor ambigu — DECISIÓ RESOLTA PER UC-011
+
+El model global continua sense multiemissor, però UC-011 adopta explícitament mode single-issuer.
+
+Preview/preflight/process exigeixen NIF emissor configurat i coincidència del payload. Un altre emissor queda bloquejat.
+
+### A-011-21 · Canal productiu inexistent — RESOLT COM A BOUNDARY FAIL-CLOSED
+
+El processador productiu exigeix:
+
+- HMAC;
+- anti-replay;
+- actor/rol;
+- batch;
+- evidència exacta de preflight `sif_pre`;
+- production gate privat que vincula release/batch/emissor/rol/payload/evidència;
+- vigència i aprovació.
+
+El canal està deshabilitat per defecte i la seva existència no equival a autorització productiva real.
+
+### A-011-22 · Evidència sif_pre no vinculada al payload — RESOLTA
+
+El preflight conserva SHA-256 dels bytes exactes de cada payload candidat. La promoció productiva només accepta el mateix hash present a l'evidència privada.
+
+### A-011-23 · Go/no-go incomplet — RESOLTA
+
+El preflight global exigeix ara el circuit UC-011 reforçat i les taules:
+
+- `historical_invoice_legacy_coverage`;
+- `invoice_before_payment_coverage`.
+
+### Estat actual 08/10
+
+| Bloc | Documentat | Implementat | Proves/codi | Evidència entorn |
+| --- | --- | --- | --- | --- |
+| Builder i fiscalitat històrica | sí | sí | sí | lot real pendent |
+| Idempotència material | sí | sí | sí | CI runner pendent |
+| Claim únic legacy_id | sí | sí | sí | desplegament sif_pre pendent |
+| Preflight numeració/seqüència | sí | sí | sí | sif_pre pendent |
+| Preflight per candidat | sí | sí | sí | lot real pendent |
+| Cobertura E_FACT | sí | sí | sí | lot real pendent |
+| Inventari operatiu | sí | sí | sí | executar lot |
+| Reconciliació material | sí | sí | sí | revisió/evidència real pendent |
+| Custòdia originals | sí | sí | sí | originals reals pendents |
+| Single issuer UC-011 | sí | sí | sí | configurar NIF real |
+| Canal productiu gated | sí | sí | sí | secrets/gate/prova real pendents |
+| Cut-over llegat | sí | sí | sí | prova sif_pre pendent |
+| Multiemissor transversal | sí | no | limitació explícita | fora d'abast |
+
+### Dictamen actualitzat
+
+UC-011 ja no té com a bloquejos de codi els punts principals detectats a l'auditoria.
+
+L'estat correcte és:
+
+> **IMPLEMENTAT TÈCNICAMENT AMB GOVERNANÇA FAIL-CLOSED · PENDENT D'EXECUCIÓ I EVIDÈNCIA REAL A SIF_PRE/PRODUCCIÓ · MULTIEMISSOR TRANSVERSAL FORA D'ABAST.**
+
+No s'ha d'etiquetar com a productiu/tancat fins que existeixin les evidències reals del lot, custòdia, cut-over, gate i reconciliació final.
