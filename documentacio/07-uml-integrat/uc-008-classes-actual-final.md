@@ -220,7 +220,7 @@ A nivell de codi, **ACTUAL i FINAL ja coincideixen en el nucli funcional**. El P
 
 - desplegament/configuració real;
 - rols i secrets reals;
-- alta/verificació del menú de la intranet;
+- alta/verificació del menú de la intranet, amb el contracte del bridge incorporat al mateix JSON d'evidència;
 - E2E de navegador/preproducció amb host esperat explícit i bloqueig del host productiu;
 - SLA/notificacions només si s'aproven funcionalment.
 
