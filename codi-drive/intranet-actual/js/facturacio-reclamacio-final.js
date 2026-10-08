@@ -121,7 +121,6 @@ function mostrarModalResponsable(id, tipus) {
 	});
 
 	upd.fail(function( jqXHR, textStatus, errorThrown ) {
-				claimMutationReset('FINAL', idInsc);
 		rerrorFunction( jqXHR, textStatus, errorThrown,
 			"Hi ha hagut algun error a l'hora d'actualitzar reclamacions': " );
 	});
@@ -222,6 +221,7 @@ function confirmaReclamacio() {
 			});
 
 			upd.fail(function( jqXHR, textStatus, errorThrown ) {
+				claimMutationReset('FINAL', idInsc);
 				rerrorFunction( jqXHR, textStatus, errorThrown,
 					"Hi ha hagut algun error a l'hora d'actualitzar reclamacions': " );
 			});
