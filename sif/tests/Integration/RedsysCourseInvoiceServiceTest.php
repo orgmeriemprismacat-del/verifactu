@@ -159,7 +159,7 @@ final class RedsysCourseInvoiceServiceTest
         Assert::same(true, $second['ok']);
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(false, $second['idempotency_reused']);
-        Assert::true($first['uuid_factura'] !== $second['uuid_factura']);
+        Assert::same(true, $first['uuid_factura'] !== $second['uuid_factura']);
 
         Assert::same(
             2,
