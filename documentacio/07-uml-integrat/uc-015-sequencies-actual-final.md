@@ -176,7 +176,7 @@ Ajax->>P: mostrar() si MAC ciphertext coincideix
 sequenceDiagram
 autonumber
 participant Alta as enviarInscripcioPack.php
-participant Tok as PackPaymentAccessToken
+participant Tok as GroupedPaymentAccessToken
 participant Mail as Correu alta
 participant Page as /pagaments/
 participant Ajax as mostrar_pagina_pagament_grup_automatic.php
@@ -186,8 +186,8 @@ participant Gate as PackPaymentGate
 Alta->>Tok: encode(IDPAG,key)
 Tok->>Tok: AES-256-CBC
 Tok->>Tok: HMAC(domain + IV + ciphertext)
-Tok-->>Alta: pv2.Base64URL
-Alta->>Mail: https://www.prisma.cat/pagaments/#pv2...
+Tok-->>Alta: gp2.Base64URL
+Alta->>Mail: https://www.prisma.cat/pagaments/#gp2...
 Mail->>Page: fragment local; no arriba al servidor
 Page->>Page: JS primerenc llegeix fragment
 Page->>Page: POST paymentToken
@@ -201,7 +201,7 @@ Ajax->>P: mostrar()
 P->>Gate: continuar checkout PACK autoritatiu
 ```
 
-**Compatibilitat legacy:** només amb `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`; fail-closed per defecte. Aquesta branca no forma part del FINAL i s'ha de retirar després de l'inventari/cutover dels enllaços antics.
+**Compatibilitat legacy:** només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`; fail-closed per defecte. Aquesta branca no forma part del FINAL i s'ha de retirar després de l'inventari/cutover dels enllaços antics.
 
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
@@ -348,7 +348,7 @@ La seqüència ACTUAL/FINAL continua corresponent al codi de `main@6c8137f...`:
 1. alta pública POST + guard + REQUEST_ID;
 2. N inscripcions transaccionals amb snapshot;
 3. confirmació temporal segura `PackConfirmationToken v2` via POST + cookie HttpOnly i URL neta;
-4. accés persistent al pagament PACK amb `PackPaymentAccessToken pv2` via fragment → POST → cookie (PR #216);
+4. accés persistent al pagament PACK amb `GroupedPaymentAccessToken gp2` via fragment → POST → cookie (PR #216);
 4. `PackPaymentGate` i intenció `SOURCE_TYPE=PACK`;
 5. Redsys -> callback SIF -> cua -> worker;
 6. `RedsysPackInvoiceService` -> factura/payment;
