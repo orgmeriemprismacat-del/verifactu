@@ -59,8 +59,9 @@ Això no converteix encara UC-005 en productiu: el productor RECTIFICATION d’U
 | Renderer XML | **IMPLEMENTAT PR #218** | `XmlCodec` sobre snapshot AEAT immutable |
 | Renderer QR | **IMPLEMENTAT PR #218** | PNG standalone, nivell M |
 | Worker AEAT | **IMPLEMENTAT TRANSVERSALMENT** | serial, preflight, mTLS, evidence store |
-| CI head PR #218 | **NO ACREDITADA** | jobs failure sense steps/logs |
-| Preproducció | **PENDENT / BLOQUEJANT GO** | falta E2E complet |
+| CI head PR #218 | **NO ACREDITADA** | jobs failure abans d'assignar runner (`steps=[]`, `runner_id=0`) |
+| Verificador E2E UC-005 | **IMPLEMENTAT PR #218** | read-only; UC-074 + confirm + AEAT ACCEPTED + PDF/XML/QR reals |
+| Preproducció | **PENDENT / BLOQUEJANT GO** | falta executar el verificador sobre un cas real |
 
 ## 3. Invariants que ja es poden considerar tancats
 
@@ -120,7 +121,7 @@ La PR #218 afegeix:
 - nova prova documental;
 - actualització del workflow UC-005.
 
-Els workflows associats han finalitzat amb `failure`, però els jobs retornats per GitHub no tenen **cap step executat ni logs disponibles**. Per tant:
+Els workflows associats han finalitzat amb `failure`, però els jobs retornats per GitHub no tenen **cap step executat**, `runner_id=0`, `runner_name` buit i cap log disponible. Per tant:
 
 - **no es declara verd**;
 - **tampoc s'atribueix encara la fallada al codi**;
@@ -142,7 +143,7 @@ El productor necessari per a UC-005 ja existeix per al camí RECTIFICATION aprov
 
 El classificador genèric multi-via continua pendent, però no és necessari per executar UC-005 quan hi ha una aprovació humana RECTIFICATION vàlida.
 
-Fins que això no existeixi, la UI no ha d'oferir selectors manuals.
+La UI de **classificació UC-074**, separada del panell UC-005 i sota feature flag propi, pot recollir l'aprovació fiscal humana. El panell **UC-005** continua sense selectors fiscals i només consumeix l'event persistent.
 
 ## 6. Gate fiscal
 
@@ -224,7 +225,8 @@ UC-005 podrà passar a GO només amb evidència conservada de:
 5. PDF/XML/QR generats i custodiats;
 6. enviament AEAT TEST d'una rectificativa;
 7. preproducció completa amb permisos/flags/configuració reals;
-8. consulta posterior de la família fiscal i auditoria.
+8. execució verda de `verify-uc005-preproduction.php` sobre UUIDs reals d'original, rectificativa i event UC-074;
+9. consulta posterior de la família fiscal i auditoria.
 
 ## 11. Veredicte revalidat
 
@@ -234,3 +236,30 @@ UC-005 podrà passar a GO només amb evidència conservada de:
 **Productor UC-074 RECTIFICATION: IMPLEMENTAT; classificador genèric multi-via encara pendent.**  
 **Evidència final: CI executable + preproducció/E2E pendents.**  
 **Producció: NO-GO.**
+
+
+## 12. Verificador d'evidència de preproducció
+
+PR #218 incorpora el verificador read-only:
+
+`php sif/scripts/verify-uc005-preproduction.php --original-uuid=UUID --rectification-uuid=UUID --decision-event-uuid=UUID`
+
+Només funciona amb `SIF_ENV=test|preproduction` i exigeix simultàniament:
+
+- preflight UC-005 verd;
+- factura original en estat `RECTIFIED`;
+- rectificativa sèrie R amb tipus R1–R5;
+- vincle exacte a `factura_rectificacio`;
+- event `FISCAL_CORRECTION_CLASSIFIED/SUCCEEDED` d'actor humà;
+- classificació UC-074 executable i coherent amb tipus/mode de la R;
+- `RECTIFICATION_CONFIRM/SUCCEEDED|REUSED` referenciant el mateix event UC-074;
+- registre fiscal immutable de la R amb hash i `FacturasRectificadas` apuntant a l'original;
+- `fiscal_queue=SENT`;
+- factura i registre amb `ESTAT_AEAT=ACCEPTED`;
+- intent AEAT `ACCEPTED`, CSV present, evidence ID i resposta HTTP 200 ancorada per SHA-256;
+- jobs PDF/XML/QR `COMPLETED`;
+- documents corresponents `READY`;
+- coherència entre `STORAGE_KEY`, `PATH_FITXER` i hash;
+- verificació dels **bytes reals de storage**: PDF amb capçalera PDF, XML SOAP parsejable sense DTD/ENTITY i QR amb capçalera PNG.
+
+El verificador no crea, actualitza, reenvia ni reprocessa dades. El seu JSON és l'evidència final de gate tècnic per al cas provat.
