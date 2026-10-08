@@ -114,13 +114,15 @@ function confirmaRecordatori() {
 				method: "POST",
 				data: {
 					idInsc : idInsc,
-					csrfToken : claimCsrfToken()
+					csrfToken : claimCsrfToken(),
+					requestId : claimMutationRequestId('COURSE_END', idInsc)
 				},
 				dataType: "html"
 			});
 
 			upd.done(function( res ) {
 				if ( res.toLowerCase().includes("error") ) {
+					claimMutationReset('COURSE_END', idInsc);
 					msgsError += "<p>Hi ha hagut un error a l'hora d'actualitzar el registre <strong>"+idInsc+"</strong></p>";
 				}
 
@@ -157,6 +159,7 @@ function confirmaRecordatori() {
 			});
 
 			upd.fail(function( jqXHR, textStatus, errorThrown ) {
+				claimMutationReset('COURSE_END', idInsc);
 				rerrorFunction( jqXHR, textStatus, errorThrown,
 					"Hi ha hagut algun error a l'hora d'actualitzar les reclamacions': " );
 			});
