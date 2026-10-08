@@ -35,6 +35,17 @@ final class InternalFiscalCorrectionScopeResolverTest
         );
     }
 
+    public function testRejectsConfiguredRoleBeyondAuditStorageLimit(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => new InternalFiscalCorrectionScopeResolver([
+                str_repeat('R', 81),
+            ]),
+            0
+        );
+    }
+
     public function testRejectsActorWithoutAuthorizedFiscalRole(): void
     {
         Assert::throws(
