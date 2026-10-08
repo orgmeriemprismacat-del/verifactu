@@ -192,6 +192,7 @@ $checks = [
         'scripts/process-historical-invoice-migration.php',
     ]),
     'manual_course_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/CoursePaymentCommercialStager.php',
         'src/Service/ManualCourseInvoiceService.php',
         'scripts/preflight-manual-course.php',
         'scripts/preview-manual-course.php',
@@ -217,6 +218,7 @@ $checks = [
         'scripts/verify-redsys-pack-evidence.php',
     ]),
     'manual_pack_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/PackPaymentCommercialStager.php',
         'src/Service/ManualPackInvoiceService.php',
         'scripts/preflight-manual-pack.php',
         'scripts/preview-manual-pack.php',
@@ -247,6 +249,7 @@ $checks = [
     ]),
     'manual_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
+        'src/Service/GroupInvoiceCommercialStager.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
         'src/Service/ManualGroupInvoicePayloadBuilder.php',
         'src/Service/ManualGroupInvoiceService.php',
@@ -255,6 +258,7 @@ $checks = [
         'scripts/process-manual-group.php',
     ]),
     'manual_gift_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/GiftPurchaseCommercialStager.php',
         'src/Service/ManualGiftInvoiceService.php',
         'scripts/preflight-manual-gift.php',
         'scripts/preview-manual-gift.php',
