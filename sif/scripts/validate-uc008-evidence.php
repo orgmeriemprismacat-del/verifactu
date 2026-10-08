@@ -82,6 +82,12 @@ if ($menu !== null) {
     $result['checks']['menu_bridge_ok'] = ($bridge['ok'] ?? false) === true;
     $result['checks']['menu_bridge_scope_valid'] =
         ($bridge['scope'] ?? '') === 'uc-008-intranet-bridge-contract';
+    $result['checks']['menu_bridge_environment_valid'] =
+        ($bridge['environment'] ?? '') === 'preproduction';
+    $result['checks']['menu_bridge_internal_host_valid'] =
+        ($bridge['internal_host'] ?? '') === 'pay-pre.prisma.cat';
+    $result['checks']['menu_bridge_panel_host_valid'] =
+        ($bridge['panel_host'] ?? '') === 'pay-pre.prisma.cat';
     $result['checks']['menu_bridge_read_only'] = ($bridge['read_only'] ?? false) === true;
     $result['checks']['menu_bridge_does_not_authorize_production'] =
         ($bridge['production_authorized'] ?? null) === false;
@@ -121,6 +127,9 @@ if ($menu !== null) {
     foreach ([
         'menu_bridge_ok',
         'menu_bridge_scope_valid',
+        'menu_bridge_environment_valid',
+        'menu_bridge_internal_host_valid',
+        'menu_bridge_panel_host_valid',
         'menu_bridge_read_only',
         'menu_bridge_does_not_authorize_production',
         'menu_bridge_environment_not_production',
