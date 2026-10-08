@@ -610,7 +610,7 @@ E --> F[Resolució només al SIF]
 1. **CI executable del SHA final:** reexecutar SIF + Intranet AO quan GitHub torni a assignar runner i exigir que les proves noves del PR #236 passin.
 2. **Desplegament real:** carregar secrets/rols de preproducció, `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat` i executar `preflight-incidents-panel.php`.
 3. **E2E real:** executar `e2e-incidents-panel.php` contra `pay-pre`, comprovar handoff/retorns/deep-links del mateix entorn i conservar la sortida JSON.
-4. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals si falta.
+4. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals si falta; el JSON final del menú ha d'incloure `bridge.ok=true` perquè el gate acrediti també `intranet-pre → pay-pre`, launch i same-origin.
 4. **Superfícies de reparació/navegació:** el panell deriva a superfícies reals existents de la intranet: `alumnes-factura.php?uuid_factura=...` per factura SIF i `sif-registres-aeat.php?queue_id=...` per cua AEAT. Són deep-links de navegació; UC-008 no executa reparació automàtica.
 5. **Governança operativa:** decidir SLA/prioritats i notificacions automàtiques si s'aproven.
 6. **Cobertura de detectors:** afegir integracions d'obertura per documents, conciliació, legacy i altres workers només quan el cas funcional corresponent ho requereixi.
@@ -655,7 +655,7 @@ Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduc
 
 ## 14. Addenda de revalidació · 08/10/2026
 
-El PR #236 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; i les mutacions mostren els errors de backend a l'operador.
+El PR #236 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; les mutacions mostren els errors de backend a l'operador; i el gate final exigeix el contracte del bridge dins de `uc-008-menu-evidence.json`.
 
 Aquesta addenda **no** declara `ENVIRONMENT_CLOSED`. Cal encara una execució CI efectiva del SHA final i les quatre evidències reals de preproducció definides al runbook.
 
