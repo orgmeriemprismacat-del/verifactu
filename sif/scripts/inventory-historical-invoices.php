@@ -17,8 +17,19 @@ if (PHP_SAPI !== 'cli') {
 $config = require dirname(__DIR__) . '/config/sif.php';
 $legacyId = null;
 $materialEvidenceFile = null;
+$evidenceFile = null;
 
 foreach (array_slice($argv, 1) as $arg) {
+    if (str_starts_with((string) $arg, '--evidence-file=')) {
+        $value = trim(substr((string) $arg, strlen('--evidence-file=')));
+        if ($value === '') {
+            fwrite(STDERR, "Invalid --evidence-file.\n");
+            exit(1);
+        }
+        $evidenceFile = $value;
+        continue;
+    }
+
     if (str_starts_with((string) $arg, '--material-evidence-file=')) {
         $value = trim(substr((string) $arg, strlen('--material-evidence-file=')));
         if ($value === '') {
@@ -75,12 +86,25 @@ try {
     );
     $result['scope'] = 'historical_invoice_inventory';
     $result['environment'] = (string) ($config['env'] ?? 'local');
+    $result['checked_at'] = (new DateTimeImmutable(
+        'now',
+        new DateTimeZone('Europe/Madrid')
+    ))->format(DATE_ATOM);
     $result['production_authorized'] = false;
 
-    echo json_encode(
+    $json = json_encode(
         $result,
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-    ), PHP_EOL;
+        JSON_PRETTY_PRINT
+        | JSON_UNESCAPED_UNICODE
+        | JSON_UNESCAPED_SLASHES
+        | JSON_THROW_ON_ERROR
+    ) . PHP_EOL;
+
+    if ($evidenceFile !== null) {
+        writePrivateInventoryEvidenceFile($evidenceFile, $json);
+    }
+
+    echo $json;
     exit(0);
 } catch (\Throwable $exception) {
     echo json_encode([
@@ -92,4 +116,62 @@ try {
         'code' => $exception->getCode(),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
+}
+
+
+function writePrivateInventoryEvidenceFile(string $path, string $contents): void
+{
+    $path = trim($path);
+    if ($path === '') {
+        throw SifException::validation(
+            'Invalid historical reconciliation evidence path'
+        );
+    }
+
+    $directory = realpath(dirname($path));
+    if ($directory === false || !is_dir($directory)) {
+        throw SifException::validation(
+            'Historical reconciliation evidence directory does not exist'
+        );
+    }
+
+    $sifRoot = realpath(dirname(__DIR__));
+    if ($sifRoot !== false
+        && ($directory === $sifRoot
+            || str_starts_with($directory, $sifRoot . DIRECTORY_SEPARATOR))
+    ) {
+        throw SifException::validation(
+            'Historical reconciliation evidence must be stored outside the SIF release tree'
+        );
+    }
+
+    $target = $directory . DIRECTORY_SEPARATOR . basename($path);
+    if (is_link($target)) {
+        throw SifException::validation(
+            'Historical reconciliation evidence target must not be a symlink'
+        );
+    }
+    if (file_exists($target)) {
+        throw SifException::conflict(
+            'Historical reconciliation evidence target already exists'
+        );
+    }
+
+    $temporary = $target . '.tmp.' . bin2hex(random_bytes(6));
+    try {
+        if (file_put_contents($temporary, $contents, LOCK_EX) === false) {
+            throw SifException::unavailable(
+                'Could not write historical reconciliation evidence'
+            );
+        }
+        @chmod($temporary, 0600);
+        if (!rename($temporary, $target)) {
+            throw SifException::unavailable(
+                'Could not publish historical reconciliation evidence'
+            );
+        }
+        @chmod($target, 0600);
+    } finally {
+        @unlink($temporary);
+    }
 }
