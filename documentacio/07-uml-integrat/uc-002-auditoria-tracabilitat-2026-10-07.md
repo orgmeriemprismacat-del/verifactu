@@ -51,6 +51,10 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 11. `INSTALLMENT_PAYMENT` no pot coexistir amb un pla `enrollment_allocations`, ha de tenir exactament una assignació de factura i `inscription_id` vàlida.
 12. un pla de ledger explícit no pot repetir la mateixa `ID_INSC` en dues destinacions del mateix cobrament.
 13. l’auditoria del cobrament guarda el rol efectiu que ha superat `SIF_PAYMENT_WRITE_ROLES`, no simplement el primer rol presentat per l’actor.
+14. `is_claim`/variant `RECLAMACIO` queda fail-closed al workspace i `CLAIM_PAYMENT` queda rebutjat també a `/api/payments/register.php`; la mutació correspon exclusivament a UC-024.
+15. si un fet extern porta `DS_ORDER` i referència bancària, tots dos identificadors es reclamen pel mateix `UUID_PAYMENT`; no poden apuntar a pagaments diferents ni reinterpretar l’`allocation_type`.
+16. `movement_date`, `source_channel` i IDs d’inscripció tenen validació estricta al nucli; la validació no reescriu el payload i preserva el fingerprint d’idempotència.
+17. deadlock, lock timeout i pèrdua transitòria de connexió PDO es classifiquen com `PENDING_RETRY`/503.
 
 ## 5. Mancances obertes reals
 
@@ -114,12 +118,13 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - `InstallmentEnrollmentFundAllocationService`: IMPLEMENTAT EN BRANCA.
 - `PaymentEnrollmentFundAllocationService`: IMPLEMENTAT EN BRANCA per plans deterministes; rebutja sobreassignació, plans incompatibles amb el cobrament i una mateixa `ID_INSC` repetida.
 - el registre genèric `payments/register.php` persisteix el ledger per inscripció abans del commit del cobrament.
-- `PaymentPayloadValidator` rebutja una semàntica contradictòria: una fracció no pot portar simultàniament `INSTALLMENT_PAYMENT` i `enrollment_allocations`, exigeix exactament una assignació de factura i `inscription_id` vàlida.
-- `PaymentOutcomeMapper`: IMPLEMENTAT EN BRANCA; `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
+- `PaymentPayloadValidator` rebutja una semàntica contradictòria: una fracció no pot portar simultàniament `INSTALLMENT_PAYMENT` i `enrollment_allocations`, exigeix exactament una assignació de factura i `inscription_id` enter positiu estricte; també valida canal controlat i data real/no futura sense alterar el payload idempotent.
+- `PaymentOutcomeMapper`: IMPLEMENTAT EN BRANCA; `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`, inclosos errors PDO transitoris com deadlock/lock timeout/connexió perduda.
 - JSON invàlid i rol denegat després d’HMAC: `payment_action_event` amb `REJECTED`.
 - HMAC invàlid/no autenticat: cap escriptura al ledger funcional per evitar que trànsit no autenticat generi events de negoci.
 - `PaymentAuditContextFactory` rep `effective_role`; el registre guarda el rol que realment ha autoritzat el cobrament i valida que formi part dels rols autenticats.
 - font legacy revalidada via blob: `Intranet.php` no és buit; conté permisos i writer històric. El writer queda físicament present però exclòs de la frontera UC-002.
+- reclamacions: `SifPaymentWorkspace` retorna `ROUTE_CLAIM_PAYMENT / UC-24` sense mutació, i l’API genèrica rebutja `CLAIM_PAYMENT` amb `UC002_CLAIM_ROUTE_REQUIRED`.
 - proves noves: `PaymentPayloadValidatorTest`, `PaymentEnrollmentFundAllocationServiceTest`, `PaymentAuditContextFactoryTest` i reforç de `Uc002LegacyPaymentBoundaryTest`.
 - PR de validació: `#215` en esborrany.
 - GitHub Actions del PR continuen fallant abans d’exposar cap `step`, inclòs un workflow sense MySQL; no hi ha evidència de test UC-002 executat ni fallit. El runbook + preflight + verificador deixen preparada l’evidència controlada alternativa.
