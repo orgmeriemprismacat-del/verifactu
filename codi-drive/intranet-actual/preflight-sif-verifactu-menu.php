@@ -202,6 +202,13 @@ function bridgeEvidence(string $root, string $environment): array
     return [
         'ok' => $failed === [],
         'scope' => 'uc-008-intranet-bridge-contract',
+        'environment' => $environment,
+        'internal_host' => is_string(parse_url($internalUrl, PHP_URL_HOST))
+            ? strtolower((string) parse_url($internalUrl, PHP_URL_HOST))
+            : null,
+        'panel_host' => is_string(parse_url($panelUrl, PHP_URL_HOST))
+            ? strtolower((string) parse_url($panelUrl, PHP_URL_HOST))
+            : null,
         'read_only' => true,
         'production_authorized' => false,
         'checks' => $checks,
