@@ -50,9 +50,23 @@ final class InvoiceBeforePaymentCoverageRepository
 
     public function findCoveredInvoice(\PDO $db, array $relations): ?array
     {
+        $origins = $this->inscriptionOrigins($relations);
         $claims = $this->findClaims($db, $relations);
         if ($claims === []) {
             return null;
+        }
+
+        $claimedOrigins = array_map(
+            static fn (array $row): int => (int) ($row['SOURCE_ID'] ?? 0),
+            $claims
+        );
+        $claimedOrigins = array_values(array_unique(array_filter($claimedOrigins)));
+        sort($origins, SORT_NUMERIC);
+        sort($claimedOrigins, SORT_NUMERIC);
+        if ($origins !== $claimedOrigins) {
+            throw SifException::conflict(
+                'Course invoice-before-payment coverage is incomplete'
+            );
         }
 
         $invoiceUuids = array_values(array_unique(array_map(
