@@ -100,6 +100,16 @@ final class CourseChangeEconomicExecutionService
             );
             $reconciliation['provenance'] = $fundProvenance;
             $beforeSourceFunds = (string) $reconciliation['available_funds'];
+            $expectedSourceFunds = $this->money((string) (
+                $preview['impact']['paid_amount'] ?? '0.00'
+            ));
+            if ($this->cents($beforeSourceFunds)
+                !== $this->cents($expectedSourceFunds)
+            ) {
+                throw SifException::conflict(
+                    'Course change source funds changed after confirmation'
+                );
+            }
 
             foreach ($movements as $movement) {
                 if (strtoupper((string) ($movement['STATUS'] ?? ''))
