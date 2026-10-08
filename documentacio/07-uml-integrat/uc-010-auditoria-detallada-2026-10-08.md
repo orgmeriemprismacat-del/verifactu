@@ -407,3 +407,16 @@ Els directoris `tests/` i `tools/` queden fora perquè no formen part del runtim
 | UC010-AUD-65 | Mitjana | en fer obligatoris els 7 roots, el fixture d'integració encara fabricava manualment un release només amb `src/` | el helper de `SifVersionServiceTest` crea els 7 roots i genera el manifest amb el `ReleaseManifestBuilder` productiu |
 
 Això evita que el propi test suite quedi desalineat del contracte de release que està validant.
+
+
+## 28. Continuació 2026-10-08 · cadena d'activació i límits de deploy
+
+| ID | Severitat | Troballa | Correcció / estat |
+| --- | --- | --- | --- |
+| UC010-AUD-66 | Alta | `LOCK_VERSION` podia alterar-se independentment del pointer | trigger reforçat: cada UPDATE del singleton ha de canviar `ACTIVE_UUID_VERSION` i fer `LOCK_VERSION = OLD + 1`; regressió `+5` rebutjada |
+| UC010-AUD-67 | Mitjana | un test de corrupció legacy eliminava el trigger del singleton i no el restaurava, contaminant potencialment la resta de la suite | helper únic `restoreStatePointerTrigger()` usat pels tests que manipulen el trigger |
+| UC010-AUD-68 | Alta | `PREVIOUS_UUID_VERSION` només havia de referenciar alguna `SUPERSEDED`, no necessàriament la versió immediatament anterior | `trg_sif_version_activation_validate_chain` + verifier `activation_previous_matches_history`; concurrència A→B exigeix `B.PREVIOUS=A` i `LOCK_VERSION=2` |
+| UC010-AUD-69 | Alta | una ACTIVE legacy adoptada pel singleton podia tenir `LOCK_VERSION=0` i cap journal, fent incompatible la primera activació posterior | migració `000011`: només normalitza `lock=0 + pointer no nul + zero journals` a `LOCK_VERSION=1`; qualsevol altre cas queda sense autoreparar |
+| UC010-AUD-70 | Operativa | `ARTIFACT_HASH` acredita bytes al disc però no pot demostrar per si sol que PHP-FPM/OPcache ja no executa bytecode d'un release anterior | **PENDENT D'ENTORN**: conservar evidència de reload/restart del procés PHP o política de revalidació equivalent junt amb el deploy |
+
+El punt OPcache no s'eleva artificialment a `VERIFIED`: és una evidència de desplegament, no una propietat demostrable només amb Git + BD.
