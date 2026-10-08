@@ -1,7 +1,7 @@
 # UC-016 · Activitats per pàgina — ACTUAL / FINAL
 
 **Data de reconciliació:** 2026-10-07  
-**Branca:** `fix/uc-016-sif-checkout-2026-10-07`  
+**Branques:** `fix/uc-016-sif-checkout-2026-10-07` (PR #210) + `feat/uc-016ab-postissue-2026-10-07` (PR #234)  
 **Abast:** cobrament i emissió inicial d'una factura de grup. UC-016A i UC-016B es mantenen com a subcasos separats.
 
 Aquest document separa explícitament el comportament llegat observat abans d'aquesta branca, el flux FINAL implementat en aquesta branca i els bloquejos que encara impedeixen declarar tot el conjunt UC-016/16A/16B tancat.
@@ -187,36 +187,46 @@ No s'ha de confondre amb “factura abans de cobrar”: en aquest darrer cas no 
 
 ## P10 · UC-016A — afegir participant després d'emetre
 
-Existeix disseny funcional/UML, però aquesta branca **no integra encara** els coordinadors de la PR #147.
+### Implementat a PR #234
 
-Pendents mínims:
+- `GroupParticipantAdditionPreviewService`;
+- `GroupParticipantAdditionDecisionService`;
+- `GroupParticipantAdditionCoordinator` amb fingerprint, idempotència i journal durable per steps;
+- `GroupParticipantSupplementalInvoiceService`;
+- API signada de `preview_add` i `plan_add`;
+- prova de `WAITING_EXTERNAL`, replay i factura suplementària sense `CHARGE` fictici;
+- `fail-closed` fiscal: la factura suplementària només reutilitza automàticament el perfil si el grup original és homogeni i exempt.
 
-- preview servidor;
-- política de repricing;
-- classificació fiscal;
-- gateway acadèmic productiu;
-- saga idempotent;
-- bloqueig de doble pagament individual;
-- proves.
+### Límit productiu
 
-**Estat:** PENDENT.
+El codi llegat confirma com es crea inicialment un grup (`DescompteGrup::enviarDades()`), però no existeix al repositori un contracte auditable de vinculació postemissió d'una `ID_INSC` ja existent. No es pot deduir si cal crear, vincular o modificar `IDPAG`, `TIPUS_INSC`, `A_PAGAR`, Moodle i aforament.
 
+Per això `confirm` no està exposat remotament i el preflight manté `mutation_confirm_ready=false`.
+
+**Estat:** `PREVIEW_PLAN_IMPLEMENTED / CONFIRM_PRODUCTIVE_BLOCKED`.
 ## P11 · UC-016B — treure participant després d'emetre
 
-Existeixen peces genèriques de rectificativa, refund, saldo i ledger, però aquesta branca **no integra encara** l'orquestrador UC-016B.
+### Implementat a PR #234
 
-Pendents mínims:
+- `GroupParticipantRemovalPreviewService`: línia fiscal, fons atribuïts, import pendent i moviments;
+- `GroupParticipantRemovalDecisionService`: repricing, acció fiscal i disposicions;
+- journal/saga idempotent;
+- primitives tipificades `REFUND_EXIT`, `CREDIT_CREATE` i `NON_RETURN_EXIT`;
+- motiu obligatori per no-retornable i preservació de `UUID_FACTURA`;
+- detecció `FUND_SCOPE_RECONCILIATION_REQUIRED` quan hi ha transferències internes sense procedència de factura demostrable;
+- `GroupParticipantRemovalCanonicalBridge`;
+- `plan_remove` retorna un handoff compatible amb UC-027/072;
+- prova de contracte contra `EnrollmentCancellationDecisionValidator`.
 
-- localitzar línia i fons atribuïts;
-- decidir repricing;
-- baixa acadèmica real;
-- rectificativa;
-- refund/saldo/no retornable;
-- saga idempotent;
-- proves.
+### Integració productiva prevista
 
-**Estat:** PENDENT.
+UC-016B no ha de crear una segona baixa productiva. La via final és:
 
+`preview/plan grup → classificació repricing/fiscal → canonical_cancellation → UC-027/072 → fase acadèmica intranet → comunicació`.
+
+El controlador versionat `confirmacioBaixaSif_DonarBaixa.php` demostra el punt de crida a `Intranet::aplicaBaixaAcademicaSif()`, però `Intranet.php` del snapshot és buit; la implementació acadèmica interna no està auditada.
+
+**Estat:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CONFIRM_BLOCKED`.
 ## Matriu resum
 
 | Superfície | Abans | FINAL objectiu | Estat branca |
@@ -230,8 +240,8 @@ Pendents mínims:
 | P07 ledger | sense atribució UC-016 | N moviments per ID_INSC | IMPLEMENTAT |
 | P08 sync legacy | no específic grup | post-SIF full payment | IMPLEMENTAT |
 | P09 manual | servei existent parcial | tarifa històrica + ledger + sync complet | IMPLEMENTAT TÈCNICAMENT |
-| P10 UC-016A | disseny | coordinador executable | PENDENT |
-| P11 UC-016B | disseny | coordinador executable | PENDENT |
+| P10 UC-016A | disseny | preview/plan + saga + suplementària | IMPLEMENTAT PARCIAL; confirm bloquejat |
+| P11 UC-016B | disseny | preview/plan + bridge UC-027/072 | IMPLEMENTAT PARCIAL; fase acadèmica no auditada |
 
 ## Evidència automatitzada incorporada
 
@@ -240,6 +250,10 @@ Pendents mínims:
 - invariant a `LegacyGroupInvoicePayloadBuilderTest`
 - atribucions a `RedsysGroupInvoiceServiceTest`
 - `RedsysGroupWorkerEndToEndTest` per replay/idempotència de factura, cobrament, ledger i sync legacy.
+- `GroupParticipantAdditionCoordinatorTest` per UC-016A.
+- `GroupParticipantRemovalCoordinatorTest` per UC-016B.
+- `GroupParticipantRemovalCanonicalBridgeTest` per contracte UC-016B → UC-027/072.
+- `GroupParticipantRemovalDecisionServiceTest` per bloqueig de procedència ambigua.
 
 La CI de la PR #210 s'ha iniciat, però els jobs han acabat en `failure` sense arribar a exposar cap step ni log executable. Fins disposar d'un runner efectiu, aquestes proves consten com a **definides però no acreditades en CI**.
 
@@ -248,6 +262,7 @@ La CI de la PR #210 s'ha iniciat, però els jobs han acabat en `failure` sense a
 1. Evidència de suite executada.
 2. Prova en `sif_test`/preproducció del flux web → intent → callback → worker → factura → ledger → llegat.
 3. Cutover/retirada controlada de `realitzaPagamentGrupAutomatic.php`.
-4. Integrar i validar UC-016A.
-5. Integrar i validar UC-016B.
-6. Validar permisos finals de consulta de factura completa del responsable.
+4. UC-016A: definir/implementar gateway acadèmic postemissió i política versionada de `descomptes_grup`.
+5. UC-016B: auditar la implementació real d'`aplicaBaixaAcademicaSif()` i integrar el handoff amb UC-027/072 a la UI.
+6. Acreditar CI de PR #234 i E2E d'alta/baixa.
+7. Validar permisos finals de consulta de factura completa del responsable.
