@@ -69,6 +69,23 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    $unknownFields = array_diff(
+        array_keys($payload),
+        [
+            'action',
+            'uuid_factura',
+            'correction',
+            'approval',
+            'correlation_id',
+            'causation_id',
+        ]
+    );
+    if ($unknownFields !== []) {
+        throw SifException::validation(
+            'Unsupported UC-074 request field: ' . (string) reset($unknownFields)
+        );
+    }
+
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
     if ($action !== 'approve_rectification') {
         throw SifException::validation('Unknown UC-074 classification action');
