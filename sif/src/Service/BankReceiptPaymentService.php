@@ -13,7 +13,7 @@ final class BankReceiptPaymentService
     ) {
     }
 
-    public function register(array $input): array
+    public function register(\PDO $db, array $input): array
     {
         $type = $this->receiptType($input['external_receipt_type'] ?? null);
         $receiptId = $this->requiredString(
@@ -55,7 +55,7 @@ final class BankReceiptPaymentService
                 );
             }
 
-            $invoice = $this->resolveInvoice($allocation);
+            $invoice = $this->resolveInvoice($db, $allocation);
             $uuidFactura = trim((string) ($invoice['UUID_FACTURA'] ?? ''));
             if ($uuidFactura === '') {
                 throw SifException::conflict(
@@ -115,7 +115,7 @@ final class BankReceiptPaymentService
         return $result;
     }
 
-    private function resolveInvoice(array $allocation): array
+    private function resolveInvoice(\PDO $db, array $allocation): array
     {
         $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));
         $number = trim((string) (
@@ -132,8 +132,8 @@ final class BankReceiptPaymentService
         }
 
         $invoice = $uuid !== ''
-            ? $this->invoices->findByUuid($this->database(), $uuid)
-            : $this->invoices->findByNumVisible($this->database(), $number);
+            ? $this->invoices->findByUuid($db, $uuid)
+            : $this->invoices->findByNumVisible($db, $number);
 
         if ($invoice === null) {
             throw SifException::validation(
@@ -142,25 +142,6 @@ final class BankReceiptPaymentService
         }
 
         return $invoice;
-    }
-
-    private ?\PDO $db = null;
-
-    public function withDatabase(\PDO $db): self
-    {
-        $this->db = $db;
-        return $this;
-    }
-
-    private function database(): \PDO
-    {
-        if (!$this->db instanceof \PDO) {
-            throw new \RuntimeException(
-                'BankReceiptPaymentService requires a SIF database'
-            );
-        }
-
-        return $this->db;
     }
 
     private function receiptType(mixed $value): string
