@@ -17,6 +17,7 @@ final class HistoricalInvoiceMaterialEvidenceVerifierTest
             $result = (new HistoricalInvoiceMaterialEvidenceVerifier())->load($path);
 
             Assert::same(true, $result['ok']);
+            Assert::same('preproduction', $result['environment']);
             Assert::same(
                 hash('sha256', (string) file_get_contents($path)),
                 $result['evidence_hash']
@@ -34,6 +35,29 @@ final class HistoricalInvoiceMaterialEvidenceVerifierTest
             Assert::same(false, str_contains((string) $encoded, 'revision-fiscal-uc011-9123'));
         } finally {
             @unlink($path);
+        }
+    }
+
+    public function testMaterialEvidenceMustMatchRequestedRuntimeEnvironment(): void
+    {
+        $production = $this->writeEvidence([
+            'environment' => 'production',
+        ]);
+
+        try {
+            $result = (new HistoricalInvoiceMaterialEvidenceVerifier())
+                ->load($production, 'production');
+            Assert::same(true, $result['ok']);
+            Assert::same('production', $result['environment']);
+
+            Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoiceMaterialEvidenceVerifier())
+                    ->load($production, 'preproduction'),
+                409
+            );
+        } finally {
+            @unlink($production);
         }
     }
 
