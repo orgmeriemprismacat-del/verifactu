@@ -260,7 +260,7 @@ JS->>JS: loadDetail(N)
 Note over JS: no executa reconcile automàticament
 ```
 
-## 7.1. SQ09-07b · Resposta terminal amb flow wait invàlid
+## 9. SQ09-07b · Resposta terminal amb flow wait invàlid
 
 ### ACTUAL corregit / FINAL
 
@@ -291,7 +291,7 @@ Q->>DB: fiscal_queue=SENT + ESTAT_AEAT terminal
 Note over P,Q: Mai RETRY només per una anomalia posterior al resultat remot
 ```
 
-## 8.1. SQ09-09 · Recuperar un `PROCESSING` caducat
+## 10. SQ09-09 · Recuperar un `PROCESSING` caducat
 
 ### ACTUAL corregit / FINAL
 
@@ -325,7 +325,7 @@ Note over W,T: AeatTransport NO és invocat
 
 **Invariant de seguretat:** un timeout de lock local no és evidència que AEAT no hagi rebut el SOAP. La recuperació només allibera ownership local; qualsevol nou enviament exigeix revisió/conciliació explícita.
 
-## 8.2. SQ09-10 · Conciliar un intent UNCERTAIN des d'evidència privada
+## 11. SQ09-10 · Conciliar un intent UNCERTAIN des d'evidència privada
 
 ### ACTUAL implementat / FINAL
 
@@ -378,7 +378,7 @@ Note over S,Q: cap AeatTransport / SoapTransport és invocat
 
 Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de resposta, l'evidència és incompleta/alterada, l'HTTP no és 200, el hash del bundle no coincideix amb l'àncora, la metadata no correspon al mateix attempt/factura/ordre **o al mateix entorn/mode/endpoint AEAT**, el `release_id` és incoherent, el request no coincideix o la resposta no valida per aquella factura, la seqüència acaba en conflicte i el job continua `REVIEW`. En el worker normal, un stale `STARTED` es converteix primer a `UNCERTAIN` mantenint l'ID preassignat.
 
-## 9. Matriu de verificació
+## 12. Matriu de verificació
 
 | Seqüència | Codi localitzat | Prova existent abans | Cobertura afegida 03/10 |
 | --- | --- | --- | --- |
@@ -394,14 +394,14 @@ Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de r
 | SQ09-09 | sí | tests stale de `FiscalQueueProcessorTest` i `AeatWorkflowTest` | `PROCESSING → REVIEW`, cap transport |
 | SQ09-10 | implementat | `AeatEvidenceReconciliationServiceTest` | evidència íntegra + mismatch request/attempt/entorn/endpoint fail-closed |
 
-## 10. Estat
+## 13. Estat
 
 - **Documentat:** sí, seqüències ACTUAL/FINAL separades.
 - **Implementat:** totes les seqüències ACTUAL, excepte desplegament/menú real d'entorn.
 - **Verificat:** HEAD final PR #133 amb check UC-009 i suites SIF en SUCCESS; transport TEST/PROD del PR #184 també verificat. El HEAD #213 queda pendent del seu CI.
 - **Pendent:** prova preproducció real, certificat/configuració, rols i menú desplegats, enviament AEAT de proves acreditat.
 
-## 11. SQ09-11 · Selecció de mode TEST / PROD
+## 14. SQ09-11 · Selecció de mode TEST / PROD
 
 ### ACTUAL / FINAL
 
@@ -435,7 +435,7 @@ else ready
 end
 ```
 
-## 12. SQ09-12 · Release gate productiu
+## 15. SQ09-12 · Release gate productiu
 
 ### ACTUAL / FINAL
 
@@ -469,7 +469,7 @@ end
 
 La revalidació al moment de `send()` impedeix que una instància de transport creada abans d'una revocació continuï enviant.
 
-## 13. SQ09-13 · Persistir l'entorn real de l'intent
+## 16. SQ09-13 · Persistir l'entorn real de l'intent
 
 ### ACTUAL corregit al PR #213 / FINAL
 
@@ -491,7 +491,7 @@ R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = submissionEnvironment
 
 **Invariant:** un enviament productiu no pot quedar auditat com a `preproduction`. La prova `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` cobreix específicament `production`.
 
-### SQ09-13b · Ancorar release productiva abans de xarxa
+## 17. SQ09-13b · Ancorar release productiva abans de xarxa
 
 ```mermaid
 sequenceDiagram
@@ -514,7 +514,7 @@ T->>G: revalidar gate abans de send()
 
 En TEST `RELEASE_ID` és `NULL`. En PROD no es pot crear l'intent sense un release id amb format vàlid.
 
-## 14. Matriu addicional post-runtime
+## 18. Matriu addicional post-runtime
 
 | Seqüència | Implementació | Verificació |
 | --- | --- | --- |
