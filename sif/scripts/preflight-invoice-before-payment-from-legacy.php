@@ -22,6 +22,9 @@ $checks = [
     'sif_invoice_before_payment_coverage_table' => false,
     'sif_factura_table' => false,
     'sif_fact_rels_table' => false,
+    'uc004_coverage_complete' => false,
+    'uc004_coverage_not_orphaned' => false,
+    'uc004_coverage_idempotency_matches' => false,
     'legacy_web_database_connectivity' => false,
     'legacy_web_inscripcions_table' => false,
     'legacy_web_curs_table' => false,
@@ -39,6 +42,7 @@ $checks = [
     'dompdf_available' => false,
 ];
 $errors = [];
+$coverageAudit = null;
 
 try {
     $sifDb = ConnectionFactory::make($config);
@@ -49,6 +53,16 @@ try {
     );
     $checks['sif_factura_table'] = tableExists($sifDb, 'factura');
     $checks['sif_fact_rels_table'] = tableExists($sifDb, 'fact_rels');
+    if ($checks['sif_invoice_before_payment_coverage_table']
+        && $checks['sif_factura_table']
+        && $checks['sif_fact_rels_table']
+    ) {
+        $coverageAudit = uc004CoverageAudit($sifDb);
+        $checks['uc004_coverage_complete'] = $coverageAudit['missing_claims'] === 0;
+        $checks['uc004_coverage_not_orphaned'] = $coverageAudit['orphaned_claims'] === 0;
+        $checks['uc004_coverage_idempotency_matches'] =
+            $coverageAudit['idempotency_mismatches'] === 0;
+    }
 } catch (\Throwable $exception) {
     $errors['sif_database'] = $exception->getMessage();
 }
@@ -152,6 +166,9 @@ if ($failed !== []) {
 if ($errors !== []) {
     $result['errors'] = $errors;
 }
+if (is_array($coverageAudit)) {
+    $result['coverage_audit'] = $coverageAudit;
+}
 
 echo json_encode(
     $result,
@@ -165,4 +182,67 @@ function tableExists(\PDO $db, string $table): bool
     $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
 
     return $stmt !== false && $stmt->fetchColumn() !== false;
+}
+
+
+function uc004CoverageAudit(\PDO $db): array
+{
+    $missing = scalarCount(
+        $db,
+        "SELECT COUNT(*)
+         FROM fact_rels fr
+         INNER JOIN factura f
+           ON f.UUID_FACTURA = fr.UUID_FACTURA
+         LEFT JOIN invoice_before_payment_coverage c
+           ON c.SOURCE_TYPE = 'INSCRIPCIO'
+          AND c.SOURCE_ID = fr.SOURCE_ID
+          AND c.UUID_FACTURA = fr.UUID_FACTURA
+         WHERE f.EMESA_ABANS_COBRAMENT = 1
+           AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+           AND fr.RELATION_TYPE = 'ORIGIN'
+           AND fr.SOURCE_ID IS NOT NULL
+           AND c.ID IS NULL"
+    );
+
+    $orphaned = scalarCount(
+        $db,
+        "SELECT COUNT(*)
+         FROM invoice_before_payment_coverage c
+         LEFT JOIN factura f
+           ON f.UUID_FACTURA = c.UUID_FACTURA
+         LEFT JOIN fact_rels fr
+           ON fr.UUID_FACTURA = c.UUID_FACTURA
+          AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+          AND fr.SOURCE_ID = c.SOURCE_ID
+          AND fr.RELATION_TYPE = 'ORIGIN'
+         WHERE c.SOURCE_TYPE <> 'INSCRIPCIO'
+            OR f.UUID_FACTURA IS NULL
+            OR f.EMESA_ABANS_COBRAMENT <> 1
+            OR fr.ID IS NULL"
+    );
+
+    $mismatches = scalarCount(
+        $db,
+        "SELECT COUNT(*)
+         FROM invoice_before_payment_coverage c
+         INNER JOIN factura f
+           ON f.UUID_FACTURA = c.UUID_FACTURA
+         WHERE NOT (c.IDEMPOTENCY_KEY <=> f.IDEMPOTENCY_KEY)"
+    );
+
+    return [
+        'missing_claims' => $missing,
+        'orphaned_claims' => $orphaned,
+        'idempotency_mismatches' => $mismatches,
+    ];
+}
+
+function scalarCount(\PDO $db, string $sql): int
+{
+    $stmt = $db->query($sql);
+    if ($stmt === false) {
+        throw new \RuntimeException('Could not execute UC-004 coverage audit query');
+    }
+
+    return (int) $stmt->fetchColumn();
 }
