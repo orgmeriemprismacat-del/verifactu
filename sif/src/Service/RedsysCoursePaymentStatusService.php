@@ -32,9 +32,10 @@ final class RedsysCoursePaymentStatusService
             throw SifException::notFound('Course payment status not found');
         }
 
+        $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification === null) {
-            if ($this->intentExpired($intent)) {
+            if ($intentStatus === 'REVIEW' || $this->intentExpired($intent)) {
                 return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
             }
 
@@ -46,7 +47,7 @@ final class RedsysCoursePaymentStatusService
             return $this->result(
                 $dsOrder,
                 $idpag,
-                'REJECTED',
+                $intentStatus === 'REVIEW' ? 'REVIEW' : 'REJECTED',
                 null,
                 null,
                 null
@@ -75,6 +76,10 @@ final class RedsysCoursePaymentStatusService
         }
 
         $queueStatus = strtoupper((string) ($job['STATUS'] ?? ''));
+        if ($intentStatus === 'REVIEW' && $queueStatus !== 'PROCESSED') {
+            return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
+        }
+
         if ($queueStatus === 'PROCESSED') {
             $uuidFactura = $this->nullableString($job['UUID_FACTURA'] ?? null);
             $uuidPayment = $this->nullableString($job['UUID_PAYMENT'] ?? null);
