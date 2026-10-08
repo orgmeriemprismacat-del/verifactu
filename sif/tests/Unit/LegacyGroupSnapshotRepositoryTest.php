@@ -140,7 +140,7 @@ final class LegacyGroupSpyStatement extends \PDOStatement
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->isList($this->row)) {
             return array_shift($this->row) ?: false;
         }
 
@@ -152,7 +152,7 @@ final class LegacyGroupSpyStatement extends \PDOStatement
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->isList($this->row)) {
             return $this->row;
         }
 
@@ -161,5 +161,17 @@ final class LegacyGroupSpyStatement extends \PDOStatement
         }
 
         return [];
+    }    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+
+        return true;
     }
+
 }
