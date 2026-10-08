@@ -345,3 +345,13 @@ La regressió intenta inserir directament una nova fila `ACTIVE` i exigeix error
 | UC010-AUD-51 | Alta | el `CHECK` limitava els noms d'estat però no les transicions; SQL directe podia fer `DRAFT→SUPERSEDED` o altres salts | `trg_sif_version_validate_update` només admet `DRAFT→ACTIVE→SUPERSEDED` i exigeix `ACTIVATED_AT` quan entra a ACTIVE |
 
 La prova de corrupció de pointer continua existint com a defensa en profunditat: elimina el trigger només dins la BD efímera de test, força una incoherència legacy i comprova que el preflight també la detecta.
+
+
+## 22. Continuació 2026-10-08 · INSERT autoritatiu físic
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-52 | Alta | tot i ser append-only, SQL directe podia inserir una declaració `APPROVED` sobre una versió ja ACTIVE/SUPERSEDED | `trg_sif_declaration_validate_insert`: exigeix versió DRAFT, estat APPROVED, hash/document/actor/idempotència amb format vàlid |
+| UC010-AUD-53 | Crítica | SQL directe podia intentar fabricar un journal `ACTIVATED` que no coincidís amb l'ACTIVE, el singleton o la declaració, deixant la detecció només al verifier posterior | `trg_sif_version_activation_validate_insert`: exigeix runtime = fila ACTIVE, singleton = versió, declaració APPROVED de la mateixa versió, previous SUPERSEDED i backup del mateix entorn |
+
+La suite prova explícitament INSERTs directes incoherents i exigeix error SQL.
