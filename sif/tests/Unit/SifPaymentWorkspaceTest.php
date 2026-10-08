@@ -507,6 +507,29 @@ final class SifPaymentWorkspaceTest
         Assert::same('UC-06', $decision['route']);
     }
 
+    public function testRejectsNonStringBankAndReferenceMetadata(): void
+    {
+        foreach ([
+            ['bank' => ['CAIXA'], 'reference' => 'TRF-ARRAY-BANK'],
+            ['bank' => 'CAIXA', 'reference' => ['TRF-ARRAY-REF']],
+        ] as $metadata) {
+            Assert::throws(
+                \InvalidArgumentException::class,
+                fn () => \SifPaymentWorkspace::buildPaymentPayload(
+                    $this->context('100.00'),
+                    array_merge([
+                        'operation' => 'PAY',
+                        'command_id' => 'edededed-eded-4ede-8ede-edededededed',
+                        'amount' => '100.00',
+                        'movement_date' => '2026-10-01',
+                        'method' => 'TRANSFERENCIA',
+                    ], $metadata),
+                    'meriem'
+                )
+            );
+        }
+    }
+
     public function testManualPaymentRequiresStableExternalReference(): void
     {
         $exception = Assert::throws(
