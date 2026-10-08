@@ -155,6 +155,8 @@ foreach ([
     "source_channel'] === 'INTRANET'",
     "before_payment'] === true",
     'uc004_claimed',
+    'existing_total',
+    'sumTotals',
     'UC004_COVERAGE_KEY',
 ] as $required) {
     assertTrue(
@@ -169,6 +171,7 @@ foreach ([
     'JOIN factura',
     'IDEMPOTENCY_KEY',
     'SOURCE_CHANNEL',
+    'f.TOTAL',
     'EMESA_ABANS_COBRAMENT',
     'invoice_before_payment_coverage',
     'UC004_COVERAGE_KEY',
