@@ -98,6 +98,17 @@ final class FiscalCorrectionClassifier
             if ($correlationId === '') {
                 $correlationId = $requestId;
             }
+            if (mb_strlen($correlationId, 'UTF-8') > 120) {
+                throw SifException::validation('Invalid UC-074 correlation_id');
+            }
+
+            $causationId = $context['causation_id'] ?? null;
+            if ($causationId !== null) {
+                $causationId = trim((string) $causationId);
+                if ($causationId === '' || mb_strlen($causationId, 'UTF-8') > 120) {
+                    throw SifException::validation('Invalid UC-074 causation_id');
+                }
+            }
 
             $existing = $this->decisions->findEquivalentApproved(
                 $db,
@@ -121,7 +132,7 @@ final class FiscalCorrectionClassifier
                 $reuseAuditEventUuid = $this->auditEvents->append($db, [
                     'request_id' => $requestId,
                     'correlation_id' => $correlationId,
-                    'causation_id' => $context['causation_id'] ?? null,
+                    'causation_id' => $causationId,
                     'action' => 'FISCAL_CORRECTION_CLASSIFICATION_REUSED',
                     'result' => 'REUSED',
                     'resource_type' => 'FACTURA',
@@ -165,7 +176,7 @@ final class FiscalCorrectionClassifier
             $eventUuid = $this->auditEvents->append($db, [
                 'request_id' => $requestId,
                 'correlation_id' => $correlationId,
-                'causation_id' => $context['causation_id'] ?? null,
+                'causation_id' => $causationId,
                 'action' => 'FISCAL_CORRECTION_CLASSIFIED',
                 'result' => 'SUCCEEDED',
                 'resource_type' => 'FACTURA',
