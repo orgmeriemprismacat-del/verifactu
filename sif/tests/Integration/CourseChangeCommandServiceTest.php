@@ -553,6 +553,41 @@ final class CourseChangeCommandServiceTest
         Assert::same('ECONOMIC_PENDING', $fiscal['status']);
         Assert::same('ECONOMIC', $fiscal['next_phase']);
 
+        $fiscalRetry = $service->completeFiscal($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'classification_event_uuid' =>
+                '11111111-1111-4111-8111-111111111111',
+            'rectification_invoice_uuid' =>
+                '22222222-2222-4222-8222-222222222222',
+            'replacement_invoice_uuid' =>
+                '33333333-3333-4333-8333-333333333333',
+        ]);
+        Assert::same('ECONOMIC_PENDING', $fiscalRetry['status']);
+        Assert::same(true, $fiscalRetry['idempotency_reused']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeFiscal($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'classification_event_uuid' =>
+                        '11111111-1111-4111-8111-111111111111',
+                    'rectification_invoice_uuid' =>
+                        '22222222-2222-4222-8222-222222222222',
+                    'replacement_invoice_uuid' =>
+                        '44444444-4444-4444-8444-444444444444',
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM course_change_fiscal_effect'
+            )->fetchColumn()
+        );
+
         $economic = $service->completeEconomic($actor, [
             'uuid_event' => $confirmed['uuid_event'],
             'target_enrollment_id' => 99,
