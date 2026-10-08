@@ -312,7 +312,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-47 | workflow UC-009 sense paths de schema/preflight/runtime nous | regressió futura | afegir `AeatPreflight`, `MigrationRunner`, loader, schema test i migració release | TANCAT CONFIG CI · GAP09-36 BLOQUEJA EXECUCIÓ |
 | GAP09-48 | `SIF_AEAT_PRODUCTION_ENABLED=0` quedava dins un comentari per `\\n` literal a la plantilla PROD | desplegament/seguretat | salt de línia real + contract test amb `parse_ini_file` | TANCAT CONFIG+TEST · CI HEAD NO EXECUTAT |
 | GAP09-49 | `ready_to_send` podia ser `true` amb `ok=false` | operació/preflight | calcular-lo només després de BD/schema/F3/alertes i igualar-lo al GO final | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
-| GAP09-50 | F3 només bloquejava el script de preflight, no el worker ni el preflight web | fiscal/abast crític | `InvoiceTypeCoverageAuditService` al worker i API; check `declared_invoice_scope_valid` requerit | TANCAT CODI+TEST+CI CONFIG · CI HEAD NO EXECUTAT |
+| GAP09-50 | F3 només bloquejava el script de preflight, no el worker ni el preflight web | fiscal/abast crític | `InvoiceTypeCoverageAuditService` al worker i API; check `declared_invoice_scope_valid` requerit en CLI/web | TANCAT CODI+TEST+CI CONFIG · CI HEAD NO EXECUTAT |
 | GAP09-51 | contract test amb `$page` no inicialitzat i assert de preflight obsolet | verificació | inicialitzar fixture, adaptar asserts i eliminar signatura duplicada detectada en revisió | TANCAT TEST · CI HEAD NO EXECUTAT |
 
 ### 11.2. Evidència CI
