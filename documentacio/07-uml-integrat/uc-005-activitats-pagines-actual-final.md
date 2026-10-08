@@ -23,7 +23,7 @@ F -- sí --> H[Mostrar panell UC-005 read-only]
 
 ## P02 — Classificació fiscal abans d'UC-005
 
-### FINAL pendent
+### FINAL parcialment implementat
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ C -- NONE --> G[Cap mutació fiscal]
 D --> H[UC-005 pot consumir event UUID]
 ```
 
-**Estat:** 🔴 productor/classificador UC-074 pendent i bloquejant.  
+**Estat:** 🟢 productor RECTIFICATION d’aprovació humana implementat; 🟠 classificador genèric multi-via pendent.  
 **Regla:** el navegador no crea ni modifica aquesta classificació.
 
 ## P03 — Preview UC-005
@@ -241,7 +241,8 @@ F --> G[Descàrrega segura separada]
 | HMAC/replay + rol backend | **IMPLEMENTATS** |
 | Audit SIF/operacional | **IMPLEMENTAT** |
 | Resolver/guard UC-074 | **IMPLEMENTATS** |
-| Productor UC-074 | **PENDENT / BLOQUEJANT** |
+| Classificador UC-074 genèric multi-via | **PENDENT** |
+| Productor UC-074 RECTIFICATION | **IMPLEMENTAT PR #218** |
 | Mapping AEAT central | **RECONCILIAT PR #218** |
 | Perfils AEAT complexos | **PENDENTS / FAIL-CLOSED** |
 | PDF | **IMPLEMENTAT** |
