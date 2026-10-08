@@ -109,7 +109,10 @@ final class IncidentActionRepository
             ]);
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() === '23000') {
-                $existing = $this->findByIdempotencyKey($db, $idempotencyKey);
+                // The initial lookup is a consistent read. If another transaction
+                // committed the same unique idempotency key after that snapshot,
+                // force a current/locking read so duplicate-key recovery can see it.
+                $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
                 if ($existing !== null) {
                     $idempotencyValidator->assertMatches(
                         $idempotencyPayload,
