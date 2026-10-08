@@ -25,7 +25,7 @@ final class FiscalCorrectionClassificationHttpEndpointTest
         foreach ([
             'InternalApiAuthenticator',
             'InternalApiRequestRepository',
-            'InternalRectificationScopeResolver',
+            'InternalFiscalCorrectionScopeResolver',
             'FiscalCorrectionClassifier',
             'FiscalCorrectionDecisionRepository',
             'SifAuditEventRepository',
