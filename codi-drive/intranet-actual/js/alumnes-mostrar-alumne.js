@@ -1374,6 +1374,9 @@ function mostrarModalConsultaInformacio(id) {
 						url: path + "alumnes/sifFactures.php",
 						method: "POST",
 						contentType: "application/json; charset=utf-8",
+						headers: {
+							"X-Requested-With": "XMLHttpRequest"
+						},
 						data: JSON.stringify({
 							action: "view_by_enrollment",
 							id_insc: idInscFactura
