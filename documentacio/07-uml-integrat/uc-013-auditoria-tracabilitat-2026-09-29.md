@@ -159,7 +159,7 @@ Per tant, la discrepància 20 %/25 % queda com a decisió de negoci, no com a co
 | --- | --- | --- |
 | UC13-GAP-DOC-CLASSES | Falta classes ACTUAL/FINAL separades a main | **TANCAT EN BRANCA** |
 | UC13-GAP-DOC-SEQUENCES | Falta seqüències ACTUAL/FINAL separades | **TANCAT EN BRANCA** |
-| UC13-GAP-COURSE-CONTRACT | Falta contracte FINAL separat del canvi de curs | **TANCAT DOCUMENTALMENT**; executor encara pendent |
+| UC13-GAP-COURSE-CONTRACT | Falta contracte FINAL separat del canvi de curs | **TANCAT DOCUMENTALMENT I IMPLEMENTAT AL PR #223**; evidència CI/preproducció pendent |
 | UC13-GAP-MONEY-FLOAT | Imports UC-013 comparats/calculats amb float | **TANCAT EN NUCLI AUDITAT DE LA BRANCA** amb `DecimalAmount`; CI pendent |
 | UC13-GAP-PREPROD-ASSET-HOST | JS/CSS carregats des de producció en preproducció | **TANCAT EN BRANCA** a superfícies auditades; contract-test afegit |
 | UC13-GAP-MENU-FLAG | Menú podia aparèixer amb UI deshabilitada | **TANCAT EN BRANCA** |
@@ -172,6 +172,6 @@ Per tant, la discrepància 20 %/25 % queda com a decisió de negoci, no com a co
 - **DOCUMENTAT:** avançat; paquet ACTUAL/FINAL completat a la branca.
 - **IMPLEMENTAT:** nucli de doble facturació + baixa a `main`; canvi de curs específic implementat al PR #223.
 - **VERIFICAT ESTÀTICAMENT:** sí per les peces revisades.
-- **CI SHA BRANCA:** pendent.
+- **CI SHA BRANCA:** workflows creats però sense runner/steps; no acrediten execució del suite.
 - **PREPRODUCCIÓ/NAVEGADOR:** pendent.
 - **PRODUCCIÓ:** no acreditada.
