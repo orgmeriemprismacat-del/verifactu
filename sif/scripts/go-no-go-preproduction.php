@@ -221,6 +221,7 @@ $checks = [
     ]),
     'redsys_gift_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/GiftAeatInvoicePayloadEnricher.php',
+        'src/Service/GiftPurchaseCommercialStager.php',
         'src/Service/GiftPaymentNotificationService.php',
         'src/Service/RedsysGiftInvoiceService.php',
         'src/Service/RedsysGiftPaymentIntentService.php',
