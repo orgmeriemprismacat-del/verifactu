@@ -46,6 +46,14 @@ on:
       - "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js"
       - "codi-drive/web-actual/EdicioPack.php"
       - "codi-drive/web-actual/Pack.php"
+      - "codi-drive/web-actual/DescompteGrup.php"
+      - "codi-drive/web-actual/inc/GroupedPaymentAccessToken.php"
+      - "codi-drive/web-actual/pagina_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php"
+      - "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js"
+      - "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
       - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
       - "codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php"
@@ -187,6 +195,12 @@ jobs:
           php -l codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php
           php -l codi-drive/web-actual/EdicioPack.php
           php -l codi-drive/web-actual/Pack.php
+          php -l codi-drive/web-actual/DescompteGrup.php
+          php -l codi-drive/web-actual/inc/GroupedPaymentAccessToken.php
+          php -l codi-drive/web-actual/pagina_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/pagina_confirmacio_descompte_grup.php
+          php -l codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php
           php -l codi-drive/web-actual/inc/buscantPacksDisponibles.php
           php -l codi-drive/web-actual/inc/PublicWebMutationAuthorization.php
           php -l codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php
@@ -216,6 +230,8 @@ jobs:
           node --check codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentRegal.min.js
           php -l codi-drive/web-actual/templates/inscripcions/enviamentPack.php
           node --check codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js
+          node --check codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js
+          node --check codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js
 
       - name: Lint UC-018 gift redemption web flow
         run: |
