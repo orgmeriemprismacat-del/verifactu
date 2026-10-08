@@ -45,6 +45,8 @@ $checks = [
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
+    'legacy_preu_table' => false,
+    'legacy_descomptes_table' => false,
 ];
 $errors = [];
 
@@ -77,6 +79,8 @@ try {
     $checks['legacy_database_connectivity'] = true;
     $checks['legacy_inscripcions_table'] = tableExists($legacyDb, 'inscripcions');
     $checks['legacy_curs_table'] = tableExists($legacyDb, 'curs');
+    $checks['legacy_preu_table'] = tableExists($legacyDb, 'preu');
+    $checks['legacy_descomptes_table'] = tableExists($legacyDb, 'descomptes');
 } catch (\Throwable $exception) {
     $errors['legacy_database'] = $exception->getMessage();
 }
