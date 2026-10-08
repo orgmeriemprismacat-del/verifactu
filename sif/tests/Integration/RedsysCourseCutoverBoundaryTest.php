@@ -297,6 +297,27 @@ final class RedsysCourseCutoverBoundaryTest
         Assert::same(false, str_contains($source, '$recentTitulat == 0;'));
     }
 
+    public function testCourseDescriptionUsesServerValidatedTitleInsteadOfBrowserPost(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/pagina_efectuar_pagament_automatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString("\$validatedCheckout['course_title']", $source);
+            Assert::same(false, str_contains($source, "\$_POST['titol']"));
+        }
+
+        foreach ([
+            'codi-drive/web-actual/inc/JasomNovicePaymentGate.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/inc/JasomNovicePaymentGate.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('c.NOM_CURS', $source);
+            Assert::stringContainsString("'course_title' => \$courseTitle", $source);
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
