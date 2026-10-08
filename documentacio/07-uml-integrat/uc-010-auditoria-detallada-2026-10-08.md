@@ -302,7 +302,7 @@ El nou orquestrador **no registra, no activa i no desplega**; només valida una 
 | ID | Severitat | Troballa | Correcció PR #212 |
 | --- | --- | --- | --- |
 | UC010-AUD-42 | Operativa | el launch real HMAC/sessió del panell només tenia integració automatitzada, no una prova HTTP d'entorn reutilitzable | `e2e-version-panel.php` read-only: 303, cookie, CSRF, runtime, list, logout i invalidació |
-| UC010-AUD-43 | Operativa | candidata→declaració→activació/replay de preproducció depenia d'una checklist manual | `e2e-version-governance-preproduction.php` amb triple guard: env test/preproduction + `--execute` + `SIF_UC010_E2E_MUTATION_ENABLED=1`; dry-run per defecte i `RUN_ID` idempotent |
+| UC010-AUD-43 | Operativa | candidata→declaració→activació/replay de preproducció depenia d'una checklist manual | `e2e-version-governance-preproduction.php` amb guard reforçat: env test/preproduction + `--execute` + `SIF_UC010_E2E_MUTATION_ENABLED=1` + BD esperada exacta; dry-run per defecte i `RUN_ID` idempotent |
 
 Després d'aquests canvis, el pendent E2E és **executar** les eines sobre l'entorn real i custodiar els JSON, no desenvolupar el recorregut.
 
@@ -315,3 +315,13 @@ Després d'aquests canvis, el pendent E2E és **executar** les eines sobre l'ent
 | UC010-AUD-45 | Alta | el servei només permet activar una versió una vegada, però SQL directe podia afegir un segon journal per la mateixa `UUID_VERSION` | índex únic `uq_sif_version_activation_once`, schema check, evidence check `single_activation_for_version` i regressió `INSERT ... SELECT` directa |
 
 Aquests controls porten a BD els invariants que ja imposava el servei i eviten que una escriptura SQL externa fabriqui una història d'activació incompatible amb el model d'estats.
+
+
+## 19. Continuació 2026-10-08 · identitat segura dels targets E2E
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-46 | Alta | `e2e-version-panel.php` només bloquejava explícitament el host productiu quan `SIF_ENV=preproduction`; un `SIF_ENV=test` mal configurat podia apuntar a producció | `SIF_E2E_VERSION_EXPECTED_HOST` passa a ser obligatori sempre, el host ha de coincidir exactament i ha de ser diferent de `SIF_PRODUCTION_HOST` |
+| UC010-AUD-47 | Crítica | el mode mutador controlava `SIF_ENV`, `--execute` i feature flag, però no la identitat física de la BD; un entorn mal etiquetat podia apuntar a una BD no prevista | `SIF_UC010_E2E_EXPECTED_DB` obligatori + `SELECT DATABASE()` + coincidència exacta abans de qualsevol mutació |
+
+Aquests guards converteixen el mode mutador en **quàdruple gate**: entorn admès + `--execute` + feature flag + identitat exacta de BD.
