@@ -112,6 +112,13 @@ final class PaymentRepository
         }
 
         if ($existing !== null) {
+            foreach ($receipts as $receipt) {
+                $this->assertReceiptCompatibleWithPayment(
+                    $receipt,
+                    $existing
+                );
+            }
+
             $this->claimExternalReceipts(
                 $db,
                 $payload,
