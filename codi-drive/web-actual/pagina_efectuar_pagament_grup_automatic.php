@@ -108,6 +108,67 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($packCallbackUrl === '' || !$callbackSecure) {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
+            } elseif (in_array('G', $preflightTypes, true) && $groupCutoverEnabled) {
+                $paymentAllowed = in_array(
+                    $packPaymentUrl,
+                    [
+                        'https://sis.redsys.es/sis/realizarPago',
+                        'https://sis-t.redsys.es:25443/sis/realizarPago',
+                    ],
+                    true
+                );
+                if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
+                    throw new RuntimeException('REDSYS_GROUP_CONFIGURATION_NOT_AVAILABLE');
+                }
+                if ($preflightTypes !== ['G']) {
+                    throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
+                }
+
+                require_once __DIR__ . '/inc/GroupPaymentGate.php';
+                require_once __DIR__ . '/inc/SifPaymentIntentClient.php';
+
+                $validatedGroupCheckout = GroupPaymentGate::assertCanPrepare(
+                    $preflightDb->connexio,
+                    $_POST
+                );
+
+                $groupOrder = (string) random_int(100000000000, 999999999999);
+                $intent = (new SifPaymentIntentClient())->create([
+                    'ds_order' => $groupOrder,
+                    'idpag' => (int) $validatedGroupCheckout['idpag'],
+                    'source_type' => 'GRUP',
+                    'source_id' => (string) $validatedGroupCheckout['source_id'],
+                    'expected_amount' => (string) $validatedGroupCheckout['payment_amount'],
+                    'currency' => 'EUR',
+                    'terminal' => $packTerminal,
+                    'snapshot' => $validatedGroupCheckout['snapshot'],
+                ]);
+
+                $canonicalGroupOrder = trim((string) ($intent['ds_order'] ?? ''));
+                if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $canonicalGroupOrder) !== 1) {
+                    throw new RuntimeException('GROUP_INTENT_ORDER_MISMATCH');
+                }
+                $groupOrder = $canonicalGroupOrder;
+
+                $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+                $callbackParts = parse_url($groupCallbackUrl);
+                $callbackScheme = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['scheme'] ?? ''))
+                    : '';
+                $callbackHost = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['host'] ?? ''))
+                    : '';
+                $allowLocalHttp = filter_var(
+                    getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                $callbackSecure = $callbackScheme === 'https'
+                    || ($allowLocalHttp
+                        && $callbackScheme === 'http'
+                        && in_array($callbackHost, ['127.0.0.1', 'localhost', '::1'], true));
+                if ($groupCallbackUrl === '' || !$callbackSecure) {
+                    throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
+                }
             }
         } catch (Throwable $exception) {
             if (in_array('P', $preflightTypes, true)) {
