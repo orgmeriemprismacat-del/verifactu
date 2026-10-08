@@ -64,6 +64,19 @@ final class CourseChangeCommandService
                     'Course change paid funds have no confirmed SIF or ledger provenance'
                 );
             }
+            if ($provenance === 'SIF_INVOICE_ATTRIBUTION_REVIEW') {
+                throw SifException::conflict(
+                    'Course change invoice payments cannot be attributed unambiguously to the source enrollment'
+                );
+            }
+            if (($preview['invoice_resolution'] ?? '') !== 'MULTIPLE'
+                && (($preview['impact']['fiscal_decision'] ?? '')
+                    !== 'REVIEW_REQUIRED')
+            ) {
+                throw SifException::conflict(
+                    'Course change preview requires review before confirmation'
+                );
+            }
         }
 
         if (($preview['invoice_resolution'] ?? '') === 'MULTIPLE'
