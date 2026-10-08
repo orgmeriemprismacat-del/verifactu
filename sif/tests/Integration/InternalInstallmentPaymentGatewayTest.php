@@ -133,6 +133,89 @@ final class InternalInstallmentPaymentGatewayTest
         );
     }
 
+    public function testAuditsEffectiveAuthorizedRoleForMultiroleActor(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $result = $this->gateway($db, ['FACTURACIO'])->register(
+            $db,
+            $this->actor(
+                'gestio-multi',
+                ['CONSULTA', 'FACTURACIO'],
+                '77777777-7777-4777-8777-777777777777'
+            ),
+            [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'input' => [
+                    'amount' => '40.00',
+                    'movement_date' => '2026-06-12',
+                    'id_insc' => 10,
+                    'operation_id' => 'MULTIROLE-001',
+                    'reference' => 'TRF-MULTIROLE-001',
+                ],
+            ]
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(
+            'FACTURACIO',
+            (string) $db->query(
+                'SELECT ACTOR_ROLE FROM payment_action_event ORDER BY ID LIMIT 1'
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(DISTINCT ACTOR_ROLE)
+                 FROM payment_action_event
+                 WHERE ACTOR_ROLE = 'FACTURACIO'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testAuditReceiptHashFallsBackToReferenceWhenDsOrderIsEmpty(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $this->gateway($db, ['FACTURACIO'])->register(
+            $db,
+            $this->actor(
+                'gestio-hash',
+                ['FACTURACIO'],
+                '88888888-8888-4888-8888-888888888888'
+            ),
+            [
+                'uuid_factura' => $invoice['uuid_factura'],
+                'input' => [
+                    'amount' => '40.00',
+                    'movement_date' => '2026-06-12',
+                    'id_insc' => 10,
+                    'operation_id' => 'HASH-REF-001',
+                    'ds_order' => '',
+                    'reference' => 'TRF-HASH-REFERENCE',
+                ],
+            ]
+        );
+
+        $changeset = (string) $db->query(
+            'SELECT CHANGESET_JSON
+             FROM payment_action_event
+             WHERE RESULT = \'REQUESTED\'
+             LIMIT 1'
+        )->fetchColumn();
+
+        Assert::stringContainsString(
+            hash('sha256', 'TRF-HASH-REFERENCE'),
+            $changeset
+        );
+    }
+
     public function testRejectsActorWithoutInstallmentRoleAndAuditsDenial(): void
     {
         $db = TestDatabase::fresh();
