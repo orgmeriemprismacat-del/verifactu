@@ -16,7 +16,7 @@ final class RedsysCallbackEvidenceVerifier
         $intent = $this->one(
             $db,
             'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
-                    EXPECTED_AMOUNT, CURRENCY, TERMINAL, STATUS
+                    EXPECTED_AMOUNT, CURRENCY, TERMINAL, STATUS, SNAPSHOT_JSON
              FROM redsys_payment_intent
              WHERE DS_ORDER = ?',
             [$dsOrder]
@@ -108,6 +108,33 @@ final class RedsysCallbackEvidenceVerifier
             )
             : null;
 
+        $invoiceOriginIds = $uuidFactura !== ''
+            ? $this->ids(
+                $db,
+                "SELECT SOURCE_ID
+                 FROM fact_rels
+                 WHERE UUID_FACTURA = ?
+                   AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND RELATION_TYPE = 'ORIGIN'
+                 ORDER BY SOURCE_ID",
+                [$uuidFactura]
+            )
+            : [];
+
+        $coverageOriginIds = $uuidFactura !== ''
+            ? $this->ids(
+                $db,
+                "SELECT SOURCE_ID
+                 FROM invoice_before_payment_coverage
+                 WHERE UUID_FACTURA = ?
+                   AND SOURCE_TYPE = 'INSCRIPCIO'
+                 ORDER BY SOURCE_ID",
+                [$uuidFactura]
+            )
+            : [];
+
+        $snapshotOriginIds = $this->snapshotInscriptionOrigins($intent);
+
         $expectedAmount = $this->money($intent['EXPECTED_AMOUNT'] ?? null);
         $notificationAmount = $this->money($notification['IMPORT'] ?? null);
         $paymentAmount = $this->money($payment['IMPORT'] ?? null);
@@ -157,8 +184,15 @@ final class RedsysCallbackEvidenceVerifier
             'allocation_amount_matches_payment' => $allocatedAmount !== ''
                 && $allocatedAmount === $paymentAmount,
             'origin_relations_present' => $originCount > 0,
+            'invoice_origin_set_matches_snapshot' => $snapshotOriginIds !== []
+                && $invoiceOriginIds === $snapshotOriginIds,
             'uc004_coverage_complete_if_reused' => !$invoiceBeforePayment
-                || ($originCount > 0 && $coveredOriginCount === $originCount),
+                || (
+                    $originCount > 0
+                    && $coveredOriginCount === $originCount
+                    && $coverageOriginIds === $snapshotOriginIds
+                    && $invoiceOriginIds === $snapshotOriginIds
+                ),
         ];
 
         $failed = array_keys(array_filter(
@@ -197,8 +231,90 @@ final class RedsysCallbackEvidenceVerifier
                 'payment_amount' => $paymentAmount !== '' ? $paymentAmount : null,
                 'inscription_origin_count' => $originCount,
                 'covered_origin_count' => $coveredOriginCount,
+                'origin_set_matches_snapshot' => $snapshotOriginIds !== []
+                    && $invoiceOriginIds === $snapshotOriginIds,
             ],
         ];
+    }
+
+    private function snapshotInscriptionOrigins(?array $intent): array
+    {
+        if (!is_array($intent)) {
+            return [];
+        }
+
+        $raw = $intent['SNAPSHOT_JSON'] ?? null;
+        if (!is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        try {
+            $snapshot = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        if (!is_array($snapshot)) {
+            return [];
+        }
+
+        $origins = [];
+        $inscription = $snapshot['inscription'] ?? null;
+        if (is_array($inscription)) {
+            $this->addOrigin($origins, $inscription['ID'] ?? $inscription['id'] ?? null);
+        }
+
+        foreach ($snapshot['items'] ?? [] as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $candidate = $item['inscription'] ?? null;
+            if (!is_array($candidate)) {
+                continue;
+            }
+
+            $this->addOrigin(
+                $origins,
+                $candidate['ID'] ?? $candidate['id'] ?? null
+            );
+        }
+
+        $ids = array_keys($origins);
+        sort($ids, SORT_NUMERIC);
+
+        return $ids;
+    }
+
+    private function addOrigin(array &$origins, mixed $value): void
+    {
+        if (is_string($value) && ctype_digit($value)) {
+            $value = (int) $value;
+        }
+
+        if (is_int($value) && $value > 0) {
+            $origins[$value] = true;
+        }
+    }
+
+    private function ids(\PDO $db, string $sql, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $values = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        $ids = [];
+        foreach (is_array($values) ? $values : [] as $value) {
+            $id = (int) $value;
+            if ($id > 0) {
+                $ids[$id] = true;
+            }
+        }
+
+        $result = array_keys($ids);
+        sort($result, SORT_NUMERIC);
+
+        return $result;
     }
 
     private function one(\PDO $db, string $sql, array $params): ?array
