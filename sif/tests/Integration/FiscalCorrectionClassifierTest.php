@@ -469,6 +469,44 @@ final class FiscalCorrectionClassifierTest
         Assert::same('R5', $result['classification']['invoice_type']);
     }
 
+    public function testRejectsAlreadyRectificativeSourceInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|CLASSIFY|SOURCE-R',
+            ])
+        );
+
+        $db->prepare(
+            "UPDATE factura SET TIPUS_SERIE = 'R', TIPUS_FACTURA = 'R4'
+             WHERE UUID_FACTURA = ?"
+        )->execute([$issued['uuid_factura']]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a024'),
+                $issued['uuid_factura'],
+                $this->correction(),
+                [
+                    'reason_code' => 'SECOND_RECTIFICATION',
+                    'invoice_type' => 'R4',
+                    'rectification_mode' => 'DIFERENCIES',
+                ]
+            ),
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testMoneyNormalizationIsExactAndRejectsExcessPrecision(): void
     {
         $db = TestDatabase::fresh();
