@@ -258,7 +258,8 @@ final class CourseChangeCommandServiceTest
             'rectification_invoice_uuid' => '22222222-2222-4222-8222-222222222222',
             'replacement_invoice_uuid' => '33333333-3333-4333-8333-333333333333',
         ]);
-        Assert::same('ACADEMIC_PENDING', $fiscal['status']);
+        Assert::same('ECONOMIC_PENDING', $fiscal['status']);
+        Assert::same('ECONOMIC', $fiscal['next_phase']);
     }
 
     public function testSuccessiveChangeLinksPreviousCompletedEvent(): void
