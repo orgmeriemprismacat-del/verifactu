@@ -19,9 +19,11 @@ $internalApi = (array) ($config['internal_api'] ?? []);
 $readRoles = normalizeRoles((array) ($incidentConfig['read_roles'] ?? []));
 $manageRoles = normalizeRoles((array) ($incidentConfig['manage_roles'] ?? []));
 $missingManageReadRoles = array_values(array_diff($manageRoles, $readRoles));
+$environment = strtolower(trim((string) ($config['env'] ?? 'local')));
+$intranetBaseUrl = trim((string) ($panelConfig['intranet_base_url'] ?? ''));
 
 $checks = [
-    'environment_not_production' => in_array((string) ($config['env'] ?? ''), ['test', 'preproduction'], true),
+    'environment_not_production' => in_array($environment, ['test', 'preproduction'], true),
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
     'php_openssl' => extension_loaded('openssl'),
     'incident_read_roles_configured' => $readRoles !== [],
@@ -38,6 +40,7 @@ $checks = [
     'panel_clock_skew_valid' => (int) ($panelConfig['max_clock_skew_seconds'] ?? 0) >= 30
         && (int) ($panelConfig['max_clock_skew_seconds'] ?? 0) <= 300,
     'panel_session_name_configured' => trim((string) ($panelConfig['session_name'] ?? '')) !== '',
+    'panel_intranet_base_url_valid' => validIntranetBaseUrl($intranetBaseUrl, $environment),
     'panel_files_present' => allFilesPresent($baseDir, [
         'public/sif/incidencies/index.php',
         'public/sif/incidencies/actions.php',
@@ -71,7 +74,7 @@ $result = [
     'ok' => $failed === [],
     'scope' => 'uc-008-incident-panel-preflight',
     'production_authorized' => false,
-    'environment' => (string) ($config['env'] ?? 'local'),
+    'environment' => $environment,
     'checks' => $checks,
 ];
 
@@ -122,4 +125,34 @@ function tableExists(\PDO $db, string $table): bool
     $stmt->execute([$table]);
 
     return $stmt->fetchColumn() !== false;
+}
+
+
+function validIntranetBaseUrl(string $url, string $environment): bool
+{
+    $parts = parse_url($url);
+    if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
+        return false;
+    }
+
+    $host = strtolower(trim((string) ($parts['host'] ?? '')));
+    if (preg_match('/^intranet(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
+        return false;
+    }
+
+    $expectedHost = match ($environment) {
+        'preproduction' => 'intranet-pre.prisma.cat',
+        'test' => 'intranet-test.prisma.cat',
+        default => null,
+    };
+    if ($expectedHost !== null && $host !== $expectedHost) {
+        return false;
+    }
+
+    return in_array((string) ($parts['path'] ?? ''), ['', '/'], true)
+        && (!isset($parts['port']) || (int) $parts['port'] === 443)
+        && !isset($parts['user'])
+        && !isset($parts['pass'])
+        && !isset($parts['query'])
+        && !isset($parts['fragment']);
 }
