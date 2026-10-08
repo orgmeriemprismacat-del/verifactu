@@ -158,6 +158,37 @@ try {
         );
     }
 
+    $hasCompensationAllocation = false;
+    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+        if (is_array($allocation)
+            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
+                === 'CREDIT_COMPENSATION'
+        ) {
+            $hasCompensationAllocation = true;
+            break;
+        }
+    }
+
+    if ($method === 'COMPENSACIO' || $hasCompensationAllocation) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_COMPENSATION_ROUTE_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_COMPENSATION_ROUTE_REQUIRED',
+        ]));
+
+        throw SifException::conflict(
+            'Credit compensations must use the dedicated UC-006 flow'
+        );
+    }
+
     $hasClaimAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
