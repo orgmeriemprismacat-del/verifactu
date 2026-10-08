@@ -114,8 +114,8 @@ final class InvoiceQueryIntranetPreflightScriptTest
             }
         }
 
-        if (str_contains($source, "$result['secret']")
-            || str_contains($source, "'secret' => $secret")
+        if (str_contains($source, "\$result['secret']")
+            || str_contains($source, "'secret' => \$secret")
         ) {
             Assert::fail('UC-007 intranet preflight must never expose the shared secret.');
         }
