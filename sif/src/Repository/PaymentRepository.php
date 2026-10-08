@@ -228,6 +228,25 @@ final class PaymentRepository
         string $uuidPayment
     ): void {
         foreach ($this->externalReceipts($payload) as $receipt) {
+            $existingStmt = $db->prepare(
+                'SELECT UUID_PAYMENT
+                 FROM payment_external_receipt_claim
+                 WHERE RECEIPT_KEY = ?
+                 FOR UPDATE'
+            );
+            $existingStmt->execute([$receipt['key']]);
+            $claimedPayment = $existingStmt->fetchColumn();
+
+            if ($claimedPayment !== false) {
+                if ((string) $claimedPayment !== $uuidPayment) {
+                    throw SifException::conflict(
+                        'External receipt is already claimed by another payment'
+                    );
+                }
+
+                continue;
+            }
+
             $db->prepare(
                 'INSERT INTO payment_external_receipt_claim (
                     RECEIPT_KEY, RECEIPT_TYPE, RECEIPT_VALUE, UUID_PAYMENT
