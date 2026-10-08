@@ -102,6 +102,52 @@ final class UsocCourseChangeContractTest
         Assert::stringContainsString('DecimalAmount::normalize($value)', $repository);
     }
 
+    public function testSifManagedCourseChangeQueuesCommunicationAfterLegacyHandoff(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php'
+        );
+        $executor = file_get_contents(
+            $root . '/sif/src/Service/UsocCourseChangeExecutionService.php'
+        );
+
+        if ($endpoint === false || $executor === false) {
+            Assert::fail('Could not read USOC course-change communication contract');
+        }
+
+        Assert::stringContainsString(
+            "'notification_recipients' => $notificationRecipients",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            "mb_strtolower(trim((string) $source['email']), 'UTF-8')",
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'NotificationOutboxRepository',
+            $executor
+        );
+        Assert::stringContainsString(
+            "'template_code' => 'COURSE_CHANGE_CONFIRMED'",
+            $executor
+        );
+        Assert::stringContainsString(
+            "'template_version' => 'UC071-V1'",
+            $executor
+        );
+
+        $handoffGate = strpos(
+            $executor,
+            'USOC course change legacy handoff must be durably confirmed before execution'
+        );
+        $notification = strpos($executor, '$this->enqueueNotifications(');
+
+        Assert::same(true, is_int($handoffGate));
+        Assert::same(true, is_int($notification));
+        Assert::same(true, $handoffGate < $notification);
+    }
+
     public function testSifModelsEntityPartAsIndependentUsocAmount(): void
     {
         $root = dirname(__DIR__, 3);
