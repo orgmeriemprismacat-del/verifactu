@@ -10,6 +10,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
@@ -25,6 +26,7 @@ use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyCourseInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 
@@ -69,14 +71,26 @@ try {
     $discountSnapshot = (new DiscountSnapshotFileReader())->read($discountFile);
     $notifications = new RedsysNotificationRepository();
     $legacySnapshots = new LegacyCourseSnapshotRepository();
+    $paymentRepository = new PaymentRepository(
+        new UuidGenerator(),
+        new PaymentStatusCalculator()
+    );
+    $transactionRunner = new TransactionRunner($sifDb);
+    $paymentValidator = new PaymentPayloadValidator();
     $invoiceService = new InvoiceService(
-        new TransactionRunner($sifDb),
+        $transactionRunner,
         new InvoicePayloadValidator(),
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
-        new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        $paymentValidator,
+        $paymentRepository
     );
+    $paymentService = new PaymentService(
+        $transactionRunner,
+        $paymentValidator,
+        $paymentRepository
+    );
+    $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     $service = new RedsysCourseInvoiceService(
         $notifications,
         $legacySnapshots,
@@ -90,7 +104,9 @@ try {
         'v1',
         new CourseEnrollmentFundAllocationService(
             new EnrollmentFundMovementRepository(new UuidGenerator())
-        )
+        ),
+        $beforePaymentCoverage,
+        $paymentService
     );
 
     $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $discountSnapshot);
