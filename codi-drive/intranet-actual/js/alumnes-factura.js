@@ -689,6 +689,16 @@ function uc074RenderClassificationPanel(view) {
 		return html + '</div>';
 	}
 
+	var sourceInvoiceType = String(invoice.tipus_factura || '').toUpperCase();
+	if (sourceInvoiceType === 'F2') {
+		html += '<div class="alert alert-warning">Les factures F2 estan admeses tècnicament pel SIF però el seu flux funcional no està acreditat per UC-005 en la versió 1.0.0. No es pot aprovar R5 des d’aquest panell.</div>';
+		return html + '</div>';
+	}
+	if (sourceInvoiceType !== 'F1') {
+		html += '<div class="alert alert-warning">El tipus de factura original no forma part del flux UC-005 acreditat en aquesta versió.</div>';
+		return html + '</div>';
+	}
+
 	if (!simpleExemptProfile) {
 		html += '<div class="alert alert-warning">Aquesta factura no pertany al perfil simple exempt suportat per aquest formulari. La classificació queda bloquejada aquí i requereix un canal fiscal amb desglossament explícit.</div>';
 		return html + '</div>';
@@ -699,18 +709,12 @@ function uc074RenderClassificationPanel(view) {
 	html += '<div class="form-row">';
 	html += '<div class="form-group col-md-4"><label>Tipus rectificativa</label><select class="form-control form-control-sm uc074-invoice-type">';
 	html += '<option value="">— Selecciona segons el motiu —</option>';
-	var sourceInvoiceType = String(invoice.tipus_factura || '').toUpperCase();
-	var sourceIsSimplified = sourceInvoiceType === 'F2';
-	var fiscalTypeOptions = sourceIsSimplified
-		? [
-			['R5', 'R5 · rectificació de factura simplificada']
-		]
-		: [
-			['R1', 'R1 · error fundat en dret / art. 80.1, 80.2 i 80.6 LIVA'],
-			['R2', 'R2 · concurs de creditors (art. 80.3 LIVA)'],
-			['R3', 'R3 · crèdit incobrable (art. 80.4 LIVA)'],
-			['R4', 'R4 · resta de causes / dada no monetària']
-		];
+	var fiscalTypeOptions = [
+		['R1', 'R1 · error fundat en dret / art. 80.1, 80.2 i 80.6 LIVA'],
+		['R2', 'R2 · concurs de creditors (art. 80.3 LIVA)'],
+		['R3', 'R3 · crèdit incobrable (art. 80.4 LIVA)'],
+		['R4', 'R4 · resta de causes / dada no monetària']
+	];
 	fiscalTypeOptions.forEach(function(option) {
 		html += '<option value="' + option[0] + '">' + uc007EscapeHtml(option[1]) + '</option>';
 	});
