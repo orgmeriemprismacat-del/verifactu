@@ -121,6 +121,9 @@ php sif/scripts/preflight-sif.php
 - [x] prova NO-GO si un rol gestor no té també lectura.
 - [x] comprovació read-only: el preflight no emet factures, no registra pagaments i no tanca incidències.
 - [x] `panel_intranet_base_url_valid`: el preflight SIF rebutja una base d'intranet de producció quan l'entorn és preproducció.
+- [x] `SIF_PANEL_SESSION_MAX_AGE` validat i documentat; TTL recomanat 1800 s.
+- [x] evidència de preproducció lligada al SHA real desplegat mitjançant `SIF_RUNTIME_GIT_REVISION` + `SIF_UC008_EXPECTED_GIT_REVISION`.
+- [x] gate final rebutja evidències antigues/futures fora de `SIF_UC008_EVIDENCE_MAX_AGE_SECONDS`.
 - [x] integració dels checks UC-008 dins `go-no-go-preproduction.php`.
 - [x] preflight integrat al verificador agregat; l'execució real queda consolidada al punt únic de preproducció de l'apartat 10.
 
