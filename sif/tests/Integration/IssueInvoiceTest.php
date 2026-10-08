@@ -128,13 +128,33 @@ final class IssueInvoiceTest
             ->issueInvoice($withoutYear);
         Assert::same(true, $replayWithoutYear['idempotency_reused']);
 
-        // A different explicitly supplied year is a changed idempotent
-        // command and must not be accepted as the same invoice.
-        $changedYear = $payload;
-        $changedYear['year'] = 2027;
+        // Normal production builders send the current fiscal year on every
+        // attempt. A next-year retry with the same immutable economic payload
+        // must return the original invoice.
+        $newYearBuilderPayload = $payload;
+        $newYearBuilderPayload['year'] = 2027;
+        $replayWithBuilderYear = self::serviceFor($db, $nextYearResolver)
+            ->issueInvoice($newYearBuilderPayload);
+        Assert::same(true, $replayWithBuilderYear['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $replayWithBuilderYear['uuid_factura']);
+
+        // A changed year that is neither the original nor the server year
+        // remains invalid for this idempotency key.
+        $unexpectedYear = $payload;
+        $unexpectedYear['year'] = 2028;
         Assert::throws(
             \Prisma\Sif\Exception\SifException::class,
-            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($changedYear),
+            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($unexpectedYear),
+            409
+        );
+
+        // Even a new-year replay hint cannot disguise a changed amount.
+        $changedAmount = $newYearBuilderPayload;
+        $changedAmount['lines'][0]['total'] = '121.00';
+        $changedAmount['totals']['total'] = '121.00';
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($changedAmount),
             409
         );
 
