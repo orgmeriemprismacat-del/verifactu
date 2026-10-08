@@ -179,7 +179,10 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
   - `InternalInvoiceScopeResolverTest`;
   - `InternalApiAuthenticatorTest`;
   - `InvoiceDocumentAccessServiceTest`;
-  - `StudentEconomicMostrarAlumneBoundaryTest`.
+  - `StudentEconomicMostrarAlumneBoundaryTest`;
+  - `LegacyInvoiceMutationGuardTest`;
+  - `InvoiceQueryPreflightScriptTest`;
+  - `InvoiceQueryIntranetPreflightScriptTest`.
 - [ ] Conservar el primer run PASS d'aquest workflow sobre el head d'entrega i enllaçar-lo a l'evidència final.
 
 ### 12.3. Pendents estrictament runtime/preproducció
@@ -218,9 +221,14 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 ### 12.7. Preflight UC-007/080
 
 - [x] Creat `sif/scripts/preflight-invoice-query.php` read-only.
-- [x] Creat `InvoiceQueryPreflightScriptTest` que bloqueja mutacions/secrets.
-- [x] Afegit al workflow UC-007 dirigit.
-- [ ] Executar-lo en preproducció amb la configuració real i conservar el JSON com a evidència.
+- [x] Creat `codi-drive/intranet-actual/preflight-uc007-invoice-query.php` read-only.
+- [x] Creats `InvoiceQueryPreflightScriptTest` i `InvoiceQueryIntranetPreflightScriptTest`.
+- [x] Tots dos retornen `ok` i `ready`.
+- [x] SIF exigeix `SIF_ENV` explícit, rols disjunts, HMAC, esquema, replay i storage privat.
+- [x] Intranet exigeix entorn explícit, flags, URL/host/HTTPS, signed-path coherent, allowlist, assets i bridges.
+- [x] Existeix `codi-drive/intranet-actual/uc007-runtime.example.env` sense secrets reals.
+- [x] Afegits al workflow UC-007 dirigit.
+- [ ] Executar-los als dos hosts de preproducció i conservar els JSON com a evidència.
 
 ### 12.8. Guard de mutacions legacy
 
@@ -254,6 +262,43 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] El recorregut té protecció de cicles.
 - [x] Preflight SIF separat de preflight intranet.
 - [x] Preflight SIF valida índex únic anti-replay i columnes crítiques.
-- [x] Preflight intranet valida flags declarats, URLs HTTPS, allowlist, assets i bridges.
+- [x] Preflight intranet valida entorn explícit, flags declarats, URLs HTTPS, host d'entorn, coherència URL/signed-path, allowlist, assets i bridges.
+- [x] Totes les crides query UC-007 declaren `X-Requested-With: XMLHttpRequest` explícitament.
+- [x] Assets canònics després de l'enduriment: factura `1.8`, fitxa alumne `2.2`.
 - [x] Document de zero bytes falla tancat.
 - [ ] Executar els dos preflights als hosts reals i conservar els JSON.
+
+
+### 12.12. Passada exacta de preproducció i evidència
+
+Ordre recomanat:
+
+1. [ ] Desplegar el head candidat del PR #219 amb flags UC-007/080 encara a `0`.
+2. [ ] Executar al SIF `php sif/scripts/preflight-invoice-query.php`; conservar JSON amb `ready=true`.
+3. [ ] Executar a intranet `php preflight-uc007-invoice-query.php`; conservar JSON amb `ready=true`.
+4. [ ] Confirmar a Network que es carreguen `alumnes-factura.js?ver=1.8` i `alumnes-mostrar-alumne.js?ver=2.2`.
+5. [ ] Activar només `SIF_UC007_QUERY_ENABLED=1`.
+6. [ ] Cerca SIF per UUID, número, DNI/CIF, correu i inscripció; conservar captures/respostes sense dades sensibles innecessàries.
+7. [ ] Comprovar que cada POST a `sifFactures.php` envia `X-Requested-With: XMLHttpRequest`.
+8. [ ] Provar A → R1 → R2: cercar per inscripció de l'original i verificar que R2 apareix i obre correctament.
+9. [ ] Provar rol FULL i rol MINIMAL; verificar projecció i denegacions.
+10. [ ] Revocar un rol en BD, refrescar sessió i verificar que no es conserva accés antic.
+11. [ ] Fallback legacy: GET als tres wrappers de cerca ha de retornar 405; POST same-origin ha de continuar funcionant.
+12. [ ] Verificar que el fallback no emet control d'anul·lació ni llapis d'edició.
+13. [ ] Activar UC-080 només després de preparar storage/hash.
+14. [ ] Descarregar PDF/QR/XML vàlids; comprovar MIME, nom, mida i ledger ALLOWED.
+15. [ ] Provar hash incorrecte, fitxer absent/path fora de root i document de zero bytes; comprovar DENIED/FAILED esperat.
+16. [ ] Repetir els dos preflights amb flags finals i conservar JSON.
+17. [ ] Conservar URL del workflow UC-007 verd sobre el mateix head.
+
+Evidència mínima a conservar al dossier d'entrega:
+
+- SHA del head desplegat;
+- JSON preflight SIF;
+- JSON preflight intranet;
+- run id del workflow UC-007;
+- captures Network dels assets i de les crides UC-007/080;
+- consulta SQL/registre de `fiscal_document_access` sense exposar secrets;
+- abans/després de `generada` per fallback legacy;
+- resultat A/R1/R2 i FULL/MINIMAL;
+- incidències obertes si algun gate no és verd.
