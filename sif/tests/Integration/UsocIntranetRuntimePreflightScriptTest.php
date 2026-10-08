@@ -26,6 +26,7 @@ final class UsocIntranetRuntimePreflightScriptTest
             'SIF_INTERNAL_API_SECRET',
             'SIF_USOC_MENU_ROLES',
             'SIF_USOC_UI_ENABLED',
+            'SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED',
             'internal_usoc_url_https',
             'internal_usoc_url_matches_expected_host',
             'internal_usoc_url_matches_signed_path',
@@ -53,6 +54,14 @@ final class UsocIntranetRuntimePreflightScriptTest
         );
         Assert::stringContainsString(
             "(string) (getenv('SIF_USOC_UI_ENABLED') ?: '') === '1'",
+            $script
+        );
+        Assert::stringContainsString(
+            "getenv('SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED')",
+            $script
+        );
+        Assert::stringContainsString(
+            "'course_change_orchestrator_enabled'",
             $script
         );
         Assert::stringContainsString(
