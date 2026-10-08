@@ -93,7 +93,8 @@ try {
     $materialEvidence = $materialEvidenceFile === null
         ? null
         : (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
-            $materialEvidenceFile
+            $materialEvidenceFile,
+            'preproduction'
         );
 
     $inventory = (new HistoricalInvoiceInventoryService())->inventory(
