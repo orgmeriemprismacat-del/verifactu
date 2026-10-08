@@ -103,6 +103,7 @@ final class RuntimeVersionInspector
             'uc010_trigger_version_no_delete' => false,
             'uc010_trigger_declaration_validate_insert' => false,
             'uc010_trigger_activation_validate_insert' => false,
+            'uc010_trigger_activation_validate_chain' => false,
         ];
 
         $index = $db->prepare(
@@ -193,6 +194,7 @@ final class RuntimeVersionInspector
             ['uc010_trigger_version_no_delete', 'sif_version', 'trg_sif_version_no_delete', 'DELETE', ['SIGNAL SQLSTATE', 'APPEND-ONLY']],
             ['uc010_trigger_declaration_validate_insert', 'sif_declaration', 'trg_sif_declaration_validate_insert', 'INSERT', ['DRAFT', 'APPROVED', 'NEW.APPROVED_AT', 'NOW(6)', 'DOCUMENT_HASH']],
             ['uc010_trigger_activation_validate_insert', 'sif_version_activation', 'trg_sif_version_activation_validate_insert', 'INSERT', ['ACTIVE_UUID_VERSION', 'NEW.UUID_VERSION', 'APPROVED', 'SUPERSEDED', 'UUID_BACKUP_EVIDENCE', 'NOW(6)']],
+            ['uc010_trigger_activation_validate_chain', 'sif_version_activation', 'trg_sif_version_activation_validate_chain', 'INSERT', ['LOCK_VERSION', 'PREVIOUS_UUID_VERSION', 'SUPERSEDED', 'ACTIVATED_AT', 'EXPECTED_PREVIOUS']],
         ] as [$key, $table, $name, $event, $tokens]) {
             $trigger->execute([$table, $name]);
             $row = $trigger->fetch(\PDO::FETCH_ASSOC);
