@@ -300,15 +300,18 @@ fons d'una factura diferent.
 
 ### Límit acadèmic corregit
 
-El repositori versiona el punt de crida a
-`Intranet::aplicaBaixaAcademicaSif()` dins
-`confirmacioBaixaSif_DonarBaixa.php`, però no la implementació interna:
-`codi-drive/intranet-actual/Intranet.php` i `IntranetProva.php` són buits
-en el snapshot auditat.
+El repositori versiona el punt de crida i també la implementació actual de
+`Intranet::aplicaBaixaAcademicaSif()`. El connector `fetch_file` havia
+retornat contingut buit perquè el fitxer és gran; la lectura directa del recurs
+GitHub i els commits 86928554/d2cb3d5 confirmen el mètode.
 
-Per això la fase acadèmica es classifica:
+La fase acadèmica queda classificada:
 
-`CALL_SITE_DOCUMENTED / IMPLEMENTATION_NOT_AUDITABLE`.
+`IMPLEMENTED / CODE_AUDITED / RUNTIME_EVIDENCE_PENDING`.
+
+El mètode separa la mutació local dels efectes econòmics/fiscals, revoca Moodle
+nou/antic, admet reintent amb `skipLegacyMutation` i transforma fallades
+Moodle en `REVIEW_REQUIRED`.
 
 ### Proves noves
 
@@ -320,5 +323,5 @@ Per això la fase acadèmica es classifica:
 ## 13. Estat revisat
 
 - **UC-016A:** `PREVIEW_PLAN_IMPLEMENTED / CONFIRM_PRODUCTIVE_BLOCKED`.
-- **UC-016B:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CONFIRM_BLOCKED`.
+- **UC-016B:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CODE_AUDITED / UI_E2E_PENDING`.
 - **Producció:** `NO-GO`.
