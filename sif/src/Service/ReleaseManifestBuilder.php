@@ -4,16 +4,20 @@ namespace Prisma\Sif\Service;
 
 final class ReleaseManifestBuilder
 {
-    public function build(string $baseDir, string $destination): array
+    public function build(string $baseDir, string $destination, string $gitRevision): array
     {
         $baseDir = realpath($baseDir) ?: '';
         $destination = trim($destination);
+        $gitRevision = strtolower(trim($gitRevision));
 
         if ($baseDir === '' || !is_dir($baseDir)) {
             throw new \RuntimeException('SIF release tree is not available.');
         }
         if ($destination === '') {
             throw new \RuntimeException('Release manifest destination is required.');
+        }
+        if (preg_match('/^[0-9a-f]{40}$/D', $gitRevision) !== 1) {
+            throw new \RuntimeException('Release manifest requires a valid runtime Git revision.');
         }
 
         $destinationDir = realpath(dirname($destination));
@@ -75,6 +79,7 @@ final class ReleaseManifestBuilder
         );
         $manifest = [
             'schema' => 1,
+            'git_revision' => $gitRevision,
             'artifact_hash' => $artifactHash,
             'files' => $files,
         ];
@@ -94,6 +99,7 @@ final class ReleaseManifestBuilder
         return [
             'ok' => true,
             'manifest_path' => $destination,
+            'git_revision' => $gitRevision,
             'artifact_hash' => $artifactHash,
             'file_count' => count($files),
         ];
