@@ -26,6 +26,34 @@ final class CommercialOperationRepository
         );
     }
 
+    /**
+     * Locks the complete commercial source scope before fiscal numbering.
+     *
+     * Multiple commercial_operation rows may legitimately exist for the same
+     * source during its lifecycle, so the schema intentionally has an index
+     * rather than a UNIQUE constraint. Invoice issuance must nevertheless
+     * serialize that scope and reject a second fiscal coverage.
+     */
+    public function findBySource(
+        \PDO $db,
+        string $sourceType,
+        string $sourceId,
+        bool $forUpdate = false
+    ): array {
+        $sql = 'SELECT * FROM commercial_operation
+                WHERE SOURCE_TYPE = ? AND SOURCE_ID = ?
+                ORDER BY UUID_OPERATION';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$sourceType, $sourceId]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        return is_array($rows) ? $rows : [];
+    }
+
 
     public function findByIntentUuid(\PDO $db, string $uuidIntent, bool $forUpdate = false): ?array
     {
