@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 /**
@@ -29,6 +30,7 @@ final class PrismaStudentCourseCheckoutService
     private CommercialOperationLineRepository $operationLines;
     private DiscountValidationRepository $discounts;
     private RedsysPaymentIntentRepository $intentRecords;
+    private RedsysNotificationRepository $intentNotifications;
     private OperationalEventRepository $events;
 
     public function __construct(
@@ -41,13 +43,15 @@ final class PrismaStudentCourseCheckoutService
         ?OperationalEventRepository $events = null,
         ?CommercialOperationPartyRepository $operationParties = null,
         ?CommercialOperationLineRepository $operationLines = null,
-        ?RedsysPaymentIntentRepository $intentRecords = null
+        ?RedsysPaymentIntentRepository $intentRecords = null,
+        ?RedsysNotificationRepository $intentNotifications = null
     ) {
         $this->operations = $operations ?? new CommercialOperationRepository();
         $this->operationParties = $operationParties ?? new CommercialOperationPartyRepository();
         $this->operationLines = $operationLines ?? new CommercialOperationLineRepository();
         $this->discounts = $discounts ?? new DiscountValidationRepository();
         $this->intentRecords = $intentRecords ?? new RedsysPaymentIntentRepository();
+        $this->intentNotifications = $intentNotifications ?? new RedsysNotificationRepository();
         $this->events = $events ?? new OperationalEventRepository($this->uuids);
     }
 
@@ -108,12 +112,29 @@ final class PrismaStudentCourseCheckoutService
                         $linkedIntent,
                         true
                     );
-                    if ($linkedOrder === null
-                        || trim((string) ($intentRequest['ds_order'] ?? '')) !== (string) $linkedOrder['DS_ORDER']
-                    ) {
+                    if ($linkedOrder === null) {
                         throw SifException::conflict(
-                            'Commercial operation is already linked to another Redsys intent.'
+                            'Commercial operation references a missing Redsys intent.'
                         );
+                    }
+
+                    $requestedOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
+                    if ($requestedOrder !== (string) $linkedOrder['DS_ORDER']) {
+                        $linkedNotification = $this->intentNotifications->findByDsOrder(
+                            $sifDb,
+                            (string) $linkedOrder['DS_ORDER']
+                        );
+                        $notificationStatus = strtoupper(
+                            trim((string) ($linkedNotification['STATUS'] ?? ''))
+                        );
+                        $replaceable = $this->intentExpired($linkedOrder)
+                            || $notificationStatus === 'ERROR';
+
+                        if (!$replaceable) {
+                            throw SifException::conflict(
+                                'Commercial operation is already linked to another active Redsys intent.'
+                            );
+                        }
                     }
                 }
             } else {
@@ -475,6 +496,22 @@ final class PrismaStudentCourseCheckoutService
             'price_json' => $priceJson,
             'tax_json' => $taxJson,
         ];
+    }
+
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false;
+        }
+
+        try {
+            $expiresAt = new \DateTimeImmutable($raw, new \DateTimeZone('UTC'));
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return $expiresAt <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     private function moneyToCents(string $value): int
