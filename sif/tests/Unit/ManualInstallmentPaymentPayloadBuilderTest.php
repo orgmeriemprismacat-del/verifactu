@@ -56,6 +56,46 @@ final class ManualInstallmentPaymentPayloadBuilderTest
         (new PaymentPayloadValidator())->validate($payload);
     }
 
+    public function testRejectsAmountsThatRequireRounding(): void
+    {
+        foreach (['10.009', '0.00'] as $invalidAmount) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualInstallmentPaymentPayloadBuilder())
+                    ->forExistingInvoice(
+                        '11111111-1111-4111-8111-111111111111',
+                        [
+                            'amount' => $invalidAmount,
+                            'movement_date' => '2026-06-12',
+                            'id_insc' => '77',
+                            'user' => 'adam',
+                        ]
+                    ),
+                422
+            );
+        }
+    }
+
+    public function testRejectsNonIntegerInstallmentEnrollmentId(): void
+    {
+        foreach (['77.0', '0', '-1'] as $invalidId) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualInstallmentPaymentPayloadBuilder())
+                    ->forExistingInvoice(
+                        '11111111-1111-4111-8111-111111111111',
+                        [
+                            'amount' => '40.00',
+                            'movement_date' => '2026-06-12',
+                            'id_insc' => $invalidId,
+                            'user' => 'adam',
+                        ]
+                    ),
+                422
+            );
+        }
+    }
+
     public function testRejectsMissingInstallmentInscription(): void
     {
         Assert::throws(SifException::class, static function (): void {
