@@ -88,7 +88,7 @@ Camps proposats:
 | `ALLOCATION_KIND` | `FULL`, `PARTIAL`, `REFERENCE` |
 | `COVERED_CENTS` | import cobert si és parcial |
 | `BILLING_NIF_CIF` | receptor/pagador fiscal |
-| `STATUS` | `ACTIVE`, `SUPERSEDED`, `RELEASED` |
+| `STATUS` | `ACTIVE`, `SUPERSEDED`, `RELEASED` · `SUPERSEDED` conserva genealogia i no equival a origin lliure |
 | `REASON_CODE` | justificació de l'excepció |
 | `CREATED_BY` | actor |
 | `CORRELATION_ID` | traça |
@@ -129,15 +129,15 @@ Dins la mateixa transacció fiscal:
 6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
 7. auditar `REASON_CODE` i referència de la fracció (`DS_ORDER`/operació quan existeixi).
 
-### Rectificativa
+### Rectificativa i canvi de curs
 
-No crea un nou claim d'`INSCRIPCIO/ORIGIN`.
+Una rectificativa no crea un nou claim d'`INSCRIPCIO/ORIGIN`.
 
 La relació fiscal és:
 
 `RECTIFICATIVA/RECTIFIES → factura original`.
 
-La cobertura original continua pertanyent a la família fiscal de la factura original.
+La cobertura original continua pertanyent a la família fiscal de la factura original i pot passar a `SUPERSEDED`, però **no** a origin genèricament disponible. Si un canvi de curs requereix `RECTIFY_AND_REISSUE`, la factura reemesa ha de crear un nou `INSCRIPCIO/ORIGIN` sobre la inscripció destí. El codi de canvi de curs ja valida aquesta relació abans de completar la fase acadèmica.
 
 ## 5. Política inicial segura
 
@@ -211,8 +211,8 @@ Cal resposta explícita per:
 3. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
 4. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
 5. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
-6. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
-7. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
+6. **canvi de curs:** resolt per al flux `RECTIFY_AND_REISSUE`: l'origin original conserva genealogia i la factura reemesa ha de reclamar la nova inscripció destí.
+7. **cancel·lació:** una cancel·lació funcional no allibera per si sola el claim fiscal; només una política fiscal explícita pot marcar-lo `SUPERSEDED`/substituït.
 8. **migracions històriques:** quines s'han de tractar com a cobertura activa?
 
 Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes o, pitjor, permetre duplicació fiscal amb una excepció massa ampla.
@@ -236,6 +236,6 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals i fraccionament fiscal Redsys ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i els canvis/cancel·lacions;
+- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i la política exacta de release/supersession per alguns cancel·lats històrics;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
 - concurrència intercanal real: **PENDENT**.
