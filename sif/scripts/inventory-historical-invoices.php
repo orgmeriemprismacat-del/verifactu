@@ -84,6 +84,7 @@ try {
         $store,
         $materialEvidence
     );
+    $result['schema'] = 'sif-historical-invoice-reconciliation-evidence/v1';
     $result['scope'] = 'historical_invoice_inventory';
     $result['environment'] = (string) ($config['env'] ?? 'local');
     $result['checked_at'] = (new DateTimeImmutable(
