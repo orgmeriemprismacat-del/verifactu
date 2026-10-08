@@ -233,7 +233,7 @@ Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obe
 | P-AEAT-04 | detall registre | JS/API | implementat |
 | P-AEAT-05 | intents | read model + UI amb `ENVIRONMENT`/`RELEASE_ID` | implementat |
 | P-AEAT-06 | reconcile | API/service | implementat |
-| P-AEAT-07 | preflight | UI/CLI amb `schema_ready` fail-closed + `required_checks` | implementat |
+| P-AEAT-07 | preflight | UI/CLI fail-closed amb `schema_ready`, `declared_invoice_scope_valid`, `required_checks` i `ready_to_send` final | implementat |
 | P-AEAT-08 | bridge AJAX | PHP | implementat |
 | P-AEAT-09 | API operativa | SIF | implementat |
 | P-AEAT-10 | worker CLI | SIF | implementat |
