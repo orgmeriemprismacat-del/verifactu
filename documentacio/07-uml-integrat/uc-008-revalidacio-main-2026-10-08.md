@@ -37,9 +37,11 @@ Aquest buit s'ha corregit al PR #214. L'estat correcte després del hardening é
 `SifInternalIncidentClient` restringeix l'API d'incidències a hosts `pay*.prisma.cat` per HTTPS, aplica la correspondència d'entorn i exigeix que la URL real coincideixi amb el path HMAC signat, sense credentials/query/fragment ni ports no HTTPS. `SifPanelLaunchToken` manté la mateixa allowlist i afegeix la regla:
 
 - `SIF_ENV=preproduction` → únicament `pay-pre.prisma.cat`;
-- `SIF_ENV=production` → únicament `pay.prisma.cat`.
+- `SIF_ENV=production` → únicament `pay.prisma.cat`;
+- `SIF_ENV=test` → únicament `pay-test.prisma.cat`;
+- `SIF_ENV=development|dev` → únicament `pay-dev.prisma.cat`.
 
-Un host incompatible provoca error abans de fer la crida interna o abans de generar el handoff. En entorns sense configuració explícita, el launch ja no cau silenciosament al host productiu.
+Un host incompatible provoca error abans de fer la crida interna o abans de generar el handoff. L'excepció HTTP de tests queda limitada a localhost explícit i continua validant que el path real coincideixi amb el path HMAC signat. En entorns sense configuració explícita, el launch ja no cau silenciosament al host productiu.
 
 ### 2.3. Retorns i deep-links del panell
 
