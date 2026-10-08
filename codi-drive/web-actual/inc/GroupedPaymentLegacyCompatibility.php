@@ -33,4 +33,39 @@ final class GroupedPaymentLegacyCompatibility
 
         return $today <= $untilRaw;
     }
+
+    public static function isTokenAllowed(
+        string $token,
+        ?DateTimeImmutable $now = null
+    ): bool {
+        $token = trim($token);
+        if ($token === ''
+            || strlen($token) > 2048
+            || !self::isAllowed($now)
+        ) {
+            return false;
+        }
+
+        $configured = trim((string) (
+            getenv('GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST') ?: ''
+        ));
+        if ($configured === '') {
+            return false;
+        }
+
+        $hash = hash('sha256', $token);
+        $entries = preg_split('/[\s,;]+/', strtolower($configured)) ?: [];
+        foreach ($entries as $entry) {
+            $entry = trim($entry);
+            if (preg_match('/^[a-f0-9]{64}$/D', $entry) !== 1) {
+                continue;
+            }
+
+            if (hash_equals($entry, $hash)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
