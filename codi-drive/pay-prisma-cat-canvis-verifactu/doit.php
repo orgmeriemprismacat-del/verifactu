@@ -36,6 +36,7 @@
 	$idPag = 0;
 	$order = '';
 	$legacyCallbackLockName = null;
+	$legacyCallbackTransactionStarted = false;
 
 	/* obtenir dades de facturació */
 	$dadesFact = [];
@@ -155,6 +156,9 @@
 				exit;
 			}
 			$connexio->closeStmt();
+
+			$connexio->beginTransaction();
+			$legacyCallbackTransactionStarted = true;
 
 			/* #################### Enviem el missatge a Gestió ####################  */
 
@@ -697,6 +701,8 @@
 													$subject, $missatge);
 			}
 
+			$connexio->commitTransaction();
+			$legacyCallbackTransactionStarted = false;
 			$connexio->releaseNamedLock($legacyCallbackLockName);
 			$legacyCallbackLockName = null;
 			$connexio->desconectarBD();
@@ -1030,6 +1036,14 @@
 	   }
 	}
 	catch (\Throwable $e) {
+		if (isset($connexio) && is_object($connexio) && $legacyCallbackTransactionStarted) {
+			try {
+				$connexio->rollbackTransaction();
+			} catch (\Throwable $ignored) {
+				// Best effort rollback before releasing the legacy callback lock.
+			}
+			$legacyCallbackTransactionStarted = false;
+		}
 		if (isset($connexio) && is_object($connexio) && $legacyCallbackLockName !== null) {
 			try {
 				$connexio->releaseNamedLock($legacyCallbackLockName);
