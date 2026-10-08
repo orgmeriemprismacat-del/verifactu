@@ -205,8 +205,35 @@ final class SifPaymentWorkspaceTest
         Assert::same(10, $payload['inscription_id']);
         Assert::same('25.00', $payload['amount']);
         Assert::same('INTRANET', $payload['source_channel']);
+        Assert::same(
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            $payload['correlation_id']
+        );
     }
 
+
+    public function testCommandIdOverridesUntrustedCorrelationInput(): void
+    {
+        $payload = \SifPaymentWorkspace::buildPaymentPayload(
+            $this->context('100.00'),
+            [
+                'operation' => 'PAY',
+                'command_id' => 'abababab-abab-4aba-8aba-abababababab',
+                'amount' => '100.00',
+                'movement_date' => '2026-10-01',
+                'method' => 'TRANSFERENCIA',
+                'bank' => 'CAIXA',
+                'reference' => 'TRF-CORRELATION-001',
+                'correlation_id' => 'browser-controlled-value',
+            ],
+            'meriem'
+        );
+
+        Assert::same(
+            'abababab-abab-4aba-8aba-abababababab',
+            $payload['correlation_id']
+        );
+    }
 
     public function testInstallmentWithMultipleEnrollmentsRequiresExplicitSelection(): void
     {
