@@ -81,6 +81,29 @@ final class InvoiceDocumentAccessServiceTest
         }
     }
 
+    public function testEmptyDocumentFailsClosedAndIsAudited(): void
+    {
+        [$db, $invoice, $id, $root] = $this->fixture();
+        try {
+            file_put_contents($root . '/invoice.pdf', '');
+            $emptyHash = hash('sha256', '');
+            $db->prepare('UPDATE factura_documents SET HASH_FITXER = ? WHERE ID = ?')
+                ->execute([$emptyHash, $id]);
+
+            Assert::throws(
+                SifException::class,
+                fn () => $this->service($db, $root)->download(
+                    $this->actor($invoice['uuid_factura'], 'FULL', 'uc007-empty'),
+                    $id
+                ),
+                503
+            );
+            $this->assertLastAudit($db, 'FAILED', 'STORAGE_UNAVAILABLE');
+        } finally {
+            $this->cleanup($root);
+        }
+    }
+
     public function testMissingBytesFailClosedAndAreAudited(): void
     {
         [$db, $invoice, $id, $root] = $this->fixture();
