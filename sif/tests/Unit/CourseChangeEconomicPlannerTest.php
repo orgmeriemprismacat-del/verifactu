@@ -52,6 +52,24 @@ final class CourseChangeEconomicPlannerTest
         Assert::same('20.00', $credit['excess_amount']);
     }
 
+    public function testCompensationRejectsMissingInvoiceContext(): void
+    {
+        $preview = $this->preview('100.00', '140.00', '25.00');
+        $preview['invoice_resolution'] = 'NONE';
+        $preview['balance']['credits'] = [[
+            'UUID_CREDIT' => 'credit-a',
+            'IMPORT_DISPONIBLE' => '25.00',
+        ]];
+
+        Assert::throws(SifException::class, static function () use ($preview): void {
+            (new CourseChangeEconomicPlanner())->plan(
+                $preview,
+                ['compensation_amount' => '20.00', 'uuid_credit' => 'credit-a'],
+                true
+            );
+        }, 409);
+    }
+
     public function testCompensationRejectsCreditOutsideCurrentBalance(): void
     {
         $preview = $this->preview('100.00', '140.00', '25.00');
@@ -74,6 +92,7 @@ final class CourseChangeEconomicPlannerTest
         return [
             'source_enrollment_id' => 10,
             'target_course' => 'CURS-B',
+            'invoice_resolution' => 'ONE',
             'balance' => ['available' => $balance],
             'impact' => [
                 'paid_amount' => $paid,
