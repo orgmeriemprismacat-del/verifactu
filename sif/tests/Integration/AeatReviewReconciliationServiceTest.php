@@ -125,6 +125,68 @@ final class AeatReviewReconciliationServiceTest
         );
     }
 
+    public function testLegacyResolutionDoesNotReuseJournalFromPreviousLifecycleCycle(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|LEGACY|STALE-JOURNAL');
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+
+        $repo = new IncidentRepository();
+        $incident = $repo->open(
+            $db,
+            $invoice['uuid_factura'],
+            'AEAT_REMOTE_RESULT_PENDING_LOCAL_COMMIT',
+            'Queue ID ' . $queue['ID'] . ': stale legacy journal regression'
+        );
+
+        Assert::same(
+            1,
+            $repo->resolveAeatQueueReview(
+                $db,
+                $invoice['uuid_factura'],
+                (int) $queue['ID']
+            )
+        );
+
+        $incidentId = (int) $incident['incident_id'];
+        $repo->updateLifecycle(
+            $db,
+            $incidentId,
+            'OPEN',
+            'MEDIUM',
+            null,
+            null,
+            null,
+            null
+        );
+
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->resolveAeatQueueReview(
+                $db,
+                $invoice['uuid_factura'],
+                (int) $queue['ID']
+            ),
+            409
+        );
+
+        Assert::same(
+            'OPEN',
+            $db->query(
+                'SELECT ESTAT FROM errors_verifactu WHERE ID = ' . $incidentId
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = {$incidentId}
+                   AND ACTION_TYPE = 'RESOLVE'
+                   AND REASON_CODE = 'AEAT_RECONCILED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testDoesNotReconcileUncertainAttempt(): void
     {
         $db = TestDatabase::fresh();
