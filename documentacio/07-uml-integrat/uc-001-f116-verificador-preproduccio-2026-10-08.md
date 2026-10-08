@@ -50,7 +50,7 @@ El verificador executa abans `preflight-invoice-issue.php` i incorpora el seu re
 - `sif_audit_event` d'`ISSUE_INVOICE`;
 - `operational_event` completat;
 - `ANY_FACT` coincideix amb l'any de `DATA_EMISSIO`;
-- `NUM_VISIBLE` coincideix amb sèrie i any;
+- `NUM_VISIBLE` coincideix **exactament** amb sèrie, any i `NUM_SEQ` (format de sis dígits);
 - factura en estat `ISSUED`.
 
 ## 5. Checks fiscals
@@ -63,6 +63,7 @@ Sobre `factura_registres.PAYLOAD_JSON`:
 - absència de `aeat_fields`/`aeat_header` aportats com a payload comercial;
 - `fiscal_snapshot_sha256` recalculat amb `PayloadIdempotencyValidator`;
 - `HASH_FACT` recalculat amb `HashCalculator` i `HASH_FACT_ANT`;
+- `HASH_FACT_ANT` comparat amb el `HASH_FACT` del registre anterior (`FISCAL_ORDER - 1`), inclòs l'enllaç `PREVIOUS_REGISTRE_ID` del control.
 - payload de la cua equivalent al registre immutable.
 
 ## 6. Evidència retornada
@@ -77,7 +78,7 @@ Només dades tècniques mínimes:
 - correlació;
 - nombre de links de `commercial_operation`.
 
-La funció de sanejament elimina qualsevol clau relacionada amb:
+La sortida del preflight només incorpora l'estat booleà, els noms dels checks i els identificadors fallits; els missatges d'error de connexió i la resta de camps del preflight no es publiquen. La funció addicional de sanejament elimina qualsevol clau relacionada amb:
 
 - secrets;
 - passwords;
@@ -94,6 +95,7 @@ La funció de sanejament elimina qualsevol clau relacionada amb:
 - UUID obligatori abans de consultar BD;
 - presència dels checks UC-001;
 - ús dels recalculadors de hash;
+- prova sobre MySQL controlat amb dues factures: alteració de sufix del número fiscal, manipulació del hash predecessor i de l'enllaç `PREVIOUS_REGISTRE_ID`;
 - caràcter read-only;
 - sanejament de dades personals/sensibles.
 
@@ -101,6 +103,6 @@ La funció de sanejament elimina qualsevol clau relacionada amb:
 
 ## 8. Estat
 
-**VERIFICADOR IMPLEMENTAT / EVIDÈNCIA REAL DE PREPRODUCCIÓ PENDENT.**
+**VERIFICADOR CORREGIT EN BRANCA / CI DEL HEAD PENDENT / EVIDÈNCIA REAL DE PREPRODUCCIÓ PENDENT.**
 
 F-116 deixa de ser “no existeix mecanisme reproduïble d'evidència” i passa a ser “cal executar el canal real i conservar la sortida del verificador”.
