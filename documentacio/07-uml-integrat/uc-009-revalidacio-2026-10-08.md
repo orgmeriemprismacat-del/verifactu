@@ -81,6 +81,15 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT DOCUMENTALMENT.
 
+### GAP09-33 — workflow UC-009 no cobria tota la frontera runtime
+
+**Correcció:**
+- paths de plantilles runtime i release example;
+- lint explícit de `AeatReleaseGate`, `SerialWorker`, `AeatPreflight`, scripts worker/preflight;
+- runner focalitzat amb release gate.
+
+**Estat:** TANCAT EN CONFIGURACIÓ CI · CI HEAD NO EXECUTAT.
+
 ### GAP09-34 — plantilles AEAT sense identitat fiscal mínima
 
 **Problema:** les plantilles per entorn no incloïen `SIF_ISSUER_NIF` / `SIF_ISSUER_NAME`, tot i que el preflight exigeix l'emissor; les plantilles TEST també deixaven l'endpoint com a placeholder encara que el runtime només admet el TEST canònic.
@@ -92,14 +101,6 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - `AeatWorkerPreflightScriptTest` comprova aquests contractes.
 
 **Estat:** TANCAT DOC + TEST · CI HEAD NO EXECUTAT.
-### GAP09-33 — workflow UC-009 no cobria tota la frontera runtime
-
-**Correcció:**
-- paths de plantilles runtime i release example;
-- lint explícit de `AeatReleaseGate`, `SerialWorker`, `AeatPreflight`, scripts worker/preflight;
-- runner focalitzat amb release gate.
-
-**Estat:** TANCAT EN CONFIGURACIÓ CI · CI HEAD NO EXECUTAT.
 
 ### GAP09-35 — conciliació d'evidència no vinculava entorn i endpoint
 
@@ -115,6 +116,14 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 
+### GAP09-36 — GitHub Actions falla abans d'assignar runner
+
+**Problema:** des del PR #194 els jobs UC-009 observats acaben en pocs segons amb `steps=null`; la reexecució manual del PR #213 reprodueix el patró.
+
+**Impacte:** no es pot obtenir un veredicte funcional del HEAD actual.
+
+**Estat:** BLOQUEIG D'INFRAESTRUCTURA/COMPTE · causa exacta no observable amb els permisos disponibles. Evidència: `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
+
 ### GAP09-37 — `release_id` productiu només residia al bundle
 
 **Problema:** l'evidència privada conservava el `release_id` del gate productiu, però el ledger MySQL de l'intent no l'ancorava de forma independent.
@@ -128,14 +137,6 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - prova d'integració rebutja el mismatch i només concilia després d'alinear el ledger amb la mateixa release.
 
 **Estat:** TANCAT EN CODI + MIGRACIÓ + TEST · CI HEAD NO EXECUTAT.
-
-### GAP09-36 — GitHub Actions falla abans d'assignar runner
-
-**Problema:** des del PR #194 els jobs UC-009 observats acaben en pocs segons amb `steps=null`; la reexecució manual del PR #213 reprodueix el patró.
-
-**Impacte:** no es pot obtenir un veredicte funcional del HEAD actual.
-
-**Estat:** BLOQUEIG D'INFRAESTRUCTURA/COMPTE · causa exacta no observable amb els permisos disponibles. Evidència: `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
 
 ### GAP09-38 — worker no verificava migracions abans de processar
 
