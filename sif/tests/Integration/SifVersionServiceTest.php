@@ -895,6 +895,161 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testEvidenceTraceMustBeSingleAndMatchActivationJournal(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $dir, $config] = $this->service($db);
+
+        try {
+            $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+            $created = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-TRACE-BINDING', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-trace-binding',
+                ]
+            );
+            $uuid = $created['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $actor,
+                $uuid,
+                $this->operation('DECL-TRACE-BINDING', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+            $service->activate(
+                $actor,
+                $uuid,
+                $this->operation('ACT-TRACE-BINDING', 'APPROVED_RELEASE')
+            );
+
+            $verifier = new SifVersionEvidenceVerifier(
+                new RuntimeVersionInspector(
+                    $dir,
+                    new MigrationRunner(dirname(__DIR__, 2) . '/database')
+                ),
+                $config
+            );
+
+            $initial = $verifier->verify($db, $uuid);
+            Assert::same(true, $initial['ok']);
+            Assert::same(true, $initial['checks']['audit_activation_single']);
+            Assert::same(true, $initial['checks']['audit_activation_matches_journal']);
+            Assert::same(true, $initial['checks']['operational_activation_single']);
+            Assert::same(true, $initial['checks']['operational_activation_matches_journal']);
+
+            $db->prepare(
+                "UPDATE sif_audit_event
+                 SET CORRELATION_ID = 'CORR-TAMPERED'
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?"
+            )->execute([$uuid]);
+            $db->prepare(
+                "UPDATE operational_event
+                 SET ACTOR_ROLE = 'TAMPERED_ROLE'
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?"
+            )->execute([$uuid]);
+
+            $tampered = $verifier->verify($db, $uuid);
+            Assert::same(false, $tampered['ok']);
+            Assert::same(true, $tampered['checks']['audit_activation_single']);
+            Assert::same(false, $tampered['checks']['audit_activation_matches_journal']);
+            Assert::same(true, $tampered['checks']['operational_activation_single']);
+            Assert::same(false, $tampered['checks']['operational_activation_matches_journal']);
+
+            $activation = $db->prepare(
+                'SELECT ACTOR_ROLE, CORRELATION_ID
+                 FROM sif_version_activation
+                 WHERE UUID_VERSION = ?
+                 LIMIT 1'
+            );
+            $activation->execute([$uuid]);
+            $activationRow = $activation->fetch(\PDO::FETCH_ASSOC);
+
+            $db->prepare(
+                "UPDATE sif_audit_event
+                 SET CORRELATION_ID = ?
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?"
+            )->execute([(string) $activationRow['CORRELATION_ID'], $uuid]);
+            $db->prepare(
+                "UPDATE operational_event
+                 SET ACTOR_ROLE = ?
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?"
+            )->execute([(string) $activationRow['ACTOR_ROLE'], $uuid]);
+
+            $restored = $verifier->verify($db, $uuid);
+            Assert::same(true, $restored['ok']);
+
+            $db->prepare(
+                "INSERT INTO sif_audit_event (
+                    UUID_EVENT, REQUEST_ID, CORRELATION_ID, CAUSATION_ID,
+                    ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                    SOURCE_ENVIRONMENT, SOURCE_CHANNEL, ACTOR_TYPE, ACTOR_ID,
+                    ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH,
+                    CHANGESET_JSON, ERROR_CODE, OCCURRED_AT, RECORDED_AT
+                 )
+                 SELECT
+                    ?, REQUEST_ID, CORRELATION_ID, CAUSATION_ID,
+                    ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                    SOURCE_ENVIRONMENT, SOURCE_CHANNEL, ACTOR_TYPE, ACTOR_ID,
+                    ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH,
+                    CHANGESET_JSON, ERROR_CODE, OCCURRED_AT, NOW(6)
+                 FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                 LIMIT 1"
+            )->execute([
+                '33333333-3333-4333-8333-333333333333',
+                $uuid,
+            ]);
+
+            $db->prepare(
+                "INSERT INTO operational_event (
+                    UUID_OPERATIONAL_EVENT, OPERATION_TYPE, SOURCE_TYPE, SOURCE_ID,
+                    UUID_FACTURA, UUID_PAYMENT, FISCAL_IMPACT, ECONOMIC_IMPACT,
+                    STATUS, REASON_CODE, BEFORE_SNAPSHOT_JSON, AFTER_SNAPSHOT_JSON,
+                    BEFORE_HASH, AFTER_HASH, ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE,
+                    SOURCE_CHANNEL, CORRELATION_ID, OCCURRED_AT, RECORDED_AT
+                 )
+                 SELECT
+                    ?, OPERATION_TYPE, SOURCE_TYPE, SOURCE_ID,
+                    UUID_FACTURA, UUID_PAYMENT, FISCAL_IMPACT, ECONOMIC_IMPACT,
+                    STATUS, REASON_CODE, BEFORE_SNAPSHOT_JSON, AFTER_SNAPSHOT_JSON,
+                    BEFORE_HASH, AFTER_HASH, ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE,
+                    SOURCE_CHANNEL, CORRELATION_ID, OCCURRED_AT, NOW(6)
+                 FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                 LIMIT 1"
+            )->execute([
+                '22222222-2222-4222-8222-222222222222',
+                $uuid,
+            ]);
+
+            $duplicated = $verifier->verify($db, $uuid);
+            Assert::same(false, $duplicated['ok']);
+            Assert::same(false, $duplicated['checks']['audit_activation_single']);
+            Assert::same(false, $duplicated['checks']['audit_activation_matches_journal']);
+            Assert::same(false, $duplicated['checks']['operational_activation_single']);
+            Assert::same(false, $duplicated['checks']['operational_activation_matches_journal']);
+            Assert::same(2, $duplicated['trace']['audit_activation_count']);
+            Assert::same(2, $duplicated['trace']['operational_activation_count']);
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testMakerCheckerCanBeRequiredForActivation(): void
     {
         $db = TestDatabase::fresh();
