@@ -97,8 +97,8 @@ php sif/scripts/preflight-sif.php
 - [x] SIF indisponible → mostra últim resum validat de la sessió o estat indisponible; mai fals “0 incidències”.
 - [x] resolució deriva al panell SIF mitjançant handoff signat.
 - [x] AJAX/assets/navegació UC-008 de la intranet són same-origin.
-- [x] `SifInternalIncidentClient` rebutja `intranet-pre -> pay.prisma.cat`, hosts externs i URL/path diferent del path HMAC signat.
-- [x] `SifPanelLaunchToken` rebutja `preproduction -> pay.prisma.cat`, `production -> pay-pre.prisma.cat` i no fa fallback implícit a producció en entorn no configurat.
+- [x] `SifInternalIncidentClient` aplica el mateix binding exacte d'entorn, rebutja hosts externs i URL/path diferent del path HMAC signat; HTTP només és admissible per localhost de proves explícit i no evita la validació del path.
+- [x] `SifPanelLaunchToken` vincula exactament `production→pay`, `preproduction→pay-pre`, `test→pay-test`, `development/dev→pay-dev` i no fa fallback implícit a producció en entorn no configurat.
 - [x] els retorns/deep-links del panell utilitzen `SIF_INTRANET_BASE_URL` i validen host segons entorn.
 - [x] la intranet es manté read-only i no es converteix en font de veritat.
 - [ ] **PENDENT CI:** executar efectivament els tests nous del PR #214 quan GitHub torni a assignar runner.
