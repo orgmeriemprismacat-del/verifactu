@@ -154,9 +154,11 @@ final class HistoricalInvoiceProductionGate
 
         $approvedAt = $this->date((string) ($document['approved_at'] ?? ''));
         $expiresAt = $this->date((string) ($document['expires_at'] ?? ''));
-        $checks['gate_approved_at_valid'] = $approvedAt !== null;
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        $checks['gate_approved_at_valid'] = $approvedAt !== null
+            && $approvedAt <= $now;
         $checks['gate_not_expired'] = $expiresAt !== null
-            && $expiresAt > new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+            && $expiresAt > $now;
 
         return $checks;
     }
