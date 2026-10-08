@@ -104,6 +104,13 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
+            if ($linkedInvoice === '' && $paidBeforeCents > 0) {
+                throw SifException::conflict(
+                    'Group has legacy payments before the first SIF invoice and requires reconciliation'
+                );
+            }
+
             $eventSourceId = 'IDPAG:' . $idpag
                 . '|PAID_BEFORE:' . $paidBeforeCents;
 
@@ -151,7 +158,6 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             $linkedIntent = trim((string) ($operation['UUID_INTENT'] ?? ''));
             if ($linkedInvoice === '' && $linkedIntent !== '') {
                 throw SifException::conflict(
