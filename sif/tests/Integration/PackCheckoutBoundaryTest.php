@@ -76,6 +76,39 @@ final class PackCheckoutBoundaryTest
                 "if (\$dniTitularPag === '' || trim(\$nomTitularPag) === '' || trim(\$email) === '')",
                 $source
             );
+            Assert::stringContainsString(
+                "\$intentContractMatches =",
+                $source
+            );
+            foreach ([
+                "intent['uuid_intent']",
+                "intent['ds_order']",
+                "intent['idpag']",
+                "intent['source_type']",
+                "intent['source_id']",
+                "intent['expected_amount']",
+                "intent['currency']",
+                "intent['terminal']",
+                "intent['status']",
+                'PACK_INTENT_CONTRACT_MISMATCH',
+            ] as $contractFragment) {
+                Assert::stringContainsString($contractFragment, $source);
+            }
+
+            $intentCreate = strpos($source, '(new SifPaymentIntentClient())->create([');
+            $contractCheck = strpos($source, '$intentContractMatches =');
+            $callbackConfig = strpos(
+                $source,
+                "\$packCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'))"
+            );
+            Assert::same(
+                true,
+                $intentCreate !== false
+                    && $contractCheck !== false
+                    && $callbackConfig !== false
+            );
+            Assert::same(true, $intentCreate < $contractCheck);
+            Assert::same(true, $contractCheck < $callbackConfig);
 
             if (str_contains($source, "echo \$_POST['dni']") || str_contains($source, "echo \$_POST['email']")) {
                 Assert::fail('PACK checkout must not echo raw POST holder values.');
