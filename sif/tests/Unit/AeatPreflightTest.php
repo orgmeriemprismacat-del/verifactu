@@ -21,6 +21,8 @@ final class AeatPreflightTest
         Assert::same(false, $result['checks']['endpoint_https']);
         Assert::same(false, $result['checks']['certificate_readable']);
         Assert::same(false, $result['checks']['issuer_nif_present']);
+        Assert::same(true, in_array('endpoint_allowed_for_mode', $result['required_checks'], true));
+        Assert::same(false, in_array('production_endpoint_allowed', $result['required_checks'], true));
     }
 
     public function testChecksFilesWithoutExposingCertificatePassword(): void
