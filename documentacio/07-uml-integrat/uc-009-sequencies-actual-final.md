@@ -357,8 +357,8 @@ S->>EV: readVerifiedPair(privateDir,evidenceId)
 EV->>FS: verificar hashes + no symlinks + mida
 FS-->>EV: request.xml + response.xml
 EV-->>S: parella íntegra + hash/HTTP + metadata transport
-S->>DB: llegir ENVIRONMENT + EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
-S->>S: exigir environment/mode/endpoint/release coherents amb ledger
+S->>DB: llegir ENVIRONMENT + RELEASE_ID + EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
+S->>S: exigir environment/mode/endpoint coherents + RELEASE_ID DB == release_id bundle
 S->>S: exigir HTTP 200 i hash bundle == hash BD
 S->>S: regenerar request XML des snapshot immutable
 S->>S: request evidència == request immutable + REQUEST_HASH
@@ -489,6 +489,29 @@ R->>DB: INSERT aeat_submission_attempt.ENVIRONMENT = submissionEnvironment
 ```
 
 **Invariant:** un enviament productiu no pot quedar auditat com a `preproduction`. La prova `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` cobreix específicament `production`.
+
+### SQ09-13b · Ancorar release productiva abans de xarxa
+
+```mermaid
+sequenceDiagram
+autonumber
+participant CLI as run-aeat-worker.php
+participant G as AeatReleaseGate
+participant W as SerialWorker
+participant A as AeatSubmissionAttemptRepository
+participant DB as BD SIF
+participant T as SoapTransport
+
+CLI->>G: releaseId() [només PROD]
+CLI->>W: submissionEnvironment + submissionReleaseId
+W->>A: construir repository(environment, releaseId)
+A->>DB: INSERT STARTED + ENVIRONMENT + RELEASE_ID
+DB-->>A: commit
+W->>T: després del ledger persistent
+T->>G: revalidar gate abans de send()
+```
+
+En TEST `RELEASE_ID` és `NULL`. En PROD no es pot crear l'intent sense un release id amb format vàlid.
 
 ## 14. Matriu addicional post-runtime
 
