@@ -2,8 +2,8 @@
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
 **Base main observada:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
-**Branca:** `fix/uc-008-preproduction-boundary-2026-10-08`  
-**PR:** #214 (draft)  
+**Branca:** `fix/uc-008-preproduction-boundary-final-2026-10-08`  
+**PR:** #236 (draft)  
 **Objectiu:** tancar els buits detectats en la reauditoria UC-008 abans d'executar l'acceptació real de preproducció.
 
 ## 1. Veredicte
@@ -12,7 +12,7 @@ El nucli del UC-008 continua implementat: lifecycle, persistència, idempotènci
 
 La reauditoria ha detectat un buit a la frontera d'entorn: diverses superfícies d'UI contenien URLs absolutes de producció incompatibles amb una validació real a `intranet-pre` / `pay-pre`.
 
-Aquest buit s'ha corregit al PR #214. L'estat correcte després del hardening és:
+Aquest buit s'ha corregit al PR #236. L'estat correcte després del hardening és:
 
 `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`
 
@@ -87,12 +87,12 @@ L'últim baseline global verd anterior al hardening és:
 - `1343 passed / 0 failed`;
 - inclou lifecycle, concurrència, HMAC, panell, preflight, evidence gate, manager E2E, Redsys i AEAT vinculats al UC-008.
 
-Els workflows del PR #214 han acabat en aproximadament 3–4 segons sense cap step disponible. En el re-run de `SIF PHP MySQL tests`, el job retorna `runner_id=0`, `runner_name=""` i `steps=[]`, és a dir, no arriba a assignar-se cap runner ni a executar codi. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
+Els workflows del PR #236 han acabat en aproximadament 3–4 segons sense cap step disponible. En el re-run de `SIF PHP MySQL tests`, el job retorna `runner_id=0`, `runner_name=""` i `steps=[]`, és a dir, no arriba a assignar-se cap runner ni a executar codi. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
 
 Per tant:
 
 - **última regressió executable UC-008:** PASS;
-- **CI del SHA del PR #214:** no executable per infraestructura en aquesta passada;
+- **CI del SHA del PR #236:** no executable per infraestructura en aquesta passada;
 - **no s'ha de marcar UC-008 com a regressió funcional fallida**.
 
 ## 5. Pendent obligatori
