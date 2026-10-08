@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocStudentInvoiceLinkRepository;
@@ -374,6 +375,7 @@ try {
             ),
             new EnrollmentFundMovementRepository(new UuidGenerator()),
             $cases,
+            new NotificationOutboxRepository(new UuidGenerator()),
             new OperationalEventRepository(new UuidGenerator()),
             $keys,
             buildOfficialAeatPolicy($config)
