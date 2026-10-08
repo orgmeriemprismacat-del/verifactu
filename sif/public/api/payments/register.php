@@ -185,29 +185,6 @@ try {
         );
     }
 
-    $movementType = uc002UpperString(
-        $payload['movement_type'] ?? null
-    );
-    if ($movementType !== '' && $movementType !== 'CHARGE') {
-        $rejection = $auditFactory->build(
-            $config,
-            $auditedActor,
-            uc002SafeAuditPayload($payload),
-            'VALIDATION_REJECTED',
-            'SIF_API',
-            'UC002_MOVEMENT_ROUTE_REQUIRED'
-        );
-        $auditEvents->append($db, array_merge($rejection, [
-            'result' => 'REJECTED',
-            'is_terminal' => true,
-            'error_code' => 'UC002_MOVEMENT_ROUTE_REQUIRED',
-        ]));
-
-        throw SifException::conflict(
-            'Refunds and compensations must use their dedicated SIF flows'
-        );
-    }
-
     $hasCompensationAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
@@ -237,6 +214,29 @@ try {
 
         throw SifException::conflict(
             'Credit compensations must use the dedicated UC-006 flow'
+        );
+    }
+
+    $movementType = uc002UpperString(
+        $payload['movement_type'] ?? null
+    );
+    if ($movementType !== '' && $movementType !== 'CHARGE') {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            uc002SafeAuditPayload($payload),
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_MOVEMENT_ROUTE_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_MOVEMENT_ROUTE_REQUIRED',
+        ]));
+
+        throw SifException::conflict(
+            'Non-charge payments must use their dedicated SIF flows'
         );
     }
 
