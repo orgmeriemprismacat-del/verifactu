@@ -27,6 +27,8 @@ final class ManualGiftPreflightScriptTest
         Assert::stringContainsString('commercial_operation_line_table', $source);
         Assert::stringContainsString('operation_line_invoice_link_table', $source);
         Assert::stringContainsString('GiftPurchaseCommercialStager.php', $source);
+        Assert::stringContainsString('commercial_entitlement_table', $source);
+        Assert::stringContainsString('commercial_entitlement_event_table', $source);
         Assert::stringContainsString('legacy_regal_table', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
         Assert::stringContainsString('tableExists($legacyDb, \'regal\')', $source);
