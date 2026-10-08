@@ -414,7 +414,7 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 
 ### Contracte
 
-1. `build-release-manifest.php` usa `ReleaseManifestBuilder` per generar un manifest determinista dels roots governats (`src`, `public`, `config`, `scripts`, `database/migrations`, `database/seeds`, `resources`) i hi incorpora la `SIF_RUNTIME_GIT_REVISION` declarada. El build falla si la SHA no és vàlida, si el destí és dins del release o si detecta un symlink.
+1. `build-release-manifest.php` usa `ReleaseManifestBuilder` per generar un manifest determinista dels roots governats (`src`, `public`, `config`, `scripts`, `database/migrations`, `database/seeds`, `resources`). Tots són obligatoris: si en falta un, no es genera el manifest. i hi incorpora la `SIF_RUNTIME_GIT_REVISION` declarada. El build falla si la SHA no és vàlida, si el destí és dins del release o si detecta un symlink.
 2. `RuntimeVersionInspector` verifica físicament cada hash, comprova que la `git_revision` del manifest coincideix amb `SIF_RUNTIME_GIT_REVISION`, calcula `ARTIFACT_HASH`, calcula `CONFIG_HASH` en memòria i valida els ledgers complets de migracions i seeds. `MigrationRunner` conserva `sif_seed_migration` amb SHA-256 i rebutja seeds aplicats que hagin canviat o desaparegut.
 3. `registerCurrentRuntime` **no accepta hashes del navegador**: registra exclusivament els valors observats pel servidor.
 4. La declaració només es vincula si el fitxer existeix sota `SIF_DECLARATION_ROOT`; el SHA-256 es calcula sobre els bytes reals. Una vegada aprovada, la fila és append-only: triggers SQL bloquegen `UPDATE` i `DELETE`; una nova aprovació/correcció crea una nova fila.
