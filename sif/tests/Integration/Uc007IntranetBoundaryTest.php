@@ -316,13 +316,49 @@ final class Uc007IntranetBoundaryTest
         ] as $wrapper) {
             $source = $this->readIntranet($wrapper);
             Assert::stringContainsString("if (\$method !== 'POST')", $source);
-            Assert::stringContainsString("LegacyInvoiceMutationAuthorization::assertSameOrigin()", $source);
+            Assert::stringContainsString("LegacyInvoiceMutationAuthorization::assertSameOrigin(true)", $source);
             Assert::stringContainsString("\$request = \$_POST;", $source);
 
             if (str_contains($source, '$_GET')
                 || str_contains($source, "['GET', 'POST']")) {
                 Assert::fail('UC-007 legacy search wrapper must be POST-only: ' . $wrapper);
             }
+        }
+    }
+
+    public function testUc007StrictSameOriginRequiresDeclaredOriginAndRequestOrigin(): void
+    {
+        $authorization = $this->readIntranet('LegacyInvoiceMutationAuthorization.php');
+
+        Assert::stringContainsString(
+            'public static function assertSameOrigin(bool $strict = false): void',
+            $authorization
+        );
+        Assert::stringContainsString(
+            "if ($strict && ($configuredRaw === false || trim((string) $configuredRaw) === ''))",
+            $authorization
+        );
+        Assert::stringContainsString(
+            "if ($strict && $origin === '' && $referer === '')",
+            $authorization
+        );
+        Assert::stringContainsString(
+            "if ($requestedWith !== 'xmlhttprequest')",
+            $authorization
+        );
+
+        foreach ([
+            'ajax/alumnes/sifFactures.php',
+            'ajax/alumnes/sifDocument.php',
+            'ajax/alumnes/descarregaFactura.php',
+            'ajax/alumnes/consultaUsuarisFacturaRelacionada.php',
+            'ajax/alumnes/mostrarTaulaUsuaris2.php',
+            'ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php',
+        ] as $wrapper) {
+            Assert::stringContainsString(
+                'LegacyInvoiceMutationAuthorization::assertSameOrigin(true)',
+                $this->readIntranet($wrapper)
+            );
         }
     }
 
