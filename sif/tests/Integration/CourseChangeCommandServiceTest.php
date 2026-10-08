@@ -75,6 +75,101 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testLedgerPaidMismatchBlocksBeforeCourseChangeEvent(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '50.00', 'MISMATCH');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
+
+        $preview = $service->preview($actor, $input);
+        Assert::same(false, $preview['can_confirm']);
+        Assert::same(
+            'LEDGER_PAYMENT_MISMATCH',
+            $preview['source_funds']['provenance']
+        );
+        Assert::same(
+            '40.00',
+            $preview['source_funds']['expected_source_funds']
+        );
+        Assert::same('50.00', $preview['source_funds']['ledger_available']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $input, $preview): void {
+                $service->confirm($actor, array_merge($input, [
+                    'idempotency_key' => 'UC071-LEDGER-MISMATCH',
+                    'expected_preview_fingerprint' =>
+                        $preview['preview_fingerprint'],
+                    'reason' => 'Ledger i import pagat no coincideixen',
+                ]));
+            },
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM course_change_event')
+                ->fetchColumn()
+        );
+    }
+
+    public function testEconomicCompleteRejectsLedgerDriftAfterConfirmation(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '40.00', 'BASE');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
+
+        $preview = $service->preview($actor, $input);
+        Assert::same(true, $preview['can_confirm']);
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-LEDGER-DRIFT',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi abans de drift concurrent',
+        ]));
+        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+
+        $this->seedLegacyEnrollmentFunds($db, 42, '10.00', 'DRIFT');
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            'ECONOMIC_PENDING',
+            (string) $db->query(
+                "SELECT STATUS FROM course_change_event LIMIT 1"
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'INTERNAL_TRANSFER'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE =
+                    'COURSE_CHANGE_ECONOMIC_EXECUTION'"
+            )->fetchColumn()
+        );
+    }
+
     public function testEconomicCompleteReallocatesFundsBeforeAcademic(): void
     {
         $db = TestDatabase::fresh();
@@ -697,10 +792,12 @@ final class CourseChangeCommandServiceTest
     private function seedLegacyEnrollmentFunds(
         \PDO $db,
         int $idInsc,
-        string $amount
+        string $amount,
+        string $suffix = 'BASE'
     ): void {
         $payload = Fixtures::invoicePayload([
-            'idempotency_key' => 'UC071-LEGACY-FUNDS-INVOICE',
+            'idempotency_key' =>
+                'UC071-LEGACY-FUNDS-INVOICE-' . $idInsc . '-' . $suffix,
             'totals' => [
                 'import_base' => $amount,
                 'discount' => '0.00',
@@ -733,7 +830,8 @@ final class CourseChangeCommandServiceTest
                 'visible_alumne' => 0,
             ]],
             'payment' => [
-                'idempotency_key' => 'UC071-LEGACY-FUNDS-PAYMENT',
+                'idempotency_key' =>
+                    'UC071-LEGACY-FUNDS-PAYMENT-' . $idInsc . '-' . $suffix,
                 'movement_type' => 'CHARGE',
                 'method' => 'TRANSFERENCIA',
                 'source_channel' => 'TEST',
@@ -754,7 +852,8 @@ final class CourseChangeCommandServiceTest
                 $db,
                 [
                     'idempotency_key' =>
-                        'UC071|LEGACY-FUNDS|INSC:' . $idInsc,
+                        'UC071|LEGACY-FUNDS|INSC:' . $idInsc
+                        . '|RUN:' . $suffix,
                     'order' => 1,
                     'uuid_payment' => (string) $issued['uuid_payment'],
                     'uuid_factura' => (string) $issued['uuid_factura'],
@@ -762,7 +861,8 @@ final class CourseChangeCommandServiceTest
                     'id_insc' => $idInsc,
                     'amount' => $amount,
                     'correlation_id' =>
-                        'UC071|LEGACY-FUNDS|' . $idInsc,
+                        'UC071|LEGACY-FUNDS|' . $idInsc
+                        . '|' . $suffix,
                 ]
             );
     }
