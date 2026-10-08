@@ -32,6 +32,8 @@ on:
       - "sif/public/api/factures/query.php"
       - "sif/public/api/factures/classify-correction.php"
       - "sif/scripts/preflight-rectification.php"
+      - "sif/scripts/preview-manual-rectification.php"
+      - "sif/scripts/process-manual-rectification.php"
       - "sif/scripts/verify-uc005-preproduction.php"
       - "sif/scripts/run-document-worker.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
@@ -44,6 +46,8 @@ on:
       - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "sif/config/sif.php"
       - "sif/tests/Integration/ManualRectification*Test.php"
+      - "sif/tests/Integration/ManualRectificationPreviewScriptTest.php"
+      - "sif/tests/Integration/ManualRectificationPreproductionScriptTest.php"
       - "sif/tests/Support/ConcurrentRectificationWorker.php"
       - "sif/tests/Integration/ManualRectificationAeatMappingTest.php"
       - "sif/tests/Integration/RectificationCommandServiceTest.php"
@@ -139,6 +143,8 @@ jobs:
           php -l sif/public/api/factures/query.php
           php -l sif/public/api/factures/classify-correction.php
           php -l sif/scripts/preflight-rectification.php
+          php -l sif/scripts/preview-manual-rectification.php
+          php -l sif/scripts/process-manual-rectification.php
           php -l sif/scripts/verify-uc005-preproduction.php
           php -l sif/scripts/run-document-worker.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
@@ -157,6 +163,8 @@ jobs:
           php -l sif/tests/Integration/RectificationDecisionReadModelTest.php
           php -l sif/tests/Integration/ManualRectificationAeatMappingTest.php
           php -l sif/tests/Integration/ManualRectificationConcurrencyTest.php
+          php -l sif/tests/Integration/ManualRectificationPreviewScriptTest.php
+          php -l sif/tests/Integration/ManualRectificationPreproductionScriptTest.php
           php -l sif/tests/Support/ConcurrentRectificationWorker.php
           php -l sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php
           php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
