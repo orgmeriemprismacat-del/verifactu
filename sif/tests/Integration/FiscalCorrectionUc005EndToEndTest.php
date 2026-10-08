@@ -207,7 +207,6 @@ final class FiscalCorrectionUc005EndToEndTest
             new SifAuditEventRepository(new UuidGenerator()),
             new OperationalEventRepository(new UuidGenerator()),
             'test',
-            null,
             new DocumentJobRepository(new UuidGenerator()),
             'uc005-e2e-documents-v1'
         );
