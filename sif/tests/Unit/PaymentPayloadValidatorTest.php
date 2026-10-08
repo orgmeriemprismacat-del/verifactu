@@ -152,14 +152,21 @@ final class PaymentPayloadValidatorTest
         );
     }
 
-    public function testNormalizesKnownPaymentSourceChannelToUppercase(): void
+    public function testRejectsNonCanonicalPaymentSourceChannelCasing(): void
     {
         $payload = $this->validPayload();
         $payload['source_channel'] = 'intranet';
 
-        $validated = (new PaymentPayloadValidator())->validate($payload);
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
 
-        Assert::same('INTRANET', $validated['source_channel']);
+        Assert::same(
+            'Invalid payment field source_channel',
+            $exception->getMessage()
+        );
     }
 
     public function testRejectsSourceChannelLongerThanStorageContract(): void
@@ -190,14 +197,14 @@ final class PaymentPayloadValidatorTest
         Assert::same('Invalid payment allocation type', $exception->getMessage());
     }
 
-    public function testNormalizesDateOnlyPaymentMovementDate(): void
+    public function testAcceptsDateOnlyPaymentMovementDateWithoutChangingPayload(): void
     {
         $payload = $this->validPayload();
         $payload['movement_date'] = '2026-06-02';
 
         $validated = (new PaymentPayloadValidator())->validate($payload);
 
-        Assert::same('2026-06-02 00:00:00', $validated['movement_date']);
+        Assert::same('2026-06-02', $validated['movement_date']);
     }
 
     public function testRejectsInvalidOrFuturePaymentMovementDate(): void
