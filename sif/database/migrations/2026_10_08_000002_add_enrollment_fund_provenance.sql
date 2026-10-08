@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS enrollment_fund_movement_provenance (
     UNIQUE KEY uq_fund_provenance_source (
         UUID_MOVEMENT, UUID_SOURCE_MOVEMENT, RELATION_TYPE
     ),
+    UNIQUE KEY uq_fund_provenance_order (
+        UUID_MOVEMENT, RELATION_TYPE, ORDRE
+    ),
     KEY idx_fund_provenance_source (
         UUID_SOURCE_MOVEMENT, RELATION_TYPE, CREATED_AT
     ),
