@@ -559,12 +559,22 @@ final class FiscalCorrectionClassifier
     private function assertActor(array $actor): array
     {
         $actorId = trim((string) ($actor['actor_id'] ?? ''));
-        $role = trim((string) ($actor['fiscal_correction_role'] ?? ''));
+        $role = strtoupper(trim((string) ($actor['fiscal_correction_role'] ?? '')));
         $scope = $actor['fiscal_correction_scope'] ?? null;
+        $sourceChannel = strtoupper(trim((string) (
+            $actor['source_channel'] ?? 'INTERNAL_API'
+        )));
+        $requestId = trim((string) ($actor['request_id'] ?? ''));
 
         if (
             $actorId === ''
+            || mb_strlen($actorId, 'UTF-8') > 120
             || $role === ''
+            || mb_strlen($role, 'UTF-8') > 80
+            || $sourceChannel === ''
+            || mb_strlen($sourceChannel, 'UTF-8') > 30
+            || $requestId === ''
+            || mb_strlen($requestId, 'UTF-8') > 120
             || !is_array($scope)
             || ($scope['approve_rectification'] ?? false) !== true
         ) {
@@ -574,7 +584,9 @@ final class FiscalCorrectionClassifier
         }
 
         $actor['actor_id'] = $actorId;
-        $actor['fiscal_correction_role'] = strtoupper($role);
+        $actor['fiscal_correction_role'] = $role;
+        $actor['source_channel'] = $sourceChannel;
+        $actor['request_id'] = $requestId;
 
         return $actor;
     }
