@@ -45,7 +45,9 @@ final class InvoiceService
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
-        $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
+        // Resolve the issue year only for a NEW invoice, after checking whether
+        // an earlier request with this idempotency key already issued one.
+        // Retries across a fiscal-year boundary must reuse the original year.
         $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
@@ -82,13 +84,15 @@ final class InvoiceService
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
-                $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+                $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
+                $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
                 $this->runBeforeCommit($beforeCommit, $db, $result);
 
                 return $result;
             }
 
-            $year = (int) ($payload['year'] ?? date('Y'));
+            $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
+            $year = (int) $payload['year'];
             $seq = $this->sequences->next($db, $payload['series'], $year);
             $chainState = $this->invoices->lockChainState($db);
             $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState);
@@ -224,11 +228,37 @@ final class InvoiceService
                 );
             }
 
-            $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+            $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
+            $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
             $this->runBeforeCommit($beforeCommit, $db, $result);
 
             return $result;
         });
+    }
+
+    /**
+     * For an existing invoice, only the original fiscal year is eligible.
+     * An omitted year is restored from the persisted immutable record; a
+     * different supplied year remains unchanged so the idempotency payload
+     * comparison rejects altered retries rather than silently accepting them.
+     */
+    private function withOriginalInvoiceFiscalYear(array $payload, array $existing): array
+    {
+        $recordedYear = (int) ($existing['ANY_FACT'] ?? 0);
+        if ($recordedYear < 1900 || $recordedYear > 9999) {
+            throw SifException::conflict('Existing invoice fiscal year is invalid');
+        }
+
+        $requestedYear = $payload['year'] ?? null;
+        if ($requestedYear === null || $requestedYear === ''
+            || (is_int($requestedYear) && $requestedYear === $recordedYear)
+            || (is_string($requestedYear)
+                && trim($requestedYear) === (string) $recordedYear)
+        ) {
+            $payload['year'] = $recordedYear;
+        }
+
+        return $payload;
     }
 
     private function existingResultWithPaymentIfPresent(\PDO $db, array $payload, array $existing): array
