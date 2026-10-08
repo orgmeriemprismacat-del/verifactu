@@ -11,8 +11,8 @@ Aquesta matriu respon una sola pregunta:
 | Pack Redsys | **Sí** · `PackPaymentCommercialStager` | **Sí** · `RedsysPackPaymentIntentService` | **Sí** · `operation.uuid` + línies per ordinal al snapshot | **FORT / EXECUTABLE amb F-114** |
 | Grup Redsys | **Sí** · `GroupInvoiceCommercialStager` crea una obligació per `IDPAG` | **Sí per al primer intent**; les fraccions posteriors conserven `operation.uuid` al snapshot | **Sí** · línia comercial per participant; primers callbacks facturen i següents passen a UC-002 | **FORT / EXECUTABLE amb F-114** |
 | Regal Redsys | **Sí** · `GiftPurchaseCommercialStager` crea/reutilitza `GIFT_PURCHASE` per `regal.ID` | **Sí** · intent vinculat abans de Redsys | **Sí** · `operation.uuid` + `operation.line_uuid` al snapshot | **FORT / EXECUTABLE amb F-114** |
-| USOC alumne Redsys | No al `RedsysUsocInvoiceService` | No per defecte | Condicional | **PENDENT** |
-| USOC entitat | No a `UsocEntityInvoiceService` | N/A | N/A | **PENDENT** |
+| USOC alumne Redsys | **Sí** · `UsocCommercialStager::stageStudent()` amb `USOC_ALUMNE` per `ID_INSC+IDPAG` | **Sí si existeix intent** · `attachIntent()` fail-closed | **Sí** · operació + línia comercial única abans d'`InvoiceService` | **FORT / EXECUTABLE amb F-114** · cutover web encara pendent |
+| USOC entitat | **Sí** · `UsocCommercialStager::stageEntity()` amb `USOC_ENTITAT` per `ID_INSC+IDPAG+FACT_ALUMNE` | N/A · factura sense cobrament inicial | **Sí** · operació + línia comercial única abans d'`InvoiceService` | **FORT / EXECUTABLE amb F-114** |
 | Curs manual | No a `ManualCourseInvoiceService` | N/A | N/A | **PENDENT** |
 | Pack manual | No a `ManualPackInvoiceService` | N/A | N/A | **PENDENT** |
 | Grup manual | No a `ManualGroupInvoiceService` | N/A | N/A | **PENDENT** |
@@ -60,9 +60,9 @@ La factura abans de cobrar no ha d'esperar F-114 per quedar protegida: utilitza 
 
 No convé implementar-lo cegament dins UC-001:
 
-1. modelar les dues potes USOC sense fer-les col·lisionar;
+1. completar el **cutover web USOC** perquè `entity_amount` i la identitat de la pota alumne quedin congelats abans de Redsys;
 2. decidir la clau de coverage de facturació manual;
-3. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
+3. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals manuals pendents;
 4. vincular la intenció Redsys quan correspongui;
 5. només després exigir `uuid_operation` al builder/caller.
 
