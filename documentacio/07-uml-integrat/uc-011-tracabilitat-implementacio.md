@@ -22,6 +22,7 @@
 | E_FACT before-payment coverage | IMPLEMENTAT · `invoice_before_payment_coverage` |
 | Candidate preflight | IMPLEMENTAT · rollback-only amb Builder + MigrationPreflight |
 | Preflight evidence verifier | IMPLEMENTAT · payload hash + evidència privada `sif_pre` |
+| Material evidence verifier | IMPLEMENTAT · original PDF/XML verificat + `sif_material_hash` + aprovació |
 | Production gate | IMPLEMENTAT · HMAC/anti-replay/rol/batch/payload/evidence/expiry |
 | Tests unit/integration | AMPLIATS |
 | JS executor UC-011 | NO EXISTEIX; canal és CLI |
@@ -56,7 +57,7 @@
 | TIPUS llegat ↔ prefix NUM | sí | sí, inventari read-only | inventory test | implementat |
 | Metadata document | sí | sí | integration | implementat |
 | Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests nous | CI/sif_pre pendent |
-| Inventari complet lot | sí | sí read-only | inventory tests + dimensions operativa/material | evidència material/fiscal + execució real pendents |
+| Inventari complet lot | sí | sí read-only + tancament material amb evidència | inventory tests + material evidence tests | evidència/execució real del lot pendents |
 | Multiemissor | sí | no | UNIQUE globals | bloquejant |
 | Canal productiu | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence | gate/verifier tests + contracte process script | configuració/gate/execució real pendents |
 | Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
@@ -113,7 +114,7 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 ## 6. Bloquejants reals
 
 1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
-2. **Reconciliació material:** ja es distingeix d'operativa i comprova més camps de receptor/economia/claims, però `web.factures` no aporta tota la fiscalitat i encara hi ha camps de font sense mapping determinista.
+2. **Reconciliació material:** mecanisme implementat. `web.factures` sola no és suficient; el tancament exigeix evidència privada/aprovada vinculada a un original PDF/XML verificat i al `sif_material_hash` actual. El pendent és generar aquesta evidència amb el lot real.
 3. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
 4. **Producció:** el canal governat està implementat però deshabilitat per defecte; cal configurar HMAC/rol/release/gate, aportar una evidència privada de `sif_pre` que cobreixi exactament el payload i conservar la prova abans d'activar-lo.
 5. **Preflight de candidats:** IMPLEMENTAT; cada `NOT_IMPORTED` necessita payload validat amb Builder + MigrationPreflight en rollback-only.
@@ -124,7 +125,7 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 - **Documentació:** COMPLETA per l'abast auditat.
 - **Import unitari no-production:** IMPLEMENTAT.
 - **Preflight/auditoria:** IMPLEMENTATS; PR #132 MySQL verd, claim d'identitat nou pendent de CI de la branca.
-- **Inventari/reconciliació:** IMPLEMENTAT read-only, evidència de lot real pendent.
+- **Inventari/reconciliació:** IMPLEMENTAT read-only, inclosa la via segura per assolir `fully_reconciled`; evidència de lot real pendent.
 - **Custòdia privada:** IMPLEMENTADA no-production, evidència sif_pre pendent.
 - **Cut-over:** COBERT PER TESTS, prova d'entorn pendent.
 - **Canal productiu:** IMPLEMENTAT FAIL-CLOSED i lligat criptogràficament a preflight `sif_pre`; activació/evidència real pendents.
