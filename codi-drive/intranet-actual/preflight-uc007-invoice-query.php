@@ -78,7 +78,7 @@ $checks = [
         $documentApiUrl,
         $documentSignedPath
     ),
-    'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
+    'intranet_allowed_origins_configured' => $allowedOrigins !== [],
     'intranet_allowed_origins_secure' => !$qualifiedEnvironment
         || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
     'intranet_allowed_origins_match_environment' => originsMatchEnvironment(
