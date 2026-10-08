@@ -10,6 +10,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\IncidentRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
@@ -35,6 +36,7 @@ use Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
@@ -88,14 +90,26 @@ try {
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
+    $paymentRepository = new PaymentRepository(
+        new UuidGenerator(),
+        new PaymentStatusCalculator()
+    );
+    $transactionRunner = new TransactionRunner($db);
+    $paymentValidator = new PaymentPayloadValidator();
     $invoiceService = new InvoiceService(
-        new TransactionRunner($db),
+        $transactionRunner,
         new InvoicePayloadValidator(),
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
-        new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        $paymentValidator,
+        $paymentRepository
     );
+    $paymentService = new PaymentService(
+        $transactionRunner,
+        $paymentValidator,
+        $paymentRepository
+    );
+    $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     $redsysPayloads = new RedsysInvoicePayloadBuilder($notifications);
     $noviceLinks = new NovicePromotionInvoiceLinkService();
     $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
@@ -115,7 +129,9 @@ try {
             (string) ($noviceConfig['key_version'] ?? 'v1'),
             new CourseEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            $beforePaymentCoverage,
+            $paymentService
         ),
         new RedsysPackInvoiceService(
             $notifications,
