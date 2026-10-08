@@ -18,9 +18,12 @@ final class HistoricalInvoiceMigrationPreproductionScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString("['prod', 'production']", $source);
         Assert::stringContainsString('HistoricalInvoiceProductionGate::fromConfig', $source);
+        Assert::stringContainsString('HistoricalInvoicePreflightEvidenceVerifier', $source);
         Assert::stringContainsString('InternalApiAuthenticator', $source);
         Assert::stringContainsString('InternalApiRequestRepository', $source);
         Assert::stringContainsString('--batch-id=', $source);
+        Assert::stringContainsString('--preflight-evidence-file=', $source);
+        Assert::stringContainsString('preflight_evidence_hash', $source);
         Assert::stringContainsString('--auth-signature=', $source);
         Assert::stringContainsString('production_roles', $source);
         Assert::stringContainsString("'production_authorized' => false", $source);
