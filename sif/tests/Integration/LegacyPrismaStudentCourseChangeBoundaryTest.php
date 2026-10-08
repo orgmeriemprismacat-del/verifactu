@@ -110,6 +110,46 @@ PHP;
         Assert::same(false, str_contains($source, $legacyPaidCall));
     }
 
+    public function testProjectionFindOrCreateIsSerializedByMysqlLock(): void
+    {
+        $source = $this->readEndpoint();
+
+        $getLock = strpos($source, 'SELECT GET_LOCK(?, 10)');
+        $acquire = strpos(
+            $source,
+            'acquireLegacyCourseChangeProjectionLock(',
+            $getLock === false ? 0 : $getLock
+        );
+        $find = strpos(
+            $source,
+            'findLegacyCourseChangeTargetByEvent(',
+            $acquire === false ? 0 : $acquire
+        );
+        $reserve = strpos(
+            $source,
+            'realitzarCanviCurs_modalCanviCurs(',
+            $find === false ? 0 : $find
+        );
+        $release = strpos(
+            $source,
+            'releaseLegacyCourseChangeProjectionLock(',
+            $reserve === false ? 0 : $reserve
+        );
+
+        Assert::same(true, $getLock !== false);
+        Assert::same(true, str_contains($source, "'SIF_CC_PROJ:'"));
+        Assert::same(true, $acquire !== false);
+        Assert::same(true, $find !== false);
+        Assert::same(true, $reserve !== false);
+        Assert::same(true, $release !== false);
+        Assert::same(
+            true,
+            $acquire < $find
+                && $find < $reserve
+                && $reserve < $release
+        );
+    }
+
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
     {
         $root = dirname(__DIR__, 3);
