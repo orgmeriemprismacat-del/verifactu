@@ -317,6 +317,71 @@ final class EnrollmentFundTransferServiceTest
         )->fetchColumn());
     }
 
+    public function testRejectsReversalWhenOriginalTransferWasConsumedEvenIfDestinationWasReplenished(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedExternalFunds($db, 410, '100.00', 10);
+        $service = $this->service($db);
+
+        $aToB = $service->transfer([
+            'idempotency_key' =>
+                'FUND|TRANSFER|UC006|PROVENANCE-REV|A-B',
+            'source_enrollment_id' => 410,
+            'target_enrollment_id' => 420,
+            'amount' => '60.00',
+        ]);
+
+        $this->seedExternalFunds($db, 420, '100.00', 11);
+
+        $service->transfer([
+            'idempotency_key' =>
+                'FUND|TRANSFER|UC006|PROVENANCE-REV|B-C',
+            'source_enrollment_id' => 420,
+            'target_enrollment_id' => 430,
+            'amount' => '30.00',
+        ]);
+
+        $funds = new EnrollmentFundMovementRepository(
+            new UuidGenerator()
+        );
+        Assert::same(
+            '130.00',
+            $funds->availableAmountForInscription($db, 420)
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $aToB): void {
+                $service->reverseTransfer([
+                    'movement_uuid' => $aToB['uuid_movement'],
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'REVERSAL'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            '130.00',
+            $funds->availableAmountForInscription($db, 420)
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance
+                 WHERE UUID_SOURCE_MOVEMENT = " . $db->quote(
+                    (string) $aToB['uuid_movement']
+                )
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsReversingExternalAllocationWithTransferService(): void
     {
         $db = TestDatabase::fresh();
