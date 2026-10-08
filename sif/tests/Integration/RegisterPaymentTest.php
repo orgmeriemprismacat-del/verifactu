@@ -576,6 +576,66 @@ final class RegisterPaymentTest
         );
     }
 
+    public function testCancelledPaymentDoesNotCountTowardInvoiceBalance(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|CANCELLED-BALANCE|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $first = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|CANCELLED-BALANCE|FIRST',
+                'reference' => 'UC002-CANCELLED-FIRST',
+                'amount' => '40.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '40.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ])
+        );
+
+        $db->prepare(
+            "UPDATE payment_transaction
+             SET ESTAT = 'CANCELLED'
+             WHERE UUID_PAYMENT = ?"
+        )->execute([$first['uuid_payment']]);
+
+        $second = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|CANCELLED-BALANCE|SECOND',
+                'reference' => 'UC002-CANCELLED-SECOND',
+                'amount' => '120.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '120.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ])
+        );
+
+        Assert::same(true, $second['ok']);
+        Assert::same(
+            'PAID',
+            (string) $db->query(
+                'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM payment_transaction
+                 WHERE ESTAT = 'CONFIRMED'"
+            )->fetchColumn()
+        );
+    }
+
     public static function paymentServiceFor(\PDO $db): PaymentService
     {
         return new PaymentService(
