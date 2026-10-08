@@ -7,12 +7,14 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\GroupEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
@@ -65,20 +67,39 @@ try {
         new LegacyGroupSnapshotRepository(),
         new LegacyGroupInvoicePayloadBuilder(),
         new RedsysInvoicePayloadBuilder($notifications),
-        $invoiceService
+        $invoiceService,
+        new GroupEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        )
     );
 
     $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder);
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
+        $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
+
+        if (($legacySync['mode'] ?? '') === 'GROUP_FULL_PAYMENT') {
+            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
+            if ($movementDate === '') {
+                throw new \RuntimeException(
+                    'Missing group payment movement date for Redsys legacy sync'
+                );
+            }
+            $legacySyncService->syncGroupFullPayment(
+                $legacyDb,
+                $legacySync['relations'] ?? [],
+                $movementDate
+            );
+        }
+
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
