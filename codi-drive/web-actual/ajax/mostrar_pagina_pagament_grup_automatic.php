@@ -50,17 +50,13 @@ try {
          * El bearer ja no viatja a la query: la pàgina /pagaments/<token>
          * el converteix abans en cookie HttpOnly de path restringit i URL neta.
          */
-        if (!GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)) {
-            $connexio->desconectarBD();
-            http_response_code(400);
-            echo missatgeError('1501');
-            return;
-        }
-
         $legacyToken = trim((string) (
             $_COOKIE['grouped_payment_legacy_access'] ?? ''
         ));
-        if ($legacyToken === '' || strlen($legacyToken) > 2048) {
+        if ($legacyToken === ''
+            || strlen($legacyToken) > 2048
+            || !GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)
+        ) {
             $connexio->desconectarBD();
             http_response_code(400);
             echo missatgeError('1501');
