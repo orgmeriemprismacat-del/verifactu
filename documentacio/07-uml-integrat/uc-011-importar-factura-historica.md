@@ -51,6 +51,9 @@ class SifAuditEventRepository
 class HistoricalInvoiceCandidatePreflightService
 class HistoricalInvoicePreflightEvidenceVerifier
 class HistoricalInvoiceProductionGate
+class HistoricalInvoiceCustodyProductionGate
+class HistoricalInvoiceDocumentCustodyService
+class HistoricalInvoiceMaterialEvidenceVerifier
 class InternalApiAuthenticator
 class TransactionRunner
 
@@ -66,6 +69,8 @@ HistoricalInvoiceMigrationService --> TransactionRunner
 HistoricalInvoiceCandidatePreflightService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceCandidatePreflightService --> HistoricalInvoiceMigrationPreflight
 HistoricalInvoiceProductionGate --> HistoricalInvoicePreflightEvidenceVerifier
+HistoricalInvoiceCustodyProductionGate ..> HistoricalInvoiceDocumentCustodyService : autoritza boundary CLI
+HistoricalInvoiceMaterialEvidenceVerifier ..> HistoricalInvoiceDocumentCustodyService : exigeix original verificat
 HistoricalInvoiceMigrationRepository --> PayloadIdempotencyValidator
 ~~~
 
@@ -187,11 +192,11 @@ Ja **no** són pendents de disseny/codi d'UC-011:
 
 Continuen pendents d'evidència o entorn:
 
-- executar inventari/reconciliació sobre el lot real;
+- executar inventari/reconciliació sobre el lot real, amb evidència material del mateix entorn;
 - custodiar i verificar originals reals;
 - executar el cut-over real a `sif_pre`;
 - completar evidència fiscal/material suficient per assolir `fully_reconciled=true`;
-- configurar secrets/rol/release/gate reals i provar el canal productiu;
+- configurar secrets/rol/release/import gate/custody gate reals i provar els canals productius d'importació i custòdia;
 - suport multiemissor transversal, si algun dia es vol admetre un altre emissor al mateix model.
 
 ## 8. Navegació
