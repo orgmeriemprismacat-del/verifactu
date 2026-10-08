@@ -102,6 +102,12 @@ class FiscalQueueProcessor {
   +processBatch(limit) array
   +recoverStaleLocks(seconds,now) int
 }
+class AeatWorkerCli {
+  <<boundary PHP>>
+  +select TEST/PROD target
+  +run schema preflight
+  +build gated transport
+}
 class SerialWorker {
   +runOnce(recoverStale) array
 }
@@ -163,8 +169,11 @@ AeatEvidenceReconciliationService --> AeatSubmissionAttemptRepository
 FiscalQueueProcessor --> FiscalQueueRepository
 FiscalQueueProcessor --> AeatSubmissionAttemptRepository
 FiscalQueueProcessor --> AeatTransport
+AeatWorkerCli --> MigrationRunner : inspect before worker start
+AeatWorkerCli --> AeatPreflight
+AeatWorkerCli --> AeatReleaseGate : PROD only
+AeatWorkerCli --> SerialWorker
 SerialWorker --> FiscalQueueProcessor
-AeatWorkerRuntime --> MigrationRunner : before worker start
 FlowControlledTransport ..|> AeatTransport
 FlowControlledTransport --> AeatTransport : wraps
 SoapTransport ..|> AeatTransport
