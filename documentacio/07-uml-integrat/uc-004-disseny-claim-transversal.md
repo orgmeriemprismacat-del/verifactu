@@ -154,6 +154,7 @@ Fins tenir regles executables:
 | USOC alumne | FULL/EXCLUSIVE sobre `INSCRIPCIO/ORIGIN` |
 | USOC entitat | REFERENCE/AUXILIARY via `USOC_ENTITY`, sense segon claim `ORIGIN` |
 | grup/empresa amb participants | FULL/EXCLUSIVE per cada `INSCRIPCIO/ORIGIN` participant |
+| pack | FULL/EXCLUSIVE per cada component `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora |
 | migració/històric directe | NEEDS_REVIEW |
 
 ## 6. Migració des de l'estat actual
@@ -206,7 +207,7 @@ Cal resposta explícita per:
 1. **split payer amb dues factures fiscals parcials:** es permet? Amb quina suma màxima i quins receptors?
 2. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
 3. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
-4. **packs:** cada inscripció és un origin fiscal independent o la unitat fiscal és el pack?
+4. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
 5. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
 6. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
 7. **migracions històriques:** quines s'han de tractar com a cobertura activa?
@@ -232,6 +233,6 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **PARCIALMENT RESOLTES** · USOC, grups i fraccionament d'una sola factura ja tenen semàntica executable; split payer amb múltiples factures i packs continuen pendents;
+- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs i fraccionament d'una sola factura ja tenen semàntica executable; queda pendent principalment el split payer amb múltiples factures fiscals parcials;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
 - concurrència intercanal real: **PENDENT**.
