@@ -90,12 +90,34 @@ final class EnrollmentFundMovementRepository
         }
 
         $sql =
-            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, UUID_PAYMENT,
-                    UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_DESTI, IMPORT
-             FROM enrollment_fund_movement
-             WHERE ID_FACTURA_LINIA = ?
-               AND MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION')
-             ORDER BY ID";
+            "SELECT m.ID, m.UUID_MOVEMENT, m.MOVEMENT_TYPE, m.UUID_PAYMENT,
+                    m.UUID_FACTURA, m.ID_FACTURA_LINIA,
+                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI, m.IMPORT
+             FROM enrollment_fund_movement m
+             INNER JOIN factura_linia fl ON fl.ID = ?
+             WHERE (
+                    (
+                        m.ID_FACTURA_LINIA = fl.ID
+                        AND m.MOVEMENT_TYPE IN (
+                            'EXTERNAL_ALLOCATION',
+                            'COMPENSATION_ALLOCATION'
+                        )
+                    )
+                    OR
+                    (
+                        m.UUID_FACTURA = fl.UUID_FACTURA
+                        AND m.ID_INSC_ORIGEN = fl.SOURCE_ID
+                        AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+                        AND m.MOVEMENT_TYPE = 'REFUND_EXIT'
+                    )
+               )
+               AND NOT EXISTS (
+                    SELECT 1
+                    FROM enrollment_fund_movement r
+                    WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                      AND r.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+               )
+             ORDER BY m.ID";
         if ($forUpdate) {
             $sql .= ' FOR UPDATE';
         }
