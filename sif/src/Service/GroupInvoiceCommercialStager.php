@@ -7,22 +7,32 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
 use Prisma\Sif\Repository\CommercialOperationPartyRepository;
 use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+use Prisma\Sif\Repository\OperationLineInvoiceLinkRepository;
 
 final class GroupInvoiceCommercialStager
 {
     private CommercialOperationRepository $operations;
     private CommercialOperationPartyRepository $parties;
     private CommercialOperationLineRepository $lines;
+    private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
+    private OperationLineInvoiceLinkRepository $operationLineLinks;
 
     public function __construct(
         private UuidGenerator $uuids,
         ?CommercialOperationRepository $operations = null,
         ?CommercialOperationPartyRepository $parties = null,
-        ?CommercialOperationLineRepository $lines = null
+        ?CommercialOperationLineRepository $lines = null,
+        ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
+        ?OperationLineInvoiceLinkRepository $operationLineLinks = null
     ) {
         $this->operations = $operations ?? new CommercialOperationRepository();
         $this->parties = $parties ?? new CommercialOperationPartyRepository();
         $this->lines = $lines ?? new CommercialOperationLineRepository();
+        $this->beforePaymentCoverage = $beforePaymentCoverage
+            ?? new InvoiceBeforePaymentCoverageRepository();
+        $this->operationLineLinks = $operationLineLinks
+            ?? new OperationLineInvoiceLinkRepository();
     }
 
     public function stageAndEnrich(
@@ -143,7 +153,189 @@ final class GroupInvoiceCommercialStager
             $invoicePayload['lines'][$index]['uuid_operation_line'] = $uuidLine;
         }
 
+        $this->reuseBeforePaymentInvoiceIfCovered(
+            $db,
+            $uuidOperation,
+            $invoicePayload
+        );
+
         return $invoicePayload;
+    }
+
+    private function reuseBeforePaymentInvoiceIfCovered(
+        \PDO $db,
+        string $uuidOperation,
+        array $invoicePayload
+    ): void {
+        $relations = $invoicePayload['relations'] ?? [];
+        if (!is_array($relations) || $relations === []) {
+            throw SifException::validation(
+                'Group commercial staging requires invoice relations'
+            );
+        }
+
+        $claims = $this->beforePaymentCoverage->findClaims($db, $relations);
+        if ($claims === []) {
+            return;
+        }
+
+        $sourceIds = [];
+        foreach ((array) ($invoicePayload['lines'] ?? []) as $line) {
+            if (!is_array($line)
+                || strtoupper(trim((string) ($line['source_type'] ?? ''))) !== 'INSCRIPCIO'
+            ) {
+                throw SifException::conflict(
+                    'Group before-payment reuse requires one INSCRIPCIO source per line'
+                );
+            }
+            $sourceId = $this->positiveInt(
+                $line['source_id'] ?? null,
+                'group invoice line source_id'
+            );
+            if (isset($sourceIds[$sourceId])) {
+                throw SifException::conflict(
+                    'Group before-payment reuse has duplicate inscription coverage'
+                );
+            }
+            $sourceIds[$sourceId] = true;
+        }
+
+        if (count($claims) !== count($sourceIds)) {
+            throw SifException::conflict(
+                'Group has partial invoice-before-payment coverage and requires reconciliation'
+            );
+        }
+
+        $invoiceUuids = [];
+        $claimedIds = [];
+        foreach ($claims as $claim) {
+            $sourceId = $this->positiveInt(
+                $claim['SOURCE_ID'] ?? null,
+                'invoice-before-payment source ID'
+            );
+            $uuidFactura = trim((string) ($claim['UUID_FACTURA'] ?? ''));
+            if ($uuidFactura === '') {
+                throw SifException::conflict(
+                    'Invoice-before-payment coverage has no invoice UUID'
+                );
+            }
+            $claimedIds[$sourceId] = true;
+            $invoiceUuids[$uuidFactura] = true;
+        }
+
+        if (array_keys($claimedIds) !== array_keys($sourceIds)) {
+            $expected = array_keys($sourceIds);
+            $actual = array_keys($claimedIds);
+            sort($expected, SORT_NUMERIC);
+            sort($actual, SORT_NUMERIC);
+            if ($expected !== $actual) {
+                throw SifException::conflict(
+                    'Group invoice-before-payment coverage does not match all participants'
+                );
+            }
+        }
+
+        if (count($invoiceUuids) !== 1) {
+            throw SifException::conflict(
+                'Group participants are covered by multiple before-payment invoices'
+            );
+        }
+        $uuidFactura = (string) array_key_first($invoiceUuids);
+
+        $stmt = $db->prepare(
+            'SELECT UUID_FACTURA, EMESA_ABANS_COBRAMENT, ESTAT_FACTURA, TOTAL,
+                    BILLING_NOM_RAO, BILLING_NIF_CIF
+             FROM factura
+             WHERE UUID_FACTURA = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidFactura]);
+        $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($invoice === false
+            || (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) !== 1
+            || strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED'
+        ) {
+            throw SifException::conflict(
+                'Group before-payment coverage references a non-payable invoice'
+            );
+        }
+
+        $billing = $this->requiredArray($invoicePayload, 'billing');
+        if (!$this->moneyEquals(
+                $invoice['TOTAL'] ?? null,
+                $invoicePayload['totals']['total'] ?? null
+            )
+            || trim((string) ($invoice['BILLING_NOM_RAO'] ?? ''))
+                !== trim((string) ($billing['name'] ?? ''))
+            || $this->canonicalNif((string) ($invoice['BILLING_NIF_CIF'] ?? ''))
+                !== $this->canonicalNif((string) ($billing['nif'] ?? ''))
+        ) {
+            throw SifException::conflict(
+                'Group before-payment invoice does not match current obligation'
+            );
+        }
+
+        $rels = $db->prepare(
+            "SELECT SOURCE_ID
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND RELATION_TYPE = 'ORIGIN'
+             ORDER BY SOURCE_ID"
+        );
+        $rels->execute([$uuidFactura]);
+        $invoiceOrigins = array_map(
+            'intval',
+            $rels->fetchAll(\PDO::FETCH_COLUMN) ?: []
+        );
+        $expectedOrigins = array_keys($sourceIds);
+        sort($expectedOrigins, SORT_NUMERIC);
+        sort($invoiceOrigins, SORT_NUMERIC);
+        if ($invoiceOrigins !== $expectedOrigins) {
+            throw SifException::conflict(
+                'Group before-payment invoice covers a different participant set'
+            );
+        }
+
+        foreach ((array) $invoicePayload['lines'] as $line) {
+            $sourceId = (int) $line['source_id'];
+            $uuidOperationLine = trim((string) ($line['uuid_operation_line'] ?? ''));
+            if ($uuidOperationLine === '') {
+                throw SifException::conflict(
+                    'Group commercial line UUID is missing during before-payment reuse'
+                );
+            }
+
+            $lineStmt = $db->prepare(
+                "SELECT ID, TOTAL
+                 FROM factura_linia
+                 WHERE UUID_FACTURA = ?
+                   AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND SOURCE_ID = ?
+                 ORDER BY ID"
+            );
+            $lineStmt->execute([$uuidFactura, $sourceId]);
+            $invoiceLines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+            if (count($invoiceLines) !== 1
+                || !$this->moneyEquals(
+                    $invoiceLines[0]['TOTAL'] ?? null,
+                    $line['total'] ?? null
+                )
+            ) {
+                throw SifException::conflict(
+                    'Group before-payment invoice line does not match commercial participant'
+                );
+            }
+
+            $this->operationLineLinks->link(
+                $db,
+                $uuidOperationLine,
+                (int) $invoiceLines[0]['ID'],
+                (string) $line['total']
+            );
+        }
+
+        $this->operations->linkInvoice($db, $uuidOperation, $uuidFactura);
     }
 
     private function ensureResponsible(
