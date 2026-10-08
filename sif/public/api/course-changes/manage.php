@@ -15,6 +15,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseChangeCommandService;
 use Prisma\Sif\Service\CourseChangeEconomicExecutionService;
@@ -115,7 +116,8 @@ try {
             $courseChanges,
             $funds,
             $refunds,
-            $credits
+            $credits,
+            new OperationalEventRepository(new UuidGenerator())
         )
     );
 
