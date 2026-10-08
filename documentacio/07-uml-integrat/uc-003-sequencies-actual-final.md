@@ -259,7 +259,7 @@ else cobertura parcial o UUID_FACTURA diferents
   R--xH: 409
 else totes les INSCRIPCIO cobreixen el mateix UUID_FACTURA
   R->>F: lock factura + línies
-  R->>R: validar receptor + total + conjunt exacte source_id/total
+  R->>R: validar total + conjunt exacte source_id/total i absència de línies alienes
   alt payment DS_ORDER ja existeix i és equivalent
     R->>P: reusePaymentIfExistsInTransaction()
     P-->>R: mateix UUID_PAYMENT
