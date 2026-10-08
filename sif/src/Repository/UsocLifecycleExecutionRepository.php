@@ -80,6 +80,19 @@ final class UsocLifecycleExecutionRepository
 
             $raced = $this->findByRequestId($db, $requestId, true);
             if ($raced === null) {
+                if ($operation === 'COURSE_CHANGE') {
+                    $active = $this->findActiveCourseChange(
+                        $db,
+                        $idInsc,
+                        $idpag,
+                        true
+                    );
+                    if ($active !== null) {
+                        throw SifException::conflict(
+                            'Another active USOC course change already exists for this enrollment'
+                        );
+                    }
+                }
                 throw $exception;
             }
 
@@ -286,6 +299,37 @@ final class UsocLifecycleExecutionRepository
 
         return $this->findByRequestId($db, $requestId, true)
             ?? throw SifException::conflict('USOC lifecycle execution not found');
+    }
+
+    public function findActiveCourseChange(
+        \PDO $db,
+        int $idInsc,
+        int $idpag,
+        bool $forUpdate = false
+    ): ?array {
+        $sql = "SELECT *
+                FROM usoc_lifecycle_execution
+                WHERE ID_INSC = ?
+                  AND IDPAG = ?
+                  AND OPERATION = 'COURSE_CHANGE'
+                  AND STATE IN ('REQUESTED', 'REVIEW_REQUIRED')
+                ORDER BY ID DESC
+                LIMIT 2";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$idInsc, $idpag]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        if (count($rows) > 1) {
+            throw SifException::conflict(
+                'Multiple active USOC course changes exist for the same enrollment'
+            );
+        }
+
+        return $rows[0] ?? null;
     }
 
     public function findByRequestId(
