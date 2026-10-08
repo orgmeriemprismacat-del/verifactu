@@ -2,12 +2,19 @@
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
+$validatedGroupIntent = null;
 $packOrder = null;
+$groupOrder = null;
 $packCallbackUrl = null;
+$groupCallbackUrl = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
 $packPaymentUrl = trim((string) (getenv('SIF_REDSYS_PAYMENT_URL') ?: ''));
+$groupCutoverEnabled = filter_var(
+    getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($redsysMerchantKey === '') {
@@ -104,11 +111,79 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
             }
+
+            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
+                $paymentAllowed = in_array(
+                    $packPaymentUrl,
+                    [
+                        'https://sis.redsys.es/sis/realizarPago',
+                        'https://sis-t.redsys.es:25443/sis/realizarPago',
+                    ],
+                    true
+                );
+                if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
+                    throw new RuntimeException('REDSYS_GROUP_CONFIGURATION_NOT_AVAILABLE');
+                }
+                if ($preflightTypes !== ['G']) {
+                    throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
+                }
+
+                $requestedGroupAmount = trim(str_replace(
+                    ',',
+                    '.',
+                    (string) ($_POST['importPagare'] ?? '')
+                ));
+                if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
+                    throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
+                }
+                $requestedGroupAmount = number_format(
+                    (float) $requestedGroupAmount,
+                    2,
+                    '.',
+                    ''
+                );
+
+                require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
+                $validatedGroupIntent = (new SifRedsysGroupIntentClient())->create(
+                    (int) $preflightIdpag,
+                    $requestedGroupAmount,
+                    $packTerminal
+                );
+                $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
+                if ($groupOrder === '') {
+                    throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
+                }
+
+                $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+                $callbackParts = parse_url($groupCallbackUrl);
+                $callbackScheme = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['scheme'] ?? ''))
+                    : '';
+                $callbackHost = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['host'] ?? ''))
+                    : '';
+                $allowLocalHttp = filter_var(
+                    getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                $callbackSecure = $callbackScheme === 'https'
+                    || ($allowLocalHttp
+                        && $callbackScheme === 'http'
+                        && in_array($callbackHost, ['127.0.0.1', 'localhost', '::1'], true));
+                if ($groupCallbackUrl === '' || !$callbackSecure) {
+                    throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
+                }
+            }
         } catch (Throwable $exception) {
             if (in_array('P', $preflightTypes, true)) {
                 $preflightDb->desconectarBD();
                 http_response_code(409);
                 exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
+            }
+            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Aquest pagament de grup no està disponible. Contacta amb secretaria.');
             }
         }
 
@@ -127,6 +202,13 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
+}
+if ($validatedGroupIntent !== null) {
+    $checkoutDisplayDni = (string) ($validatedGroupIntent['billing']['nif'] ?? '');
+    $checkoutDisplayName = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+    $checkoutDisplayEmail = (string) ($validatedGroupIntent['billing']['email'] ?? '');
+    $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
+    $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
@@ -256,6 +338,21 @@ if ($validatedPackCheckout !== null) {
          $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
          $frac = 0;
       }
+      if ($validatedGroupIntent !== null) {
+         $idPag = (int) $validatedGroupIntent['idpag'];
+         $tipusInsc = 'G';
+         $dniTitularPag = trim((string) ($validatedGroupIntent['billing']['nif'] ?? ''));
+         $nomTitularPag = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+         $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
+         if ($dniTitularPag === '' || trim($nomTitularPag) === '') {
+            http_response_code(409);
+            exit('Aquest pagament de grup no està disponible.');
+         }
+         $importAPagar = (string) $validatedGroupIntent['total_amount'];
+         $importPagare = (float) $validatedGroupIntent['amount'];
+         $importPagat = (float) $validatedGroupIntent['paid_before'];
+         $frac = ((float) $validatedGroupIntent['pending_before'] > $importPagare) ? 1 : 0;
+      }
 
       $titular=stripslashes($nomTitularPag);
       $alumn=stripslashes($nomAlumnePag);
@@ -265,7 +362,7 @@ if ($validatedPackCheckout !== null) {
       // Valores de entrada
       $fuc="11250743";
       $terminal="1";
-      if ($validatedPackCheckout !== null) {
+      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
          $fuc = $packMerchantCode;
          $terminal = $packTerminal;
       }
@@ -273,6 +370,10 @@ if ($validatedPackCheckout !== null) {
       $trans="0";
       if ($validatedPackCheckout !== null) {
          $order = (string) $packOrder;
+         $id = $order;
+      }
+      else if ($validatedGroupIntent !== null) {
+         $order = (string) $groupOrder;
          $id = $order;
       }
       else {
@@ -288,8 +389,18 @@ if ($validatedPackCheckout !== null) {
          $urlKO .= "?email=".rawurlencode($email);
       }
 
-      if ( $tipusInsc == 'G' )
-         $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+      if ( $tipusInsc == 'G' ) {
+         if ($groupCutoverEnabled) {
+            if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
+               http_response_code(409);
+               exit('Aquest pagament de grup no està disponible.');
+            }
+            $url = $groupCallbackUrl;
+         }
+         else {
+            $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+         }
+      }
       if ( $tipusInsc == 'P' ) {
          if ($validatedPackCheckout === null || $packCallbackUrl === null) {
             http_response_code(409);
@@ -302,7 +413,7 @@ if ($validatedPackCheckout !== null) {
 
       $amount=$importPagare * 100;
 
-      $redsysPaymentUrl = $validatedPackCheckout !== null
+      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
          ? $packPaymentUrl
          : 'https://sis.redsys.es/sis/realizarPago';
 
@@ -343,19 +454,19 @@ if ($validatedPackCheckout !== null) {
       <h1>Pagament amb targeta</h1>
       <div class='d-flex flex-column tota-pagina'><div class='container'><div class='row'>
          <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
-            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo $nomTitularPag; ?></p>
-            <p><span class='font-weight-bold'>DNI: </span><?php echo $dniTitularPag; ?></p>
+            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars((string) $nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
+            <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars((string) $dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
             <?php
                if ($frac=='0') {
             ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo $importAPagar; ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php
                }
             ?>
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
-   		   <input type="hidden" name="producto" value="<?php echo $producto; ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo $id; ?>"/>
+   		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>
+            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $id, ENT_QUOTES, 'UTF-8'); ?>"/>
             <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
             <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
             <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>

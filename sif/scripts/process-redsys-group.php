@@ -72,13 +72,33 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
+        $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
+
+        if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
+            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
+            $paidTotal = trim((string) ($legacySync['paid_total'] ?? ''));
+            $idpag = (int) ($legacySync['idpag'] ?? 0);
+            if ($movementDate === '' || $paidTotal === '' || $idpag <= 0) {
+                throw new \RuntimeException(
+                    'Incomplete group payment projection for CLI legacy sync'
+                );
+            }
+            $legacySyncService->syncGroupPaymentProjection(
+                $legacyDb,
+                $legacySync['relations'] ?? [],
+                $paidTotal,
+                $movementDate,
+                $idpag
+            );
+        }
+
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
