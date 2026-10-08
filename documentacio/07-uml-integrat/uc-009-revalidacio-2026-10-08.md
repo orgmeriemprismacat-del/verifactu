@@ -33,7 +33,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 | Transport TEST | IMPLEMENTAT |
 | Transport PROD + release gate | IMPLEMENTAT EN CODI / NO QUALIFICAT |
 | Ledger ENVIRONMENT | CORREGIT EN PR #213 |
-| CI focalitzat postcorrecció | PENDENT RESULTAT DEL HEAD #213 |
+| CI focalitzat postcorrecció | NO EXECUTAT: jobs `steps=null` al PR #213 |
 | Preproducció real | PENDENT |
 | Producció real | NO-GO |
 
@@ -152,7 +152,7 @@ Cal obtenir en el HEAD final del PR #213:
 4. prova `testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt` PASS;
 5. `AeatReleaseGateTest` PASS dins del runner UC-009.
 
-Fins llavors l'estat correcte és **IMPLEMENTAT / PENDENT CI HEAD**.
+Fins que Actions arribi a executar passos, l'estat correcte és **IMPLEMENTAT / CI HEAD NO EXECUTAT**. Vegeu `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
 
 ## 6. Pendents operatius que NO es tanquen amb aquest PR
 
@@ -172,7 +172,7 @@ Fins llavors l'estat correcte és **IMPLEMENTAT / PENDENT CI HEAD**.
 
 ### Tancament tècnic/documental
 
-Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan:
+Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runner i:
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
