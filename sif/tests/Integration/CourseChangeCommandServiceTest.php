@@ -36,6 +36,56 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CourseChangeCommandServiceTest
 {
+    public function testCourseChangeMigrationsPreserveLegacySchemaAndCreateOrchestrator(): void
+    {
+        $db = TestDatabase::fresh();
+
+        Assert::same(
+            'course_change_event_legacy_20260915',
+            (string) $db->query(
+                "SHOW TABLES LIKE 'course_change_event_legacy_20260915'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            'course_change_event',
+            (string) $db->query(
+                "SHOW TABLES LIKE 'course_change_event'"
+            )->fetchColumn()
+        );
+
+        Assert::same(
+            true,
+            is_array(
+                $db->query(
+                    "SHOW COLUMNS FROM course_change_event LIKE 'UUID_EVENT'"
+                )->fetch(\PDO::FETCH_ASSOC)
+            )
+        );
+        Assert::same(
+            true,
+            is_array(
+                $db->query(
+                    "SHOW COLUMNS FROM course_change_event_legacy_20260915
+                     LIKE 'UUID_CHANGE'"
+                )->fetch(\PDO::FETCH_ASSOC)
+            )
+        );
+
+        $check = $db->query(
+            "SELECT CHECK_CLAUSE
+             FROM information_schema.CHECK_CONSTRAINTS
+             WHERE CONSTRAINT_SCHEMA = DATABASE()
+               AND CONSTRAINT_NAME = 'chk_course_change_status'
+             LIMIT 1"
+        )->fetchColumn();
+
+        Assert::same(true, is_string($check));
+        Assert::same(
+            true,
+            str_contains((string) $check, 'ECONOMIC_PENDING')
+        );
+    }
+
     public function testLegacyPaidAmountWithoutSifProvenanceCannotConfirm(): void
     {
         $db = TestDatabase::fresh();
