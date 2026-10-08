@@ -25,6 +25,7 @@ final class UsocCourseChangePreflightScriptTest
             'usoc_financing_case_table',
             'usoc_lifecycle_execution_table',
             'usoc_lifecycle_execution_allows_course_change',
+            'usoc_lifecycle_active_course_change_unique',
             'enrollment_fund_movement_table',
             'factura_table',
             'factura_rectificacio_table',
@@ -82,6 +83,14 @@ final class UsocCourseChangePreflightScriptTest
         );
         Assert::stringContainsString(
             "columnDefinitionContains(",
+            $script
+        );
+        Assert::stringContainsString(
+            "indexExists(",
+            $script
+        );
+        Assert::stringContainsString(
+            "'uq_usoc_lifecycle_active_course_change'",
             $script
         );
         Assert::stringContainsString(
