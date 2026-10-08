@@ -13,7 +13,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         $source = $this->readEndpoint();
         Assert::stringContainsString('function loadLegacyCourseChangeSource(', $source);
         Assert::stringContainsString(
-            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU',
+            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC,',
+            $source
+        );
+        Assert::stringContainsString(
+            'DNI, CORREU, NOM, COGNOMS',
             $source
         );
         Assert::same(false, str_contains($source, "\$_POST['tipusDesc']"));
@@ -47,7 +51,10 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
-        $fiscalPending = strpos($source, "$status === 'FISCAL_PENDING'");
+        $fiscalPending = strpos(
+            $source,
+            '$status === \'FISCAL_PENDING\''
+        );
         $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
 
         Assert::same(true, $fiscalPending !== false);
@@ -159,7 +166,7 @@ PHP;
             $source
         );
         Assert::stringContainsString(
-            "$economicCourseStatus === 'COMPLETED'",
+            '$economicCourseStatus === \'COMPLETED\'',
             $source
         );
         Assert::stringContainsString(
