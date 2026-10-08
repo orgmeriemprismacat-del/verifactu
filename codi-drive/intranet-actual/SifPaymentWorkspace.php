@@ -268,13 +268,18 @@ final class SifPaymentWorkspace
         }
 
         foreach ([
-            'reference' => 'reference',
-            'bank' => 'bank',
-            'notes' => 'notes',
-        ] as $target => $source) {
-            $value = trim((string) ($input[$source] ?? ''));
-            if ($value !== '') {
-                $payload[$target] = $value;
+            'reference' => ['max' => 120, 'message' => 'Referència externa no vàlida'],
+            'bank' => ['max' => 120, 'message' => 'Banc no vàlid'],
+            'notes' => ['max' => 2000, 'message' => 'Observacions no vàlides'],
+        ] as $field => $rule) {
+            $value = self::optionalInputString(
+                $input,
+                $field,
+                $rule['max'],
+                $rule['message']
+            );
+            if ($value !== null) {
+                $payload[$field] = $value;
             }
         }
 
@@ -331,22 +336,25 @@ final class SifPaymentWorkspace
 
     private static function assertManualReceiptMetadata(string $method, array $input): void
     {
-        $bank = trim((string) ($input['bank'] ?? ''));
-        $reference = trim((string) ($input['reference'] ?? ''));
+        $bank = self::optionalInputString(
+            $input,
+            'bank',
+            120,
+            'Banc no vàlid'
+        );
+        $reference = self::optionalInputString(
+            $input,
+            'reference',
+            120,
+            'Referència externa no vàlida'
+        );
 
-        if (mb_strlen($bank, 'UTF-8') > 120) {
-            throw new InvalidArgumentException('El banc supera la longitud admesa');
-        }
-        if (mb_strlen($reference, 'UTF-8') > 120) {
-            throw new InvalidArgumentException('La referència supera la longitud admesa');
-        }
-
-        if ($method === 'TRANSFERENCIA' && $bank === '') {
+        if ($method === 'TRANSFERENCIA' && $bank === null) {
             throw new InvalidArgumentException('Cal indicar el banc de la transferència');
         }
 
         if (in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
-            && $reference === ''
+            && $reference === null
         ) {
             throw new InvalidArgumentException(
                 'Cal indicar una referència externa estable per evitar cobraments duplicats'
@@ -617,6 +625,31 @@ final class SifPaymentWorkspace
         }
 
         throw new InvalidArgumentException('Data de cobrament no vàlida');
+    }
+
+    private static function optionalInputString(
+        array $input,
+        string $field,
+        int $maxLength,
+        string $message
+    ): ?string {
+        if (!array_key_exists($field, $input)
+            || $input[$field] === null
+            || $input[$field] === ''
+        ) {
+            return null;
+        }
+
+        if (!is_string($input[$field])) {
+            throw new InvalidArgumentException($message);
+        }
+
+        $value = trim($input[$field]);
+        if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+            throw new InvalidArgumentException($message);
+        }
+
+        return $value;
     }
 
     private static function positiveInteger(
