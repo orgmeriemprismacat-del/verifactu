@@ -130,6 +130,14 @@ php sif/scripts/preflight-sif.php
 - [x] regressions específiques afegides als tests de documents, AEAT i Redsys.
 - [ ] **PENDENT CI:** executar aquestes regressions amb runner real.
 
+## 8 quinquies. Cerca de bypassos d'obertura
+
+- [x] 206 serveis `sif/src/Service` revisats.
+- [x] 32 superfícies PHP `sif/public` revisades.
+- [x] 110 scripts PHP `sif/scripts` revisats.
+- [x] cap productor executable localitzat continua utilitzant `openDetailed()` cru per a una alta canònica.
+- [x] `RedsysCallbackService::open()` queda cobert perquè `IncidentRepository::open()` delega a `openDetailedWithJournal()`.
+
 ## 9. Preflight de desplegament
 
 - [x] `sif/scripts/preflight-incidents-panel.php` implementat.
