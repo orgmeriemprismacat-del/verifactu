@@ -22,8 +22,10 @@ on:
       - "sif/tests/Integration/InvoiceQueryServiceTest.php"
       - "sif/tests/Integration/InvoiceQueryScriptTest.php"
       - "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php"
+      - "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php"
       - "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php"
       - "sif/scripts/preflight-invoice-query.php"
+      - "codi-drive/intranet-actual/preflight-uc007-invoice-query.php"
       - "sif/tests/Integration/InternalApiAuthenticatorTest.php"
       - "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php"
       - "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php"
@@ -87,7 +89,7 @@ jobs:
       SIF_LEGACY_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4
       SIF_LEGACY_DB_USER: root
       SIF_LEGACY_DB_PASSWORD: root
-      SIF_TEST_CLASSES: Uc007IntranetBoundaryTest,InvoiceQueryServiceTest,InvoiceQueryScriptTest,InvoiceQueryPreflightScriptTest,LegacyInvoiceMutationGuardTest,ResolvedInvoiceVisibilityPolicyTest,InternalInvoiceScopeResolverTest,InternalApiAuthenticatorTest,InvoiceDocumentAccessServiceTest,StudentEconomicMostrarAlumneBoundaryTest
+      SIF_TEST_CLASSES: Uc007IntranetBoundaryTest,InvoiceQueryServiceTest,InvoiceQueryScriptTest,InvoiceQueryPreflightScriptTest,InvoiceQueryIntranetPreflightScriptTest,LegacyInvoiceMutationGuardTest,ResolvedInvoiceVisibilityPolicyTest,InternalInvoiceScopeResolverTest,InternalApiAuthenticatorTest,InvoiceDocumentAccessServiceTest,StudentEconomicMostrarAlumneBoundaryTest
 
     steps:
       - uses: actions/checkout@v4
@@ -141,6 +143,7 @@ jobs:
           php -l sif/public/api/documents/download.php
           php -l sif/tests/run-tests.php
           php -l sif/scripts/preflight-invoice-query.php
+          php -l codi-drive/intranet-actual/preflight-uc007-invoice-query.php
 
       - name: Lint JavaScript UC-007
         run: |
