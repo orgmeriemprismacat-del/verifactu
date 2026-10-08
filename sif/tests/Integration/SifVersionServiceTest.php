@@ -380,6 +380,64 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testManifestGitRevisionMismatchFailsClosed(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $dir] = $this->service($db);
+
+        try {
+            $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+            $created = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-GIT-DRIFT', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-git-drift',
+                ]
+            );
+            $uuid = $created['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $actor,
+                $uuid,
+                $this->operation('DECL-GIT-DRIFT', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+
+            $manifestPath = $dir . '-evidence/manifest.json';
+            $manifest = json_decode(
+                (string) file_get_contents($manifestPath),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+            $manifest['git_revision'] = str_repeat('b', 40);
+            file_put_contents($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR));
+
+            $preflight = $service->preflight($actor, $uuid);
+            Assert::same(false, $preflight['preflight']['ok']);
+            Assert::same(false, $preflight['preflight']['checks']['runtime_complete']);
+            Assert::same(false, $preflight['preflight']['checks']['git_revision_matches']);
+            Assert::same(
+                'Runtime Git revision does not match release manifest',
+                $preflight['preflight']['runtime']['errors']['git_revision'] ?? null
+            );
+
+            Assert::throws(
+                SifException::class,
+                fn () => $service->activate(
+                    $actor,
+                    $uuid,
+                    $this->operation('ACT-GIT-DRIFT', 'APPROVED_RELEASE')
+                ),
+                409
+            );
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testActivationFailsClosedWhenDeployedBytesDrift(): void
     {
         $db = TestDatabase::fresh();
@@ -932,6 +990,7 @@ final class SifVersionServiceTest
         $manifestPath = $evidenceDir . '/manifest.json';
         file_put_contents($manifestPath, json_encode([
             'schema' => 1,
+            'git_revision' => str_repeat('a', 40),
             'artifact_hash' => $artifactHash,
             'files' => $files,
         ], JSON_THROW_ON_ERROR));
