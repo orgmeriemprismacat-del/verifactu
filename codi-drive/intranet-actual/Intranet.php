@@ -39479,6 +39479,76 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		return $mostrar;
 	}
 
+
+	/**
+	 * Retorna només el context mínim necessari perquè el SIF governi UC-012.
+	 * No exposa correu, DNI, CIF ni altres dades personals en clar.
+	 */
+	public function __getDebtClaimLegacyContext($idInsc) {
+		$idInsc = (int) $idInsc;
+		if ($idInsc <= 0) {
+			throw new RuntimeException('Inscripció no vàlida', 422);
+		}
+
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( !($stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] )) ) {
+				throw new RuntimeException('No es pot carregar el context de reclamació', 500);
+			}
+
+			$stmt->bind_param("d", $idInsc);
+			$stmt->execute();
+			$stmt->store_result();
+
+			if ($stmt->num_rows() <= 0) {
+				$conWeb->closeStmt();
+				throw new RuntimeException('Inscripció no trobada', 404);
+			}
+
+			$stmt->bind_result($any, $mes, $curs, $aula, $nom, $cognoms, $dni, $correu,
+				$telefon, $adreca, $cp, $poblacio, $perfil, $titulacio, $datainsc,
+				$inscrit, $tipusInsc, $inscao, $inscmail, $certificat, $obscertificat,
+				$generat, $obs, $comentaris, $databaixa, $motiubaixa, $quibaixa, $apagar,
+				$pagament, $datapag, $idpag, $pagObs, $comHaPagat, $entitat, $fraccio,
+				$comFraccio, $factura, $datarec, $reclamat, $usuari);
+			$stmt->fetch();
+			$conWeb->closeStmt();
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+
+		$payerType = 'INDIVIDUAL';
+		$payerKey = 'INSC|' . $idInsc;
+
+		if ($entitat !== null && trim((string) $entitat) !== '') {
+			$payerType = 'ENTITY';
+			$payerKey = 'ENTITY|' . strtoupper(trim((string) $entitat));
+		}
+		else if (strtoupper(trim((string) $tipusInsc)) === 'G') {
+			$payerType = 'GROUP';
+			$payerKey = 'GROUP|' . (int) $idpag;
+		}
+
+		return [
+			'last_notice_at' => ($datarec !== null && trim((string) $datarec) !== '')
+				? (string) $datarec
+				: null,
+			'payer_type' => $payerType,
+			'payer_key_hash' => hash('sha256', $payerKey),
+			'extension_active' => false,
+			'idpag' => (int) $idpag,
+			'pending_amount' => number_format(
+				max(0, (float) $apagar - (float) $pagament),
+				2,
+				'.',
+				''
+			),
+		];
+	}
+
 	/*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
 
 	/**
