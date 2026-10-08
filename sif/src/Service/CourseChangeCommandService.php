@@ -55,6 +55,17 @@ final class CourseChangeCommandService
             );
         }
 
+        if (($preview['can_confirm'] ?? false) !== true) {
+            $provenance = strtoupper((string) (
+                $preview['source_funds']['provenance'] ?? ''
+            ));
+            if ($provenance === 'REVIEW_REQUIRED') {
+                throw SifException::conflict(
+                    'Course change paid funds have no confirmed SIF or ledger provenance'
+                );
+            }
+        }
+
         if (($preview['invoice_resolution'] ?? '') === 'MULTIPLE'
             || (($preview['impact']['fiscal_decision'] ?? '') === 'REVIEW_REQUIRED')
         ) {
