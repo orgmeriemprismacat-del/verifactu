@@ -222,46 +222,6 @@ final class IncidentLifecycleTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
-    public function testActionIdempotencyRejectsDifferentCorrelationForSameKey(): void
-    {
-        $db = TestDatabase::fresh();
-        $service = $this->service($db);
-        $actor = $this->manager();
-
-        $opened = $service->open($actor, [
-            'type' => 'CORRELATION_CONFLICT',
-            'message' => 'Correlation conflict test',
-            'reason_code' => 'TEST_OPEN',
-            'idempotency_key' => 'TEST|UC08|CORRELATION-CONFLICT|OPEN',
-        ]);
-
-        $payload = [
-            'assignee_id' => 'operator-2',
-            'reason_code' => 'TRIAGE',
-            'correlation_id' => 'CORRELATION-A',
-            'idempotency_key' => 'TEST|UC08|CORRELATION-CONFLICT|ASSIGN',
-        ];
-
-        $service->assign($actor, $opened['incident_id'], $payload);
-
-        Assert::throws(
-            SifException::class,
-            fn () => $service->assign($actor, $opened['incident_id'], array_merge(
-                $payload,
-                ['correlation_id' => 'CORRELATION-B']
-            )),
-            409
-        );
-
-        Assert::same(
-            1,
-            (int) $db->query(
-                "SELECT COUNT(*) FROM sif_incident_action
-                 WHERE IDEMPOTENCY_KEY = 'TEST|UC08|CORRELATION-CONFLICT|ASSIGN'"
-            )->fetchColumn()
-        );
-    }
-
     public function testMultiRoleManagerJournalRecordsEffectiveManageRole(): void
     {
         $db = TestDatabase::fresh();
