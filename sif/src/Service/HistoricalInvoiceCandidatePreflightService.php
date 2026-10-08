@@ -40,7 +40,7 @@ final class HistoricalInvoiceCandidatePreflightService
             $existing = $this->historicalInvoices
                 ->assertExistingIdempotencyPayloadMatches($db, $payload);
             $mode = $this->assertLegacyIdentity($db, $payload, $existing);
-            $this->assertBeforePaymentCoverage($db, $payload);
+            $this->assertBeforePaymentCoverage($db, $payload, $existing);
             $db->rollBack();
 
             return [
@@ -91,7 +91,11 @@ final class HistoricalInvoiceCandidatePreflightService
         return 'REUSE';
     }
 
-    private function assertBeforePaymentCoverage(\PDO $db, array $payload): void
+    private function assertBeforePaymentCoverage(
+        \PDO $db,
+        array $payload,
+        ?array $existing
+    ): void
     {
         if ((int) ($payload['legacy_e_fact'] ?? 0) !== 1) {
             return;
@@ -119,12 +123,30 @@ final class HistoricalInvoiceCandidatePreflightService
             );
         }
 
+        $expectedUuid = is_array($existing)
+            ? (string) ($existing['UUID_FACTURA'] ?? '')
+            : '';
+        $claimedOrigins = [];
+
         foreach ($claims as $claim) {
-            if ((string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']) {
+            $claimedOrigins[] = (int) ($claim['SOURCE_ID'] ?? 0);
+
+            if ($expectedUuid === ''
+                || (string) ($claim['UUID_FACTURA'] ?? '') !== $expectedUuid
+                || (string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']
+            ) {
                 throw SifException::conflict(
                     'Historical E_FACT candidate origin is owned by another invoice'
                 );
             }
+        }
+
+        sort($claimedOrigins);
+        sort($expectedOrigins);
+        if ($claimedOrigins !== $expectedOrigins) {
+            throw SifException::conflict(
+                'Historical E_FACT candidate coverage does not match inscription origins'
+            );
         }
     }
 
