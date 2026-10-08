@@ -205,7 +205,9 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 - `build-release-manifest.php`: genera evidència física del release;
 - `preflight-version-governance.php`: gate tècnic read-only;
 - `verify-version-governance-evidence.php`: verifica l'activació ja registrada i sempre retorna `production_authorized=false`;
-- `verify-version-governance-preproduction.php UUID_VERSION`: agrega preflight + evidència postactivació, només en `test`/`preproduction` i sense mutacions.
+- `e2e-version-panel.php`: prova HTTP read-only del launch HMAC, sessió, CSRF i API de lectura en `test`/preproducció;
+- `e2e-version-governance-preproduction.php`: dry-run per defecte; el mode `--execute` requereix també `SIF_UC010_E2E_MUTATION_ENABLED=1` i executa de forma idempotent candidata/declaració/preflight/activació/replay/evidència;
+- `verify-version-governance-preproduction.php UUID_VERSION`: agrega preflight + E2E HTTP + evidència postactivació, només en `test`/`preproduction` i sense mutacions.
 
 ## 11. Límits deliberats
 
