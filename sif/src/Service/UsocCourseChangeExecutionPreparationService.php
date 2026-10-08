@@ -84,6 +84,52 @@ final class UsocCourseChangeExecutionPreparationService
             );
         }
 
+        if (($preview['requires_review'] ?? false) === true) {
+            $reasons = array_values(array_filter(array_map(
+                static fn (mixed $value): string => trim((string) $value),
+                (array) ($preview['review_reasons'] ?? [])
+            )));
+            $reason = $reasons !== []
+                ? 'COURSE_CHANGE_REVIEW:' . implode('|', $reasons)
+                : 'COURSE_CHANGE_REVIEW_REQUIRED';
+
+            $db->beginTransaction();
+            try {
+                $this->executions->begin(
+                    $db,
+                    $requestId,
+                    'USOC|COURSE_CHANGE|ID_INSC:' . $idInsc,
+                    $idInsc,
+                    $idpag,
+                    'COURSE_CHANGE',
+                    $actorId,
+                    $roles,
+                    $request,
+                    $preview
+                );
+                $this->executions->markReviewRequired(
+                    $db,
+                    $requestId,
+                    $reason,
+                    [
+                        'phase' => 'REVIEW_REQUIRED',
+                        'review_reasons' => $reasons,
+                        'effects_applied' => false,
+                    ]
+                );
+                $db->commit();
+            } catch (\Throwable $exception) {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+                throw $exception;
+            }
+
+            throw SifException::conflict(
+                'USOC course change preparation requires review: ' . $reason
+            );
+        }
+
         $db->beginTransaction();
         try {
             $execution = $this->executions->begin(
