@@ -140,6 +140,34 @@ final class RedsysGroupPaymentIntentServiceTest
         }, 409);
     }
 
+    public function testLegacyPaymentsBeforeFirstSifInvoiceRequireReconciliation(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->intentService();
+
+        Assert::throws(SifException::class, function () use ($db, $service): void {
+            $service->create(
+                $db,
+                $this->legacyDb('40.00', '0.00', 1),
+                [
+                    'idpag' => 950,
+                    'requested_amount' => '40.00',
+                    'terminal' => '1',
+                ]
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM commercial_operation'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM redsys_payment_intent'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM factura'
+        )->fetchColumn());
+    }
+
     public function testPartialThenFinalPaymentUsesOneInvoiceAndTwoPayments(): void
     {
         $db = TestDatabase::fresh();
