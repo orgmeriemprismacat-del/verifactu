@@ -189,7 +189,7 @@ final class EnrollmentFundMovementRepository
             || strlen($normalized['idempotency_key']) > 160
             || $normalized['order'] <= 0
             || $normalized['id_insc'] <= 0
-            || (float) $normalized['amount'] <= 0
+            || DecimalAmount::cents($normalized['amount']) <= 0
             || $normalized['correlation_id'] === ''
             || strlen($normalized['correlation_id']) > 120
             || $normalized['currency'] === ''
@@ -303,7 +303,7 @@ final class EnrollmentFundMovementRepository
             || $normalized['order'] <= 0
             || $normalized['invoice_line_id'] <= 0
             || $normalized['id_insc'] <= 0
-            || (float) $normalized['amount'] <= 0
+            || DecimalAmount::cents($normalized['amount']) <= 0
             || $normalized['correlation_id'] === ''
             || strlen($normalized['correlation_id']) > 120
             || $normalized['currency'] === ''
