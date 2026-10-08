@@ -674,6 +674,10 @@ function uc074RenderClassificationPanel(view) {
 		html += '<div class="alert alert-warning">El registre AEAT original està rebutjat. Aquest cas s’ha de derivar a subsanació i no es pot aprovar com a rectificativa UC-005.</div>';
 		return html + '</div>';
 	}
+	if (invoice.estat_aeat_divergent === true) {
+		html += '<div class="alert alert-warning">L’estat AEAT de la factura i del registre fiscal no coincideixen. Cal reconciliar-los abans de classificar la correcció.</div>';
+		return html + '</div>';
+	}
 
 	if (!simpleExemptProfile) {
 		html += '<div class="alert alert-warning">Aquesta factura no pertany al perfil simple exempt suportat per aquest formulari. La classificació queda bloquejada aquí i requereix un canal fiscal amb desglossament explícit.</div>';
@@ -713,7 +717,8 @@ function uc074BindClassificationPanel(view) {
 	var invoice = view.invoice || {};
 	var decision = view.fiscal_correction_decision || null;
 	var invoiceTotals = invoice.totals || {};
-	if (String(invoice.estat_aeat || '').toUpperCase() === 'REJECTED')
+	if (String(invoice.estat_aeat || '').toUpperCase() === 'REJECTED'
+		|| invoice.estat_aeat_divergent === true)
 		return;
 	var simpleExemptProfile =
 		String(invoiceTotals.iva_regim || '').toUpperCase() === 'EXEMPT' &&
