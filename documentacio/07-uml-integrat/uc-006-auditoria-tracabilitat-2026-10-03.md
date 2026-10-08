@@ -441,7 +441,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 - **UC006-GAP-P1-PROV · RESOLT A BRANCA.** `enrollment_fund_movement_provenance` particiona els consumidors sobre moviments font concrets, inclosos transfers successius, i conserva la cadena fins a l’`EXTERNAL_ALLOCATION`/cobrament originari.
 
 7. Estendre `PaymentActionGateway`/equivalent a refund, saldo, compensació i controller; transfer/reversal ja generen REQUESTED + terminal.
-8. request/correlation id estable de punta a punta.
+8. **RESOLT AL CANVI DE CURS:** `correlation_id` es deriva de la clau idempotent, queda persistit a `course_change_event`, es reutilitza al ledger/`operational_event`/outbox i es retorna a l’adaptador legacy per obrir incidències amb la mateixa correlació.
 9. **RESOLT AL CANVI DE CURS:** la projecció legacy s’executa després de `economic_complete`; si falla, l’event queda recuperable a `ACADEMIC_PENDING`.
 10. **IMPLEMENTAT AL CANVI DE CURS:** una fallada post-commit intenta obrir idempotentment `COURSE_CHANGE_LEGACY_DIVERGENCE` a `errors_verifactu`; el reporting és fail-soft i no substitueix l’error original.
 11. concurrència real amb dues sessions i evidència de test.
