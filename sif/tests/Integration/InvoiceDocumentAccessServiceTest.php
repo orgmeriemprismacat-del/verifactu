@@ -65,6 +65,27 @@ final class InvoiceDocumentAccessServiceTest
         }
     }
 
+    public function testInvalidDocumentTypeFailsClosedAndIsAudited(): void
+    {
+        [$db, $invoice, $id, $root] = $this->fixture();
+        try {
+            $db->prepare('UPDATE factura_documents SET TIPUS = ? WHERE ID = ?')
+                ->execute(["BAD\r\nX-Evil: 1", $id]);
+
+            Assert::throws(
+                SifException::class,
+                fn () => $this->service($db, $root)->download(
+                    $this->actor($invoice['uuid_factura'], 'FULL', 'uc007-type'),
+                    $id
+                ),
+                503
+            );
+            $this->assertLastAudit($db, 'FAILED', 'DOCUMENT_TYPE');
+        } finally {
+            $this->cleanup($root);
+        }
+    }
+
     public function testHashMismatchFailsClosedAndIsAudited(): void
     {
         [$db, $invoice, $id, $root] = $this->fixture();
