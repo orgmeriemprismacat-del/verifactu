@@ -142,6 +142,17 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $js
         );
 
+        $groupEntryPage = file_get_contents(
+            $root . '/codi-drive/web-actual/pagina_descompte_grup.php'
+        );
+        if (!is_string($groupEntryPage)) {
+            Assert::fail('Could not read group entry page');
+        }
+        Assert::stringContainsString(
+            'mostrarDescompteGrup.min.js?ver=8.4',
+            $groupEntryPage
+        );
+
         Assert::stringContainsString("\$_POST['groupedPaymentToken']", $page);
         Assert::stringContainsString("'grouped_payment_access'", $page);
         Assert::stringContainsString("\$groupedPaymentCookiePath = '/ajax/'", $page);
@@ -149,6 +160,10 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
         Assert::stringContainsString("'send_page_view': false", $page);
+        Assert::stringContainsString(
+            'mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.3',
+            $page
+        );
         Assert::stringContainsString(
             "header('Location: https://www.prisma.cat/descompte-curs-grup/confirmacio/', true, 303)",
             $page
