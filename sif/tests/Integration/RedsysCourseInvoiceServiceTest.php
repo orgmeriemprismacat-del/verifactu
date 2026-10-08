@@ -71,6 +71,10 @@ final class RedsysCourseInvoiceServiceTest
         Assert::same(false, $first['idempotency_reused']);
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $first['uuid_payment']);
         Assert::same('PAID', $first['legacy_sync']['estat_cobrament']);
+        Assert::same('EXCLUSIVE', $first['coverage_context']['mode']);
+        Assert::same('95.50', $first['coverage_context']['requested_covered_amount']);
+        Assert::same('95.50', $first['coverage_context']['legacy_a_pagar_upper_bound']);
+        Assert::same(true, $first['coverage_context']['safe_for_shared_claim']);
         Assert::same('INSCRIPCIO', $first['legacy_sync']['relations'][0]['source_type']);
         Assert::same(410, $first['legacy_sync']['relations'][0]['source_id']);
         Assert::same(810, $first['legacy_sync']['relations'][0]['factura_relacionada']);
@@ -159,6 +163,13 @@ final class RedsysCourseInvoiceServiceTest
         Assert::same(true, $second['ok']);
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(false, $second['idempotency_reused']);
+        Assert::same('ALLOCATED', $first['coverage_context']['mode']);
+        Assert::same('ALLOCATED', $second['coverage_context']['mode']);
+        Assert::same('120.00', $first['coverage_context']['legacy_a_pagar_upper_bound']);
+        Assert::same('40.00', $first['coverage_context']['requested_covered_amount']);
+        Assert::same('80.00', $second['coverage_context']['requested_covered_amount']);
+        Assert::same(false, $first['coverage_context']['safe_for_shared_claim']);
+        Assert::same(false, $second['coverage_context']['safe_for_shared_claim']);
         Assert::same(true, $first['uuid_factura'] !== $second['uuid_factura']);
 
         Assert::same(
