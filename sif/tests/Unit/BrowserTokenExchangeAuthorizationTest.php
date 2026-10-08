@@ -49,6 +49,22 @@ final class BrowserTokenExchangeAuthorizationTest
         });
     }
 
+    public function testHttpOriginIsRejectedEvenWhenFetchSiteSaysSameSite(): void
+    {
+        $this->withRequest([
+            'REQUEST_METHOD' => 'POST',
+            'HTTP_ORIGIN' => 'http://prisma.cat',
+            'HTTP_SEC_FETCH_SITE' => 'same-site',
+        ], 'https://www.prisma.cat;https://prisma.cat', function (): void {
+            Assert::throws(
+                \RuntimeException::class,
+                function (): void {
+                    \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+                }
+            );
+        });
+    }
+
     public function testSameOriginFetchMetadataCanBackstopMissingOriginAndReferer(): void
     {
         $this->withRequest([
