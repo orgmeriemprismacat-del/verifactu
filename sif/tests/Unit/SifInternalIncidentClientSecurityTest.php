@@ -132,6 +132,30 @@ final class SifInternalIncidentClientSecurityTest
         );
     }
 
+    public function testExplicitRemoteApiIsRejectedWhenEnvironmentIsUnknown(): void
+    {
+        $previousSif = getenv('SIF_ENV');
+        $previousPrisma = getenv('PRISMA_ENV');
+
+        try {
+            putenv('SIF_ENV=local');
+            putenv('PRISMA_ENV');
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://pay-test.prisma.cat/api/incidents/manage.php',
+                    '/api/incidents/manage.php',
+                    'test-key',
+                    str_repeat('u', 40)
+                )
+            );
+        } finally {
+            $previousSif === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previousSif);
+            $previousPrisma === false ? putenv('PRISMA_ENV') : putenv('PRISMA_ENV=' . $previousPrisma);
+        }
+    }
+
     public function testWeakInternalApiSecretIsRejected(): void
     {
         Assert::throws(
