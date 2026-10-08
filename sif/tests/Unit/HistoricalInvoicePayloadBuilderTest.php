@@ -39,6 +39,7 @@ final class HistoricalInvoicePayloadBuilderTest
             'issue_date' => '2023-03-15 10:00:00',
             'idempotency_key' => 'HISTORIC|LEGACY-ID:4',
             'type' => 'R1',
+            'factura_relacionada' => 700,
             'document' => [
                 'type' => 'PDF',
                 'path' => '/historic/factures/R2023-000004.pdf',
@@ -120,6 +121,7 @@ final class HistoricalInvoicePayloadBuilderTest
         $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
             'num_visible' => 'R2024/000123',
             'type' => 'R3',
+            'factura_relacionada' => 700,
         ]));
         Assert::same('R', $payload['series']);
         Assert::same('R3', $payload['type']);
@@ -271,6 +273,39 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same('1.00', $payload['lines'][0]['quantity']);
         Assert::same('100.00', $payload['lines'][0]['unit_price']);
         Assert::same('100.00', $payload['lines'][0]['taxable_base']);
+    }
+
+    public function testRectifyingHistoricalInvoiceRequiresAndReconcilesLegacyLineage(): void
+    {
+        $error = Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'num_visible' => 'R2024/000123',
+                    'type' => 'R1',
+                ])
+            ),
+            422
+        );
+        Assert::stringContainsString('related invoice lineage', $error->getMessage());
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'num_visible' => 'R2024/000123',
+                    'type' => 'R1',
+                    'factura_relacionada' => 700,
+                    'relations' => [[
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9123,
+                        'relation_type' => 'HISTORIC_LINK',
+                        'factura_relacionada' => 701,
+                    ]],
+                ])
+            ),
+            422
+        );
     }
 
     public function testRejectsHeaderTotalsThatDoNotMatchLines(): void
