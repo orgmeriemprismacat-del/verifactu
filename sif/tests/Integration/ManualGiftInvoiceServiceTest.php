@@ -41,8 +41,17 @@ final class ManualGiftInvoiceServiceTest
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-        Assert::same(1, (int) $sifDb->query("SELECT COUNT(*) FROM commercial_operation WHERE OPERATION_TYPE='GIFT_PURCHASE'")->fetchColumn());
-        Assert::same(1, (int) $sifDb->query("SELECT COUNT(*) FROM commercial_entitlement WHERE ENTITLEMENT_TYPE='GIFT' AND STATUS='ACTIVE'")->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_operation
+             WHERE OPERATION_TYPE='GIFT_PURCHASE' AND SOURCE_CHANNEL='INTRANET'"
+        )->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            'SELECT COUNT(*) FROM operation_line_invoice_link'
+        )->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_entitlement
+             WHERE ENTITLEMENT_TYPE='GIFT' AND STATUS='ACTIVE'"
+        )->fetchColumn());
         Assert::same($first['gift_entitlement']['uuid_operation'], $second['gift_entitlement']['uuid_operation']);
         Assert::same($first['gift_entitlement']['uuid_entitlement'], $second['gift_entitlement']['uuid_entitlement']);
         Assert::same(true, $second['gift_entitlement']['idempotency_reused']);
