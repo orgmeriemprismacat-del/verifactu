@@ -4,7 +4,7 @@
 **Branca de continuació:** `audit/uc-004-tancament-2026-10-08`
 
 Aquest inventari respon una pregunta concreta: **tenim totes les fitxes, tots els tipus de diagrama i el codi necessari per considerar UC-004 tancat?**  
-Resposta: **la cobertura documental és completa; el backend SIF i el bridge de la pantalla UC-004 ja estan implementats al codi versionat i el mutador fiscal llegat retorna 410. El pipeline documental backend per UUID també està implementat fins a renderer PDF/QR, storage privat, READY i download segur. Continuen pendents la classificació transversal, l'E2E/preproducció, la validació normativa/visual i la sync llegada si encara cal; la UI UC-004 de READY/download ja està implementada a la branca de tancament.**
+Resposta: **la cobertura documental és completa; el backend SIF, el bridge de pantalla, el classificador transversal fail-closed, la matriu coneguda i el pipeline documental fins a READY/download estan implementats al codi versionat/branca de tancament. Continuen pendents el claim/lock intercanal amb suport EXCLUSIVE/ALLOCATED, la política genèrica de split payer, l'E2E/preproducció i la validació normativa/visual. Per UC-004 no cal shadow/sync fiscal llegada per localització o cobrament.**
 
 ## 1. Artefactes documentals
 
