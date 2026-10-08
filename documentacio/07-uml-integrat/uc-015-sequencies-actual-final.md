@@ -239,7 +239,7 @@ Client->>R: construir TPV amb DS_ORDER/intenció
 R->>CB: callback signat
 CB->>CB: validar signatura + intent + import + moneda + terminal
 CB->>Q: enqueue
-W->>Q: claim
+W->>Q: claim normal o claimByDsOrder en acceptació dirigida
 W->>SyncProc: process(job)
 SyncProc->>D: process(job)
 D->>P: issueFromIntentSnapshot()
@@ -338,7 +338,7 @@ end
 - Checkout → intenció SIF: implementat.
 - Ledger per inscripció: implementat i cablejat al worker.
 - Outbox: implementat i cablejat al worker.
-- Codi/doc intern UC-015: reconciliat, inclosa la frontera de confirmació v2. PR #171 acredita SEC-015-01 amb **121/0** al gate selectiu i **1305/0** global. SEC-015-02/PR #216 té tests específics afegits i necessita CI pròpia, inventari legacy i acceptació navegador/preproducció. Després cal executar el verificador/PK-01..PK-11 + PK-A04b en preproducció i acreditar el transport/cutover real de l'outbox PACK.
+- Codi/doc intern UC-015: reconciliat, incloses les fronteres SEC-015-01/02. PR #171 acredita SEC-015-01 amb **121/0** selectiu i **1305/0** global. PR #216 incorpora SEC-015-02 i l'acceptació dirigida `claimByDsOrder/runOneForDsOrder`; resta CI executada, cutover dels enllaços legacy ja emesos i acceptació navegador/Redsys amb `DS_ORDER` real. Després cal acreditar també el transport/cutover real de l'outbox PACK.
 
 
 ## 7. Reconciliació 2026-10-04
@@ -349,11 +349,11 @@ La seqüència ACTUAL/FINAL continua corresponent al codi de `main@6c8137f...`:
 2. N inscripcions transaccionals amb snapshot;
 3. confirmació temporal segura `PackConfirmationToken v2` via POST + cookie HttpOnly i URL neta;
 4. accés persistent al pagament PACK amb `GroupedPaymentAccessToken gp2` via fragment → POST → cookie (PR #216);
-4. `PackPaymentGate` i intenció `SOURCE_TYPE=PACK`;
-5. Redsys -> callback SIF -> cua -> worker;
-6. `RedsysPackInvoiceService` -> factura/payment;
-7. ledger per inscripció + outbox;
-8. sincronització legacy post-SIF.
+5. `PackPaymentGate` i intenció `SOURCE_TYPE=PACK`;
+6. Redsys -> callback SIF -> cua -> worker (`runOneForDsOrder` en acceptació dirigida);
+7. `RedsysPackInvoiceService` -> factura/payment;
+8. ledger per inscripció + outbox;
+9. sincronització legacy post-SIF.
 
 El callback fiscal legacy productiu no reapareix. El canvi posterior #149 afecta les proves de frontera, no aquesta seqüència productiva.
 
