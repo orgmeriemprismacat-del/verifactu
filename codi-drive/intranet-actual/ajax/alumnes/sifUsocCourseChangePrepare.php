@@ -25,9 +25,6 @@ require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/LegacyUsocCourseChangePricingSourceInterface.php';
 require_once $root . '/LegacyUsocCourseChangePricingMysqlSource.php';
 require_once $root . '/LegacyUsocCourseChangePricingResolver.php';
-require_once $root . '/LegacyUsocCourseChangeDestinationStoreInterface.php';
-require_once $root . '/LegacyUsocCourseChangeDestinationMysqlStore.php';
-require_once $root . '/LegacyUsocCourseChangeDestinationReservationService.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalUsocClient.php';
 
@@ -231,45 +228,8 @@ try {
         throw new RuntimeException('El checkpoint USOC no conté el total alumne destí.', 409);
     }
 
-    $reservation = (new LegacyUsocCourseChangeDestinationReservationService(
-        new LegacyUsocCourseChangeDestinationMysqlStore()
-    ))->reserve(
-        $requestId,
-        (int) $idInsc,
-        (string) ($pricing['target']['year'] ?? ''),
-        (string) ($pricing['target']['month'] ?? ''),
-        (string) ($pricing['target']['course'] ?? ''),
-        $targetStudentTotal
-    );
-
-    $bindingResponse = $client->bindCourseChangeDestination(
-        $actorId,
-        $roles,
-        $requestId,
-        (int) $idInsc,
-        (int) $pricing['idpag'],
-        (int) $reservation['destination_id_insc'],
-        (int) $reservation['destination_idpag'],
-        (string) $reservation['reservation_marker'],
-        $targetStudentTotal
-    );
-
-    $bindingStatus = (int) ($bindingResponse['_http_status'] ?? 0);
-    unset($bindingResponse['_http_status']);
-    if (
-        $bindingStatus < 200
-        || $bindingStatus >= 300
-        || ($bindingResponse['ok'] ?? false) !== true
-        || !is_array($bindingResponse['binding'] ?? null)
-    ) {
-        $error = trim((string) ($bindingResponse['error'] ?? ''));
-        throw new RuntimeException(
-            $bindingStatus >= 400 && $bindingStatus < 500 && $error !== ''
-                ? $error
-                : 'No s’ha pogut vincular el destí reservat al checkpoint USOC.',
-            $bindingStatus >= 400 && $bindingStatus <= 599 ? $bindingStatus : 503
-        );
-    }
+    $reservationMarker = 'SIF-USOC-CC:'
+        . substr(hash('sha256', $requestId), 0, 32);
 
     $previous = is_array($_SESSION['sif_usoc_course_change'] ?? null)
         ? $_SESSION['sif_usoc_course_change']
@@ -285,13 +245,17 @@ try {
             : date('Y-m-d H:i:s'),
         'source_id_insc' => (int) $idInsc,
         'source_idpag' => (int) $pricing['idpag'],
-        'destination_id_insc' => (int) $reservation['destination_id_insc'],
-        'destination_idpag' => (int) $reservation['destination_idpag'],
-        'reservation_marker' => (string) $reservation['reservation_marker'],
+        'reservation_marker' => $reservationMarker,
         'target_student_total' => $targetStudentTotal,
         'legacy_completed' => $sameRequest
             ? (bool) ($previous['legacy_completed'] ?? false)
             : false,
+        'destination_id_insc' => $sameRequest
+            ? (int) ($previous['destination_id_insc'] ?? 0)
+            : 0,
+        'destination_idpag' => $sameRequest
+            ? (int) ($previous['destination_idpag'] ?? 0)
+            : 0,
     ];
 
     http_response_code(200);
@@ -300,9 +264,10 @@ try {
         'request_id' => $requestId,
         'pricing' => $pricing,
         'preparation' => $preparation,
-        'reservation' => $reservation,
-        'binding' => $bindingResponse['binding'],
+        'reservation_marker' => $reservationMarker,
         'resume_legacy' => (bool) $_SESSION['sif_usoc_course_change']['legacy_completed'],
+        'destination_id_insc' => (int) $_SESSION['sif_usoc_course_change']['destination_id_insc'],
+        'destination_idpag' => (int) $_SESSION['sif_usoc_course_change']['destination_idpag'],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
