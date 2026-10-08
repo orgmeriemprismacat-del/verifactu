@@ -350,6 +350,10 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi amb fons llegats atribuïts',
         ]));
         Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        Assert::matchesRegularExpression(
+            '/^UC071\|[0-9a-f]{40}$/',
+            (string) $confirmed['correlation_id']
+        );
 
         $economic = $service->completeEconomic($actor, [
             'uuid_event' => $confirmed['uuid_event'],
@@ -357,6 +361,10 @@ final class CourseChangeCommandServiceTest
         ]);
 
         Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same(
+            $confirmed['correlation_id'],
+            $economic['correlation_id']
+        );
         Assert::same('0.00', $economic['remaining_source_funds']);
         Assert::same(
             1,
