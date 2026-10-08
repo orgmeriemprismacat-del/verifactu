@@ -101,7 +101,7 @@ Aquests checks són **estàtics**. La marca `[x]` no acredita navegador, BD, sto
 
 ### Evidència CI del PR #135
 
-El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `InvoiceQueryServiceTest`, `ResolvedInvoiceVisibilityPolicyTest`, `InternalApiAuthenticatorTest`, `InvoiceQueryScriptTest` i `DocumentsAndIncidentsTest`. La suite global continua vermella per 6 fallades alienes a UC-007 (PACK/Redsys), ja presents al `main` base. El nou `InvoiceDocumentAccessServiceTest` s'ha afegit després d'aquest run i queda pendent del següent resultat CI.
+Històricament hi ha evidència de suites UC-007 executades en heads anteriors, però **no s'utilitzen per acreditar el head actual**. Al head actual de PR #219, el workflow dedicat acaba abans del primer step (`steps=[]`), de manera que tots els tests/regressions es classifiquen com **PRESENTS EN CODI / EXECUCIÓ CI ACTUAL PENDENT D'INFRAESTRUCTURA**.
 
 
 ## 8. F07 — zero mutació en descàrrega llegada
