@@ -8,6 +8,7 @@ include ('../../Usuari.php');
 include ('../../Intranet.php');
 include ('../../inc/missatgesError.php');
 include ('../../ClaimLegacyMutationGuard.php');
+include ('../../ClaimLegacyMutationExecutor.php');
 
 try {
 	ClaimLegacyMutationGuard::restoreSessionObjects();
@@ -16,7 +17,15 @@ try {
 
 	$idInsc = ClaimLegacyMutationGuard::positiveInscriptionId($_POST['idInsc'] ?? null);
 
-	$mostrar = 	$_SESSION['intranet']->__updateSendMsg_Facturacio_Primera_Reclamacio($idInsc);
+	$mostrar = ClaimLegacyMutationExecutor::execute(
+		$_SESSION['usuari'],
+		$_SESSION['intranet'],
+		$idInsc,
+		'FIRST',
+		(string) ($_POST['requestId'] ?? ''),
+		'FIRST_PAYMENT_CLAIM',
+		fn (): string => (string) $_SESSION['intranet']->__updateSendMsg_Facturacio_Primera_Reclamacio($idInsc)
+	);
 
 
 	echo $mostrar;
