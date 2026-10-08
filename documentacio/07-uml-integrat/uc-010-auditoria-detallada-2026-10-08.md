@@ -76,7 +76,7 @@ El head final del PR #165 està verificat automàticament. Això **no equival** 
 
 **VERIFICAT:** replay, guards SQL, incoherència del pointer i drift de bytes tenen cobertura.
 
-**PENDENT:** prova de concurrència real amb dues connexions simultànies en preproducció.
+**IMPLEMENTAT AL PR #212:** prova de concurrència real amb dos processos PHP i dues connexions MySQL. Dues candidates DRAFT competeixen per activar-se; el test exigeix serialització coherent, dos journals `ACTIVATED`, una sola `ACTIVE`, una `SUPERSEDED`, singleton apuntant a l'última activació i `PREVIOUS_UUID_VERSION` encadenat. **Pendent només la CI efectiva del PR #212 i l'E2E de preproducció.**
 
 ## 3. Hardening aplicat en aquest tancament
 
@@ -150,9 +150,16 @@ Per tant:
 - trigger no-delete del singleton;
 - backfill segur del pointer si existia exactament una ACTIVE.
 
-### Pendent de decisió
+### Immutabilitat de declaració
 
-La declaració no té encara trigger append-only. Abans d'afegir-lo cal reconciliar UC-46/UC-83 i qualsevol altra superfície que pugui requerir transicions sobre `sif_declaration`.
+El contracte executable actual només crea declaracions `APPROVED` noves i després les llegeix/verifica. El PR #212 afegeix:
+
+- `trg_sif_declaration_no_update`;
+- `trg_sif_declaration_no_delete`;
+- comprovacions corresponents a `RuntimeVersionInspector::uc010DatabaseHardeningChecks()`;
+- proves de SQL directe que han de fallar.
+
+Qualsevol nova aprovació o correcció s'ha de representar amb una nova fila; no es reescriu una declaració ja aprovada.
 
 ## 7. Proves i evidència
 
@@ -183,7 +190,9 @@ Afegeix proves del builder i queda subjecte a una nova CI abans de considerar aq
 | Candidata DRAFT | servei + repositori | integració | COBERT |
 | Declaració física | `inspectDeclarationFile` | integració | COBERT |
 | Una sola ACTIVE | unique guard + locks | integració | COBERT |
+| Activacions concurrents reals | singleton `FOR UPDATE` | dos workers/processos MySQL | NOU PR #212 |
 | Journal immutable | triggers SQL | integració | COBERT |
+| Declaració immutable | triggers SQL | SQL directe UPDATE/DELETE | NOU PR #212 |
 | Idempotència | `PayloadIdempotencyValidator` | integració | COBERT |
 | Launch HMAC | token + authenticator | `PanelLaunchSecurityTest` | COBERT |
 | Sessió/TTL/CSRF | session + HTTP | unit/UI contract | COBERT |
@@ -227,10 +236,9 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
    - drift → NO-GO.
 3. Guardar JSON de `verify-version-governance-evidence.php`.
 4. Decidir maker-checker declaració/activació.
-5. Decidir immutabilitat física de `sif_declaration`.
-6. Tancar el contracte UC-85.
-7. Conservar evidència de la relació build/deploy entre commit declarat i artefacte.
-8. Decisió productiva separada.
+5. Tancar el contracte UC-85.
+6. Conservar evidència de la relació build/deploy entre commit declarat i artefacte.
+7. Decisió productiva separada.
 
 ## 12. Classificació final
 
@@ -253,3 +261,13 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
 CI final, E2E, evidència d'entorn, UC-85 i decisions maker-checker/immutabilitat de declaració.
 
 **UC-010 no autoritza producció.**
+
+
+## 13. Continuació 2026-10-08 · concurrència i immutabilitat
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-35 | Alta | La serialització d'activació estava provada per guards/flux, però no amb dues activacions reals simultànies | dos workers PHP amb connexions MySQL independents i barrera comuna; s'exigeix cadena d'activacions coherent |
+| UC010-AUD-36 | Alta | `sif_declaration` era immutable només per contracte de repositori; SQL directe podia UPDATE/DELETE | migració `2026_10_08_000001_harden_uc010_declaration_immutability.sql` amb triggers no-update/no-delete + schema checks + regressió |
+
+Amb aquests dos canvis, els pendents tècnics de codi queden reduïts principalment a **obtenir CI executable del head final** i a l'evidència d'entorn/preproducció.
