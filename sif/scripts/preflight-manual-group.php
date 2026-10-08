@@ -24,6 +24,7 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'enrollment_fund_movement_table' => false,
+    'group_pricing_snapshot_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -46,6 +47,7 @@ try {
         'payment_transaction',
         'payment_allocation',
         'enrollment_fund_movement',
+        'group_pricing_snapshot',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
     }
