@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysGroupInvoiceService implements RedsysIntentHandler
 {
@@ -13,8 +14,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
-        private InvoiceService $invoices
+        private InvoiceService $invoices,
+        private ?RedsysPaymentIntentRepository $intents = null
     ) {
+        $this->intents ??= new RedsysPaymentIntentRepository();
     }
 
     public function sourceType(): string
@@ -25,9 +28,18 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
         $basePayload = $this->legacyPayloads->build($snapshot);
-        $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        $payload = $this->redsysPayloads->buildFromValidatedNotification(
+            $sifDb,
+            $dsOrder,
+            $basePayload
+        );
+        $result = $this->invoices->issueInvoice($payload);
+        $result['legacy_sync'] = [
+            'relations' => $payload['relations'] ?? [],
+            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
+        ];
 
-        return $this->invoices->issueInvoice($payload);
+        return $result;
     }
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
@@ -36,9 +48,35 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
 
+        $intent = $this->intents->findByDsOrder($sifDb, $dsOrder);
+        if ($intent !== null) {
+            if (strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'GRUP'
+                || (int) ($intent['IDPAG'] ?? 0) !== $idpag
+                || number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') !== $amount
+            ) {
+                throw SifException::conflict(
+                    'Persisted Redsys intent does not match validated group notification'
+                );
+            }
+
+            $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+            if (!is_array($snapshot) || $snapshot === []) {
+                throw SifException::conflict(
+                    'Persisted Redsys group intent snapshot is invalid'
+                );
+            }
+
+            return $this->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
+        }
+
+        // Legacy-only fallback for notifications created before the group cutover.
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
-        $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        $payload = $this->redsysPayloads->buildFromValidatedNotification(
+            $sifDb,
+            $dsOrder,
+            $basePayload
+        );
         $result = $this->invoices->issueInvoice($payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
