@@ -159,6 +159,42 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::same(true, $verify < $decrypt);
     }
 
+    public function testTokenExchangePagesAuthorizeOriginBeforeReadingPostedToken(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $pages = [
+            'codi-drive/web-actual/pagina_confirmacio_grup_automatic.php' => 'confirmationToken',
+            'codi-drive/web-actual/pagina_confirmacio_descompte_grup.php' => 'groupedPaymentToken',
+            'codi-drive/web-actual/pagina_pagament_grup_automatic.php' => 'paymentToken',
+        ];
+
+        foreach ($pages as $relativePath => $postedField) {
+            $source = file_get_contents($root . '/' . $relativePath);
+            if (!is_string($source)) {
+                Assert::fail('Could not read token exchange page ' . $relativePath);
+            }
+
+            Assert::stringContainsString(
+                "require_once __DIR__ . '/inc/BrowserTokenExchangeAuthorization.php'",
+                $source
+            );
+            Assert::stringContainsString(
+                'BrowserTokenExchangeAuthorization::assertAllowedFormPost()',
+                $source
+            );
+
+            $guard = strpos(
+                $source,
+                'BrowserTokenExchangeAuthorization::assertAllowedFormPost()'
+            );
+            $tokenRead = strpos($source, "\$_POST['" . $postedField . "']");
+
+            Assert::same(true, $guard !== false);
+            Assert::same(true, $tokenRead !== false);
+            Assert::same(true, $guard < $tokenRead);
+        }
+    }
+
     public function testGroupConfirmationPostsTokenAndSharedAjaxAcceptsSecureCookie(): void
     {
         $root = dirname(__DIR__, 3);
