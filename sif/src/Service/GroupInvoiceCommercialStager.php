@@ -243,8 +243,12 @@ final class GroupInvoiceCommercialStager
         $uuidFactura = (string) array_key_first($invoiceUuids);
 
         $stmt = $db->prepare(
-            'SELECT UUID_FACTURA, EMESA_ABANS_COBRAMENT, ESTAT_FACTURA, TOTAL,
-                    BILLING_NOM_RAO, BILLING_NIF_CIF
+            'SELECT UUID_FACTURA, EMESA_ABANS_COBRAMENT, ESTAT_FACTURA,
+                    TIPUS_SERIE, TIPUS_FACTURA,
+                    BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_ADRECA,
+                    BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA, BILLING_PAIS,
+                    IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM,
+                    IVA_PCT, IVA_IMPORT, CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL
              FROM factura
              WHERE UUID_FACTURA = ?
              FOR UPDATE'
@@ -261,15 +265,35 @@ final class GroupInvoiceCommercialStager
         }
 
         $billing = $this->requiredArray($invoicePayload, 'billing');
-        if (!$this->moneyEquals(
-                $invoice['TOTAL'] ?? null,
-                $invoicePayload['totals']['total'] ?? null
-            )
-            || trim((string) ($invoice['BILLING_NOM_RAO'] ?? ''))
-                !== trim((string) ($billing['name'] ?? ''))
-            || $this->canonicalNif((string) ($invoice['BILLING_NIF_CIF'] ?? ''))
-                !== $this->canonicalNif((string) ($billing['nif'] ?? ''))
-        ) {
+        $totals = $this->requiredArray($invoicePayload, 'totals');
+        $headerMatches = (string) ($invoice['TIPUS_SERIE'] ?? '') === (string) ($invoicePayload['series'] ?? '')
+            && (string) ($invoice['TIPUS_FACTURA'] ?? '') === (string) ($invoicePayload['type'] ?? '')
+            && trim((string) ($invoice['BILLING_NOM_RAO'] ?? ''))
+                === trim((string) ($billing['name'] ?? ''))
+            && $this->canonicalNif((string) ($invoice['BILLING_NIF_CIF'] ?? ''))
+                === $this->canonicalNif((string) ($billing['nif'] ?? ''))
+            && trim((string) ($invoice['BILLING_ADRECA'] ?? ''))
+                === trim((string) ($billing['address'] ?? ''))
+            && trim((string) ($invoice['BILLING_CP'] ?? ''))
+                === trim((string) ($billing['cp'] ?? ''))
+            && trim((string) ($invoice['BILLING_POBLACIO'] ?? ''))
+                === trim((string) ($billing['city'] ?? ''))
+            && trim((string) ($invoice['BILLING_PROVINCIA'] ?? ''))
+                === trim((string) ($billing['province'] ?? ''))
+            && strtoupper(trim((string) ($invoice['BILLING_PAIS'] ?? 'ES')))
+                === strtoupper(trim((string) ($billing['country'] ?? 'ES')))
+            && $this->moneyEquals($invoice['IMPORT_BASE'] ?? null, $totals['import_base'] ?? null)
+            && $this->moneyEquals($invoice['DESC_IMPORT'] ?? null, $totals['discount'] ?? '0.00')
+            && $this->moneyEquals($invoice['BASE_IMPOSABLE'] ?? null, $totals['taxable_base'] ?? null)
+            && strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')))
+                === strtoupper(trim((string) ($totals['iva_regim'] ?? 'EXEMPT')))
+            && $this->moneyEquals($invoice['IVA_PCT'] ?? null, $totals['iva_pct'] ?? '0.00')
+            && $this->moneyEquals($invoice['IVA_IMPORT'] ?? null, $totals['iva_import'] ?? '0.00')
+            && strtoupper(trim((string) ($invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? '')))
+                === strtoupper(trim((string) ($totals['exemption_reason'] ?? '')))
+            && $this->moneyEquals($invoice['TOTAL'] ?? null, $totals['total'] ?? null);
+
+        if (!$headerMatches) {
             throw SifException::conflict(
                 'Group before-payment invoice does not match current obligation'
             );
@@ -307,7 +331,9 @@ final class GroupInvoiceCommercialStager
             }
 
             $lineStmt = $db->prepare(
-                "SELECT ID, TOTAL
+                "SELECT ID, CONCEPTE, QUANTITAT, PREU_UNITARI, IMPORT_BASE,
+                        DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM, IVA_PCT,
+                        IVA_IMPORT, CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL
                  FROM factura_linia
                  WHERE UUID_FACTURA = ?
                    AND SOURCE_TYPE = 'INSCRIPCIO'
@@ -316,12 +342,33 @@ final class GroupInvoiceCommercialStager
             );
             $lineStmt->execute([$uuidFactura, $sourceId]);
             $invoiceLines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
-            if (count($invoiceLines) !== 1
-                || !$this->moneyEquals(
-                    $invoiceLines[0]['TOTAL'] ?? null,
-                    $line['total'] ?? null
+            $existingLine = $invoiceLines[0] ?? null;
+            $lineMatches = is_array($existingLine)
+                && trim((string) ($existingLine['CONCEPTE'] ?? ''))
+                    === trim((string) ($line['concept'] ?? ''))
+                && $this->moneyEquals($existingLine['QUANTITAT'] ?? null, $line['quantity'] ?? null)
+                && $this->moneyEquals($existingLine['PREU_UNITARI'] ?? null, $line['unit_price'] ?? null)
+                && $this->moneyEquals(
+                    $existingLine['IMPORT_BASE'] ?? null,
+                    $line['import_base'] ?? $line['base'] ?? null
                 )
-            ) {
+                && $this->moneyEquals(
+                    $existingLine['DESC_IMPORT'] ?? null,
+                    $line['discount_amount'] ?? '0.00'
+                )
+                && $this->moneyEquals(
+                    $existingLine['BASE_IMPOSABLE'] ?? null,
+                    $line['taxable_base'] ?? $line['base'] ?? null
+                )
+                && strtoupper(trim((string) ($existingLine['IVA_REGIM'] ?? '')))
+                    === strtoupper(trim((string) ($line['iva_regim'] ?? 'EXEMPT')))
+                && $this->moneyEquals($existingLine['IVA_PCT'] ?? null, $line['iva_pct'] ?? '0.00')
+                && $this->moneyEquals($existingLine['IVA_IMPORT'] ?? null, $line['iva_import'] ?? '0.00')
+                && strtoupper(trim((string) ($existingLine['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? '')))
+                    === strtoupper(trim((string) ($line['exemption_reason'] ?? '')))
+                && $this->moneyEquals($existingLine['TOTAL'] ?? null, $line['total'] ?? null);
+
+            if (count($invoiceLines) !== 1 || !$lineMatches) {
                 throw SifException::conflict(
                     'Group before-payment invoice line does not match commercial participant'
                 );
