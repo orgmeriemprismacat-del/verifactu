@@ -395,10 +395,12 @@ final class GroupPaymentGate
             'tier_valid_from' => $tierValidFrom,
             'tier_valid_to' => $tierValidTo,
         ];
+        $hashPayload = $rule;
+        ksort($hashPayload, SORT_STRING);
         $rule['rule_hash'] = hash(
             'sha256',
             json_encode(
-                $rule,
+                $hashPayload,
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
             )
         );
