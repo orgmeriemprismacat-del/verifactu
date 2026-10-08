@@ -46,6 +46,12 @@ final class ManualCourseInvoiceServiceTest
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='CURS_PAYMENT'"
+        )->fetchColumn());
+        Assert::same(1, (int) $sifDb->query(
+            'SELECT COUNT(*) FROM operation_line_invoice_link'
+        )->fetchColumn());
         Assert::same(4, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, SOURCE_CHANNEL, TOTAL, ESTAT_COBRAMENT FROM factura')
@@ -147,7 +153,8 @@ final class ManualCourseInvoiceServiceTest
         return new ManualCourseInvoiceService(
             new LegacyCourseSnapshotRepository(),
             new ManualCourseInvoicePayloadBuilder(),
-            IssueInvoiceTest::serviceFor($sifDb)
+            IssueInvoiceTest::serviceFor($sifDb),
+            $sifDb
         );
     }
 
