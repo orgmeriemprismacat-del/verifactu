@@ -19,6 +19,8 @@ use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\RedsysCoveredInvoicePaymentService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysUsocInvoiceService;
 
@@ -78,12 +80,25 @@ try {
         null,
         $beforePaymentCoverage
     );
+    $coveredInvoicePayments = new RedsysCoveredInvoicePaymentService(
+        $beforePaymentCoverage,
+        new PaymentService(
+            new TransactionRunner($sifDb),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        )
+    );
     $service = new RedsysUsocInvoiceService(
         $notifications,
         new LegacyUsocSnapshotRepository(),
         new LegacyUsocInvoicePayloadBuilder(),
         new RedsysInvoicePayloadBuilder($notifications),
-        $invoiceService
+        $invoiceService,
+        null,
+        $coveredInvoicePayments
     );
 
     $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
