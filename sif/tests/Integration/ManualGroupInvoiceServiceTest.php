@@ -3,7 +3,10 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
+use Prisma\Sif\Service\GroupEnrollmentFundAllocationService;
 use Prisma\Sif\Service\ManualGroupInvoicePayloadBuilder;
 use Prisma\Sif\Service\ManualGroupInvoiceService;
 use Prisma\Sif\Tests\Support\Assert;
@@ -27,8 +30,8 @@ final class ManualGroupInvoiceServiceTest
             'notes' => 'Grup validat manualment a Passar pagaments',
         ];
 
-        $first = $service->issueFromLegacyGroupPayment($legacyDb, 970, $input);
-        $second = $service->issueFromLegacyGroupPayment($legacyDb, 970, $input);
+        $first = $service->issueFromLegacyGroupPayment($legacyDb, 970, $input, $sifDb);
+        $second = $service->issueFromLegacyGroupPayment($legacyDb, 970, $input, $sifDb);
 
         Assert::same(true, $first['ok']);
         Assert::same(false, $first['idempotency_reused']);
@@ -47,6 +50,12 @@ final class ManualGroupInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(2, $first['fund_allocations']['count']);
+        Assert::same('200.00', $first['fund_allocations']['amount']);
+        Assert::same(2, $second['fund_allocations']['count']);
+        Assert::same('GROUP_FULL_PAYMENT', $first['legacy_sync']['mode']);
+        Assert::same('2026-06-11 09:15:00', $first['legacy_sync']['movement_date']);
         Assert::same(12, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, SOURCE_CHANNEL, TOTAL, ESTAT_COBRAMENT FROM factura')
@@ -90,7 +99,10 @@ final class ManualGroupInvoiceServiceTest
         return new ManualGroupInvoiceService(
             new LegacyGroupSnapshotRepository(),
             new ManualGroupInvoicePayloadBuilder(),
-            IssueInvoiceTest::serviceFor($sifDb)
+            IssueInvoiceTest::serviceFor($sifDb),
+            new GroupEnrollmentFundAllocationService(
+                new EnrollmentFundMovementRepository(new UuidGenerator())
+            )
         );
     }
 
