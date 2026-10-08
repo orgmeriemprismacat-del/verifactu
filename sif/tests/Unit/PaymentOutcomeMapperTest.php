@@ -36,6 +36,22 @@ final class PaymentOutcomeMapperTest
         );
     }
 
+    public function testMapsRetryableDatabaseFailuresToPendingRetry(): void
+    {
+        $mapper = new PaymentOutcomeMapper();
+
+        foreach ([40001, 1205, 1213, 2006, 2013] as $code) {
+            $exception = new \PDOException('transient database failure', $code);
+
+            Assert::same(503, $mapper->status($exception));
+            Assert::same('PENDING_RETRY', $mapper->failure($exception));
+            Assert::same(
+                'Internal server error',
+                $mapper->publicMessage($exception)
+            );
+        }
+    }
+
     public function testMapsValidationAuthorizationAndUnknownFailureToError(): void
     {
         $mapper = new PaymentOutcomeMapper();
