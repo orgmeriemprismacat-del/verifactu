@@ -116,9 +116,14 @@ final class CourseChangeEconomicPlanner
                 ?? $holder['name']
                 ?? ''
             ));
-            if ($holderName === '') {
+            $holderNif = trim((string) (
+                $invoice['billing_nif']
+                ?? $holder['nif_cif']
+                ?? ''
+            ));
+            if ($holderName === '' || $holderNif === '') {
                 throw SifException::conflict(
-                    'Course-change credit excess requires an authoritative holder identity'
+                    'Course-change credit excess requires an authoritative holder name and fiscal identifier'
                 );
             }
 
