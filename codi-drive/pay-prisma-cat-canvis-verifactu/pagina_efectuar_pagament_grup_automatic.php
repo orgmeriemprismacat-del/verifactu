@@ -198,6 +198,9 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
 }
 if ($validatedGroupIntent !== null) {
+    $checkoutDisplayDni = (string) ($validatedGroupIntent['billing']['nif'] ?? '');
+    $checkoutDisplayName = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+    $checkoutDisplayEmail = (string) ($validatedGroupIntent['billing']['email'] ?? '');
     $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
     $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
 }
@@ -335,6 +338,13 @@ if ($validatedGroupIntent !== null) {
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
          $tipusInsc = 'G';
+         $dniTitularPag = trim((string) ($validatedGroupIntent['billing']['nif'] ?? ''));
+         $nomTitularPag = (string) ($validatedGroupIntent['billing']['name'] ?? '');
+         $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
+         if ($dniTitularPag === '' || trim($nomTitularPag) === '') {
+            http_response_code(409);
+            exit('Aquest pagament de grup no està disponible.');
+         }
          $importAPagar = (string) $validatedGroupIntent['total_amount'];
          $importPagare = (float) $validatedGroupIntent['amount'];
          $importPagat = (float) $validatedGroupIntent['paid_before'];
