@@ -53,6 +53,10 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(true, $json['checks']['manager_e2e_resolve_correlation_matches']);
             Assert::same(true, $json['checks']['manager_e2e_resolve_evidence_payload_present']);
             Assert::same(true, $json['checks']['manager_e2e_database_query_ok']);
+            Assert::same(true, $json['checks']['manager_e2e_flow_same_cycle']);
+            Assert::same(true, $json['checks']['manager_e2e_flow_order_valid']);
+            Assert::same(true, $json['checks']['manager_e2e_flow_same_actor']);
+            Assert::same(true, $json['checks']['manager_e2e_final_resolve_is_last_action']);
             Assert::same(true, isset($json['validated_at']) && is_string($json['validated_at']));
             Assert::same(true, $json['checks']['menu_environment_valid']);
             Assert::same(true, $json['checks']['menu_unique_target']);
@@ -406,6 +410,55 @@ final class IncidentPanelEvidenceValidationScriptTest
         }
     }
 
+    public function testInvalidManagerFlowOrderCannotCloseEnvironmentGate(): void
+    {
+        [$preproduction, $menu, $manager] = $this->evidenceFiles(
+            [
+                'ok' => true,
+                'scope' => 'uc-008-preproduction-verification',
+                'environment' => 'preproduction',
+                'production_authorized' => false,
+                'checks' => ['preflight_ok' => true, 'e2e_ok' => true],
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-menu-discovery',
+                'read_only' => true,
+                'target_url' => '/sif-verifactu.php',
+                'existing_target_count' => 1,
+                'status' => 'ALREADY_PRESENT',
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-manager-e2e-evidence',
+                'environment' => 'preproduction',
+                'read_only' => true,
+                'production_authorized' => false,
+                'checks' => array_replace(
+                    $this->validManagerChecks(),
+                    ['manager_flow_order_valid' => false]
+                ),
+            ]
+        );
+
+        try {
+            $result = ScriptRunner::run(
+                'scripts/validate-uc008-evidence.php',
+                [],
+                [$preproduction, $menu, $manager]
+            );
+
+            Assert::same(1, $result['exit_code']);
+            $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(false, $json['ok']);
+            Assert::same(false, $json['checks']['manager_e2e_flow_order_valid']);
+        } finally {
+            @unlink($preproduction);
+            @unlink($menu);
+            @unlink($manager);
+        }
+    }
+
     public function testValidatorSourceDoesNotMutateFiscalOrMenuState(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/scripts/validate-uc008-evidence.php');
@@ -423,6 +476,10 @@ final class IncidentPanelEvidenceValidationScriptTest
         Assert::stringContainsString('manager_e2e_sha256', $source);
         Assert::stringContainsString('manager_e2e_scope_valid', $source);
         Assert::stringContainsString('manager_e2e_environment_valid', $source);
+        Assert::stringContainsString('manager_e2e_flow_same_cycle', $source);
+        Assert::stringContainsString('manager_e2e_flow_order_valid', $source);
+        Assert::stringContainsString('manager_e2e_flow_same_actor', $source);
+        Assert::stringContainsString('manager_e2e_final_resolve_is_last_action', $source);
         Assert::stringContainsString('menu_ok', $source);
         Assert::stringContainsString('menu_scope_valid', $source);
         Assert::stringContainsString('menu_environment_valid', $source);
@@ -544,6 +601,10 @@ final class IncidentPanelEvidenceValidationScriptTest
             'resolve_actor_present' => true,
             'resolve_correlation_matches' => true,
             'resolve_evidence_payload_present' => true,
+            'manager_flow_same_cycle' => true,
+            'manager_flow_order_valid' => true,
+            'manager_flow_same_actor' => true,
+            'manager_flow_final_resolve_is_last_action' => true,
             'database_query_ok' => true,
         ];
     }
