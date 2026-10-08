@@ -227,7 +227,7 @@ final class RedsysGiftPaymentIntentService
     {
         $raw = trim((string) $requested);
         if ($raw !== '') {
-            $expiry = \\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
             if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
                 throw SifException::validation('Invalid or expired Redsys gift intent expiry');
             }
