@@ -2,7 +2,9 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DocumentRepository;
+use Prisma\Sif\Repository\IncidentActionRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
@@ -69,6 +71,68 @@ final class DocumentsAndIncidentsTest
         Assert::same('sif-system', $action['ACTOR_ID']);
         Assert::same('SYSTEM', $action['ACTOR_ROLE']);
         Assert::same('PDF_NOT_GENERATED', $action['REASON_CODE']);
+    }
+
+    public function testJournaledOpenRollsBackHeaderWhenOpenActionCannotBePersisted(): void
+    {
+        $db = TestDatabase::fresh();
+        $repository = new IncidentRepository();
+        $seed = 'UC008|ATOMIC-OPEN|TARGET';
+
+        $existing = $repository->openDetailed($db, [
+            'resource_type' => 'TEST_CASE',
+            'resource_id' => 'UC008-ATOMIC-OPEN-EXISTING',
+            'source_type' => 'TEST',
+            'source_id' => 'existing',
+            'type' => 'EXISTING_INCIDENT',
+            'message' => 'Existing incident used to reserve the OPEN journal key.',
+            'severity' => 'LOW',
+            'correlation_id' => 'UC008-ATOMIC-OPEN:EXISTING',
+            'idempotency_key' => 'UC008|ATOMIC-OPEN|EXISTING',
+            'reason_code' => 'EXISTING',
+        ]);
+
+        (new IncidentActionRepository())->append($db, [
+            'incident_id' => (int) $existing['incident_id'],
+            'action_type' => 'OPEN',
+            'previous_status' => null,
+            'new_status' => 'OPEN',
+            'severity' => 'LOW',
+            'assignee_id' => null,
+            'actor_id' => 'test',
+            'actor_role' => 'SYSTEM',
+            'reason_code' => 'RESERVED_KEY',
+            'details' => 'Reserve target OPEN action key with a different payload.',
+            'evidence' => null,
+            'correlation_id' => 'UC008-ATOMIC-OPEN:EXISTING',
+            'idempotency_key' => 'INCIDENT|OPEN|' . hash('sha256', $seed),
+        ]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $repository->openDetailedWithJournal($db, [
+                'resource_type' => 'TEST_CASE',
+                'resource_id' => 'UC008-ATOMIC-OPEN-TARGET',
+                'source_type' => 'TEST_WORKER',
+                'source_id' => 'target-worker',
+                'type' => 'TARGET_INCIDENT',
+                'message' => 'This header must roll back when OPEN journaling conflicts.',
+                'severity' => 'HIGH',
+                'correlation_id' => 'UC008-ATOMIC-OPEN:TARGET',
+                'idempotency_key' => $seed,
+                'reason_code' => 'TARGET',
+            ]),
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu
+                 WHERE IDEMPOTENCY_KEY = 'UC008|ATOMIC-OPEN|TARGET'"
+            )->fetchColumn()
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
     }
 
     public function testJournaledDetailedOpenIsIdempotentWithoutDuplicatingOpenAction(): void
