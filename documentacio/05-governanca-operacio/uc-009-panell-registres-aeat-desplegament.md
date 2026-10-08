@@ -144,7 +144,7 @@ El servidor torna a validar totes aquestes condicions dins d'una transacció.
 ## 6. Validació abans de desplegar
 
 1. executar `SIF checks`;
-2. comprovar que la migració `2026_09_29_000010_add_aeat_queue_claim_token.sql` està aplicada;
+2. comprovar que les migracions UC-009 estan aplicades, incloses `2026_09_29_000010_add_aeat_queue_claim_token.sql`, `2026_10_04_000033_add_aeat_attempt_evidence_id.sql`, `2026_10_04_000034_anchor_aeat_evidence_response.sql` i `2026_10_08_000001_add_aeat_attempt_release_id.sql`;
 3. configurar rols i URL interna;
 4. verificar `summary`, `list`, `detail`, `preflight`;
 5. provar `reconcile` i `reconcile_evidence` només amb dades `sif_test*`;
@@ -324,3 +324,19 @@ Una evidència local completa **no és suficient per si sola** per a una mutaci�
 - Els runs del PR #213 finalitzen actualment en `failure` abans d'exposar passos/logs; no es considera CI funcional executat.
 
 Abans del tancament operatiu continua sent obligatori executar la prova real AEAT TEST des del servidor/worker de preproducció i custodiar l'evidència.
+
+
+## 17. Àncora de release productiva — 2026-10-08
+
+Abans d'una qualificació PROD cal aplicar també:
+
+```text
+sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql
+```
+
+Criteris:
+- TEST/preproducció: `aeat_submission_attempt.RELEASE_ID IS NULL`;
+- PROD: `RELEASE_ID` obligatori i igual al release autoritzat pel gate;
+- el bundle privat ha de portar el mateix `release_id`;
+- `reconcile_evidence` rebutja qualsevol divergència DB↔bundle;
+- conservar la release id juntament amb UUID attempt, queue id, environment, hashes i CSV/estat.
