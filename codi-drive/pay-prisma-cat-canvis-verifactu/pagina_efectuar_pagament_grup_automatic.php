@@ -78,8 +78,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'snapshot' => $validatedPackCheckout['snapshot'],
                 ]);
 
-                if ((string) ($intent['ds_order'] ?? '') !== $packOrder) {
-                    throw new RuntimeException('PACK_INTENT_ORDER_MISMATCH');
+                $intentAmount = is_numeric($intent['expected_amount'] ?? null)
+                    ? number_format((float) $intent['expected_amount'], 2, '.', '')
+                    : '';
+                $intentContractMatches =
+                    trim((string) ($intent['uuid_intent'] ?? '')) !== ''
+                    && (string) ($intent['ds_order'] ?? '') === $packOrder
+                    && (int) ($intent['idpag'] ?? 0) === (int) $validatedPackCheckout['idpag']
+                    && strtoupper((string) ($intent['source_type'] ?? '')) === 'PACK'
+                    && (string) ($intent['source_id'] ?? '') === (string) $validatedPackCheckout['source_id']
+                    && $intentAmount === (string) $validatedPackCheckout['payment_amount']
+                    && strtoupper((string) ($intent['currency'] ?? '')) === 'EUR'
+                    && (string) ($intent['terminal'] ?? '') === $packTerminal
+                    && strtoupper((string) ($intent['status'] ?? '')) === 'PENDING';
+
+                if (!$intentContractMatches) {
+                    throw new RuntimeException('PACK_INTENT_CONTRACT_MISMATCH');
                 }
 
                 $packCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
