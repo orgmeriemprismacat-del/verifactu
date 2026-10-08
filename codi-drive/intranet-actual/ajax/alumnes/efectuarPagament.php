@@ -31,6 +31,16 @@ try {
         $intranet,
         '/alumnes/pagaments/'
     );
+
+    $csrfSession = trim((string) ($_SESSION['csrf_alumnes_pagaments'] ?? ''));
+    $csrfReceived = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    if ($csrfSession === ''
+        || $csrfReceived === ''
+        || !hash_equals($csrfSession, $csrfReceived)
+    ) {
+        throw new RuntimeException('Token CSRF de pagaments no vàlid', 403);
+    }
+
     [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
 
     $rawBody = file_get_contents('php://input');
