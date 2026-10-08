@@ -457,18 +457,33 @@ final class CourseChangeEconomicExecutionService
             );
         }
 
-        $targetInvoiceUuid = strtolower(trim((string) (
+        $requestedTargetInvoiceUuid = strtolower(trim((string) (
             $input['target_invoice_uuid'] ?? ''
         )));
-        if ($targetInvoiceUuid === '') {
-            $fiscal = $this->events->fiscalEffect(
-                $this->db,
-                $uuidEvent
-            );
-            $targetInvoiceUuid = strtolower(trim((string) (
-                $fiscal['UUID_FACTURA_REEMESA'] ?? ''
-            )));
+        $fiscal = $this->events->fiscalEffect(
+            $this->db,
+            $uuidEvent
+        );
+        $verifiedReplacementUuid = strtolower(trim((string) (
+            $fiscal['UUID_FACTURA_REEMESA'] ?? ''
+        )));
+
+        if ($verifiedReplacementUuid !== '') {
+            if ($requestedTargetInvoiceUuid !== ''
+                && !hash_equals(
+                    $verifiedReplacementUuid,
+                    $requestedTargetInvoiceUuid
+                )
+            ) {
+                throw SifException::conflict(
+                    'Course-change compensation target invoice differs from verified fiscal replacement'
+                );
+            }
+            $targetInvoiceUuid = $verifiedReplacementUuid;
+        } else {
+            $targetInvoiceUuid = $requestedTargetInvoiceUuid;
         }
+
         if ($targetInvoiceUuid === '') {
             throw SifException::conflict(
                 'Course-change credit compensation requires a target SIF invoice'
