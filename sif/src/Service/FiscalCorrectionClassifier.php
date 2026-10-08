@@ -174,10 +174,17 @@ final class FiscalCorrectionClassifier
             }
         }
 
+        $reasonCode = strtoupper(trim($approval['reason_code']));
+        if (mb_strlen($reasonCode, 'UTF-8') > 80
+            || preg_match('/^[A-Z0-9_.:-]+$/D', $reasonCode) !== 1
+        ) {
+            throw SifException::validation('Invalid UC-074 reason code');
+        }
+
         $classification = [
             'decision' => 'RECTIFICATION',
             'source_uc' => 'UC-74',
-            'reason_code' => strtoupper(trim($approval['reason_code'])),
+            'reason_code' => $reasonCode,
             'policy_version' => $this->policyVersion,
             'invoice_type' => strtoupper(trim($approval['invoice_type'])),
             'rectification_mode' => strtoupper(trim($approval['rectification_mode'])),
@@ -212,11 +219,25 @@ final class FiscalCorrectionClassifier
         if (!is_numeric($correction['amount'])) {
             throw SifException::validation('Invalid UC-074 rectification amount');
         }
-        $correction['amount'] = number_format((float) $correction['amount'], 2, '.', '');
+        $amount = (float) $correction['amount'];
+        if (!is_finite($amount) || abs($amount) > 9999999999.99) {
+            throw SifException::validation('UC-074 rectification amount is out of range');
+        }
+        $correction['amount'] = number_format($amount, 2, '.', '');
         $correction['reason'] = strtoupper($correction['reason']);
         $correction['mode'] = strtoupper($correction['mode']);
 
-        foreach (['concept', 'detail', 'reference', 'operation_description'] as $field) {
+        if (mb_strlen($correction['reason'], 'UTF-8') > 80) {
+            throw SifException::validation('UC-074 correction reason is too long');
+        }
+
+        $lengths = [
+            'concept' => 180,
+            'detail' => 1000,
+            'reference' => 100,
+            'operation_description' => 500,
+        ];
+        foreach ($lengths as $field => $maxLength) {
             if (!array_key_exists($field, $correction) || $correction[$field] === null) {
                 continue;
             }
@@ -226,16 +247,124 @@ final class FiscalCorrectionClassifier
             $correction[$field] = trim($correction[$field]);
             if ($correction[$field] === '') {
                 unset($correction[$field]);
+                continue;
+            }
+            if (mb_strlen($correction[$field], 'UTF-8') > $maxLength) {
+                throw SifException::validation(
+                    'UC-074 correction field is too long: ' . $field
+                );
             }
         }
 
-        foreach (['billing', 'fiscal'] as $field) {
-            if (array_key_exists($field, $correction) && !is_array($correction[$field])) {
-                throw SifException::validation('Invalid UC-074 correction block: ' . $field);
-            }
+        if (array_key_exists('billing', $correction)) {
+            $correction['billing'] = $this->normalizeBilling($correction['billing']);
+        }
+        if (array_key_exists('fiscal', $correction)) {
+            $correction['fiscal'] = $this->normalizeFiscal($correction['fiscal']);
         }
 
         return $correction;
+    }
+
+    private function normalizeBilling(mixed $billing): array
+    {
+        if (!is_array($billing)) {
+            throw SifException::validation('Invalid UC-074 correction block: billing');
+        }
+
+        $limits = [
+            'name' => 180,
+            'nif' => 20,
+            'address' => 180,
+            'cp' => 10,
+            'city' => 120,
+            'province' => 120,
+            'country' => 2,
+            'email' => 180,
+        ];
+        $unknown = array_diff(array_keys($billing), array_keys($limits));
+        if ($unknown !== []) {
+            throw SifException::validation(
+                'Unsupported UC-074 billing field: ' . (string) reset($unknown)
+            );
+        }
+
+        $normalized = [];
+        foreach ($limits as $field => $maxLength) {
+            if (!array_key_exists($field, $billing) || $billing[$field] === null) {
+                continue;
+            }
+            if (!is_string($billing[$field])) {
+                throw SifException::validation('Invalid UC-074 billing field: ' . $field);
+            }
+            $value = trim($billing[$field]);
+            if ($value === '') {
+                continue;
+            }
+            if (mb_strlen($value, 'UTF-8') > $maxLength) {
+                throw SifException::validation('UC-074 billing field is too long: ' . $field);
+            }
+            $normalized[$field] = $field === 'country' ? strtoupper($value) : $value;
+        }
+
+        if (($normalized['name'] ?? '') === '' || ($normalized['nif'] ?? '') === '') {
+            throw SifException::validation('UC-074 corrected billing requires name and NIF');
+        }
+
+        return $normalized;
+    }
+
+    private function normalizeFiscal(mixed $fiscal): array
+    {
+        if (!is_array($fiscal)) {
+            throw SifException::validation('Invalid UC-074 correction block: fiscal');
+        }
+
+        $allowed = [
+            'import_base',
+            'taxable_base',
+            'iva_regim',
+            'iva_pct',
+            'iva_import',
+            'total',
+            'exemption_reason',
+        ];
+        $unknown = array_diff(array_keys($fiscal), $allowed);
+        if ($unknown !== []) {
+            throw SifException::validation(
+                'Unsupported UC-074 fiscal field: ' . (string) reset($unknown)
+            );
+        }
+
+        foreach (['import_base', 'taxable_base', 'iva_pct', 'iva_import', 'total'] as $field) {
+            if (!array_key_exists($field, $fiscal) || !is_numeric($fiscal[$field])) {
+                throw SifException::validation('Invalid UC-074 fiscal field: ' . $field);
+            }
+            $value = (float) $fiscal[$field];
+            if (!is_finite($value) || abs($value) > 9999999999.99) {
+                throw SifException::validation('UC-074 fiscal amount is out of range: ' . $field);
+            }
+            $fiscal[$field] = number_format($value, 2, '.', '');
+        }
+
+        $regime = strtoupper(trim((string) ($fiscal['iva_regim'] ?? '')));
+        if ($regime === '' || mb_strlen($regime, 'UTF-8') > 20) {
+            throw SifException::validation('Invalid UC-074 IVA regime');
+        }
+        $fiscal['iva_regim'] = $regime;
+
+        if (array_key_exists('exemption_reason', $fiscal)
+            && $fiscal['exemption_reason'] !== null
+            && $fiscal['exemption_reason'] !== ''
+        ) {
+            $reason = strtoupper(trim((string) $fiscal['exemption_reason']));
+            if (preg_match('/^E[1-8]$/D', $reason) !== 1) {
+                throw SifException::validation('Invalid UC-074 exemption reason');
+            }
+            $fiscal['exemption_reason'] = $reason;
+        }
+
+        return $fiscal;
     }
 
     private function originalAeatSnapshot(
