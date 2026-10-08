@@ -38,6 +38,30 @@ final class ReleaseManifestBuilderTest
         }
     }
 
+    public function testBuilderRequiresValidRuntimeGitRevision(): void
+    {
+        $release = $this->tempDir();
+        $evidence = $this->tempDir();
+
+        try {
+            mkdir($release . '/src', 0700, true);
+            file_put_contents($release . '/src/a.php', '<?php echo 1;');
+
+            $exception = Assert::throws(
+                \RuntimeException::class,
+                fn () => (new ReleaseManifestBuilder())->build(
+                    $release,
+                    $evidence . '/release-manifest.json',
+                    'not-a-sha'
+                )
+            );
+            Assert::stringContainsString('Git revision', $exception->getMessage());
+        } finally {
+            $this->removeTree($release);
+            $this->removeTree($evidence);
+        }
+    }
+
     public function testBuilderFailsClosedWhenGovernedTreeContainsSymlink(): void
     {
         $release = $this->tempDir();
