@@ -332,8 +332,9 @@ E --> F[journal ACTIVATED]
 F --> G[declaració APPROVED + hash físic + snapshot]
 G --> H[runtime actual = versió = journal]
 H --> I[backup si requerit]
-I --> J[audit + operational activation]
-J --> K{checks}
+I --> J[1 audit + 1 operational]
+J --> J2[actor/rol/motiu/correlació = journal]
+J2 --> K{checks}
 K -->|OK| L[ok=true]
 K -->|KO| M[ok=false + failed]
 L --> N[production_authorized=false]
