@@ -137,12 +137,12 @@ FiscalDocumentJobProcessor --> DocumentRepository
 
 L'E2E sobre storage/configuració real continua sent gate de preproducció.
 
-## 5. Dependència FINAL que continua pendent
+## 5. UC-074 — productor RECTIFICATION implementat / classificador general pendent
 
 ```mermaid
 classDiagram
 direction LR
-class FiscalCorrectionClassifier { <<PENDENT / UC-074 PRODUCTOR>> +classify() +persistDecision() }
+class FiscalCorrectionClassifier { <<IMPLEMENTAT RECTIFICATION HUMANA>> +approveRectification() }
 class FiscalCorrectionDecisionResolver { <<IMPLEMENTAT>> +resolve() }
 class SifAuditEvent { <<SIF DB>> }
 class RectificationCommandService { <<IMPLEMENTAT>> }
@@ -152,7 +152,7 @@ SifAuditEvent --> FiscalCorrectionDecisionResolver
 FiscalCorrectionDecisionResolver --> RectificationCommandService
 ```
 
-UC-005 consumeix una decisió UC-074 immutable, però **no implementa ni inventa** la política que decideix RECTIFICATION/SUBSANATION/CANCELLATION, R1-R5 o S/I.
+UC-005 consumeix una decisió UC-074 immutable. El productor `approveRectification()` ja registra una RECTIFICATION aprovada per un actor fiscal i valida R1-R5/S-I sense que UC-005 els inventi. Continua pendent el classificador genèric que dedueixi automàticament RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària.
 
 ## 6. Estat reconciliat
 
@@ -162,8 +162,8 @@ UC-005 consumeix una decisió UC-074 immutable, però **no implementa ni inventa
 - **Idempotència:** IMPLEMENTADA i verificada.
 - **Canal web:** IMPLEMENTAT; HMAC/replay + rol SIF + sessió/same-origin/CSRF intranet.
 - **UC-074 consumidor:** IMPLEMENTAT.
-- **UC-074 productor:** PENDENT/BLOQUEJANT.
+- **UC-074 productor RECTIFICATION:** IMPLEMENTAT a PR #218; classificador genèric multi-via pendent.
 - **AEAT:** autoritat central única reconciliada; perfils complexos continuen fail-closed.
 - **Documents:** dispatcher PDF/XML/QR implementat a PR #218; falta evidència E2E de preproducció.
 - **CI PR #218:** els workflows han finalitzat en failure sense executar steps ni generar logs; no es comptabilitza com a fallada funcional fins disposar d'execució efectiva.
-- **Producció:** NO-GO fins UC-074 + preproducció/E2E + evidència CI executable.
+- **Producció:** NO-GO fins preproducció/E2E + evidència CI executable + validació dels perfils fiscals activats.
