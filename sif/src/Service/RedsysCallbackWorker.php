@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 
@@ -26,19 +27,40 @@ final class RedsysCallbackWorker
             return null;
         }
 
+        $claimAttempt = (int) $job['ATTEMPTS'];
+
         try {
             $result = $this->processor->process($db, $job);
-            $this->queue->markProcessed($db, (int) $job['ID'], $result, $now);
+            $this->queue->markProcessed(
+                $db,
+                (int) $job['ID'],
+                $result,
+                $now,
+                $workerId,
+                $claimAttempt
+            );
 
             return $result;
+        } catch (StaleRedsysJobClaimException) {
+            return $this->staleAttemptResult($job);
         } catch (\Throwable $exception) {
-            $attempts = (int) $job['ATTEMPTS'];
             $safeMessage = $this->redactor->redact($exception->getMessage());
             $functional = $exception instanceof SifException
                 && in_array($exception->getCode(), [409, 422], true);
 
-            if ($functional || $attempts >= $this->maxAttempts) {
-                $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
+            if ($functional || $claimAttempt >= $this->maxAttempts) {
+                try {
+                    $incident = $this->moveToIncident(
+                        $db,
+                        $job,
+                        $exception,
+                        $safeMessage,
+                        $workerId,
+                        $claimAttempt
+                    );
+                } catch (StaleRedsysJobClaimException) {
+                    return $this->staleAttemptResult($job);
+                }
 
                 return [
                     'ok' => false,
@@ -48,13 +70,19 @@ final class RedsysCallbackWorker
                 ];
             }
 
-            $delay = $this->retryDelayMinutes($attempts);
-            $this->queue->markRetry(
-                $db,
-                (int) $job['ID'],
-                $now->modify("+{$delay} minutes"),
-                $safeMessage
-            );
+            $delay = $this->retryDelayMinutes($claimAttempt);
+            try {
+                $this->queue->markRetry(
+                    $db,
+                    (int) $job['ID'],
+                    $now->modify("+{$delay} minutes"),
+                    $safeMessage,
+                    $workerId,
+                    $claimAttempt
+                );
+            } catch (StaleRedsysJobClaimException) {
+                return $this->staleAttemptResult($job);
+            }
 
             return ['ok' => false, 'status' => 'RETRY'];
         }
@@ -64,7 +92,9 @@ final class RedsysCallbackWorker
         \PDO $db,
         array $job,
         \Throwable $exception,
-        string $safeMessage
+        string $safeMessage,
+        string $workerId,
+        int $claimAttempt
     ): array {
         $ownsTransaction = !$db->inTransaction();
         if ($ownsTransaction) {
@@ -72,7 +102,13 @@ final class RedsysCallbackWorker
         }
 
         try {
-            $this->queue->markIncident($db, (int) $job['ID'], $safeMessage);
+            $this->queue->markIncident(
+                $db,
+                (int) $job['ID'],
+                $safeMessage,
+                $workerId,
+                $claimAttempt
+            );
             $incident = $this->incidents->openDetailed($db, [
                 'uuid_factura' => $job['UUID_FACTURA'] ?? null,
                 'resource_type' => 'REDSYS_CALLBACK_JOB',
@@ -98,6 +134,15 @@ final class RedsysCallbackWorker
             }
             throw $failure;
         }
+    }
+
+    private function staleAttemptResult(array $job): array
+    {
+        return [
+            'ok' => false,
+            'status' => 'STALE_ATTEMPT',
+            'uuid_job' => $job['UUID_JOB'] ?? null,
+        ];
     }
 
     private function retryDelayMinutes(int $attempts): int
