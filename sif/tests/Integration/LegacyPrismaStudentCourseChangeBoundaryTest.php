@@ -26,8 +26,12 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         $source = $this->readEndpoint();
         $confirm = strpos($source, 'confirmCourseChange(');
         $statusGate = strpos($source, "$status !== 'ACADEMIC_PENDING'");
-        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
-        $complete = strpos($source, 'completeCourseChangeAcademic(');
+        $academic = strpos(
+            $source,
+            'realitzarCanviCurs_modalCanviCurs(',
+            $statusGate !== false ? $statusGate : 0
+        );
+        $complete = strpos($source, 'completeCourseChangeAcademic(', $academic !== false ? $academic : 0);
 
         Assert::same(true, $confirm !== false);
         Assert::same(true, $statusGate !== false);
@@ -40,7 +44,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     {
         $source = $this->readEndpoint();
         $fiscalPending = strpos($source, "$status === 'FISCAL_PENDING'");
-        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $academic = strpos(
+            $source,
+            'realitzarCanviCurs_modalCanviCurs(',
+            $fiscalPending !== false ? $fiscalPending : 0
+        );
 
         Assert::same(true, $fiscalPending !== false);
         Assert::same(true, $academic !== false);
