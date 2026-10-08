@@ -74,9 +74,23 @@ final class UsocCourseChangeLegacyHandoffContractTest
             $intranet
         );
         Assert::stringContainsString(
+            "if ( $sifManaged )",
+            $intranet
+        );
+        Assert::stringContainsString(
+            "No s’ha pogut confirmar la baixa Moodle del curs origen.",
+            $intranet
+        );
+        Assert::stringContainsString(
             '"updInscCanviCurs"\t\t=> "UPDATE inscripcions SET PAGAMENT = 0',
             $intranet
         );
+
+        $moodle = strpos($intranet, '__donarBaixaMoodleNou($shortname, $usuari)');
+        $academicMarker = strpos($intranet, 'SIF_USOC_CC_ACADEMIC_COMPLETE:');
+        Assert::same(true, is_int($moodle));
+        Assert::same(true, is_int($academicMarker));
+        Assert::same(true, $moodle < $academicMarker);
 
         $academic = strpos($controller, 'realitzarCanviCurs_modalCanviCurs(');
         $binding = strpos($controller, 'bindCourseChangeDestination(', $academic ?: 0);
