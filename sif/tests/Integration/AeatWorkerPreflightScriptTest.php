@@ -15,6 +15,8 @@ final class AeatWorkerPreflightScriptTest
 
         Assert::stringContainsString("config/load-runtime-secrets.php", $source);
         Assert::stringContainsString('new AeatPreflight()', $source);
+        Assert::stringContainsString('new MigrationRunner(', $source);
+        Assert::stringContainsString('SIF_SCHEMA_NOT_READY', $source);
         Assert::stringContainsString('new FiscalQueueMetricsRepository()', $source);
         Assert::stringContainsString('DEAD_LETTER_THRESHOLD', $source);
         Assert::stringContainsString('DUE_QUEUE_THRESHOLD', $source);
@@ -45,6 +47,8 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("--send-test", $source);
         Assert::stringContainsString("SIF_AEAT_MODE=production", $source);
         Assert::stringContainsString("--send-production", $source);
+        Assert::stringContainsString('new MigrationRunner(', $source);
+        Assert::stringContainsString('SIF schema is not ready for AEAT worker.', $source);
         Assert::stringContainsString(
             "\$submissionEnvironment = \$mode === 'production' ? 'production' : 'preproduction';",
             $source
