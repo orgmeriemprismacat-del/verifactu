@@ -191,7 +191,7 @@ D --> E[Nou cicle de triage]
 ```mermaid
 flowchart TD
 A[Worker detecta anomalia] --> B{origen}
-B -->|Redsys| C[BEGIN: queue INCIDENT + openDetailed]
+B -->|Redsys| C[BEGIN: queue INCIDENT + openDetailedWithJournal]
 B -->|AEAT integritat| D[BEGIN: rejectIntegrity + FISCAL_PAYLOAD_CONFLICT]
 B -->|AEAT retries esgotats| E[BEGIN: DEAD_LETTER + AEAT_DEAD_LETTER]
 C --> F[COMMIT o ROLLBACK conjunt]
@@ -330,3 +330,8 @@ G --> H[ENVIRONMENT_CLOSED]
 ## 12. Addenda de revalidació · 08/10/2026
 
 P-INC-04 ja no depèn de URLs absolutes de producció: els AJAX i assets de la intranet són same-origin; el launch valida la correspondència entre `SIF_ENV` i el host pay; i el panell SIF rep una base d'intranet per entorn per als retorns i deep-links. L'acceptació real continua pendent fins executar el runbook a `pay-pre`/`intranet-pre`.
+
+
+## Addenda 08/10 · activitat d'obertura automàtica
+
+Per Redsys, AEAT i documents, l'activitat d'alta canònica passa per `openDetailedWithJournal()`: si la capçalera és nova, s'escriu també `OPEN` al journal dins la mateixa unitat transaccional; si és un retry idempotent, es reutilitza sense duplicar l'acció.
