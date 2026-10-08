@@ -7,14 +7,32 @@ use Prisma\Sif\Aeat\{EvidenceStore, XmlCodec};
 final class AeatSubmissionAttemptRepository
 {
     private string $environment;
+    private ?string $releaseId;
 
-    public function __construct(string $environment = 'preproduction')
+    public function __construct(string $environment = 'preproduction', ?string $releaseId = null)
     {
         $environment = strtolower(trim($environment));
         if (!in_array($environment, ['preproduction', 'production'], true)) {
             throw new \InvalidArgumentException('Invalid AEAT submission attempt environment.');
         }
+
+        $releaseId = $releaseId === null ? null : trim($releaseId);
+        if ($environment === 'production') {
+            if ($releaseId === null
+                || preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1
+            ) {
+                throw new \InvalidArgumentException(
+                    'AEAT production submission attempt requires a valid release id.'
+                );
+            }
+        } elseif ($releaseId !== null && $releaseId !== '') {
+            throw new \InvalidArgumentException(
+                'AEAT preproduction submission attempt must not carry a release id.'
+            );
+        }
+
         $this->environment = $environment;
+        $this->releaseId = $releaseId === '' ? null : $releaseId;
     }
 
     public function begin(\PDO $db, array $queueItem, array $payload): array
@@ -43,8 +61,8 @@ final class AeatSubmissionAttemptRepository
         $stmt = $db->prepare(
             'INSERT INTO aeat_submission_attempt
              (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
-              ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID, STATUS, STARTED_AT)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+              ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, STATUS, STARTED_AT)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
         );
         $stmt->execute([
             $uuid,
@@ -53,6 +71,7 @@ final class AeatSubmissionAttemptRepository
             (int) $queueItem['ATTEMPTS'],
             $this->environment,
             'AEAT_WORKER',
+            $this->releaseId,
             $requestHash,
             $evidenceId,
             'STARTED',
