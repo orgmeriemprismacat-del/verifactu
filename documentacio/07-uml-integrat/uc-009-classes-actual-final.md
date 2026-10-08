@@ -135,6 +135,10 @@ class EvidenceStore {
 class AeatPreflight {
   +check(config) array
 }
+class MigrationRunner {
+  +inspect(db) array
+  +expectedSchema() array
+}
 class AeatReleaseGate {
   +fromConfig(config,runtimeEnvironment) AeatReleaseGate
   +checks(expectedEndpoint) array
@@ -149,6 +153,7 @@ SifInternalAeatClient --> AeatOperationsEndpoint : HTTPS + HMAC
 AeatOperationsEndpoint --> InternalApiAuthenticator
 AeatOperationsEndpoint --> AeatOperationsReadRepository
 AeatOperationsEndpoint --> AeatPreflight
+AeatOperationsEndpoint --> MigrationRunner : schema preflight
 AeatOperationsEndpoint --> AeatReviewReconciliationService
 AeatOperationsEndpoint --> AeatEvidenceReconciliationService
 AeatReviewReconciliationService --> FiscalQueueRepository
@@ -159,6 +164,7 @@ FiscalQueueProcessor --> FiscalQueueRepository
 FiscalQueueProcessor --> AeatSubmissionAttemptRepository
 FiscalQueueProcessor --> AeatTransport
 SerialWorker --> FiscalQueueProcessor
+AeatWorkerRuntime --> MigrationRunner : before worker start
 FlowControlledTransport ..|> AeatTransport
 FlowControlledTransport --> AeatTransport : wraps
 SoapTransport ..|> AeatTransport
