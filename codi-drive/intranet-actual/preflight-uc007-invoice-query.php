@@ -1,0 +1,199 @@
+<?php
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "This script can only run from CLI.\n");
+    exit(1);
+}
+
+$root = __DIR__;
+$environment = strtoupper(trim((string) (
+    getenv('SIF_ENV')
+        ?: getenv('PRISMA_ENV')
+        ?: 'local'
+)));
+$qualifiedEnvironment = in_array(
+    $environment,
+    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+    true
+);
+
+$queryFlagRaw = getenv('SIF_UC007_QUERY_ENABLED');
+$documentFlagRaw = getenv('SIF_UC080_DOCUMENT_ENABLED');
+$queryEnabled = envBool($queryFlagRaw);
+$documentEnabled = envBool($documentFlagRaw);
+
+$invoiceApiUrl = trim((string) (getenv('SIF_INTERNAL_API_URL') ?: ''));
+$documentApiUrl = trim((string) (getenv('SIF_INTERNAL_DOCUMENT_API_URL') ?: ''));
+$keyId = trim((string) (getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
+$secret = (string) (getenv('SIF_INTERNAL_API_SECRET') ?: '');
+$querySignedPath = trim((string) (
+    getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'
+));
+$documentSignedPath = trim((string) (
+    getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php'
+));
+$allowedOrigins = array_values(array_filter(array_map(
+    static fn (string $value): string => rtrim(trim($value), '/'),
+    preg_split('/[;,]/', (string) (getenv('INTRANET_ALLOWED_ORIGINS') ?: '')) ?: []
+)));
+
+$invoicePage = readFile($root . '/alumnes-factura.php');
+$studentPage = readFile($root . '/alumnes-mostrar-alumne.php');
+$invoiceJs = readFile($root . '/js/alumnes-factura.js');
+$studentJs = readFile($root . '/js/alumnes-mostrar-alumne.js');
+
+$checks = [
+    'uc007_query_flag_declared' => validBooleanEnv($queryFlagRaw),
+    'uc080_document_flag_declared' => validBooleanEnv($documentFlagRaw),
+    'invoice_query_api_url_configured' => $invoiceApiUrl !== '',
+    'invoice_query_api_url_secure' => secureInternalUrl($invoiceApiUrl, $qualifiedEnvironment),
+    'document_api_url_configured' => $documentApiUrl !== '',
+    'document_api_url_secure' => secureInternalUrl($documentApiUrl, $qualifiedEnvironment),
+    'internal_api_key_id_configured' => $keyId !== '',
+    'internal_api_secret_configured' => $secret !== '',
+    'invoice_query_signed_path_configured' => $querySignedPath !== '',
+    'document_signed_path_configured' => $documentSignedPath !== '',
+    'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
+    'intranet_allowed_origins_secure' => !$qualifiedEnvironment
+        || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
+    'invoice_page_asset_1_7' => str_contains($invoicePage, '/js/alumnes-factura.js?ver=1.7'),
+    'student_page_asset_2_1' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.1'),
+    'obsolete_invoice_override_absent' => !is_file($root . '/js/alumnes-factura-sif.js'),
+    'obsolete_student_override_absent' => !is_file($root . '/js/alumnes-mostrar-alumne-sif.js'),
+    'invoice_js_uses_current_origin' => str_contains(
+        $invoiceJs,
+        'window.location.origin + "/ajax/"'
+    ),
+    'student_js_uses_current_origin' => str_contains(
+        $studentJs,
+        'window.location.origin + "/ajax/"'
+    ),
+    'invoice_js_no_production_ajax_hardcode' => !str_contains(
+        $invoiceJs,
+        'https://intranet.prisma.cat/ajax/'
+    ),
+    'student_js_no_production_ajax_hardcode' => !str_contains(
+        $studentJs,
+        'https://intranet.prisma.cat/ajax/'
+    ),
+    'query_bridge_present' => is_file($root . '/ajax/alumnes/sifFactures.php'),
+    'document_bridge_present' => is_file($root . '/ajax/alumnes/sifDocument.php'),
+    'same_origin_guard_present' => is_file($root . '/LegacyInvoiceMutationAuthorization.php'),
+];
+
+$economicUiEnabled = filter_var(
+    getenv('SIF_UC042_ECONOMIC_UI_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+if ($economicUiEnabled) {
+    $checks['economic_ui_asset_1_2'] = str_contains(
+        $studentPage,
+        '/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2'
+    );
+    $economicJs = readFile($root . '/js/alumnes-mostrar-alumne-economica-sif.js');
+    $checks['economic_document_download_has_xhr_header'] = str_contains(
+        $economicJs,
+        "'X-Requested-With': 'XMLHttpRequest'"
+    );
+}
+
+$failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
+$result = [
+    'ok' => $failed === [],
+    'scope' => 'uc-007-intranet-readiness',
+    'read_only' => true,
+    'environment' => strtolower($environment),
+    'qualified_environment' => $qualifiedEnvironment,
+    'feature_flags' => [
+        'uc007_query_enabled' => $queryEnabled,
+        'uc080_document_enabled' => $documentEnabled,
+        'uc042_economic_ui_enabled' => $economicUiEnabled,
+    ],
+    'checks' => $checks,
+];
+
+if ($failed !== []) {
+    $result['failed'] = $failed;
+}
+
+echo json_encode(
+    $result,
+    JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+), PHP_EOL;
+
+exit($failed === [] ? 0 : 1);
+
+function validBooleanEnv(string|false $raw): bool
+{
+    if ($raw === false || trim($raw) === '') {
+        return false;
+    }
+
+    return filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== null;
+}
+
+function envBool(string|false $raw): bool
+{
+    if ($raw === false) {
+        return false;
+    }
+
+    return filter_var($raw, FILTER_VALIDATE_BOOLEAN);
+}
+
+function secureInternalUrl(string $url, bool $qualifiedEnvironment): bool
+{
+    if ($url === '') {
+        return false;
+    }
+
+    $parts = parse_url($url);
+    if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+        return false;
+    }
+
+    $scheme = strtolower((string) $parts['scheme']);
+    $host = strtolower((string) $parts['host']);
+
+    if ($scheme === 'https') {
+        return true;
+    }
+
+    if ($qualifiedEnvironment) {
+        return false;
+    }
+
+    $allowLocalHttp = filter_var(
+        getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+        FILTER_VALIDATE_BOOLEAN
+    );
+
+    return $allowLocalHttp
+        && $scheme === 'http'
+        && in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+}
+
+function allOriginsHttps(array $origins): bool
+{
+    foreach ($origins as $origin) {
+        $parts = parse_url($origin);
+        if (!is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || trim((string) ($parts['host'] ?? '')) === ''
+        ) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function readFile(string $path): string
+{
+    $contents = file_get_contents($path);
+    if ($contents === false) {
+        return '';
+    }
+
+    return $contents;
+}
