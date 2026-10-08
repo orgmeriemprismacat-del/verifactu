@@ -33,6 +33,31 @@ final class UsocCourseChangeFundPlanServiceTest
         Assert::same(true, $result['invariants']['never_cross_payer_funds']);
     }
 
+    public function testSameAmountsAreFullyCompensatedPerPayer(): void
+    {
+        $result = (new UsocCourseChangeFundPlanService())->plan(
+            $this->lifecyclePlan('75.00', '25.00'),
+            [
+                'target_student_total' => '75.00',
+                'target_entity_total' => '25.00',
+            ]
+        );
+
+        Assert::same('75.00', $result['payers']['student']['compensate_amount']);
+        Assert::same('0.00', $result['payers']['student']['amount_due']);
+        Assert::same('0.00', $result['payers']['student']['excess_amount']);
+        Assert::same('FULLY_COMPENSATED', $result['payers']['student']['resolution']);
+
+        Assert::same('25.00', $result['payers']['entity']['compensate_amount']);
+        Assert::same('0.00', $result['payers']['entity']['amount_due']);
+        Assert::same('0.00', $result['payers']['entity']['excess_amount']);
+        Assert::same('FULLY_COMPENSATED', $result['payers']['entity']['resolution']);
+
+        Assert::same('100.00', $result['totals']['compensate_amount']);
+        Assert::same('0.00', $result['totals']['amount_due']);
+        Assert::same('0.00', $result['totals']['excess_amount']);
+    }
+
     public function testKeepsExcessWithSamePayerForExplicitResolution(): void
     {
         $result = (new UsocCourseChangeFundPlanService())->plan(
