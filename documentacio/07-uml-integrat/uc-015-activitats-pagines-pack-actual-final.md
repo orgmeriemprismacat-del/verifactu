@@ -395,10 +395,10 @@ E --> F[Classificació fiscal explícita]
 - alta POST + frontera `PublicWebMutationAuthorization` + `REQUEST_ID` + replay/conflicte estan implementats;
 - disponibilitat de tots els components i ordre v1 `DATAI, ID_CURS` estan congelats;
 - callbacks productius legacy eliminats;
-- verificador canònic PACK de preproducció implementat.
+- verificador canònic PACK de preproducció implementat amb worker real dirigit per `DS_ORDER`.
 
 ### Acceptació runtime — pendent
-1. executar `verify-redsys-pack-preproduction.php` amb un `DS_ORDER` real i conservar factura/payment + N moviments + outbox + sync legacy quan correspongui;
+1. amb el callback real ja en cua, executar `verify-redsys-pack-preproduction.php <DS_ORDER> --execute`; exigir worker dirigit (`claimed=1`, `processed=1`) i evidència persistent completa de factura/payment + N moviments + outbox + sync legacy;
 2. executar PK-01..PK-11 de navegador/preproducció, incloent GET/cross-site, doble clic, replay `REQUEST_ID` i component fora de finestra;
 3. mantenir verd el gate selectiu `UC-015 SIF pack checks` i la suite global quan el canvi afecta infraestructura compartida.
 
@@ -419,5 +419,5 @@ El 2026-09-30 la suite SIF ha finalitzat amb **706 passed / 0 failed** al commit
 - PK-A07/PK-A08 reflecteixen una factura/payment i N atribucions monetàries.
 - PK-A09 s'actualitza perquè ja existeix `NotificationOutboxDeliveryService`; el pendent és el transport/cutover real de l'outbox PACK.
 - PK-A10 continua bloquejant fraccionament al checkout públic.
-- Evidència: PR #149 = **971/0**; PR #171 = **121/0 selectiu + 1305/0 global** per SEC-015-01. PK-A04c/SEC-015-02 disposa de tests al PR #216 i necessita CI pròpia + inventari/cutover legacy.
+- Evidència: PR #149 = **971/0**; PR #171 = **121/0 selectiu + 1305/0 global** per SEC-015-01. PK-A04c/SEC-015-02 disposa de tests al PR #216 i necessita CI pròpia + cutover dels enllaços legacy ja emesos. L'acceptació dirigida per `DS_ORDER` també està implementada al mateix PR.
 - Vegeu [inventari PHP/JS 04/10](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) i [reconciliació main 04/10](uc-015-reconciliacio-main-2026-10-04.md).
