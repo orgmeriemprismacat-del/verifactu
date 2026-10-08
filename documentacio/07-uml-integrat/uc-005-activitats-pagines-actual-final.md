@@ -252,7 +252,7 @@ F --> G[Descàrrega segura separada]
 | Audit SIF/operacional | **IMPLEMENTAT** |
 | Resolver/guard UC-074 | **IMPLEMENTATS** |
 | Source fingerprint + guard AEAT | **IMPLEMENTATS PR #218** |
-| Compatibilitat tipus R/original | **IMPLEMENTADA: F1/F3→R1-R4; F2→R5; origen R fail-closed** |
+| Compatibilitat tipus R/original | **IMPLEMENTADA: F1→R1-R4; F2/R5 bloquejats fins cobertura funcional acreditada; origen R fail-closed** |
 | Guard pre-enviament R/original | **IMPLEMENTAT: estat AEAT + source_fingerprint abans del transport** |
 | Classificador UC-074 genèric multi-via | **PENDENT** |
 | Productor UC-074 RECTIFICATION | **IMPLEMENTAT PR #218** |
