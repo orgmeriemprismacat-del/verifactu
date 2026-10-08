@@ -38,7 +38,11 @@ $rolesNotManaged = array_values(array_diff($menuRoles, $manageRoles));
 $checks = [
     'sif_preflight_ok' =>
         ($sif['ok'] ?? false) === true
-        && (string) ($sif['scope'] ?? '') === 'sif_usoc',
+        && in_array(
+            (string) ($sif['scope'] ?? ''),
+            ['sif_usoc', 'sif_course_change'],
+            true
+        ),
     'intranet_preflight_ok' =>
         ($intranet['ok'] ?? false) === true
         && (string) ($intranet['scope'] ?? '') === 'intranet_runtime',
