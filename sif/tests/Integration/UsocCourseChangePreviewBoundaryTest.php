@@ -92,7 +92,11 @@ final class UsocCourseChangePreviewBoundaryTest
         Assert::stringContainsString('#modalCanviCurs .save-result', $usocJs);
         Assert::stringContainsString('event.stopImmediatePropagation()', $usocJs);
         Assert::stringContainsString(
-            'vincularà el checkpoint SIF abans del canvi legacy',
+            'prepararà el checkpoint SIF abans del canvi',
+            $usocJs
+        );
+        Assert::stringContainsString(
+            'vincularà la destinació abans dels efectes fiscals',
             $usocJs
         );
         Assert::stringContainsString(
