@@ -147,30 +147,45 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         $sourceChannel = $this->controlledValue($event, 'source_channel', self::SOURCE_CHANNELS);
         $actorType = $this->controlledValue($event, 'actor_type', self::ACTOR_TYPES);
 
+        $requestId = $this->boundedRequiredString(
+            $event,
+            'request_id',
+            120
+        );
+        $correlationId = $this->boundedRequiredString(
+            $event,
+            'correlation_id',
+            120
+        );
+
         $isTerminal = (bool) ($event['is_terminal'] ?? false);
         if (($result === 'REQUESTED') === $isTerminal) {
             throw SifException::validation('REQUESTED must be non-terminal and every other result must be terminal');
         }
 
         return [
-            'uuid_payment' => $this->nullableString($event, 'uuid_payment'),
-            'payment_idempotency_key' => $this->nullableString($event, 'payment_idempotency_key'),
-            'request_id' => trim($event['request_id']),
-            'correlation_id' => trim($event['correlation_id']),
-            'causation_id' => $this->nullableString($event, 'causation_id'),
+            'uuid_payment' => $this->nullableString($event, 'uuid_payment', 36),
+            'payment_idempotency_key' => $this->nullableString(
+                $event,
+                'payment_idempotency_key',
+                120
+            ),
+            'request_id' => $requestId,
+            'correlation_id' => $correlationId,
+            'causation_id' => $this->nullableString($event, 'causation_id', 120),
             'action' => $action,
             'result' => $result,
             'is_terminal' => $isTerminal,
             'source_environment' => $sourceEnvironment,
             'source_channel' => $sourceChannel,
             'actor_type' => $actorType,
-            'actor_id' => $this->nullableString($event, 'actor_id'),
-            'actor_role' => $this->nullableString($event, 'actor_role'),
-            'reason_code' => $this->nullableString($event, 'reason_code'),
+            'actor_id' => $this->nullableString($event, 'actor_id', 120),
+            'actor_role' => $this->nullableString($event, 'actor_role', 80),
+            'reason_code' => $this->nullableString($event, 'reason_code', 80),
             'before_hash' => $this->nullableHash($event, 'before_hash'),
             'after_hash' => $this->nullableHash($event, 'after_hash'),
             'changeset' => $event['changeset'] ?? null,
-            'error_code' => $this->nullableString($event, 'error_code'),
+            'error_code' => $this->nullableString($event, 'error_code', 80),
             'occurred_at' => trim($event['occurred_at']),
         ];
     }
@@ -186,16 +201,51 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         return $value;
     }
 
-    private function nullableString(array $event, string $field): ?string
-    {
+    private function boundedRequiredString(
+        array $event,
+        string $field,
+        int $maxLength
+    ): string {
+        $value = $event[$field] ?? null;
+        if (!is_string($value)) {
+            throw SifException::validation(
+                'Invalid payment audit field: ' . $field
+            );
+        }
+
+        $value = trim($value);
+        if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+            throw SifException::validation(
+                'Invalid payment audit field: ' . $field
+            );
+        }
+
+        return $value;
+    }
+
+    private function nullableString(
+        array $event,
+        string $field,
+        int $maxLength = 255
+    ): ?string {
         $value = $event[$field] ?? null;
         if ($value === null) {
             return null;
         }
-        if (!is_string($value) || trim($value) === '') {
-            throw SifException::validation('Invalid payment audit field: ' . $field);
+        if (!is_string($value)) {
+            throw SifException::validation(
+                'Invalid payment audit field: ' . $field
+            );
         }
-        return trim($value);
+
+        $value = trim($value);
+        if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+            throw SifException::validation(
+                'Invalid payment audit field: ' . $field
+            );
+        }
+
+        return $value;
     }
 
     private function nullableHash(array $event, string $field): ?string
