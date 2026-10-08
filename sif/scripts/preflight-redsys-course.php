@@ -131,6 +131,9 @@ $checks = [
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
+    'legacy_factures_table' => false,
+    'legacy_inscripcions_transactional' => false,
+    'legacy_factures_transactional' => false,
 ];
 $errors = [];
 
@@ -158,6 +161,9 @@ try {
     $checks['legacy_database_connectivity'] = true;
     $checks['legacy_inscripcions_table'] = tableExists($legacyDb, 'inscripcions');
     $checks['legacy_curs_table'] = tableExists($legacyDb, 'curs');
+    $checks['legacy_factures_table'] = tableExists($legacyDb, 'factures');
+    $checks['legacy_inscripcions_transactional'] = tableUsesTransactionalEngine($legacyDb, 'inscripcions');
+    $checks['legacy_factures_transactional'] = tableUsesTransactionalEngine($legacyDb, 'factures');
 } catch (\Throwable $exception) {
     $errors['legacy_database'] = 'LEGACY_DATABASE_CONNECTIVITY_FAILED';
 }
@@ -186,6 +192,19 @@ function tableExists(\PDO $db, string $table): bool
     $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
 
     return $stmt !== false && $stmt->fetchColumn() !== false;
+}
+
+function tableUsesTransactionalEngine(\PDO $db, string $table): bool
+{
+    $stmt = $db->query('SHOW TABLE STATUS LIKE ' . $db->quote($table));
+    $row = $stmt === false ? false : $stmt->fetch(\PDO::FETCH_ASSOC);
+    if (!is_array($row)) {
+        return false;
+    }
+
+    $engine = strtoupper(trim((string) ($row['Engine'] ?? $row['ENGINE'] ?? '')));
+
+    return in_array($engine, ['INNODB', 'NDBCLUSTER'], true);
 }
 
 function rowExists(\PDO $db, string $sql): bool
