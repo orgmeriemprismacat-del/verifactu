@@ -18,6 +18,7 @@ La decisió s'ha de persistir a `sif_audit_event` amb:
 - `REASON_CODE` coherent amb la classificació;
 - `CHANGESET_JSON.classification`;
 - `CHANGESET_JSON.correction_fingerprint`;
+- `CHANGESET_JSON.source_fingerprint`;
 - `CHANGESET_JSON.correction` normalitzat quan la decisió s'ha de consumir des de la UI UC-005.
 
 L'endpoint UC-005 rep només `classification_event_uuid`; no accepta una classificació fiscal inline com a font d'autoritat.
@@ -50,6 +51,8 @@ Regles:
 
 `correction_fingerprint` és el SHA-256 canònic calculat per `RectificationDecisionFingerprint` sobre la correcció que UC-74 ha classificat.
 
+`source_fingerprint` és un segon SHA-256 canònic calculat sobre la factura fiscal original estable i el seu registre fiscal immutable (`HASH_FACT` + hash de `PAYLOAD_JSON`). Evita executar una aprovació UC-74 si la font revisada ja no és la mateixa.
+
 S'exclouen només camps que són server-owned o ignorats pel command UC-005:
 
 - `created_by`, `user`, `usuari`;
@@ -72,6 +75,7 @@ UC-74 classifica
 sif_audit_event immutable
   ├─ classification
   ├─ correction_fingerprint
+  ├─ source_fingerprint
   └─ correction [snapshot executable per UI]
   ↓
 classification_event_uuid
@@ -113,3 +117,16 @@ Des del 2026-10-08 existeix `FiscalCorrectionClassifier::approveRectification()`
 8. retorna el UUID al canal intern/intranet protegit.
 
 Continua pendent el **classificador genèric multi-via** que dedueixi automàticament RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària. El panell UC-005 continua sense selector manual R1–R5; l’aprovació fiscal és una frontera UC-074 separada.
+
+
+## 8. Validacions de vigència del consumidor UC-005
+
+Abans d’acceptar una decisió, el runtime comprova també:
+
+1. `SOURCE_ENVIRONMENT` de l’event = entorn SIF actiu;
+2. `classification.policy_version` = versió de política activa;
+3. `source_fingerprint` present i SHA-256 vàlid;
+4. recomputació del fingerprint sobre factura + registre fiscal actual;
+5. coincidència exacta amb la font aprovada.
+
+Una decisió antiga sense `source_fingerprint`, d’un altre entorn o d’una política anterior és **STALE** i no pot arribar a preview/confirm.
