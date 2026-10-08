@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\RectificationDecisionFingerprint;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -92,6 +93,19 @@ try {
         true
     );
 
+    $issuedAt = DateTimeImmutable::createFromFormat(
+        '!Y-m-d H:i:s',
+        (string) $rectification['DATA_EMISSIO'],
+        new DateTimeZone('Europe/Madrid')
+    );
+    $result['checks']['rectification_year_matches_issue_date'] =
+        $issuedAt instanceof DateTimeImmutable
+        && (int) $rectification['ANY_FACT'] === (int) $issuedAt->format('Y')
+        && str_starts_with(
+            strtoupper((string) $rectification['NUM_VISIBLE']),
+            'R' . $issuedAt->format('Y') . '/'
+        );
+
     $link = one($db,
         'SELECT UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA,
                 MOTIU, MODE_RECTIFICACIO
@@ -134,6 +148,18 @@ try {
     $result['checks']['uc074_actor_is_human'] = is_array($decision)
         && strtoupper((string) ($decision['ACTOR_TYPE'] ?? '')) === 'HUMAN'
         && trim((string) ($decision['ACTOR_ROLE'] ?? '')) !== '';
+
+    $configuredUc074Roles = array_values(array_unique(array_filter(array_map(
+        static fn (mixed $role): string => strtoupper(trim((string) $role)),
+        (array) ($config['fiscal_correction']['write_roles'] ?? [])
+    ))));
+    $result['checks']['uc074_actor_role_authorized'] =
+        is_array($decision)
+        && in_array(
+            strtoupper(trim((string) ($decision['ACTOR_ROLE'] ?? ''))),
+            $configuredUc074Roles,
+            true
+        );
     $result['checks']['uc074_classification_executable'] = is_array($classification)
         && strtoupper((string) ($classification['decision'] ?? '')) === 'RECTIFICATION'
         && strtoupper((string) ($classification['source_uc'] ?? '')) === 'UC-74'
@@ -150,6 +176,26 @@ try {
         && trim((string) ($classification['policy_version'] ?? '')) !== '';
     $result['checks']['uc074_correction_fingerprint_valid'] =
         preg_match('/^[a-f0-9]{64}$/D', $correctionFingerprint) === 1;
+
+    $storedCorrection = is_array($decisionChangeset)
+        ? ($decisionChangeset['correction'] ?? null)
+        : null;
+    $recomputedCorrectionFingerprint = is_array($storedCorrection)
+        ? (new RectificationDecisionFingerprint())->calculate($storedCorrection)
+        : '';
+    $result['checks']['uc074_correction_fingerprint_recomputed'] =
+        preg_match('/^[a-f0-9]{64}$/D', $correctionFingerprint) === 1
+        && hash_equals($correctionFingerprint, $recomputedCorrectionFingerprint);
+    $configuredPolicyVersion = trim((string) (
+        $config['fiscal_correction']['policy_version'] ?? ''
+    ));
+    $result['checks']['uc074_policy_matches_runtime'] =
+        is_array($classification)
+        && $configuredPolicyVersion !== ''
+        && hash_equals(
+            $configuredPolicyVersion,
+            trim((string) ($classification['policy_version'] ?? ''))
+        );
     $result['checks']['uc074_matches_rectification_type'] =
         is_array($classification)
         && strtoupper((string) ($classification['invoice_type'] ?? ''))
@@ -182,6 +228,18 @@ try {
     $result['checks']['uc005_confirm_uses_same_uc074_decision'] =
         isUuid($confirmedDecisionUuid)
         && hash_equals(strtolower($decisionEventUuid), $confirmedDecisionUuid);
+
+    $result['checks']['uc005_confirm_classification_matches_uc074'] =
+        is_array($confirmClassification)
+        && is_array($classification)
+        && strtoupper((string) ($confirmClassification['invoice_type'] ?? ''))
+            === strtoupper((string) ($classification['invoice_type'] ?? ''))
+        && strtoupper((string) ($confirmClassification['rectification_mode'] ?? ''))
+            === strtoupper((string) ($classification['rectification_mode'] ?? ''))
+        && trim((string) ($confirmClassification['policy_version'] ?? ''))
+            === trim((string) ($classification['policy_version'] ?? ''))
+        && strtoupper((string) ($confirmClassification['reason_code'] ?? ''))
+            === strtoupper((string) ($classification['reason_code'] ?? ''));
 
     $fiscalRecord = one($db,
         "SELECT ID, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, PAYLOAD_JSON, ESTAT_AEAT
@@ -220,6 +278,38 @@ try {
         is_array($firstRectifiedIdentity)
         && trim((string) ($firstRectifiedIdentity['NumSerieFactura'] ?? ''))
             === trim((string) $original['NUM_VISIBLE']);
+
+    $expectedAeatMethod = is_array($classification)
+        && strtoupper((string) ($classification['rectification_mode'] ?? '')) === 'SUBSTITUCIO'
+        ? 'S'
+        : 'I';
+    $result['checks']['rectification_aeat_method_matches_uc074'] =
+        is_array($aeatRecord)
+        && strtoupper((string) ($aeatRecord['TipoRectificativa'] ?? ''))
+            === $expectedAeatMethod;
+
+    $originalFiscalRecord = one($db,
+        "SELECT PAYLOAD_JSON
+         FROM factura_registres
+         WHERE UUID_FACTURA = ?
+           AND TIPUS_REGISTRE = 'ALTA'
+         ORDER BY FISCAL_ORDER DESC
+         LIMIT 1",
+        [$originalUuid]
+    );
+    $originalFiscalPayload = decodeJson($originalFiscalRecord['PAYLOAD_JSON'] ?? null);
+    $originalIdentity = is_array($originalFiscalPayload)
+        ? ($originalFiscalPayload['aeat']['record']['IDFactura'] ?? null)
+        : null;
+    $result['checks']['rectification_aeat_original_identity_exact'] =
+        is_array($originalIdentity)
+        && is_array($firstRectifiedIdentity)
+        && trim((string) ($originalIdentity['IDEmisorFactura'] ?? ''))
+            === trim((string) ($firstRectifiedIdentity['IDEmisorFactura'] ?? ''))
+        && trim((string) ($originalIdentity['NumSerieFactura'] ?? ''))
+            === trim((string) ($firstRectifiedIdentity['NumSerieFactura'] ?? ''))
+        && trim((string) ($originalIdentity['FechaExpedicionFactura'] ?? ''))
+            === trim((string) ($firstRectifiedIdentity['FechaExpedicionFactura'] ?? ''));
 
     $queue = one($db,
         'SELECT ID, STATUS, ATTEMPTS, SENT_AT
@@ -333,6 +423,15 @@ try {
     }
     $result['document_evidence'] = $documentEvidence;
 
+    $openIncidents = scalar($db,
+        "SELECT COUNT(*)
+         FROM errors_verifactu
+         WHERE UUID_FACTURA = ? AND ESTAT = 'OPEN'",
+        [$rectificationUuid]
+    );
+    $result['checks']['no_open_rectification_incidents'] =
+        $openIncidents !== null && (int) $openIncidents === 0;
+
     $result['aeat_evidence'] = [
         'queue_status' => is_array($queue) ? (string) $queue['STATUS'] : null,
         'invoice_aeat_status' => (string) $rectification['ESTAT_AEAT'],
@@ -364,6 +463,14 @@ function invoice(PDO $db, string $uuid): ?array
          LIMIT 1',
         [$uuid]
     );
+}
+
+function scalar(PDO $db, string $sql, array $params): mixed
+{
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchColumn();
 }
 
 function one(PDO $db, string $sql, array $params): ?array
