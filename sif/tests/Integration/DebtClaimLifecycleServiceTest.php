@@ -47,6 +47,20 @@ final class DebtClaimLifecycleServiceTest
             $retryBeforeCompletion['event']['uuid_event']
         );
 
+        $retryWithNewRequestId = $service->prepareNotice($actor, array_merge(
+            $input,
+            ['idempotency_key' => 'UC012-NOTICE-42-FIRST-002']
+        ));
+        Assert::same(false, $retryWithNewRequestId['should_execute']);
+        Assert::same(
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+            $retryWithNewRequestId['reason']
+        );
+        Assert::same(
+            $first['event']['uuid_event'],
+            $retryWithNewRequestId['event']['uuid_event']
+        );
+
         $completed = $service->completeNotice($actor, [
             'uuid_event' => $first['event']['uuid_event'],
             'accepted' => true,
@@ -60,7 +74,14 @@ final class DebtClaimLifecycleServiceTest
 
         $retryAfterCompletion = $service->prepareNotice($actor, $input);
         Assert::same(false, $retryAfterCompletion['should_execute']);
-        Assert::same('ALREADY_APPLIED', $retryAfterCompletion['reason']);
+        Assert::same('ALREADY_STAGE_APPLIED', $retryAfterCompletion['reason']);
+
+        $newIdAfterApplied = $service->prepareNotice($actor, array_merge(
+            $input,
+            ['idempotency_key' => 'UC012-NOTICE-42-FIRST-003']
+        ));
+        Assert::same(false, $newIdAfterApplied['should_execute']);
+        Assert::same('ALREADY_STAGE_APPLIED', $newIdAfterApplied['reason']);
 
         Assert::same(
             1,
