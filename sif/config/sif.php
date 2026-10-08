@@ -138,6 +138,7 @@ return [
         'incident_signed_path' => getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php',
         'redsys_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_INTENT_SIGNED_PATH') ?: '/api/redsys/intents/create.php',
         'redsys_course_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_INTENT_SIGNED_PATH') ?: '/api/redsys/course-intent.php',
+        'redsys_group_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GROUP_INTENT_SIGNED_PATH') ?: '/api/redsys/group-intent.php',
         'redsys_gift_intent_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php',
         'redsys_gift_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_GIFT_STATUS_SIGNED_PATH') ?: '/api/redsys/gift-status.php',
         'redsys_course_status_signed_path' => getenv('SIF_INTERNAL_REDSYS_COURSE_STATUS_SIGNED_PATH') ?: '/api/redsys/course-status.php',
