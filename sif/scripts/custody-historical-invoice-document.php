@@ -84,15 +84,17 @@ try {
             );
         }
 
-        $rawDocument = file_get_contents($realSource);
-        if (!is_string($rawDocument) || strlen($rawDocument) !== (int) $sourceSize) {
+        $documentHash = hash_file('sha256', $realSource);
+        if (!is_string($documentHash)) {
             throw SifException::unavailable(
-                'Historical custody source bytes are unavailable or changed while reading'
+                'Historical custody source hash is unavailable'
             );
         }
-        $documentHash = hash('sha256', $rawDocument);
-        // From this point onward use the resolved path. The service also
-        // re-hashes the bytes against expected_document_hash before copying.
+        $documentHash = strtolower($documentHash);
+
+        // From this point onward use the resolved path. The service re-hashes
+        // the bytes against expected_document_hash before copying, so a file
+        // changed after authentication is rejected.
         $args['source_file'] = $realSource;
 
         $signedPath = trim((string) ($migrationConfig['custody_signed_path'] ?? ''));
@@ -110,14 +112,14 @@ try {
             (int) ($config['internal_api']['max_clock_skew_seconds'] ?? 300)
         );
 
-        $actor = $authenticator->authenticate([
+        $actor = $authenticator->authenticateBodyHash([
             'HTTP_X_SIF_KEY_ID' => $args['auth_key_id'] ?? '',
             'HTTP_X_SIF_TIMESTAMP' => $args['auth_timestamp'] ?? '',
             'HTTP_X_SIF_REQUEST_ID' => $args['auth_request_id'] ?? '',
             'HTTP_X_SIF_ACTOR_ID' => $args['auth_actor_id'] ?? '',
             'HTTP_X_SIF_ACTOR_ROLES' => $args['auth_roles'] ?? '',
             'HTTP_X_SIF_SIGNATURE' => $args['auth_signature'] ?? '',
-        ], $rawDocument, 'POST', $signedPath);
+        ], $documentHash, 'POST', $signedPath);
 
         $allowedRoles = normalizeRoles(
             (array) ($migrationConfig['custody_roles'] ?? [])
@@ -155,7 +157,6 @@ try {
                 'UTF-8'
             ),
             'expected_issuer_nif' => $issuerNif,
-            'expected_document_hash' => $documentHash,
             'expected_document_hash' => $documentHash,
         ];
 
