@@ -323,3 +323,11 @@ Evidència mínima a conservar al dossier d'entrega:
 - [x] La cerca per inscripció troba R2.
 - [x] El detall de R2 projecta tota la família A → R1 → R2 completa, no només l'aresta immediata.
 - [x] La resolució talla cicles mitjançant UUIDs ja coneguts.
+
+### 12.14. Fail-closed de frontera intranet
+
+- [x] HTTP 2xx SIF malformat no autoritza mutació legacy.
+- [x] UC-007/080 exigeixen `assertSameOrigin(true)`.
+- [x] Mode estricte exigeix `INTRANET_ALLOWED_ORIGINS` explícit.
+- [x] Mode estricte exigeix `Origin` o `Referer`.
+- [x] Es manté l'exigència `X-Requested-With: XMLHttpRequest`.
