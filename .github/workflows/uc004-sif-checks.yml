@@ -27,6 +27,7 @@ on:
       - "sif/scripts/preflight-fiscal-origin-claim.php"
       - "sif/scripts/preflight-uc004-coverage-backfill.php"
       - "sif/scripts/verify-verifactu-document-runtime.php"
+      - "sif/scripts/verify-uc004-fiscal-pdf-runtime.php"
       - "sif/scripts/go-no-go-preproduction.php"
       - "sif/database/migrations/*internal_api*"
       - "sif/database/migrations/*uc004*"
