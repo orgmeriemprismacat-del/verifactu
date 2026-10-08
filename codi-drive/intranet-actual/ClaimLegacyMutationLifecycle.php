@@ -65,6 +65,68 @@ final class ClaimLegacyMutationLifecycle
         return $response;
     }
 
+    public function claimDelivery(
+        $user,
+        string $uuidNotification
+    ): array {
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+
+        $response = $this->client->claimDelivery(
+            $actorId,
+            $roles,
+            $uuidNotification
+        );
+
+        $this->assertSuccessfulResponse(
+            $response,
+            'No s’ha pogut reservar l’enviament de la reclamació.'
+        );
+
+        $claim = $response['claim'] ?? null;
+        if (!is_array($claim)) {
+            throw new RuntimeException(
+                'Resposta incompleta en reservar l’enviament.',
+                502
+            );
+        }
+
+        return $claim;
+    }
+
+    public function completeDelivery(
+        $user,
+        string $uuidNotification,
+        string $uuidAttempt,
+        bool $accepted,
+        ?string $errorCode = null
+    ): array {
+        [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+
+        $response = $this->client->completeDelivery(
+            $actorId,
+            $roles,
+            $uuidNotification,
+            $uuidAttempt,
+            $accepted,
+            $errorCode
+        );
+
+        $this->assertSuccessfulResponse(
+            $response,
+            'No s’ha pogut completar l’enviament de la reclamació.'
+        );
+
+        $delivery = $response['delivery'] ?? null;
+        if (!is_array($delivery)) {
+            throw new RuntimeException(
+                'Resposta incompleta en completar l’enviament.',
+                502
+            );
+        }
+
+        return $delivery;
+    }
+
     public function complete(
         $user,
         string $uuidEvent,
