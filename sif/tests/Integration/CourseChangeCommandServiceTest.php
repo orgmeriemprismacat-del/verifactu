@@ -22,6 +22,7 @@ use Prisma\Sif\Service\CourseChangeEconomicPlanner;
 use Prisma\Sif\Service\CourseChangeFundReconciliationService;
 use Prisma\Sif\Service\CourseChangeImpactClassifier;
 use Prisma\Sif\Service\CourseChangePreviewService;
+use Prisma\Sif\Service\CourseChangeTargetInvoiceBindingService;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
@@ -495,6 +496,10 @@ final class CourseChangeCommandServiceTest
                     $db,
                     new InvoiceReadRepository(),
                     $funds
+                ),
+                new CourseChangeTargetInvoiceBindingService(
+                    $db,
+                    new OperationalEventRepository(new UuidGenerator())
                 )
             )
         );
