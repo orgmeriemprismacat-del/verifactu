@@ -4,7 +4,7 @@
 
 | ID | Superfície | ACTUAL | FINAL / límit |
 | --- | --- | --- | --- |
-| P-UC001-01 | `/api/factures/issue.php` | POST intern signat, rol, actor servidor, no Redsys/no UC-004; emissor/SistemaInformatico server-owned, resposta d’estats i traça append-only. | Operació comercial transversal i desglossament fiscal complet generat pels builders. |
+| P-UC001-01 | `/api/factures/issue.php` | POST intern signat, rol, actor servidor, no Redsys/no UC-004; el caller no aporta estructures AEAT natives. El snapshot fiscal, emissor i `SistemaInformatico` es congelen server-side dins el SIF. | Operació comercial transversal i acceptació de preproducció. |
 | P-UC001-02 | `/api/factures/before-payment.php` | UC-004 amb auth, rol, selecció servidor i coverage. | No saltar-lo via P-UC001-01. |
 | P-UC001-03 | Worker Redsys | Handlers especialitzats després de callback/intenció validats; resolució server-side `DS_ORDER → UUID_INTENT → UUID_OPERATION`. Alumne PrisMa conserva també `operation.line_uuid`. | Estendre operació/línies comercials a la resta de productes i completar fencing. |
 | P-UC001-04 | Serveis manuals | Builders + idempotència del nucli. | Identificador d'operació comercial independent. |
@@ -25,12 +25,12 @@ D --> E{REDSYS o invoice-before-payment?}
 E -- Sí --> Z[422: flux dedicat]
 E -- No --> F[Actor autenticat + emissor servidor si AEAT]
 F --> G[Validar clau estructura sumes i traça]
-G --> G2{PREPROD/PROD amb aeat_fields?}
-G2 -- No --> Z2[422 fail-closed]
-G2 -- Sí / entorn no qualificat --> H{Clau existent?}
+G --> G2[Rebutjar aeat_fields aeat_header aeat del caller]
+G2 --> H{Clau existent?}
 H -- Sí --> I[Comparar fingerprint i reutilitzar]
-H -- No --> J[Numeració + cadena]
-J --> K[Factura línies registre cua relacions]
+H -- No --> J[Numeració + lock cadena]
+J --> J1[Freeze snapshot fiscal + Aeat FiscalMapper central]
+J1 --> K[Factura línies registre cua relacions]
 K --> K1{uuid_operation_line?}
 K1 -- Sí --> K2[Validar mateixa operació + import i materialitzar operation_line_invoice_link]
 K1 -- No --> K3{uuid_operation?}
@@ -64,7 +64,7 @@ J --> K[AEAT document sync correus]
 K --> L[Resposta amb estats independents]
 ```
 
-El FINAL continua parcial: audit writer, projecció d’estats i la cadena comercial completa d'Alumne PrisMa ja són ACTUAL; resten cobertura/creació d'operació i línies per la resta de productes, més l'assembler fiscal servidor complet.
+El FINAL continua parcial: audit writer, projecció d’estats, snapshot/mapping fiscal central i la cadena comercial completa d'Alumne PrisMa ja són ACTUAL; resten coverage/creació d'operació i línies per la resta de productes i l'acceptació real de preproducció.
 
 ## 4. Activitats ACTUAL per pàgina i apartat real
 
@@ -78,7 +78,7 @@ El FINAL continua parcial: audit writer, projecció d’estats i la cadena comer
 | Edició llegada | `guardarDadesFactura_Factures.php` | Sessió, rol, same-origin i guard SIF. | Bloquejada si governada pel SIF. |
 | Anul·lació llegada | `anularFactura_Factures.php` | Mateixos guards; no és anul·lació fiscal SIF. | Derivar al flux fiscal. |
 
-**Càrrega JS:** `alumnes-factura-sif.js` es carrega abans de `alumnes-factura.js`; tots dos assignen `window.uc007SifSearch`, i la definició global final és la del segon.
+**Càrrega JS actual (07/10):** `alumnes-factura.php` carrega només `js/alumnes-factura.js?ver=1.5`. La cerca/consulta SIF read-only, documents i fallback llegat estan consolidats en aquest únic fitxer; `alumnes-factura-sif.js` ja no es carrega.
 
 ### 4.2. `alumnes-genera-factura-abans-pagar.php` — UC-004
 
@@ -111,12 +111,14 @@ El browser envia identificadors, entitat, observacions i fingerprint; no decidei
 - **Tests:** core, endpoint, UC-004 i callers Redsys/manuals PASS a `88e5c922…`.
 - **Corregit i verificat 03/10:** `movement_date` obligatòria; la prova nova és PASS a `276fb390…` (961/6 global; fallades alienes a UC-001).
 - **Integrat via #145:** link operació→factura, resolució per intent Redsys i materialització de línia comercial Alumne PrisMa. La revalidació 04/10 afegeix la comprovació operació↔línia↔import.
-- **Pendent preprod:** flags llegats, HMAC/rol/emissor/SIF, builders AEAT, extensió comercial a altres productes i evidència d'execució del head 04/10.
+- **Pendent preprod:** flags llegats, HMAC/rol/identitat emissor-SIF, extensió comercial a altres productes i evidència E2E sobre entorn qualificat. El mapper fiscal central ja està implementat; F-112 queda aïllat a PR #207.
 
 
-## 6. Activitat 04/10 — fail-closed AEAT i línia comercial
+## 6. Activitat 04/10–07/10 — mapping AEAT central i línia comercial
 
-- PREPROD/PROD: `aeat_fields` absent o no-array → 422 abans de numerar.
+- El caller no pot aportar `aeat_fields`, `aeat_header` ni `aeat`; el validador els rebutja abans de numerar.
+- `FiscalSnapshotFactory` congela snapshot + identitat runtime i `Aeat\\FiscalMapper` genera l'estructura oficial dins el SIF.
+- PREPROD/PROD sense identitat runtime obligatòria → fail-closed abans de persistir.
 - `uuid_operation_line` sense `uuid_operation` → 422 abans de transacció fiscal.
 - línia comercial inexistent, d'una altra operació o amb import net divergent → CONFLICT i rollback.
 - cua AEAT: evidència preassignada/ancorada; resultat incert → `REVIEW/UNCERTAIN`; reconciliació només amb evidència verificada.
