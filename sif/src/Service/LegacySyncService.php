@@ -173,4 +173,29 @@ final class LegacySyncService
             );
         }
     }
+
+    private function toCents(string $amount): int
+    {
+        $normalized = trim(str_replace(',', '.', $amount));
+        if (!preg_match('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $normalized)) {
+            throw SifException::validation('Invalid money amount');
+        }
+
+        $negative = str_starts_with($normalized, '-');
+        if ($negative) {
+            $normalized = substr($normalized, 1);
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $normalized, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+
+        return $negative ? -$cents : $cents;
+    }
+
+    private function amount(int $cents): string
+    {
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
 }
