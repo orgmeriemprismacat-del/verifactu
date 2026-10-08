@@ -221,6 +221,20 @@ final class PrismaStudentCourseCheckoutService
                 ],
                 'payment' => [
                     'amount' => $price['net'],
+                    'pending_before' => $price['net'],
+                    'paid_before' => '0.00',
+                    'contract_total' => $price['net'],
+                    'fractional' => false,
+                ],
+                'coverage' => [
+                    'version' => 'COURSE_ORIGIN_V1',
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => (int) $enrollment['ID'],
+                    'mode' => 'EXCLUSIVE',
+                    'contract_total' => $price['net'],
+                    'paid_before' => '0.00',
+                    'pending_before' => $price['net'],
+                    'fractional' => false,
                 ],
                 'discount' => [
                     'origin' => 'ALUMNE_PRISMA',
