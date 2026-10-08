@@ -1,5 +1,8 @@
 # UC-002 · Auditoria exhaustiva i traçabilitat · 2026-10-03
 
+
+> **CORRECCIÓ 2026-10-08:** aquest document és un tall històric i conté una afirmació errònia sobre `codi-drive/intranet-actual/Intranet.php`: el fitxer no era de 0 bytes. El blob real (`daf685915414f923cec6becf07a20b127d52ee2f`) és d’~1,48 MB i conté `consultaRolsEdiicio()`, `mostrarPagaments()`, `mostrarModalInfoPag()` i el writer legacy `efectuarPagament()`. La lectura completa havia quedat buida per límit del connector. L’estat autoritatiu és [l’auditoria 2026-10-07/08](uc-002-auditoria-tracabilitat-2026-10-07.md).
+
 ## 1. Abast i criteri
 
 Auditoria sobre `main@b0e8ff7150c5a8b415cc109d298d82f0db1f68df`, amb canvis aplicats a `audit/uc-002-2026-10-03`.
