@@ -17,7 +17,7 @@ El codi real de la intranet utilitza `id`, `factura_relacionada`, `any`, `ordre`
 
 1. llegeix `factures` sense escriure;
 2. resol SIF per `HISTORIC_WEB_FACTURES + legacy_id`;
-3. compara número, data, NIF/CIF, total, `HISTORICAL`, `NO_VERIFACTU` i `factura_relacionada`;
+3. compara identitat (`NUM_VISIBLE`, sèrie, any, seqüència, data), receptor (NIF, nom/raó, adreça, CP i població), economia (total i data de pagament), govern (`HISTORICAL/NO_VERIFACTU`) i relacions (`factura_relacionada`, `E_FACT`, `EMESA_ABANS_COBRAMENT` i claim canònic del `legacy_id`);
 4. classifica `NOT_IMPORTED`, `IMPORTED_MATCH`, `IMPORTED_MISMATCH`, `AMBIGUOUS_SIF_MATCH` o `INVALID_LEGACY_INVOICE`;
 5. agrega per **any/sèrie**:
    - recompte;
@@ -46,15 +46,28 @@ Tampoc retorna el path físic del document: conserva `path_hash`, hash declarat,
 
 ## Criteri de reconciliació
 
-`fully_reconciled=true` en la implementació actual només quan:
+El servei separa ara tres nivells:
 
-- no hi ha discrepàncies/ambigüitats/factures llegades invàlides;
-- no queda cap fila llegada sense importar;
-- tota metadata documental existent ha estat verificada físicament.
+- `operationally_reconciled`: no hi ha omissions, ambigüitats ni divergències dels camps contrastables i els documents registrats no fallen verificació;
+- `materially_reconciled`: totes les dimensions materials disposen d'evidència suficient i coincideixen;
+- `fully_reconciled`: només és `true` quan els dos anteriors són `true`.
 
-Una factura sense metadata documental no es declara automàticament errònia, però tampoc acredita custòdia de l'original.
+Per factura es publiquen dimensions:
 
-Aquest indicador és de **reconciliació operativa parcial**, no una certificació que totes les dades materials coincideixen: encara no compara exhaustivament nom/adreça, data de pagament, estat de cobrament, tipus fiscal complet, línies/conceptes, bases/IVA/exempcions/recàrrecs, totes les relacions ni els claims de cobertura. Abans de tancament productiu s'ha d'ampliar aquesta dimensió o separar-la en estats `identity/economic/fiscal/relations/document_reconciled`.
+- `identity`;
+- `recipient`;
+- `economic`;
+- `relations`;
+- `governance`;
+- `documents`;
+- `fiscal`;
+- `source_material`.
+
+La font `web.factures` **no exposa fiscalitat completa** (bases/IVA/règim/exempcions/recàrrecs) i conserva altres camps encara no reconciliats de forma determinista (`concepte1/2`, entitat, forma de pagament, curs, hores i observacions). Per això l'inventari ja no pot declarar `fully_reconciled=true` només perquè coincideixen número/data/NIF/total.
+
+Els valors sensibles de receptor continuen sense aparèixer en clar: les divergències de nom, NIF i adreça es representen mitjançant fingerprints SHA-256.
+
+Una factura sense metadata documental no es declara automàticament errònia operativament, però la dimensió documental queda `NOT_PROVABLE` i no acredita reconciliació material completa.
 
 ## Límit
 
