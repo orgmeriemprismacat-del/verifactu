@@ -119,7 +119,7 @@ Això implica:
 
 - **UC-009 específic:** verificació automàtica disponible i verda dins del run.
 - **pipeline global actual de main:** vermell; no s'ha de descriure com a “suite global passada”.
-- **branca 03/10:** la nova prova UI/UUID/CI queda pendent del seu workflow.
+- **branca 03/10:** la cobertura UI/UUID/CI es va incorporar i el HEAD final del PR #133 va acabar amb els checks UC-009/SIF en SUCCESS.
 
 ## 6. Mancances detectades i tractament
 
@@ -135,7 +135,7 @@ Això implica:
 | GAP09-08 | no hi havia preflight específic de menú UC-009 | desplegament | crear script read-only |
 | GAP09-09 | regex UUID reconciliació massa permissiva | validació | endurir + test |
 | GAP09-10 | shell PHP no feia gate local de rol abans de renderitzar | defensa en profunditat | **TANCAT EN CODI**: `SIF_AEAT_READ_ROLES` + rols vigents de sessió; sense intersecció retorna 403 abans de CSRF/UI |
-| GAP09-11 | `AeatSubmissionAttemptRepository` fixa `preproduction` | futur multi-entorn | acceptable mentre transport només admet proves; refactor abans de producció |
+| GAP09-11 | `AeatSubmissionAttemptRepository` fixava `preproduction` | històric; supersedit per GAP09-29 | **TANCAT AL PR #213**: TEST=`preproduction`, PROD=`production` |
 | GAP09-12 | cap evidència de xarxa/certificat/AEAT real | operativa | pendent preproducció |
 | GAP09-13 | alta `apartats` no acreditada | operativa | executar preflight + alta controlada |
 | GAP09-14 | el tall històric 02/10 tenia 6 fallades globals alienes | release/evidència | no usar 917/6 com estat vigent; exigir CI actual de `main`/PR en el moment del merge/release |
@@ -181,7 +181,7 @@ Això implica:
 
 ## 8. Criteri de tancament
 
-### Tancat a nivell de codi/documentació quan el CI de la branca confirmi
+### Tancat a nivell de codi/documentació del tall actual quan Actions executi el HEAD
 
 - fitxa reconciliada amb el baseline de `main` i amb les correccions del PR #133;
 - classes, seqüències i activitats A/F presents;
@@ -315,10 +315,12 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 
 ### 11.4. Estat de tancament revalidat
 
-**Codi/documentació:** implementat en PR #213, pendent CI del HEAD.
+**Codi/documentació:** implementat en PR #213. El CI del HEAD no està acreditat perquè els jobs fallen abans de crear passos (`steps=null`); no és un FAIL funcional demostrat.
 
 **Preproducció:** pendent certificat/configuració/rols/menú/enviament AEAT TEST/evidència.
 
 **Producció:** NO-GO fins qualificació explícita encara que el transport productiu existeixi en codi.
+
+Evidència del bloqueig CI: `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
 
 Vegeu `uc-009-revalidacio-2026-10-08.md` per al tall consolidat.
