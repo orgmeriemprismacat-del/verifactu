@@ -184,6 +184,45 @@ final class EnrollmentCancellationPreviewServiceTest
         ));
     }
 
+    public function testSharedGroupInvoiceKeepsCanonicalAttributionAfterScopedTransfer(): void
+    {
+        $db = TestDatabase::fresh();
+        [$invoice, $funds] = $this->insertPaidGroupInvoiceWithFunds($db);
+
+        $funds->insertOrReuseInternalTransfer(
+            $db,
+            [
+                'idempotency_key' => 'TEST|GROUP|SCOPED|TRANSFER',
+                'order' => 1,
+                'id_insc_origin' => 751,
+                'id_insc_destination' => 999,
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '20.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'TEST-GROUP-SCOPED',
+                'notes' => 'Invoice-scoped cancellation compensation',
+            ]
+        );
+
+        $result = $this->service($db)->preview(
+            'CANCEL-GROUP-LEDGER-SCOPED-1',
+            751,
+            'ADMIN_CANCELLATION',
+            'operator-1',
+            ['GESTIO']
+        );
+
+        Assert::same('100.00', $result['snapshot']['available_funds']);
+        Assert::same('ENROLLMENT_FUND_LEDGER', $result['snapshot']['fund_source']);
+        Assert::same(false, $result['snapshot']['fund_attribution_review_required']);
+        Assert::same(null, $result['snapshot']['fund_attribution_review_reason']);
+        Assert::same(true, in_array(
+            'RETURN',
+            $result['capabilities']['economic_actions'],
+            true
+        ));
+    }
+
     public function testSharedGroupInvoiceStaysInReviewWhenTransferLacksInvoiceProvenance(): void
     {
         $db = TestDatabase::fresh();
