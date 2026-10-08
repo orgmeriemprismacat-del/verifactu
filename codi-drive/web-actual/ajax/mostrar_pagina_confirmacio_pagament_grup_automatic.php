@@ -83,38 +83,61 @@ try {
         return;
     }
 
-    $pagament = new PagamentGrupAutomatic($original_idInsc);
+    // PackConfirmationToken conté ID_INSC, mentre PagamentGrupAutomatic
+    // treballa sempre amb IDPAG. Resoldre explícitament la frontera abans
+    // de construir el model evita dependre d'excepcions laterals.
+    $cnsInsc = "SELECT IDPAG
+                FROM inscripcions
+                WHERE ID=? AND TIPUS_INSC='P'
+                LIMIT 2";
+    $stmt = $connexio->prepare($cnsInsc);
+    if (!$stmt) {
+        throw new RuntimeException('PACK_CONFIRMATION_LOOKUP_FAILED', 1501);
+    }
+    $stmt->bind_param("d", $original_idInsc);
+    $stmt->execute();
+    $stmt->store_result();
+    if ($stmt->num_rows() !== 1) {
+        $connexio->closeStmt();
+        $connexio->desconectarBD();
+        http_response_code(400);
+        echo missatgeError('1501');
+        return;
+    }
+
+    $stmt->bind_result($packIdPag);
+    $stmt->fetch();
+    $connexio->closeStmt();
+
+    if (!is_numeric($packIdPag) || (int) $packIdPag <= 0) {
+        $connexio->desconectarBD();
+        http_response_code(400);
+        echo missatgeError('1501');
+        return;
+    }
+
+    $pagament = new PagamentGrupAutomatic((int) $packIdPag);
     $mostrar = $pagament->mostrarPaginaConfirmacio();
 
     $connexio->desconectarBD();
     echo $mostrar;
 }
-catch(Exception $e) {
-    if ($e->getCode() == 404) {
+catch(Throwable $e) {
+    if (isset($connexio)) {
+        try {
+            $connexio->desconectarBD();
+        }
+        catch (Throwable $disconnectException) {
+            // No ocultar l'error funcional original.
+        }
+    }
+
+    if ((int) $e->getCode() === 404) {
         echo mostrarPagina404();
     }
-    else if ($e->getCode() == 2409) {
-        $connexio = new ConnexioBBDDSTMT();
-        $connexio->connectarBD();
-
-        $cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
-        $stmt = $connexio->prepare($cnsInsc);
-        $stmt->bind_param("d", $original_idInsc);
-        $stmt->execute();
-        $stmt->store_result();
-        if ($stmt->num_rows() > 0) {
-            $stmt->bind_result($idPag);
-            $stmt->fetch();
-            $pagament = new PagamentGrupAutomatic($idPag);
-            $mostrar = $pagament->mostrarPaginaConfirmacio();
-        }
-        $connexio->closeStmt();
-        $connexio->desconectarBD();
-
-        echo $mostrar;
-    }
     else {
-        echo missatgeError($e->getCode());
+        $code = (int) $e->getCode();
+        echo missatgeError($code > 0 ? $code : 1501);
     }
 }
 
