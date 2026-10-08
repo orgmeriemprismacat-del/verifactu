@@ -40,9 +40,33 @@ final class PaymentPayloadValidator
             }
         }
 
-        if (mb_strlen(trim($payload['source_channel']), 'UTF-8') > 30) {
+        $sourceChannel = strtoupper(trim($payload['source_channel']));
+        if (mb_strlen($sourceChannel, 'UTF-8') > 30
+            || !in_array($sourceChannel, [
+                'INTRANET',
+                'ECOMMERCE',
+                'WEB',
+                'STUDENT_PORTAL',
+                'ALUMNE',
+                'PAY_PRISMA',
+                'PAY.PRISMA.CAT',
+                'SIF_PANEL',
+                'SIF_API',
+                'REDSYS_CALLBACK',
+                'REDSYS_WORKER',
+                'REDSYS',
+                'CLI',
+                'SCHEDULED_PROCESS',
+                'RECONCILIATION',
+                'TPV',
+                'LEGACY_SYNC',
+                'MIGRATION',
+                'ADMIN_TOOL',
+            ], true)
+        ) {
             throw SifException::validation('Invalid payment field source_channel');
         }
+        $payload['source_channel'] = $sourceChannel;
 
         if (!in_array($payload['movement_type'], ['CHARGE', 'REFUND', 'COMPENSATION'], true)) {
             throw SifException::validation('Invalid movement type');
