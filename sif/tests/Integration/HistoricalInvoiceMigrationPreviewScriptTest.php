@@ -18,7 +18,7 @@ final class HistoricalInvoiceMigrationPreviewScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString("['prod', 'production']", $source);
-        Assert::stringContainsString('new HistoricalInvoicePayloadBuilder()', $source);
+        Assert::stringContainsString('HistoricalInvoicePayloadBuilderFactory::fromConfig($config)', $source);
         Assert::stringContainsString('readPayloadFile', $source);
         Assert::stringContainsString('--payload-file=', $source);
         Assert::stringContainsString('dry_run', $source);
