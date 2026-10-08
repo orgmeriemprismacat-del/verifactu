@@ -85,6 +85,14 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
             'if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;',
             $intranet
         );
+        Assert::stringContainsString(
+            "if ( $sifManaged )",
+            $intranet
+        );
+        Assert::stringContainsString(
+            'Comportament legacy històric fora del mode SIF.',
+            $intranet
+        );
         Assert::stringContainsString('return $idInserit;', $intranet);
     }
 
