@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 
@@ -126,19 +127,15 @@ final class UsocLifecyclePlanService
 
     private function money(string $value): int
     {
-        $value = str_replace(',', '.', trim($value));
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $value) !== 1) {
+        try {
+            return DecimalAmount::cents(str_replace(',', '.', trim($value)));
+        } catch (\InvalidArgumentException) {
             throw SifException::conflict('Invalid stored USOC monetary value');
         }
-
-        [$whole, $decimals] = array_pad(explode('.', $value, 2), 2, '');
-        $decimals = str_pad($decimals, 2, '0');
-
-        return ((int) $whole * 100) + (int) substr($decimals, 0, 2);
     }
 
     private function format(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }
