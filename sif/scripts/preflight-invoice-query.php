@@ -25,6 +25,7 @@ $fullRoles = cleanRoles((array) ($invoiceQuery['full_read_roles'] ?? []));
 $minimalRoles = cleanRoles((array) ($invoiceQuery['minimal_read_roles'] ?? []));
 $documentRoot = trim((string) ($documents['root'] ?? ''));
 $resolvedDocumentRoot = $documentRoot !== '' ? realpath($documentRoot) : false;
+$publicRoot = realpath(dirname(__DIR__) . '/public');
 $maxResults = (int) ($invoiceQuery['max_results'] ?? 0);
 $maxClockSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
 $checks = [
@@ -46,6 +47,10 @@ $checks = [
         || ($resolvedDocumentRoot !== false && is_dir($resolvedDocumentRoot)),
     'document_root_readable' => !$qualifiedEnvironment
         || ($resolvedDocumentRoot !== false && is_readable($resolvedDocumentRoot)),
+    'document_root_writable' => !$qualifiedEnvironment
+        || ($resolvedDocumentRoot !== false && is_writable($resolvedDocumentRoot)),
+    'document_root_outside_public_root' => !$qualifiedEnvironment
+        || documentRootIsPrivate($resolvedDocumentRoot, $publicRoot),
     'document_max_bytes_valid' => (int) ($documents['max_bytes'] ?? 0) >= 1024,
     'sif_database_connectivity' => false,
     'factura_table' => false,
@@ -132,6 +137,7 @@ try {
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
 $result = [
     'ok' => $failed === [],
+    'ready' => $failed === [],
     'scope' => 'uc-007-sif-readiness',
     'read_only' => true,
     'environment' => (string) ($config['env'] ?? 'local'),
@@ -230,4 +236,21 @@ function rolesAreConfigured(array $fullRoles, array $minimalRoles): bool
     }
 
     return true;
+}
+
+
+function documentRootIsPrivate(string|false $documentRoot, string|false $publicRoot): bool
+{
+    if ($documentRoot === false || $publicRoot === false) {
+        return false;
+    }
+
+    $documentRoot = rtrim($documentRoot, DIRECTORY_SEPARATOR);
+    $publicRoot = rtrim($publicRoot, DIRECTORY_SEPARATOR);
+
+    return $documentRoot !== $publicRoot
+        && !str_starts_with(
+            $documentRoot . DIRECTORY_SEPARATOR,
+            $publicRoot . DIRECTORY_SEPARATOR
+        );
 }
