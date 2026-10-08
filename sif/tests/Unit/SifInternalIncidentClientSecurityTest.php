@@ -132,6 +132,19 @@ final class SifInternalIncidentClientSecurityTest
         );
     }
 
+    public function testWeakInternalApiSecretIsRejected(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            fn () => new \SifInternalIncidentClient(
+                'https://pay-test.prisma.cat/api/incidents/manage.php',
+                '/api/incidents/manage.php',
+                'test-key',
+                'too-short'
+            )
+        );
+    }
+
     public function testHttpIsOnlyAllowedForExplicitLocalTestTransport(): void
     {
         $previous = getenv('SIF_INTERNAL_API_ALLOW_HTTP');
