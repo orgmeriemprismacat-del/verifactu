@@ -346,3 +346,11 @@ Criteris:
 - el bundle privat ha de portar el mateix `release_id`;
 - `reconcile_evidence` rebutja qualsevol divergència DB↔bundle;
 - conservar la release id juntament amb UUID attempt, queue id, environment, hashes i CSV/estat.
+
+
+## 20. Protocol d'acceptació PRE
+
+L'execució i recollida d'evidències s'ha de fer amb:
+`documentacio/09-evidencies/UC-009/02-acceptacio-preproduccio-uc-009.md`.
+
+Aquest protocol és el criteri operatiu per passar de `PRE PENDENT` a `ACCEPTAT EN PREPRODUCCIÓ`. No autoritza producció.
