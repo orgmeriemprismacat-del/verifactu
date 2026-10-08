@@ -249,6 +249,16 @@ final class PaymentEnrollmentFundAllocationServiceTest
     ): array {
         return Fixtures::invoicePayload([
             'idempotency_key' => $idempotencyKey,
+            'totals' => [
+                'import_base' => '60.00',
+                'discount' => '0.00',
+                'taxable_base' => '60.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '60.00',
+            ],
             'lines' => [[
                 'concept' => 'Curs',
                 'detail' => 'Curs',
@@ -271,6 +281,7 @@ final class PaymentEnrollmentFundAllocationServiceTest
                 'source_id' => $sourceId,
                 'factura_relacionada' => $facturaRelacionada,
                 'idpag' => $facturaRelacionada,
+                'ds_order' => 'DUPINSC' . $facturaRelacionada,
                 'visible_alumne' => 1,
             ]],
         ]);
