@@ -97,6 +97,11 @@ final class CourseChangeEconomicPlanner
             ];
         }
         if ($excess > 0 && $resolution === 'REFUND') {
+            if (($preview['invoice_resolution'] ?? 'NONE') !== 'ONE') {
+                throw SifException::conflict(
+                    'Course-change refund requires one SIF invoice context'
+                );
+            }
             $movements[] = ['type' => 'REFUND_EXCESS', 'amount' => $this->amount($excess)];
         }
         if ($excess > 0 && $resolution === 'CREDIT') {
