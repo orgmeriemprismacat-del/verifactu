@@ -224,18 +224,11 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
 ## 11. Pendent real abans de tancar
 
 1. CI verd del PR #212 sobre el head final.
-2. E2E en `sif_test*` o preproducció:
-   - migracions;
-   - manifest real després del deploy;
-   - launch des d'intranet;
-   - candidata;
-   - declaració física real;
-   - backup evidence si la política l'exigeix;
-   - preflight GO;
-   - activació controlada;
-   - replay;
-   - drift → NO-GO.
-3. Executar i guardar JSON de `verify-version-governance-preproduction.php UUID_VERSION`, que agrega preflight + `verify-version-governance-evidence.php`.
+2. Executar en `sif_test*` o preproducció els E2E ja incorporats al PR #212:
+   - `e2e-version-panel.php` per launch HMAC/sessió/CSRF/runtime/list/logout, read-only;
+   - `e2e-version-governance-preproduction.php ...` primer dry-run i, només amb `--execute` + `SIF_UC010_E2E_MUTATION_ENABLED=1`, candidata/declaració/preflight/activació/replay/evidència;
+   - la regressió de drift continua automatitzada a la suite i no requereix adulterar manualment un release real.
+3. Executar i guardar JSON de `verify-version-governance-preproduction.php UUID_VERSION`, que agrega preflight + E2E HTTP read-only + `verify-version-governance-evidence.php`.
 4. Decidir el valor operatiu de `SIF_VERSION_REQUIRE_MAKER_CHECKER` per entorn; el suport tècnic ja està implementat i provat al PR #212.
 5. Tancar el contracte UC-85.
 6. Conservar evidència externa de procedència del build/deploy (checkout/release); dins UC-010, SHA declarada i manifest ja queden vinculats i verificats.
@@ -301,3 +294,13 @@ La decisió pendent ja no és de programació, sinó de **configuració per ento
 | UC010-AUD-41 | Operativa | el tancament de preproducció exigia executar i conservar separadament preflight i verifier d'evidència | `verify-version-governance-preproduction.php UUID_VERSION` els orquestra read-only en `test/preproduction`, agrega checks i retorna sempre `production_authorized=false` |
 
 El nou orquestrador **no registra, no activa i no desplega**; només valida una activació ja feta de manera controlada.
+
+
+## 17. Continuació 2026-10-08 · E2E de preproducció preparat
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-42 | Operativa | el launch real HMAC/sessió del panell només tenia integració automatitzada, no una prova HTTP d'entorn reutilitzable | `e2e-version-panel.php` read-only: 303, cookie, CSRF, runtime, list, logout i invalidació |
+| UC010-AUD-43 | Operativa | candidata→declaració→activació/replay de preproducció depenia d'una checklist manual | `e2e-version-governance-preproduction.php` amb triple guard: env test/preproduction + `--execute` + `SIF_UC010_E2E_MUTATION_ENABLED=1`; dry-run per defecte i `RUN_ID` idempotent |
+
+Després d'aquests canvis, el pendent E2E és **executar** les eines sobre l'entorn real i custodiar els JSON, no desenvolupar el recorregut.
