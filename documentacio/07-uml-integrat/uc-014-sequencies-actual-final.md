@@ -48,10 +48,13 @@ C->>C: valida amount + currency=978 + terminal + merchant code + Ds_Response num
 C->>C: valida order + amount + coherència del query si existeix
 C->>DB: SELECT inscripció/curs
 alt Ds_Response autoritzat
+  C->>C: prepara notificacions legacy sense enviar-les
   C->>DB: calcula factura_relacionada i ordre [llegat]
   C->>DB: INSERT factures [llegat]
   C->>DB: UPDATE PAGAMENT/FACTURA_RELACIONADA/DATA PAG/FRACCIO
-  C->>M: correus només després de validar
+  C->>DB: COMMIT
+  C->>C: allibera named lock
+  C->>M: correus diferits post-COMMIT; error SMTP no reverteix BD
 else denegat/error
   C-->>R: HTTP 400 / sense efecte fiscal
 end
