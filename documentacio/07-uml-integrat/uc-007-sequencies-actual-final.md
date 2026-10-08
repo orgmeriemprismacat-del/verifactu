@@ -338,7 +338,9 @@ API->>Q: search/view
 Q->>R: findRelations(UUID)
 R-->>Q: relacions directes
 Q->>R: findResolvedRelations(UUID)
-R->>R: rectificativa -> factura_rectificacio -> original -> fact_rels
+R->>R: rectificativa -> factura_rectificacio -> ancestres fins original arrel
+R->>R: deduplicar UUID visitats / tallar cicles
+R->>R: fact_rels dels ancestres excepte RECTIFIES
 R-->>Q: DIRECT + RECTIFIED_ORIGIN
 Q->>P: project(actor, view)
 P-->>Q: FULL/MINIMAL o deny
@@ -416,7 +418,36 @@ Note over Q,R: UC-007 no fa UPDATE directe; la mutació pertany a UC-005/074
 ## 13. Estat de reconciliació 2026-10-08
 
 - Les seqüències S1–S9 continuen sent vàlides per la frontera principal.
-- S10 incorpora el read model de relacions resoltes que ja existeix al `main`.
+- S10 incorpora el read model de relacions resoltes existent a la branca del **PR #219**; el tancament recursiu d'ancestres encara és pendent de merge a `main`.
 - S11 documenta la convivència posterior amb UC-042 i fixa que no intercepta el clic de factura.
 - S12 explicita que una rectificació iniciada des de la pantalla és una transició a UC-074/005, no una mutació pròpia del UC-007.
 - Pendent per certificar: execució E2E/preproducció i CI del head concret d'entrega.
+
+
+### S13. Rectificativa de rectificativa — ACTUAL PR #219
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador
+participant Q as InvoiceQueryService
+participant R as InvoiceReadRepository
+participant FR as factura_rectificacio
+participant REL as fact_rels
+
+O->>Q: view(R2)
+Q->>R: findResolvedRelations(R2)
+R->>FR: buscar original de R2
+FR-->>R: R1
+R->>FR: buscar original de R1
+FR-->>R: A
+R->>FR: buscar original de A
+FR-->>R: cap
+Note over R: known={R2,R1,A}; qualsevol cicle queda tallat
+R->>REL: relacions de R1,A excepte RECTIFIES
+REL-->>R: relacions funcionals heretables
+R-->>Q: DIRECT(R2) + RECTIFIED_ORIGIN(R1/A)
+Q-->>O: read model autoritzat
+```
+
+**Invariant:** una R2 continua vinculada funcionalment a la inscripció/pagador de l'original arrel sense duplicar `fact_rels`; els enllaços `RECTIFIES` no concedeixen visibilitat de participant.
