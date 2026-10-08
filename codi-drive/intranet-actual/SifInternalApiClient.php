@@ -21,6 +21,8 @@ class SifInternalApiClient
     private string $paymentSignedPath;
     private string $paymentReconciliationUrl;
     private string $paymentReconciliationSignedPath;
+    private string $bankReceiptUrl;
+    private string $bankReceiptSignedPath;
     private string $creditApplyUrl;
     private string $creditApplySignedPath;
     private string $invoiceIssueUrl;
@@ -48,7 +50,9 @@ class SifInternalApiClient
         ?string $creditApplyUrl = null,
         ?string $creditApplySignedPath = null,
         ?string $invoiceIssueUrl = null,
-        ?string $invoiceIssueSignedPath = null
+        ?string $invoiceIssueSignedPath = null,
+        ?string $bankReceiptUrl = null,
+        ?string $bankReceiptSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -112,6 +116,16 @@ class SifInternalApiClient
             ?? getenv('SIF_PAYMENT_RECONCILIATION_API_URL')
             ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath, $this->signedPath)
         ));
+        $this->bankReceiptSignedPath = trim((string) (
+            $bankReceiptSignedPath
+            ?? getenv('SIF_INTERNAL_BANK_RECEIPT_SIGNED_PATH')
+            ?: '/api/payments/bank-receipt.php'
+        ));
+        $this->bankReceiptUrl = trim((string) (
+            $bankReceiptUrl
+            ?? getenv('SIF_BANK_RECEIPT_API_URL')
+            ?: $this->urlWithPath($this->url, $this->bankReceiptSignedPath, $this->signedPath)
+        ));
         $this->creditApplySignedPath = trim((string) (
             $creditApplySignedPath
             ?? getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH')
@@ -156,6 +170,7 @@ class SifInternalApiClient
         }
         $this->assertSecureUrl($this->paymentUrl);
         $this->assertSecureUrl($this->paymentReconciliationUrl);
+        $this->assertSecureUrl($this->bankReceiptUrl);
         $this->assertSecureUrl($this->creditApplyUrl);
         $this->assertSecureUrl($this->invoiceIssueUrl);
     }
@@ -311,6 +326,20 @@ class SifInternalApiClient
         return $this->requestTo(
             $this->paymentReconciliationUrl,
             $this->paymentReconciliationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function registerBankReceipt(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->bankReceiptUrl,
+            $this->bankReceiptSignedPath,
             $actorId,
             $roles,
             $payload
