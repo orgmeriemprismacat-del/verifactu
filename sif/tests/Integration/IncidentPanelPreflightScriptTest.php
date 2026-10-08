@@ -113,6 +113,7 @@ final class IncidentPanelPreflightScriptTest
     private function validEnvironment(): array
     {
         return [
+            'SIF_ENV' => 'test',
             'SIF_INCIDENT_READ_ROLES' => 'AUDITOR_FISCAL,SIF_ADMIN,RESPONSABLE_TECNICA',
             'SIF_INCIDENT_MANAGE_ROLES' => 'SIF_ADMIN,RESPONSABLE_TECNICA',
             'SIF_INCIDENT_QUERY_MAX_RESULTS' => '100',
