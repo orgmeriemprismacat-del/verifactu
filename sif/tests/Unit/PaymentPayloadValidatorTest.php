@@ -376,6 +376,24 @@ final class PaymentPayloadValidatorTest
         Assert::same('10', $validated['inscription_id']);
     }
 
+    public function testAmountBeyondDecimalStorageRangeIsRejected(): void
+    {
+        foreach ([
+            '10000000000.00',
+            '999999999999999999999.99',
+        ] as $invalidAmount) {
+            $payload = $this->validPayload();
+            $payload['amount'] = $invalidAmount;
+            $payload['allocations'][0]['amount'] = $invalidAmount;
+
+            Assert::throws(
+                SifException::class,
+                static fn () => (new PaymentPayloadValidator())->validate($payload),
+                422
+            );
+        }
+    }
+
     public function testAmountsWithMoreThanTwoDecimalsAreRejected(): void
     {
         $payload = $this->validPayload();
