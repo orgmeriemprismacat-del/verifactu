@@ -202,6 +202,71 @@ interface FiscalOriginCoverageServiceInterface
 - operation/correlation ID;
 - reason code.
 
+## 7.1. Punt exacte d'integració a `InvoiceService`
+
+L'ordre actual de `InvoiceService::createOrReuseInvoice()` és:
+
+1. `findByIdempotencyKey(..., FOR UPDATE)`;
+2. si existeix, validar payload i reutilitzar;
+3. `FiscalSequenceRepository::next()`;
+4. `InvoiceRepository::lockChainState()`;
+5. `createInvoiceGraph()`;
+6. claim específic `invoice_before_payment_coverage` només per UC-004;
+7. payment inicial, projecció i auditoria;
+8. COMMIT.
+
+El claim transversal compartit **no** ha d'entrar al punt 6. Ha d'entrar entre els punts 2 i 3:
+
+```text
+lookup idempotent
+  ├─ existent → validar/reusar
+  └─ nou
+      → reserve/lock fiscal origins
+      → reserve fiscal sequence
+      → lock fiscal chain
+      → create invoice graph
+      → bind reserved origins to UUID_FACTURA
+      → payment/audit
+      → COMMIT
+```
+
+### Per què abans de la seqüència/cadena
+
+- serialitza la cobertura abans d'adquirir locks fiscals globals;
+- evita que dos canals arribin simultàniament a numeració/cadena amb el mateix origin;
+- redueix contenció i risc de deadlock;
+- un conflicte de coverage falla abans de construir el graf fiscal;
+- tot continua dins la mateixa transacció, de manera que rollback desfà reserva de coverage, seqüència, cadena, factura, payment i auditoria.
+
+### Reserva abans de tenir UUID
+
+Com que l'UUID de factura es crea actualment dins `createInvoiceGraph()`, el repositori compartit ha de suportar dues fases **dins la mateixa transacció**:
+
+1. `reserve(..., idempotency_key, coverage_context)` → retorna token/reserva;
+2. `bindInvoice(reservation, uuid_factura)` després de crear el graf.
+
+Alternativament es podria generar l'UUID abans, però això canviaria responsabilitats existents de `InvoiceRepository`; la reserva per idempotency key és menys invasiva.
+
+### Retry idempotent
+
+Si el lookup inicial troba la factura existent:
+
+- no crear una nova reserva;
+- validar el payload amb `IDEMPOTENCY_PAYLOAD_HASH`;
+- comprovar que l'allocation/claim existent correspon al mateix `IDEMPOTENCY_KEY + UUID_FACTURA`;
+- reutilitzar.
+
+Si existeix una reserva sense factura per una transacció viva, el lock transaccional ha de serialitzar l'accés. Una reserva abandonada no ha de persistir després de rollback.
+
+### Compatibilitat amb UC-004 actual
+
+`invoice_before_payment_coverage` es manté durant el cutover com a guard específic addicional. Només s'ha de retirar quan:
+
+- el claim compartit estigui desplegat i backfilled;
+- UC-004, Redsys, manual, grups, packs i USOC passin pel mateix guard;
+- les proves de concurrència intercanal siguin verdes;
+- s'hagi conservat evidència de preproducció.
+
 ## 8. Condicions abans de codificar la migració
 
 Cal resposta explícita per:
