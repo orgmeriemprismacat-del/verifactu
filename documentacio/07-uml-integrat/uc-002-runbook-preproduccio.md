@@ -237,7 +237,29 @@ Esperat:
 - si un `DS_ORDER` equivalent ja està registrat, la posterior operació legítima reutilitza el `UUID_PAYMENT`;
 - divergència d’import/factura → conflicte.
 
-## 15. Cas L — seguretat i rebuigs auditables
+## 15. Cas L — reclamació / UC-024 no pot usar el writer genèric
+
+Provar des del workspace una factura/context de reclamació o una comanda amb `is_claim=true`.
+
+Esperat:
+
+- `mutation_performed=false`;
+- `resolution=ROUTE_CLAIM_PAYMENT`;
+- `route=UC-24`;
+- zero nous `payment_transaction` des del writer UC-002.
+
+Fer també una prova controlada contra `/api/payments/register.php` amb HMAC vàlida i `allocation_type=CLAIM_PAYMENT`.
+
+Esperat:
+
+- HTTP 409;
+- `outcome=CONFLICT`;
+- `payment_action_event` terminal `REJECTED` amb `UC002_CLAIM_ROUTE_REQUIRED`;
+- zero mutació econòmica.
+
+El cobrament real de reclamació s’ha de provar únicament amb `/api/claim-payments/register.php` sota UC-024.
+
+## 16. Cas M — seguretat i rebuigs auditables
 
 ### Actor autenticat però rol no autoritzat
 
@@ -264,7 +286,7 @@ Esperat:
 - cap event funcional de pagament, perquè no existeix actor autenticat fiable;
 - la petició queda fora del ledger de negoci per política explícita.
 
-## 16. Evidència a conservar
+## 17. Evidència a conservar
 
 Per cada cas:
 
@@ -285,7 +307,7 @@ Per cada cas:
 
 No conservar secrets HMAC, contrasenyes ni dades personals reals.
 
-## 17. Go / No-Go
+## 18. Go / No-Go
 
 **GO UC-002** només si:
 
@@ -294,7 +316,7 @@ No conservar secrets HMAC, contrasenyes ni dades personals reals.
 - reintent i conflicte preserven un únic fet econòmic;
 - fraccionament manté `ID_INSC` i no sobreassigna;
 - multiinscripció només s’atribueix quan el repartiment és determinista;
-- ambigu, excés i família fiscal fallen tancats amb handoff correcte;
+- ambigu, excés, família fiscal i reclamació fallen tancats amb handoff correcte;
 - factura abans de cobrament no es reemet;
 - TPV no crea diners des del CSV;
 - auditoria i replay claim són reconstruïbles;
