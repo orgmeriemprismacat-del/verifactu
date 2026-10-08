@@ -27,6 +27,7 @@ require_once $root . '/LegacyInvoiceReadContext.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifRectificationAccess.php';
+require_once $root . '/SifRectificationInput.php';
 require_once $root . '/SifInternalApiClient.php';
 
 $user = null;
@@ -59,18 +60,18 @@ try {
     }
 
     $uuidFactura = strtolower(trim((string) ($payload['uuid_factura'] ?? '')));
-    if (!isUuid($uuidFactura)) {
+    if (!SifRectificationInput::isUuid($uuidFactura)) {
         throw new RuntimeException('UUID de factura SIF invàlid', 422);
     }
 
     $classificationEventUuid = strtolower(trim((string) (
         $payload['classification_event_uuid'] ?? ''
     )));
-    if (!isUuid($classificationEventUuid)) {
+    if (!SifRectificationInput::isUuid($classificationEventUuid)) {
         throw new RuntimeException('UUID de decisió UC-74 invàlid', 422);
     }
 
-    $correction = normalizeCorrection($payload['correction'] ?? null);
+    $correction = SifRectificationInput::normalizeCorrection($payload['correction'] ?? null);
 
     $url = trim((string) (getenv('SIF_RECTIFICATION_API_URL') ?: ''));
     $signedPath = trim((string) (
@@ -138,164 +139,4 @@ try {
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
     LegacyInvoiceReadContext::persist($user, $intranet);
-}
-
-function normalizeCorrection(mixed $value): array
-{
-    if (!is_array($value)) {
-        throw new RuntimeException('Bloc de correcció invàlid', 422);
-    }
-
-    $reason = strtoupper(trim((string) ($value['reason'] ?? $value['motiu'] ?? '')));
-    if ($reason === '' || mb_strlen($reason, 'UTF-8') > 80) {
-        throw new RuntimeException('Motiu de rectificació invàlid', 422);
-    }
-
-    $mode = strtoupper(trim((string) ($value['mode'] ?? $value['mode_rectificacio'] ?? '')));
-    if (!in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true)) {
-        throw new RuntimeException('Mode de rectificació invàlid', 422);
-    }
-
-    $result = [
-        'reason' => $reason,
-        'mode' => $mode,
-    ];
-
-    $amount = $value['amount'] ?? $value['import'] ?? null;
-    if ($amount !== null && $amount !== '') {
-        if (!is_numeric($amount)) {
-            throw new RuntimeException('Import de rectificació invàlid', 422);
-        }
-        $result['amount'] = number_format((float) $amount, 2, '.', '');
-    }
-
-    foreach ([
-        'concept' => 180,
-        'detail' => 1000,
-        'reference' => 100,
-    ] as $field => $maxLength) {
-        $aliases = match ($field) {
-            'concept' => ['concept', 'concepte'],
-            'detail' => ['detail', 'details', 'detall'],
-            'reference' => ['reference', 'referencia'],
-        };
-        foreach ($aliases as $alias) {
-            if (!array_key_exists($alias, $value)) {
-                continue;
-            }
-            $text = trim((string) $value[$alias]);
-            if ($text !== '' && mb_strlen($text, 'UTF-8') > $maxLength) {
-                throw new RuntimeException('Camp de rectificació massa llarg: ' . $field, 422);
-            }
-            if ($text !== '') {
-                $result[$field] = $text;
-            }
-            break;
-        }
-    }
-
-    if (array_key_exists('fiscal', $value)) {
-        $result['fiscal'] = normalizeFiscal($value['fiscal']);
-    }
-
-    if (array_key_exists('billing', $value)) {
-        if ($mode !== 'SUBSTITUCIO') {
-            throw new RuntimeException('El receptor només es pot corregir en SUBSTITUCIO', 422);
-        }
-        $result['billing'] = normalizeBilling($value['billing']);
-    }
-
-    return $result;
-}
-
-function normalizeFiscal(mixed $value): array
-{
-    if (!is_array($value)) {
-        throw new RuntimeException('Bloc fiscal invàlid', 422);
-    }
-
-    $result = [];
-    foreach (['import_base', 'taxable_base', 'iva_pct', 'iva_import', 'total'] as $field) {
-        if (!array_key_exists($field, $value) || !is_numeric($value[$field])) {
-            throw new RuntimeException('Camp fiscal invàlid: ' . $field, 422);
-        }
-        $result[$field] = number_format((float) $value[$field], 2, '.', '');
-    }
-
-    $regime = strtoupper(trim((string) ($value['iva_regim'] ?? '')));
-    if ($regime === '' || mb_strlen($regime, 'UTF-8') > 20) {
-        throw new RuntimeException('Règim IVA invàlid', 422);
-    }
-    $result['iva_regim'] = $regime;
-
-    $exemption = strtoupper(trim((string) (
-        $value['exemption_reason'] ?? $value['causa_exempcio_no_subjecta'] ?? ''
-    )));
-    if ($exemption !== '') {
-        if (preg_match('/^E[1-8]$/D', $exemption) !== 1) {
-            throw new RuntimeException('Causa d’exempció invàlida', 422);
-        }
-        $result['exemption_reason'] = $exemption;
-    }
-
-    return $result;
-}
-
-function normalizeBilling(mixed $value): array
-{
-    if (!is_array($value)) {
-        throw new RuntimeException('Bloc de receptor invàlid', 422);
-    }
-
-    $aliases = [
-        'name' => ['name', 'nom_rao', 'billing_name'],
-        'nif' => ['nif', 'nif_cif', 'billing_nif'],
-        'address' => ['address', 'adreca'],
-        'cp' => ['cp', 'postal_code'],
-        'city' => ['city', 'poblacio'],
-        'province' => ['province', 'provincia'],
-        'country' => ['country', 'pais'],
-        'email' => ['email', 'correu'],
-    ];
-    $limits = [
-        'name' => 180,
-        'nif' => 20,
-        'address' => 180,
-        'cp' => 10,
-        'city' => 120,
-        'province' => 120,
-        'country' => 2,
-        'email' => 180,
-    ];
-
-    $result = [];
-    foreach ($aliases as $target => $keys) {
-        foreach ($keys as $key) {
-            if (!array_key_exists($key, $value)) {
-                continue;
-            }
-            $text = trim((string) $value[$key]);
-            if ($text !== '' && mb_strlen($text, 'UTF-8') > $limits[$target]) {
-                throw new RuntimeException('Camp de receptor massa llarg: ' . $target, 422);
-            }
-            if ($text !== '') {
-                $result[$target] = $target === 'country' ? strtoupper($text) : $text;
-            }
-            break;
-        }
-    }
-
-    if (($result['name'] ?? '') === '' || ($result['nif'] ?? '') === '') {
-        throw new RuntimeException('El receptor corregit requereix nom i NIF/CIF', 422);
-    }
-
-    return $result;
-}
-
-function isUuid(string $value): bool
-{
-    return preg_match(
-        '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
-        $value
-    ) === 1;
 }
