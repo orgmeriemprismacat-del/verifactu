@@ -190,7 +190,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | Cobrament posterior separat | Sí | **Sí, canal `/alumnes/pagaments/` + bridge `efectuarPagament.php` + `SifPaymentWorkspace` + API payments** | Sí estàtic + prova transversal afegida | CI bloquejat per runner | E2E HTTP/preproducció |
 | Preview segur abans d'emetre | Sí FINAL | **Implementat en CLI + HTTP + pantalla** amb fingerprint, relectura i comprovació prèvia de coverage UC-004 | Sí | No | executar E2E |
 | Document per UUID | Sí FINAL | **IMPLEMENTAT BACKEND + UI UC-004:** cua + worker + stale recovery + lease per intent + snapshot fiscal verificat + PDF v3 + QR AEAT + storage privat + `factura_documents READY` + polling/download amb scope UC-004 | **Sí estàtic + contrast normatiu 08/10/2026** | tests de renderer/QR/storage definits; CI actual bloquejat per runner | render real/E2E preproducció |
-| Sincronització llegada post-commit | Sí FINAL | processador UC-004 diu que no la fa | Sí | No | decidir/implementar |
+| Sincronització llegada post-commit | Sí FINAL | **NO REQUERIDA PER AL FLUX UC-004:** cerca/cobrament consumeixen SIF per receptor/origin/num_visible/UUID | Sí estàtic + contract test | CI/entorn pendent | només projecció no fiscal si algun consumidor residual ho exigeix |
 | Preproducció | Sí | scripts disponibles | estàtic | No | **executar i evidenciar** |
 
 ## 7. Mancances prioritzades
