@@ -289,16 +289,19 @@ C -->|no| X[STOP]
 C -->|sí| D[E2E read-only]
 D --> E{HTTPS + expected host + no production host?}
 E -->|no| X
-E -->|sí| F[intranet-pre menu preflight]
-F --> G{environment=preproduction i ALREADY_PRESENT?}
+E -->|sí| F[intranet-pre bridge preflight]
+F --> G{API interna + launch + same-origin verds?}
 G -->|no| X
-G -->|sí| H[Preparar incidència sintètica gestor]
-H --> I[Gestor real: ASSIGN + ADD_EVIDENCE + RESOLVE]
-I --> J[Verificador gestor read-only]
-J --> K[validate-uc008-evidence.php]
-K --> L{3 evidències vàlides?}
-L -->|no| X
-L -->|sí| M[uc-008-closure-validation.json ok=true]
+G -->|sí| H[intranet-pre menu preflight]
+H --> I{environment=preproduction + ALREADY_PRESENT + bridge.ok?}
+I -->|no| X
+I -->|sí| J[Preparar incidència sintètica gestor]
+J --> K[Gestor real: ASSIGN + ADD_EVIDENCE + RESOLVE]
+K --> L[Verificador gestor read-only]
+L --> M[validate-uc008-evidence.php]
+M --> N{3 evidències vàlides i menu.bridge verd?}
+N -->|no| X
+N -->|sí| O[uc-008-closure-validation.json ok=true]
 ```
 
 ### FINAL
@@ -308,10 +311,11 @@ flowchart TD
 A[Acceptació a pay-pre + intranet-pre] --> B[Cap prova toca producció]
 B --> C[Host runtime i E2E lligats explícitament a pay-pre]
 C --> C2[Retorns/deep-links lligats a intranet-pre]
-C2 --> D[Menú acreditat com preproduction]
-D --> E[Lifecycle gestor sintètic complet]
-E --> F[Gate final amb SHA-256 i sense secrets]
-F --> G[ENVIRONMENT_CLOSED]
+C2 --> D[Bridge intranet acreditat i incorporat al JSON de menú]
+D --> E[Menú acreditat com preproduction + ALREADY_PRESENT]
+E --> F[Lifecycle gestor sintètic complet]
+F --> G[Gate final amb SHA-256, bridge obligatori i sense secrets]
+G --> H[ENVIRONMENT_CLOSED]
 ```
 
 ## 11. Cobertura
