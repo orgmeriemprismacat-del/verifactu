@@ -124,15 +124,25 @@ final class SifLegacyInvoiceMutationGuard
         $response = $client->searchInvoices($actorId, $roles, $criteria, 5);
         $status = (int) ($response['_http_status'] ?? 0);
 
-        if ($status < 200 || $status >= 300) {
+        if ($status < 200 || $status >= 300
+            || ($response['ok'] ?? null) !== true
+            || !is_array($response['results'] ?? null)
+        ) {
             throw new RuntimeException(
                 'No s’ha pogut verificar si la factura ja està governada pel SIF',
                 503
             );
         }
 
-        return is_array($response['results'] ?? null)
-            && $response['results'] !== [];
+        $results = $response['results'];
+        if (($response['has_more'] ?? false) === true && $results === []) {
+            throw new RuntimeException(
+                'La resposta SIF de protecció és inconsistent',
+                503
+            );
+        }
+
+        return $results !== [];
     }
 
     private function legacyInvoiceRelation(int $invoiceId): ?int
