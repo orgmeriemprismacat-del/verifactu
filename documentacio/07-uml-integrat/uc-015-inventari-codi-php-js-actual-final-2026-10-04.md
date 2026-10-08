@@ -130,9 +130,10 @@ Troballa:
 - prefix `gp2.`, AES-256-CBC, claus derivades separades i HMAC SHA-256 sobre domini + IV + ciphertext;
 - `enviarInscripcioPack.php` i `DescompteGrup.php` generen `/pagaments/#gp2...`;
 - `pagina_pagament_grup_automatic.php` fa fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` → 303 URL neta;
-- `mostrarPagamentGrupAutomatic.min.js` no afegeix `keyEncr` quan treballa amb la cookie;
-- consumidor AJAX prioritza cookie i `GroupedPaymentAccessToken::decode()`;
-- legacy només si `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` **i** `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD` continua vigent; per defecte fail-closed, i valida la MAC disponible abans del decrypt;
+- `mostrarPagamentGrupAutomatic.min.js` ja no parseja el path ni conté `keyEncr`: l'AJAX sempre usa URL estàtica;
+- consumidor AJAX prioritza `grouped_payment_access` i `GroupedPaymentAccessToken::decode()`;
+- `GroupedPaymentLegacyCompatibility` exigeix flag + data límit vigent; el bearer legacy del path es converteix en `grouped_payment_legacy_access` HttpOnly i 303 net abans de carregar scripts;
+- cookies `gp2`/legacy són mútuament excloents; legacy valida la MAC disponible abans del decrypt;
 - `.htaccess` admet `/pagaments/` net;
 - tests: `GroupedPaymentAccessTokenTest` i `GroupedPaymentAccessTokenBoundaryTest`.
 
@@ -259,7 +260,7 @@ El PR #149 acredita el baseline anterior amb **971/0**. El PR #171 acredita PK-A
 2. Executar PK-01..PK-11 de navegador amb configuració real d'entorn.
 3. Acreditar el drenatge/transport real de l'outbox PACK i el seu cutover operatiu.
 4. Validar en navegador/preproducció la confirmació v2: token correcte, IV/ciphertext manipulat, caducat, POST/cookie i compatibilitat de desplegament.
-5. Validar SEC-015-02: `gp2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada i legacy compat ON/OFF.
+5. Validar SEC-015-02: `gp2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada, legacy dins/fuera de finestra, neteja de cookies creuades i absència total de `keyEncr` a la query.
 6. Inventariar i retirar/acotar els productors/consumidors legacy de `/pagaments/`; no deixar `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` com a configuració indefinida.
 7. Mantenir el gate selectiu UC-015 verd en qualsevol canvi que afecti el circuit.
 
