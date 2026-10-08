@@ -132,12 +132,15 @@ final class HistoricalInvoiceReconciliationEvidenceScriptTest
             'materially_reconciled' => true,
             'fully_reconciled' => true,
             'summary' => [
+                'total' => 1,
+                'imported_match' => 1,
                 'blocking' => 0,
                 'not_imported' => 0,
                 'mismatch' => 0,
                 'ambiguous' => 0,
                 'invalid_legacy' => 0,
                 'documents_unverified' => 0,
+                'document_evidence_missing' => 0,
             ],
             'items' => [[
                 'legacy_id' => 9123,
