@@ -1,6 +1,6 @@
 # UC-008 · Proves executades i pendents
 
-**Revalidació 03/10/2026:** el baseline de tancament UC-008 continua sent el run `36943995075` amb **844 passed / 0 failed** i 74 PASS relacionats amb incidències. El HEAD del PR #118 havia registrat **917/6**; corregit el hash Redsys, el PR #123 va passar a **918/5**. Després del hardening de preproducció, els runs finals `37153699701` i `37153699719` acrediten **920 passed / 5 failed**, i `37153699737` (Intranet AO batch) és **SUCCESS**. Les proves explícites UC-008 continuen en **PASS** i les cinc fallades restants són de PACK/UC-015. El pendent propi UC-008 continua sent exclusivament l'acceptació real de preproducció i la conservació de les evidències.
+**Revalidació 08/10/2026:** l'últim baseline global realment executable és el run `37240661111` del 04/10 amb **1343 passed / 0 failed** i les suites UC-008 principals en PASS. El PR #214 afegeix hardening prod/preprod i proves noves, però GitHub Actions no està assignant runner als jobs (`runner_id=0`, `runner_name=""`, `steps=[]`); per tant, aquestes proves noves estan **escrites però pendents d'execució efectiva**. El pendent propi UC-008 és: recuperar CI executable, desplegar `pay-pre`/`intranet-pre` i conservar les quatre evidències de tancament.
 
 ## 1. Suite PHP/MySQL
 
@@ -96,7 +96,12 @@ php sif/scripts/preflight-sif.php
 - [x] resum read-only implementat al codi.
 - [x] SIF indisponible → mostra últim resum validat de la sessió o estat indisponible; mai fals “0 incidències”.
 - [x] resolució deriva al panell SIF mitjançant handoff signat.
+- [x] AJAX/assets/navegació UC-008 de la intranet són same-origin.
+- [x] `SifInternalIncidentClient` rebutja `intranet-pre -> pay.prisma.cat`, hosts externs i URL/path diferent del path HMAC signat.
+- [x] `SifPanelLaunchToken` rebutja `preproduction -> pay.prisma.cat`, `production -> pay-pre.prisma.cat` i no fa fallback implícit a producció en entorn no configurat.
+- [x] els retorns/deep-links del panell utilitzen `SIF_INTRANET_BASE_URL` i validen host segons entorn.
 - [x] la intranet es manté read-only i no es converteix en font de veritat.
+- [ ] **PENDENT CI:** executar efectivament els tests nous del PR #214 quan GitHub torni a assignar runner.
 
 ## 9. Preflight de desplegament
 
@@ -124,10 +129,10 @@ php sif/scripts/preflight-sif.php
 Executar sobre els entorns corresponents, sense reutilitzar secrets en fitxers:
 
 ```bash
-# SIF / pay.prisma.cat
+# SIF / pay-pre.prisma.cat
 php sif/scripts/verify-incidents-panel-preproduction.php   | tee uc-008-preproduction-evidence.json
 
-# Intranet / intranet.prisma.cat
+# Intranet / intranet-pre.prisma.cat
 cd codi-drive/intranet-actual
 php preflight-sif-verifactu-menu.php   | tee uc-008-menu-evidence.json
 ```
@@ -165,7 +170,8 @@ Criteri de tancament:
 4. si `status=CONFIRM_PARENT_ROLES_ORDER_BEFORE_INSERT`, usar els candidats retornats per completar l'alta idempotent descrita a `07-alta-menu-intranet-uc-008.md`;
 5. després de l'alta, tornar a executar el preflight de menú i exigir `status=ALREADY_PRESENT`;
 6. executar el flux gestor real sobre una incidència sintètica i generar `uc-008-manager-e2e-evidence.json` amb `verify-incident-manager-evidence.php`; ha de donar `ok=true` i `environment=preproduction`;
-7. comprovar amb un usuari read-only i un gestor que els deep-links de factura i AEAT obren el recurs esperat.
+7. comprovar amb un usuari read-only i un gestor que el handoff obre `pay-pre` i que els retorns/deep-links de factura i AEAT tornen a `intranet-pre`;
+8. reexecutar la suite del SHA final i conservar un run amb steps executats i resultat satisfactori.
 
 ## 12. Evidència de tancament
 
@@ -202,13 +208,15 @@ Per marcar UC-008 com PROVAT conservar:
 - Run **37060976877** · HEAD PR #118 · **SIF checks**: **917 passed / 6 failed**, mateix patró de fallades.
 - Branca `audit/uc-008-revalidacio-2026-10-03`: corregida l'expectativa `payload_hash` de `RedsysSignatureValidatorTest` al valor real `b585ea0d53cc71fc58e366ccde647457220e9e7732734c0b904a014f589813ff`. Les cinc fallades PACK restants són externes a UC-008.
 - Run **37128124387** · PR #123 després del fix Redsys: **918 passed / 5 failed**. `RedsysSignatureValidatorTest` passa complet; les cinc fallades restants són PACK/UC-015.
+- Run **37240661111** · 04/10/2026: **1343 passed / 0 failed**. És l'últim baseline global realment executable i verd localitzat abans del hardening del 08/10.
+- PR **#214** · 08/10/2026: workflows SIF/Intranet/altres UC fallen abans de cap step. El re-run SIF mostra `runner_id=0`, `runner_name=""`, `steps=[]`; no s'interpreta com a regressió funcional UC-008.
 ## 14. CI automatitzada
 
 S'ha afegit `.github/workflows/sif-tests.yml` per executar `php sif/tests/run-tests.php` amb PHP 8.4 i MySQL 8.4 en pull requests, canvis a `main` que afectin `sif/**` i execució manual (`workflow_dispatch`).
 
 La suite SIF i els checks d'intranet ja disposen d'evidència CI satisfactòria després de la implementació de la UI. Continuen pendents E2E/preproducció i configuració productiva abans de marcar el panell verificat en runtime.
 
-**Estat actual (03/10/2026):** `AUDIT_CLOSED + CODE_COMPLETE + UC008_REGRESSION_PASS + GLOBAL_CI_RED_920_5 + ENVIRONMENT_ACCEPTANCE_PENDING`. El **844/0** és el baseline verd del tancament del 02/10; la revalidació del PR #123 manté les proves UC-008 en PASS i queda en **918/5**; les cinc fallades globals són externes al cas i corresponen a PACK/UC-015. Resten per UC-008 únicament l'execució real de preproducció, la configuració/comprovació del menú BD i les evidències reals.
+**Estat actual (08/10/2026):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. El **844/0** és el baseline verd del tancament del 02/10; la revalidació del PR #123 manté les proves UC-008 en PASS i queda en **918/5**; les cinc fallades globals són externes al cas i corresponen a PACK/UC-015. Resten per UC-008 únicament l'execució real de preproducció, la configuració/comprovació del menú BD i les evidències reals.
 
 
 Vegeu també [Evidència E2E del flux gestor](08-evidencia-gestor-uc-008.md).
@@ -229,3 +237,8 @@ S'han afegit controls i proves per evitar evidències de l'entorn equivocat:
 El runbook executable és [10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md).
 
 - Run **37153443142** · hardening d'acceptació UC-008: **920 passed / 5 failed**. Passen els controls nous de host preproducció i `menu_environment_valid`; les cinc fallades restants són PACK/UC-015.
+
+
+### Hardening addicional 08/10/2026
+
+El PR #214 afegeix contractes específics perquè preproducció no pugui reutilitzar hosts productius ni per l'API interna ni pel handoff, elimina URLs productives hardcoded de P-INC-04 i fa visibles els errors de mutació al panell. Aquest bloc es considerarà **verificat** quan una execució CI del SHA final arribi a executar els steps corresponents i finalitzi satisfactòriament.
