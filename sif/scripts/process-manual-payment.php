@@ -128,16 +128,25 @@ function amount(mixed $value): string
         usage('process');
     }
 
-    if (!is_numeric($value)) {
+    if (!is_int($value) && !is_float($value) && !is_string($value)) {
         throw SifException::validation('Invalid payment amount');
     }
 
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
+    $raw = str_replace(',', '.', trim((string) $value));
+    if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
         throw SifException::validation('Invalid payment amount');
     }
 
-    return number_format($amount, 2, '.', '');
+    [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+    $decimal = str_pad($decimal, 2, '0');
+    $cents = ((int) $whole * 100) + (int) $decimal;
+    if ($cents <= 0) {
+        throw SifException::validation('Invalid payment amount');
+    }
+
+    return intdiv($cents, 100)
+        . '.'
+        . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
 function movementDate(mixed $value): string
