@@ -30,6 +30,7 @@
 - `sif/src/Repository/CourseChangeRepository.php`;
 - `sif/src/Service/CourseChangeEconomicExecutionService.php`;
 - `sif/src/Service/CourseChangeFundReconciliationService.php`;
+- `sif/src/Service/CourseChangeTargetInvoiceBindingService.php`;
 - `sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql`.
 
 ### Verificació reconciliada
@@ -40,7 +41,7 @@
 
 ### Gap executable que continua obert
 
-`CourseChangeEconomicPlanner` produeix `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els deixa `PLANNED` i `CourseChangeEconomicExecutionService` els materialitza amb les primitives UC-006 abans de la fase acadèmica. `CourseChangeFundReconciliationService` reconstrueix de forma conservativa les atribucions SIF existents. **Pendent:** CI/E2E i garantir factura destí SIF única per a `APPLY_CREDIT`.
+`CourseChangeEconomicPlanner` produeix `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els deixa `PLANNED` i `CourseChangeEconomicExecutionService` els materialitza abans de la fase acadèmica. `CourseChangeFundReconciliationService` reconstrueix conservativament atribucions SIF i `CourseChangeTargetInvoiceBindingService` resol l'atribució de la factura reemesa al target sense tocar la línia fiscal. **Pendent principal:** CI/E2E i dependència del productor UC-074.
 
 
 **Data de tall:** 2026-10-04  
