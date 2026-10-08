@@ -13,6 +13,7 @@ final class HistoricalInvoiceProductionGateTest
     {
         $path = sys_get_temp_dir() . '/uc011-gate-' . bin2hex(random_bytes(6)) . '.json';
         $payloadHash = str_repeat('a', 64);
+        $evidenceHash = str_repeat('d', 64);
         $document = [
             'schema' => 'sif-historical-invoice-production-release/v1',
             'approved' => true,
@@ -21,6 +22,7 @@ final class HistoricalInvoiceProductionGateTest
             'batch_id' => 'uc011-batch-20261008',
             'issuer_nif' => 'G12345678',
             'payload_hashes' => [$payloadHash],
+            'preflight_evidence_hash' => $evidenceHash,
             'authorized_roles' => ['MIGRATION_OPERATOR'],
             'approved_by' => 'responsable-fiscal',
             'approved_at' => (new \DateTimeImmutable('-5 minutes'))->format(DATE_ATOM),
@@ -41,6 +43,7 @@ final class HistoricalInvoiceProductionGateTest
             $checks = $gate->checks(
                 'uc011-batch-20261008',
                 $payloadHash,
+                $evidenceHash,
                 'G12345678',
                 'MIGRATION_OPERATOR'
             );
@@ -58,6 +61,7 @@ final class HistoricalInvoiceProductionGateTest
                 fn () => $gate->assertProductionAllowed(
                     'uc011-batch-20261008',
                     str_repeat('b', 64),
+                    $evidenceHash,
                     'G12345678',
                     'MIGRATION_OPERATOR'
                 )
@@ -71,6 +75,7 @@ final class HistoricalInvoiceProductionGateTest
     {
         $path = sys_get_temp_dir() . '/uc011-gate-' . bin2hex(random_bytes(6)) . '.json';
         $payloadHash = str_repeat('c', 64);
+        $evidenceHash = str_repeat('e', 64);
         $document = [
             'schema' => 'sif-historical-invoice-production-release/v1',
             'approved' => true,
@@ -79,6 +84,7 @@ final class HistoricalInvoiceProductionGateTest
             'batch_id' => 'uc011-batch-disabled',
             'issuer_nif' => 'G12345678',
             'payload_hashes' => [$payloadHash],
+            'preflight_evidence_hash' => $evidenceHash,
             'authorized_roles' => ['MIGRATION_OPERATOR'],
             'approved_by' => 'responsable-fiscal',
             'approved_at' => (new \DateTimeImmutable('-2 hours'))->format(DATE_ATOM),
@@ -101,6 +107,7 @@ final class HistoricalInvoiceProductionGateTest
                 fn () => $gate->assertProductionAllowed(
                     'uc011-batch-disabled',
                     $payloadHash,
+                    $evidenceHash,
                     'G12345678',
                     'MIGRATION_OPERATOR'
                 )
