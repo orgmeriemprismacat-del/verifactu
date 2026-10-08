@@ -15,7 +15,7 @@ Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Ser
 | F-115 · cutover legacy només documentat | #226 | **Integrat**: preflight UC-001 i go/no-go de preproducció exigeixen guard de mutació llegada + consulta UC-007. |
 | F-116 · CURS Redsys normal sense staging comercial | #230 | **Integrat**: operació/participant/línia per esdeveniment de pagament; retries reutilitzen intenció; fraccions post-reconciliació creen un nou event legítim. |
 | F-117 · PACK Redsys sense staging comercial multillínia | #231 | **Integrat**: compra `IDPAG+ID_PACK`, payer i línies per ordinal; retry reutilitza DS_ORDER; worker materialitza totes les línies i el verifier exigeix evidència comercial. |
-| F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; si UC-004 ja cobreix totes les inscripcions amb una única factura fiscalment compatible, es reutilitza; cobertura parcial/divergent o saldo SIF↔legacy inconsistent falla tancat. |
+| F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; UC-004 compatible es reutilitza; coverage parcial/divergent falla tancat; verifier reforçat acredita parts/línies/links, saldo acumulat, registre fiscal/cua i projecció legacy; replay asíncron no duplica efectes. |
 | F-119 · REGAL Redsys sense staging comercial previ | #238 | **Integrat**: `GIFT_PURCHASE` per `regal.ID` es crea abans de la intenció, transporta operació/línia fins al core, materialitza el link fiscal i després origina l'entitlement; retry pendent corregit amb `\\DateTimeImmutable`. |
 
 ## 2. Pipeline final combinat
@@ -115,7 +115,9 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 - GRUP: `paid_before>0` abans de la primera factura SIF -> 409 + rollback;
 - GRUP: després de la primera factura, cobraments posteriors passen per UC-002 sense nova seqüència fiscal;
 - GRUP: projecció legacy acumulada és idempotent i fail-closed si el legacy va per davant;
-- GRUP: verifier de preproducció comprova `GRUP_INVOICE`, total complet, línies materialitzades i cobrament actual per DS_ORDER;
+- GRUP: verifier de preproducció comprova `GRUP_INVOICE`, 1 payer + N participants, cardinalitat snapshot/línies, links materialitzats, cobrament actual i saldo acumulat `paid_before + import`;
+- GRUP: verifier exigeix 1 registre fiscal + 1 cua AEAT i projecció legacy coherent; accepta `SOURCE_CHANNEL=INTRANET` només per factura UC-004 `EMESA_ABANS_COBRAMENT=1`;
+- GRUP: replay asíncron d'un cobrament parcial manté 1 factura, 1 payment, 1 registre fiscal, 1 cua AEAT i projecció legacy sense doble suma;
 - GRUP + UC-004: coverage completa a una única factura compatible -> reutilització sense segon número fiscal;
 - GRUP + UC-004: coverage parcial/múltiple/divergent -> 409 abans d'intent;
 - GRUP: saldo net SIF i projecció legacy han de coincidir abans d'obrir una nova fracció;
