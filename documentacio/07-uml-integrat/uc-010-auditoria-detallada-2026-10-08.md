@@ -396,3 +396,14 @@ Amb això, els recursos fiscals locals i els seeds que afecten l'estat funcional
 | UC010-AUD-62 | Crítica | builder i verifier ignoraven silenciosament un root governat absent; era possible construir/acreditar un release parcial sense `resources`, `database/seeds`, scripts o una altra superfície governada | els 7 roots governats passen a ser obligatoris; builder falla amb `Required SIF release root is missing`, verifier retorna `MISSING_ROOT`; regressions específiques builder/verifier |
 
 Els directoris `tests/` i `tools/` queden fora perquè no formen part del runtime productiu; `database/permissions/` continua com plantilla administrativa manual i s'ha d'evidenciar per grants reals d'entorn, no via `ARTIFACT_HASH`.
+
+
+## 27. Continuació 2026-10-08 · definició real dels guards SQL
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-63 | Crítica | `schema_verified` acceptava índex/check/trigger només pel nom i tipus; un objecte homònim però funcionalment buit podia passar el gate | `RuntimeVersionInspector` valida columnes exactes dels índexs, expressió del generated column, clàusules CHECK i tokens funcionals de `ACTION_STATEMENT` |
+| UC010-AUD-64 | Alta | la suite no demostrava que el detector distingís un objecte homònim fals | regressions que recreen temporalment el trigger del pointer amb cos innocu i `uq_sif_version_activation_once` sobre `ID`; tots dos han de produir `schema_verified=false` i es restauren al final |
+| UC010-AUD-65 | Mitjana | en fer obligatoris els 7 roots, el fixture d'integració encara fabricava manualment un release només amb `src/` | el helper de `SifVersionServiceTest` crea els 7 roots i genera el manifest amb el `ReleaseManifestBuilder` productiu |
+
+Això evita que el propi test suite quedi desalineat del contracte de release que està validant.
