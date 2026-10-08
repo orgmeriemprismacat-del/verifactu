@@ -30,6 +30,7 @@ final class RedsysCallbackService
     public function receiveAuthorizedCallback(\PDO $db, array $signedData): array
     {
         $payload = $this->validatePayload($signedData);
+        $intent = null;
         $db->beginTransaction();
 
         try {
@@ -67,6 +68,7 @@ final class RedsysCallbackService
 
             $job = null;
             if ($lateAuthorizedCourse) {
+                $this->intents->markReviewByDsOrder($db, $payload['ds_order']);
                 $details = json_encode([
                     'ds_order' => $payload['ds_order'],
                     'uuid_intent' => (string) ($intent['UUID_INTENT'] ?? ''),
@@ -109,20 +111,81 @@ final class RedsysCallbackService
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
-            if ($exception instanceof SifException && $exception->getCode() === 409) {
-                $details = json_encode([
-                    'ds_order' => $payload['ds_order'],
-                    'message' => $exception->getMessage(),
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $this->incidents->open(
-                    $db,
-                    null,
-                    'REDSYS_CALLBACK',
-                    $details === false ? $exception->getMessage() : $details
-                );
+
+            if ($exception instanceof SifException
+                && in_array($exception->getCode(), [409, 422], true)
+            ) {
+                if (is_array($intent)
+                    && (string) ($intent['SOURCE_TYPE'] ?? '') === 'CURS'
+                ) {
+                    $this->recordCourseCallbackReview(
+                        $db,
+                        $intent,
+                        $payload['ds_order'],
+                        $exception
+                    );
+                } elseif ($exception->getCode() === 409) {
+                    $details = json_encode([
+                        'ds_order' => $payload['ds_order'],
+                        'message' => $exception->getMessage(),
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    $this->incidents->open(
+                        $db,
+                        null,
+                        'REDSYS_CALLBACK',
+                        $details === false ? $exception->getMessage() : $details
+                    );
+                }
             }
 
             throw $exception;
+        }
+    }
+
+    private function recordCourseCallbackReview(
+        \PDO $db,
+        array $intent,
+        string $dsOrder,
+        SifException $exception
+    ): void {
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $this->intents->markReviewByDsOrder($db, $dsOrder);
+
+            $reasonCode = $exception->getCode() === 422
+                ? 'REDSYS_CALLBACK_INTENT_MISMATCH'
+                : 'REDSYS_CALLBACK_CONFLICT';
+            $message = json_encode([
+                'ds_order' => $dsOrder,
+                'source_type' => 'CURS',
+                'source_id' => (string) ($intent['SOURCE_ID'] ?? ''),
+                'reason_code' => $reasonCode,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            $this->incidents->openDetailed($db, [
+                'source_type' => 'CURS',
+                'source_id' => (string) ($intent['SOURCE_ID'] ?? ''),
+                'type' => 'REDSYS_CALLBACK_REVIEW',
+                'message' => $message === false ? $reasonCode : $message,
+                'severity' => 'HIGH',
+                'correlation_id' => 'REDSYS_CALLBACK_REVIEW:' . $dsOrder,
+                'idempotency_key' => 'INCIDENT|REDSYS_CALLBACK_REVIEW|ORDER:' . $dsOrder,
+                'reason_code' => $reasonCode,
+            ]);
+
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+        } catch (\Throwable $reviewFailure) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+
+            throw $reviewFailure;
         }
     }
 
