@@ -103,6 +103,22 @@ La reauditoria no va trobar un `UNIQUE(num_comanda)` acreditat i un simple `SELE
 
 Això continua sent **fallback temporal**: el lock + dedupe evita repetir el mateix `DS_ORDER` i serialitza la numeració, però no converteix NORMAL legacy en idempotència per `ID_INSC`; dos checkouts legacy diferents iniciats abans del primer callback encara podrien tenir ordres diferents. La garantia d'«una sola intenció pendent per inscripció» és del circuit SIF. Per això el fallback s'ha de mantenir el mínim temps possible i només es considerarà verificat quan el gate s’executi i el preflight de l’entorn real acrediti els engines. La retirada al CUTOVER continua sent l’objectiu.
 
+### P1-G — callback autoritzat tardà podia permetre un segon pagament
+
+La primera versió del hardening rebutjava amb 409 un callback CURS autoritzat que arribava després d'`EXPIRES_AT`. Això evitava facturar automàticament, però no persistia cap notificació bloquejant: l'intent expirat deixava de sortir de `findUnnotifiedBySource()` i un checkout posterior podia crear una ordre nova mentre el cobrament tardà encara necessitava conciliació.
+
+**Correcció 08/10:**
+
+- el primer callback autoritzat tardà es persisteix a `redsys_notifications` amb `STATUS=REVIEW`;
+- no es crea cap job de callback, factura, `CHARGE` ni `payment_allocation`;
+- s'obre una incidència idempotent `REDSYS_CALLBACK_LATE_AUTHORIZED` per `DS_ORDER`;
+- un duplicat equivalent reutilitza notificació/incidència;
+- `RedsysCoursePaymentStatusService` exposa `REVIEW`;
+- `RedsysCoursePaymentIntentService` bloqueja qualsevol nova intenció del mateix `SOURCE_ID` mentre existeixi una notificació `REVIEW`;
+- el ram Alumne PrisMa tampoc substitueix un intent expirat si ja té notificació `REVIEW`.
+
+Això evita el risc de doble cobrament mentre l'operador decideix com conciliar el pagament tardà.
+
 ### P1-E — gateway Redsys només validat com HTTPS
 
 Corregit:
