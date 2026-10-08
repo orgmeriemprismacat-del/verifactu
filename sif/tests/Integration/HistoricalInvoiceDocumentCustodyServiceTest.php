@@ -162,6 +162,41 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
         }
     }
 
+    public function testCustodyRejectsConfiguredIssuerMismatch(): void
+    {
+        $db = TestDatabase::fresh();
+        [$sourceDir, $root, $source] = $this->files();
+        try {
+            $invoice = $this->historicalInvoice($db, [
+                'issuer' => [
+                    'nif' => 'G12345678',
+                    'name' => 'Associacio Prisma',
+                ],
+            ]);
+
+            $error = Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoiceDocumentCustodyService(
+                    new TransactionRunner($db),
+                    $root
+                ))->custody(
+                    $invoice['uuid_factura'],
+                    'PDF',
+                    $source,
+                    ['expected_issuer_nif' => 'B87654321']
+                ),
+                409
+            );
+
+            Assert::stringContainsString('issuer', strtolower($error->getMessage()));
+            Assert::same(0, (int) $db->query(
+                'SELECT COUNT(*) FROM factura_documents'
+            )->fetchColumn());
+        } finally {
+            $this->cleanup($sourceDir, $root);
+        }
+    }
+
     public function testCustodyRejectsNonHistoricalInvoice(): void
     {
         $db = TestDatabase::fresh();
