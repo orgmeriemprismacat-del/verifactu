@@ -52,6 +52,12 @@ final class PaymentOutcomeMapperTest
             'ERROR',
             $mapper->failure(new \RuntimeException('unexpected'))
         );
-        Assert::same(500, $mapper->status(new \RuntimeException('unexpected')));
+        $unexpected = new \RuntimeException('database secret detail');
+        Assert::same(500, $mapper->status($unexpected));
+        Assert::same('Internal server error', $mapper->publicMessage($unexpected));
+        Assert::same(
+            'invalid',
+            $mapper->publicMessage(SifException::validation('invalid'))
+        );
     }
 }
