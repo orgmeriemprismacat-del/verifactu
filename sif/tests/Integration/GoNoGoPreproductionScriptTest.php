@@ -146,7 +146,18 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_refund_circuit_present', $source);
         Assert::stringContainsString('redsys_usoc_circuit_present', $source);
         Assert::stringContainsString('usoc_entity_circuit_present', $source);
+        Assert::stringContainsString('redsys_group_cutover_enabled', $source);
+        Assert::stringContainsString('redsys_group_legacy_drain_confirmed', $source);
+        Assert::stringContainsString('redsys_group_cutover_and_drain_consistent', $source);
         Assert::stringContainsString('redsys_group_circuit_present', $source);
+        Assert::stringContainsString('redsys_group_checkout_present', $source);
+        Assert::stringContainsString('redsys_group_legacy_callback_guard_present', $source);
+        Assert::stringContainsString('GroupPaymentCommercialStager.php', $source);
+        Assert::stringContainsString('RedsysGroupPaymentIntentService.php', $source);
+        Assert::stringContainsString('verify-redsys-group-preproduction.php', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED', $source);
+        Assert::stringContainsString('groupLegacyCallbackHasCutoverGuard', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
