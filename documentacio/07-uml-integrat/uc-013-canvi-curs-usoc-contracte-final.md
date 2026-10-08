@@ -109,19 +109,23 @@ L'excés no es converteix automàticament en saldo. Requereix decisió explícit
 
 1. pricing server-side destí;
 2. preview per pagador;
-3. `prepare` durable amb `requestId` i hash del payload;
-4. materialització legacy exacta una sola vegada amb marcador determinista `SIF-USOC-CC:<hash>` i `IDPAG` destí separat;
-5. recovery de la destinació pel marcador si la resposta o la sessió es perden;
-6. binding destinació ↔ execució SIF;
-7. verificació durable `LEGACY_COMPLETED` contra identitat, import, estat i marcador reals;
-8. efectes fiscals SIF;
-9. compensació/reassignació de fons reals per pagador;
-10. reconciliació;
-11. `COMPLETED` o `REVIEW_REQUIRED`.
+3. `prepare` durable amb `requestId` i semàntica congelada: destí, imports, número de canvi, motiu, observacions i política de comunicació;
+4. garantia d'una sola execució activa `COURSE_CHANGE` per `ID_INSC + IDPAG`;
+5. materialització legacy exacta una sola vegada amb marcador determinista `SIF-USOC-CC:<hash>` i `IDPAG` destí separat;
+6. recovery de la destinació pel marcador si la resposta o la sessió es perden;
+7. binding destinació ↔ execució SIF;
+8. represa de la mateixa matrícula si el destí existeix però l'origen encara no s'ha tancat;
+9. marcador final `SIF_USOC_CC_ACADEMIC_COMPLETE:<hash>` després de completar la fase acadèmica/Moodle;
+10. verificació durable `LEGACY_COMPLETED` contra identitat, import, estat, tancament origen i marcador acadèmic;
+11. efectes fiscals SIF;
+12. compensació/reassignació de fons reals per pagador;
+13. comunicació post-canvi via outbox idempotent;
+14. reconciliació;
+15. `COMPLETED` o `REVIEW_REQUIRED`.
 
 ## 9. Idempotència
 
-Mateix `requestId` + mateix payload:
+Mateix `requestId` + mateixa semàntica congelada:
 
 - reutilitza l'execució;
 - no duplica matrícula;
@@ -149,6 +153,16 @@ Cada fase ha de poder reconstruir-se amb:
 Divergència entre la reserva i la realitat legacy:
 
 `REVIEW_REQUIRED`.
+
+Origen tancat sense marcador acadèmic final coherent:
+
+`REVIEW_REQUIRED`.
+
+Fallada Moodle en mode SIF:
+
+- no s'escriu el marcador acadèmic;
+- no es permet `LEGACY_COMPLETED`;
+- no s'inicien efectes fiscals.
 
 ## 11. Casos de prova obligatoris
 
