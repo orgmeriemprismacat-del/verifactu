@@ -250,8 +250,10 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::validation('Invalid Redsys course intent expiry');
             }
             $expiresAt = $expiresAt->setTimezone($utc);
-            if ($expiresAt <= $now) {
-                throw SifException::validation('Redsys course intent expiry must be in the future');
+            if ($expiresAt <= $now || $expiresAt > $now->modify('+86400 seconds')) {
+                throw SifException::validation(
+                    'Redsys course intent expiry must be within the next 86400 seconds'
+                );
             }
 
             return $expiresAt->format('Y-m-d H:i:s');
