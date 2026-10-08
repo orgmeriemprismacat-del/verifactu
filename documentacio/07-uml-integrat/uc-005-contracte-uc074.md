@@ -91,7 +91,8 @@ emissió R
 
 Per tant:
 
-- el navegador no decideix R1–R5;
+- el panell UC-005 no decideix R1–R5;
+- l'aprovació UC-074 és una frontera separada amb `fiscal_correction_scope` i rol propi;
 - el navegador no construeix `aeat_fields`;
 - una decisió UC-74 no es pot reutilitzar amb un import o receptor diferent;
 - la UI només és executable si la decisió projectada porta `correction` i `ready_for_uc005_ui=true`;
