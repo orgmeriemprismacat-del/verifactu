@@ -100,6 +100,8 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier.php', $source);
         Assert::stringContainsString('HistoricalInvoiceProductionGate.php', $source);
         Assert::stringContainsString('HistoricalInvoiceCustodyProductionGate.php', $source);
+        Assert::stringContainsString('HistoricalInvoiceReconciliationEvidenceVerifier.php', $source);
+        Assert::stringContainsString('verify-historical-invoice-reconciliation-evidence.php', $source);
         Assert::stringContainsString('manual_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_cutover_enabled', $source);
