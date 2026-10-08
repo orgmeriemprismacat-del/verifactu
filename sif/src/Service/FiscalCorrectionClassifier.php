@@ -1,0 +1,296 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+final class FiscalCorrectionClassifier
+{
+    private const ALLOWED_CORRECTION_FIELDS = [
+        'amount',
+        'reason',
+        'mode',
+        'concept',
+        'detail',
+        'reference',
+        'operation_description',
+        'billing',
+        'fiscal',
+    ];
+
+    public function __construct(
+        private \PDO $db,
+        private TransactionRunner $transactions,
+        private ManualPaymentInvoiceRepository $invoices,
+        private FiscalCorrectionDecisionRepository $decisions,
+        private SifAuditEventRepository $auditEvents,
+        private FiscalCorrectionDecisionGuard $guard,
+        private ManualRectificationPayloadBuilder $rectificationBuilder,
+        private RectificationDecisionFingerprint $fingerprints,
+        private string $sourceEnvironment,
+        private string $policyVersion
+    ) {
+        $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
+        $this->policyVersion = trim($this->policyVersion);
+
+        if ($this->sourceEnvironment === '') {
+            throw new \RuntimeException('UC-074 source environment is not configured');
+        }
+        if ($this->policyVersion === '' || mb_strlen($this->policyVersion, 'UTF-8') > 40) {
+            throw new \RuntimeException('UC-074 policy version is not configured');
+        }
+    }
+
+    public function approveRectification(
+        array $actor,
+        string $uuidFactura,
+        array $correction,
+        array $approval,
+        array $context = []
+    ): array {
+        $actor = $this->assertActor($actor);
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if ($uuidFactura === '') {
+            throw SifException::validation('SIF invoice UUID is required for fiscal classification');
+        }
+
+        $correction = $this->normalizeCorrection($correction);
+        $classification = $this->classification($approval, $correction);
+        $fingerprint = $this->fingerprints->calculate($correction);
+
+        return $this->transactions->run(function (\PDO $db) use (
+            $actor,
+            $uuidFactura,
+            $correction,
+            $classification,
+            $fingerprint,
+            $context
+        ): array {
+            $invoice = $this->invoices->findByUuid($db, $uuidFactura, true);
+            if ($invoice === null) {
+                throw SifException::validation('SIF invoice was not found for fiscal classification');
+            }
+
+            $originalAeat = $this->originalAeatSnapshot($db, $uuidFactura, true);
+
+            // A classification can only be exposed to UC-005 when the currently
+            // supported rectification builder can execute the approved snapshot.
+            $validationInput = $correction;
+            $validationInput['type'] = $classification['invoice_type'];
+            $this->rectificationBuilder->forOriginalInvoice(
+                $invoice,
+                $validationInput,
+                $originalAeat
+            );
+
+            $existing = $this->decisions->findEquivalentApproved(
+                $db,
+                $uuidFactura,
+                $classification['reason_code'],
+                $fingerprint,
+                $classification['policy_version'],
+                $classification['invoice_type'],
+                $classification['rectification_mode']
+            );
+            if ($existing !== null) {
+                return [
+                    'ok' => true,
+                    'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
+                    'idempotency_reused' => true,
+                    'classification' => $classification,
+                    'correction_fingerprint' => $fingerprint,
+                    'correction' => $correction,
+                ];
+            }
+
+            $requestId = trim((string) ($actor['request_id'] ?? ''));
+            if ($requestId === '') {
+                throw SifException::validation('UC-074 request id is required');
+            }
+
+            $correlationId = trim((string) ($context['correlation_id'] ?? $requestId));
+            if ($correlationId === '') {
+                $correlationId = $requestId;
+            }
+
+            $eventUuid = $this->auditEvents->append($db, [
+                'request_id' => $requestId,
+                'correlation_id' => $correlationId,
+                'causation_id' => $context['causation_id'] ?? null,
+                'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+                'result' => 'SUCCEEDED',
+                'resource_type' => 'FACTURA',
+                'resource_id' => $uuidFactura,
+                'source_environment' => $this->sourceEnvironment,
+                'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+                'actor_type' => 'HUMAN',
+                'actor_id' => $actor['actor_id'],
+                'actor_role' => $actor['rectification_role'],
+                'reason_code' => $classification['reason_code'],
+                'before_snapshot' => $this->invoiceSnapshot($invoice),
+                'changeset' => [
+                    'classification' => $classification,
+                    'correction_fingerprint' => $fingerprint,
+                    'correction' => $correction,
+                    'approval' => [
+                        'mode' => 'HUMAN_AUTHORIZED',
+                        'validated_executable_for_uc005' => true,
+                    ],
+                ],
+            ]);
+
+            return [
+                'ok' => true,
+                'decision_event_uuid' => strtolower($eventUuid),
+                'idempotency_reused' => false,
+                'classification' => $classification,
+                'correction_fingerprint' => $fingerprint,
+                'correction' => $correction,
+            ];
+        });
+    }
+
+    private function classification(array $approval, array $correction): array
+    {
+        foreach (['reason_code', 'invoice_type', 'rectification_mode'] as $field) {
+            if (!isset($approval[$field]) || !is_string($approval[$field])
+                || trim($approval[$field]) === ''
+            ) {
+                throw SifException::validation('Missing UC-074 approval field: ' . $field);
+            }
+        }
+
+        $classification = [
+            'decision' => 'RECTIFICATION',
+            'source_uc' => 'UC-74',
+            'reason_code' => strtoupper(trim($approval['reason_code'])),
+            'policy_version' => $this->policyVersion,
+            'invoice_type' => strtoupper(trim($approval['invoice_type'])),
+            'rectification_mode' => strtoupper(trim($approval['rectification_mode'])),
+        ];
+
+        return $this->guard->assertRectification($classification, $correction);
+    }
+
+    private function normalizeCorrection(array $correction): array
+    {
+        if ($correction === []) {
+            throw SifException::validation('UC-074 rectification correction is required');
+        }
+
+        $unknown = array_diff(array_keys($correction), self::ALLOWED_CORRECTION_FIELDS);
+        if ($unknown !== []) {
+            throw SifException::validation(
+                'Unsupported UC-074 correction field: ' . (string) reset($unknown)
+            );
+        }
+
+        foreach (['amount', 'reason', 'mode'] as $field) {
+            if (!array_key_exists($field, $correction)
+                || !is_string($correction[$field])
+                || trim($correction[$field]) === ''
+            ) {
+                throw SifException::validation('Missing UC-074 correction field: ' . $field);
+            }
+            $correction[$field] = trim($correction[$field]);
+        }
+
+        if (!is_numeric($correction['amount'])) {
+            throw SifException::validation('Invalid UC-074 rectification amount');
+        }
+        $correction['amount'] = number_format((float) $correction['amount'], 2, '.', '');
+        $correction['reason'] = strtoupper($correction['reason']);
+        $correction['mode'] = strtoupper($correction['mode']);
+
+        foreach (['concept', 'detail', 'reference', 'operation_description'] as $field) {
+            if (!array_key_exists($field, $correction) || $correction[$field] === null) {
+                continue;
+            }
+            if (!is_string($correction[$field])) {
+                throw SifException::validation('Invalid UC-074 correction field: ' . $field);
+            }
+            $correction[$field] = trim($correction[$field]);
+            if ($correction[$field] === '') {
+                unset($correction[$field]);
+            }
+        }
+
+        foreach (['billing', 'fiscal'] as $field) {
+            if (array_key_exists($field, $correction) && !is_array($correction[$field])) {
+                throw SifException::validation('Invalid UC-074 correction block: ' . $field);
+            }
+        }
+
+        return $correction;
+    }
+
+    private function originalAeatSnapshot(
+        \PDO $db,
+        string $uuidFactura,
+        bool $forUpdate
+    ): array {
+        $record = $this->invoices->findLatestFiscalRecordByUuid(
+            $db,
+            $uuidFactura,
+            $forUpdate
+        );
+        if ($record === null) {
+            throw SifException::conflict(
+                'UC-074 requires an immutable fiscal record for the original invoice'
+            );
+        }
+
+        try {
+            $payload = json_decode(
+                (string) ($record['PAYLOAD_JSON'] ?? ''),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+        } catch (\JsonException) {
+            throw SifException::conflict('Original fiscal record payload is malformed');
+        }
+
+        $aeat = $payload['aeat'] ?? null;
+        if (!is_array($aeat)) {
+            throw SifException::conflict(
+                'Original invoice has no immutable AEAT snapshot for UC-074'
+            );
+        }
+
+        return $aeat;
+    }
+
+    private function assertActor(array $actor): array
+    {
+        $actorId = trim((string) ($actor['actor_id'] ?? ''));
+        $role = trim((string) ($actor['rectification_role'] ?? ''));
+
+        if ($actorId === '' || $role === '') {
+            throw SifException::forbidden(
+                'UC-074 requires an authenticated fiscal decision actor'
+            );
+        }
+
+        $actor['actor_id'] = $actorId;
+        $actor['rectification_role'] = strtoupper($role);
+
+        return $actor;
+    }
+
+    private function invoiceSnapshot(array $invoice): array
+    {
+        return [
+            'uuid_factura' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+            'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
+            'invoice_type' => (string) ($invoice['TIPUS_FACTURA'] ?? ''),
+            'invoice_status' => (string) ($invoice['ESTAT_FACTURA'] ?? ''),
+            'aeat_status' => (string) ($invoice['ESTAT_AEAT'] ?? ''),
+            'total' => (string) ($invoice['TOTAL'] ?? ''),
+        ];
+    }
+}
