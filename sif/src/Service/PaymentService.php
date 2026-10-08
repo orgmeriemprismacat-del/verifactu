@@ -264,6 +264,9 @@ final class PaymentService
             $expected[] = [
                 'uuid_factura' => trim((string) ($allocation['uuid_factura'] ?? '')),
                 'amount_cents' => $this->toCents((string) ($allocation['amount'] ?? '0')),
+                'allocation_type' => strtoupper(
+                    trim((string) ($allocation['allocation_type'] ?? ''))
+                ),
             ];
         }
 
@@ -272,17 +275,30 @@ final class PaymentService
             $actual[] = [
                 'uuid_factura' => trim((string) ($allocation['UUID_FACTURA'] ?? '')),
                 'amount_cents' => $this->toCents((string) ($allocation['IMPORT_ASSIGNAT'] ?? '0')),
+                'allocation_type' => strtoupper(
+                    trim((string) ($allocation['TIPUS_ASSIGNACIO'] ?? ''))
+                ),
             ];
         }
 
-        usort($expected, static fn (array $a, array $b): int => ($a['uuid_factura'] <=> $b['uuid_factura'])
-            ?: ($a['amount_cents'] <=> $b['amount_cents']));
-        usort($actual, static fn (array $a, array $b): int => ($a['uuid_factura'] <=> $b['uuid_factura'])
-            ?: ($a['amount_cents'] <=> $b['amount_cents']));
+        usort(
+            $expected,
+            static fn (array $a, array $b): int =>
+                ($a['uuid_factura'] <=> $b['uuid_factura'])
+                ?: ($a['amount_cents'] <=> $b['amount_cents'])
+                ?: ($a['allocation_type'] <=> $b['allocation_type'])
+        );
+        usort(
+            $actual,
+            static fn (array $a, array $b): int =>
+                ($a['uuid_factura'] <=> $b['uuid_factura'])
+                ?: ($a['amount_cents'] <=> $b['amount_cents'])
+                ?: ($a['allocation_type'] <=> $b['allocation_type'])
+        );
 
         if ($expected !== $actual) {
             throw \Prisma\Sif\Exception\SifException::conflict(
-                'External receipt already exists with different invoice allocations'
+                'External receipt already exists with different invoice allocation semantics'
             );
         }
     }
