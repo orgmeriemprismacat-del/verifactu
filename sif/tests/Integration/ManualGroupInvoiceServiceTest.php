@@ -47,7 +47,7 @@ final class ManualGroupInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
-        Assert::same(8, count($legacyDb->preparedSql));
+        Assert::same(12, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, SOURCE_CHANNEL, TOTAL, ESTAT_COBRAMENT FROM factura')
             ->fetch(\PDO::FETCH_ASSOC);
@@ -98,8 +98,8 @@ final class ManualGroupInvoiceServiceTest
     {
         return [
             [
-                $this->legacyInscription(771, 'Anna', 'Participant', '120.00', null, 9701),
-                $this->legacyInscription(772, 'Biel', 'Participant', '80.00', '20.00', 9702),
+                $this->legacyInscription(771, 'Anna', 'Participant', '100.00', null, 9701),
+                $this->legacyInscription(772, 'Biel', 'Participant', '100.00', null, 9702),
             ],
             [
                 'NOM' => 'Responsable',
@@ -115,13 +115,27 @@ final class ManualGroupInvoiceServiceTest
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
             [
                 'NOM_CURS' => 'Comunicacio assertiva',
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
+            [[
+                'IMPORT' => '120.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
+            [[
+                'NUM_ALUMN_MIN' => 2,
+                'NUM_ALUMN_MAX' => 5,
+                'PREU' => '100.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
         ];
     }
 
@@ -152,6 +166,7 @@ final class ManualGroupInvoiceServiceTest
             'FRACCIO' => 0,
             'FRACCIONAT' => 0,
             'pag_observacions' => '',
+            'DATA_INSC' => '2026-02-15 10:00:00',
         ];
 
         if ($discount !== null) {
