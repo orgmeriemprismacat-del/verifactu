@@ -49,7 +49,8 @@ final class AeatReviewReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, REQUEST_HASH, RESPONSE_JSON,
+                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
+                        RELEASE_ID, REQUEST_HASH, RESPONSE_JSON,
                         RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
                  FROM aeat_submission_attempt
@@ -78,6 +79,19 @@ final class AeatReviewReconciliationService
             $response = json_decode((string) ($row['RESPONSE_JSON'] ?? ''), true);
             if (!is_array($response)) {
                 throw SifException::conflict('AEAT review attempt has no usable persisted response');
+            }
+
+            $environment = strtolower(trim((string) ($row['ENVIRONMENT'] ?? '')));
+            $releaseId = trim((string) ($row['RELEASE_ID'] ?? ''));
+            if ((string) ($row['ENDPOINT_CODE'] ?? '') !== 'AEAT_WORKER'
+                || ($environment === 'preproduction' && $releaseId !== '')
+                || ($environment === 'production'
+                    && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1)
+                || !in_array($environment, ['preproduction', 'production'], true)
+            ) {
+                throw SifException::conflict(
+                    'AEAT review attempt transport ledger is inconsistent'
+                );
             }
 
             $payload = json_decode((string) ($item['PAYLOAD_JSON'] ?? ''), true);
@@ -117,6 +131,8 @@ final class AeatReviewReconciliationService
                     'queue_status' => 'REVIEW',
                     'attempt_uuid' => $attemptUuid,
                     'attempt_status' => $remoteStatus,
+                    'environment' => $environment,
+                    'release_id' => $releaseId !== '' ? $releaseId : null,
                 ],
                 'after_snapshot' => [
                     'queue_status' => 'SENT',
