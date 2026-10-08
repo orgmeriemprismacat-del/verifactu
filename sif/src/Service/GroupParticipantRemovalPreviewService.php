@@ -122,7 +122,9 @@ final class GroupParticipantRemovalPreviewService
     private function fundSnapshot(\PDO $db, int $idInsc, string $uuidFactura): array
     {
         $stmt = $db->prepare(
-            "SELECT m.*
+            "SELECT m.*,
+                    reversed.ID_INSC_ORIGEN AS REVERSED_ID_INSC_ORIGEN,
+                    reversed.ID_INSC_DESTI AS REVERSED_ID_INSC_DESTI
              FROM enrollment_fund_movement m
              LEFT JOIN enrollment_fund_movement reversed
                ON reversed.UUID_MOVEMENT = m.REVERSES_UUID_MOVEMENT
