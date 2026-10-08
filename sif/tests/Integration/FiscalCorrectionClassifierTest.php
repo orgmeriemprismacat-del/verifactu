@@ -73,6 +73,10 @@ final class FiscalCorrectionClassifierTest
         );
         Assert::same('HUMAN_AUTHORIZED', $changeset['approval']['mode']);
         Assert::same(true, $changeset['approval']['validated_executable_for_uc005']);
+        Assert::matchesRegularExpression(
+            '/^[a-f0-9]{64}$/',
+            (string) ($changeset['source_fingerprint'] ?? '')
+        );
         Assert::same($correction, $changeset['correction']);
 
         $resolved = (new FiscalCorrectionDecisionResolver(
