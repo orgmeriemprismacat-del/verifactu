@@ -218,6 +218,21 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 **Correcció:** la plantilla es distribueix amb `SIF_AEAT_PRODUCTION_ENABLED=0`. El valor `1` només s'estableix com a pas final d'una release productiva formalment aprovada, amb release id, gate file, certificat i preflight vàlids.
 
 **Estat:** TANCAT SEGURETAT + TEST.
+### GAP09-46 — `reconcile_evidence` no validava el canal emissor
+
+**Problema:** el servei carregava `ENDPOINT_CODE` però no exigia que l'intent hagués estat creat pel canal emissor canònic `AEAT_WORKER`.
+
+**Correcció:** la conciliació d'evidència rebutja qualsevol intent amb `ENDPOINT_CODE` diferent d'`AEAT_WORKER`; una prova negativa específica manté `REVIEW/UNCERTAIN` davant un canal manipulat.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+
+### GAP09-47 — paths CI incomplets per al nou hardening
+
+**Problema:** el workflow focalitzat no es disparava necessàriament si canviava només `AeatPreflight`, `MigrationRunner`, `load-runtime-secrets.php`, `SifSchemaTest` o la nova migració `RELEASE_ID`.
+
+**Correcció:** aquests fitxers queden incorporats als `paths` de `.github/workflows/uc-009-audit.yml`; el lint i la suite focalitzada continuen sent el gate quan Actions torni a assignar runner.
+
+**Estat:** TANCAT CONFIG CI · EXECUCIÓ BLOQUEJADA PER GAP09-36.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
