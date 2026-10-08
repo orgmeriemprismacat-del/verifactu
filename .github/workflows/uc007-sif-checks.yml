@@ -22,6 +22,7 @@ on:
       - "sif/tests/Integration/Uc007IntranetBoundaryTest.php"
       - "sif/tests/Integration/InvoiceQueryServiceTest.php"
       - "sif/tests/Integration/InvoiceQueryScriptTest.php"
+      - "sif/tests/Integration/InvoiceQueryHttpBoundaryTest.php"
       - "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php"
       - "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php"
       - "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php"
