@@ -176,13 +176,38 @@ final class HistoricalInvoicePayloadBuilder
 
             $concept = $this->requiredString($line, ['concept'], "historical invoice line {$index} concept");
             $this->assertMaxLength($concept, 180, "historical invoice line {$index} concept");
-            if (isset($line['source_type']) && trim((string) $line['source_type']) !== '') {
+            $line['concept'] = $concept;
+
+            foreach ([
+                'discount_origin' => 30,
+                'discount_mode' => 30,
+                'discount_code' => 80,
+                'discount_text' => 180,
+                'discount_internal_reason' => 255,
+            ] as $field => $maxLength) {
+                $value = $this->optionalString($line, [$field]);
+                if ($value !== null) {
+                    $this->assertMaxLength(
+                        $value,
+                        $maxLength,
+                        "historical invoice line {$index} {$field}"
+                    );
+                }
+                $line[$field] = $value;
+            }
+
+            $sourceType = $this->optionalString($line, ['source_type']);
+            if ($sourceType !== null) {
+                $sourceType = strtoupper($sourceType);
                 $this->assertMaxLength(
-                    trim((string) $line['source_type']),
+                    $sourceType,
                     30,
                     "historical invoice line {$index} source type"
                 );
             }
+            $line['source_type'] = $sourceType;
+            $line['source_id'] = $this->optionalPositiveInt($line, ['source_id']);
+            $line['discount_id'] = $this->optionalPositiveInt($line, ['discount_id']);
             $line['quantity'] = $this->decimal(
                 $line['quantity'] ?? null,
                 "historical invoice line {$index} quantity"
@@ -235,8 +260,11 @@ final class HistoricalInvoicePayloadBuilder
         $billing = $this->requiredArray($input, ['billing'], 'historical invoice billing');
         $name = $this->requiredString($billing, ['name'], 'historical invoice billing name');
         $nif = $this->requiredString($billing, ['nif'], 'historical invoice billing nif');
+        $nif = strtoupper($nif);
         $this->assertMaxLength($name, 180, 'historical invoice billing name');
         $this->assertMaxLength($nif, 20, 'historical invoice billing nif');
+        $billing['name'] = $name;
+        $billing['nif'] = $nif;
 
         foreach ([
             'address' => 180,
@@ -245,9 +273,15 @@ final class HistoricalInvoicePayloadBuilder
             'province' => 120,
             'email' => 180,
         ] as $field => $maxLength) {
-            if (isset($billing[$field]) && $billing[$field] !== '') {
-                $this->assertMaxLength(trim((string) $billing[$field]), $maxLength, "historical invoice billing {$field}");
+            $value = $this->optionalString($billing, [$field]);
+            if ($value !== null) {
+                $this->assertMaxLength(
+                    $value,
+                    $maxLength,
+                    "historical invoice billing {$field}"
+                );
             }
+            $billing[$field] = $value;
         }
 
         if (isset($billing['country']) && trim((string) $billing['country']) !== '') {
@@ -357,6 +391,14 @@ final class HistoricalInvoicePayloadBuilder
         $block['iva_regim'] = strtoupper(trim((string) (
             $block['iva_regim'] ?? 'EXEMPT'
         )));
+        if ($block['iva_regim'] === '') {
+            $block['iva_regim'] = 'EXEMPT';
+        }
+        $this->assertMaxLength(
+            $block['iva_regim'],
+            20,
+            'historical invoice iva regime'
+        );
         $block['iva_pct'] = $this->decimal(
             $block['iva_pct'] ?? '0.00',
             'historical invoice iva pct',
@@ -1011,11 +1053,14 @@ final class HistoricalInvoicePayloadBuilder
             return null;
         }
 
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid historical relation value');
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^-?\\d+$/D', $value) === 1) {
+            return (int) $value;
         }
 
-        return (int) $value;
+        throw SifException::validation('Invalid historical relation integer value');
     }
 
     private function optional(array $data, array $keys): mixed
