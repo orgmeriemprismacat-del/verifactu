@@ -2,10 +2,17 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
+use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Service\LegacyCourseInvoicePayloadBuilder;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Tests\Support\Assert;
@@ -100,6 +107,70 @@ final class RedsysCourseInvoiceServiceTest
         Assert::same('95.50', $payment['IMPORT']);
         Assert::same('ORDER400', $payment['DS_ORDER']);
         Assert::same(400, (int) $payment['IDPAG']);
+    }
+
+    public function testRedsysPaymentReusesExistingInvoiceBeforePaymentInsteadOfIssuingSecondInvoice(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $snapshot = [
+            'inscription' => $this->legacyInscription(),
+            'course' => $this->legacyCourse(),
+            'payment' => ['idpag' => 400, 'amount' => '95.50'],
+        ];
+
+        $beforePayload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
+        $beforePayload['idempotency_key'] = 'UC004|COURSE|INSC:410|TEST';
+        $beforePayload['uc004_invoice_before_payment'] = 1;
+        $beforePayload['source_channel'] = 'INTRANET';
+        unset($beforePayload['payment']);
+
+        $before = IssueInvoiceTest::serviceFor($sifDb)->issueInvoice($beforePayload);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $sifDb->query('SELECT COUNT(*) FROM invoice_before_payment_coverage')->fetchColumn()
+        );
+
+        $notifications->recordReceived(
+            $sifDb,
+            'ORDERBEFOREPAY400',
+            400,
+            '95.50',
+            '0000',
+            true,
+            ['source' => 'before-payment-course-test'],
+            'VALIDATED'
+        );
+
+        $service = $this->service($notifications, $sifDb);
+        $first = $service->issueFromIntentSnapshot(
+            $sifDb,
+            'ORDERBEFOREPAY400',
+            $snapshot
+        );
+        $second = $service->issueFromIntentSnapshot(
+            $sifDb,
+            'ORDERBEFOREPAY400',
+            $snapshot
+        );
+
+        Assert::same(true, $first['ok']);
+        Assert::same(true, $first['invoice_before_payment_reused']);
+        Assert::same($before['uuid_factura'], $first['uuid_factura']);
+        Assert::same($before['num_visible'], $first['num_visible']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+
+        $allocation = $sifDb->query(
+            'SELECT UUID_FACTURA, IMPORT_ASSIGNAT FROM payment_allocation'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($before['uuid_factura'], $allocation['UUID_FACTURA']);
+        Assert::same('95.50', $allocation['IMPORT_ASSIGNAT']);
     }
 
     public function testValidatedNotificationKeepsSmallAmountExact(): void
@@ -216,12 +287,30 @@ final class RedsysCourseInvoiceServiceTest
 
     private function service(RedsysNotificationRepository $notifications, \PDO $sifDb): RedsysCourseInvoiceService
     {
+        $paymentRepository = new PaymentRepository(
+            new UuidGenerator(),
+            new PaymentStatusCalculator()
+        );
+        $paymentService = new PaymentService(
+            new TransactionRunner($sifDb),
+            new PaymentPayloadValidator(),
+            $paymentRepository
+        );
+
         return new RedsysCourseInvoiceService(
             $notifications,
             new LegacyCourseSnapshotRepository(),
             new LegacyCourseInvoicePayloadBuilder(),
             new RedsysInvoicePayloadBuilder($notifications),
-            IssueInvoiceTest::serviceFor($sifDb)
+            IssueInvoiceTest::serviceFor($sifDb),
+            null,
+            null,
+            null,
+            '',
+            'v1',
+            null,
+            new InvoiceBeforePaymentCoverageRepository(),
+            $paymentService
         );
     }
 
