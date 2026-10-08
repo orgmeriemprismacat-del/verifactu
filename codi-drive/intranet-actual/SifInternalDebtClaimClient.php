@@ -78,6 +78,38 @@ final class SifInternalDebtClaimClient
         ]);
     }
 
+    public function claimDelivery(
+        string $actorId,
+        array $roles,
+        string $uuidNotification
+    ): array {
+        return $this->client->request($actorId, $roles, [
+            'action' => 'claim_delivery',
+            'uuid_notification' => strtolower(trim($uuidNotification)),
+        ]);
+    }
+
+    public function completeDelivery(
+        string $actorId,
+        array $roles,
+        string $uuidNotification,
+        string $uuidAttempt,
+        bool $accepted,
+        ?string $errorCode = null
+    ): array {
+        $payload = [
+            'action' => 'complete_delivery',
+            'uuid_notification' => strtolower(trim($uuidNotification)),
+            'uuid_delivery_attempt' => strtolower(trim($uuidAttempt)),
+            'accepted' => $accepted,
+        ];
+        if ($errorCode !== null && trim($errorCode) !== '') {
+            $payload['error_code'] = strtoupper(trim($errorCode));
+        }
+
+        return $this->client->request($actorId, $roles, $payload);
+    }
+
     public function viewOpen(
         string $actorId,
         array $roles,
