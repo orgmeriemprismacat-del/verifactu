@@ -18,6 +18,24 @@ final class FiscalCorrectionSourceGuardTest
         Assert::same(true, true);
     }
 
+    public function testRejectsHistoricalNoVerifactuSource(): void
+    {
+        Assert::throws(
+            SifException::class,
+            static fn () => (new FiscalCorrectionSourceGuard())->assertUsable(
+                [
+                    'ESTAT_FACTURA' => 'HISTORICAL',
+                    'ESTAT_AEAT' => 'NO_VERIFACTU',
+                ],
+                [
+                    'TIPUS_REGISTRE' => 'ALTA',
+                    'ESTAT_AEAT' => 'NO_VERIFACTU',
+                ]
+            ),
+            409
+        );
+    }
+
     public function testRejectsRejectedSourceAsSubsanationCase(): void
     {
         Assert::throws(
