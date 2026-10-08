@@ -65,8 +65,15 @@ La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'
 
 El secret no s'envia al navegador. `ajax/alumnes/sifFactures.php` refresca la sessió des de BD, extreu actor/rol al servidor i `SifInternalApiClient` crea la signatura HMAC.
 
-- `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`: quan UC-007 està operatiu, impedeix que F05/F06/F07 i AL-17 tornin al generador/edició llegada per una factura que ja existeix al SIF. Si el SIF no es pot consultar, el guard falla tancat amb 503.
+- `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`: bloqueig explícit addicional. Amb el PR #219, `SIF_UC007_QUERY_ENABLED=1` **ja activa automàticament** el guard de mutacions legacy; si la protecció és activa però la query UC-007 no està preparada, el guard falla tancat amb 503.
 - `INTRANET_ALLOWED_ORIGINS`: orígens permesos, separats per `;` o `,`, per a operacions llegades sensibles. Default actual: `https://intranet.prisma.cat`.
+
+### Preflights UC-007/080
+
+- SIF: `php sif/scripts/preflight-invoice-query.php`
+- intranet: `php preflight-uc007-invoice-query.php`
+
+Són read-only i retornen JSON amb `ok`, `ready`, `checks` i, si aplica, `failed`. A preproducció/producció no activar UC-007/080 si algun retorna `ready=false`.
 
 ## Rotació
 
@@ -75,12 +82,13 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 
 ## Ordre recomanat d'activació
 
-1. Configurar secrets HMAC i rols al SIF, mantenint `SIF_UC007_QUERY_ENABLED=0` a la intranet.
-2. Verificar connectivitat server-to-server i migració `internal_api_request` en preproducció.
-3. Activar `SIF_UC007_QUERY_ENABLED=1` i validar consulta read-only.
-4. Activar `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` per evitar regeneració/edició llegada de factures SIF.
-5. Configurar `SIF_DOCUMENT_ROOT` privat i, només quan els bytes/hash siguin correctes, activar `SIF_UC080_DOCUMENT_ENABLED=1`.
-6. Mantenir secrets i paths físics fora del repositori i fora del navegador.
+1. Configurar secrets HMAC, rols FULL/MINIMAL disjunts i storage privat al SIF, mantenint `SIF_UC007_QUERY_ENABLED=0` a la intranet.
+2. Executar `php sif/scripts/preflight-invoice-query.php` al SIF i exigir `ready=true`.
+3. Executar `php preflight-uc007-invoice-query.php` a la intranet i exigir `ready=true`.
+4. Activar `SIF_UC007_QUERY_ENABLED=1`; el guard legacy queda actiu automàticament.
+5. Validar consulta read-only, AL-16/17/18 i fallback legacy; `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` pot mantenir-se com a defensa explícita addicional.
+6. Només quan bytes/hash/ledger siguin correctes, activar `SIF_UC080_DOCUMENT_ENABLED=1` i repetir els preflights.
+7. Mantenir secrets i paths físics fora del repositori i fora del navegador.
 
 
 ## PDF fiscal + QR VERI*FACTU + custòdia privada
