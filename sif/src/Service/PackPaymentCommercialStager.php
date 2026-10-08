@@ -568,11 +568,24 @@ final class PackPaymentCommercialStager
                 $value[$key] = $this->canonicalize($item);
             }
         }
-        if (!array_is_list($value)) {
+        if (!$this->isList($value)) {
             ksort($value);
         }
 
         return $value;
+    }
+
+    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+
+        return true;
     }
 
     private function nullableString(mixed $value): ?string
