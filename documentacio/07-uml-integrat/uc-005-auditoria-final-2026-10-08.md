@@ -25,6 +25,8 @@ La reauditoria ha eliminat els principals buits interns detectats:
 - permisos UC-074 i UC-005 barrejats;
 - manca de traça operacional UC-074;
 - normalització monetària amb `float`;
+- decisions UC-074 no lligades criptogràficament a la font fiscal original;
+- decisions d’una policy version o entorn anterior executables en runtime;
 - documentació FINAL contradictòria;
 - absència d'un E2E de servei UC-074 → UC-005;
 - absència d'un verificador read-only de preproducció complet.
@@ -54,6 +56,9 @@ No s'han obert casos fiscals que no disposen de criteri/prova suficient. Aquests
 | `operational_event` UC-074 | Sí | Sí | Integration/E2E test | preprod |
 | Resolver UC-074 | Sí | Sí | Integration tests | preprod |
 | Fingerprint correcció | Sí | Sí | Integration tests | preprod |
+| Fingerprint font fiscal | Sí | Sí | Read model + E2E + verifier | preprod |
+| Policy version activa | Sí | Sí | Resolver/read model tests | preprod |
+| Entorn UC-074 actiu | Sí | Sí | Resolver/read model tests | preprod |
 | Preview UC-005 | Sí | Sí | Integration tests | preprod |
 | Confirm UC-005 | Sí | Sí | Integration tests | preprod |
 | Atomicitat | Sí | Sí | Baseline + rollback tests | CI final |
@@ -190,10 +195,11 @@ Els endpoints interns utilitzen:
 6. valida R1–R5 i mode;
 7. comprova executabilitat amb el mateix builder UC-005;
 8. calcula `correction_fingerprint`;
-9. reutilitza una decisió equivalent;
-10. registra `operational_event`;
-11. registra `sif_audit_event`;
-12. retorna UUID de decisió.
+9. calcula `source_fingerprint` sobre factura + registre fiscal original;
+10. reutilitza una decisió equivalent només si font, entorn i policy també coincideixen;
+11. registra `operational_event`;
+12. registra `sif_audit_event`;
+13. retorna UUID de decisió.
 
 ### Reintent
 
@@ -379,7 +385,10 @@ Exigeix evidència de:
 - relació exacta;
 - event UC-074 aprovat;
 - actor humà i rol autoritzat;
-- fingerprint recomputable;
+- correction fingerprint recomputable;
+- source fingerprint recomputable contra la factura i registre fiscal actuals;
+- policy version igual a runtime;
+- SOURCE_ENVIRONMENT igual a runtime;
 - policy version coherent;
 - operational event UC-074;
 - confirm UC-005 usant el mateix event;
@@ -465,7 +474,7 @@ Preflight backend i intranet verds.
 
 ### Gate 3 — UC-074 real
 
-Actor/rol fiscal real, decisió i fingerprint persistits.
+Actor/rol fiscal real, decisió, correction fingerprint i source fingerprint persistits; policy version i entorn vigents.
 
 ### Gate 4 — UC-005 real
 
