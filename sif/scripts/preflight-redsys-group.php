@@ -23,6 +23,7 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'enrollment_fund_movement_table' => false,
+    'group_pricing_snapshot_table' => false,
     'redsys_notifications_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
@@ -42,6 +43,7 @@ try {
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
     $checks['enrollment_fund_movement_table'] = tableExists($sifDb, 'enrollment_fund_movement');
+    $checks['group_pricing_snapshot_table'] = tableExists($sifDb, 'group_pricing_snapshot');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
