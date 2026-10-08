@@ -278,7 +278,6 @@ final class RedsysCoveredInvoicePaymentService
             );
         }
 
-        $this->assertBillingIdentity($invoice, $invoicePayload);
         $this->assertInvoiceLines($db, $uuidFactura, $invoicePayload);
     }
 
@@ -320,46 +319,6 @@ final class RedsysCoveredInvoicePaymentService
         if ($remaining <= 0 || $incoming > $remaining) {
             throw SifException::conflict(
                 'Redsys payment exceeds the remaining balance of the covered invoice'
-            );
-        }
-    }
-
-    private function assertBillingIdentity(
-        array $invoice,
-        array $invoicePayload
-    ): void {
-        $billing = $invoicePayload['billing'] ?? null;
-        if (!is_array($billing)) {
-            throw SifException::validation(
-                'Frozen Redsys invoice has no billing block'
-            );
-        }
-
-        $expectedNif = $this->normalizedIdentity(
-            $billing['nif'] ?? null,
-            'Missing frozen billing NIF'
-        );
-        $actualNif = $this->normalizedIdentity(
-            $invoice['BILLING_NIF_CIF'] ?? null,
-            'Missing covered invoice billing NIF'
-        );
-        if (!hash_equals($actualNif, $expectedNif)) {
-            throw SifException::conflict(
-                'Covered invoice billing NIF does not match the frozen Redsys receiver'
-            );
-        }
-
-        $expectedName = $this->normalizedName(
-            $billing['name'] ?? null,
-            'Missing frozen billing name'
-        );
-        $actualName = $this->normalizedName(
-            $invoice['BILLING_NOM_RAO'] ?? null,
-            'Missing covered invoice billing name'
-        );
-        if (!hash_equals($actualName, $expectedName)) {
-            throw SifException::conflict(
-                'Covered invoice billing name does not match the frozen Redsys receiver'
             );
         }
     }
@@ -604,31 +563,6 @@ final class RedsysCoveredInvoicePaymentService
         }
 
         return $amount;
-    }
-
-    private function normalizedIdentity(mixed $value, string $message): string
-    {
-        $normalized = strtoupper(
-            preg_replace('/[^A-Z0-9]/i', '', trim((string) $value)) ?? ''
-        );
-        if ($normalized === '') {
-            throw SifException::validation($message);
-        }
-
-        return $normalized;
-    }
-
-    private function normalizedName(mixed $value, string $message): string
-    {
-        $normalized = mb_strtoupper(
-            preg_replace('/\s+/u', ' ', trim((string) $value)) ?? '',
-            'UTF-8'
-        );
-        if ($normalized === '') {
-            throw SifException::validation($message);
-        }
-
-        return $normalized;
     }
 
     private function cents(string $value): int
