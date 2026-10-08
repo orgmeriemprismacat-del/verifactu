@@ -37,12 +37,18 @@ final class FiscalRectificationTypeCompatibilityTest
         );
     }
 
-    public function testR5LineageCanBeRectifiedAsR5(): void
+    public function testAlreadyRectificativeSourceFailsClosed(): void
     {
-        (new FiscalRectificationTypeCompatibility())->assertCompatible(
-            ['TIPUS_FACTURA' => 'R5'],
-            'R5'
-        );
+        foreach (['R1', 'R2', 'R3', 'R4', 'R5'] as $sourceType) {
+            Assert::throws(
+                SifException::class,
+                fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                    ['TIPUS_FACTURA' => $sourceType],
+                    $sourceType === 'R5' ? 'R5' : 'R4'
+                ),
+                409
+            );
+        }
     }
 
     public function testOrdinaryInvoiceAllowsR1ToR4(): void
