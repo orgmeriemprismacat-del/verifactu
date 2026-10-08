@@ -56,7 +56,7 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = $syncLegacy ? ConnectionFactory::makeLegacy($config) : null;
     $notifications = new RedsysNotificationRepository();
     $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     $invoiceService = new InvoiceService(
@@ -96,6 +96,9 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
+        if (!$legacyDb instanceof \PDO) {
+            throw new \RuntimeException('Legacy DB is required only with --sync-legacy');
+        }
         $legacySyncService = new LegacySyncService(new LegacySyncRepository());
         $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
