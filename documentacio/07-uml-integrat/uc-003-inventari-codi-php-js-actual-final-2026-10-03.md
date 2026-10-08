@@ -223,7 +223,7 @@ La ruta CURS ja no depèn exclusivament de la clau d'emissió Redsys. `RedsysCou
 
 El guard és un paràmetre de control fora del payload fiscal, de manera que no altera `IDEMPOTENCY_PAYLOAD_HASH` ni trenca reintents d'ordres Redsys creades abans del canvi. La mutual exclusion es materialitza a `invoice_origin_guard` i ja té prova de dues connexions amb `READ COMMITTED`; per tant, la protecció no depèn de next-key/gap locks implícits de `fact_rels`.
 
-**Pendent de tancament:** resultat CI del head i preproducció real. PACK/GRUP/USOC ja apliquen guard fail-closed contra cobertura UC-004; només resta decidir si el negoci exigeix reutilització funcional d'una factura multiorigen. REGAL no comparteix origen `INSCRIPCIO`.
+**Pendent de tancament:** resultat CI del head i preproducció real. CURS/PACK/GRUP/USOC reutilitzen una factura UC-004 només amb cobertura total sobre un únic UUID, mateix receptor i mateix conjunt de línies/imports. Cobertura parcial o incompatible falla amb 409. REGAL no comparteix origen `INSCRIPCIO`.
 
 ## 12. Conclusió de l'inventari
 
@@ -237,7 +237,14 @@ El guard és un paràmetre de control fora del payload fiscal, de manera que no 
 ## 13. Revalidació transversal 08/10/2026
 
 - **Snapshot immutable:** CURS, PACK, GRUP, REGAL i USOC_ALUMNE processen el worker des de `redsys_payment_intent.SNAPSHOT_JSON`. Els previews/processadors directes de CURS, GRUP, REGAL i USOC s'han alineat amb aquest mateix origen; PACK ja ho feia.
-- **UC-004:** CURS reutilitza una factura coberta i registra el CHARGE sobre el mateix UUID. PACK, GRUP i USOC_ALUMNE no reutilitzen encara una factura multiorigen, però invoquen `issueInvoiceRespectingBeforePaymentCoverage()` i fallen tancat abans de doble emissió. REGAL no és solapable perquè les seves relacions són `REGAL`.
+- **UC-004:** CURS/PACK/GRUP/USOC_ALUMNE reutilitzen una factura coberta només si totes les `INSCRIPCIO` del payload resolen el mateix UUID i receptor/total/línies coincideixen exactament. El resolver reutilitza primer un cobrament existent equivalent abans de validar saldo pendent; una ordre nova continua subjecta al saldo. REGAL no és solapable perquè les seves relacions són `REGAL`.
 - **Operació:** worker CLI + preflight + health read-only + plantilles systemd + runbook estan versionats.
 - **JS candidat:** asset de curs incorporat i protegit per contract-test.
 - **Verificació:** pendent una execució CI real del SHA actual i evidència de preproducció/servidor.
+
+
+### Proves afegides 08/10 — reutilització UC-004 multiorigen
+
+- `RedsysMultiOriginCoveredInvoicePaymentTest`: cobertura total, retry idempotent, cobertura parcial, UUIDs diferents, receptor diferent i totals per inscripció incompatibles.
+- `RedsysVariantCoveredInvoiceReuseTest`: wiring real dels handlers PACK/GRUP/USOC sobre factura UC-004.
+- `PaymentService::reusePaymentIfExistsInTransaction()`: permet que el mateix DS_ORDER es reutilitzi abans del control de saldo; evita que un retry d'una factura ja PAID es converteixi en fals sobrepagament.
