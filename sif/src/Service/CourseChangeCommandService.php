@@ -14,7 +14,8 @@ final class CourseChangeCommandService
         private CourseChangeEconomicPlanner $economics,
         private CourseChangeRepository $events,
         private NotificationOutboxRepository $notifications,
-        private array $writeRoles
+        private array $writeRoles,
+        private ?CourseChangeEconomicExecutionService $economicExecutor = null
     ) {
         $this->writeRoles = $this->normalizeRoles($this->writeRoles);
     }
@@ -69,9 +70,11 @@ final class CourseChangeCommandService
             true
         );
         $pendingEconomicTypes = $this->pendingEconomicExecutionTypes($plan);
-        $status = $pendingEconomicTypes !== []
-            ? 'FAILED_REQUIRES_REVIEW'
-            : ($requiresFiscal ? 'FISCAL_PENDING' : 'ACADEMIC_PENDING');
+        $status = $requiresFiscal
+            ? 'FISCAL_PENDING'
+            : ($pendingEconomicTypes !== []
+                ? 'ECONOMIC_PENDING'
+                : 'ACADEMIC_PENDING');
         $correlation = trim((string) ($input['correlation_id'] ?? ''));
         if ($correlation === '') {
             $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
@@ -173,13 +176,10 @@ final class CourseChangeCommandService
                     $this->db,
                     $uuid,
                     'FISCAL',
-                    $pendingEconomicTypes !== []
-                        ? 'BLOCKED_ECONOMIC'
-                        : ($requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT'),
+                    $requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT',
                     [
                         'action' => $fiscalAction,
-                        'blocked_by_economic_types' =>
-                            $pendingEconomicTypes,
+                        'economic_pending_types' => $pendingEconomicTypes,
                     ],
                     $resolvedActor['actor_id']
                 );
@@ -381,12 +381,21 @@ final class CourseChangeCommandService
                 'VERIFIED',
             ]);
 
+            $nextStatus = $this->events->hasPendingEconomicMovements(
+                $this->db,
+                $uuid
+            ) ? 'ECONOMIC_PENDING' : 'ACADEMIC_PENDING';
+
             $this->events->transition(
-                $this->db, $uuid, ['FISCAL_PENDING'], 'ACADEMIC_PENDING'
+                $this->db,
+                $uuid,
+                ['FISCAL_PENDING'],
+                $nextStatus
             );
             $this->events->appendPhase(
                 $this->db, $uuid, 'FISCAL', 'COMPLETED',
-                $evidence, $resolved['actor_id']
+                array_merge($evidence, ['next_status' => $nextStatus]),
+                $resolved['actor_id']
             );
             $this->db->commit();
             return $this->statusResult($uuid, false);
@@ -396,6 +405,28 @@ final class CourseChangeCommandService
             }
             throw $exception;
         }
+    }
+
+    public function completeEconomic(array $actor, array $input): array
+    {
+        $resolved = $this->assertActor($actor, true);
+        if ($this->economicExecutor === null) {
+            throw SifException::conflict(
+                'Course-change economic executor is not configured'
+            );
+        }
+
+        $uuid = strtolower($this->required($input, 'uuid_event', 36));
+        $targetId = $this->positiveInt(
+            $input['target_enrollment_id'] ?? null
+        );
+
+        return $this->economicExecutor->execute(
+            $uuid,
+            $targetId,
+            $resolved['actor_id'],
+            $input
+        );
     }
 
     public function completeAcademic(array $actor, array $input): array
@@ -493,6 +524,7 @@ final class CourseChangeCommandService
             'status' => $status,
             'next_phase' => match ($status) {
                 'FISCAL_PENDING' => 'FISCAL',
+                'ECONOMIC_PENDING' => 'ECONOMIC',
                 'ACADEMIC_PENDING' => 'ACADEMIC',
                 'COMMUNICATION_PENDING' => 'COMMUNICATIONS',
                 'COMPLETED' => null,
