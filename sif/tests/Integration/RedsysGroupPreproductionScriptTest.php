@@ -20,6 +20,9 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('new RedsysGroupInvoiceService(', $source);
+        Assert::stringContainsString('GroupPaymentCommercialStager.php', file_get_contents(dirname(__DIR__, 2) . '/scripts/preflight-redsys-group.php'));
+        Assert::stringContainsString('RedsysGroupPaymentIntentService.php', file_get_contents(dirname(__DIR__, 2) . '/scripts/preflight-redsys-group.php'));
+        Assert::stringContainsString('GroupLegacyPaymentSyncService.php', file_get_contents(dirname(__DIR__, 2) . '/scripts/preflight-redsys-group.php'));
         Assert::stringContainsString('new LegacySyncService(new LegacySyncRepository())', $source);
         Assert::stringContainsString('new LegacyGroupSnapshotRepository()', $source);
         Assert::stringContainsString('new LegacyGroupInvoicePayloadBuilder()', $source);
