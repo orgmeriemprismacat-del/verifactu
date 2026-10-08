@@ -28,8 +28,9 @@ final class CourseChangeCommandService
         $result['preview_fingerprint'] = $this->fingerprint($result, $input);
         $result['orchestration'] = [
             'phase_order' => [
-                'PREVIEW', 'CONFIRMATION', 'EVENT', 'ECONOMIC',
-                'FISCAL', 'ACADEMIC', 'COMMUNICATIONS',
+                'PREVIEW', 'CONFIRMATION', 'EVENT',
+                'FISCAL_IF_REQUIRED', 'ECONOMIC_EXECUTION',
+                'ACADEMIC', 'COMMUNICATIONS',
             ],
             'legacy_executor_is_authority' => false,
         ];
