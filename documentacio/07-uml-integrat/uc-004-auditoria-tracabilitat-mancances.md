@@ -247,8 +247,8 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-034 | **PREPARAT AL CODI / PENDENT EXECUCIÓ:** preflight + migració + audit post-backfill | abans de migrar cal executar `preflight-uc004-coverage-backfill.php` i exigir `safe_for_backfill=true`; després de migrar, `preflight-invoice-before-payment.php` exigeix `missing_claims=0`, `orphaned_claims=0` i `idempotency_mismatches=0`. Falta evidència sobre l'entorn objectiu |
 | UC004-GAP-042 | Configuració fiscal documental real no acreditada | abans de preproducció cal configurar `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY` i la resta d'identitat/domicili; el renderer v3 falla tancat si no hi són |
 | UC004-GAP-035 | Processador CLI refusa production | és útil per preproducció, no acredita desplegament productiu |
-| UC004-GAP-036 | No hi ha prova end-to-end pantalla → adaptador → SIF → document | principal criteri de tancament |
-| UC004-GAP-037 | **PARCIALMENT TANCAT:** prova transversal UC-004 → workspace → cobrament | `InvoiceBeforePaymentPaymentWorkspaceFlowTest` crea UC-004 multi-inscripció, la consulta pel read-model, passa per `SifPaymentWorkspace`, registra cobrament sobre el mateix UUID i comprova 1 factura/1 registre/1 cua/1 ordre fiscal. Pendent executar-la i fer E2E HTTP/sessió real en preproducció. |
+| UC004-GAP-036 | **PARCIALMENT TANCAT A NIVELL DE SERVEIS:** falta E2E HTTP/UI/preproducció | `InvoiceBeforePaymentDocumentPaymentEndToEndTest` cobreix emissió UC-004 → job PENDING → worker → document READY → lectura/hash/auditoria → cobrament posterior sobre el mateix UUID i exigeix 1 factura/1 ALTA/1 cua/1 job/1 document/1 ordre fiscal. Encara falta pantalla/bridge HTTP + entorn real |
+| UC004-GAP-037 | **TANCAT A NIVELL DE CODI/TEST, PENDENT EXECUCIÓ REAL:** UC-004 → workspace/document → cobrament | `InvoiceBeforePaymentPaymentWorkspaceFlowTest` cobreix read-model/workspace i `InvoiceBeforePaymentDocumentPaymentEndToEndTest` afegeix document worker/download abans del cobrament. Ambdues mantenen el mateix UUID sense segon ALTA. Pendent executar suite de la punta i E2E HTTP/sessió real en preproducció. |
 | UC004-GAP-038 | **TANCAT A NIVELL DE SUITE / PENDENT EXECUCIÓ I UI REAL:** concurrència de dos operadors | `InvoiceBeforePaymentConcurrencyTest` + `ConcurrentInvoiceBeforePaymentWorker` executen dos processos reals: claus diferents mateix origen → només una factura; mateixa clau → mateix UUID amb un reús. Falta executar la suite de la punta i, com a acceptació, prova de pantalla/preproducció. |
 | UC004-GAP-039 | **TANCAT AL CODI UI + SIF:** optimistic concurrency per fingerprint | la UI guarda el fingerprint del preview i la confirmació rellegeix servidor i exigeix coincidència |
 
@@ -280,7 +280,7 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 12. Reconciliació llegada: repetible i recuperable després del COMMIT SIF.
 13. Auditoria: actor, request/correlation, snapshots i resultat reconstruïbles.
 14. Endpoint/document: sense eliminació arbitrària de paths.
-15. Preflight + suite UC-004 + E2E en preproducció amb evidència conservada.
+15. Executar `InvoiceBeforePaymentDocumentPaymentEndToEndTest` + suite UC-004 sobre el SHA final; després repetir E2E pantalla/HTTP en preproducció amb evidència conservada.
 
 ## 10. Ordre recomanat d'implementació
 
