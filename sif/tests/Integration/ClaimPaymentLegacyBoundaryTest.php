@@ -45,6 +45,56 @@ PHP;
         Assert::same(2, substr_count($php, $correct));
     }
 
+    public function testCanonicalFinalClaimUsesEconomicOnlyWriter(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/facturacio/updLastClaimPay.php'
+        );
+        $php = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+
+        if ($endpoint === false || $php === false) {
+            Assert::fail('Unable to read final claim boundary');
+        }
+
+        Assert::stringContainsString(
+            'SIF_DEBT_CLAIM_LIFECYCLE_ENABLED',
+            $endpoint
+        );
+        Assert::stringContainsString(
+            'updateSendMsg_FinalClaimEconomicOnly',
+            $endpoint
+        );
+
+        $start = strpos(
+            $php,
+            'public function updateSendMsg_FinalClaimEconomicOnly'
+        );
+        Assert::same(true, $start !== false);
+
+        $end = strpos($php, "\n\tpublic function ", $start + 20);
+        $block = substr(
+            $php,
+            $start,
+            $end === false ? null : $end - $start
+        );
+
+        Assert::stringContainsString(
+            'updateSendMsg_AlumnCertClaimPayDefaulter',
+            $block
+        );
+        Assert::same(
+            false,
+            str_contains($block, '__donarBaixaMoodle')
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'updCampInscripcioBaixaMorosBD')
+        );
+    }
+
     public function testFinalClaimTutorMailDoesNotOverrideRecipientWithDebugAddress(): void
     {
         $root = dirname(__DIR__, 3);
