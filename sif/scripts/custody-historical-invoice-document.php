@@ -91,6 +91,9 @@ try {
             );
         }
         $documentHash = hash('sha256', $rawDocument);
+        // From this point onward use the resolved path. The service also
+        // re-hashes the bytes against expected_document_hash before copying.
+        $args['source_file'] = $realSource;
 
         $signedPath = trim((string) ($migrationConfig['custody_signed_path'] ?? ''));
         if ($signedPath === '') {
