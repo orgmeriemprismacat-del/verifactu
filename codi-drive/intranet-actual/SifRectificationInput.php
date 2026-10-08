@@ -25,10 +25,10 @@ final class SifRectificationInput
 
         $amount = $value['amount'] ?? $value['import'] ?? null;
         if ($amount !== null && $amount !== '') {
-            if (!is_numeric($amount)) {
-                throw new RuntimeException('Import de rectificació invàlid', 422);
-            }
-            $result['amount'] = number_format((float) $amount, 2, '.', '');
+            $result['amount'] = self::normalizeDecimal(
+                $amount,
+                'Import de rectificació invàlid'
+            );
         }
 
         foreach ([
@@ -134,10 +134,13 @@ final class SifRectificationInput
 
         $result = [];
         foreach (['import_base', 'taxable_base', 'iva_pct', 'iva_import', 'total'] as $field) {
-            if (!array_key_exists($field, $value) || !is_numeric($value[$field])) {
+            if (!array_key_exists($field, $value)) {
                 throw new RuntimeException('Camp fiscal invàlid: ' . $field, 422);
             }
-            $result[$field] = number_format((float) $value[$field], 2, '.', '');
+            $result[$field] = self::normalizeDecimal(
+                $value[$field],
+                'Camp fiscal invàlid: ' . $field
+            );
         }
 
         $regime = strtoupper(trim((string) ($value['iva_regim'] ?? '')));
@@ -157,6 +160,31 @@ final class SifRectificationInput
         }
 
         return $result;
+    }
+
+    private static function normalizeDecimal(mixed $value, string $error): string
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw new RuntimeException($error, 422);
+        }
+
+        $text = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^([+-]?)(\\d{1,10})(?:\\.(\\d{1,2}))?$/D', $text, $match) !== 1) {
+            throw new RuntimeException($error, 422);
+        }
+
+        $whole = ltrim($match[2], '0');
+        if ($whole === '') {
+            $whole = '0';
+        }
+        $decimals = str_pad((string) ($match[3] ?? ''), 2, '0');
+        $normalized = $whole . '.' . substr($decimals, 0, 2);
+
+        if ($normalized === '0.00') {
+            return '0.00';
+        }
+
+        return ($match[1] ?? '') === '-' ? '-' . $normalized : $normalized;
     }
 
     private static function normalizeBilling(mixed $value): array
