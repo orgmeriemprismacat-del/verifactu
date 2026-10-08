@@ -21,7 +21,7 @@ La rectificativa és una operació fiscal. No crea per si mateixa un `REFUND`, u
 | Canal | Intranet protegida → API interna signada HMAC |
 | Factura original | SIF immutable, localitzada per UUID |
 | Decisió | Event `FISCAL_CORRECTION_CLASSIFIED/SUCCEEDED` |
-| Correcció | Snapshot immutable lligat per `correction_fingerprint` |
+| Correcció | Snapshot immutable lligat per `correction_fingerprint`; font original lligada per `source_fingerprint` |
 | Tipus R | R1–R5, determinat a la decisió UC-074 |
 | Mode | `DIFERENCIES` o `SUBSTITUCIO` |
 | Any fiscal | Server-owned, derivat del timestamp d'emissió Madrid |
@@ -33,7 +33,9 @@ La rectificativa és una operació fiscal. No crea per si mateixa un `REFUND`, u
 
 Garanties:
 
-- `policy_version` configurada al servidor;
+- `policy_version` configurada al servidor i `SOURCE_ENVIRONMENT` vinculat a l’event;
+- `source_fingerprint` sobre factura + registre fiscal original;
+- `FiscalCorrectionSourceGuard` bloqueja REJECTED, registre actual no ALTA i divergència factura/registre;
 - el caller UC-005 no pot imposar `decision`, `source_uc`, `policy_version`, `year`, tipus fiscal intern ni camps AEAT;
 - l'aprovació UC-074 usa `InternalFiscalCorrectionScopeResolver` i un rol/scope diferenciat del `rectification_scope` que permet preview/confirm UC-005;
 - factura original bloquejada `FOR UPDATE`;
@@ -68,7 +70,7 @@ C->>A: FISCAL_CORRECTION_CLASSIFIED
 A-->>UI: decision_event_uuid via read model
 O->>UI: Previsualitzar
 UI->>API: correction + decision_event_uuid
-API->>R: resoldre event i fingerprint
+API->>R: resoldre event + correction/source fingerprints + policy/entorn/estat
 R-->>CMD: classificació validada
 CMD-->>UI: preview + fingerprint
 O->>UI: Confirmar
@@ -164,7 +166,10 @@ També existeix `verify-uc005-preproduction.php`, read-only, que exigeix:
 
 - preflight verd;
 - decisió UC-074 humana i rol autoritzat;
-- fingerprint recomputable;
+- correction fingerprint recomputable;
+- source fingerprint recomputable;
+- policy version i entorn vigents;
+- font AEAT usable i coherent;
 - traça operacional UC-074;
 - confirm UC-005 amb el mateix event;
 - sèrie/tipus/any R correctes;
