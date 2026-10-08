@@ -31,7 +31,8 @@ final class GiftPurchaseCommercialStager
         \PDO $db,
         array $gift,
         string $createdBy,
-        string $sourceChannel = 'WEB'
+        string $sourceChannel = 'WEB',
+        bool $allowAlreadyInvoiced = false
     ): array
     {
         $sourceChannel = strtoupper(trim($sourceChannel));
@@ -124,14 +125,14 @@ final class GiftPurchaseCommercialStager
         }
 
         $this->assertOperation($operation, $giftId, $amount, $priceSnapshot);
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+        $alreadyCovered = trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
             || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
             || in_array(
                 strtoupper(trim((string) ($operation['STATUS'] ?? ''))),
                 ['PAID', 'INVOICED', 'COMPLETED'],
                 true
-            )
-        ) {
+            );
+        if ($alreadyCovered && !$allowAlreadyInvoiced) {
             throw SifException::conflict('Gift purchase is already fiscally covered');
         }
 
