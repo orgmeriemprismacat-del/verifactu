@@ -36,6 +36,19 @@ final class UsocCourseChangeExecutionPreparationService
         ];
 
         $existing = $this->executions->findByRequestId($db, $requestId);
+        if ($existing === null) {
+            $active = $this->executions->findActiveCourseChange(
+                $db,
+                $idInsc,
+                $idpag
+            );
+            if ($active !== null) {
+                throw SifException::conflict(
+                    'Another active USOC course change already exists for this enrollment'
+                );
+            }
+        }
+
         if ($existing !== null) {
             $storedPlan = $this->decodeObject(
                 (string) $existing['PLAN_JSON'],
