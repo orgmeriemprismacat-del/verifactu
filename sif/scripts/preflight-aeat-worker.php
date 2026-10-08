@@ -3,7 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
-use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 use Prisma\Sif\Service\AeatPreflight;
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
@@ -23,6 +23,7 @@ $result = [
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
+    'schema' => null,
     'queue' => null,
     'invoice_type_scope' => null,
     'alerts' => [],
@@ -30,6 +31,20 @@ $result = [
 
 try {
     $db = ConnectionFactory::make($config);
+
+    $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+    $schemaReady = !in_array(false, $schemaChecks, true);
+    $result['schema'] = [
+        'ready' => $schemaReady,
+        'failed_checks' => array_keys(array_filter(
+            $schemaChecks,
+            static fn (bool $ok): bool => !$ok
+        )),
+    ];
+    if (!$schemaReady) {
+        $result['alerts'][] = 'SIF_SCHEMA_NOT_READY';
+    }
+
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
         (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
