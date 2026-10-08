@@ -150,6 +150,50 @@ PHP;
         );
     }
 
+    public function testAcademicFinalizationRechecksProjectionUnderLock(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::same(
+            true,
+            substr_count(
+                $source,
+                'acquireLegacyCourseChangeProjectionLock('
+            ) >= 3
+        );
+        Assert::stringContainsString(
+            '$freshProjection = findLegacyCourseChangeTargetByEvent(',
+            $source
+        );
+        Assert::stringContainsString(
+            "if (!\$freshProjection['completed'])",
+            $source
+        );
+
+        $fresh = strpos(
+            $source,
+            '$freshProjection = findLegacyCourseChangeTargetByEvent('
+        );
+        $finalize = strpos(
+            $source,
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $fresh === false ? 0 : $fresh
+        );
+        $academicComplete = strpos(
+            $source,
+            'completeCourseChangeAcademic(',
+            $finalize === false ? 0 : $finalize
+        );
+
+        Assert::same(true, $fresh !== false);
+        Assert::same(true, $finalize !== false);
+        Assert::same(true, $academicComplete !== false);
+        Assert::same(
+            true,
+            $fresh < $finalize && $finalize < $academicComplete
+        );
+    }
+
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
     {
         $root = dirname(__DIR__, 3);
