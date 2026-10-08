@@ -160,6 +160,122 @@ final class PaymentEnrollmentFundAllocationServiceTest
         );
     }
 
+    public function testPlanCannotRepeatSameEnrollmentAcrossDifferentInvoices(): void
+    {
+        $db = TestDatabase::fresh();
+        $issuer = IssueInvoiceTest::serviceFor($db);
+        $firstInvoice = $issuer->issueInvoice(
+            $this->singleEnrollmentInvoice('UC002|DUP-INSC|INV-A', 10, 510)
+        );
+        $secondInvoice = $issuer->issueInvoice(
+            $this->singleEnrollmentInvoice('UC002|DUP-INSC|INV-B', 10, 511)
+        );
+
+        $funds = new PaymentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+        $payments = RegisterPaymentTest::paymentServiceFor($db);
+
+        $payload = [
+            'idempotency_key' => 'UC002|DUP-INSC|PAYMENT',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '120.00',
+            'movement_date' => '2026-10-08',
+            'reference' => 'TRF-UC002-DUP-INSC',
+            'bank' => 'CAIXA',
+            'allocations' => [
+                [
+                    'uuid_factura' => $firstInvoice['uuid_factura'],
+                    'amount' => '60.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ],
+                [
+                    'uuid_factura' => $secondInvoice['uuid_factura'],
+                    'amount' => '60.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ],
+            ],
+            'enrollment_allocations' => [
+                [
+                    'uuid_factura' => $firstInvoice['uuid_factura'],
+                    'inscription_id' => 10,
+                    'amount' => '60.00',
+                    'order' => 1,
+                ],
+                [
+                    'uuid_factura' => $secondInvoice['uuid_factura'],
+                    'inscription_id' => 10,
+                    'amount' => '60.00',
+                    'order' => 2,
+                ],
+            ],
+        ];
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn () => $payments->registerPayment(
+                $payload,
+                static function (
+                    \PDO $txDb,
+                    array $paymentPayload,
+                    array $paymentResult
+                ) use ($funds): void {
+                    $funds->allocate($txDb, $paymentPayload, $paymentResult);
+                }
+            ),
+            422
+        );
+
+        Assert::same(
+            'Duplicate enrollment destination in allocation plan',
+            $exception->getMessage()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+    }
+
+    private function singleEnrollmentInvoice(
+        string $idempotencyKey,
+        int $sourceId,
+        int $facturaRelacionada
+    ): array {
+        return Fixtures::invoicePayload([
+            'idempotency_key' => $idempotencyKey,
+            'lines' => [[
+                'concept' => 'Curs',
+                'detail' => 'Curs',
+                'quantity' => '1.00',
+                'unit_price' => '60.00',
+                'base' => '60.00',
+                'import_base' => '60.00',
+                'discount_amount' => '0.00',
+                'taxable_base' => '60.00',
+                'iva_regim' => 'EXEMPT',
+                'exemption_reason' => 'E1',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '60.00',
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $sourceId,
+            ]],
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => $sourceId,
+                'factura_relacionada' => $facturaRelacionada,
+                'idpag' => $facturaRelacionada,
+                'visible_alumne' => 1,
+            ]],
+        ]);
+    }
+
     private function paymentPayload(
         string $uuidFactura,
         string $suffix,
