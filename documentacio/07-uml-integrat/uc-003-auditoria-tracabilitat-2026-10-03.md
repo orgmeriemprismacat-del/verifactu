@@ -347,7 +347,7 @@ El workflow **UC-003 Redsys async checks** s'ha activat al PR #211. El job `uc00
 - label sol·licitada `ubuntu-latest`;
 - `steps = []`.
 
-Això acredita un bloqueig d'assignació/executabilitat d'Actions anterior al codi. No és evidència que els tests passin ni que fallin.
+Això acredita un bloqueig d'assignació/executabilitat d'Actions anterior al codi. La descàrrega del log del job retorna `404 BlobNotFound`, coherent amb el fet que no s'ha arribat a crear cap log d'execució. No és evidència que els tests passin ni que fallin.
 
 ## 11. Revalidació executiva 08/10/2026
 
