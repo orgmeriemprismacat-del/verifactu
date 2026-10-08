@@ -33,7 +33,8 @@ final class CoursePaymentCommercialStager
         string $paidBefore,
         string $contractTotal,
         bool $fractional,
-        string $createdBy
+        string $createdBy,
+        string $sourceChannel = 'WEB'
     ): array {
         $inscription = $this->requiredArray($context, 'inscription');
         $course = $this->requiredArray($context, 'course');
@@ -45,6 +46,10 @@ final class CoursePaymentCommercialStager
         $courseTitle = $this->requiredString($course, 'NOM_CURS', 'course.NOM_CURS');
         $requestedAmount = $this->money($requestedAmount, 'requested amount');
         $paidBefore = $this->money($paidBefore, 'paid before');
+        $sourceChannel = strtoupper(trim($sourceChannel));
+        if (!in_array($sourceChannel, ['WEB', 'REDSYS', 'INTRANET'], true)) {
+            throw SifException::validation('Invalid course commercial source channel');
+        }
         $contractTotal = $this->money($contractTotal, 'contract total');
 
         $paidBeforeCents = $this->moneyToCents($paidBefore);
@@ -78,7 +83,7 @@ final class CoursePaymentCommercialStager
                     'uuid_operation' => $uuidOperation,
                     'idempotency_key' => $idempotencyKey,
                     'operation_type' => 'COURSE_PAYMENT',
-                    'source_channel' => 'WEB',
+                    'source_channel' => $sourceChannel,
                     'source_type' => 'CURS_PAYMENT',
                     'source_id' => $sourceId,
                     'product_type' => 'CURS',
