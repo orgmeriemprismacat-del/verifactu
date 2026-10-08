@@ -73,6 +73,20 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::stringContainsString('Referrer-Policy: no-referrer', $page);
         Assert::stringContainsString('X-Robots-Tag: noindex', $page);
         Assert::stringContainsString("'send_page_view': false", $page);
+        Assert::stringContainsString(
+            "require_once __DIR__ . '/inc/GroupedPaymentLegacyCompatibility.php'",
+            $page
+        );
+        Assert::stringContainsString("'grouped_payment_legacy_access'", $page);
+        Assert::stringContainsString(
+            "\$groupedLegacyPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
+            $page
+        );
+        Assert::stringContainsString(
+            'GroupedPaymentLegacyCompatibility::isAllowed()',
+            $page
+        );
+        Assert::stringContainsString('rawurldecode(', $page);
 
         $migration = strpos($page, 'groupedPaymentFragmentMigration');
         $google = strpos($page, 'www.googletagmanager.com');
@@ -82,7 +96,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::same(true, $migration < $jquery);
     }
 
-    public function testPersistentPaymentConsumerPrefersSecureCookieAndLegacyIsOptIn(): void
+    public function testPersistentPaymentConsumerUsesCookiesOnlyAndLegacyIsTimeBounded(): void
     {
         $root = dirname(__DIR__, 3);
         $source = file_get_contents(
@@ -93,6 +107,10 @@ final class GroupedPaymentAccessTokenBoundaryTest
         }
 
         Assert::stringContainsString(
+            "require_once __DIR__ . '/../inc/GroupedPaymentLegacyCompatibility.php'",
+            $source
+        );
+        Assert::stringContainsString(
             "\$_COOKIE['grouped_payment_access']",
             $source
         );
@@ -101,17 +119,14 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $source
         );
         Assert::stringContainsString(
-            "getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0'",
+            'GroupedPaymentLegacyCompatibility::isAllowed()',
             $source
         );
         Assert::stringContainsString(
-            "getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL') ?: ''",
+            "\$_COOKIE['grouped_payment_legacy_access']",
             $source
         );
-        Assert::stringContainsString(
-            "gmdate('Y-m-d') <= \$legacyUntilRaw",
-            $source
-        );
+        Assert::same(false, str_contains($source, "\$_GET['keyEncr']"));
         Assert::same(false, str_contains($source, 'REQUEST_URI'));
         Assert::stringContainsString('base64_decode($legacyToken, true)', $source);
 
@@ -222,13 +237,13 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $htaccess
         );
         Assert::stringContainsString(
-            'var paymentAjaxUrl = path + "ajax/mostrar_pagina_pagament_grup_automatic.php"',
+            'url: path + "ajax/mostrar_pagina_pagament_grup_automatic.php"',
             $js
         );
-        Assert::stringContainsString(
-            'paymentAjaxUrl += "?keyEncr=" + encodeURIComponent(keyEncr)',
-            $js
-        );
+        Assert::same(false, str_contains($js, 'keyEncr'));
+        Assert::same(false, str_contains($js, 'vectUrlPagina'));
+        Assert::same(false, str_contains($js, 'window.location.pathname'));
+        Assert::same(false, str_contains($js, 'encodeURIComponent(keyEncr)'));
     }
 
     public function testSharedHelperAuthenticatesIvAndCiphertextBeforeDecrypting(): void
