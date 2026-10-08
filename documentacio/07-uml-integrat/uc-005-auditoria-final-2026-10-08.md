@@ -67,7 +67,7 @@ No s'han obert casos fiscals que no disposen de criteri/prova suficient. Aquests
 | Any fiscal server-owned | Sí | Sí | Unit/integration coverage | CI final |
 | Decimal fiscal exacte | Sí | Sí | Tests afegits | CI final |
 | Mapping AEAT central | Sí | Sí | Tests existents | AEAT TEST real |
-| R1–R5 | Sí | Sí | Protocol tests | AEAT TEST real |
+| R1–R5 | Sí | Sí | Protocol tests + compatibilitat origen | AEAT TEST real |
 | DIFERENCIES/I | Sí | Sí | Tests | AEAT TEST real |
 | SUBSTITUCIO/S | Sí | Sí | Tests | AEAT TEST real |
 | `FacturasRectificadas` | Sí | Sí | Tests | AEAT TEST real |
@@ -194,7 +194,7 @@ Els endpoints interns utilitzen:
 3. recupera snapshot AEAT immutable;
 4. normalitza correction;
 5. aplica `policy_version` del servidor;
-6. valida R1–R5 i mode;
+6. valida R1–R5, mode i compatibilitat amb el tipus de factura original;
 7. comprova executabilitat amb el mateix builder UC-005;
 8. calcula `correction_fingerprint`;
 9. calcula `source_fingerprint` sobre factura + registre fiscal original;
@@ -224,7 +224,7 @@ No és un motor jurídic automàtic que dedueixi totes les vies fiscals.
 `ManualRectificationPayloadBuilder`:
 
 - sèrie R;
-- R1–R5 upstream;
+- R1–R4 per originals no simplificades; R5 només quan l'original és F2/R5;
 - DIFERENCIES / SUBSTITUCIO;
 - receptor original per defecte;
 - receptor corregit només en SUBSTITUCIO;
@@ -317,6 +317,16 @@ Això permet rectificar una factura d'un exercici anterior sense reutilitzar-ne 
 `InvoiceService` ja no genera un segon mapping legacy abans del snapshot central.
 
 L'endpoint UC-005 no construeix `AeatRectificationMapper` com a autoritat.
+
+### Compatibilitat del tipus rectificatiu
+
+`FiscalRectificationTypeCompatibility` aplica una regla server-side abans de persistir UC-074 i la torna a comprovar en executar UC-005:
+
+- original simplificada `F2` o línia rectificativa `R5` → només `R5`;
+- original no simplificada → `R5` rebutjat;
+- la UI UC-074 només mostra les opcions compatibles amb `TIPUS_FACTURA` de l'original.
+
+Això evita que una selecció humana formalment vàlida R1–R5 generi un tipus incompatible amb l'original.
 
 ### Fail-closed
 
@@ -574,4 +584,4 @@ La suite incorpora un E2E específic que exigeix:
 - `TipoRectificativa=S`;
 - `ImporteRectificacion` derivat de l'original.
 
-La UI mostra també etiquetes descriptives R1–R5 d'acord amb la nomenclatura AEAT, sense convertir-les en una classificació automàtica.
+La UI mostra etiquetes descriptives segons la nomenclatura AEAT, sense convertir-les en classificació automàtica. R5 només s'ofereix quan l'original és simplificada; en originals no simplificades s'ofereixen R1–R4.
