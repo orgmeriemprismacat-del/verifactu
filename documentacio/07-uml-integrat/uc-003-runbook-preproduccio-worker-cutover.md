@@ -178,6 +178,38 @@ Esperat:
 - el job es reintenta o deriva a incidència segons el tipus d'error;
 - no es crea una nova factura ni un segon CHARGE.
 
+### PP-03-08 — UC-004 multiorigen PACK/GRUP/USOC
+
+Preparar una factura UC-004 que cobreixi exactament les inscripcions del snapshot de PACK o GRUP, o la inscripció USOC alumne.
+
+Esperat en cas compatible:
+- mateix `UUID_FACTURA` abans/després del Redsys;
+- un únic CHARGE per `DS_ORDER`;
+- cap nova numeració fiscal;
+- `covered_origin_count` igual al nombre d'inscripcions cobertes;
+- efectes posteriors específics de variant executats sobre el mateix UUID.
+
+Repetir amb:
+1. només una part de les inscripcions coberta;
+2. inscripcions repartides entre dues factures UC-004;
+3. receptor fiscal diferent;
+4. mateix total global però imports per línia diferents.
+
+Esperat en tots quatre:
+- 409 / INCIDENT;
+- zero nou CHARGE;
+- zero nova factura.
+
+### PP-03-09 — retry idempotent sobre factura ja PAID
+
+Reexecutar exactament el mateix DS_ORDER després d'un processament complet.
+
+Esperat:
+- mateix `UUID_PAYMENT`;
+- `idempotency_reused=true`;
+- no es tracta el saldo 0 com a sobrepagament;
+- una ordre Redsys **nova** sobre saldo 0 continua rebutjada.
+
 ## 5. Drain i cutover
 
 ### Fase A — NORMAL
@@ -248,7 +280,7 @@ Per cada prova o canvi de fase:
 - CI del SHA desplegat s'ha executat realment i és verd, o existeix evidència equivalent controlada i aprovada;
 - preflights `ok=true`;
 - health estructural `ok=true`;
-- PP-03-01 a PP-03-07 complets;
+- PP-03-01 a PP-03-09 complets;
 - worker/timer actiu i observat;
 - drain acreditat;
 - callback legacy retirat/fail-closed en cutover;
