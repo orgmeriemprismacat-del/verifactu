@@ -105,7 +105,9 @@ jobs:
           php -l sif/public/api/course-changes/preview.php
           php -l sif/src/Service/IncidentLifecycleService.php
           php -l sif/public/api/incidents/manage.php
+          php -l sif/scripts/preflight-incidents-panel.php
           php -l sif/tests/Integration/IncidentLifecycleTest.php
+          php -l sif/tests/Integration/IncidentPanelPreflightScriptTest.php
           php -l sif/src/Service/EnrollmentCancellationDecisionValidator.php
           php -l sif/src/Service/EnrollmentCancellationExecutionService.php
           php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
