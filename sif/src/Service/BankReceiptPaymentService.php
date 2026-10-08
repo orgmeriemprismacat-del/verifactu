@@ -1,0 +1,237 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+
+final class BankReceiptPaymentService
+{
+    public function __construct(
+        private ManualPaymentInvoiceRepository $invoices,
+        private PaymentService $payments
+    ) {
+    }
+
+    public function register(array $input): array
+    {
+        $type = $this->receiptType($input['external_receipt_type'] ?? null);
+        $receiptId = $this->requiredString(
+            $input,
+            ['external_receipt_id', 'receipt_id'],
+            'external receipt id'
+        );
+        $amount = $this->money(
+            $input['amount'] ?? $input['import'] ?? null,
+            'bank receipt amount'
+        );
+        $movementDate = $this->requiredString(
+            $input,
+            ['movement_date', 'data_pag', 'dataPag'],
+            'movement_date'
+        );
+        $bank = $this->optionalString($input, ['bank', 'banc']);
+        $createdBy = $this->requiredString(
+            $input,
+            ['created_by', 'user', 'usuari'],
+            'created_by'
+        );
+
+        $rawAllocations = $input['allocations'] ?? null;
+        if (!is_array($rawAllocations) || $rawAllocations === []) {
+            throw SifException::validation(
+                'Bank receipt requires at least one invoice allocation'
+            );
+        }
+
+        $allocations = [];
+        $invoiceNumbers = [];
+        $seenInvoices = [];
+
+        foreach ($rawAllocations as $index => $allocation) {
+            if (!is_array($allocation)) {
+                throw SifException::validation(
+                    'Invalid bank receipt allocation ' . $index
+                );
+            }
+
+            $invoice = $this->resolveInvoice($allocation);
+            $uuidFactura = trim((string) ($invoice['UUID_FACTURA'] ?? ''));
+            if ($uuidFactura === '') {
+                throw SifException::conflict(
+                    'Resolved bank receipt invoice has no UUID'
+                );
+            }
+            if (isset($seenInvoices[$uuidFactura])) {
+                throw SifException::validation(
+                    'Bank receipt invoice may appear only once'
+                );
+            }
+            $seenInvoices[$uuidFactura] = true;
+
+            $allocationAmount = $this->money(
+                $allocation['amount'] ?? $allocation['import'] ?? null,
+                'bank receipt allocation amount'
+            );
+            $allocations[] = [
+                'uuid_factura' => $uuidFactura,
+                'amount' => $allocationAmount,
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ];
+            $invoiceNumbers[] = (string) ($invoice['NUM_VISIBLE'] ?? '');
+        }
+
+        $payload = [
+            'idempotency_key' => $this->idempotencyKey($type, $receiptId),
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => $amount,
+            'movement_date' => $movementDate,
+            'created_by' => $createdBy,
+            'allocations' => $allocations,
+        ];
+
+        if ($bank !== null) {
+            $payload['bank'] = $bank;
+        }
+        if ($type === 'BANK_REFERENCE') {
+            $payload['reference'] = $receiptId;
+        } else {
+            $payload['provider_ref'] = $receiptId;
+        }
+
+        $notes = $this->optionalString($input, ['notes', 'obs', 'observations']);
+        if ($notes !== null) {
+            $payload['notes'] = $notes;
+        }
+
+        $result = $this->payments->registerPayment($payload);
+        $result['external_receipt_type'] = $type;
+        $result['external_receipt_id'] = $receiptId;
+        $result['allocation_count'] = count($allocations);
+        $result['invoice_numbers'] = $invoiceNumbers;
+
+        return $result;
+    }
+
+    private function resolveInvoice(array $allocation): array
+    {
+        $uuid = trim((string) ($allocation['uuid_factura'] ?? ''));
+        $number = trim((string) (
+            $allocation['num_visible']
+            ?? $allocation['invoice_number']
+            ?? $allocation['num_fact']
+            ?? ''
+        ));
+
+        if (($uuid === '') === ($number === '')) {
+            throw SifException::validation(
+                'Bank receipt allocation requires exactly one invoice identifier'
+            );
+        }
+
+        $invoice = $uuid !== ''
+            ? $this->invoices->findByUuid($this->database(), $uuid)
+            : $this->invoices->findByNumVisible($this->database(), $number);
+
+        if ($invoice === null) {
+            throw SifException::validation(
+                'SIF invoice not found for bank receipt allocation'
+            );
+        }
+
+        return $invoice;
+    }
+
+    private ?\PDO $db = null;
+
+    public function withDatabase(\PDO $db): self
+    {
+        $this->db = $db;
+        return $this;
+    }
+
+    private function database(): \PDO
+    {
+        if (!$this->db instanceof \PDO) {
+            throw new \RuntimeException(
+                'BankReceiptPaymentService requires a SIF database'
+            );
+        }
+
+        return $this->db;
+    }
+
+    private function receiptType(mixed $value): string
+    {
+        $type = strtoupper(trim((string) $value));
+        if (!in_array($type, ['BANK_REFERENCE', 'PROVIDER_REF'], true)) {
+            throw SifException::validation(
+                'Bank receipt type must be BANK_REFERENCE or PROVIDER_REF'
+            );
+        }
+
+        return $type;
+    }
+
+    private function idempotencyKey(string $type, string $receiptId): string
+    {
+        $key = 'BANK_RECEIPT|' . $type . ':' . trim($receiptId);
+        if (mb_strlen($key, 'UTF-8') <= 120) {
+            return $key;
+        }
+
+        return 'BANK_RECEIPT|HASH:' . hash('sha256', $key);
+    }
+
+    private function money(mixed $value, string $label): string
+    {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function requiredString(
+        array $input,
+        array $keys,
+        string $label
+    ): string {
+        $value = $this->optionalString($input, $keys);
+        if ($value === null) {
+            throw SifException::validation('Missing ' . $label);
+        }
+
+        return $value;
+    }
+
+    private function optionalString(array $input, array $keys): ?string
+    {
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $input)) {
+                continue;
+            }
+            $value = trim((string) $input[$key]);
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+}
