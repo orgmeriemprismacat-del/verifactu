@@ -117,7 +117,7 @@ final class VersionPanelUiContractTest
         }
     }
 
-    public function testControlledPreproductionE2eHasTripleMutationGuard(): void
+    public function testControlledPreproductionE2eHasExplicitTargetMutationGuards(): void
     {
         $script = $this->read('scripts/e2e-version-governance-preproduction.php');
 
@@ -126,8 +126,13 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("in_array('--execute', $args, true)", $script);
         Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
         Assert::stringContainsString('SIF_UC010_E2E_EXPECTED_DB', $script);
+        Assert::stringContainsString('SIF_UC010_E2E_PRODUCTION_DB', $script);
         Assert::stringContainsString('SELECT DATABASE()', $script);
         Assert::stringContainsString('database_matches_expected', $script);
+        Assert::stringContainsString('production_database_configured', $script);
+        Assert::stringContainsString('expected_database_not_production', $script);
+        Assert::stringContainsString('database_not_production', $script);
+        Assert::stringContainsString('test_database_name_safe', $script);
         Assert::stringContainsString("'production_authorized' => false", $script);
         Assert::stringContainsString("'dry-run'", $script);
         Assert::stringContainsString('activation_replay_reused', $script);
