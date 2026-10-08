@@ -101,6 +101,48 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
     }
 
+    public function testCrossYearReplayUsesOriginalFiscalYearWithoutRenumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|FISCAL-YEAR|REPLAY-AFTER-NEW-YEAR',
+            'source_channel' => 'INTRANET',
+        ]);
+        $first = self::serviceFor($db)->issueInvoice($payload);
+        Assert::same(true, $first['ok']);
+
+        // Simulate retry processing in the next fiscal year. The request
+        // refers to the same immutable invoice, not a new issue.
+        $nextYearResolver = new FiscalYearResolver(
+            new \DateTimeImmutable('2027-01-01T00:05:00+01:00')
+        );
+        $replay = self::serviceFor($db, $nextYearResolver)->issueInvoice($payload);
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $replay['uuid_factura']);
+        Assert::same($first['num_visible'], $replay['num_visible']);
+
+        // Also support replay of originally omitted, server-assigned year.
+        $withoutYear = $payload;
+        unset($withoutYear['year']);
+        $replayWithoutYear = self::serviceFor($db, $nextYearResolver)
+            ->issueInvoice($withoutYear);
+        Assert::same(true, $replayWithoutYear['idempotency_reused']);
+
+        // A different explicitly supplied year is a changed idempotent
+        // command and must not be accepted as the same invoice.
+        $changedYear = $payload;
+        $changedYear['year'] = 2027;
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($changedYear),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     public function testIssueInvoiceCreatesFiscalRecordAndQueue(): void
     {
         $db = TestDatabase::fresh();
