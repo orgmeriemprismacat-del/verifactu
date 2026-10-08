@@ -53,6 +53,17 @@ final class RedsysCoursePaymentStatusService
             );
         }
 
+        if ($notificationStatus === 'REVIEW') {
+            return $this->result(
+                $dsOrder,
+                $idpag,
+                'REVIEW',
+                null,
+                null,
+                null
+            );
+        }
+
         if ($notificationStatus !== 'VALIDATED') {
             return $this->result($dsOrder, $idpag, 'PENDING', null, null, null);
         }
