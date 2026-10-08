@@ -64,6 +64,18 @@ final class RedsysPaymentIntentService
             throw SifException::validation('Redsys gift payment intent source ID must be numeric');
         }
 
+        // Response contract is server-validated and intentionally excludes
+        // fiscal billing/PII or the full frozen snapshot. A web checkout may
+        // compare these fields fail-closed before creating Redsys merchant data.
+        $responseContract = [
+            'idpag' => $intent['idpag'],
+            'source_type' => $intent['source_type'],
+            'source_id' => $intent['source_id'],
+            'expected_amount' => $intent['expected_amount'],
+            'currency' => $intent['currency'],
+            'terminal' => $intent['terminal'],
+        ];
+
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
             if (!$this->sameIntent($existing, $intent)) {
@@ -75,10 +87,10 @@ final class RedsysPaymentIntentService
                 'ds_order' => $existing['DS_ORDER'],
                 'status' => $existing['STATUS'],
                 'idempotency_reused' => true,
-            ];
+            ] + $responseContract;
         }
 
-        return $this->intents->insert($db, $intent);
+        return $this->intents->insert($db, $intent) + $responseContract;
     }
 
     private function validatePackSnapshot(
