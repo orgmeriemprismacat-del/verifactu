@@ -67,6 +67,26 @@ final class LegacyUsocCourseChangePricingResolverTest
         }, 409);
     }
 
+    public function testAmbiguousActiveUsocPriceFailsClosed(): void
+    {
+        $source = new LegacyUsocCourseChangePricingFakeSource();
+        $source->ambiguousUsocPrice = true;
+
+        Assert::throws(
+            \RuntimeException::class,
+            static function () use ($source): void {
+                (new \LegacyUsocCourseChangePricingResolver($source))->resolve(
+                    880,
+                    '2027',
+                    '01',
+                    'CURS-B',
+                    1
+                );
+            },
+            409
+        );
+    }
+
     public function testNonFeeChangeDoesNotReadManagementFee(): void
     {
         $source = new LegacyUsocCourseChangePricingFakeSource();
@@ -144,6 +164,7 @@ final class LegacyUsocCourseChangePricingFakeSource
     ];
 
     public string $studentPrice = '75.00';
+    public bool $ambiguousUsocPrice = false;
     public ?string $managementFeeHours = null;
     public ?string $usocEffectiveDate = null;
     public int $editionCalls = 0;
@@ -186,6 +207,12 @@ final class LegacyUsocCourseChangePricingFakeSource
         string $effectiveDate
     ): string {
         $this->usocEffectiveDate = $effectiveDate;
+        if ($this->ambiguousUsocPrice) {
+            throw new \RuntimeException(
+                'A single active USOC target price is required',
+                409
+            );
+        }
         return $this->studentPrice;
     }
 
