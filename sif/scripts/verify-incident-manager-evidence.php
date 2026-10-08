@@ -109,13 +109,15 @@ try {
         $result['checks']['resolve_evidence_payload_present'] =
             actionHasEvidence($actions, 'RESOLVE');
 
-        $flow = managerFlow($actions);
+        $flow = managerFlow($actions, $incidentId);
         $result['flow'] = $flow['summary'];
         $result['checks']['manager_flow_same_cycle'] = $flow['same_cycle'];
         $result['checks']['manager_flow_order_valid'] = $flow['order_valid'];
         $result['checks']['manager_flow_same_actor'] = $flow['same_actor'];
         $result['checks']['manager_flow_final_resolve_is_last_action'] =
             $flow['final_resolve_is_last_action'];
+        $result['checks']['manager_flow_panel_origin_contract'] =
+            $flow['panel_origin_contract'];
     } else {
         foreach ([
             'synthetic_manager_incident',
@@ -142,6 +144,7 @@ try {
             'manager_flow_order_valid',
             'manager_flow_same_actor',
             'manager_flow_final_resolve_is_last_action',
+            'manager_flow_panel_origin_contract',
         ] as $check) {
             $result['checks'][$check] = false;
         }
@@ -174,7 +177,8 @@ exit($result['ok'] ? 0 : 1);
 function actionRows(PDO $db, int $incidentId): array
 {
     $stmt = $db->prepare(
-        'SELECT ACTION_TYPE, ACTOR_ID, ACTOR_ROLE, EVIDENCE_JSON, CORRELATION_ID, CREATED_AT, ID
+        'SELECT ACTION_TYPE, ACTOR_ID, ACTOR_ROLE, EVIDENCE_JSON, CORRELATION_ID,
+                IDEMPOTENCY_KEY, CREATED_AT, ID
          FROM sif_incident_action
          WHERE INCIDENT_ID = ?
          ORDER BY CREATED_AT, ID'
@@ -183,7 +187,7 @@ function actionRows(PDO $db, int $incidentId): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function managerFlow(array $actions): array
+function managerFlow(array $actions, int $incidentId): array
 {
     $normalized = [];
     foreach ($actions as $index => $action) {
@@ -192,6 +196,8 @@ function managerFlow(array $actions): array
             'id' => (int) ($action['ID'] ?? 0),
             'type' => strtoupper(trim((string) ($action['ACTION_TYPE'] ?? ''))),
             'actor_id' => trim((string) ($action['ACTOR_ID'] ?? '')),
+            'correlation_id' => trim((string) ($action['CORRELATION_ID'] ?? '')),
+            'idempotency_key' => trim((string) ($action['IDEMPOTENCY_KEY'] ?? '')),
             'created_at' => (string) ($action['CREATED_AT'] ?? ''),
         ];
     }
@@ -259,6 +265,11 @@ function managerFlow(array $actions): array
         && $actorIds[0] === $actorIds[1]
         && $actorIds[1] === $actorIds[2];
 
+    $panelOriginContract = $sameCycle
+        && panelActionContract($normalized[$assignIndex] ?? null, 'ASSIGN', $incidentId)
+        && panelActionContract($normalized[$evidenceIndex] ?? null, 'EVIDENCE', $incidentId)
+        && panelActionContract($normalized[$finalResolveIndex] ?? null, 'RESOLVE', $incidentId);
+
     $lastIndex = $normalized === [] ? null : count($normalized) - 1;
     $finalResolveIsLastAction = $finalResolveIndex !== null
         && $lastIndex !== null
@@ -280,6 +291,7 @@ function managerFlow(array $actions): array
         'same_cycle' => $sameCycle,
         'order_valid' => $sameCycle,
         'same_actor' => $sameActor,
+        'panel_origin_contract' => $panelOriginContract,
         'final_resolve_is_last_action' => $finalResolveIsLastAction,
         'summary' => [
             'cycle_start' => $summaryFor($cycleStartIndex),
@@ -288,6 +300,31 @@ function managerFlow(array $actions): array
             'resolve' => $summaryFor($finalResolveIndex),
         ],
     ];
+}
+
+function panelActionContract(?array $action, string $panelAction, int $incidentId): bool
+{
+    if ($action === null || $incidentId < 1) {
+        return false;
+    }
+
+    $prefix = 'PANEL|' . strtoupper($panelAction) . '|' . $incidentId . '|';
+    $idempotencyKey = (string) ($action['idempotency_key'] ?? '');
+    $correlationId = strtolower((string) ($action['correlation_id'] ?? ''));
+
+    if (!str_starts_with($idempotencyKey, $prefix)) {
+        return false;
+    }
+
+    $operationId = strtolower(substr($idempotencyKey, strlen($prefix)));
+    if (preg_match(
+        '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+        $operationId
+    ) !== 1) {
+        return false;
+    }
+
+    return $correlationId !== '' && hash_equals($correlationId, $operationId);
 }
 
 function actionHasEvidence(array $actions, string $type): bool
