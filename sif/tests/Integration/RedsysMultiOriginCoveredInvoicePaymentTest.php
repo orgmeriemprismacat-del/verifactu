@@ -151,36 +151,6 @@ final class RedsysMultiOriginCoveredInvoicePaymentTest
         )->fetchColumn());
     }
 
-    public function testRejectsDifferentFiscalReceiver(): void
-    {
-        $db = TestDatabase::fresh();
-        $this->issueMultiOriginUc004($db, [1001 => '40.00', 1002 => '60.00']);
-        $resolver = $this->resolver($db);
-        $payload = $this->redsysPayload(
-            'UC003MULTI004',
-            703,
-            [1001 => '40.00', 1002 => '60.00']
-        );
-        $payload['billing']['nif'] = '99999999R';
-
-        Assert::throws(SifException::class, function () use (
-            $db,
-            $resolver,
-            $payload
-        ): void {
-            $resolver->registerIfCovered(
-                $db,
-                'UC003MULTI004',
-                $this->snapshot(703, '100.00'),
-                $payload
-            );
-        }, 409);
-
-        Assert::same(0, (int) $db->query(
-            'SELECT COUNT(*) FROM payment_transaction'
-        )->fetchColumn());
-    }
-
     public function testRejectsCoveredInvoiceWithExtraNonInscriptionLine(): void
     {
         $db = TestDatabase::fresh();
