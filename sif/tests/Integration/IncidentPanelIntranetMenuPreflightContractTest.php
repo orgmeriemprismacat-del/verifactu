@@ -31,6 +31,7 @@ final class IncidentPanelIntranetMenuPreflightContractTest
         Assert::stringContainsString("'bridge' => bridgeEvidence", $source);
         Assert::stringContainsString('uc-008-intranet-bridge-contract', $source);
         Assert::stringContainsString("'environment' => $environment", $source);
+        Assert::stringContainsString("'checked_at' =>", $source);
         Assert::stringContainsString("'internal_host'", $source);
         Assert::stringContainsString("'panel_host'", $source);
         Assert::stringContainsString('internal_client_contract', $source);
