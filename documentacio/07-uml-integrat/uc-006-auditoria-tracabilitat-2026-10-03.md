@@ -5,7 +5,7 @@
 > 1. **Baixa:** ja existeix orquestració econòmica UC-006 executable mitjançant `EnrollmentCancellationExecutionService`; no s'ha de mantenir «sense orquestrador» com a blocker general.
 > 2. **Refund en baixa:** requereix `refund_confirmed`, canal, referència externa i timestamp abans de crear `REFUND`; continua pendent verificació automàtica del proveïdor extern.
 > 3. **Saldo/compensació:** `CreditBalanceService` comprova titular fiscal contra factura destí; la titularitat ja no és un blocker global d'aquesta primitiva.
-> 4. **Canvi de curs:** `CourseChangeCommandService` persisteix `course_change_economic_movement`, però encara no executa totes les primitives econòmiques UC-006. Aquest és el principal blocker funcional actual.
+> 4. **Canvi de curs:** la branca 08/10 incorpora `ECONOMIC_PENDING`, `CourseChangeEconomicExecutionService` i `CourseChangeFundReconciliationService`. Els moviments monetaris es materialitzen abans de Moodle i queden auditats amb `operational_event`. Resta CI/E2E i el cas `APPLY_CREDIT` quan no hi ha factura destí SIF única.
 > 5. **Verificació:** la PR #136 té `UC-006 SIF economic flow checks` en **success**. Els canvis posteriors necessiten reexecució satisfactòria i E2E `sif_test`/`sif_pre`.
 > 6. **Anul·lació legacy:** `A TORNAR` continua sense ser prova d'un retorn SIF; el guard SIF evita usar el camí legacy sobre objectes governats pel SIF.
 
@@ -18,11 +18,14 @@
 | COMPENSATION + `COMPENSATION_ALLOCATION` | sí | sí | CI base PR #136 + tests titularitat | E2E actual |
 | Baixa → decisió UC-006 | sí, documents antics a reconciliar | sí | estàtic + tests de servei | E2E intranet/Moodle |
 | Canvi curs → planner/event | sí | sí | tests presents | reexecució actual |
-| Canvi curs → efecte econòmic real | sí com a FINAL | parcial | no | **bloquejant** |
+| Canvi curs → efecte econòmic real | sí | **sí a branca 08/10** | proves ampliades, CI pendent | E2E + factura destí per `APPLY_CREDIT` |
 | Anul·lació factura legacy | risc documentat | legacy protegit | estàtic | no usar com a REFUND |
 | UML ACTUAL | sí però antic | — | — | actualitzar |
 | preproducció | pla existent | — | no | **bloquejant** |
 
+
+> 7. **Conservació del ledger:** `EXTERNAL_ALLOCATION`, `REFUND_EXIT` i `COMPENSATION_ALLOCATION` reutilitzen ara el mateix moviment econòmic encara que un reconciliador arribi amb una clau tècnica diferent; l'atribució externa i la compensació no poden superar el moviment de pagament confirmat.
+> 8. Les afirmacions posteriors d'aquest document que indiquin «wiring canvi de curs pendent», «titularitat pendent» o «sense orquestrador» descriuen l'estat històric del 03–04/10 i queden superades per aquest addendum.
 
 ## 1. Objecte de l’auditoria
 
