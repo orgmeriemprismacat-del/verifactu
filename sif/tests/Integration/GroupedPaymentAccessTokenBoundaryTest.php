@@ -64,7 +64,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
         Assert::stringContainsString('groupedPaymentFragmentMigration', $page);
-        Assert::stringContainsString("preg_match('/^gp2\\\\.[A-Za-z0-9_-]+$/D'", $page);
+        Assert::stringContainsString("preg_match('/^gp2\\.[A-Za-z0-9_-]+$/D'", $page);
         Assert::stringContainsString(
             "header('Location: https://www.prisma.cat/pagaments/', true, 303)",
             $page
