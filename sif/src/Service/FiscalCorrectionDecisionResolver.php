@@ -16,11 +16,13 @@ final class FiscalCorrectionDecisionResolver
         private ?string $expectedSourceEnvironment = null,
         private bool $requireSourceFingerprint = false,
         private ?ManualPaymentInvoiceRepository $invoices = null,
-        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
         $this->invoices ??= new ManualPaymentInvoiceRepository();
         $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
+        $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
         if ($this->expectedPolicyVersion !== null) {
             $this->expectedPolicyVersion = trim($this->expectedPolicyVersion);
             if ($this->expectedPolicyVersion === '') {
@@ -119,6 +121,10 @@ final class FiscalCorrectionDecisionResolver
                 );
             }
 
+            $this->sourceGuard->assertUsable(
+                $currentInvoice,
+                $currentFiscalRecord
+            );
             $actualSourceFingerprint = $this->sourceFingerprints->calculate(
                 $currentInvoice,
                 $currentFiscalRecord
