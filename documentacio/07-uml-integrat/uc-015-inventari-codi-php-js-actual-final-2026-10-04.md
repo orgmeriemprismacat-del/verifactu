@@ -10,7 +10,7 @@ La família documental d'UC-015 ja existeix: fitxa funcional, UML integrat, clas
 
 Aquesta passada afegeix l'inventari que faltava per poder respondre de manera directa a «quin PHP/JS real implementa cada bloc?».
 
-**Conclusió actualitzada 08/10:** el nucli fiscal/econòmic continua sense gap P0/P1. SEC-015-01 queda corregit i verificat al PR #171 (**121/0 selectiu; 1305/0 global**). La reauditoria detecta **SEC-015-02** a l'accés persistent `/pagaments/...`: PR #216 implementa `GroupedPaymentAccessToken gp2`, URL fragment, POST→cookie HttpOnly i URL neta. Resten CI del PR #216, inventari/cutover del format legacy compartit i acceptació runtime.
+**Conclusió actualitzada 08/10:** el nucli fiscal/econòmic continua sense gap P0/P1. SEC-015-01 queda corregit i verificat al PR #171 (**121/0 selectiu; 1305/0 global**). La reauditoria detecta **SEC-015-02** a l'accés persistent `/pagaments/...`: PR #216 implementa `GroupedPaymentAccessToken gp2`, URL fragment, POST→cookie HttpOnly i URL neta. Resten CI executable del PR #216, cutover time-boxed dels enllaços legacy ja emesos i acceptació runtime.
 
 ## 2. PK-A01 · Llistat de packs
 
@@ -261,7 +261,7 @@ El PR #149 acredita el baseline anterior amb **971/0**. El PR #171 acredita PK-A
 3. Acreditar el drenatge/transport real de l'outbox PACK i el seu cutover operatiu.
 4. Validar en navegador/preproducció la confirmació v2: token correcte, IV/ciphertext manipulat, caducat, POST/cookie i compatibilitat de desplegament.
 5. Validar SEC-015-02: `gp2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada, legacy dins/fuera de finestra, neteja de cookies creuades i absència total de `keyEncr` a la query.
-6. Inventariar i retirar/acotar els productors/consumidors legacy de `/pagaments/`; no deixar `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` com a configuració indefinida.
+6. Retirar el fallback dels enllaços ja emesos després de la data límit; no deixar `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` sense `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL` vigent.
 7. Mantenir el gate selectiu UC-015 verd en qualsevol canvi que afecti el circuit.
 
 
