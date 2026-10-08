@@ -64,3 +64,8 @@ Amb `--legacy-id=9123`, només s'exigeix el payload de la factura filtrada si en
 - un candidat `ok=true` amb el mateix `payload_hash` que els bytes que es volen executar en producció.
 
 El SHA-256 de **tot el fitxer d'evidència** també ha de constar al production gate del lot. Canviar el payload o canviar l'evidència invalida l'autorització.
+
+
+## Evidència material opcional per tancament
+
+`--material-evidence-file=<path>` carrega una evidència aprovada amb `HistoricalInvoiceMaterialEvidenceVerifier`. No és necessària per validar candidates noves, però sí per fer que `ready_to_close_reconciliation` pugui arribar a `true` quan `web.factures` no conté prou informació fiscal. L'evidència només és vàlida si coincideix amb el `sif_material_hash` actual i amb un PDF/XML original verificat físicament.
