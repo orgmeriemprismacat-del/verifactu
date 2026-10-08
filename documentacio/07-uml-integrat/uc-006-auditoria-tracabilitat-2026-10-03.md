@@ -463,7 +463,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 | UC006-T02 | baixa amb dret però retorn encara no executat | PENDENT evidence layer → RETURN_PENDING |
 | UC006-T03 | refund confirmat vinculat a inscripció | test de `REFUND_EXIT` afegit; CI pendent |
 | UC006-T04 | reintent mateix refund | mateix UUID_PAYMENT + una sola sortida; test afegit |
-| UC006-T05 | mateix retorn via Redsys i manual | PENDENT identitat cross-channel |
+| UC006-T05 | mateixa referència externa amb claus/camins diferents | `payment_external_receipt_claim` + `PaymentService::assertSameEconomicReceipt()` reutilitzen el mateix `UUID_PAYMENT`; test `testSameExternalRefundReferenceReusesAcrossDifferentKeys` afegit · CI pendent |
 | UC006-T06 | sortida superior al dret disponible | bloqueig + rollback implementat; test afegit |
 | UC006-T07 | compensació a inscripció no present a factura | 409 + rollback implementat; test afegit |
 | UC006-T08 | mateixa K saldo + mateix payload | mateix UUID_CREDIT; test afegit |
