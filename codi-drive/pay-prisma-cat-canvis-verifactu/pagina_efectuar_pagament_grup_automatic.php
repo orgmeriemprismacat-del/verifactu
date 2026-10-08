@@ -2,7 +2,7 @@
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
-$validatedGroupIntent = null;
+$validatedGroupCheckout = null;
 $packOrder = null;
 $groupOrder = null;
 $packCallbackUrl = null;
@@ -113,6 +113,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
 
             if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
+                if ($preflightTypes !== ['G']) {
+                    throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
+                }
                 $paymentAllowed = in_array(
                     $packPaymentUrl,
                     [
@@ -124,35 +127,32 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
                     throw new RuntimeException('REDSYS_GROUP_CONFIGURATION_NOT_AVAILABLE');
                 }
-                if ($preflightTypes !== ['G']) {
-                    throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
-                }
 
-                $requestedGroupAmount = trim(str_replace(
-                    ',',
-                    '.',
-                    (string) ($_POST['importPagare'] ?? '')
-                ));
-                if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
-                    throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
-                }
-                $requestedGroupAmount = number_format(
-                    (float) $requestedGroupAmount,
-                    2,
-                    '.',
-                    ''
+                require_once __DIR__ . '/inc/GroupPaymentGate.php';
+                require_once __DIR__ . '/inc/SifPaymentIntentClient.php';
+
+                $validatedGroupCheckout = GroupPaymentGate::assertCanPrepare(
+                    $preflightDb->connexio,
+                    $_POST
                 );
 
-                require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
-                $validatedGroupIntent = (new SifRedsysGroupIntentClient())->create(
-                    (int) $preflightIdpag,
-                    $requestedGroupAmount,
-                    $packTerminal
-                );
-                $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
-                if ($groupOrder === '') {
-                    throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
+                $groupOrder = (string) random_int(100000000000, 999999999999);
+                $intent = (new SifPaymentIntentClient())->create([
+                    'ds_order' => $groupOrder,
+                    'idpag' => (int) $validatedGroupCheckout['idpag'],
+                    'source_type' => 'GRUP',
+                    'source_id' => (string) $validatedGroupCheckout['source_id'],
+                    'expected_amount' => (string) $validatedGroupCheckout['payment_amount'],
+                    'currency' => 'EUR',
+                    'terminal' => $packTerminal,
+                    'snapshot' => $validatedGroupCheckout['snapshot'],
+                ]);
+
+                $canonicalGroupOrder = trim((string) ($intent['ds_order'] ?? ''));
+                if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $canonicalGroupOrder) !== 1) {
+                    throw new RuntimeException('GROUP_INTENT_ORDER_MISMATCH');
                 }
+                $groupOrder = $canonicalGroupOrder;
 
                 $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
                 $callbackParts = parse_url($groupCallbackUrl);
@@ -203,12 +203,12 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
 }
-if ($validatedGroupIntent !== null) {
-    $checkoutDisplayDni = (string) ($validatedGroupIntent['billing']['nif'] ?? '');
-    $checkoutDisplayName = (string) ($validatedGroupIntent['billing']['name'] ?? '');
-    $checkoutDisplayEmail = (string) ($validatedGroupIntent['billing']['email'] ?? '');
-    $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
-    $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
+if ($validatedGroupCheckout !== null) {
+    $checkoutDisplayDni = (string) ($validatedGroupCheckout['responsible']['nif'] ?? '');
+    $checkoutDisplayName = (string) ($validatedGroupCheckout['responsible']['name'] ?? '');
+    $checkoutDisplayEmail = (string) ($validatedGroupCheckout['responsible']['email'] ?? '');
+    $checkoutDisplayImport = (string) $validatedGroupCheckout['total_amount'];
+    $checkoutDisplayPaid = (string) $validatedGroupCheckout['already_paid_amount'];
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
@@ -341,20 +341,20 @@ if ($validatedGroupIntent !== null) {
          $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
          $frac = 0;
       }
-      if ($validatedGroupIntent !== null) {
-         $idPag = (int) $validatedGroupIntent['idpag'];
+      if ($validatedGroupCheckout !== null) {
+         $idPag = (int) $validatedGroupCheckout['idpag'];
          $tipusInsc = 'G';
-         $dniTitularPag = trim((string) ($validatedGroupIntent['billing']['nif'] ?? ''));
-         $nomTitularPag = (string) ($validatedGroupIntent['billing']['name'] ?? '');
-         $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
-         if ($dniTitularPag === '' || trim($nomTitularPag) === '') {
+         $dniTitularPag = trim((string) ($validatedGroupCheckout['responsible']['nif'] ?? ''));
+         $nomTitularPag = (string) ($validatedGroupCheckout['responsible']['name'] ?? '');
+         $email = (string) ($validatedGroupCheckout['responsible']['email'] ?? '');
+         if ($dniTitularPag === '' || trim($nomTitularPag) === '' || trim($email) === '') {
             http_response_code(409);
             exit('Aquest pagament de grup no està disponible.');
          }
-         $importAPagar = (string) $validatedGroupIntent['total_amount'];
-         $importPagare = (float) $validatedGroupIntent['amount'];
-         $importPagat = (float) $validatedGroupIntent['paid_before'];
-         $frac = ((float) $validatedGroupIntent['pending_before'] > $importPagare) ? 1 : 0;
+         $importAPagar = (string) $validatedGroupCheckout['total_amount'];
+         $importPagare = (float) $validatedGroupCheckout['payment_amount'];
+         $importPagat = (float) $validatedGroupCheckout['already_paid_amount'];
+         $frac = $importPagare < ((float) $importAPagar - $importPagat) ? 1 : 0;
       }
 
       $titular=stripslashes($nomTitularPag);
@@ -365,7 +365,7 @@ if ($validatedGroupIntent !== null) {
       // Valores de entrada
       $fuc="11250743";
       $terminal="1";
-      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
+      if ($validatedPackCheckout !== null || $validatedGroupCheckout !== null) {
          $fuc = $packMerchantCode;
          $terminal = $packTerminal;
       }
@@ -375,7 +375,7 @@ if ($validatedGroupIntent !== null) {
          $order = (string) $packOrder;
          $id = $order;
       }
-      else if ($validatedGroupIntent !== null) {
+      else if ($validatedGroupCheckout !== null) {
          $order = (string) $groupOrder;
          $id = $order;
       }
@@ -394,7 +394,7 @@ if ($validatedGroupIntent !== null) {
 
       if ( $tipusInsc == 'G' ) {
          if ($groupCutoverEnabled) {
-            if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
+            if ($validatedGroupCheckout === null || $groupCallbackUrl === null) {
                http_response_code(409);
                exit('Aquest pagament de grup no està disponible.');
             }
@@ -416,7 +416,7 @@ if ($validatedGroupIntent !== null) {
 
       $amount=$importPagare * 100;
 
-      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
+      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupCheckout !== null)
          ? $packPaymentUrl
          : 'https://sis.redsys.es/sis/realizarPago';
 
@@ -424,6 +424,10 @@ if ($validatedGroupIntent !== null) {
 
       if ($validatedPackCheckout !== null) {
          $producto = 'Pack P' . (string) $validatedPackCheckout['pack_id'];
+         $redsysTitular = trim($nomTitularPag);
+      }
+      elseif ($validatedGroupCheckout !== null) {
+         $producto = 'Grup IDPAG ' . (string) $validatedGroupCheckout['idpag'];
          $redsysTitular = trim($nomTitularPag);
       }
       else {
