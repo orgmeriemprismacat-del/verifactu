@@ -291,6 +291,42 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRejectsCorrectedBillingIdentityThatAeatMapperWouldReject(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|INVALID-BILLING-ID',
+        ]));
+
+        $correction = $this->correction();
+        $correction['mode'] = 'SUBSTITUCIO';
+        $correction['billing'] = [
+            'name' => 'Empresa Corregida, SL',
+            'nif' => 'INVALID-NIF',
+        ];
+        $approval = $this->approval();
+        $approval['rectification_mode'] = 'SUBSTITUCIO';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a025'),
+                $issued['uuid_factura'],
+                $correction,
+                $approval
+            ),
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testApprovesSimpleTaxedRectificationWithExplicitFiscalBlock(): void
     {
         $db = TestDatabase::fresh();
