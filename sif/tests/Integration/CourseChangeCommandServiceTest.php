@@ -716,6 +716,16 @@ final class CourseChangeCommandServiceTest
         Assert::same('ACADEMIC_PENDING', $economic['status']);
         Assert::same('0.00', $economic['remaining_source_funds']);
         Assert::same(
+            'COURSE_CHANGE_FUNDS',
+            (string) $db->query(
+                "SELECT ECONOMIC_IMPACT
+                 FROM operational_event
+                 WHERE OPERATION_TYPE =
+                    'COURSE_CHANGE_ECONOMIC_EXECUTION'
+                 LIMIT 1"
+            )->fetchColumn()
+        );
+        Assert::same(
             '33333333-3333-4333-8333-333333333333',
             $economic['executions']['APPLY_CREDIT']['target_invoice_binding']
                 ['uuid_factura']
