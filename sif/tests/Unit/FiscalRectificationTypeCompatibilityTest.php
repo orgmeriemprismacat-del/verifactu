@@ -20,21 +20,18 @@ final class FiscalRectificationTypeCompatibilityTest
         );
     }
 
-    public function testSimplifiedInvoiceRequiresR5(): void
+    public function testF2SourceFailsClosedUntilBusinessFlowIsAccredited(): void
     {
-        Assert::throws(
-            SifException::class,
-            fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
-                ['TIPUS_FACTURA' => 'F2'],
-                'R4'
-            ),
-            409
-        );
-
-        (new FiscalRectificationTypeCompatibility())->assertCompatible(
-            ['TIPUS_FACTURA' => 'F2'],
-            'R5'
-        );
+        foreach (['R1', 'R2', 'R3', 'R4', 'R5'] as $type) {
+            Assert::throws(
+                SifException::class,
+                fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                    ['TIPUS_FACTURA' => 'F2'],
+                    $type
+                ),
+                409
+            );
+        }
     }
 
     public function testAlreadyRectificativeSourceFailsClosed(): void
@@ -49,6 +46,18 @@ final class FiscalRectificationTypeCompatibilityTest
                 409
             );
         }
+    }
+
+    public function testF3SourceIsOutsideDeclaredScope(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                ['TIPUS_FACTURA' => 'F3'],
+                'R4'
+            ),
+            409
+        );
     }
 
     public function testOrdinaryInvoiceAllowsR1ToR4(): void
