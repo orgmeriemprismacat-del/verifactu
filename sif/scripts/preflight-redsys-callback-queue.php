@@ -19,6 +19,9 @@ $checks = [
     'queue_health_verifier_present' => is_file(
         $baseDir . '/scripts/verify-redsys-callback-queue-health.php'
     ),
+    'callback_evidence_verifier_present' => is_file(
+        $baseDir . '/scripts/verify-redsys-callback-evidence.php'
+    ),
     'systemd_service_template_present' => is_file(
         $baseDir . '/deploy/systemd/prisma-redsys-callback-worker.service.example'
     ),
