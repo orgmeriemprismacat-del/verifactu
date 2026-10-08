@@ -35,6 +35,7 @@ $relativeFiles = [
     'Integration/RedsysCallbackTest.php',
     'Integration/RedsysCallbackWorkerTest.php',
     'Integration/RedsysCourseCutoverBoundaryTest.php',
+    'Integration/RedsysCourseCandidateAssetTest.php',
     'Integration/RedsysCourseEndToEndSimulatedTest.php',
     'Integration/RedsysCourseInvoiceServiceTest.php',
     'Integration/RedsysCourseLegacyFallbackBoundaryTest.php',
