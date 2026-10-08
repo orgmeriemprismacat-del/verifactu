@@ -162,9 +162,7 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 
 **Problema:** PACK, GRUP i USOC_ALUMNE també contenen relacions `INSCRIPCIO`; una factura UC-004 prèvia podia existir encara que només CURS tingués resolver.
 
-**Correcció 08/10:** els tres handlers criden `issueInvoiceRespectingBeforePaymentCoverage()`. Si existeix qualsevol cobertura UC-004, el flux falla tancat amb conflicte abans de nova numeració. REGAL queda fora perquè el seu origen és `REGAL`.
-
-**Decisió pendent de negoci:** si una factura UC-004 multiorigen s'ha de reutilitzar funcionalment per PACK/GRUP/USOC. La doble emissió silenciosa ja no és possible en el camí protegit.
+**Correcció final 08/10:** PACK, GRUP i USOC injecten el mateix `RedsysCoveredInvoicePaymentService` que CURS. El resolver exigeix cobertura completa de totes les `INSCRIPCIO`, un únic `UUID_FACTURA`, receptor fiscal coincident, total coincident i conjunt exacte `SOURCE_ID → TOTAL` de línies. Si tot coincideix registra/reutilitza el CHARGE sobre la factura existent; cobertura parcial, UUIDs diferents o contracte incompatible → 409. REGAL queda fora perquè el seu origen és `REGAL`.
 
 ### UC03-FIX-09 — autoritat immutable en previews/processadors directes
 
@@ -175,6 +173,21 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 ### UC03-FIX-10 — JS candidat versionat
 
 **Correcció 08/10:** incorporat `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` i `RedsysCourseCandidateAssetTest`.
+
+### UC03-FIX-11 — reutilització UC-004 multiorigen estricta
+
+**Correcció 08/10:** `RedsysCoveredInvoicePaymentService` deixa de ser específic d'una única inscripció CURS. Ara:
+1. bloqueja tots els orígens `INSCRIPCIO` en ordre canònic;
+2. exigeix un claim per cada origen;
+3. exigeix que tots els claims apuntin al mateix `UUID_FACTURA`;
+4. comprova `EMESA_ABANS_COBRAMENT=1` i factura `ISSUED`;
+5. compara total, NIF/nom del receptor i conjunt exacte de línies `SOURCE_ID/TOTAL`;
+6. reutilitza primer un payment equivalent per idempotency/DS_ORDER;
+7. només per un payment nou comprova saldo pendent i registra el CHARGE.
+
+**Efecte:** un retry del mateix DS_ORDER sobre factura ja `PAID` es reutilitza; una ordre nova sobre saldo 0 continua rebutjada.
+
+**Proves:** `RedsysMultiOriginCoveredInvoicePaymentTest` i `RedsysVariantCoveredInvoiceReuseTest`.
 
 ## 6. Proves
 
@@ -259,7 +272,7 @@ Mentre `doit.php`/`realitzaPagamentAutomatic.php` estiguin actius, el llegat pot
 
 **GAP-003-P1-02 · worker runtime — ARTEFACTES TANCATS / EVIDÈNCIA PENDENT.** Hi ha health, plantilles systemd i runbook; cal acreditar instal·lació real, worker IDs, freqüència, restart, alertes i observabilitat.
 
-**GAP-003-P1-03 · variants i factura prèvia.** CURS/PACK tenen allocation quantitativa. PACK/GRUP/USOC ja fallen tancat davant solapament UC-004; decidir si necessiten reutilització funcional multiorigen. REGAL té origen propi. La reconstrucció participant/beneficiari/pagador continua sent específica de cada variant.
+**GAP-003-P1-03 · variants i factura prèvia — TANCAT EN CODI / EVIDÈNCIA PENDENT.** CURS/PACK/GRUP/USOC reutilitzen estrictament UC-004 quan el contracte congelat coincideix; REGAL té origen propi. CURS/PACK mantenen allocation quantitativa i GRUP/USOC conserven els seus efectes específics.
 
 **GAP-003-P1-04 · preproducció.** Els cinc canals queden alineats amb snapshot congelat en el camí productiu/directe aplicable; continua pendent executar callback real amb Redsys, duplicat, retry, lock stale, parcial/complet i error posterior al commit.
 
@@ -315,9 +328,9 @@ Requereix:
 ## 10. Estat al final d'aquesta passada
 
 **DOCUMENTAT:** paquet UC-003 completat en aquesta branca.  
-**IMPLEMENTAT:** nucli asíncron + fencing/resultat complet + CURS sobre factura UC-004 existent; PACK/GRUP/USOC amb guard fail-closed; cinc canals alineats a snapshot immutable; JS candidat i artefactes operatius versionats.  
+**IMPLEMENTAT:** nucli asíncron + fencing/resultat complet + reutilització estricta UC-004 per CURS/PACK/GRUP/USOC; cinc canals alineats a snapshot immutable; JS candidat i artefactes operatius versionats.  
 **VERIFICAT:** el PR #156 conserva evidència històrica de runs verds, inclosa contenció a `READ COMMITTED`. La reconciliació sobre `main` actual continua pendent de CI executable perquè els jobs del 07/10 acaben abans del checkout.  
-**PENDENT:** CI executable del SHA actual, preproducció Redsys real, evidència de worker/timer instal·lat, drain/cutover, decisió de reutilització UC-004 multiorigen i evidència final.
+**PENDENT:** CI executable del SHA actual, preproducció Redsys real, evidència de worker/timer instal·lat, drain/cutover i evidència final.
 
 **Classificació temporal:** `AUDIT_PACKAGE_COMPLETE / CODE_GAPS_RECONCILED / CURRENT_HEAD_CI_NOT_EXECUTED / OPERATIONAL_EVIDENCE_PENDING`.
 
@@ -343,7 +356,7 @@ Això acredita un bloqueig d'assignació/executabilitat d'Actions anterior al co
 | Callback/signatura/dedupe | sí | sí | evidència històrica + proves existents | CI actual/preprod |
 | Fencing/resultat complet | sí | sí | evidència històrica PR #156 | reexecució SHA actual |
 | CURS + factura UC-004 | sí | sí, reutilització | proves afegides | CI/preprod |
-| PACK/GRUP/USOC + UC-004 | sí | sí, fail-closed | contract-test afegit | decidir reutilització multiorigen |
+| PACK/GRUP/USOC + UC-004 | sí | sí, reutilització estricta | tests genèrics + handlers afegits | CI/preproducció |
 | REGAL | sí | sí, origen propi | proves específiques existents | preprod |
 | Snapshot immutable | sí | sí als 5 canals; scripts auxiliars reconciliats | contract-tests actualitzats | CI actual |
 | JS candidat | sí | sí | contract-test afegit | evidència desplegament |
@@ -351,4 +364,4 @@ Això acredita un bloqueig d'assignació/executabilitat d'Actions anterior al co
 | Cutover/drain | sí | guards implementats | proves de frontera | execució real |
 | CI SHA actual | sí, inclòs workflow UC-003 dedicat | n/a | **no executat efectivament**: `runner_id=0`, `steps=[]` | desbloquejar assignació de runner i reexecutar |
 
-**Conclusió 08/10:** els buits de codi identificats en aquesta auditoria queden reconciliats o fail-closed. El bloqueig per declarar UC-003 entregable ja és principalment d'**evidència executable/operativa**, no d'arquitectura bàsica.
+**Conclusió 08/10:** els buits de codi identificats en aquesta auditoria queden reconciliats amb contracte executable estricte. El bloqueig per declarar UC-003 entregable és d'**evidència executable/operativa**, no d'arquitectura funcional pendent.
