@@ -2,8 +2,11 @@
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
+$validatedGroupIntent = null;
 $packOrder = null;
+$groupOrder = null;
 $packCallbackUrl = null;
+$groupCallbackUrl = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
@@ -102,11 +105,79 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
             }
+
+            if (in_array('G', $preflightTypes, true)) {
+                $paymentAllowed = in_array(
+                    $packPaymentUrl,
+                    [
+                        'https://sis.redsys.es/sis/realizarPago',
+                        'https://sis-t.redsys.es:25443/sis/realizarPago',
+                    ],
+                    true
+                );
+                if ($packMerchantCode === '' || $packTerminal === '' || !$paymentAllowed) {
+                    throw new RuntimeException('REDSYS_GROUP_CONFIGURATION_NOT_AVAILABLE');
+                }
+                if ($preflightTypes !== ['G']) {
+                    throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
+                }
+
+                $requestedGroupAmount = trim(str_replace(
+                    ',',
+                    '.',
+                    (string) ($_POST['importPagare'] ?? '')
+                ));
+                if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $requestedGroupAmount)) {
+                    throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
+                }
+                $requestedGroupAmount = number_format(
+                    (float) $requestedGroupAmount,
+                    2,
+                    '.',
+                    ''
+                );
+
+                require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
+                $validatedGroupIntent = (new SifRedsysGroupIntentClient())->create(
+                    (int) $preflightIdpag,
+                    $requestedGroupAmount,
+                    $packTerminal
+                );
+                $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
+                if ($groupOrder === '') {
+                    throw new RuntimeException('GROUP_INTENT_ORDER_MISSING');
+                }
+
+                $groupCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+                $callbackParts = parse_url($groupCallbackUrl);
+                $callbackScheme = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['scheme'] ?? ''))
+                    : '';
+                $callbackHost = is_array($callbackParts)
+                    ? strtolower((string) ($callbackParts['host'] ?? ''))
+                    : '';
+                $allowLocalHttp = filter_var(
+                    getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                $callbackSecure = $callbackScheme === 'https'
+                    || ($allowLocalHttp
+                        && $callbackScheme === 'http'
+                        && in_array($callbackHost, ['127.0.0.1', 'localhost', '::1'], true));
+                if ($groupCallbackUrl === '' || !$callbackSecure) {
+                    throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
+                }
+            }
         } catch (Throwable $exception) {
             if (in_array('P', $preflightTypes, true)) {
                 $preflightDb->desconectarBD();
                 http_response_code(409);
                 exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
+            }
+            if (in_array('G', $preflightTypes, true)) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Aquest pagament de grup no està disponible. Contacta amb secretaria.');
             }
         }
 
@@ -125,6 +196,10 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
+}
+if ($validatedGroupIntent !== null) {
+    $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
+    $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
@@ -257,6 +332,14 @@ if ($validatedPackCheckout !== null) {
          $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
          $frac = 0;
       }
+      if ($validatedGroupIntent !== null) {
+         $idPag = (int) $validatedGroupIntent['idpag'];
+         $tipusInsc = 'G';
+         $importAPagar = (string) $validatedGroupIntent['total_amount'];
+         $importPagare = (float) $validatedGroupIntent['amount'];
+         $importPagat = (float) $validatedGroupIntent['paid_before'];
+         $frac = ((float) $validatedGroupIntent['pending_before'] > $importPagare) ? 1 : 0;
+      }
 
       $titular=stripslashes($nomTitularPag);
       $alumn=stripslashes($nomAlumnePag);
@@ -266,7 +349,7 @@ if ($validatedPackCheckout !== null) {
       // Valores de entrada
       $fuc="11250743";
       $terminal="1";
-      if ($validatedPackCheckout !== null) {
+      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
          $fuc = $packMerchantCode;
          $terminal = $packTerminal;
       }
@@ -274,6 +357,10 @@ if ($validatedPackCheckout !== null) {
       $trans="0";
       if ($validatedPackCheckout !== null) {
          $order = (string) $packOrder;
+         $id = $order;
+      }
+      else if ($validatedGroupIntent !== null) {
+         $order = (string) $groupOrder;
          $id = $order;
       }
       else {
@@ -289,8 +376,13 @@ if ($validatedPackCheckout !== null) {
          $urlKO .= "?email=".rawurlencode($email);
       }
 
-      if ( $tipusInsc == 'G' )
-         $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+      if ( $tipusInsc == 'G' ) {
+         if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
+            http_response_code(409);
+            exit('Aquest pagament de grup no està disponible.');
+         }
+         $url = $groupCallbackUrl;
+      }
       if ( $tipusInsc == 'P' ) {
          if ($validatedPackCheckout === null || $packCallbackUrl === null) {
             http_response_code(409);
@@ -303,7 +395,7 @@ if ($validatedPackCheckout !== null) {
 
       $amount=$importPagare * 100;
 
-      $redsysPaymentUrl = $validatedPackCheckout !== null
+      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
          ? $packPaymentUrl
          : 'https://sis.redsys.es/sis/realizarPago';
 
