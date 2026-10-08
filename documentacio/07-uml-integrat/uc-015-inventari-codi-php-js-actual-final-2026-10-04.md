@@ -139,6 +139,21 @@ Troballa:
 
 **Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / PRODUCTORS ACTIUS PACK+GRUP MIGRATS / CI + CUTOVER D'ENLLAÇOS LEGACY JA EMESOS + E2E PENDENTS.
 
+## 5d. SEC-015-03 · Guard del token exchange
+
+### Nou
+- `codi-drive/web-actual/inc/BrowserTokenExchangeAuthorization.php`;
+- `sif/tests/Unit/BrowserTokenExchangeAuthorizationTest.php`.
+
+### Integrat
+- `pagina_confirmacio_grup_automatic.php`;
+- `pagina_confirmacio_descompte_grup.php`;
+- `pagina_pagament_grup_automatic.php`.
+
+Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_ALLOWED_ORIGINS`, `Origin/Referer` i `Sec-Fetch-Site`, rebutjant cross-site i orígens no HTTPS/no autoritzats.
+
+**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
+
 ## 6. PK-A05 · Intenció i TPV Redsys
 
 ### ACTUAL
