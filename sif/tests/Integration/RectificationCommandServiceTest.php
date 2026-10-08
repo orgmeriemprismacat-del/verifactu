@@ -57,6 +57,10 @@ final class RectificationCommandServiceTest
         Assert::same('confirm', $confirmed['action']);
         Assert::same(true, $confirmed['fingerprint_verified']);
         Assert::same('RECTIFICATION', $confirmed['classification']['decision']);
+        Assert::same('uc005-command-1', $confirmed['correlation_id']);
+        Assert::same('PENDING', $confirmed['status']['document']);
+        Assert::same('PDF,XML,QR', $confirmed['status']['document_type']);
+        Assert::same(3, count($confirmed['documents']));
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
         Assert::same(1, (int) $db->query(
@@ -79,6 +83,29 @@ final class RectificationCommandServiceTest
             (string) $db->query(
                 'SELECT GROUP_CONCAT(DOCUMENT_TYPE ORDER BY DOCUMENT_TYPE SEPARATOR ",")
                  FROM document_job'
+            )->fetchColumn()
+        );
+        Assert::same(
+            3,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM document_job
+                 WHERE CORRELATION_ID = "uc005-command-1"'
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = "ISSUE_INVOICE"
+                   AND CORRELATION_ID = "uc005-command-1"'
+            )->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = "RECTIFICATION_CONFIRM"
+                   AND CORRELATION_ID = "uc005-command-1"'
             )->fetchColumn()
         );
     }
