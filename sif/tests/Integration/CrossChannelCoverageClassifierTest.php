@@ -431,6 +431,142 @@ final class CrossChannelCoverageClassifierTest
         Assert::same($original['uuid_factura'], $result['existing'][0]['uuid_factura']);
     }
 
+    public function testBlocksUsocStudentInvoiceBecauseItOwnsInscriptionOrigin(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $existing = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:901|ORDER:901001',
+                'source_channel' => 'REDSYS',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'ORIGIN',
+                    'idpag' => 901,
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:abababababababababababababababababababab'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same($existing['uuid_factura'], $result['existing'][0]['uuid_factura']);
+    }
+
+    public function testIgnoresUsocEntitySupplementBecauseItIsNotOrigin(): void
+    {
+        $db = TestDatabase::fresh();
+
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|USOC_ENTITAT|ID_INSC:11|FACT_ALUMNE:abc',
+                'source_channel' => 'INTRANET',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'USOC_ENTITY',
+                    'idpag' => 901,
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd'
+        );
+
+        Assert::same('CLEAR', $result['status']);
+        Assert::same(false, $result['blocking']);
+    }
+
+    public function testBlocksGroupInvoiceForEachParticipantOrigin(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $existing = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|GRUP|IDPAG:777|ORDER:777001',
+                'source_channel' => 'REDSYS',
+                'relations' => [
+                    [
+                        'source_type' => 'GRUP',
+                        'source_id' => 777,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                ],
+                'lines' => [
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                    ],
+                ],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 12,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:efefefefefefefefefefefefefefefefefefefef'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same($existing['uuid_factura'], $result['existing'][0]['uuid_factura']);
+    }
+
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
     {
         $db = TestDatabase::fresh();
