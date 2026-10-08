@@ -15,7 +15,7 @@ final class IncidentPanelLaunchAuthenticatorTest
     {
         $db = TestDatabase::fresh();
         $keyId = 'panel-test-key';
-        $secret = 'panel-test-secret';
+        $secret = str_repeat('s', 40);
         $path = '/sif/incidencies/';
         $timestamp = (string) time();
         $requestId = (new UuidGenerator())->generate();
@@ -65,6 +65,22 @@ final class IncidentPanelLaunchAuthenticatorTest
         );
     }
 
+    public function testWeakPanelLaunchSecretIsRejectedAtRuntime(): void
+    {
+        $db = TestDatabase::fresh();
+
+        Assert::throws(
+            \RuntimeException::class,
+            fn () => new PanelLaunchAuthenticator(
+                $db,
+                new InternalApiRequestRepository(),
+                'panel-test-key',
+                'too-short',
+                120
+            )
+        );
+    }
+
     public function testInvalidPanelLaunchSignatureFailsClosed(): void
     {
         $db = TestDatabase::fresh();
@@ -73,7 +89,7 @@ final class IncidentPanelLaunchAuthenticatorTest
             $db,
             new InternalApiRequestRepository(),
             'panel-test-key',
-            'panel-test-secret',
+            str_repeat('s', 40),
             120
         );
 
