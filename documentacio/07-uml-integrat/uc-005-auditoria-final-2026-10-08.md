@@ -336,12 +336,14 @@ Això evita que una selecció humana formalment vàlida R1–R5 generi un tipus 
 
 - si el registre no té `factura_rectificacio`, el worker transversal continua igual;
 - si és una R UC-005, la factura original i el seu darrer registre han de tenir el mateix estat AEAT;
+- el worker recupera el `source_fingerprint` congelat a `RECTIFICATION_CONFIRM` i el recomputa contra factura + registre fiscal original;
+- qualsevol mutació de la font després del confirm bloqueja el transport;
 - només `ACCEPTED` o `ACCEPTED_WITH_ERRORS` permeten enviar la R;
 - `REJECTED`, divergència o manca d'estat mouen la R a `REVIEW`;
 - s'obre `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED`;
 - no es fa cap crida de transport per aquella R i la cua serial queda aturada fins conciliació.
 
-Això cobreix el cas en què la R s'havia preparat mentre l'original encara era pendent però l'original és rebutjada abans del torn d'enviament de la R.
+Això cobreix tant el cas en què la R s'havia preparat mentre l'original encara era pendent però l'original és rebutjada abans del torn d'enviament, com una mutació local de la font posterior al confirm.
 
 ### Fail-closed
 
@@ -509,7 +511,7 @@ Preview + confirm sobre aquella decisió.
 
 ### Gate 5 — AEAT TEST
 
-Original en estat AEAT compatible al moment d'enviament de la R; R acceptada i evidència conservada.
+Original en estat AEAT compatible i `source_fingerprint` encara idèntic al moment d'enviament de la R; R acceptada i evidència conservada.
 
 ### Gate 6 — documents
 
