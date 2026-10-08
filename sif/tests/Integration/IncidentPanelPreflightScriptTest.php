@@ -71,6 +71,20 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(false, $json['checks']['panel_intranet_base_url_valid']);
     }
 
+    public function testPanelPreflightRejectsQueryLimitAboveRuntimeCap(): void
+    {
+        TestDatabase::fresh();
+
+        $environment = $this->validEnvironment();
+        $environment['SIF_INCIDENT_QUERY_MAX_RESULTS'] = '101';
+
+        $result = ScriptRunner::run('scripts/preflight-incidents-panel.php', $environment);
+
+        Assert::same(1, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $json['checks']['incident_max_results_valid']);
+    }
+
     public function testPanelPreflightRejectsUnsafeSessionTtl(): void
     {
         TestDatabase::fresh();
