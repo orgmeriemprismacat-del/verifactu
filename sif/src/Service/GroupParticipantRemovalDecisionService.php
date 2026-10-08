@@ -19,6 +19,16 @@ final class GroupParticipantRemovalDecisionService
             throw SifException::validation('Invalid participant in group removal preview');
         }
 
+        if (($context['fund_scope_ambiguous'] ?? false) === true) {
+            return [
+                'executable' => false,
+                'reason' => 'FUND_SCOPE_RECONCILIATION_REQUIRED',
+                'participant_id' => $idInsc,
+                'fund_scope_reason' => $context['fund_scope_reason'] ?? null,
+                'actions' => [],
+            ];
+        }
+
         $repricingPolicy = strtoupper(trim((string) ($decision['repricing_policy'] ?? '')));
         if (!in_array($repricingPolicy, [
             'KEEP_EXISTING_MEMBER_PRICES',
