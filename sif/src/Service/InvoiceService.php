@@ -46,7 +46,6 @@ final class InvoiceService
     {
         $payload = $this->validator->validate($payload);
         $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
-        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(
@@ -87,6 +86,8 @@ final class InvoiceService
 
                 return $result;
             }
+
+            $this->assertCommercialCoverageAvailable($db, $payload);
 
             $year = (int) ($payload['year'] ?? date('Y'));
             $seq = $this->sequences->next($db, $payload['series'], $year);
@@ -129,6 +130,72 @@ final class InvoiceService
     {
         if ($beforeCommit !== null) {
             $beforeCommit($db, $result);
+        }
+    }
+
+    private function assertCommercialCoverageAvailable(\PDO $db, array $payload): void
+    {
+        $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
+        if ($uuidOperation === '') {
+            return;
+        }
+
+        $operation = $this->commercialOperations->findByUuid($db, $uuidOperation, false);
+        if ($operation === null) {
+            throw SifException::notFound('Commercial operation not found');
+        }
+
+        $sourceType = trim((string) ($operation['SOURCE_TYPE'] ?? ''));
+        $sourceId = trim((string) ($operation['SOURCE_ID'] ?? ''));
+
+        if ($sourceType === '' || $sourceId === '') {
+            $locked = $this->commercialOperations->findByUuid($db, $uuidOperation, true);
+            if ($locked === null) {
+                throw SifException::notFound('Commercial operation not found');
+            }
+            if (trim((string) ($locked['UUID_FACTURA'] ?? '')) !== '') {
+                throw SifException::conflict(
+                    'Commercial operation is already covered by an invoice'
+                );
+            }
+
+            return;
+        }
+
+        $sourceOperations = $this->commercialOperations->findBySource(
+            $db,
+            $sourceType,
+            $sourceId,
+            true
+        );
+
+        $currentFound = false;
+        foreach ($sourceOperations as $candidate) {
+            $candidateUuid = strtolower(trim((string) ($candidate['UUID_OPERATION'] ?? '')));
+            if ($candidateUuid === $uuidOperation) {
+                $currentFound = true;
+            }
+
+            $coveredInvoice = trim((string) ($candidate['UUID_FACTURA'] ?? ''));
+            if ($coveredInvoice === '') {
+                continue;
+            }
+
+            if ($candidateUuid === $uuidOperation) {
+                throw SifException::conflict(
+                    'Commercial operation is already covered by an invoice'
+                );
+            }
+
+            throw SifException::conflict(
+                'Commercial source is already covered by another invoiced operation'
+            );
+        }
+
+        if (!$currentFound) {
+            throw SifException::conflict(
+                'Commercial operation source changed before invoice issuance'
+            );
         }
     }
 
