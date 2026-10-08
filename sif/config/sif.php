@@ -79,9 +79,7 @@ return [
             'trim',
             explode(
                 ',',
-                getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
-                    ?: getenv('SIF_RECTIFICATION_WRITE_ROLES')
-                    ?: ''
+                getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: ''
             )
         ))),
         'policy_version' => getenv('SIF_UC074_POLICY_VERSION')
