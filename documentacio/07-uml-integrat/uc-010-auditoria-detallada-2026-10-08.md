@@ -365,3 +365,13 @@ La suite prova explícitament INSERTs directes incoherents i exigeix error SQL.
 | UC010-AUD-55 | Alta | un duplicat directe d'event podia continuar complint `COUNT>0` | checks `audit_activation_single` / `operational_activation_single`; la regressió duplica ambdós events i exigeix NO-GO |
 
 No s'han afegit triggers globals a les taules transversals perquè són compartides amb altres UC; UC-010 reforça la seva pròpia evidència sense imposar una política global no auditada.
+
+
+## 24. Continuació 2026-10-08 · rellotge autoritatiu i ordre temporal
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-56 | Alta | `APPROVED_AT` i els events UC-010 usaven rellotge PHP `Europe/Madrid`, mentre `ACTIVATED_AT` i el journal usaven `NOW(6)` de MySQL; amb MySQL UTC la història podia quedar aparentment fora d'ordre | `SifVersionService` llegeix el temps autoritatiu de la BD; migració `2026_10_08_000007_harden_uc010_authoritative_clock.sql` força els timestamps crítics amb `NOW(6)` |
+| UC010-AUD-57 | Alta | no es verificava formalment l'ordre temporal versió→declaració→activació→journal→events | `SifVersionEvidenceVerifier` incorpora `temporal_chain_coherent`, `audit_not_before_activation` i `operational_not_before_activation`; regressió amb sessió MySQL `+00:00` |
+
+Això elimina la dependència de la timezone del procés PHP per reconstruir la cronologia UC-010.
