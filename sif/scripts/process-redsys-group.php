@@ -20,7 +20,9 @@ use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysGroupInvoiceService;
+use Prisma\Sif\Service\RedsysCoveredInvoicePaymentService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 
 if (PHP_SAPI !== 'cli') {
@@ -76,12 +78,24 @@ try {
         null,
         $beforePaymentCoverage
     );
+    $coveredInvoicePayments = new RedsysCoveredInvoicePaymentService(
+        $beforePaymentCoverage,
+        new PaymentService(
+            new TransactionRunner($sifDb),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        )
+    );
     $service = new RedsysGroupInvoiceService(
         $notifications,
         new LegacyGroupSnapshotRepository(),
         new LegacyGroupInvoicePayloadBuilder(),
         new RedsysInvoicePayloadBuilder($notifications),
-        $invoiceService
+        $invoiceService,
+        $coveredInvoicePayments
     );
 
     $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
