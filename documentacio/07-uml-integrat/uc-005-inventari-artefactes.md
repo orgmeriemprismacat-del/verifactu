@@ -156,7 +156,7 @@ Suite dedicada:
 
 ## 8. Peces que encara falten
 
-1. **UC-074 PRODUCTOR/CLASSIFICADOR:** continua absent. És el principal bloqueig funcional.
+1. **UC-074 GENERAL:** el productor RECTIFICATION d’aprovació humana ja existeix (`FiscalCorrectionClassifier`, endpoint signat, proxy/helper intranet). Continua pendent el classificador genèric multi-via.
 2. **CORRECCIÓ TOTAL ZERO:** el builder la rebutja fins que existeixi criteri fiscal.
 3. **PERFILS FISCALS COMPLEXOS:** múltiples desglossaments, recàrrec i canvis de perfil continuen fail-closed.
 4. **EVIDÈNCIA CI DEL HEAD FINAL:** falta una execució real, perquè els jobs de PR #218 no han arribat a iniciar steps.
@@ -171,8 +171,8 @@ Suite dedicada:
 - **Any fiscal de R:** CORREGIT PR #218.
 - **UI/proxy/API:** IMPLEMENTATS.
 - **UC-074 consumidor:** IMPLEMENTAT.
-- **UC-074 productor:** PENDENT.
+- **UC-074 productor RECTIFICATION:** IMPLEMENTAT a PR #218; classificador genèric multi-via pendent.
 - **Mapping AEAT:** centralitzat a PR #218.
 - **Documents PDF/XML/QR:** implementats en codi a PR #218; E2E pendent.
 - **Worker AEAT:** EXISTEIX; prova R real pendent.
-- **Producció:** NO-GO fins UC-074 + CI executable + preproducció/E2E.
+- **Producció:** NO-GO fins CI executable + preproducció/E2E + validació dels perfils fiscals activats.
