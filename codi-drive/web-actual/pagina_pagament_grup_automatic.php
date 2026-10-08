@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/GroupedPaymentLegacyCompatibility.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -9,14 +10,44 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 $groupedPaymentCookie = 'grouped_payment_access';
 $groupedPaymentCookiePath = '/ajax/';
+$groupedLegacyPaymentCookie = 'grouped_payment_legacy_access';
+$groupedLegacyPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
+
+$clearGroupedLegacyPaymentCookie = static function () use (
+    $groupedLegacyPaymentCookie,
+    $groupedLegacyPaymentCookiePath
+) {
+    setcookie($groupedLegacyPaymentCookie, '', [
+        'expires' => time() - 3600,
+        'path' => $groupedLegacyPaymentCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
 
 $setGroupedPaymentCookie = static function ($token) use (
     $groupedPaymentCookie,
-    $groupedPaymentCookiePath
+    $groupedPaymentCookiePath,
+    $clearGroupedLegacyPaymentCookie
 ) {
+    $clearGroupedLegacyPaymentCookie();
     setcookie($groupedPaymentCookie, $token, [
         'expires' => time() + 86400,
         'path' => $groupedPaymentCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
+$setGroupedLegacyPaymentCookie = static function ($token) use (
+    $groupedLegacyPaymentCookie,
+    $groupedLegacyPaymentCookiePath
+) {
+    setcookie($groupedLegacyPaymentCookie, $token, [
+        'expires' => time() + 3600,
+        'path' => $groupedLegacyPaymentCookiePath,
         'secure' => true,
         'httponly' => true,
         'samesite' => 'Strict',
@@ -36,17 +67,36 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     http_response_code(400);
 }
 else {
-    // Compatibilitat temporal només per tokens nous gp2 rebuts accidentalment al path.
-    // Es capturen abans de carregar analytics/scripts i es redirigeix a la URL neta.
+    // Captura qualsevol token al path abans de carregar analytics/scripts.
+    // gp2 es migra a la cookie principal. El format legacy només es converteix
+    // a cookie HttpOnly temporal si la finestra de compatibilitat és vigent.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
     if (is_string($requestPath)
         && preg_match(
-            '#^/pagaments/(gp2\.[A-Za-z0-9_-]+)/?$#D',
+            '#^/pagaments/(gp2\\.[A-Za-z0-9_-]+)/?$#D',
             $requestPath,
             $pathMatch
         ) === 1
     ) {
         $setGroupedPaymentCookie($pathMatch[1]);
+        header('Location: https://www.prisma.cat/pagaments/', true, 303);
+        exit;
+    }
+
+    $legacyPrefix = '/pagaments/';
+    if (is_string($requestPath)
+        && str_starts_with($requestPath, $legacyPrefix)
+        && strlen($requestPath) > strlen($legacyPrefix)
+    ) {
+        $legacyToken = rawurldecode(substr($requestPath, strlen($legacyPrefix)));
+        if (GroupedPaymentLegacyCompatibility::isAllowed()
+            && strlen($legacyToken) <= 2048
+            && preg_match('#^[A-Za-z0-9+/=]+$#D', $legacyToken) === 1
+        ) {
+            $setGroupedLegacyPaymentCookie($legacyToken);
+        }
+
+        // La URL amb bearer no es renderitza, fins i tot després del cutoff.
         header('Location: https://www.prisma.cat/pagaments/', true, 303);
         exit;
     }
