@@ -153,6 +153,8 @@ La UI d'aprovació mostra el significat fiscal dels codis per reduir errors de s
 - R4: resta de causes;
 - R5: rectificació de factura simplificada.
 
+**Compatibilitat executable addicional:** el productor i el consumidor validen el tipus contra `TIPUS_FACTURA` de l'original: F1/F3 no poden usar R5; F2 exigeix R5; una factura que ja és R1-R5 queda bloquejada fins que existeixi una política fiscal explícita per rectificar una rectificativa. La UI aplica la mateixa restricció abans de permetre l'aprovació.
+
 La selecció S/I continua separada: `SUBSTITUCIO` o `DIFERENCIES`.
 
 Referència oficial AEAT: FAQ «Procediments de facturació» de VERI*FACTU i catàleg de tipus de factura.
