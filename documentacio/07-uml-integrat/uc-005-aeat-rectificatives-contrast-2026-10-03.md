@@ -2,7 +2,7 @@
 
 **Data de contrast:** 2026-10-03  
 **Àmbit:** VERI*FACTU / registre de facturació d'alta de factures rectificatives  
-**Estat:** contrast oficial completat; mapper AEAT UC-005 simple implementat en branca, casos complexos i evidència CI/preproducció pendents
+**Estat:** **DOCUMENT DE CONTRAST HISTÒRIC (2026-10-03)**. Les regles AEAT contrastades continuen sent referència, però l'arquitectura executable del mapper va ser reconciliada el 2026-10-08. Per a l'estat de codi actual prevalen la fitxa UC-005 v1.4 i els diagrames ACTUAL/FINAL.
 
 ## 1. Fonts oficials consultades
 
@@ -66,17 +66,22 @@ Per tant, el sistema ha de fallar tancat si no disposa d'un snapshot fiscal prou
 - `RegistrationSnapshot` incorpora qualsevol `aeat_fields` validat al snapshot congelat.
 - `ManualRectificationPayloadBuilder` ja impedeix interpretar `amount` com base+total en factures subjectes a IVA sense bloc fiscal explícit.
 
-### Implementat en la branca UC-005
+### Arquitectura executable revalidada 2026-10-08
 
-- `AeatRectificationMapper` recupera `factura_registres.PAYLOAD_JSON.aeat` i valida que la identitat AEAT correspongui a la factura i a l'emissor SIF configurat;
-- `TipoRectificativa` es deriva de `DIFERENCIES → I` i `SUBSTITUCIO → S`;
+El mapping de la rectificativa no té una autoritat separada específica d'UC-005. La ruta executable és:
+
+`InvoiceRepository -> FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
+
+Sobre aquesta ruta:
+
+- `TipoRectificativa` deriva de `DIFERENCIES → I` i `SUBSTITUCIO → S`;
 - `FacturasRectificadas` usa la identitat congelada del snapshot original;
-- `ImporteRectificacion` de `SUBSTITUCIO` deriva base i quota originals;
-- R1/R2/R3/R4/R5 és obligatori a la decisió UC-74 i el `type` enviat pel caller s'ignora;
-- `SistemaInformatico` es reconstrueix amb configuració server-side, no amb dades del request;
-- per un únic `DetalleDesglose`, el mapper conserva el perfil AEAT original i aplica la nova base/quota;
-- al `confirm` es torna a llegir el snapshot fiscal sota lock i es recalcula el fingerprint, de manera que un canvi posterior al preview invalida la confirmació;
-- el snapshot final continua passant per `RecordFactory` i `XmlCodec`, que validen les regles i XSD suportades.
+- `ImporteRectificacion` de `SUBSTITUCIO` conserva els imports originals exigibles;
+- R1/R2/R3/R4/R5 prové de la decisió UC-74 i el caller no és autoritat;
+- `SistemaInformatico` i emissor són server-owned;
+- el `confirm` rellegeix original/snapshot sota lock i recalcula el fingerprint;
+- `RecordFactory` i `XmlCodec` continuen sent portes de consistència del registre/XML;
+- `AeatRectificationMapper` queda com a peça legacy/històrica, no com a autoritat del FINAL UC-005.
 
 ### Encara pendent
 
@@ -84,7 +89,7 @@ Per tant, el sistema ha de fallar tancat si no disposa d'un snapshot fiscal prou
 - recàrrec d'equivalència;
 - canvi de tipus impositiu o de perfil fiscal respecte l'original;
 - ISP, no-subjecció i altres variants que necessiten regles fiscals específiques;
-- productor/classificador UC-74 genèric amb criteris aprovats;
+- classificador UC-74 genèric multi-via amb criteris aprovats; el productor RECTIFICATION d'aprovació humana ja existeix;
 - conclusió CI de les noves proves de mapping i revalidació;
 - prova d'enviament en entorn extern/preproducció i conservació d'evidència.
 
