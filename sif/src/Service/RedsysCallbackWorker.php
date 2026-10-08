@@ -73,7 +73,7 @@ final class RedsysCallbackWorker
 
         try {
             $this->queue->markIncident($db, (int) $job['ID'], $safeMessage);
-            $incident = $this->incidents->openDetailed($db, [
+            $incident = $this->incidents->openDetailedWithJournal($db, [
                 'uuid_factura' => $job['UUID_FACTURA'] ?? null,
                 'resource_type' => 'REDSYS_CALLBACK_JOB',
                 'resource_id' => (string) ($job['UUID_JOB'] ?? $job['ID']),
