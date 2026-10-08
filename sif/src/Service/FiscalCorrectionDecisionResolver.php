@@ -17,12 +17,14 @@ final class FiscalCorrectionDecisionResolver
         private bool $requireSourceFingerprint = false,
         private ?ManualPaymentInvoiceRepository $invoices = null,
         private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
-        private ?FiscalCorrectionSourceGuard $sourceGuard = null
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null,
+        private ?FiscalRectificationTypeCompatibility $typeCompatibility = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
         $this->invoices ??= new ManualPaymentInvoiceRepository();
         $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
         $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
+        $this->typeCompatibility ??= new FiscalRectificationTypeCompatibility();
         if ($this->expectedPolicyVersion !== null) {
             $this->expectedPolicyVersion = trim($this->expectedPolicyVersion);
             if ($this->expectedPolicyVersion === '') {
@@ -88,6 +90,13 @@ final class FiscalCorrectionDecisionResolver
             );
         }
 
+        $currentInvoice = $this->invoices->findByUuid($db, $uuidFactura);
+        if ($currentInvoice === null) {
+            throw SifException::conflict(
+                'UC-74 classification source invoice is no longer available'
+            );
+        }
+
         $changeset = $this->decodeChangeset($event['CHANGESET_JSON'] ?? null);
         $classification = $changeset['classification'] ?? null;
         if (!is_array($classification)) {
@@ -110,12 +119,11 @@ final class FiscalCorrectionDecisionResolver
                 );
             }
 
-            $currentInvoice = $this->invoices->findByUuid($db, $uuidFactura);
             $currentFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
                 $db,
                 $uuidFactura
             );
-            if ($currentInvoice === null || $currentFiscalRecord === null) {
+            if ($currentFiscalRecord === null) {
                 throw SifException::conflict(
                     'UC-74 classification source is no longer available'
                 );
@@ -153,6 +161,10 @@ final class FiscalCorrectionDecisionResolver
         }
 
         $resolved = $this->guard->assertRectification($classification, $input);
+        $this->typeCompatibility->assertCompatible(
+            $currentInvoice,
+            $resolved['invoice_type']
+        );
 
         if ($this->expectedPolicyVersion !== null
             && !hash_equals(
