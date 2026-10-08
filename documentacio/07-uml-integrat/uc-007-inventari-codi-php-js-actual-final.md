@@ -55,9 +55,9 @@
 
 | Fitxer | Enduriment actual | FINAL |
 | --- | --- | --- |
-| `ajax/alumnes/consultaUsuarisFacturaRelacionada.php` | UC-007 usa POST + same-origin + límits; GET compatible temporal | retirar quan no hi hagi callers |
-| `ajax/alumnes/mostrarTaulaUsuaris2.php` | POST + same-origin + max 2.000 candidats | retirar |
-| `ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php` | POST + same-origin + inputs acotats | retirar |
+| `ajax/alumnes/consultaUsuarisFacturaRelacionada.php` | POST-only + same-origin + límits; GET retirat | retirar quan no hi hagi callers |
+| `ajax/alumnes/mostrarTaulaUsuaris2.php` | POST-only + same-origin + max 2.000 candidats | retirar |
+| `ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php` | POST-only + same-origin + inputs acotats | retirar |
 | `LegacyInvoiceReadContext.php` | sessió/ROLS_VISUALITZAR | retirar amb fallback |
 | `LegacyInvoiceReadAuthorization.php` | policy de pàgina | retirar amb fallback |
 | `LegacyInvoiceMutationAuthorization.php` | same-origin i rol d'edició quan correspon | mantenir només mentre hi hagi mutacions llegades |
@@ -189,3 +189,10 @@ A les proves ja inventariades s'hi afegeix explícitament:
 - `js/alumnes-factura.js`: retirats els helpers morts `editarApartat()`, `cancelEditarApartat()` i `campBuit()`.
 - L'asset canònic de factura passa a `?ver=1.7`.
 - Els endpoints legacy d'edició/anul·lació es conserven temporalment fora de la UI UC-007 perquè poden formar part de compatibilitat histórica, però el guard SIF els bloqueja quan UC-007 és actiu i detecta factura governada pel SIF.
+
+### 10.6. Read-only server-side i PII — 2026-10-08
+
+- Els renderers legacy mantenen compatibilitat amb `$readOnly=false`, però els wrappers UC-007 exigeixen `$readOnly=true`.
+- El llistat UC-007 no emet anul·lació ni modal d'anul·lació.
+- El detall UC-007 no emet llapis d'edició.
+- Els tres wrappers de cerca legacy UC-007 són POST-only; GET amb DNI/correu/factura ja no s'accepta.
