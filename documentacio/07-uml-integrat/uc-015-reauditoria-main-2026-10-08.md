@@ -84,9 +84,9 @@ El consumidor:
 
 ### 4.2. FINAL implementat en branca PR #216
 
-`PackPaymentAccessToken`:
+`GroupedPaymentAccessToken`:
 
-- prefix `pv2.`;
+- prefix `gp2.`;
 - AES-256-CBC;
 - HMAC SHA-256 sobre domini + IV + ciphertext;
 - claus derivades separades;
@@ -98,14 +98,14 @@ Flux:
 
 ```
 alta PACK
- -> PackPaymentAccessToken::encode(IDPAG)
- -> correu /pagaments/#pv2...
+ -> GroupedPaymentAccessToken::encode(IDPAG)
+ -> correu /pagaments/#gp2...
  -> fragment local
  -> POST paymentToken
  -> cookie Secure + HttpOnly + SameSite=Strict
  -> 303 /pagaments/
  -> AJAX sense bearer a query
- -> PackPaymentAccessToken::decode(cookie)
+ -> GroupedPaymentAccessToken::decode(cookie)
  -> PagamentGrupAutomatic
  -> PackPaymentGate
  -> SifPaymentIntentClient
@@ -117,7 +117,7 @@ La pàgina de pagament incorpora `no-store`, `no-referrer`, `noindex` i `send_pa
 
 La branca legacy queda darrere:
 
-`PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`
+`GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`
 
 Per defecte és **fail-closed**. En compatibilitat, el consumidor valida almenys l'HMAC disponible abans del decrypt, però el format històric continua sense poder autenticar l'IV i per això **no forma part del FINAL**.
 
@@ -140,7 +140,7 @@ La família de classes principal continua correcta per al nucli.
 
 S'afegeix explícitament:
 
-- `PackPaymentAccessToken`;
+- `GroupedPaymentAccessToken`;
 - pàgina de pagament persistent;
 - consumidor AJAX segur;
 - relació amb `PagamentGrupAutomatic`, `PackPaymentGate` i `SifPaymentIntentClient`.
@@ -155,7 +155,7 @@ Queden diferenciades tres fronteres:
 2. confirmació immediata v2;
 3. **PK-A04c** accés persistent al pagament.
 
-PK-A04c fa visible SEC-015-02 i el seu FINAL `pv2`.
+PK-A04c fa visible SEC-015-02 i el seu FINAL `gp2`.
 
 La seqüència fiscal/econòmica continua:
 
@@ -183,9 +183,9 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 ## 9. PHP/JS real afectat per SEC-015-02
 
 ### Nou
-- `codi-drive/web-actual/inc/PackPaymentAccessToken.php`;
-- `sif/tests/Unit/PackPaymentAccessTokenTest.php`;
-- `sif/tests/Integration/PackPaymentAccessTokenBoundaryTest.php`.
+- `codi-drive/web-actual/inc/GroupedPaymentAccessToken.php`;
+- `sif/tests/Unit/GroupedPaymentAccessTokenTest.php`;
+- `sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php`.
 
 ### Modificat
 - `codi-drive/web-actual/ajax/enviarInscripcioPack.php`;
@@ -205,7 +205,7 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 ### PR #216 — afegides
 
-`PackPaymentAccessTokenTest`:
+`GroupedPaymentAccessTokenTest`:
 - round-trip;
 - token URL-safe/versionat;
 - IV manipulat;
@@ -213,7 +213,7 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 - clau incorrecta;
 - legacy no versionat rebutjat.
 
-`PackPaymentAccessTokenBoundaryTest`:
+`GroupedPaymentAccessTokenBoundaryTest`:
 - productor PACK usa helper i fragment;
 - pàgina converteix fragment en POST/cookie;
 - cookie Secure/HttpOnly/Strict i path restringit;
@@ -231,7 +231,7 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 1. CI verda del PR #216.
 2. Inventari complet de tots els productors/consumidors legacy de `/pagaments/`.
-3. Definir cutover i retirada de `PACK_PAYMENT_LEGACY_TOKEN_COMPAT`.
+3. Definir cutover i retirada de `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
 4. Nova passada verda del gate UC-015 sobre el HEAD resultant.
 5. E2E navegador de PK-A04b i PK-A04c.
 6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
