@@ -17,7 +17,7 @@ Aquest inventari respon de forma explícita a la pregunta de si l'UC-008 disposa
 | --- | --- | --- | --- |
 | Servei lifecycle | `sif/src/Service/IncidentLifecycleService.php` | `1def8ffda4662433af23926052ef1bdc07a8b629` | IMPLEMENTAT |
 | Capçalera incidència | `sif/src/Repository/IncidentRepository.php` | `f10abc38d1048dfb19e360e2499a6b98331b956f` | IMPLEMENTAT |
-| Journal append-only | `sif/src/Repository/IncidentActionRepository.php` | `afab9cae71f585526c7c27835f4a0385c9b9d786` | IMPLEMENTAT |
+| Journal append-only | `sif/src/Repository/IncidentActionRepository.php` | `6adebadef1ee4990d306c52a7c8137343581f57c` | IMPLEMENTAT |
 | API interna | `sif/public/api/incidents/manage.php` | `0cdb49140f8eaa9ae5c45febd11a4bc3bde55773` | IMPLEMENTAT |
 | Migració lifecycle | `sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql` | `f46960e3f1e831b1bda3584bd7b0ccf26fda1703` | IMPLEMENTAT |
 
@@ -33,7 +33,7 @@ El servei real exposa:
 - `dismiss()`;
 - `reopen()`.
 
-La implementació aplica rols de lectura/gestió fail-closed, transaccions, idempotència, correlació, `FOR UPDATE`, recuperació de cursa per duplicate key, evidència obligatòria per `RESOLVE`, criteri de tancament i journal amb rol gestor efectiu.
+La implementació aplica rols de lectura/gestió fail-closed, transaccions, idempotència, correlació, `FOR UPDATE`, recuperació de cursa per duplicate key tant a la capçalera com al journal d'accions, evidència obligatòria per `RESOLVE`, criteri de tancament i journal amb rol gestor efectiu. La reauditoria 08/10 ha alineat `IncidentActionRepository` amb `IncidentRepository`: després d'un duplicate concurrent força un current locking read per evitar l'snapshot antic de MySQL `REPEATABLE READ`.
 
 ## 3. Panell oficial SIF · P-INC-01/P-INC-02/P-INC-03
 
@@ -116,8 +116,8 @@ Per tant, `A-INC-06 FINAL` és una derivació traçable, no una mutació genèri
 | E2E read-only | `sif/scripts/e2e-incidents-panel.php` | `b120c2aa965889fc2e638626dbcffa02b1a16e84` | IMPLEMENTAT |
 | Verificador preproducció | `sif/scripts/verify-incidents-panel-preproduction.php` | `2019751f1fb5eb3107592f52fcf0da91a80d10f2` | IMPLEMENTAT |
 | Preparador gestor | `sif/scripts/prepare-incident-manager-e2e.php` | `43ee53b4c032844c6f09efa12cb860668a37fdcb` | IMPLEMENTAT |
-| Verificador evidència gestor | `sif/scripts/verify-incident-manager-evidence.php` | `74c4610707c9b5cf3450484cae205064cad3dccb` | IMPLEMENTAT |
-| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `980f02c9ab3b1d91b05c5618752769ecf77816ba` | IMPLEMENTAT |
+| Verificador evidència gestor | `sif/scripts/verify-incident-manager-evidence.php` | `e4d4c7cc3aeba23604c8f081c8d0a1c9b3239a10` | IMPLEMENTAT |
+| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `278053e5e84201794630dfda193304b7a84d139d` | IMPLEMENTAT |
 
 Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també el contracte del bridge intranet i el gate final el tracta com a obligatori. El pendent és executar-lo **contra preproducció real** amb rols/secrets/BD reals i conservar-ne les sortides.
 
@@ -126,7 +126,7 @@ Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també e
 | Suite | Fitxer | Blob SHA | Cobertura |
 | --- | --- | --- | --- |
 | Lifecycle | `sif/tests/Integration/IncidentLifecycleTest.php` | `2ad4d13c84d70136216778c46091bdeda220b648` | transicions, idempotència, evidència, rols |
-| Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `497424fd80fb90789c4ab38adf2f5a93ef3b29e4` | obertura/assignació concurrent |
+| Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `96170e571a4ecc9b98322fb997caa615c9db9a8f` | obertura/assignació concurrent + mateixa key/payload amb reuse |
 | API/HMAC | `sif/tests/Integration/IncidentInternalApiSecurityTest.php` | `d23237a9abd40863cd052395cddcbb3412e288ec` | signatura, timestamp, replay, permisos |
 | UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `77938d1c913b87018d3c87375f0de55e963a7e08` | HTML/JS/API del panell |
 | Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `34271cac45f82a4367d6c1981ca4b86da0a33ca6` | read-only/launch |
@@ -136,7 +136,8 @@ Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també e
 | Preflight SIF | `sif/tests/Integration/IncidentPanelPreflightScriptTest.php` | `7f61c2f6514351caac54ea39455965c0acd0b073` | rols, secrets, superfície, base intranet per entorn |
 | Preflight bridge intranet | `sif/tests/Integration/IncidentPanelIntranetBridgePreflightScriptTest.php` | `96d2c5fbf279c483da7e33c9b486eeb65a7688bb` | API/launch prod-preprod, path signat, same-origin |
 | Contracte menú + bridge | `sif/tests/Integration/IncidentPanelIntranetMenuPreflightContractTest.php` | `b44b8bb6fb48f352a0f0863efac32d664f773ef7` | menú read-only incorpora bridge contract + entorn/hosts segurs |
-| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `4aaddb229a0932fe8a1d3286a0beacc7aac33275` | closure JSON + bridge obligatori + pay-pre explícit |
+| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `2fb3407cabddb333e1431e621183b59123734961` | closure JSON + bridge obligatori + pay-pre explícit + ordre/cicle/actor gestor |
+| Evidència gestor | `sif/tests/Integration/IncidentPanelManagerEvidenceScriptTest.php` | `8cadf7ce572f64a27f2b4a33321c13dd15ecb209` | ASSIGN→ADD_EVIDENCE→RESOLVE mateix cicle/actor, verifier read-only |
 | E2E tècnic | `sif/tests/Integration/IncidentPanelE2eScriptTest.php` | `02b57dc28c5cd9b2cf7fa05b83343775f8e4a054` | fail-closed + read-only |
 
 | Verificació preprod | `sif/tests/Integration/IncidentPanelPreproductionVerificationScriptTest.php` | `3ca6c88d6ea2463404bd7857a0b5ccbcdaa3278d` | bundle de preproducció |
@@ -148,13 +149,13 @@ A més, `RedsysCallbackWorkerTest.php` cobreix la derivació Redsys→incidènci
 | Bloc | Documentat | Implementat | Verificat | Pendent |
 | --- | --- | --- | --- | --- |
 | Model i lifecycle | Sí | Sí | Sí, CI | — |
-| Idempotència/concurrència | Sí | Sí | Sí, MySQL/CI | — |
+| Idempotència/concurrència | Sí | Sí | baseline MySQL/CI; recovery current-read i prova same-key noves pendents de CI executable | — |
 | API interna HMAC | Sí | Sí | baseline CI sí; guard env/path nou pendent de CI executable | secrets reals d'entorn |
 | Panell SIF | Sí | Sí | baseline contractes/E2E sí; hardening 08/10 pendent de CI executable | navegador real preprod |
 | Intranet read-only | Sí | Sí | baseline CI sí; same-origin/env-bound nou pendent de CI executable | menú BD real |
 | Redsys→incident | Sí | Sí | tests actuals PASS | observabilitat real preprod |
 | AEAT→incident | Sí | Sí | suite transversal | evidència real preprod |
-| Gestor ASSIGN→EVIDENCE→RESOLVE | Sí | Sí | preparador/verificador CI | execució humana/real |
+| Gestor ASSIGN→EVIDENCE→RESOLVE | Sí | Sí | preparador/verificador + ordre mateix cicle/actor escrit; CI del hardening pendent | execució humana/real |
 | Gate final d'evidències | Sí | Sí | tests | quatre JSON reals |
 | Reparació genèrica | N/A deliberadament | No | frontera verificada | es deriva a UC responsable |
 
