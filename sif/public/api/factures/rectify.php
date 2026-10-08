@@ -80,6 +80,24 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    $unknownFields = array_diff(
+        array_keys($payload),
+        [
+            'action',
+            'uuid_factura',
+            'correction',
+            'classification_event_uuid',
+            'expected_fingerprint',
+            'correlation_id',
+            'causation_id',
+        ]
+    );
+    if ($unknownFields !== []) {
+        throw SifException::validation(
+            'Unsupported UC-005 request field: ' . (string) reset($unknownFields)
+        );
+    }
+
     $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
     $correction = $payload['correction'] ?? null;
     $classificationEventUuid = trim((string) (
