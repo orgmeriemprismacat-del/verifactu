@@ -562,7 +562,9 @@ try {
                     '4',
                     '1',
                     true,
-                    true
+                    true,
+                    null,
+                    $markerUsoc
                 );
             } finally {
                 ob_end_clean();
