@@ -11,7 +11,8 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         private \PDO $legacyDb,
         private LegacySyncService $legacySync,
         private ?CourseLegacyPaymentSyncService $coursePaymentSync = null,
-        private ?CoursePaymentNotificationService $courseNotifications = null
+        private ?CoursePaymentNotificationService $courseNotifications = null,
+        private ?GroupLegacyPaymentSyncService $groupPaymentSync = null
     ) {
     }
 
@@ -86,6 +87,26 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             $numVisible,
             $estatCobrament
         );
+
+        if (($sync['mode'] ?? '') === 'GROUP_PAYMENT') {
+            if ($this->groupPaymentSync === null) {
+                throw SifException::conflict('Group legacy payment sync service is not configured');
+            }
+            $idpag = (int) ($sync['idpag'] ?? 0);
+            $amount = trim((string) ($sync['amount'] ?? ''));
+            $dsOrder = trim((string) ($sync['ds_order'] ?? ''));
+            $movementDate = trim((string) ($sync['movement_date'] ?? ''));
+            if ($idpag <= 0 || $amount === '' || $dsOrder === '' || $movementDate === '') {
+                throw SifException::conflict('Incomplete group payment legacy sync payload');
+            }
+            $result['group_legacy_payment_sync'] = $this->groupPaymentSync->sync(
+                $this->legacyDb,
+                $idpag,
+                $amount,
+                $dsOrder,
+                $movementDate
+            );
+        }
 
         if (($sync['mode'] ?? '') === 'PACK_FULL_PAYMENT') {
             $movementDate = trim((string) ($sync['movement_date'] ?? ''));
