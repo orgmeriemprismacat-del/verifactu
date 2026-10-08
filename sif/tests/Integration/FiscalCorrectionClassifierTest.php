@@ -157,6 +157,49 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRejectsOversizedAndUnknownNestedApprovalPayload(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|BOUNDS',
+        ]));
+
+        $oversized = $this->correction();
+        $oversized['reason'] = str_repeat('X', 81);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a007'),
+                $issued['uuid_factura'],
+                $oversized,
+                $this->approval()
+            ),
+            422
+        );
+
+        $billing = $this->correction();
+        $billing['mode'] = 'SUBSTITUCIO';
+        $billing['billing'] = [
+            'name' => 'Client Corregit',
+            'nif' => '12345678Z',
+            'unexpected' => 'not allowed',
+        ];
+        $approval = $this->approval();
+        $approval['rectification_mode'] = 'SUBSTITUCIO';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a008'),
+                $issued['uuid_factura'],
+                $billing,
+                $approval
+            ),
+            422
+        );
+    }
+
     public function testDoesNotApproveCorrectionThatUc005CannotExecute(): void
     {
         $db = TestDatabase::fresh();
