@@ -52,7 +52,9 @@ final class InstallmentPaymentAuditTrail
             throw SifException::unauthorized('Installment audit requires actor role');
         }
 
-        $operationId = trim((string) ($input['operation_id'] ?? ''));
+        $operationId = $this->auditString(
+            $input['operation_id'] ?? null
+        );
         $correlationId = $operationId !== '' ? $operationId : $requestId;
 
         $actorType = strtoupper(trim((string) ($actor['actor_type'] ?? 'HUMAN')));
@@ -62,15 +64,24 @@ final class InstallmentPaymentAuditTrail
 
         return [
             'request_id' => $requestId,
-            'correlation_id' => substr($correlationId, 0, 120),
+            'correlation_id' => mb_substr(
+                $correlationId,
+                0,
+                120,
+                'UTF-8'
+            ),
             'actor_id' => $actorId,
-            'actor_role' => substr($actorRole, 0, 80),
+            'actor_role' => mb_substr($actorRole, 0, 80, 'UTF-8'),
             'actor_type' => $actorType,
             'source_environment' => $this->environment,
             'source_channel' => $sourceChannel,
             'occurred_at' => $this->now(),
-            'inscription_id' => (int) ($input['id_insc'] ?? 0),
-            'amount' => trim((string) ($input['amount'] ?? '')),
+            'inscription_id' => $this->auditPositiveInteger(
+                $input['id_insc'] ?? null
+            ),
+            'amount' => $this->auditAmount(
+                $input['amount'] ?? null
+            ),
             'external_receipt_hash' => $this->externalReceiptHash($input),
         ];
     }
@@ -272,6 +283,45 @@ final class InstallmentPaymentAuditTrail
             'amount' => $context['amount'],
             'external_receipt_hash' => $context['external_receipt_hash'],
         ];
+    }
+
+    private function auditString(mixed $value): string
+    {
+        return is_string($value) ? trim($value) : '';
+    }
+
+    private function auditAmount(mixed $value): string
+    {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            return '';
+        }
+
+        return trim((string) $value);
+    }
+
+    private function auditPositiveInteger(mixed $value): int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : 0;
+        }
+
+        if (!is_string($value)) {
+            return 0;
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            return 0;
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            return 0;
+        }
+
+        return (int) $raw;
     }
 
     private function externalReceiptHash(array $input): ?string
