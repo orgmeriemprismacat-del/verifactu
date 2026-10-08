@@ -310,6 +310,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-45 | plantilla PROD portava `SIF_AEAT_PRODUCTION_ENABLED=1` | risc d'activació operativa | distribuir exemple amb `0`; passar a `1` només en release aprovada | TANCAT SEGURETAT+TEST |
 | GAP09-46 | `reconcile_evidence` no exigia `ENDPOINT_CODE=AEAT_WORKER` | ownership/canal | validar canal emissor abans de conciliar | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-47 | workflow UC-009 sense paths de schema/preflight/runtime nous | regressió futura | afegir `AeatPreflight`, `MigrationRunner`, loader, schema test i migració release | TANCAT CONFIG CI · GAP09-36 BLOQUEJA EXECUCIÓ |
+| GAP09-48 | `SIF_AEAT_PRODUCTION_ENABLED=0` quedava dins un comentari per `\\n` literal a la plantilla PROD | desplegament/seguretat | salt de línia real + contract test amb `parse_ini_file` | TANCAT CONFIG+TEST · CI HEAD NO EXECUTAT |
 
 ### 11.2. Evidència CI
 
