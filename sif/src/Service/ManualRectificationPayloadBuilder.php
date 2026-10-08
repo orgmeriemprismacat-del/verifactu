@@ -514,14 +514,27 @@ final class ManualRectificationPayloadBuilder
     {
         $reference = $this->optionalString($input, ['reference', 'referencia']);
         if ($reference !== null) {
-            return 'RECTIFICATIVA|REF:' . $this->keyPart($reference);
+            return $this->boundedIdempotencyKey(
+                'RECTIFICATIVA|REF:' . $this->keyPart($reference)
+            );
         }
 
-        return 'RECTIFICATIVA'
-            . '|FACT:' . $this->keyPart($numVisible)
-            . '|MODE:' . $this->keyPart($mode)
-            . '|MOTIU:' . $this->keyPart($reason)
-            . '|IMPORT:' . $amount;
+        return $this->boundedIdempotencyKey(
+            'RECTIFICATIVA'
+                . '|FACT:' . $this->keyPart($numVisible)
+                . '|MODE:' . $this->keyPart($mode)
+                . '|MOTIU:' . $this->keyPart($reason)
+                . '|IMPORT:' . $amount
+        );
+    }
+
+    private function boundedIdempotencyKey(string $candidate): string
+    {
+        if (strlen($candidate) <= 100) {
+            return $candidate;
+        }
+
+        return 'RECTIFICATIVA|SHA256:' . hash('sha256', $candidate);
     }
 
     private function mode(string $value): string
