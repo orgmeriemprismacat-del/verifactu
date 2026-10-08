@@ -478,7 +478,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 | UC006-T14 | SIF confirma però sync llegat falla | PENDENT adaptador/sync |
 | UC006-T15 | saldo consumeix 80 de 120 i després refund demana 50 | refund rollback; test creuat afegit |
 | UC006-T15b | concurrència simultània refund vs saldo | PENDENT prova multi-sessió |
-| UC006-T16 | permís denegat | PENDENT endpoint autoritzat |
+| UC006-T16 | permís denegat | `CourseChangeCommandService` retorna 403 per actor sense `write_roles`; test `testConfirmRejectsAuthenticatedActorWithoutWriteRole` afegit · CI pendent |
 | UC006-T17 | target enrollment vàlid en compensació | ledger credit→inscripció + reús; test afegit |
 | UC006-T18 | E2E baixa/canvi → decisió → moviment | PENDENT UI/preproducció |
 
