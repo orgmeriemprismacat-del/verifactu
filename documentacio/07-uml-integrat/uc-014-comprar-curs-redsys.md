@@ -2,7 +2,7 @@
 
 **Objectiu:** convertir una compra de curs/edició pagada realment per Redsys en una factura SIF i un cobrament econòmic atribuït a la **inscripció correcta**. Una intenció pendent, un callback denegat i un cobrament confirmat **no són el mateix estat**. Aquest cas és de compra de **curs ordinari**; taller i jornada tenen variants UC-14a/14b que no es donen per cobertes per aquesta fitxa.
 
-**Codi contrastat:** `RedsysPaymentIntentService`/`RedsysCoursePaymentIntentService` (UC-63/UC-14), `RedsysCallbackService`/`RedsysCallbackWorker` (UC-03), `RedsysCourseInvoiceService`, `InvoiceService`, `CourseEnrollmentFundAllocationService`, `EnrollmentFundMovementRepository`, `CourseLegacyPaymentSyncService`, `CoursePaymentNotificationService`, `RedsysCoursePaymentStatusService`, PHP/JS ACTUAL i el pont candidat de `pay.prisma.cat`. **Revisió 02/10/2026:** intenció, callback, cua/worker, emissió, cobrament, atribució quantitativa per inscripció, projecció llegada, outbox i consulta read-only d'estat són implementats al repositori; Redsys real de preproducció i cutover continuen sense acreditar.
+**Codi contrastat:** `RedsysPaymentIntentService`/`RedsysCoursePaymentIntentService` (UC-63/UC-14), `RedsysCallbackService`/`RedsysCallbackWorker` (UC-03), `RedsysCourseInvoiceService`, `InvoiceService`, `CourseEnrollmentFundAllocationService`, `EnrollmentFundMovementRepository`, `CourseLegacyPaymentSyncService`, `CoursePaymentNotificationService`, `RedsysCoursePaymentStatusService`, PHP/JS ACTUAL i el pont candidat de `pay.prisma.cat`. **Revisió 08/10/2026:** el nucli SIF continua implementat. El PR #227 endureix link/checkout/cutover, TTL i reús d'intent; un callback CURS autoritzat que arriba després d'`EXPIRES_AT` es persisteix com `REVIEW`, obre incidència idempotent, no s'encua ni factura i bloqueja una nova intenció fins a conciliació. Redsys real de preproducció, resolució operativa dels `REVIEW` i cutover continuen sense acreditar.
 
 ## 1. Fitxa del cas
 
@@ -18,7 +18,7 @@
 ### 1.1. Flux principal asíncron
 
 1. L'alumne selecciona curs i edició i confirma compra; el pont candidat crida `SifRedsysCourseIntentClient`, i `RedsysCoursePaymentIntentService` rellegeix la inscripció/saldo i crea o reutilitza `redsys_payment_intent` amb `DS_ORDER` i snapshot. No es factura ni es registra `CHARGE` pel sol fet de preparar l'intent.
-2. Redsys rep la petició i envia callback signat. La recepció verifica signatura, import, divisa i terminal contra la intenció, desa notificació i encua job (UC-03); **la recepció HTTP no emet factura**.
+2. Redsys rep la petició i envia callback signat. La recepció verifica signatura, import, divisa i terminal contra la intenció. Si la intenció CURS és vigent, desa `VALIDATED` i encua job; si l'autorització arriba després d'expirar, desa/reutilitza `REVIEW`, obre incidència i **no** encua. La recepció HTTP no emet factura.
 3. El worker reclama el job i `RedsysCallbackDispatcher` selecciona `RedsysCourseInvoiceService` amb `sourceType=CURS` i `SNAPSHOT_JSON` de la intenció.
 4. `RedsysCourseInvoiceService::issueFromIntentSnapshot()` passa el snapshot a `LegacyCourseInvoicePayloadBuilder::build()` (inscripció, curs, import i dades fiscals). `RedsysInvoicePayloadBuilder::buildFromValidatedNotification()` exigeix notificació `VALIDATED` i incorpora `payment`, `DS_ORDER` i `IDPAG`.
 5. `InvoiceService::issueInvoice()` crea/reutilitza factura, registre fiscal, cadena, cua AEAT, relació d'inscripció i moviment de cobrament inicial en la transacció del nucli.
@@ -30,7 +30,8 @@
 | Escenari | Regla |
 | --- | --- |
 | TPV denega o no retorna cobrament | No executar handler emissor ni crear pagament inicial; gestionar notificació no autoritzada. |
-| Callback duplicat o worker reexecutat | Reutilitzar intenció, notificació, job, factura, pagament, projecció llegada i outbox compatible; no generar segon ingrés. |
+| Callback duplicat o worker reexecutat | Reutilitzar intenció, notificació, job, factura, pagament, projecció llegada i outbox compatible; si és un autoritzat tardà, reutilitzar `REVIEW`/incidència sense job. No generar segon ingrés. |
+| Callback autoritzat tardà | Persistir `REVIEW`, no facturar ni registrar `CHARGE`, bloquejar una nova intenció per la mateixa inscripció i exigir conciliació humana abans de desbloquejar. |
 | Inscripció desplaçada o dada del llegat modificada després del pagament | El worker asíncron usa snapshot congelat, no reconstrueix el preu des de les dades vives. El canvi posterior és UC-71 i no una mutació silenciosa del document. |
 | Descompte aplicat | El builder congela imports/descompte en la línia; la verificació del dret al descompte en el moment de compra correspon al canal/regles específiques, no s'infereix de `issueInvoice()`. |
 | Preu notificador ≠ preu de la compra | Validar import pre-TPV i línia/totals congelats; no assumir que tots els controls fiscals finals es compleixen perquè el callback és signat. |
@@ -213,7 +214,8 @@ Aquest document principal conserva el model integrat del cas. La cobertura exhau
 - [Diagrames de classes ACTUAL i FINAL](uc-014-classes-actual-final.md)
 - [Diagrames de seqüència ACTUAL i FINAL](uc-014-sequencies-actual-final.md)
 - [Diagrames d'activitat ACTUAL/FINAL de pàgines i apartats](uc-014-activitats-pagines-redsys-actual-final.md)
-- [Auditoria exhaustiva i matriu de traçabilitat 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md)
+- [Reauditoria vigent i matriu de traçabilitat 08/10](uc-014-auditoria-tracabilitat-2026-10-08.md)
+- [Auditoria històrica 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md)
 - [Inventari executable PHP/JS ACTUAL, pont candidat i SIF](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md)
 
 ### Estat
@@ -221,4 +223,4 @@ Aquest document principal conserva el model integrat del cas. La cobertura exhau
 - **DOCUMENTAT:** fitxa, casos d'ús, classes ACTUAL/FINAL, seqüències ACTUAL/FINAL i activitats per superfícies principals.
 - **IMPLEMENTAT:** nucli SIF Redsys, handler CURS, pont candidat d'intenció, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, productor outbox, retorn navegador autoritatiu i hardening del fallback fusionat via PR #118; el circuit llegat continua com a fallback fins al tall.
 - **VERIFICAT:** CI amb E2E intern simulat, fund allocation idempotent, mismatch fail-closed, duplicats, parcial→complet, boundaries de preproducció i retorn OK/KO read-only; PR #95 amb suites SIF **841 passed / 0 failed** i quatre workflows verds.
-- **PENDENT:** Redsys/preproducció real, activació del cutover amb `SIF_REDSYS_CALLBACK_URL`, retirada de l'autoritat fiscal llegada, rotació/configuració de secrets i delivery/retries d'UC-58.
+- **PENDENT:** gate UC-014 executat realment; Redsys/preproducció real; procediment segur de conciliació/resolució dels `REVIEW` tardans; activació del cutover amb `SIF_REDSYS_CALLBACK_URL`; retirada de l'autoritat fiscal llegada; rotació/configuració de secrets i delivery/retries d'UC-58.
