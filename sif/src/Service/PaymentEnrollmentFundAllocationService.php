@@ -101,7 +101,18 @@ final class PaymentEnrollmentFundAllocationService
                 $item['invoice_line_id'],
                 true
             ) as $movement) {
-                $alreadyFundedCents += $this->cents($movement['IMPORT'] ?? null);
+                $movementCents = $this->cents($movement['IMPORT'] ?? null);
+                $alreadyFundedCents +=
+                    strtoupper(trim((string) ($movement['MOVEMENT_TYPE'] ?? '')))
+                        === 'REFUND_EXIT'
+                    ? -$movementCents
+                    : $movementCents;
+            }
+
+            if ($alreadyFundedCents < 0) {
+                throw SifException::conflict(
+                    'Enrollment fund line has negative net funding'
+                );
             }
 
             if ($alreadyFundedCents + $item['amount_cents'] > $item['line_total_cents']) {
