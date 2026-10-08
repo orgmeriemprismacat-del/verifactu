@@ -130,6 +130,7 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('giftPayCallbackIsRetired', $source);
         Assert::stringContainsString('redsys_gift_aeat_configured', $source);
         Assert::stringContainsString('GiftAeatInvoicePayloadEnricher.php', $source);
+        Assert::stringContainsString('GiftPurchaseCommercialStager.php', $source);
         Assert::stringContainsString('RedsysGiftPaymentIntentService.php', $source);
         Assert::stringContainsString('RedsysGiftPaymentStatusService.php', $source);
         Assert::stringContainsString('GiftPaymentNotificationService.php', $source);
