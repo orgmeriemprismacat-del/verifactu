@@ -18,6 +18,7 @@ $internalApi = (array) ($config['internal_api'] ?? []);
 
 $readRoles = normalizeRoles((array) ($incidentConfig['read_roles'] ?? []));
 $manageRoles = normalizeRoles((array) ($incidentConfig['manage_roles'] ?? []));
+$openRoles = normalizeRoles((array) ($incidentConfig['open_roles'] ?? []));
 $missingManageReadRoles = array_values(array_diff($manageRoles, $readRoles));
 
 $checks = [
@@ -26,6 +27,7 @@ $checks = [
     'php_openssl' => extension_loaded('openssl'),
     'incident_read_roles_configured' => $readRoles !== [],
     'incident_manage_roles_configured' => $manageRoles !== [],
+    'incident_open_roles_configured' => $openRoles !== [],
     'incident_manage_roles_can_read' => $missingManageReadRoles === [],
     'incident_max_results_valid' => (int) ($incidentConfig['max_results'] ?? 0) >= 1
         && (int) ($incidentConfig['max_results'] ?? 0) <= 200,
