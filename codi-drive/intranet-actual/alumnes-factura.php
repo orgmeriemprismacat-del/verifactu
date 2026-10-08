@@ -68,7 +68,7 @@ else {
             ], JSON_UNESCAPED_SLASHES); ?>;
         </script>
 <?php } ?>
-		<script src="/js/alumnes-factura.js?ver=1.6"></script>
+		<script src="/js/alumnes-factura.js?ver=1.7"></script>
 	</body>
 </html>
 <?php } ?>
