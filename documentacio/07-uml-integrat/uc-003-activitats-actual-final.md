@@ -1,6 +1,6 @@
 # UC-003 — Diagrames d'activitat ACTUAL/FINAL per superfície i apartat
 
-**Data d'auditoria:** 07/10/2026  
+**Data d'auditoria:** 08/10/2026  
 **Nota de modelatge:** UC-003 no és una pantalla d'usuari. Per complir la traçabilitat "per pàgina/apartat", es documenten les superfícies executables que intervenen en el cas. El JS pre-TPV es documenta com a dependència de frontera, no com a processador del callback.
 
 ## Índex de superfícies
@@ -8,7 +8,7 @@
 | ID | Superfície | Tipus | Estat |
 | --- | --- | --- | --- |
 | P-RED-03-01 | `web-actual/pagina_efectuar_pagament_automatic.php` + JS | pre-TPV ACTUAL | existent |
-| P-RED-03-02 | candidata `pay.../pagina_efectuar_pagament_automatic.php` | pont de cutover | existent; JS referenciat no present al snapshot |
+| P-RED-03-02 | candidata `pay.../pagina_efectuar_pagament_automatic.php` + `js/mostrarEfectuarPagament.js` | pont de cutover | existent i versionat |
 | P-RED-03-03 | callback llegat `realitzaPagamentAutomatic.php` / `doit.php` | callback ACTUAL | existent temporal |
 | P-RED-03-04 | `sif/public/api/redsys/callback.php` | endpoint FINAL | existent |
 | P-RED-03-05 | `RedsysCallbackService` | recepció/dedupe FINAL | existent |
@@ -48,7 +48,7 @@ flowchart TD
   F --> I
 ```
 
-**Mancança documental/executable:** el PHP candidat carrega `https://pay.prisma.cat/js/mostrarEfectuarPagament.js`, però el fitxer no és dins de `codi-drive/pay-prisma-cat-canvis-verifactu`. Cal incorporar la còpia exacta desplegable o una evidència immutable del seu origen abans de declarar el frontal candidat completament auditat.
+**Tancat 08/10:** `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` queda versionat i un contract-test comprova que la pàgina candidata referencia aquest asset i que el JS només governa UX/submit.
 
 ## P-RED-03-03 — callback llegat ACTUAL
 
@@ -156,7 +156,7 @@ flowchart TD
   H --> O[USOC financing case]
 ```
 
-**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents i s'han d'avaluar segons el seu contracte propi; UC-003 no ha de declarar-los equivalents sense prova.
+**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents. A nivell fiscal, PACK/GRUP/USOC ja invoquen `issueInvoiceRespectingBeforePaymentCoverage()` i fallen tancat si una relació `INSCRIPCIO` està coberta per UC-004; REGAL queda fora perquè el seu origen és `REGAL`.
 
 ## P-RED-03-08 — operació del worker
 
@@ -171,9 +171,12 @@ flowchart TD
   E --> F[construeix serveis/handlers]
   F --> G[loop runOne fins limit o cua buida]
   G --> H[comptadors processed/retried/incidents]
+  H --> I[verify-redsys-callback-queue-health.php]
+  I --> J[health estructural + backlog]
+  J --> K[systemd timer/service segons runbook]
 ```
 
-**Pendent operatiu:** el repositori acredita script i preflight, però aquesta auditoria no acredita encara cron/supervisor, freqüència, alertes, secrets ni execució real a `sif_pre`/producció.
+**Estat operatiu 08/10:** el repositori ja acredita script, preflight, health read-only, plantilla `systemd` service/timer i runbook. Continua pendent l'evidència que aquests artefactes estiguin instal·lats i actius a `sif_pre`/producció, amb alertes i variables reals.
 
 ## 9. Matriu ACTUAL/FINAL per apartat
 
@@ -183,18 +186,18 @@ flowchart TD
 | Callback | script llegat monolític | endpoint curt + servei | implementat |
 | Signatura | RedsysAPI llegat endurit | `RedsysSignatureValidator` | implementat |
 | Dedupe | no autoritat central | notification + queue unique/reuse | implementat |
-| Factura | INSERT llegat | CURS: reutilitza UC-004 si existeix; altrament InvoiceService | implementat a branca / CI pendent |
+| Factura | INSERT llegat | CURS reutilitza UC-004; PACK/GRUP/USOC bloquegen solapament; REGAL origen propi | implementat a branca / CI pendent |
 | Cobrament | camps acumulatius | payment_transaction/allocation | implementat |
 | Concurrència | no modelada | claim + LOCKED_BY + stale recovery | implementat; fencing reforçat |
 | Retry | no homogeni | 1/5/15/60 min | implementat |
 | Incidència | ad hoc | errors_verifactu | implementat |
-| JS | present a web-actual | no necessari al callback; candidat incomplet al snapshot | parcial |
-| Runtime worker | no | script + preflight | codi sí, operació pendent |
+| JS | present a web-actual | no necessari al callback; asset candidat versionat i contract-testat | implementat |
+| Runtime worker | no | script + preflight + health + plantilles systemd + runbook | artefactes sí; desplegament/evidència pendents |
 | Cutover | legacy actiu | flags/drain + MerchantURL SIF | codi sí, execució pendent |
 
 ## 10. Estat
 
 **DOCUMENTAT:** 8 superfícies ACTUAL/FINAL.  
 **IMPLEMENTAT:** nucli FINAL i pont de cutover al repositori.  
-**VERIFICAT:** totes les proves `RedsysCallbackWorkerTest`, incloses les noves, passen al workflow SIF #1204; el CI global continua bloquejat per 6 fallades de baseline alienes al patch UC-003.  
-**PENDENT:** CI/preproducció de la ruta CURS amb factura UC-004 prèvia, JS candidat, cron/supervisió i retirada final dels callbacks llegats. La prova concurrent UC-004↔Redsys ja està implementada amb dues connexions MySQL a `READ COMMITTED`, pendent només del resultat CI del head.
+**VERIFICAT:** hi ha evidència històrica del PR #156. El PR actual continua sense evidència CI executable perquè Actions finalitza abans d'executar steps; no es declara verd.  
+**PENDENT:** CI executable, preproducció Redsys real, instal·lació/evidència del timer/worker, drain/cutover i decisió de reutilització UC-004 per PACK/GRUP/USOC. El JS candidat ja no és una mancança.
