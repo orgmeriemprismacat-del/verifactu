@@ -361,8 +361,9 @@ S->>EV: readVerifiedPair(privateDir,evidenceId)
 EV->>FS: verificar hashes + no symlinks + mida
 FS-->>EV: request.xml + response.xml
 EV-->>S: parella íntegra + hash/HTTP + metadata transport
-S->>DB: llegir ENVIRONMENT + RELEASE_ID + EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
-S->>S: exigir environment/mode/endpoint coherents + RELEASE_ID DB == release_id bundle
+S->>DB: llegir ENVIRONMENT + ENDPOINT_CODE + RELEASE_ID + EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
+S->>S: exigir ENDPOINT_CODE=AEAT_WORKER + environment/mode/endpoint coherents
+S->>S: exigir RELEASE_ID DB == release_id bundle
 S->>S: exigir HTTP 200 i hash bundle == hash BD
 S->>S: regenerar request XML des snapshot immutable
 S->>S: request evidència == request immutable + REQUEST_HASH
