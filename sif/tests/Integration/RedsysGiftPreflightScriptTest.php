@@ -31,6 +31,11 @@ final class RedsysGiftPreflightScriptTest
         Assert::stringContainsString('sif_database_connectivity', $source);
         Assert::stringContainsString('legacy_database_connectivity', $source);
         Assert::stringContainsString('redsys_notifications_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
+        Assert::stringContainsString('gift_commercial_stager_present', $source);
+        Assert::stringContainsString('GiftPurchaseCommercialStager.php', $source);
         Assert::stringContainsString('legacy_regal_table', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
         Assert::stringContainsString('tableExists($legacyDb, \'regal\')', $source);
