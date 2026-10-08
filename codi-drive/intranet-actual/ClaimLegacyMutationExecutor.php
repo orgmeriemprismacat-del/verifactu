@@ -170,6 +170,8 @@ final class ClaimLegacyMutationExecutor
                     'delivery_status' => (string) (
                         $delivery['status'] ?? 'UNKNOWN'
                     ),
+                    'academic_follow_up_required' =>
+                        strtoupper($stage) === 'FINAL',
                 ]
             );
         } catch (Throwable $completionError) {
