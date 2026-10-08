@@ -57,6 +57,22 @@ final class FiscalCorrectionDecisionGuardTest
         }, 422);
     }
 
+    public function testRejectsMalformedFiscalReasonCode(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new FiscalCorrectionDecisionGuard())->assertRectification([
+                'decision' => 'RECTIFICATION',
+                'source_uc' => 'UC-74',
+                'reason_code' => 'amount decrease<script>',
+                'policy_version' => '2026-10',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+            ], [
+                'mode' => 'DIFERENCIES',
+            ]);
+        }, 422);
+    }
+
     public function testRejectsMissingRectificationInvoiceType(): void
     {
         Assert::throws(SifException::class, function (): void {
