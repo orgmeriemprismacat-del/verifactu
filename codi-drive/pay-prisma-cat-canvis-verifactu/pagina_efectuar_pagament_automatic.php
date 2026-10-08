@@ -236,6 +236,25 @@ try {
          }
          $order = (string) $intent['ds_order'];
          $importPagare = (string) $intent['amount'];
+
+         // USOC (TIPUS_DESC=4): the SIF response carries the fiscal identity
+         // loaded from the authoritative inscription. Never keep browser POST
+         // identity when the staged intent provides server-side billing.
+         $authoritativeBilling = $intent['billing'] ?? null;
+         if (is_array($authoritativeBilling)) {
+            $authoritativeName = trim((string) ($authoritativeBilling['name'] ?? ''));
+            $authoritativeNif = trim((string) ($authoritativeBilling['nif'] ?? ''));
+            $authoritativeEmail = trim((string) ($authoritativeBilling['email'] ?? ''));
+            if ($authoritativeName === '' || $authoritativeNif === '') {
+               throw new RuntimeException('SIF_AUTHORISED_BILLING_INCOMPLETE');
+            }
+            $nomTitularPag = $authoritativeName;
+            $dniTitularPag = $authoritativeNif;
+            if ($authoritativeEmail !== '') {
+               $email = $authoritativeEmail;
+            }
+            $titular = stripslashes($nomTitularPag);
+         }
       } else {
          $order = (string) random_int(100000000000, 999999999999);
       }

@@ -312,6 +312,9 @@ $checks = [
         ),
     'redsys_usoc_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/UsocCommercialStager.php',
+        'src/Service/LegacyUsocPriceSnapshotResolver.php',
+        'src/Service/RedsysCoursePaymentIntentService.php',
+        'public/api/redsys/course-intent.php',
         'src/Service/RedsysUsocInvoiceService.php',
         'scripts/preflight-redsys-usoc.php',
         'scripts/preview-redsys-usoc.php',
