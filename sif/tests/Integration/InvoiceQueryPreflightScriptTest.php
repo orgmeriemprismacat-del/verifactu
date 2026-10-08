@@ -84,7 +84,7 @@ final class InvoiceQueryPreflightScriptTest
             }
         }
 
-        if (str_contains($source, "$result['secret']")) {
+        if (str_contains($source, "\$result['secret']")) {
             Assert::fail('UC-007 preflight must never expose the internal API secret.');
         }
 
