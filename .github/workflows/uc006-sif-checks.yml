@@ -97,7 +97,9 @@ jobs:
           php -l sif/src/Service/CourseChangeEconomicExecutionService.php
           php -l sif/src/Service/CourseChangeFundReconciliationService.php
           php -l sif/src/Service/CourseChangeEconomicPlanner.php
+          php -l sif/src/Service/CourseChangePreviewService.php
           php -l sif/public/api/course-changes/manage.php
+          php -l sif/public/api/course-changes/preview.php
           php -l sif/src/Service/EnrollmentCancellationDecisionValidator.php
           php -l sif/src/Service/EnrollmentCancellationExecutionService.php
           php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
