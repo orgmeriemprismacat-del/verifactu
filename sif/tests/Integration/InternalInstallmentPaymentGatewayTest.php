@@ -216,6 +216,71 @@ final class InternalInstallmentPaymentGatewayTest
         );
     }
 
+    public function testMalformedInputIsAuditedWithoutUnsafeTypeCoercion(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        Assert::throws(
+            SifException::class,
+            function () use ($db, $invoice): void {
+                $this->gateway($db, ['FACTURACIO'])->register(
+                    $db,
+                    $this->actor(
+                        'gestio-malformed',
+                        ['FACTURACIO'],
+                        '99999999-9999-4999-8999-999999999999'
+                    ),
+                    [
+                        'uuid_factura' => $invoice['uuid_factura'],
+                        'input' => [
+                            'amount' => ['40.00'],
+                            'movement_date' => '2026-06-12',
+                            'id_insc' => ['10'],
+                            'operation_id' => ['EVENT'],
+                            'reference' => 'TRF-MALFORMED-001',
+                        ],
+                    ]
+                );
+            },
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_transaction'
+            )->fetchColumn()
+        );
+        Assert::same(
+            'REQUESTED,REJECTED',
+            (string) $db->query(
+                "SELECT GROUP_CONCAT(RESULT ORDER BY ID SEPARATOR ',')
+                 FROM payment_action_event"
+            )->fetchColumn()
+        );
+        Assert::same(
+            '99999999-9999-4999-8999-999999999999',
+            (string) $db->query(
+                'SELECT CORRELATION_ID
+                 FROM payment_action_event
+                 ORDER BY ID
+                 LIMIT 1'
+            )->fetchColumn()
+        );
+
+        $changeset = (string) $db->query(
+            'SELECT CHANGESET_JSON
+             FROM payment_action_event
+             ORDER BY ID
+             LIMIT 1'
+        )->fetchColumn();
+        Assert::stringContainsString('"inscription_id":0', $changeset);
+        Assert::stringContainsString('"amount":""', $changeset);
+    }
+
     public function testRejectsActorWithoutInstallmentRoleAndAuditsDenial(): void
     {
         $db = TestDatabase::fresh();
