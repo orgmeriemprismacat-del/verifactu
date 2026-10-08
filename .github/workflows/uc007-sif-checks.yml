@@ -26,6 +26,7 @@ on:
       - "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php"
       - "sif/scripts/preflight-invoice-query.php"
       - "codi-drive/intranet-actual/preflight-uc007-invoice-query.php"
+      - "codi-drive/intranet-actual/uc007-runtime.example.env"
       - "sif/tests/Integration/InternalApiAuthenticatorTest.php"
       - "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php"
       - "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php"
