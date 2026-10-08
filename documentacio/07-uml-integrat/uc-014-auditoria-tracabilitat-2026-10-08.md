@@ -96,6 +96,7 @@ La reauditoria no va trobar un `UNIQUE(num_comanda)` acreditat i un simple `SELE
 - comprovació `factures.num_comanda = DS_ORDER` sota lock i retorn 200 si ja s’ha processat;
 - una sola branca autoritzada alhora, cosa que serialitza també la numeració fiscal legacy entre ordres diferents;
 - transacció DB després del guard, `commit` al final i `rollback` al catch;
+- correus legacy convertits en accions diferides: només s'executen després del `COMMIT` i de `RELEASE_LOCK`; una fallada SMTP es registra i **no** provoca rollback de factura/cobrament;
 - links de reintent emesos només amb `LegacyPaymentToken v2`, sense tornar a generar CBC antic;
 - preflight que exigeix `factures` i `inscripcions` en engine transaccional (`InnoDB`/equivalent admès).
 
@@ -189,7 +190,7 @@ Ordre de confiança:
 
 ### P-CUR-04
 
-El fallback valida signatura i context abans d'efectes i, a la branca 08/10, serialitza tots els callbacks autoritzats amb named lock global, deduplica `num_comanda=DS_ORDER` sota el lock i encapsula els efectes DB en transacció. No es pressuposa cap `UNIQUE` inexistent. El preflight exigeix engine transaccional per `factures` i `inscripcions`; fins acreditar-ho a l'entorn, aquest hardening queda `IMPLEMENTAT / NO VERIFICAT`.
+El fallback valida signatura i context abans d'efectes i, a la branca 08/10, serialitza tots els callbacks autoritzats amb named lock global, deduplica `num_comanda=DS_ORDER` sota el lock i encapsula els efectes DB en transacció. Els correus no s'envien dins la transacció: es difereixen fins després del `COMMIT` i de l'alliberament del lock; si fallen, es registra l'error sense revertir la persistència econòmica. No es pressuposa cap `UNIQUE` inexistent. El preflight exigeix engine transaccional per `factures` i `inscripcions`; fins acreditar-ho a l'entorn, aquest hardening queda `IMPLEMENTAT / NO VERIFICAT`. El correu legacy continua sense retry durable; el model FINAL és UC-058/outbox.
 
 ## 6. UML/traçabilitat reconciliats
 
@@ -252,7 +253,7 @@ Conclusió: **NO EXECUTAT PER INFRAESTRUCTURA DE RUNNER**. No hi ha evidència d
 
 1. Executar realment `php sif/tests/run-uc014-tests.php` o el workflow equivalent amb runner funcional.
 2. Confirmar 0 fallades.
-3. Revisar diff final i fusionar.
+3. Revisar diff final, inclosa la garantia que SMTP queda fora de la secció crítica DB/lock, i fusionar.
 4. Configurar `UC014_COURSE_CHECKOUT_HMAC_SECRET` al web i al host pay amb el mateix secret d'entorn, sense registrar-lo.
 5. Configurar URL/hosts per preproducció.
 
