@@ -81,26 +81,48 @@ final class ManualInstallmentPaymentPayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
             throw SifException::validation('Invalid installment amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        $raw = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid installment amount');
         }
 
-        return number_format($amount, 2, '.', '');
+        [$whole, $decimal] = array_pad(explode('.', $raw, 2), 2, '');
+        $decimal = str_pad($decimal, 2, '0');
+        $cents = ((int) $whole * 100) + (int) $decimal;
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid installment amount');
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredInt(array $data, array $keys, string $label): int
     {
         $value = $this->required($data, $keys, $label);
-        if (!is_numeric($value) || (int) $value <= 0) {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
             throw SifException::validation("Invalid {$label}");
         }
 
-        return (int) $value;
+        if (!is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return (int) $raw;
     }
 
     private function requiredString(array $data, array $keys, string $label): string
