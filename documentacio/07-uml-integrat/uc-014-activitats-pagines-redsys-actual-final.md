@@ -176,11 +176,15 @@ if (Dades vàlides i import > 0?) then (No)
 endif
 :Construir snapshot immutable;
 :Serialitzar per CURS + ID_INSC;
-:Buscar intenció encara no notificada del mateix origen;
+:Buscar intenció activa, encara no notificada i no expirada del mateix origen;
+if (Hi ha cobrament VALIDATED no PROCESSED?) then (Sí)
+  :CONFLICT / esperar processament;
+  stop
+endif
 if (Existeix una compatible?) then (Sí)
-  :Reutilitzar el mateix DS_ORDER;
+  :Reutilitzar el mateix DS_ORDER + EXPIRES_AT;
 else (No)
-  :Crear redsys_payment_intent nou;
+  :Crear redsys_payment_intent nou amb EXPIRES_AT;
 endif
 if (Mateix DS_ORDER amb payload diferent?) then (Sí)
   :CONFLICT sense efectes;
@@ -251,6 +255,11 @@ start
 :Validar signatura criptogràfica;
 :Localitzar intenció per DS_ORDER;
 :Comparar import, moneda, terminal i identitat;
+if (Callback autoritzat arriba per primer cop amb intenció CURS expirada?) then (Sí)
+  :CONFLICT + incidència / revisió manual;
+  :No encolar ni facturar;
+  stop
+endif
 if (No coincideix?) then (Sí)
   :Registrar incidència;
   :No facturar ni registrar CHARGE;
@@ -290,6 +299,9 @@ title P-CUR-05 FINAL | UX no autoritativa
 start
 :Redsys retorna el navegador;
 :Consultar estat real per DS_ORDER/intent;
+if (Intenció expirada sense notificació?) then (Sí)
+  :Mostrar REVIEW / necessita comprovació;
+else (No)
 if (Worker ja ha confirmat cobrament?) then (Sí)
   :Mostrar pagament confirmat;
 else (No)
@@ -298,6 +310,7 @@ else (No)
   else (Pendent)
     :Mostrar "pagament en comprovació";
   endif
+endif
 endif
 :No crear ni corregir factura des del retorn navegador;
 stop
