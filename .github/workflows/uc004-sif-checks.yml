@@ -16,6 +16,7 @@ on:
       - "sif/config/sif.php"
       - "sif/tests/**/*InvoiceBeforePayment*"
       - "sif/tests/**/*CrossChannel*"
+      - "sif/tests/**/*CourseFiscalOriginCoverage*"
       - "sif/tests/Integration/RedsysCourseInvoiceServiceTest.php"
       - "sif/tests/Integration/CourseChangeCommandServiceTest.php"
       - "sif/tests/**/*VerifactuFiscalPdfRenderer*"
