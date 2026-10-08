@@ -123,7 +123,7 @@ Dins la mateixa transacció fiscal:
 
 1. lock `FOR UPDATE`;
 2. exigir `COVERAGE_MODE=ALLOCATED`;
-3. congelar/validar `CAPACITY_CENTS` des del total autoritatiu de l'operació (per curs fraccionat, l'import total de la inscripció, no l'import de la fracció);
+3. congelar/validar `CAPACITY_CENTS` des del total autoritatiu de l'operació (per curs fraccionat, l'import total `A_PAGAR` de la inscripció, no l'import de la fracció). **Bloqueig tècnic actual:** `LegacyCourseInvoicePayloadBuilder` converteix el pagament actual en `totals.total` i no incorpora `A_PAGAR` complet al payload fiscal immutable; per tant la capacitat s'ha de capturar en un context de coverage separat/versionat abans d'integrar el claim a `InvoiceService`, per no alterar hashes idempotents històrics;
 4. calcular suma `COVERED_CENTS` activa;
 5. exigir `sum + new <= CAPACITY_CENTS`;
 6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
@@ -237,5 +237,5 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
 - regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i la política exacta de release/supersession per alguns cancel·lats històrics;
-- migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
+- migració i repositori compartit: **NO IMPLEMENTAR ENCARA** fins definir el contracte de `coverage_context`/snapshot de capacitat per al curs fraccionat sense modificar retroactivament el payload fiscal idempotent;
 - concurrència intercanal real: **PENDENT**.
