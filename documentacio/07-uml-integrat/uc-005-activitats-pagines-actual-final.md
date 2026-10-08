@@ -27,13 +27,14 @@ F -- sí --> H[Mostrar panell UC-005 read-only]
 
 ```mermaid
 flowchart TD
-A[Fets de negoci i factura immutable] --> B[UC-074 productor]
-B --> C{Decisió fiscal}
-C -- RECTIFICATION --> D[Persistir R1-R5 + S/I + correction + fingerprint]
-C -- SUBSANATION --> E[Derivar UC subsanació]
-C -- CANCELLATION --> F[Derivar UC anul·lació]
-C -- NONE --> G[Cap mutació fiscal]
-D --> H[UC-005 pot consumir event UUID]
+A[Fets de negoci i factura immutable] --> B[Panell UC-074 separat / actor fiscal]
+B --> C[Productor UC-074 signat]
+C --> D{Decisió fiscal aprovada}
+D -- RECTIFICATION --> E[Persistir R1-R5 + S/I + correction + fingerprint]
+D -- SUBSANATION --> F[Derivar UC subsanació - classificador general pendent]
+D -- CANCELLATION --> G[Derivar UC anul·lació - classificador general pendent]
+D -- NONE --> H[Cap mutació fiscal - classificador general pendent]
+E --> I[UC-005 pot consumir event UUID]
 ```
 
 **Estat:** 🟢 productor RECTIFICATION d’aprovació humana implementat; 🟠 classificador genèric multi-via pendent.  
