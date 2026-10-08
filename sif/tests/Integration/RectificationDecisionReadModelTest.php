@@ -75,6 +75,8 @@ final class RectificationDecisionReadModelTest
         Assert::same(true, $decision['eligible_for_uc005']);
         Assert::same(true, $decision['correction_fingerprint_valid']);
         Assert::same(true, $decision['source_fingerprint_valid']);
+        Assert::same(true, $decision['policy_version_valid']);
+        Assert::same(true, $decision['source_environment_valid']);
         Assert::same(true, $decision['ready_for_uc005_ui']);
         Assert::same('R1', $decision['classification']['invoice_type']);
         Assert::same('DIFERENCIES', $decision['classification']['rectification_mode']);
@@ -143,6 +145,68 @@ final class RectificationDecisionReadModelTest
         Assert::same(true, $decision['eligible_for_uc005']);
         Assert::same(false, $decision['correction_fingerprint_valid']);
         Assert::same(true, $decision['source_fingerprint_valid']);
+        Assert::same(false, $decision['ready_for_uc005_ui']);
+    }
+
+    public function testProjectionBlocksDecisionWhenPolicyOrEnvironmentIsStale(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC005|QUERY|POLICY-ENV-STALE',
+        ]));
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $fingerprint = (new RectificationDecisionFingerprint())->calculate($correction);
+
+        (new SifAuditEventRepository(new UuidGenerator()))->append($db, [
+            'request_id' => 'uc074-query-policy-env-stale',
+            'correlation_id' => 'uc074-query-policy-env-stale',
+            'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+            'result' => 'SUCCEEDED',
+            'resource_type' => 'FACTURA',
+            'resource_id' => $issued['uuid_factura'],
+            'source_environment' => 'TEST',
+            'source_channel' => 'INTERNAL_API',
+            'actor_type' => 'HUMAN',
+            'actor_id' => 'responsable-fiscal',
+            'actor_role' => 'FACTURACIO',
+            'reason_code' => 'AMOUNT_DECREASE',
+            'changeset' => [
+                'classification' => [
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'AMOUNT_DECREASE',
+                    'policy_version' => '2026-10',
+                    'invoice_type' => 'R1',
+                    'rectification_mode' => 'DIFERENCIES',
+                ],
+                'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $this->sourceFingerprint(
+                    $db,
+                    $issued['uuid_factura']
+                ),
+                'correction' => $correction,
+            ],
+        ]);
+
+        $view = (new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            $this->allowAllPolicy(),
+            null,
+            'DEC-AEAT-CORR-2026-10-08',
+            'PREPRODUCTION'
+        ))->view(['actor_id' => 'operator-test'], $issued['uuid_factura']);
+
+        $decision = $view['fiscal_correction_decision'] ?? null;
+        Assert::same(true, is_array($decision));
+        Assert::same(true, $decision['source_fingerprint_valid']);
+        Assert::same(false, $decision['policy_version_valid']);
+        Assert::same(false, $decision['source_environment_valid']);
         Assert::same(false, $decision['ready_for_uc005_ui']);
     }
 
