@@ -330,6 +330,14 @@ final class DebtClaimLifecycleService
                 $now->format('Y-m-d H:i:s.u')
             );
 
+            $case = $this->cases->findByUuid(
+                $this->db,
+                (string) $case['UUID_CASE'],
+                true
+            ) ?? throw SifException::conflict(
+                'Debt claim case disappeared after notice preparation'
+            );
+
             $notification = null;
             if ($this->notifications !== null) {
                 $notification = $this->notifications->enqueue(
