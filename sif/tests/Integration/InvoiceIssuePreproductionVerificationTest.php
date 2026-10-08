@@ -2,8 +2,11 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\ScriptRunner;
+use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class InvoiceIssuePreproductionVerificationTest
 {
@@ -50,6 +53,8 @@ final class InvoiceIssuePreproductionVerificationTest
             'caller_native_aeat_fields_absent',
             'fiscal_snapshot_hash_valid',
             'internal_fiscal_hash_valid',
+            'previous_fiscal_hash_link_valid',
+            'previous_fiscal_record_control_link_valid',
             'queue_payload_matches_immutable_record',
             'PayloadIdempotencyValidator',
             'HashCalculator',
@@ -70,6 +75,65 @@ final class InvoiceIssuePreproductionVerificationTest
                 Assert::fail('UC-001 verifier must remain read-only: ' . $mutation);
             }
         }
+    }
+
+    public function testVerifierDetectsTamperedVisibleNumberAndBrokenFiscalChain(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+        $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC001|PREFLIGHT|FIRST',
+            'source_channel' => 'INTRANET',
+        ]));
+        $second = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC001|PREFLIGHT|SECOND',
+            'source_channel' => 'INTRANET',
+            'lines' => [['source_id' => 11]],
+            'relations' => [[
+                'source_id' => 11,
+                'idpag' => 124,
+                'ds_order' => '999998',
+                'factura_relacionada' => 501,
+            ]],
+        ]));
+        $uuid = $second['uuid_factura'];
+        $normal = $this->verifyInvoice($uuid);
+        Assert::same(true, $normal['checks']['visible_number_matches_series_and_year']);
+        Assert::same(true, $normal['checks']['previous_fiscal_hash_link_valid']);
+        Assert::same(true, $normal['checks']['previous_fiscal_record_control_link_valid']);
+
+        // The old prefix-only check would have incorrectly accepted this.
+        $db->prepare('UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?')
+            ->execute(['A2026/999999', $uuid]);
+        $tamperedNumber = $this->verifyInvoice($uuid);
+        Assert::same(false, $tamperedNumber['checks']['visible_number_matches_series_and_year']);
+        $db->prepare('UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?')
+            ->execute([$second['num_visible'], $uuid]);
+
+        // Recompute the *current* record hash to prove that a locally valid
+        // hash is insufficient if HASH_FACT_ANT differs from the predecessor.
+        $stmt = $db->prepare('SELECT PAYLOAD_JSON FROM factura_registres WHERE UUID_FACTURA = ?');
+        $stmt->execute([$uuid]);
+        $payload = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        $tamperedPreviousHash = str_repeat('a', 64);
+        $tamperedCurrentHash = (new HashCalculator())->calculate($payload, $tamperedPreviousHash);
+        $db->prepare('UPDATE factura_registres SET HASH_FACT_ANT = ?, HASH_FACT = ? WHERE UUID_FACTURA = ?')
+            ->execute([$tamperedPreviousHash, $tamperedCurrentHash, $uuid]);
+        $brokenChain = $this->verifyInvoice($uuid);
+        Assert::same(true, $brokenChain['checks']['internal_fiscal_hash_valid']);
+        Assert::same(false, $brokenChain['checks']['previous_fiscal_hash_link_valid']);
+    }
+
+    private function verifyInvoice(string $uuid): array
+    {
+        $result = ScriptRunner::run(
+            'scripts/verify-invoice-issue-preproduction.php',
+            ['SIF_ENV' => 'test'],
+            [$uuid]
+        );
+        Assert::same('', $result['stderr']);
+
+        return json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
     }
 
     public function testVerifierSanitizesPersonalAndSensitiveEvidence(): void
