@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Aeat\SoapTransport;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class AeatWorkerPreflightScriptTest
@@ -68,37 +69,54 @@ final class AeatWorkerPreflightScriptTest
     public function testRuntimeEnvironmentTemplatesContainRequiredAeatIdentityAndCanonicalEndpoints(): void
     {
         $configDir = dirname(__DIR__, 2) . '/config/environments';
+
         foreach (['development', 'test', 'preproduction'] as $environment) {
-            $source = file_get_contents($configDir . '/' . $environment . '.runtime-secrets.example.ini');
-            if ($source === false) {
-                Assert::fail('Could not read AEAT runtime template: ' . $environment);
+            $path = $configDir . '/' . $environment . '.runtime-secrets.example.ini';
+            $values = parse_ini_file($path, false, INI_SCANNER_RAW);
+            if (!is_array($values)) {
+                Assert::fail('Could not parse AEAT runtime template: ' . $environment);
             }
-            Assert::stringContainsString('SIF_AEAT_MODE="test"', $source);
-            Assert::stringContainsString(
-                'SIF_AEAT_ENDPOINT="https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"',
-                $source
+
+            Assert::same('test', $values['SIF_AEAT_MODE'] ?? null);
+            Assert::same(SoapTransport::TEST_ENDPOINT, $values['SIF_AEAT_ENDPOINT'] ?? null);
+            Assert::same('<issuer-nif>', $values['SIF_ISSUER_NIF'] ?? null);
+            Assert::same('<issuer-name>', $values['SIF_ISSUER_NAME'] ?? null);
+            Assert::same(
+                '<producer-nif-or-issuer-nif>',
+                $values['SIF_AEAT_SYSTEM_PRODUCER_NIF'] ?? null
             );
-            Assert::stringContainsString('SIF_ISSUER_NIF="<issuer-nif>"', $source);
-            Assert::stringContainsString('SIF_ISSUER_NAME="<issuer-name>"', $source);
-            Assert::stringContainsString('SIF_AEAT_SYSTEM_PRODUCER_NIF=', $source);
-            Assert::stringContainsString('SIF_AEAT_SYSTEM_PRODUCER_NAME=', $source);
+            Assert::same(
+                '<producer-name-or-issuer-name>',
+                $values['SIF_AEAT_SYSTEM_PRODUCER_NAME'] ?? null
+            );
         }
 
-        $production = file_get_contents($configDir . '/production.runtime-secrets.example.ini');
-        if ($production === false) {
-            Assert::fail('Could not read AEAT production runtime template');
+        $productionPath = $configDir . '/production.runtime-secrets.example.ini';
+        $production = parse_ini_file($productionPath, false, INI_SCANNER_RAW);
+        if (!is_array($production)) {
+            Assert::fail('Could not parse AEAT production runtime template');
         }
-        Assert::stringContainsString('SIF_AEAT_MODE="production"', $production);
-        Assert::stringContainsString('SIF_AEAT_PRODUCTION_ENABLED="0"', $production);
-        Assert::stringContainsString('SIF_AEAT_RELEASE_ID="REL-YYYYMMDD-COMMIT"', $production);
-        Assert::stringContainsString('SIF_AEAT_RELEASE_GATE_FILE=', $production);
-        Assert::stringContainsString(
-            'SIF_AEAT_ENDPOINT="https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"',
-            $production
+
+        Assert::same('production', $production['SIF_AEAT_MODE'] ?? null);
+        Assert::same('0', $production['SIF_AEAT_PRODUCTION_ENABLED'] ?? null);
+        Assert::same('REL-YYYYMMDD-COMMIT', $production['SIF_AEAT_RELEASE_ID'] ?? null);
+        Assert::same(
+            '<absolute-private-release-gate-path>',
+            $production['SIF_AEAT_RELEASE_GATE_FILE'] ?? null
         );
-        Assert::stringContainsString('SIF_ISSUER_NIF="<issuer-nif>"', $production);
-        Assert::stringContainsString('SIF_ISSUER_NAME="<issuer-name>"', $production);
-        Assert::stringContainsString('SIF_AEAT_SYSTEM_PRODUCER_NIF=', $production);
-        Assert::stringContainsString('SIF_AEAT_SYSTEM_PRODUCER_NAME=', $production);
+        Assert::same(
+            SoapTransport::PRODUCTION_ENDPOINT,
+            $production['SIF_AEAT_ENDPOINT'] ?? null
+        );
+        Assert::same('<issuer-nif>', $production['SIF_ISSUER_NIF'] ?? null);
+        Assert::same('<issuer-name>', $production['SIF_ISSUER_NAME'] ?? null);
+        Assert::same(
+            '<producer-nif-or-issuer-nif>',
+            $production['SIF_AEAT_SYSTEM_PRODUCER_NIF'] ?? null
+        );
+        Assert::same(
+            '<producer-name-or-issuer-name>',
+            $production['SIF_AEAT_SYSTEM_PRODUCER_NAME'] ?? null
+        );
     }
 }
