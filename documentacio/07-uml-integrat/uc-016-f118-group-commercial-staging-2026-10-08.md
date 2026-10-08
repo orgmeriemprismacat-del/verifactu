@@ -303,6 +303,57 @@ Escenari de referència:
 - responsable i totals server-side;
 - retirement 410 controlat per drain.
 
+## 12. Reutilització de factura UC-004 ja emesa
+
+Abans de crear una factura nova, el staging consulta
+`invoice_before_payment_coverage` per totes les inscripcions del grup.
+
+### Coverage nul
+
+Si cap participant està reclamat per UC-004, el flux GRUP continua normalment:
+la primera confirmació Redsys emet la factura completa.
+
+### Coverage complet i únic
+
+Si **totes** les inscripcions estan reclamades per la mateixa factura
+`EMESA_ABANS_COBRAMENT=1`, es reutilitza aquella factura i el primer Redsys
+passa directament per UC-002.
+
+La reutilització només és admissible si coincideixen exactament:
+
+- conjunt d'`INSCRIPCIO/ORIGIN`;
+- receptor fiscal;
+- sèrie i tipus;
+- total/base/descompte/IVA/exempció;
+- una `factura_linia` única per participant;
+- concepte i imports fiscals de cada línia.
+
+El staging crea les línies comercials i materialitza
+`operation_line_invoice_link` contra les línies de la factura existent, i
+vincula `commercial_operation.UUID_FACTURA`.
+
+### Coverage parcial, múltiple o divergent
+
+Qualsevol d'aquests casos retorna **409** abans de crear la intenció:
+
+- només alguns participants coberts;
+- participants coberts per factures diferents;
+- la factura UC-004 cobreix participants addicionals o diferents;
+- imports/receptor/règim fiscal no coincideixen;
+- una línia fiscal no es pot resoldre inequívocament.
+
+### Saldo econòmic
+
+Quan ja existeix `UUID_FACTURA`, el SIF compara el total cobrat net a
+`payment_allocation` amb la projecció `PAGAMENT` legacy.
+
+- iguals -> es pot crear el següent intent;
+- diferents -> **409 / reconciliació**;
+- el pendent es valida contra la factura SIF, no només contra el navegador.
+
+Això evita tant la doble factura com el doble cobrament sobre una factura
+abans de pagar.
+
 ## 12. Dependència amb UC-001
 
 Amb F-114 (#225 / candidata #229):
@@ -346,5 +397,5 @@ del worker asíncron.
 
 ## 14. Estat
 
-**CODI IMPLEMENTAT EN BRANCA / CUTOVER, GATES I VERIFICADOR IMPLEMENTATS /
+**CODI IMPLEMENTAT EN BRANCA / CUTOVER, GATES, REUTILITZACIÓ UC-004 I VERIFICADOR IMPLEMENTATS /
 CI REAL PENDENT / E2E PREPRODUCCIÓ PENDENT.**
