@@ -64,6 +64,55 @@ final class PaymentAuditContextFactoryTest
         Assert::same('PROCESS', $context['actor_type']);
     }
 
+    public function testRejectsMalformedAuditMetadataBeforeRepositoryWrite(): void
+    {
+        $factory = new PaymentAuditContextFactory();
+        $actor = [
+            'actor_id' => 'meriem',
+            'roles' => ['FACTURACIO'],
+            'request_id' => '55555555-5555-4555-8555-555555555555',
+        ];
+
+        foreach ([
+            ['correlation_id' => ['invalid']],
+            ['causation_id' => ['invalid']],
+            ['idempotency_key' => ['invalid']],
+            ['source_channel' => 'UNKNOWN_CHANNEL'],
+        ] as $payload) {
+            Assert::throws(
+                \Prisma\Sif\Exception\SifException::class,
+                fn () => $factory->build(
+                    ['env' => 'test'],
+                    $actor,
+                    $payload,
+                    'CREATE'
+                ),
+                422
+            );
+        }
+    }
+
+    public function testRejectsOversizedAuditCorrelationBeforeRepositoryWrite(): void
+    {
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => (new PaymentAuditContextFactory())->build(
+                ['env' => 'test'],
+                [
+                    'actor_id' => 'meriem',
+                    'roles' => ['FACTURACIO'],
+                    'request_id' => '66666666-6666-4666-8666-666666666666',
+                ],
+                [
+                    'source_channel' => 'INTRANET',
+                    'correlation_id' => str_repeat('C', 121),
+                ],
+                'CREATE'
+            ),
+            422
+        );
+    }
+
     public function testFallsBackToFirstRoleWhenNoEffectiveRoleWasResolved(): void
     {
         $context = (new PaymentAuditContextFactory())->build(
