@@ -59,6 +59,24 @@ final class ManualPaymentPayloadBuilderTest
         (new PaymentPayloadValidator())->validate($payload);
     }
 
+    public function testRejectsAmountsThatWouldRequireRounding(): void
+    {
+        foreach (['10.009', '1e2', '-1.00', '0.00'] as $invalidAmount) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualPaymentPayloadBuilder())->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    [
+                        'amount' => $invalidAmount,
+                        'movement_date' => '2026-06-06',
+                        'reference' => 'STRICT-AMOUNT',
+                    ]
+                ),
+                422
+            );
+        }
+    }
+
     public function testRejectsMissingTransferAmount(): void
     {
         Assert::throws(
