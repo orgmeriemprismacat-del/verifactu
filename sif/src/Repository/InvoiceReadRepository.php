@@ -84,6 +84,12 @@ final class InvoiceReadRepository
 
     public function findRectifications(\PDO $db, string $uuidFactura): array
     {
+        $familyUuids = $this->expandFiscalFamilyUuids($db, [$uuidFactura]);
+        if ($familyUuids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($familyUuids), '?'));
         $stmt = $db->prepare(
             'SELECT fr.ID, fr.UUID_FACTURA_RECTIFICATIVA, fr.UUID_FACTURA_RECTIFICADA,
                     fr.MOTIU, fr.MODE_RECTIFICACIO, fr.DETAILS, fr.CREATED_AT,
@@ -92,10 +98,11 @@ final class InvoiceReadRepository
              FROM factura_rectificacio fr
              JOIN factura rect ON rect.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICATIVA
              JOIN factura orig ON orig.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICADA
-             WHERE fr.UUID_FACTURA_RECTIFICATIVA = ? OR fr.UUID_FACTURA_RECTIFICADA = ?
+             WHERE fr.UUID_FACTURA_RECTIFICATIVA IN (' . $placeholders . ')
+                OR fr.UUID_FACTURA_RECTIFICADA IN (' . $placeholders . ')
              ORDER BY fr.CREATED_AT ASC, fr.ID ASC'
         );
-        $stmt->execute([$uuidFactura, $uuidFactura]);
+        $stmt->execute(array_merge($familyUuids, $familyUuids));
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
