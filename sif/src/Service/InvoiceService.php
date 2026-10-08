@@ -30,13 +30,15 @@ final class InvoiceService
         private ?OperationalEventRepository $operationalEvents = null,
         private ?SifAuditEventRepository $auditEvents = null,
         private ?CommercialOperationRepository $commercialOperations = null,
-        private ?AeatFiscalMapper $aeatFiscalMapper = null
+        private ?AeatFiscalMapper $aeatFiscalMapper = null,
+        private ?FiscalYearResolver $fiscalYears = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
+        $this->fiscalYears ??= new FiscalYearResolver();
         // BC only: legacy mapper constructor argument is retained but never used.
         // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
@@ -79,7 +81,8 @@ final class InvoiceService
         return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
             if ($existing !== null) {
-                $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+                $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
+                $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
                 $this->runBeforeCommit($beforeCommit, $db, $result);
 
                 return $result;
@@ -87,7 +90,8 @@ final class InvoiceService
 
             $this->assertCommercialCoverageAvailable($db, $payload);
 
-            $year = (int) ($payload['year'] ?? date('Y'));
+            $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
+            $year = (int) $payload['year'];
             $seq = $this->sequences->next($db, $payload['series'], $year);
             $chainState = $this->invoices->lockChainState($db);
             $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState);
@@ -295,11 +299,42 @@ final class InvoiceService
                 );
             }
 
-            $result = $this->existingResultWithPaymentIfPresent($db, $payload, $existing);
+            $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
+            $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing);
             $this->runBeforeCommit($beforeCommit, $db, $result);
 
             return $result;
         });
+    }
+
+    /**
+     * Replays after a year rollover may be rebuilt by a legacy builder using
+     * the NEW server year. Restore the original fiscal year ONLY for this
+     * expected case (or for an omitted/same year) and let the persisted full
+     * idempotency hash reject any other changes to the original command.
+     */
+    private function withOriginalInvoiceFiscalYear(array $payload, array $existing): array
+    {
+        $recordedYear = (int) ($existing['ANY_FACT'] ?? 0);
+        if ($recordedYear < 1900 || $recordedYear > 9999) {
+            throw SifException::conflict('Existing invoice fiscal year is invalid');
+        }
+
+        $requestedYear = $payload['year'] ?? null;
+        if ($requestedYear === null || $requestedYear === ''
+            || (is_int($requestedYear) && (
+                $requestedYear === $recordedYear
+                || $requestedYear === $this->fiscalYears->currentIssueYear()
+            ))
+            || (is_string($requestedYear) && (
+                trim($requestedYear) === (string) $recordedYear
+                || trim($requestedYear) === (string) $this->fiscalYears->currentIssueYear()
+            ))
+        ) {
+            $payload['year'] = $recordedYear;
+        }
+
+        return $payload;
     }
 
     private function existingResultWithPaymentIfPresent(\PDO $db, array $payload, array $existing): array

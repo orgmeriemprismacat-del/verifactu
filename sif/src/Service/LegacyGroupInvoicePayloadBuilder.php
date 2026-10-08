@@ -6,6 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyGroupInvoicePayloadBuilder
 {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(?FiscalYearResolver $fiscalYears = null)
+    {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
+    }
+
     public function build(array $snapshot): array
     {
         $responsible = $this->requiredArray($snapshot, 'responsible');
@@ -16,10 +23,11 @@ final class LegacyGroupInvoicePayloadBuilder
         }
 
         $firstInscription = $this->itemInscription($items[0], 0);
-        $year = (int) $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY');
-        if ($year <= 0) {
+        $academicYear = (int) $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY');
+        if ($academicYear <= 0) {
             throw SifException::validation('Invalid inscription.ANY');
         }
+        $fiscalYear = $this->fiscalYears->currentIssueYear();
 
         $idpag = $this->idpag($snapshot, $firstInscription);
         $lines = [];
@@ -45,7 +53,7 @@ final class LegacyGroupInvoicePayloadBuilder
         return [
             'idempotency_key' => 'LEGACY|GRUP|IDPAG:' . $idpag,
             'series' => 'A',
-            'year' => $year,
+            'year' => $fiscalYear,
             'type' => 'F1',
             'source_type' => 'GRUP',
             'source_channel' => 'REDSYS',

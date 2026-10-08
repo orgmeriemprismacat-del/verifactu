@@ -6,6 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyCourseInvoicePayloadBuilder
 {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(?FiscalYearResolver $fiscalYears = null)
+    {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
+    }
+
     public function build(array $snapshot): array
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
@@ -16,10 +23,11 @@ final class LegacyCourseInvoicePayloadBuilder
             throw SifException::validation('Invalid inscription.ID');
         }
 
-        $year = (int) $this->required($inscription, ['ANY', 'any', 'year'], 'inscription.ANY');
-        if ($year <= 0) {
+        $academicYear = (int) $this->required($inscription, ['ANY', 'any', 'year'], 'inscription.ANY');
+        if ($academicYear <= 0) {
             throw SifException::validation('Invalid inscription.ANY');
         }
+        $fiscalYear = $this->fiscalYears->currentIssueYear();
 
         $month = $this->month($this->required($inscription, ['MES', 'mes'], 'inscription.MES'));
         $courseCode = $this->requiredString($inscription, ['CURS', 'curs'], 'inscription.CURS');
@@ -30,7 +38,7 @@ final class LegacyCourseInvoicePayloadBuilder
         $payload = [
             'idempotency_key' => 'LEGACY|CURS|INSCRIPCIO:' . $inscriptionId,
             'series' => 'A',
-            'year' => $year,
+            'year' => $fiscalYear,
             'type' => 'F1',
             'source_channel' => 'REDSYS',
             'created_by' => 'redsys-curs-normal',
@@ -41,7 +49,7 @@ final class LegacyCourseInvoicePayloadBuilder
                     $inscription,
                     $course,
                     $inscriptionId,
-                    $year,
+                    $academicYear,
                     $month,
                     $courseCode,
                     $courseTitle,
