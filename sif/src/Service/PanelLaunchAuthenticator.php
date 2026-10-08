@@ -19,6 +19,9 @@ final class PanelLaunchAuthenticator
         if ($this->keyId === '' || $this->secret === '') {
             throw new \RuntimeException('SIF panel launch authentication is not configured');
         }
+        if (strlen($this->secret) < 32) {
+            throw new \RuntimeException('SIF panel launch authentication secret is too weak');
+        }
         $this->maxClockSkewSeconds = max(30, min(300, $this->maxClockSkewSeconds));
     }
 
