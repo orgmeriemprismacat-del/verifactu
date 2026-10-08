@@ -439,6 +439,60 @@ final class RegisterPaymentTest
         );
     }
 
+    public function testExternalReceiptReuseRejectsDifferentAllocationSemantics(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|ALLOC-SEMANTICS|INVOICE',
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|ALLOC-SEMANTICS|FIRST',
+                'reference' => 'ALLOC-SEMANTICS-001',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '120.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ])
+        );
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn () => $service->registerPayment(
+                $this->paymentPayload($invoice['uuid_factura'], [
+                    'idempotency_key' => 'UC002|ALLOC-SEMANTICS|SECOND',
+                    'reference' => 'ALLOC-SEMANTICS-001',
+                    'allocations' => [[
+                        'uuid_factura' => $invoice['uuid_factura'],
+                        'amount' => '120.00',
+                        'allocation_type' => 'CLAIM_PAYMENT',
+                    ]],
+                ])
+            ),
+            409
+        );
+
+        Assert::same(
+            'External receipt already exists with different invoice allocation semantics',
+            $exception->getMessage()
+        );
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            'INVOICE_PAYMENT',
+            (string) $db->query(
+                'SELECT TIPUS_ASSIGNACIO FROM payment_allocation LIMIT 1'
+            )->fetchColumn()
+        );
+    }
+
     public static function paymentServiceFor(\PDO $db): PaymentService
     {
         return new PaymentService(
