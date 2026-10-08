@@ -31,6 +31,12 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'fiscal_chain_state_seeded' => false,
+    'internal_api_key_id_configured' => false,
+    'internal_api_secret_strong' => false,
+    'internal_api_clock_skew_bounded' => false,
+    'uc004_signed_path_exact' => false,
+    'uc004_document_signed_path_exact' => false,
+    'uc004_write_roles_configured' => false,
     'issuer_identity_configured' => false,
     'issuer_fiscal_domicile_configured' => false,
     'document_root_writable' => false,
@@ -72,6 +78,29 @@ try {
 } catch (\Throwable $exception) {
     $errors['sif_database'] = $exception->getMessage();
 }
+
+$internalApi = is_array($config['internal_api'] ?? null) ? $config['internal_api'] : [];
+$uc004 = is_array($config['invoice_before_payment'] ?? null)
+    ? $config['invoice_before_payment']
+    : [];
+
+$keyId = trim((string) ($internalApi['key_id'] ?? ''));
+$secret = (string) ($internalApi['secret'] ?? '');
+$maxSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
+$writeRoles = normalizeRoles((array) ($uc004['write_roles'] ?? []));
+
+$checks['internal_api_key_id_configured'] =
+    $keyId !== '' && strlen($keyId) <= 128;
+$checks['internal_api_secret_strong'] = strlen($secret) >= 32;
+$checks['internal_api_clock_skew_bounded'] =
+    $maxSkew >= 30 && $maxSkew <= 900;
+$checks['uc004_signed_path_exact'] =
+    (string) ($internalApi['invoice_before_payment_signed_path'] ?? '')
+        === '/api/factures/before-payment.php';
+$checks['uc004_document_signed_path_exact'] =
+    (string) ($internalApi['invoice_before_payment_document_signed_path'] ?? '')
+        === '/api/factures/before-payment-document.php';
+$checks['uc004_write_roles_configured'] = $writeRoles !== [];
 
 $issuer = is_array($config['issuer'] ?? null) ? $config['issuer'] : [];
 $documents = is_array($config['documents'] ?? null) ? $config['documents'] : [];
@@ -173,4 +202,20 @@ function rowExists(\PDO $db, string $sql): bool
     $stmt = $db->query($sql);
 
     return $stmt !== false && (int) $stmt->fetchColumn() === 1;
+}
+
+function normalizeRoles(array $roles): array
+{
+    $normalized = [];
+    foreach ($roles as $role) {
+        $role = strtoupper(trim((string) $role));
+        if ($role !== '') {
+            $normalized[$role] = true;
+        }
+    }
+
+    $result = array_keys($normalized);
+    sort($result, SORT_STRING);
+
+    return $result;
 }
