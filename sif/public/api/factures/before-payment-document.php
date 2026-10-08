@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
+use Prisma\Sif\Service\InvoiceBeforePaymentDocumentProjectionService;
 use Prisma\Sif\Service\InvoiceDocumentAccessService;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
@@ -82,51 +83,19 @@ try {
     }
 
     if ($action === 'status') {
-        $documents = $invoiceRepository->findDocumentMetadata($db, $uuidFactura);
-        $jobs = $invoiceRepository->findDocumentJobs($db, $uuidFactura);
-        $pdfDocument = latestPdfDocument($documents);
-        $pdfJob = latestPdfJob($jobs);
-
-        $documentId = 0;
-        $downloadAvailable = false;
-
-        if ($pdfJob !== null) {
-            $jobStatus = strtoupper((string) ($pdfJob['STATUS'] ?? 'PENDING'));
-            $jobDocumentId = (int) ($pdfJob['FACTURA_DOCUMENT_ID'] ?? 0);
-
-            if ($jobStatus === 'COMPLETED' && $jobDocumentId > 0) {
-                $jobDocument = documentById($documents, $jobDocumentId);
-                $jobDocumentStatus = $jobDocument === null
-                    ? ''
-                    : strtoupper((string) ($jobDocument['ESTAT'] ?? ''));
-
-                if (in_array($jobDocumentStatus, ['CREATED', 'READY', 'ARCHIVED'], true)) {
-                    $documentId = $jobDocumentId;
-                    $documentStatus = 'READY';
-                    $downloadAvailable = true;
-                } else {
-                    $documentStatus = 'ERROR';
-                }
-            } else {
-                $documentStatus = $jobStatus;
-            }
-        } elseif ($pdfDocument !== null) {
-            // Compatibility fallback for a pre-job document already under SIF custody.
-            $documentStatus = strtoupper((string) ($pdfDocument['ESTAT'] ?? 'READY'));
-            $documentId = (int) ($pdfDocument['ID'] ?? 0);
-            $downloadAvailable = $documentId > 0
-                && in_array($documentStatus, ['CREATED', 'READY', 'ARCHIVED'], true);
-        } else {
-            $documentStatus = 'NOT_ENQUEUED';
-        }
+        $projection = (new InvoiceBeforePaymentDocumentProjectionService())->project(
+            $invoiceRepository->findDocumentMetadata($db, $uuidFactura),
+            $invoiceRepository->findDocumentJobs($db, $uuidFactura)
+        );
+        $pdfJob = is_array($projection['job'] ?? null) ? $projection['job'] : null;
 
         JsonResponse::send([
             'ok' => true,
             'uuid_factura' => $uuidFactura,
             'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
-            'document_status' => $documentStatus,
-            'download_available' => $downloadAvailable,
-            'document_id' => $downloadAvailable ? $documentId : null,
+            'document_status' => (string) $projection['document_status'],
+            'download_available' => (bool) $projection['download_available'],
+            'document_id' => $projection['document_id'],
             'job' => $pdfJob === null ? null : [
                 'uuid_job' => (string) ($pdfJob['UUID_JOB'] ?? ''),
                 'status' => strtoupper((string) ($pdfJob['STATUS'] ?? '')),
@@ -162,16 +131,10 @@ try {
             throw SifException::conflict('UC-004 download only exposes the fiscal PDF');
         }
 
-        $latestPdfJob = latestPdfJob($invoiceRepository->findDocumentJobs($db, $uuidFactura));
-        if ($latestPdfJob !== null) {
-            $latestStatus = strtoupper((string) ($latestPdfJob['STATUS'] ?? ''));
-            $latestDocumentId = (int) ($latestPdfJob['FACTURA_DOCUMENT_ID'] ?? 0);
-            if ($latestStatus !== 'COMPLETED' || $latestDocumentId !== $documentId) {
-                throw SifException::conflict(
-                    'Requested document is not the current completed UC-004 PDF representation'
-                );
-            }
-        }
+        (new InvoiceBeforePaymentDocumentProjectionService())->assertCurrentDownload(
+            $invoiceRepository->findDocumentJobs($db, $uuidFactura),
+            $documentId
+        );
 
         $actor['invoice_scope'] = [
             'invoices' => [
@@ -218,41 +181,4 @@ try {
     throw SifException::validation('Unknown UC-004 document action');
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
-}
-
-function latestPdfDocument(array $documents): ?array
-{
-    $latest = null;
-    foreach ($documents as $document) {
-        if (!is_array($document) || strtoupper((string) ($document['TIPUS'] ?? '')) !== 'PDF') {
-            continue;
-        }
-        $latest = $document;
-    }
-
-    return $latest;
-}
-
-function documentById(array $documents, int $documentId): ?array
-{
-    foreach ($documents as $document) {
-        if (is_array($document) && (int) ($document['ID'] ?? 0) === $documentId) {
-            return $document;
-        }
-    }
-
-    return null;
-}
-
-function latestPdfJob(array $jobs): ?array
-{
-    $latest = null;
-    foreach ($jobs as $job) {
-        if (!is_array($job) || strtoupper((string) ($job['DOCUMENT_TYPE'] ?? '')) !== 'PDF') {
-            continue;
-        }
-        $latest = $job;
-    }
-
-    return $latest;
 }
