@@ -101,6 +101,7 @@ El secret només viu al servidor de la intranet i al servidor SIF. No s'envia al
 `php sif/scripts/preflight-invoice-query.php`
 
 Valida, sense mutar dades:
+- `SIF_ENV` declarat explícitament i reconegut;
 - rols FULL/MINIMAL i absència de solapament;
 - key id/secret, clock skew i signed paths;
 - connexió BD;
