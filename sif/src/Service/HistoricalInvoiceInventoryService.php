@@ -645,7 +645,7 @@ final class HistoricalInvoiceInventoryService
             'BILLING_NOM_RAO', 'BILLING_NIF_CIF', 'BILLING_ADRECA',
             'BILLING_CP', 'BILLING_POBLACIO', 'BILLING_PROVINCIA',
             'BILLING_PAIS', 'BILLING_EMAIL',
-            'IMPORT_BASE', 'DESCOMPTE', 'BASE_IMPOSABLE', 'IVA_REGIM',
+            'IMPORT_BASE', 'DESC_IMPORT', 'BASE_IMPOSABLE', 'IVA_REGIM',
             'IVA_PCT', 'IVA_IMPORT', 'INVERSIO_SUBJECTE_PASSIU',
             'CAUSA_EXEMPCIO_NO_SUBJECTA', 'RECARREC_EQUIVALENCIA_PCT',
             'RECARREC_EQUIVALENCIA_IMPORT', 'TOTAL',
@@ -654,11 +654,11 @@ final class HistoricalInvoiceInventoryService
         ];
         $lineFields = [
             'CONCEPTE', 'DETALL', 'QUANTITAT', 'PREU_UNITARI',
-            'IMPORT_BASE', 'DESCOMPTE_PCT', 'DESCOMPTE_IMPORT',
+            'IMPORT_BASE', 'DESC_PCT', 'DESC_IMPORT',
             'BASE_IMPOSABLE', 'IVA_REGIM', 'IVA_PCT', 'IVA_IMPORT',
             'INVERSIO_SUBJECTE_PASSIU', 'CAUSA_EXEMPCIO_NO_SUBJECTA',
             'RECARREC_EQUIVALENCIA_PCT', 'RECARREC_EQUIVALENCIA_IMPORT',
-            'TOTAL_LINIA', 'SOURCE_TYPE', 'SOURCE_ID',
+            'TOTAL', 'SOURCE_TYPE', 'SOURCE_ID',
         ];
 
         $snapshot = [
