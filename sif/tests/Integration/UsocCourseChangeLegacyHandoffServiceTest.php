@@ -74,6 +74,37 @@ final class UsocCourseChangeLegacyHandoffServiceTest
         Assert::same(false, $payload['effects_applied']);
     }
 
+    public function testClosedSourceWithoutAcademicCompletionMarkerRequiresReview(): void
+    {
+        [$db, $repository, $requestId] = $this->checkpoint();
+        $legacy = $this->legacy(
+            'C',
+            '0.00',
+            '2026-10-03 15:00:00',
+            false
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($db, $legacy, $repository, $requestId): void {
+                (new UsocCourseChangeLegacyHandoffService($repository))->confirm(
+                    $db,
+                    $legacy,
+                    $requestId,
+                    'secretaria-test'
+                );
+            },
+            409
+        );
+
+        $stored = $repository->findByRequestId($db, $requestId);
+        Assert::same('REVIEW_REQUIRED', $stored['STATE']);
+        Assert::same(
+            'LEGACY_ACADEMIC_COMPLETION_NOT_CONFIRMED',
+            $stored['REVIEW_REASON']
+        );
+    }
+
     public function testPartialLegacyClosureBecomesDurableReviewRequired(): void
     {
         [$db, $repository, $requestId] = $this->checkpoint();
@@ -199,8 +230,16 @@ final class UsocCourseChangeLegacyHandoffServiceTest
     private function legacy(
         string $sourceStatus,
         string $sourcePayment,
-        ?string $closedAt
+        ?string $closedAt,
+        ?bool $academicComplete = null
     ): UsocCourseChangeLegacyHandoffFakePdo {
+        $academicComplete ??= $sourceStatus === 'C';
+        $destinationObservations =
+            'Canvi de curs [SIF-USOC-CC:' . str_repeat('a', 32) . ']';
+        if ($academicComplete) {
+            $destinationObservations .=
+                ' [SIF_USOC_CC_ACADEMIC_COMPLETE:' . str_repeat('a', 32) . ']';
+        }
         return new UsocCourseChangeLegacyHandoffFakePdo([
             880 => [
                 'ID' => 880,
@@ -222,7 +261,7 @@ final class UsocCourseChangeLegacyHandoffServiceTest
                 'TIPUS_DESC' => 4,
                 'VALID_DESC' => 1,
                 'INSC CURS' => '0',
-                'OBSERVACIONS' => 'Canvi de curs [SIF-USOC-CC:' . str_repeat('a', 32) . ']',
+                'OBSERVACIONS' => $destinationObservations,
             ],
         ]);
     }
