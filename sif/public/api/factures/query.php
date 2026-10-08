@@ -92,5 +92,16 @@ try {
 
     throw SifException::validation('Unknown invoice query action');
 } catch (\Throwable $exception) {
+    $code = (int) $exception->getCode();
+    $status = $code >= 400 && $code <= 599 ? $code : 500;
+
+    if ($status >= 500) {
+        JsonResponse::send([
+            'ok' => false,
+            'error' => 'SIF invoice query failed',
+        ], $status);
+        return;
+    }
+
     JsonResponse::fromThrowable($exception);
 }
