@@ -5,7 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\{FiscalQueueRepository, IncidentRepository};
+use Prisma\Sif\Repository\{FiscalQueueRepository, IncidentActionRepository, IncidentRepository};
 use Prisma\Sif\Service\AeatReviewReconciliationService;
 use Prisma\Sif\Tests\Support\{AeatFixtures, Assert, Fixtures, TestDatabase};
 
@@ -121,6 +121,90 @@ final class AeatReviewReconciliationServiceTest
                 "SELECT ACTOR_ROLE FROM operational_event
                  WHERE OPERATION_TYPE = 'AEAT_RECONCILE'
                  ORDER BY ID DESC LIMIT 1"
+            )->fetchColumn()
+        );
+    }
+
+    public function testMainReconciliationRollsBackWhenIncidentResolveJournalIsStale(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|RECONCILE|STALE-JOURNAL');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $attemptUuid = '22222222-3333-4444-8555-666666666666';
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+
+        $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW', LAST_ERROR = 'stale incident journal regression'");
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
+              ENDPOINT_CODE, REQUEST_HASH, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
+        )->execute([
+            $attemptUuid,
+            (int) $record,
+            (int) $queue['ID'],
+            $requestHash,
+            json_encode(['csv' => 'CSV-STALE-JOURNAL']),
+        ]);
+
+        $repo = new IncidentRepository();
+        $incident = $repo->open(
+            $db,
+            $invoice['uuid_factura'],
+            'AEAT_REMOTE_RESULT_PENDING_LOCAL_COMMIT',
+            'Queue ID ' . $queue['ID'] . ': stale main reconciliation journal'
+        );
+        $incidentId = (int) $incident['incident_id'];
+        $row = $repo->findById($db, $incidentId);
+
+        (new IncidentActionRepository())->append($db, [
+            'incident_id' => $incidentId,
+            'action_type' => 'RESOLVE',
+            'previous_status' => 'OPEN',
+            'new_status' => 'RESOLVED',
+            'severity' => (string) ($row['SEVERITY'] ?? 'MEDIUM'),
+            'assignee_id' => $row['ASSIGNED_TO'] ?? null,
+            'actor_id' => 'tester',
+            'actor_role' => 'AEAT_RECONCILER',
+            'reason_code' => 'AEAT_RECONCILED',
+            'details' => 'AEAT queue reconciled without resend',
+            'evidence' => [
+                'queue_id' => (int) $queue['ID'],
+                'attempt_uuid' => $attemptUuid,
+                'remote_status' => 'ACCEPTED',
+            ],
+            'correlation_id' => 'AEAT-RECONCILE:' . $queue['ID'] . ':' . $attemptUuid,
+            'idempotency_key' => 'AEAT|RECONCILE|INCIDENT:' . $incidentId
+                . '|ATTEMPT:' . $attemptUuid,
+        ]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new AeatReviewReconciliationService(
+                new TransactionRunner($db),
+                new FiscalQueueRepository(),
+                $repo
+            ))->reconcile(
+                (int) $queue['ID'],
+                $attemptUuid,
+                'tester',
+                'AEAT_RECONCILER'
+            ),
+            409
+        );
+
+        Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        Assert::same(
+            'OPEN',
+            $db->query('SELECT ESTAT FROM errors_verifactu WHERE ID = ' . $incidentId)->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
             )->fetchColumn()
         );
     }
