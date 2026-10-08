@@ -57,6 +57,8 @@ final class CourseChangePreviewService
                 'estat_cobrament' => (string) $invoice['ESTAT_COBRAMENT'],
                 'estat_aeat' => (string) $invoice['ESTAT_AEAT'],
                 'total' => (string) $invoice['TOTAL'],
+                'billing_name' => (string) ($invoice['BILLING_NOM_RAO'] ?? ''),
+                'billing_nif' => (string) ($invoice['BILLING_NIF_CIF'] ?? ''),
                 'paid_amount' => $netPaid,
                 'before_payment' => isset($beforeSet[$uuid]),
                 'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
