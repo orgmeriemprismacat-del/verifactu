@@ -192,6 +192,6 @@ try {
     JsonResponse::send([
         'ok' => false,
         'outcome' => $outcomes->failure($exception),
-        'error' => $exception->getMessage(),
+        'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
