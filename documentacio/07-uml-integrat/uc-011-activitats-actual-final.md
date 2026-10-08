@@ -112,19 +112,62 @@ stop
 @enduml
 ~~~
 
-## 5. FINAL productiu pendent (infraestructura/evidència, no política fiscal)
+## 5. FINAL productiu governat · codi implementat
 
 ~~~plantuml
 @startuml
 start
-:Inventariar lot per emissor/origen/ID;
-:Autoritzar operador i lot;
-:Preflight d'entorn + validació per candidat;
+:Preparar payload candidat amb emissor explícit;
+:Executar preflight a sif_pre;
+if (payload candidat vàlid?) then (no)
+  :NO-GO;
+  stop
+endif
+:Conservar JSON d'evidència privat (0600);
+:Calcular SHA-256 evidència;
+:Crear/aprovar gate privat del lot\nrelease + batch + issuer + payload hash + evidence hash + role + expiry;
+:Signar request HMAC amb actor/rol/request UUID;
+:Executar process CLI en production;
+:Validar HMAC + timestamp + anti-replay;
+if (autenticació/rol correctes?) then (no)
+  :Bloquejar;
+  stop
+endif
+:Verificar evidència preproduction exacta;
+if (evidència cobreix SHA payload?) then (no)
+  :Bloquejar;
+  stop
+endif
+:Verificar production gate;
+if (gate complet i vigent?) then (no)
+  :Bloquejar;
+  stop
+endif
+:Projectar actor autenticat sobre payload;
+:Builder single-issuer;
+:Executar flux transaccional UC-011;
+:Retornar production_authorized=true\n+ batch/payload/evidence/request;
+stop
+@enduml
+~~~
+
+## 6. Tancament operatiu del lot
+
+~~~plantuml
+@startuml
+start
+:Inventariar lot per origen/legacy_id;
+:Validar payload per cada NOT_IMPORTED;
 :Congelar/protegir llegat;
-:Importar unitats;
 :Custodiar originals físics;
-:Reconciliar identitat, imports, fiscalitat, relacions i documents;
-:Conservar evidències;
+:Importar unitats autoritzades;
+:Reexecutar inventari/reconciliació;
+:Revisar identity/recipient/economic/relations/governance/documents/fiscal/source_material;
+if (fully_reconciled?) then (sí)
+  :Conservar evidències i tancar lot;
+else (no)
+  :Mantenir incidències obertes / NO-GO;
+endif
 stop
 @enduml
 ~~~
