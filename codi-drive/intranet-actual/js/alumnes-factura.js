@@ -651,6 +651,12 @@ function uc074RenderClassificationPanel(view) {
 		return '';
 
 	var decision = view.fiscal_correction_decision || null;
+	var invoiceTotals = (view.invoice || {}).totals || {};
+	var simpleExemptProfile =
+		String(invoiceTotals.iva_regim || '').toUpperCase() === 'EXEMPT' &&
+		Math.abs(Number(invoiceTotals.iva_pct || 0)) < 0.005 &&
+		Math.abs(Number(invoiceTotals.iva_import || 0)) < 0.005;
+
 	if (decision && decision.executed === true)
 		return '';
 	if (decision && decision.eligible_for_uc005 !== true)
@@ -660,7 +666,12 @@ function uc074RenderClassificationPanel(view) {
 
 	var html = '<div class="uc074-classification-panel">';
 	html += '<h5>Classificació fiscal · UC-074</h5>';
-	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas. Els perfils fiscals no suportats quedaran bloquejats pel SIF.</div>';
+	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas.</div>';
+
+	if (!simpleExemptProfile) {
+		html += '<div class="alert alert-warning">Aquesta factura no pertany al perfil simple exempt suportat per aquest formulari. La classificació queda bloquejada aquí i requereix un canal fiscal amb desglossament explícit.</div>';
+		return html + '</div>';
+	}
 	if (decision) {
 		html += '<div class="alert alert-warning">La decisió fiscal actual no és executable per UC-005. Una nova aprovació crearà un event UC-074 nou o reutilitzarà l’equivalent.</div>';
 	}
@@ -694,6 +705,13 @@ function uc074BindClassificationPanel(view) {
 
 	var invoice = view.invoice || {};
 	var decision = view.fiscal_correction_decision || null;
+	var invoiceTotals = invoice.totals || {};
+	var simpleExemptProfile =
+		String(invoiceTotals.iva_regim || '').toUpperCase() === 'EXEMPT' &&
+		Math.abs(Number(invoiceTotals.iva_pct || 0)) < 0.005 &&
+		Math.abs(Number(invoiceTotals.iva_import || 0)) < 0.005;
+	if (!simpleExemptProfile)
+		return;
 	if (decision && (
 		decision.executed === true ||
 		decision.eligible_for_uc005 !== true ||
