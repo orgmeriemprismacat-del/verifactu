@@ -15,6 +15,7 @@ HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> TransactionRunner
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
 HistoricalInvoiceMigrationRepository --> UuidGenerator
+HistoricalInvoiceReconciliationEvidenceVerifier --> HistoricalInvoiceMaterialEvidenceVerifier : verifica fitxer exacte + items
 ~~~
 
 **Limitacions de l'ACTUAL original:** reús per clau sense contrast material, data original amb default, visibilitat permissiva, sense preflight, sense claim únic de l'origen, sense auditoria operativa i sense governança productiva.
@@ -60,6 +61,7 @@ class HistoricalInvoiceCandidatePreflightService
 class HistoricalInvoicePreflightEvidenceVerifier
 class HistoricalInvoiceProductionGate
 class HistoricalInvoiceCustodyProductionGate
+class HistoricalInvoiceReconciliationEvidenceVerifier
 class InternalApiAuthenticator
 class InternalApiRequestRepository
 class PayloadIdempotencyValidator {
@@ -120,4 +122,4 @@ Continuen fora de tancament:
 
 ## 5. Estat
 
-El FINAL de codi incorpora validació fiscal fail-closed, preflight per candidat, auditoria, inventari read-only, custòdia privada, single-issuer explícit i canal productiu governat. El tancament operatiu continua pendent de proves/evidències reals a `sif_pre` i de l'activació controlada del gate.
+El FINAL de codi incorpora validació fiscal fail-closed, preflight per candidat, auditoria, inventari read-only, custòdia privada, single-issuer explícit, canals productius governats d'importació/custòdia i verificador final de reconciliació lligat a l'evidència material exacta. El tancament operatiu continua pendent de proves/evidències reals a `sif_pre` i de l'activació controlada del gate.
