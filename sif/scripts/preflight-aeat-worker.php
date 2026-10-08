@@ -20,6 +20,7 @@ $result = [
     'ok' => false,
     'ready_to_send' => $preflight['ready'],
     'checks' => $preflight['checks'],
+    'required_checks' => $preflight['required_checks'] ?? [],
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
