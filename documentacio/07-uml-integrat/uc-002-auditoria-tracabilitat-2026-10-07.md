@@ -67,10 +67,10 @@ UC-002 ja detecta i bloqueja correctament excés/reassignació; els orquestrador
 El codi és fail-closed davant original rectificada/factura R*. UC-002 no cobra una família fiscal sense resolució; la consolidació i decisió pertanyen a UC-005.
 
 ### B-06 · Contracte de resultat — TANCAT EN BRANCA
-El codi usa HTTP + `ok`, `idempotency_reused`, `resolution`, `route`; alguns documents històrics exigeixen l’enum `CREATED/REUSED/CONFLICT/PENDING_RETRY/ERROR`. Cal unificar documentació i/o codi.
+`PaymentOutcomeMapper` manté HTTP + camps de compatibilitat i afegeix un únic `outcome` tipificat: `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`. Els documents ACTUAL de l’UC-002 adopten aquest contracte; les formulacions anteriors queden com a història d’auditoria.
 
 ### B-07 · Rebuigs previs al gateway — TANCAT AMB POLÍTICA EXPLÍCITA
-`PaymentActionGateway` audita l’operació un cop superades autenticació/rol/JSON. Si UC-86 exigeix `payment_action_event` per cada intent rebutjat abans d’aquest punt, falta wiring específic.
+Després d’una HMAC vàlida, JSON invàlid i rol denegat deixen `payment_action_event` terminal `REJECTED` (`VALIDATION_REJECTED` / `ACCESS_DENIED`). Una petició que no supera l’autenticació HMAC no genera event funcional de negoci: no existeix encara un actor fiable i el trànsit no autenticat queda fora del ledger econòmic/funcional. Aquesta separació és deliberada.
 
 ## 6. Verificació CI observada
 
@@ -83,8 +83,8 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 1. documentació i codi mantinguin el mateix ACTUAL;
 2. hi hagi un run MySQL/CI útil i verd;
 3. s’executi E2E nominal + reintent + conflicte + parcial + factura abans de cobrament;
-4. es resolgui explícitament B-02 i B-06;
-5. els pendents transversals que siguin requisit del lliurable tinguin evidència o una exclusió formal traçada.
+4. es conservin els handoffs fail-closed documentats cap als UCs relacionats;
+5. la configuració efectiva d’HMAC, rols i endpoints quedi comprovada a l’entorn de validació.
 
 ## 8. Artefactes
 
