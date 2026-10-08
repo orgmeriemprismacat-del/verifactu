@@ -330,7 +330,7 @@ Variables:
 
 - `SIF_AEAT_MODE=test|production`: variable canònica que selecciona l'objectiu del transport. `SIF_AEAT_TRANSPORT_MODE` es conserva només com a fallback de compatibilitat i no s'ha d'usar en desplegaments nous.
 - `SIF_AEAT_ENDPOINT`: ha de coincidir exactament amb l'endpoint canònic del mode.
-- `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat.
+- `SIF_AEAT_PRODUCTION_ENABLED=1`: habilitació explícita de producció. Absent o diferent d'1, PROD queda tancat. La plantilla `production.runtime-secrets.example.ini` es distribueix amb aquest flag a `0`; només s'ha de canviar a `1` com a pas final d'una release productiva aprovada.
 - `SIF_AEAT_RELEASE_ID`: identificador auditable de la release autoritzada, per exemple `REL-20261004-d3fcc829`.
 - `SIF_AEAT_RELEASE_GATE_FILE`: fitxer JSON privat, fora de `sif/`, no symlink i amb permisos privats en sistemes POSIX.
 - `SIF_AEAT_CA_FILE`: CA opcional per cURL quan sigui necessària.
