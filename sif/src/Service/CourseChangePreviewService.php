@@ -23,6 +23,12 @@ final class CourseChangePreviewService
         $targetCourse = $this->text($input['target_course'] ?? null, 'target_course', 180);
         $holderName = trim((string) ($input['holder_name'] ?? ''));
         $holderNif = trim((string) ($input['holder_nif_cif'] ?? ''));
+        $ledgerAvailableSnapshot = $this->funds !== null
+            ? $this->funds->availableAmountForInscription(
+                $this->db,
+                $idInsc
+            )
+            : '0.00';
 
         $invoiceRows = $this->invoices->search($this->db, [
             'source_type' => 'INSCRIPCIO',
@@ -81,6 +87,17 @@ final class CourseChangePreviewService
                 }
                 $paidAmount = $netPaid;
                 $paidAmountSource = 'SIF_PAYMENT_ALLOCATION';
+                if ($this->hasCourseChangeTargetRelation(
+                    $idInsc,
+                    $relations
+                )) {
+                    $paidAmount = $ledgerAvailableSnapshot;
+                    $paidAmountSource =
+                        'ENROLLMENT_LEDGER_COURSE_CHANGE_TARGET';
+                    $context['payment_allocation_amount'] = $netPaid;
+                    $context['ledger_paid_amount'] =
+                        $ledgerAvailableSnapshot;
+                }
                 $invoiceContext = $context;
                 $invoiceFundsDirectlyAttributable =
                     $this->invoiceFundsDirectlyAttributable(
@@ -127,12 +144,7 @@ final class CourseChangePreviewService
         $expectedSourceFunds = $this->toCents(
             (string) ($result['paid_amount'] ?? '0.00')
         );
-        $ledgerAvailable = $this->funds !== null
-            ? $this->funds->availableAmountForInscription(
-                $this->db,
-                $idInsc
-            )
-            : '0.00';
+        $ledgerAvailable = $ledgerAvailableSnapshot;
         $ledgerAvailableCents = $this->toCents($ledgerAvailable);
 
         $fundProvenance = 'NO_FUNDS_REQUIRED';
@@ -297,6 +309,26 @@ final class CourseChangePreviewService
         } catch (\PDOException) {
             return [];
         }
+    }
+
+    private function hasCourseChangeTargetRelation(
+        int $idInsc,
+        array $relations
+    ): bool {
+        foreach ($relations as $relation) {
+            if (strtoupper((string) ($relation['SOURCE_TYPE'] ?? ''))
+                    === 'INSCRIPCIO'
+                && (int) ($relation['SOURCE_ID'] ?? 0) === $idInsc
+                && strtoupper((string) (
+                    $relation['RELATION_TYPE'] ?? ''
+                )) === 'COURSE_CHANGE_TARGET'
+                && (int) ($relation['ID_FACTURA_LINIA'] ?? 0) > 0
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function invoiceFundsDirectlyAttributable(
