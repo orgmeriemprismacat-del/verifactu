@@ -87,13 +87,24 @@ final class HistoricalInvoiceInventoryService
             }
         }
 
+        $operationallyReconciled = $summary['blocking'] === 0
+            && $summary['not_imported'] === 0
+            && $summary['documents_unverified'] === 0;
+        $materiallyReconciled = $items !== []
+            && array_reduce(
+                $items,
+                static fn (bool $carry, array $item): bool =>
+                    $carry && (($item['materially_reconciled'] ?? false) === true),
+                true
+            );
+
         return [
             'ok' => true,
             'read_only' => true,
             'document_verification_enabled' => $documentStore !== null,
-            'fully_reconciled' => $summary['blocking'] === 0
-                && $summary['not_imported'] === 0
-                && $summary['documents_unverified'] === 0,
+            'operationally_reconciled' => $operationallyReconciled,
+            'materially_reconciled' => $materiallyReconciled,
+            'fully_reconciled' => $operationallyReconciled && $materiallyReconciled,
             'summary' => $summary,
             'groups' => $this->aggregateByYearSeries($items),
             'items' => $items,
@@ -109,6 +120,11 @@ final class HistoricalInvoiceInventoryService
         $numVisible = trim((string) ($legacy['num'] ?? ''));
         $issueDate = trim((string) ($legacy['data'] ?? ''));
         $billingNif = strtoupper(trim((string) ($legacy['cif'] ?? '')));
+        $billingName = trim((string) ($legacy['rao'] ?? ''));
+        $billingAddress = trim((string) ($legacy['adreca'] ?? ''));
+        $billingCp = trim((string) ($legacy['cp'] ?? ''));
+        $billingCity = trim((string) ($legacy['poblacio'] ?? ''));
+        $paymentDate = $this->dateOrNull($legacy['data_pagament'] ?? null);
         $total = $this->moneyOrNull($legacy['import'] ?? null);
         $relation = $this->nullablePositiveInt($legacy['factura_relacionada'] ?? null);
         $number = $this->numberIdentity($numVisible, $legacy['any'] ?? null, $legacy['ordre'] ?? null);
@@ -128,6 +144,7 @@ final class HistoricalInvoiceInventoryService
             'factura_relacionada' => $relation,
             'legacy_e_fact' => $legacyEFact,
             'legacy_document_generated' => trim((string) ($legacy['generada'] ?? '')) !== '',
+            'unreconciled_source_fields' => $this->unreconciledSourceFields($legacy),
         ];
 
         if ($legacyId <= 0
@@ -194,36 +211,111 @@ final class HistoricalInvoiceInventoryService
 
         $this->compare(
             $differences,
+            'identity',
             'num_visible',
             $numVisible,
             trim((string) ($invoice['NUM_VISIBLE'] ?? ''))
         );
         $this->compare(
             $differences,
+            'identity',
+            'series',
+            $number['series'],
+            trim((string) ($invoice['TIPUS_SERIE'] ?? ''))
+        );
+        $this->compare(
+            $differences,
+            'identity',
+            'year',
+            $number['year'],
+            isset($invoice['ANY_FACT']) ? (int) $invoice['ANY_FACT'] : null
+        );
+        $this->compare(
+            $differences,
+            'identity',
+            'num_seq',
+            $number['num_seq'],
+            isset($invoice['NUM_SEQ']) ? (int) $invoice['NUM_SEQ'] : null
+        );
+        $this->compare(
+            $differences,
+            'identity',
             'issue_date',
             substr($issueDate, 0, 10),
             substr((string) ($invoice['DATA_EMISSIO'] ?? ''), 0, 10)
         );
+
         $this->compareSensitive(
             $differences,
+            'recipient',
             'billing_nif',
             $billingNif,
             strtoupper(trim((string) ($invoice['BILLING_NIF_CIF'] ?? '')))
         );
+        if ($billingName !== '') {
+            $this->compareSensitive(
+                $differences,
+                'recipient',
+                'billing_name',
+                $billingName,
+                trim((string) ($invoice['BILLING_NOM_RAO'] ?? ''))
+            );
+        }
+        if ($billingAddress !== '') {
+            $this->compareSensitive(
+                $differences,
+                'recipient',
+                'billing_address',
+                $billingAddress,
+                trim((string) ($invoice['BILLING_ADRECA'] ?? ''))
+            );
+        }
+        if ($billingCp !== '') {
+            $this->compareSensitive(
+                $differences,
+                'recipient',
+                'billing_cp',
+                $billingCp,
+                trim((string) ($invoice['BILLING_CP'] ?? ''))
+            );
+        }
+        if ($billingCity !== '') {
+            $this->compareSensitive(
+                $differences,
+                'recipient',
+                'billing_city',
+                $billingCity,
+                trim((string) ($invoice['BILLING_POBLACIO'] ?? ''))
+            );
+        }
+
         $this->compare(
             $differences,
+            'economic',
             'total',
             $total,
             $this->moneyOrNull($invoice['TOTAL'] ?? null)
         );
+        if ($paymentDate !== null || $this->dateOrNull($invoice['DATA_PAGAMENT'] ?? null) !== null) {
+            $this->compare(
+                $differences,
+                'economic',
+                'payment_date',
+                $paymentDate,
+                $this->dateOrNull($invoice['DATA_PAGAMENT'] ?? null)
+            );
+        }
+
         $this->compare(
             $differences,
+            'governance',
             'invoice_status',
             'HISTORICAL',
             strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')))
         );
         $this->compare(
             $differences,
+            'governance',
             'aeat_status',
             'NO_VERIFACTU',
             strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')))
@@ -232,12 +324,14 @@ final class HistoricalInvoiceInventoryService
         if ($legacyEFact !== null) {
             $this->compare(
                 $differences,
+                'relations',
                 'legacy_e_fact',
                 $legacyEFact,
                 (int) ($invoice['E_FACT'] ?? 0)
             );
             $this->compare(
                 $differences,
+                'relations',
                 'emesa_abans_cobrament',
                 $legacyEFact,
                 (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0)
@@ -246,8 +340,25 @@ final class HistoricalInvoiceInventoryService
 
         $sifRelation = $this->nullablePositiveInt($invoice['FACTURA_RELACIONADA'] ?? null);
         if ($relation !== null || $sifRelation !== null) {
-            $this->compare($differences, 'factura_relacionada', $relation, $sifRelation);
+            $this->compare(
+                $differences,
+                'relations',
+                'factura_relacionada',
+                $relation,
+                $sifRelation
+            );
         }
+
+        $legacyClaim = $this->legacyCoverageClaim($sifDb, $legacyId);
+        $claimOwned = $legacyClaim !== null
+            && (string) ($legacyClaim['UUID_FACTURA'] ?? '') === (string) $invoice['UUID_FACTURA'];
+        $this->compare(
+            $differences,
+            'relations',
+            'legacy_origin_claim',
+            true,
+            $claimOwned
+        );
 
         $documents = $this->documents(
             $sifDb,
@@ -261,10 +372,35 @@ final class HistoricalInvoiceInventoryService
                 : 'NO_LEGACY_RENDER_EVIDENCE')
             : 'SIF_DOCUMENT_METADATA_PRESENT';
 
+        $documentStatus = $this->documentReconciliationStatus(
+            $documents,
+            $legacyRendered,
+            $documentStore !== null
+        );
+        $reconciliation = [
+            'identity' => ['status' => $this->dimensionStatus($differences, 'identity')],
+            'recipient' => ['status' => $this->dimensionStatus($differences, 'recipient')],
+            'economic' => ['status' => $this->dimensionStatus($differences, 'economic')],
+            'relations' => ['status' => $this->dimensionStatus($differences, 'relations')],
+            'governance' => ['status' => $this->dimensionStatus($differences, 'governance')],
+            'documents' => ['status' => $documentStatus],
+            'fiscal' => [
+                'status' => 'NOT_PROVABLE_FROM_LEGACY_FACTURES',
+                'reason' => 'Legacy factures does not expose complete VAT/regime/exemption/recargo evidence.',
+            ],
+            'source_material' => [
+                'status' => $base['unreconciled_source_fields'] === [] ? 'COVERED' : 'INCOMPLETE',
+                'unreconciled_fields' => $base['unreconciled_source_fields'],
+            ],
+        ];
+        $materiallyReconciled = $this->materiallyReconciled($reconciliation);
+
         return $base + [
             'status' => $differences === [] ? 'IMPORTED_MATCH' : 'IMPORTED_MISMATCH',
             'uuid_factura' => (string) $invoice['UUID_FACTURA'],
             'differences' => $differences,
+            'reconciliation' => $reconciliation,
+            'materially_reconciled' => $materiallyReconciled,
             'document_evidence' => $documentEvidence,
             'documents' => $documents,
         ];
@@ -274,8 +410,11 @@ final class HistoricalInvoiceInventoryService
     {
         $stmt = $db->prepare(
             "SELECT DISTINCT
-                    f.UUID_FACTURA, f.NUM_VISIBLE, f.DATA_EMISSIO,
-                    f.BILLING_NIF_CIF, f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_AEAT,
+                    f.UUID_FACTURA, f.NUM_VISIBLE, f.TIPUS_SERIE, f.ANY_FACT, f.NUM_SEQ,
+                    f.DATA_EMISSIO, f.DATA_PAGAMENT,
+                    f.BILLING_NOM_RAO, f.BILLING_NIF_CIF, f.BILLING_ADRECA,
+                    f.BILLING_CP, f.BILLING_POBLACIO,
+                    f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_AEAT,
                     f.E_FACT, f.EMESA_ABANS_COBRAMENT, fr.FACTURA_RELACIONADA
              FROM fact_rels fr
              INNER JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
@@ -441,13 +580,19 @@ final class HistoricalInvoiceInventoryService
         ];
     }
 
-    private function compare(array &$differences, string $field, mixed $legacy, mixed $sif): void
-    {
+    private function compare(
+        array &$differences,
+        string $dimension,
+        string $field,
+        mixed $legacy,
+        mixed $sif
+    ): void {
         if ($legacy === $sif) {
             return;
         }
 
         $differences[] = [
+            'dimension' => $dimension,
             'field' => $field,
             'legacy' => $legacy,
             'sif' => $sif,
@@ -456,6 +601,7 @@ final class HistoricalInvoiceInventoryService
 
     private function compareSensitive(
         array &$differences,
+        string $dimension,
         string $field,
         string $legacy,
         string $sif
@@ -465,10 +611,97 @@ final class HistoricalInvoiceInventoryService
         }
 
         $differences[] = [
+            'dimension' => $dimension,
             'field' => $field,
             'legacy_fingerprint' => hash('sha256', $legacy),
             'sif_fingerprint' => hash('sha256', $sif),
         ];
+    }
+
+    private function legacyCoverageClaim(\PDO $db, int $legacyId): ?array
+    {
+        $stmt = $db->prepare(
+            "SELECT UUID_FACTURA, IDEMPOTENCY_KEY
+             FROM historical_invoice_legacy_coverage
+             WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
+               AND SOURCE_ID = ?
+             LIMIT 1"
+        );
+        $stmt->execute([$legacyId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function dimensionStatus(array $differences, string $dimension): string
+    {
+        foreach ($differences as $difference) {
+            if (($difference['dimension'] ?? '') === $dimension) {
+                return 'MISMATCH';
+            }
+        }
+
+        return 'MATCH';
+    }
+
+    private function documentReconciliationStatus(
+        array $documents,
+        bool $legacyRendered,
+        bool $verificationEnabled
+    ): string {
+        if ($documents === []) {
+            return $legacyRendered ? 'MISSING' : 'NOT_PROVABLE';
+        }
+
+        if (!$verificationEnabled) {
+            return 'NOT_VERIFIED';
+        }
+
+        foreach ($documents as $document) {
+            if (($document['verification'] ?? '') !== 'VERIFIED') {
+                return 'MISMATCH';
+            }
+        }
+
+        return 'MATCH';
+    }
+
+    private function materiallyReconciled(array $reconciliation): bool
+    {
+        foreach (['identity', 'recipient', 'economic', 'relations', 'governance', 'documents', 'fiscal', 'source_material'] as $dimension) {
+            if (($reconciliation[$dimension]['status'] ?? '') !== 'MATCH'
+                && !(($dimension === 'source_material')
+                    && (($reconciliation[$dimension]['status'] ?? '') === 'COVERED'))
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function unreconciledSourceFields(array $legacy): array
+    {
+        $fields = [];
+        foreach (['concepte1', 'concepte2', 'entitat', 'forma_pagament', 'curs', 'hores', 'observacions'] as $field) {
+            $value = $legacy[$field] ?? null;
+            if ($value === null || trim((string) $value) === '') {
+                continue;
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    private function dateOrNull(mixed $value): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+        if ($value === '') {
+            return null;
+        }
+
+        return substr($value, 0, 19);
     }
 
     private function binaryFlagOrNull(mixed $value): ?int
