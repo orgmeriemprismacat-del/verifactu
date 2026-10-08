@@ -73,7 +73,8 @@ try {
     $service = new ManualPackInvoiceService(
         new LegacyPackSnapshotRepository(),
         new ManualPackInvoicePayloadBuilder(),
-        $invoiceService
+        $invoiceService,
+        $sifDb
     );
 
     $result = $service->issueFromLegacyPackPayment($legacyDb, $idpag, $input);
