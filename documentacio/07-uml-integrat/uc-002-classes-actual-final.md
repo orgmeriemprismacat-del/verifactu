@@ -129,44 +129,38 @@ PaymentRepository --> PaymentStatusCalculator
 
 El ledger per inscripció queda integrat de dues formes: `InstallmentEnrollmentFundAllocationService` persisteix l’atribució d’un `INSTALLMENT_PAYMENT` amb `inscription_id` explícita; `PaymentEnrollmentFundAllocationService` persisteix plans `enrollment_allocations` deterministes derivats de les línies fiscals. Els cobraments parcials o multiinscripció no deterministes no s’executen: es deriven a UC-23/UC-105.
 
-## 4. FINAL — només buits oberts
+## 4. ACTUAL — atribució, resultat i política de rebuig
 
 ```mermaid
 classDiagram
 direction LR
+class PaymentRegisterEndpoint
 class InstallmentEnrollmentFundAllocationService {
-  <<ACTUAL>>
   +allocate(db,payload,result) array
 }
 class PaymentEnrollmentFundAllocationService {
-  <<ACTUAL>>
   +allocate(db,payload,result) array
 }
+class EnrollmentFundMovementRepository {
+  +findExternalAllocationsForPayment(db,payment,lock) array
+  +findFundAllocationsForInvoiceLine(db,line,lock) array
+  +insertOrReuseExternalAllocation(db,movement) array
+}
 class PaymentOutcomeMapper {
-  <<ACTUAL>>
   +success(result) string
   +failure(error) string
+  +status(error) int
 }
-class PaymentRejectionAudit {
-  <<ACTUAL A FRONTERA>>
-  +VALIDATION_REJECTED
-  +ACCESS_DENIED
-}
-class InvoicePaymentDraftProducer {
-  <<PARCIAL / PENDENT PER ORIGEN>>
-  +prepareServerSideDraft(origin) draft
-}
-class FiscalFamilyEconomicResolver {
-  <<PENDENT>>
-  +resolveCollectableBalance(fiscalFamily) array
-}
-PaymentRegisterEndpoint --> PaymentEnrollmentFundAllocationService : pla determinista
-PaymentRegisterEndpoint --> InstallmentEnrollmentFundAllocationService : fracció explícita
+PaymentRegisterEndpoint --> InstallmentEnrollmentFundAllocationService : INSTALLMENT_PAYMENT
+PaymentRegisterEndpoint --> PaymentEnrollmentFundAllocationService : enrollment_allocations
+InstallmentEnrollmentFundAllocationService --> EnrollmentFundMovementRepository
+PaymentEnrollmentFundAllocationService --> EnrollmentFundMovementRepository
 PaymentRegisterEndpoint --> PaymentOutcomeMapper
-PaymentRegisterEndpoint --> PaymentRejectionAudit : després d'HMAC
-EfectuarPagamentEndpoint --> InvoicePaymentDraftProducer : si no hi ha factura
-SifPaymentWorkspace --> FiscalFamilyEconomicResolver : rectificacions
 ```
+
+**Política de frontera:** amb HMAC vàlida, JSON invàlid i rol denegat deixen `payment_action_event` terminal `REJECTED`. Una petició que no supera HMAC no genera event funcional de negoci perquè no hi ha actor autenticat fiable.
+
+**Handoffs fora de l’abast UC-002:** no existeix factura → UC-001/cas d’origen; família fiscal rectificada → UC-005; excés → UC-104; repartiment o reassignació no determinista → UC-105. UC-002 només ha de detectar-los i fallar tancat, cosa que està implementada.
 
 ## 5. Estat d’entrega
 
@@ -179,6 +173,12 @@ SifPaymentWorkspace --> FiscalFamilyEconomicResolver : rectificacions
 | Ledger per `ID_INSC` | IMPLEMENTAT PER CASOS DETERMINISTES; FAIL-CLOSED EN AMBIGUS |
 | Contracte final d’estat JSON | IMPLEMENTAT (`outcome`) |
 | Auditoria de rebuigs autenticats | IMPLEMENTAT |
-| Draft server-side per tots els orígens | PARCIAL |
-| Família fiscal consolidada | PENDENT |
+| Factura inexistent / draft | FORA D’ABAST; HANDOFF UC-001/origen |
+| Família fiscal consolidada | FORA D’ABAST; HANDOFF UC-005 |
 | CI/MySQL + E2E/preproducció | NO VERIFICAT |
+
+## 6. Evidència d’acceptació
+
+- `sif/scripts/preflight-uc002-payment.php`: preflight de configuració/esquema.
+- `sif/scripts/verify-uc002-payment-evidence.php`: verificador read-only del moviment, assignacions, claim extern, auditoria, replay i ledger per inscripció.
+- `uc-002-runbook-preproduccio.md`: casos E2E i criteri GO/NO-GO.
