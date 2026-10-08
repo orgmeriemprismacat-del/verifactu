@@ -59,6 +59,22 @@ final class InternalApiAuthenticatorTest
         }, 409);
     }
 
+    public function testWeakInternalApiSecretIsRejectedAtRuntime(): void
+    {
+        $db = TestDatabase::fresh();
+
+        Assert::throws(
+            \RuntimeException::class,
+            fn () => new InternalApiAuthenticator(
+                $db,
+                new InternalApiRequestRepository(),
+                'intranet-test',
+                'too-short',
+                300
+            )
+        );
+    }
+
     public function testRejectsInvalidSignatureWithoutClaimingRequest(): void
     {
         $db = TestDatabase::fresh();
