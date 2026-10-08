@@ -164,6 +164,18 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - tests de read model i contracte UI cobreixen la projecció.
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+### GAP09-40 — preflight web no incorporava schema gate
+
+**Problema:** el worker bloquejava si `MigrationRunner::inspect()` detectava migracions/esquema incomplets, però l'acció `preflight` del panell només retornava `AeatPreflight`. Això podia mostrar `ready=true` al navegador mentre el worker real continuava bloquejat.
+
+**Correcció:**
+- `/api/aeat/operations.php?action=preflight` executa també `MigrationRunner::inspect()` en mode read-only;
+- afegeix només el booleà segur `schema_ready` a la projecció del panell;
+- `data.ready` passa a ser `aeat_ready && schema_ready`;
+- no s'exposen noms de fitxers de migració, SQL ni detalls de BD al navegador;
+- el contract test de la UI exigeix aquest gate.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
