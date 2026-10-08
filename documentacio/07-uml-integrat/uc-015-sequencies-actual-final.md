@@ -245,6 +245,25 @@ La seqüència FINAL de PK-A04c/PK-A05 deixa de considerar el JS com a autoritat
 
 **Pendent d'acceptació:** document correcte → continuar; document incorrecte/absent → bloqueig; inspecció DOM → cap `dniInscrit`/`email` autoritatiu per PACK.
 
+## 1.6. Resolució ID_INSC → IDPAG — SEC-015-06
+
+```mermaid
+sequenceDiagram
+participant Tok as PackConfirmationToken
+participant Ajax as AJAX confirmació
+participant DB as inscripcions
+participant P as PagamentGrupAutomatic
+Tok-->>Ajax: ID_INSC validat
+Ajax->>DB: SELECT IDPAG WHERE ID=? AND TIPUS_INSC='P'
+alt zero o múltiples files / IDPAG invàlid
+ DB-->>Ajax: error
+ Ajax-->>Ajax: 400 / 1501
+else una fila
+ DB-->>Ajax: IDPAG
+ Ajax->>P: new PagamentGrupAutomatic(IDPAG)
+end
+```
+
 ## 1.5. Scope de credencials de navegador — SEC-015-05
 
 ```mermaid
@@ -397,7 +416,7 @@ end
 - Checkout → intenció SIF: implementat.
 - Ledger per inscripció: implementat i cablejat al worker.
 - Outbox: implementat i cablejat al worker.
-- Codi/doc intern UC-015: reconciliat, incloses les fronteres SEC-015-01/02/03/04/05. PR #171 acredita SEC-015-01 amb **121/0** selectiu i **1305/0** global. PR #216 incorpora SEC-015-02 i l'acceptació dirigida `claimByDsOrder/runOneForDsOrder`; resta CI executada, cutover dels enllaços legacy ja emesos i acceptació navegador/Redsys amb `DS_ORDER` real. Després cal acreditar també el transport/cutover real de l'outbox PACK.
+- Codi/doc intern UC-015: reconciliat, incloses les fronteres SEC-015-01/02/03/04/05/06. PR #171 acredita SEC-015-01 amb **121/0** selectiu i **1305/0** global. PR #216 incorpora SEC-015-02 i l'acceptació dirigida `claimByDsOrder/runOneForDsOrder`; resta CI executada, cutover dels enllaços legacy ja emesos i acceptació navegador/Redsys amb `DS_ORDER` real. Després cal acreditar també el transport/cutover real de l'outbox PACK.
 
 
 ## 7. Reconciliació 2026-10-04
