@@ -47,6 +47,11 @@ final class ManualPackInvoiceService
             true
         );
 
+        if (trim((string) ($staged['uuid_intent'] ?? '')) !== '') {
+            throw SifException::conflict(
+                'PACK purchase already has a Redsys intent; reconcile it before manual invoicing'
+            );
+        }
         $payload['uuid_operation'] = (string) $staged['uuid_operation'];
         $lineUuids = (array) ($staged['line_uuids_by_ordinal'] ?? []);
         foreach ($payload['lines'] as $index => $line) {
