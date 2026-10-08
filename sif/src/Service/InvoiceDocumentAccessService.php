@@ -40,6 +40,12 @@ final class InvoiceDocumentAccessService
             throw SifException::forbidden('Document access denied');
         }
 
+        $type = strtoupper(trim((string) ($document['TIPUS'] ?? '')));
+        if (!in_array($type, ['PDF', 'XML', 'QR'], true)) {
+            $this->audit($actor, $document, 'FAILED', 'DOCUMENT_TYPE');
+            throw SifException::unavailable('Document type is invalid');
+        }
+
         $status = strtoupper((string) ($document['ESTAT'] ?? ''));
         if (!in_array($status, ['CREATED', 'READY', 'ARCHIVED'], true)) {
             $this->audit($actor, $document, 'FAILED', 'DOCUMENT_STATUS');
@@ -74,7 +80,7 @@ final class InvoiceDocumentAccessService
                 'id' => (int) $document['ID'],
                 'uuid_factura' => $uuidFactura,
                 'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
-                'type' => strtoupper((string) $document['TIPUS']),
+                'type' => $type,
                 'hash' => strtolower((string) $document['HASH_FITXER']),
                 'status' => $status,
                 'private_storage' => $storageRef !== '',
