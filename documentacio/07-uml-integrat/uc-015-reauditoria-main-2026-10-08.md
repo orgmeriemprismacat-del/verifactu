@@ -236,14 +236,14 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 - ruta neta;
 - helper verifica MAC abans del decrypt.
 
-**Estat PR #216:** pendent de CI fins que els workflows finalitzin.
+**Estat PR #216:** la CI no arriba a executar cap step: els jobs finalitzen amb `steps=null`/`logs_url=null` abans d'assignar runner. Seguiment d'infraestructura: **issue #235**. No es considera el HEAD verificat fins obtenir runs reals verds.
 
 ## 11. Pendents bloquejants abans de marcar UC-015 entregable
 
-1. CI verda del PR #216.
+1. Resoldre l'issue **#235** i obtenir CI verda real del PR #216; els runs actuals no executen codi.
 2. Confirmar en desplegament que només els enllaços **ja emesos** necessiten compatibilitat legacy; els productors actius PACK i GRUP ja estan migrats a `gp2`.
 3. Definir finestra de cutover i retirada de `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`; no deixar-la activada indefinidament.
-4. Nova passada verda del gate UC-015 sobre el HEAD resultant.
+4. Nova passada verda del gate UC-015 sobre el HEAD resultant, inclosos SEC-015-02 i `runOneForDsOrder`.
 5. E2E navegador de PK-A04b i PK-A04c.
 6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
 7. Acreditar transport/cutover de notificacions sota UC-58 o deixar-lo inequívocament com a dependència externa al tancament de codi UC-015.
