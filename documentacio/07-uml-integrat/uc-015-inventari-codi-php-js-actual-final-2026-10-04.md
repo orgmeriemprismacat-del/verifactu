@@ -131,7 +131,7 @@ Troballa:
 - `pagina_pagament_grup_automatic.php` fa fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` → 303 URL neta;
 - `mostrarPagamentGrupAutomatic.min.js` no afegeix `keyEncr` quan treballa amb la cookie;
 - consumidor AJAX prioritza cookie i `GroupedPaymentAccessToken::decode()`;
-- legacy només si `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`, per defecte fail-closed, i valida la MAC disponible abans del decrypt;
+- legacy només si `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` **i** `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD` continua vigent; per defecte fail-closed, i valida la MAC disponible abans del decrypt;
 - `.htaccess` admet `/pagaments/` net;
 - tests: `GroupedPaymentAccessTokenTest` i `GroupedPaymentAccessTokenBoundaryTest`.
 
