@@ -80,8 +80,8 @@ $checks = [
     'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
     'intranet_allowed_origins_secure' => !$qualifiedEnvironment
         || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
-    'invoice_page_asset_1_7' => str_contains($invoicePage, '/js/alumnes-factura.js?ver=1.7'),
-    'student_page_asset_2_1' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.1'),
+    'invoice_page_asset_1_8' => str_contains($invoicePage, '/js/alumnes-factura.js?ver=1.8'),
+    'student_page_asset_2_2' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.2'),
     'obsolete_invoice_override_absent' => !is_file($root . '/js/alumnes-factura-sif.js'),
     'obsolete_student_override_absent' => !is_file($root . '/js/alumnes-mostrar-alumne-sif.js'),
     'invoice_js_uses_current_origin' => str_contains(
@@ -100,6 +100,8 @@ $checks = [
         $studentJs,
         'https://intranet.prisma.cat/ajax/'
     ),
+    'invoice_query_calls_explicit_xhr' => allQueryCallsUseExplicitXhr($invoiceJs),
+    'student_query_calls_explicit_xhr' => allQueryCallsUseExplicitXhr($studentJs),
     'query_bridge_present' => is_file($root . '/ajax/alumnes/sifFactures.php'),
     'document_bridge_present' => is_file($root . '/ajax/alumnes/sifDocument.php'),
     'same_origin_guard_present' => is_file($root . '/LegacyInvoiceMutationAuthorization.php'),
@@ -222,6 +224,24 @@ function allOriginsHttps(array $origins): bool
     }
 
     return true;
+}
+
+function allQueryCallsUseExplicitXhr(string $source): bool
+{
+    $needle = 'url: path + "alumnes/sifFactures.php"';
+    $offset = 0;
+    $found = 0;
+
+    while (($position = strpos($source, $needle, $offset)) !== false) {
+        $found++;
+        $fragment = substr($source, $position, 420);
+        if (!str_contains($fragment, '"X-Requested-With": "XMLHttpRequest"')) {
+            return false;
+        }
+        $offset = $position + strlen($needle);
+    }
+
+    return $found > 0;
 }
 
 function readTextFile(string $path): string
