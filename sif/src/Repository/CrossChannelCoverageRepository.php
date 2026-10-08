@@ -42,6 +42,7 @@ final class CrossChannelCoverageRepository
               AND ibpc.SOURCE_ID = fr.SOURCE_ID
               AND ibpc.UUID_FACTURA = fr.UUID_FACTURA
              WHERE fr.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fr.RELATION_TYPE = 'ORIGIN'
                AND fr.SOURCE_ID IN (" . $placeholders . ")
              ORDER BY fr.SOURCE_ID ASC, f.CREATED_AT ASC, fr.ID ASC"
         );
