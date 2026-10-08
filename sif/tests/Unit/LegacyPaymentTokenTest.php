@@ -12,6 +12,7 @@ final class LegacyPaymentTokenTest
 {
     public function testValidV2PaymentTokenIsAuthenticatedBeforeReturningPositiveIdentifier(): void
     {
+        putenv('UC014_COURSE_LINK_TTL_SECONDS=3600');
         $key = 'uc014-test-key';
         $token = \LegacyPaymentToken::issue(12345, $key, 'payment');
 
@@ -20,6 +21,7 @@ final class LegacyPaymentTokenTest
 
     public function testV2IvTamperingIsRejected(): void
     {
+        putenv('UC014_COURSE_LINK_TTL_SECONDS=3600');
         $key = 'uc014-test-key';
         $token = \LegacyPaymentToken::issue(12345, $key, 'payment');
         $encoded = substr($token, strlen('v2.'));
@@ -35,6 +37,7 @@ final class LegacyPaymentTokenTest
 
     public function testV2TokenCannotBeReusedAcrossPurposes(): void
     {
+        putenv('UC014_COURSE_LINK_TTL_SECONDS=3600');
         $key = 'uc014-test-key';
         $token = \LegacyPaymentToken::issue(12345, $key, 'confirmation');
 
@@ -42,6 +45,26 @@ final class LegacyPaymentTokenTest
         Assert::throws(\RuntimeException::class, static function () use ($token, $key): void {
             \LegacyPaymentToken::decode($token, $key, 'payment');
         }, 400);
+    }
+
+    public function testExpiredV2TokenIsRejected(): void
+    {
+        putenv('UC014_COURSE_LINK_TTL_SECONDS=3600');
+        $key = 'uc014-test-key';
+        $token = $this->encodeV2Raw('12345.' . (time() - 1), $key, 'payment');
+
+        Assert::throws(\RuntimeException::class, static function () use ($token, $key): void {
+            \LegacyPaymentToken::decode($token, $key, 'payment');
+        }, 400);
+    }
+
+    public function testV2IssuerRequiresConfiguredTtl(): void
+    {
+        putenv('UC014_COURSE_LINK_TTL_SECONDS=');
+
+        Assert::throws(\RuntimeException::class, static function (): void {
+            \LegacyPaymentToken::issue(12345, 'uc014-test-key', 'payment');
+        }, 500);
     }
 
     public function testLegacyV1IsRejectedByDefault(): void
@@ -176,6 +199,29 @@ final class LegacyPaymentTokenTest
                 $source
             );
         }
+    }
+
+    private function encodeV2Raw(string $payload, string $key, string $purpose): string
+    {
+        $cipher = 'aes-256-gcm';
+        $ivLength = openssl_cipher_iv_length($cipher);
+        $iv = str_repeat("\x02", $ivLength);
+        $tag = '';
+        $ciphertext = openssl_encrypt(
+            $payload,
+            $cipher,
+            hash('sha256', $key, true),
+            OPENSSL_RAW_DATA,
+            $iv,
+            $tag,
+            'UC014|COURSE_LINK|' . $purpose . '|v2',
+            16
+        );
+        if (!is_string($ciphertext) || strlen($tag) !== 16) {
+            Assert::fail('Could not encrypt v2 fixture.');
+        }
+
+        return 'v2.' . $this->base64UrlEncode($iv . $tag . $ciphertext);
     }
 
     private function encodeLegacyV1(string $payload, string $key): string
