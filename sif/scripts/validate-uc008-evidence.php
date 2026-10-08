@@ -45,6 +45,18 @@ if ($preproduction !== null) {
         ($preproduction['checks']['preflight_ok'] ?? false) === true;
     $result['checks']['preproduction_e2e_ok'] =
         ($preproduction['checks']['e2e_ok'] ?? false) === true;
+    $result['checks']['preproduction_runtime_git_revision_valid'] =
+        ($preproduction['checks']['runtime_git_revision_valid'] ?? false) === true;
+    $result['checks']['preproduction_expected_git_revision_valid'] =
+        ($preproduction['checks']['expected_git_revision_valid'] ?? false) === true;
+    $result['checks']['preproduction_runtime_revision_matches_expected'] =
+        ($preproduction['checks']['runtime_git_revision_matches_expected'] ?? false) === true;
+    $runtimeRevision = strtolower((string) ($preproduction['runtime_git_revision'] ?? ''));
+    $expectedRevision = strtolower((string) ($preproduction['expected_git_revision'] ?? ''));
+    $result['checks']['preproduction_runtime_revision_fields_match'] =
+        preg_match('/^[0-9a-f]{40}$/D', $runtimeRevision) === 1
+        && preg_match('/^[0-9a-f]{40}$/D', $expectedRevision) === 1
+        && hash_equals($expectedRevision, $runtimeRevision);
     $result['checks']['preproduction_scope_valid'] =
         ($preproduction['scope'] ?? '') === 'uc-008-preproduction-verification';
     $result['checks']['preproduction_environment_valid'] =
@@ -56,6 +68,10 @@ if ($preproduction !== null) {
     $result['checks']['preproduction_ok'] = false;
     $result['checks']['preproduction_preflight_ok'] = false;
     $result['checks']['preproduction_e2e_ok'] = false;
+    $result['checks']['preproduction_runtime_git_revision_valid'] = false;
+    $result['checks']['preproduction_expected_git_revision_valid'] = false;
+    $result['checks']['preproduction_runtime_revision_matches_expected'] = false;
+    $result['checks']['preproduction_runtime_revision_fields_match'] = false;
     $result['checks']['preproduction_scope_valid'] = false;
     $result['checks']['preproduction_environment_valid'] = false;
     $result['checks']['preproduction_does_not_authorize_production'] = false;
