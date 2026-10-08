@@ -58,6 +58,9 @@ $checks = [
     'internal_api_request_table' => false,
 ];
 $errors = [];
+$audit = [
+    'incidents_without_open_action' => null,
+];
 
 try {
     $db = ConnectionFactory::make($config);
@@ -66,6 +69,17 @@ try {
 
     foreach (['errors_verifactu', 'sif_incident_action', 'internal_api_request'] as $table) {
         $checks[$table . '_table'] = tableExists($db, $table);
+    }
+
+    if ($checks['errors_verifactu_table'] && $checks['sif_incident_action_table']) {
+        $audit['incidents_without_open_action'] = (int) $db->query(
+            "SELECT COUNT(*)
+             FROM errors_verifactu e
+             LEFT JOIN sif_incident_action a
+               ON a.INCIDENT_ID = e.ID
+              AND a.ACTION_TYPE = 'OPEN'
+             WHERE a.ID IS NULL"
+        )->fetchColumn();
     }
 } catch (\Throwable $exception) {
     $errors['database'] = $exception->getMessage();
@@ -78,6 +92,7 @@ $result = [
     'production_authorized' => false,
     'environment' => $environment,
     'checks' => $checks,
+    'audit' => $audit,
 ];
 
 if ($missingManageReadRoles !== []) {
@@ -85,6 +100,10 @@ if ($missingManageReadRoles !== []) {
 }
 if ($failed !== []) {
     $result['failed'] = $failed;
+}
+if (($audit['incidents_without_open_action'] ?? 0) > 0) {
+    $result['warnings'][] =
+        'Historical incidents without OPEN journal action were detected; do not backfill without evidence.';
 }
 if ($errors !== []) {
     $result['errors'] = $errors;
