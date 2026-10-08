@@ -190,6 +190,30 @@ final class PaymentPayloadValidatorTest
         Assert::same('Invalid payment allocation type', $exception->getMessage());
     }
 
+    public function testNormalizesDateOnlyPaymentMovementDate(): void
+    {
+        $payload = $this->validPayload();
+        $payload['movement_date'] = '2026-06-02';
+
+        $validated = (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('2026-06-02 00:00:00', $validated['movement_date']);
+    }
+
+    public function testRejectsInvalidOrFuturePaymentMovementDate(): void
+    {
+        foreach (['2026-02-30', '02/06/2026', '2999-01-01'] as $invalidDate) {
+            $payload = $this->validPayload();
+            $payload['movement_date'] = $invalidDate;
+
+            Assert::throws(
+                SifException::class,
+                static fn () => (new PaymentPayloadValidator())->validate($payload),
+                422
+            );
+        }
+    }
+
     public function testRejectsPaymentMetadataLongerThanStorageContract(): void
     {
         foreach ([
