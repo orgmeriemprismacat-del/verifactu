@@ -168,6 +168,152 @@ final class RedsysGroupPaymentIntentServiceTest
         )->fetchColumn());
     }
 
+    public function testBeforePaymentGroupInvoiceIsReusedForFirstRedsysCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        $before = $this->issueGroupBeforePayment($db);
+
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM invoice_before_payment_coverage'
+        )->fetchColumn());
+
+        $intentService = $this->intentService();
+        $intent = $intentService->create(
+            $db,
+            $this->legacyDb('0.00', '0.00', 2),
+            [
+                'idpag' => 950,
+                'requested_amount' => '80.00',
+                'terminal' => '1',
+            ]
+        );
+
+        Assert::same(
+            $before['uuid_factura'],
+            (string) $db->query(
+                'SELECT UUID_FACTURA FROM commercial_operation LIMIT 1'
+            )->fetchColumn()
+        );
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM operation_line_invoice_link'
+        )->fetchColumn());
+
+        $notifications = new RedsysNotificationRepository();
+        $notifications->recordReceived(
+            $db,
+            $intent['ds_order'],
+            950,
+            '80.00',
+            '0000',
+            true,
+            ['source' => 'group-before-payment-test'],
+            'VALIDATED'
+        );
+
+        $result = $this->invoiceHandler($notifications, $db)
+            ->issueFromIntentSnapshot(
+                $db,
+                $intent['ds_order'],
+                $this->storedSnapshot($db, $intent['ds_order'])
+            );
+
+        Assert::same($before['uuid_factura'], $result['uuid_factura']);
+        Assert::same('PARTIAL', $result['status']['payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_registres'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM fiscal_queue'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_NUM FROM fiscal_sequence
+                 WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
+    }
+
+    public function testPartialBeforePaymentCoverageBlocksGroupCheckout(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issueGroupBeforePayment($db, true);
+
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM invoice_before_payment_coverage'
+        )->fetchColumn());
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->intentService()->create(
+                $db,
+                $this->legacyDb('0.00', '0.00', 1),
+                [
+                    'idpag' => 950,
+                    'requested_amount' => '80.00',
+                    'terminal' => '1',
+                ]
+            );
+        }, 409);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM commercial_operation'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM redsys_payment_intent'
+        )->fetchColumn());
+    }
+
+    public function testLinkedBeforePaymentInvoiceRequiresLegacyAndSifPaidProjectionToMatch(): void
+    {
+        $db = TestDatabase::fresh();
+        $before = $this->issueGroupBeforePayment($db);
+
+        RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'REDSYS|GROUP|PREVIOUS-80',
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => '80.00',
+            'movement_date' => '2026-10-08 10:00:00',
+            'provider_ref' => 'PREVIOUS80',
+            'ds_order' => 'PREVIOUS80',
+            'idpag' => 950,
+            'allocations' => [[
+                'uuid_factura' => $before['uuid_factura'],
+                'amount' => '80.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->intentService()->create(
+                $db,
+                $this->legacyDb('0.00', '0.00', 1),
+                [
+                    'idpag' => 950,
+                    'requested_amount' => '120.00',
+                    'terminal' => '1',
+                ]
+            );
+        }, 409);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM commercial_operation'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM redsys_payment_intent'
+        )->fetchColumn());
+    }
+
     public function testPartialThenFinalPaymentUsesOneInvoiceAndTwoPayments(): void
     {
         $db = TestDatabase::fresh();
@@ -257,6 +403,46 @@ final class RedsysGroupPaymentIntentServiceTest
                  WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
             )->fetchColumn()
         );
+    }
+
+    private function issueGroupBeforePayment(PDO $db, bool $onlyFirstParticipant = false): array
+    {
+        $legacy = $this->legacyDb('0.00', '0.00', 1);
+        $snapshot = (new LegacyGroupSnapshotRepository())->loadByIdpag(
+            $legacy,
+            950,
+            '80.00'
+        );
+        $payload = (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
+        $payload['idempotency_key'] = $onlyFirstParticipant
+            ? 'INTRANET|FACTURA_ABANS_COBRAR|GRUP:950|PARTIAL'
+            : 'INTRANET|FACTURA_ABANS_COBRAR|GRUP:950';
+        $payload['source_channel'] = 'INTRANET';
+        $payload['created_by'] = 'group-before-payment-test';
+        $payload['emesa_abans_cobrament'] = 1;
+
+        if ($onlyFirstParticipant) {
+            $payload['lines'] = [$payload['lines'][0]];
+            $payload['relations'] = array_values(array_filter(
+                $payload['relations'],
+                static fn (array $relation): bool =>
+                    strtoupper((string) ($relation['source_type'] ?? '')) === 'INSCRIPCIO'
+                    && (int) ($relation['source_id'] ?? 0) === 751
+            ));
+            $line = $payload['lines'][0];
+            $payload['totals'] = [
+                'import_base' => (string) ($line['import_base'] ?? $line['base']),
+                'discount' => (string) ($line['discount_amount'] ?? '0.00'),
+                'taxable_base' => (string) ($line['taxable_base'] ?? $line['base']),
+                'iva_regim' => (string) ($line['iva_regim'] ?? 'EXEMPT'),
+                'exemption_reason' => (string) ($line['exemption_reason'] ?? 'E1'),
+                'iva_pct' => (string) ($line['iva_pct'] ?? '0.00'),
+                'iva_import' => (string) ($line['iva_import'] ?? '0.00'),
+                'total' => (string) $line['total'],
+            ];
+        }
+
+        return IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
     }
 
     private function intentService(): RedsysGroupPaymentIntentService
