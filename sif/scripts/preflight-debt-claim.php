@@ -48,6 +48,7 @@ $checks = [
     'debt_claim_event_table' => false,
     'notification_outbox_table' => false,
     'notification_delivery_attempt_table' => false,
+    'notification_cancellation_columns' => false,
     'internal_api_request_table' => false,
     'legacy_database_connectivity' => false,
     'legacy_inscripcions_table' => false,
@@ -67,6 +68,18 @@ try {
         'internal_api_request',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
+    }
+
+    if ($checks['notification_outbox_table']) {
+        $notificationColumns = tableColumns(
+            $sifDb,
+            'notification_outbox'
+        );
+        $checks['notification_cancellation_columns'] =
+            array_diff(
+                ['CANCELLED_AT', 'CANCEL_REASON'],
+                $notificationColumns
+            ) === [];
     }
 } catch (Throwable $exception) {
     $errors['sif_database'] = safeError($exception);
