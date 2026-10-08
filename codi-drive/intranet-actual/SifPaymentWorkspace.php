@@ -270,7 +270,7 @@ final class SifPaymentWorkspace
         foreach ([
             'reference' => ['max' => 120, 'message' => 'Referència externa no vàlida'],
             'bank' => ['max' => 120, 'message' => 'Banc no vàlid'],
-            'notes' => ['max' => 2000, 'message' => 'Observacions no vàlides'],
+            'notes' => ['max' => 0, 'message' => 'Observacions no vàlides'],
         ] as $field => $rule) {
             $value = self::optionalInputString(
                 $input,
@@ -645,7 +645,9 @@ final class SifPaymentWorkspace
         }
 
         $value = trim($input[$field]);
-        if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+        if ($value === ''
+            || ($maxLength > 0 && mb_strlen($value, 'UTF-8') > $maxLength)
+        ) {
             throw new InvalidArgumentException($message);
         }
 
