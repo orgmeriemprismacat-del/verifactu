@@ -41,6 +41,22 @@ final class ClaimPaymentInternalApiContractTest
         Assert::stringContainsString('assertUuidMatches', $api);
         Assert::stringContainsString('assertNumVisibleMatches', $api);
         Assert::stringContainsString('claim_case_id', $api);
+        Assert::stringContainsString(
+            'claimPaymentCaseReference',
+            $api
+        );
+        Assert::stringContainsString(
+            'Claim case reference does not match source inscription',
+            $api
+        );
+        Assert::stringContainsString(
+            'canonical_claim_case_uuid',
+            $api
+        );
+        Assert::stringContainsString(
+            'DebtClaimLifecycleService',
+            $api
+        );
         Assert::stringContainsString('external_receipt_id', $api);
         Assert::stringContainsString('claimPaymentExternalReceiptId', $api);
         Assert::stringContainsString("'DS_ORDER' => 40", $api);
