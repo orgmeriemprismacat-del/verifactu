@@ -27,6 +27,42 @@ final class FiscalCorrectionDecisionGuardTest
         Assert::same('DIFERENCIES', $result['rectification_mode']);
     }
 
+    public function testPreservesValidatedEvidenceFingerprints(): void
+    {
+        $result = (new FiscalCorrectionDecisionGuard())->assertRectification([
+            'decision' => 'RECTIFICATION',
+            'source_uc' => 'UC-74',
+            'reason_code' => 'AMOUNT_DECREASE',
+            'policy_version' => '2026-10',
+            'invoice_type' => 'R1',
+            'rectification_mode' => 'DIFERENCIES',
+            'correction_fingerprint' => str_repeat('a', 64),
+            'source_fingerprint' => str_repeat('b', 64),
+        ], [
+            'mode' => 'DIFERENCIES',
+        ]);
+
+        Assert::same(str_repeat('a', 64), $result['correction_fingerprint']);
+        Assert::same(str_repeat('b', 64), $result['source_fingerprint']);
+    }
+
+    public function testRejectsMalformedEvidenceFingerprint(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new FiscalCorrectionDecisionGuard())->assertRectification([
+                'decision' => 'RECTIFICATION',
+                'source_uc' => 'UC-74',
+                'reason_code' => 'AMOUNT_DECREASE',
+                'policy_version' => '2026-10',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+                'source_fingerprint' => 'not-a-sha256',
+            ], [
+                'mode' => 'DIFERENCIES',
+            ]);
+        }, 422);
+    }
+
     public function testRejectsDecisionThatIsNotRectification(): void
     {
         Assert::throws(SifException::class, function (): void {
