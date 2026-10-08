@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
@@ -58,7 +59,11 @@ final class FiscalCorrectionUc005EndToEndTest
 
         $classification = (new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(),
-            new FiscalCorrectionDecisionGuard()
+            new FiscalCorrectionDecisionGuard(),
+            null,
+            'DEC-AEAT-CORR-2026-10-04',
+            'TEST',
+            true
         ))->resolve(
             $db,
             $decision['decision_event_uuid'],
@@ -71,6 +76,10 @@ final class FiscalCorrectionUc005EndToEndTest
             $classification['decision_event_uuid']
         );
         Assert::same('R1', $classification['invoice_type']);
+        Assert::same(
+            $decision['source_fingerprint'],
+            $classification['source_fingerprint']
+        );
 
         $commands = $this->commands($db);
         $preview = $commands->preview(
@@ -185,6 +194,64 @@ final class FiscalCorrectionUc005EndToEndTest
         Assert::same(
             $decision['decision_event_uuid'],
             $confirmChangeset['classification']['decision_event_uuid']
+        );
+    }
+
+    public function testUc005RejectsDecisionWhenApprovedOriginalSourceWasMutated(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|UC005|SOURCE-STALE',
+            ])
+        );
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $decision = $this->classifier($db)->approveRectification(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4'),
+            $original['uuid_factura'],
+            $correction,
+            [
+                'reason_code' => 'AMOUNT_DECREASE',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+            ]
+        );
+
+        $db->prepare(
+            'UPDATE factura SET BILLING_NOM_RAO = ? WHERE UUID_FACTURA = ?'
+        )->execute([
+            'Mutacio posterior a aprovacio',
+            $original['uuid_factura'],
+        ]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalCorrectionDecisionResolver(
+                new FiscalCorrectionDecisionRepository(),
+                new FiscalCorrectionDecisionGuard(),
+                null,
+                'DEC-AEAT-CORR-2026-10-04',
+                'TEST',
+                true
+            ))->resolve(
+                $db,
+                $decision['decision_event_uuid'],
+                $original['uuid_factura'],
+                $correction
+            ),
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R'"
+            )->fetchColumn()
         );
     }
 
