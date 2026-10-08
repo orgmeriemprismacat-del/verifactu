@@ -143,6 +143,31 @@ final class DebtClaimCaseRepository
             return $existing;
         }
 
+        $reasonCode = $this->token(
+            (string) ($payload['reason_code'] ?? ''),
+            80,
+            'reason code'
+        );
+        $policyVersion = $this->token(
+            (string) ($payload['policy_version'] ?? ''),
+            40,
+            'policy version'
+        );
+
+        $db->prepare(
+            "UPDATE debt_claim_case
+             SET CURRENT_STAGE = ?,
+                 POLICY_VERSION = ?,
+                 REASON_CODE = ?,
+                 LOCK_VERSION = LOCK_VERSION + 1
+             WHERE UUID_CASE = ? AND STATE = 'OPEN'"
+        )->execute([
+            $stage,
+            $policyVersion,
+            strtoupper($reasonCode),
+            $uuidCase,
+        ]);
+
         $uuidEvent = $this->uuids->generate();
         try {
             $db->prepare(
