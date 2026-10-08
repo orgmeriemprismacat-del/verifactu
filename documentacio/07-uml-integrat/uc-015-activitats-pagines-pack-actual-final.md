@@ -236,7 +236,7 @@ L -- sí --> N[IDPAG]
 N --> O[PagamentGrupAutomatic -> PackPaymentGate]
 ```
 
-**Compatibilitat:** `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` activa temporalment el format antic; per defecte és fail-closed. Aquesta compatibilitat és un pendent de cutover, no part del FINAL.
+**Compatibilitat:** el format antic només és admès amb flag + data límit vigent. La pàgina converteix el bearer del path en cookie HttpOnly temporal i 303 a URL neta abans d'analytics; el JS/AJAX no transporten `keyEncr`. `gp2` i legacy netegen mútuament les cookies per impedir col·lisions. És un pendent de cutover, no part del FINAL.
 
 **Proves:** `GroupedPaymentAccessTokenTest` + `GroupedPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
 
