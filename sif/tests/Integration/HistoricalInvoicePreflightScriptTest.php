@@ -37,6 +37,9 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('outside the SIF release tree', $source);
         Assert::stringContainsString('candidate_payloads_complete', $source);
         Assert::stringContainsString('candidate_payloads_scope_exact', $source);
+        Assert::stringContainsString('candidate_payloads_match_legacy_source', $source);
+        Assert::stringContainsString('legacy_material_hash', $source);
+        Assert::stringContainsString('candidateMatchesLegacySource', $source);
         Assert::stringContainsString('unexpected_legacy_ids', $source);
         Assert::stringContainsString('candidate_payloads_valid', $source);
         Assert::stringContainsString("candidate['payload_hash']", $source);
