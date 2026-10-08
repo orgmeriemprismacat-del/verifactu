@@ -357,9 +357,9 @@ final class CourseChangeEconomicExecutionService
         ));
         $invoiceUuid = trim((string) ($invoice['uuid_factura'] ?? ''));
 
-        if ($holderName === '') {
+        if ($holderName === '' || $holderNif === '') {
             throw SifException::conflict(
-                'Course-change credit requires an authoritative holder identity'
+                'Course-change credit requires an authoritative holder name and fiscal identifier'
             );
         }
 
