@@ -6,6 +6,7 @@ use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
@@ -21,6 +22,7 @@ final class UsocCourseChangeExecutionService
         private PaymentService $paymentService,
         private EnrollmentFundMovementRepository $fundMovements,
         private UsocFinancingCaseRepository $cases,
+        private NotificationOutboxRepository $notifications,
         private OperationalEventRepository $events,
         private UsocCourseChangeIdempotency $keys,
         private OfficialAeatInvoicePayloadPolicy $officialAeat
@@ -297,6 +299,16 @@ final class UsocCourseChangeExecutionService
                 $entityEconomic,
                 $entityInvoice
             );
+
+            $result['notifications'] = $this->enqueueNotifications(
+                $db,
+                $requestId,
+                $idInsc,
+                $targetIdInsc,
+                (string) ($targetMeta['course'] ?? ''),
+                (array) ($input['notification_recipients'] ?? [])
+            );
+
             $this->executions->complete($db, $requestId, $result);
             $db->commit();
         } catch (\Throwable $exception) {
@@ -304,6 +316,56 @@ final class UsocCourseChangeExecutionService
                 $db->rollBack();
             }
             throw $exception;
+        }
+
+        return $result;
+    }
+
+    private function enqueueNotifications(
+        \PDO $db,
+        string $requestId,
+        int $sourceIdInsc,
+        int $targetIdInsc,
+        string $targetCourse,
+        array $recipients
+    ): array {
+        $result = [];
+
+        foreach ($recipients as $index => $recipient) {
+            if (!is_array($recipient)) {
+                throw SifException::validation(
+                    'Invalid USOC course change notification recipient'
+                );
+            }
+
+            $type = strtoupper(trim((string) ($recipient['recipient_type'] ?? 'STUDENT')));
+            $hash = strtolower(trim((string) ($recipient['recipient_hash'] ?? '')));
+
+            if ($type === '' || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+                throw SifException::validation(
+                    'Invalid USOC course change notification recipient'
+                );
+            }
+
+            $result[] = $this->notifications->enqueue($db, [
+                'idempotency_key' => $this->keys->key(
+                    $requestId,
+                    'student',
+                    'NOTIFY'
+                ) . '|N:' . ($index + 1),
+                'template_code' => 'COURSE_CHANGE_CONFIRMED',
+                'template_version' => 'UC071-V1',
+                'recipient_type' => $type,
+                'recipient_hash' => $hash,
+                'payload' => [
+                    'request_id' => $requestId,
+                    'source_enrollment_id' => $sourceIdInsc,
+                    'target_enrollment_id' => $targetIdInsc,
+                    'target_course' => $targetCourse,
+                    'usoc' => true,
+                ],
+                'correlation_id' => $requestId,
+            ]);
         }
 
         return $result;
