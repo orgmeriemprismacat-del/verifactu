@@ -112,6 +112,20 @@ final class VersionPanelUiContractTest
         }
     }
 
+    public function testControlledPreproductionE2eHasTripleMutationGuard(): void
+    {
+        $script = $this->read('scripts/e2e-version-governance-preproduction.php');
+
+        Assert::stringContainsString("'uc-010-version-governance-e2e-controlled'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("in_array('--execute', $args, true)", $script);
+        Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString("'dry-run'", $script);
+        Assert::stringContainsString('activation_replay_reused', $script);
+        Assert::stringContainsString('SifVersionEvidenceVerifier', $script);
+    }
+
     public function testIntranetLaunchIsAllowlistedForVersions(): void
     {
         $page = $this->read('../codi-drive/intranet-actual/sif-verifactu.php');
