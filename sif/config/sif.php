@@ -209,7 +209,7 @@ return [
             'trim',
             explode(',', getenv('SIF_INCIDENT_MANAGE_ROLES') ?: '')
         ))),
-        'max_results' => (int) (getenv('SIF_INCIDENT_QUERY_MAX_RESULTS') ?: 50),
+        'max_results' => (int) (getenv('SIF_INCIDENT_QUERY_MAX_RESULTS') ?: 100),
     ],
     'panel' => [
         'launch_key_id' => getenv('SIF_PANEL_LAUNCH_KEY_ID') ?: '',
@@ -221,7 +221,7 @@ return [
             'preproduction' => 'https://intranet-pre.prisma.cat',
             'test' => 'https://intranet-test.prisma.cat',
             'development', 'dev' => 'https://intranet-dev.prisma.cat',
-            default => 'https://intranet-test.prisma.cat',
+            default => '',
         },
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
