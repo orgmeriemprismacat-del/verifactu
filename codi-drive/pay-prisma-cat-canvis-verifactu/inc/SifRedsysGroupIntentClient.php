@@ -121,6 +121,13 @@ final class SifRedsysGroupIntentClient
                 throw new RuntimeException('SIF group intent response is incomplete');
             }
         }
+        $billing = $intent['billing'] ?? null;
+        if (!is_array($billing)
+            || trim((string) ($billing['name'] ?? '')) === ''
+            || trim((string) ($billing['nif'] ?? '')) === ''
+        ) {
+            throw new RuntimeException('SIF group billing response is incomplete');
+        }
         if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', (string) $intent['ds_order'])) {
             throw new RuntimeException('SIF group intent returned invalid DS_ORDER');
         }
