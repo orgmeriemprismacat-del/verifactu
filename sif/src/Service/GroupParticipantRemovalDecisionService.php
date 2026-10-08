@@ -133,6 +133,21 @@ final class GroupParticipantRemovalDecisionService
             ];
         }
 
+        if ($nonRefundableCents > 0) {
+            $nonReturnReason = trim((string) ($decision['non_refundable_reason'] ?? ''));
+            if ($nonReturnReason === '') {
+                throw SifException::validation('Non-refundable amount requires an explicit accounting reason');
+            }
+            $actions[] = [
+                'type' => 'NON_RETURN',
+                'status' => 'PLANNED',
+                'input' => [
+                    'amount' => $this->amount($nonRefundableCents),
+                    'reason' => $nonReturnReason,
+                ],
+            ];
+        }
+
         if ($repricingPolicy === 'REPRICE_REMAINING_SEPARATELY') {
             $actions[] = [
                 'type' => 'REPRICE_REMAINING_GROUP',
