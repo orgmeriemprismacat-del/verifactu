@@ -479,6 +479,7 @@ final class CourseChangeCommandServiceTest
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
     {
         $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 51, '100.00');
         $service = $this->service($db);
         $actor = $this->actor();
         $input = $this->input(51, 'A', 'B', '100.00', '80.00', '100.00');
@@ -504,6 +505,7 @@ final class CourseChangeCommandServiceTest
     public function testSecondChangeIsBlockedWhileFirstEventIsPending(): void
     {
         $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 61, '40.00');
         $service = $this->service($db);
         $actor = $this->actor();
 
