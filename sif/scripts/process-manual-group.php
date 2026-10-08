@@ -73,7 +73,8 @@ try {
     $service = new ManualGroupInvoiceService(
         new LegacyGroupSnapshotRepository(),
         new ManualGroupInvoicePayloadBuilder(),
-        $invoiceService
+        $invoiceService,
+        $sifDb
     );
 
     $result = $service->issueFromLegacyGroupPayment($legacyDb, $idpag, $input);
