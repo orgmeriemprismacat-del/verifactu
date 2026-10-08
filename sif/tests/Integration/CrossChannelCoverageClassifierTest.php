@@ -214,6 +214,121 @@ final class CrossChannelCoverageClassifierTest
         Assert::same('MIGRACIO', $result['existing'][0]['source_channel']);
     }
 
+    public function testUsocEntityRelationIsAuxiliaryButStudentOriginBlocksUc004(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $student = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:501|ORDER:USOC501',
+                'source_channel' => 'REDSYS',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'ORIGIN',
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|USOC_ENTITAT|ID_INSC:11|FACT_ALUMNE:' . $student['uuid_factura'],
+                'source_channel' => 'INTRANET',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'USOC_ENTITY',
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:1212121212121212121212121212121212121212'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same(1, count($result['existing']));
+        Assert::same($student['uuid_factura'], $result['existing'][0]['uuid_factura']);
+        Assert::same('REDSYS', $result['existing'][0]['source_channel']);
+    }
+
+    public function testGroupParticipantOriginBlocksUc004ForThatParticipant(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $group = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|GRUP|IDPAG:940|ORDER:GROUP940',
+                'source_channel' => 'REDSYS',
+                'relations' => [
+                    [
+                        'source_type' => 'GRUP',
+                        'source_id' => 940,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                ],
+                'lines' => [
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                    ],
+                ],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 12,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:3434343434343434343434343434343434343434'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same($group['uuid_factura'], $result['existing'][0]['uuid_factura']);
+        Assert::same(12, $result['existing'][0]['source_id']);
+    }
+
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
     {
         $db = TestDatabase::fresh();
