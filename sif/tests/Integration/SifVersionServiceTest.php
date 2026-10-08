@@ -107,6 +107,9 @@ final class SifVersionServiceTest
                 'uc010_trigger_state_validate_pointer',
                 'uc010_trigger_declaration_no_update',
                 'uc010_trigger_declaration_no_delete',
+                'uc010_trigger_version_validate_insert',
+                'uc010_trigger_version_validate_update',
+                'uc010_trigger_version_no_delete',
             ] as $schemaCheck) {
                 Assert::same(true, $preflight['preflight']['runtime']['schema_checks'][$schemaCheck] ?? false);
             }
@@ -260,6 +263,53 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "UPDATE sif_version SET STATUS = 'ACTIVE', ACTIVATED_AT = NOW(6) WHERE UUID_VERSION = ?"
                 )->execute([$secondUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE sif_version
+                     SET ARTIFACT_HASH = ?
+                     WHERE UUID_VERSION = ?"
+                )->execute([str_repeat('f', 64), $secondUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE sif_version
+                     SET STATUS = 'SUPERSEDED'
+                     WHERE UUID_VERSION = ?"
+                )->execute([$secondUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "DELETE FROM sif_version WHERE UUID_VERSION = ?"
+                )->execute([$secondUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_version (
+                        UUID_VERSION, VERSION_CODE, GIT_REVISION, ARTIFACT_HASH,
+                        CONFIG_HASH, DATABASE_VERSION, STATUS, CREATED_BY,
+                        ACTIVATED_AT, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
+                     )
+                     SELECT
+                        ?, CONCAT(VERSION_CODE, '-direct-active'), GIT_REVISION, ARTIFACT_HASH,
+                        CONFIG_HASH, DATABASE_VERSION, 'ACTIVE', CREATED_BY,
+                        NOW(6), ?, ?
+                     FROM sif_version
+                     WHERE UUID_VERSION = ?"
+                )->execute([
+                    '77777777-7777-4777-8777-777777777777',
+                    'IDEMP-UC010-DIRECT-ACTIVE',
+                    str_repeat('7', 64),
+                    $secondUuid,
+                ])
             );
 
             $activationUuid = (string) $db->query(
