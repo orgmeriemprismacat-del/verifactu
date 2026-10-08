@@ -30,6 +30,9 @@ final class IncidentPanelIntranetMenuPreflightContractTest
         Assert::stringContainsString('SifPanelLaunchToken.php', $source);
         Assert::stringContainsString("'bridge' => bridgeEvidence", $source);
         Assert::stringContainsString('uc-008-intranet-bridge-contract', $source);
+        Assert::stringContainsString("'environment' => $environment", $source);
+        Assert::stringContainsString("'internal_host'", $source);
+        Assert::stringContainsString("'panel_host'", $source);
         Assert::stringContainsString('internal_client_contract', $source);
         Assert::stringContainsString('panel_launch_contract', $source);
         Assert::stringContainsString('same_origin_surface_contract', $source);
