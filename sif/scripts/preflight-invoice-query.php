@@ -10,6 +10,9 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $config = require dirname(__DIR__) . '/config/sif.php';
+$environmentRaw = getenv('SIF_ENV');
+$environmentDeclared = $environmentRaw !== false
+    && trim((string) $environmentRaw) !== '';
 $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
 $qualifiedEnvironment = in_array(
     $environment,
@@ -29,6 +32,8 @@ $publicRoot = realpath(dirname(__DIR__) . '/public');
 $maxResults = (int) ($invoiceQuery['max_results'] ?? 0);
 $maxClockSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
 $checks = [
+    'environment_declared' => $environmentDeclared,
+    'environment_supported' => supportedEnvironment($environment),
     'php_openssl' => extension_loaded('openssl'),
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
     'invoice_full_read_roles_configured' => $fullRoles !== [],
@@ -162,6 +167,25 @@ echo json_encode(
 ), PHP_EOL;
 
 exit($failed === [] ? 0 : 1);
+
+function supportedEnvironment(string $environment): bool
+{
+    return in_array(
+        strtoupper(trim($environment)),
+        [
+            'LOCAL',
+            'DEV',
+            'DEVELOPMENT',
+            'TEST',
+            'PRE',
+            'PREPROD',
+            'PREPRODUCTION',
+            'PROD',
+            'PRODUCTION',
+        ],
+        true
+    );
+}
 
 function cleanRoles(array $roles): array
 {
