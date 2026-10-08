@@ -270,6 +270,51 @@ final class DebtClaimCaseRepository
         return $updated;
     }
 
+    public function findRequestedNoticeForCase(
+        \PDO $db,
+        string $uuidCase,
+        bool $forUpdate = false
+    ): ?array {
+        $uuidCase = $this->uuid($uuidCase, 'case UUID');
+        $sql = "SELECT * FROM debt_claim_event
+                WHERE UUID_CASE = ?
+                  AND EVENT_TYPE = 'NOTICE'
+                  AND RESULT = 'REQUESTED'
+                ORDER BY RECORDED_AT ASC
+                LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidCase]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    public function findAppliedNoticeForStage(
+        \PDO $db,
+        string $uuidCase,
+        string $stage,
+        bool $forUpdate = false
+    ): ?array {
+        $uuidCase = $this->uuid($uuidCase, 'case UUID');
+        $stage = $this->stage($stage);
+        $sql = "SELECT * FROM debt_claim_event
+                WHERE UUID_CASE = ?
+                  AND EVENT_TYPE = 'NOTICE'
+                  AND STAGE = ?
+                  AND RESULT = 'APPLIED'
+                ORDER BY COMPLETED_AT DESC, RECORDED_AT DESC
+                LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidCase, $stage]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
     public function findOpenBySource(
         \PDO $db,
         string $sourceType,
