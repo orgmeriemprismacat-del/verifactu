@@ -355,6 +355,7 @@ C[sif_version ACTIVE_UNIQUE_GUARD] --> D[unique index]
 E[sif_version_activation] --> F[CHECK ACTIVATED]
 E --> G[trigger no UPDATE]
 E --> H[trigger no DELETE]
+E --> H2[UNIQUE UUID_VERSION]
 A --> I[CHECK ID=1]
 A --> J[trigger no DELETE]
 K[sif_declaration APPROVED] --> L[trigger no UPDATE]
@@ -372,7 +373,7 @@ K --> M[trigger no DELETE]
 | Mutació | CSRF | 403 |
 | Lectura/manage | rol no configurat/no permès | 403 |
 | Builder | destination dins release | exit 1 |
-| Builder | symlink | exit 1 |
+| Builder/verifier | symlink de fitxer o root governat | exit 1 / NO-GO |
 | Candidata | runtime incomplet | 503 |
 | Declaració | no DRAFT | 409 |
 | Declaració | traversal / storage insegur | 422 |
