@@ -4,7 +4,7 @@
 
 - Repositori: `orgmeriemprismacat-del/verifactu`.
 - Tall revalidat: `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`. Els 13 commits posteriors a `a26e58f...` només toquen verificació runtime/documental VERI*FACTU i no modifiquen els fitxers UC-002 auditats.
-- Branca de tancament documental: `audit/uc-002-closeout-2026-10-07`.
+- Branca de tancament funcional/documental: `audit/uc-002-closeout-2026-10-07` (PR #215). Els elements marcats `IMPLEMENTAT EN BRANCA` encara no formen part de `main` fins a la integració del PR.
 - Criteri: `DOCUMENTAT`, `IMPLEMENTAT EN CODI`, `VERIFICAT ESTÀTICAMENT`, `VERIFICAT RUNTIME` i `PENDENT` són estats diferents.
 
 ## 2. Resum executiu
@@ -74,7 +74,15 @@ Després d’una HMAC vàlida, JSON invàlid i rol denegat deixen `payment_actio
 
 ## 6. Verificació CI observada
 
-El run `37494913793` de `SIF PHP MySQL tests` sobre `8beb42d...` consta `failure`; el job retornat pel connector no exposa steps i el log descarregable no estava disponible. Aquesta evidència no permet atribuir la fallada a UC-002.
+Al PR #215 del 2026-10-08, `SIF PHP MySQL tests` (run `37742708465`), `SIF checks` (run `37742708750`) i `Intranet AO batch checks` (run `37742708444`) acaben en `failure` abans d’exposar cap step; els jobs retornen `steps=[]` i els logs no són recuperables. Com que el mateix patró afecta un workflow sense MySQL, l’evidència apunta a un bloqueig de provisionament/runner de GitHub Actions anterior a l’execució del codi.
+
+No es classifica, per tant, com a regressió UC-002 ni com a suite verda. Per desacoblar el tancament funcional d’aquesta incidència d’infraestructura s’han afegit:
+
+- `sif/scripts/preflight-uc002-payment.php`;
+- `sif/scripts/verify-uc002-payment-evidence.php`;
+- `uc-002-runbook-preproduccio.md`.
+
+La validació final exigeix una execució controlada del mateix commit en `sif_test*`/preproducció mentre el runner no sigui funcional.
 
 ## 7. Criteri de tancament
 
@@ -94,6 +102,9 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - `uc-002-activitats-pagines-actual-final.md`
 - `uc-002-inventari-codi-php-js-actual-final-2026-10-03.md`
 - `uc-002-pagaments-sif-auditoria-refactor-2026-10-04.md`
+- `uc-002-runbook-preproduccio.md`
+- `../../sif/scripts/preflight-uc002-payment.php`
+- `../../sif/scripts/verify-uc002-payment-evidence.php`
 
 ## 9. Continuació d’implementació — 2026-10-08
 
@@ -103,7 +114,7 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - JSON invàlid i rol denegat després d’HMAC: `payment_action_event` amb `REJECTED`.
 - HMAC invàlid/no autenticat: cap escriptura al ledger funcional per evitar que trànsit no autenticat generi events de negoci.
 - PR de validació: `#215` en esborrany.
-- GitHub Actions del PR continuen fallant abans d’exposar cap `step`, igual que `main`; no hi ha evidència de test UC-002 executat ni fallit.
+- GitHub Actions del PR continuen fallant abans d’exposar cap `step`, inclòs un workflow sense MySQL; no hi ha evidència de test UC-002 executat ni fallit. El runbook + preflight + verificador deixen preparada l’evidència controlada alternativa.
 
 ## 10. Estat de lliurament després del tancament d’abast
 
