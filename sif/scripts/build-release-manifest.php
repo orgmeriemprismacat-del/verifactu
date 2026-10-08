@@ -11,11 +11,13 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $destination = trim((string) ($config['version_governance']['release_manifest_path'] ?? ''));
+$gitRevision = trim((string) ($config['version_governance']['runtime_git_revision'] ?? ''));
 
 try {
     $result = (new ReleaseManifestBuilder())->build(
         dirname(__DIR__),
-        $destination
+        $destination,
+        $gitRevision
     );
 
     echo json_encode(
