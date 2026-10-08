@@ -37,7 +37,7 @@
 ## 1.1. Assets executables revalidats 2026-10-08
 
 - `/alumnes/factura/` ha de carregar **només** `js/alumnes-factura.js?ver=1.8` per UC-007.
-- `/alumnes/mostrar-alumne/` ha de carregar `js/alumnes-mostrar-alumne.js?ver=2.2`; l'override `js/alumnes-mostrar-alumne-sif.js` ha d'estar absent. Si UC-042 està actiu, el panell econòmic usa `js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2`.
+- `/alumnes/mostrar-alumne/` ha de carregar `js/alumnes-mostrar-alumne.js?ver=2.3`; l'override `js/alumnes-mostrar-alumne-sif.js` ha d'estar absent. Si UC-042 està actiu, el panell econòmic usa `js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2`.
 - Després de publicar, verificar a Network que el navegador rep les versions noves i no una còpia de cache.
 
 ## 2. Migració necessària abans d'activar
@@ -124,7 +124,7 @@ Valida, sense mutar dades:
 - host `pay-*` coherent amb l'entorn declarat;
 - key id/secret, signed paths i coherència entre path signat i URL efectiva;
 - `INTRANET_ALLOWED_ORIGINS` explícit, HTTPS i coherent amb l'host d'intranet de l'entorn;
-- assets 1.8 / 2.2 i, si aplica, econòmica 1.2;
+- assets 1.8 / 2.3 i, si aplica, econòmica 1.2;
 - absència dels overrides SIF obsolets;
 - `window.location.origin` i bridges UC-007/080.
 
