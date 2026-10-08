@@ -79,6 +79,80 @@ final class IssueInvoiceTest
         }
     }
 
+    public function testInvoiceServiceDoesNotExecuteDeprecatedLegacyFiscalMapper(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/InvoiceService.php');
+        if ($source === false) {
+            Assert::fail('Could not load InvoiceService source for fiscal mapper contract');
+        }
+
+        Assert::same(false, str_contains($source, '->sealAndMap('));
+        Assert::same(false, str_contains($source, 'new AeatFiscalMapper('));
+        Assert::stringContainsString('createInvoiceGraph(', $source);
+    }
+
+    public function testQualifiedEnvironmentBuildsOfficialSnapshotServerSide(): void
+    {
+        $environment = [
+            'SIF_ENV' => 'preproduction',
+            'SIF_ISSUER_NIF' => 'G12345678',
+            'SIF_ISSUER_NAME' => 'Associacio PrisMa Test',
+            'SIF_AEAT_SYSTEM_NAME' => 'SIF PrisMa',
+            'SIF_AEAT_SYSTEM_ID' => 'PM',
+            'SIF_AEAT_SYSTEM_VERSION' => '1.0.0-test',
+            'SIF_AEAT_INSTALLATION_ID' => 'TEST-01',
+        ];
+        $previous = [];
+
+        foreach ($environment as $name => $value) {
+            $previous[$name] = getenv($name);
+            putenv($name . '=' . $value);
+        }
+
+        try {
+            $db = TestDatabase::fresh();
+            $service = $this->makeService($db);
+            $payload = Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|AEAT|SERVER-SIDE-MAPPER',
+                'source_channel' => 'INTRANET',
+            ]);
+
+            Assert::same(false, array_key_exists('aeat_fields', $payload));
+            Assert::same(false, array_key_exists('aeat_header', $payload));
+
+            $result = $service->issueInvoice($payload);
+            Assert::same(true, $result['ok']);
+
+            $stored = json_decode(
+                (string) $db->query(
+                    'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER LIMIT 1'
+                )->fetchColumn(),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            Assert::same('RegistroAlta', $stored['aeat']['type']);
+            Assert::same('G12345678', $stored['aeat']['header']['ObligadoEmision']['NIF']);
+            Assert::same('PM', $stored['aeat']['record']['SistemaInformatico']['IdSistemaInformatico']);
+            Assert::same(true, is_array($stored['fiscal_snapshot'] ?? null));
+            Assert::matchesRegularExpression(
+                '/^[0-9a-f]{64}$/',
+                (string) ($stored['fiscal_snapshot_sha256'] ?? '')
+            );
+            Assert::same(false, array_key_exists('aeat_fields', $stored));
+            Assert::same(false, array_key_exists('aeat_header', $stored));
+        } finally {
+            foreach ($previous as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
+            }
+        }
+    }
+
     public function testRejectsFiscalYearDifferentFromServerIssueYearBeforeMutation(): void
     {
         $db = TestDatabase::fresh();
@@ -532,6 +606,94 @@ final class IssueInvoiceTest
         );
         Assert::same('MATERIALISED_AS', $link['LINK_TYPE']);
         Assert::same('120.00', $link['LINKED_AMOUNT']);
+    }
+
+    public function testRejectsNewInvoiceKeyForAlreadyCoveredCommercialOperationBeforeNumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $operation = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $this->insertCommercialOperation($db, $operation, 'COMMERCIAL|UC001|SAME-OP');
+
+        $service = $this->makeService($db);
+        $first = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|ORIGINAL',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operation,
+        ]));
+
+        Assert::same(true, $first['ok']);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|SECOND-KEY',
+                'source_channel' => 'INTRANET',
+                'uuid_operation' => $operation,
+            ])),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
+    }
+
+    public function testRejectsSecondCommercialOperationForSameSourceBeforeFiscalNumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $operationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $operationB = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+        $this->insertCommercialOperation($db, $operationA, 'COMMERCIAL|UC001|SOURCE-A');
+        $this->insertCommercialOperation($db, $operationB, 'COMMERCIAL|UC001|SOURCE-B');
+
+        $service = $this->makeService($db);
+        $first = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|A',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operationA,
+        ]));
+
+        Assert::same(true, $first['ok']);
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $db->query(
+                'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
+                . $db->quote($operationA)
+            )->fetchColumn()
+        );
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|B',
+                'source_channel' => 'INTRANET',
+                'uuid_operation' => $operationB,
+            ])),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
+        Assert::same(
+            null,
+            $db->query(
+                'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
+                . $db->quote($operationB)
+            )->fetchColumn() ?: null
+        );
     }
 
     public function testBeforeCommitHookRollsBackInvoiceGraphOnFailure(): void
