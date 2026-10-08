@@ -1,7 +1,7 @@
 # UC-013 · Contracte FINAL — canvi de curs USOC amb dos pagadors
 
 **Data:** 08/10/2026  
-**Estat:** CONTRACTE FINAL DOCUMENTAT · IMPLEMENTACIÓ ESPECÍFICA PENDENT A `main`
+**Estat:** CONTRACTE FINAL DOCUMENTAT · IMPLEMENTACIÓ ESPECÍFICA RECONCILIADA AL PR #223 · VERIFICACIÓ CI/PREPRODUCCIÓ PENDENT
 
 ## 1. Objectiu
 
@@ -110,10 +110,10 @@ L'excés no es converteix automàticament en saldo. Requereix decisió explícit
 1. pricing server-side destí;
 2. preview per pagador;
 3. `prepare` durable amb `requestId` i hash del payload;
-4. reserva durable de la destinació legacy;
-5. binding reserva ↔ execució;
-6. materialització legacy exacta una sola vegada;
-7. verificació durable `LEGACY_COMPLETED`;
+4. materialització legacy exacta una sola vegada amb marcador determinista `SIF-USOC-CC:<hash>` i `IDPAG` destí separat;
+5. recovery de la destinació pel marcador si la resposta o la sessió es perden;
+6. binding destinació ↔ execució SIF;
+7. verificació durable `LEGACY_COMPLETED` contra identitat, import, estat i marcador reals;
 8. efectes fiscals SIF;
 9. compensació/reassignació de fons reals per pagador;
 10. reconciliació;
@@ -141,7 +141,8 @@ La sessió del navegador no és evidència durable suficient.
 Cada fase ha de poder reconstruir-se amb:
 
 - checkpoint SIF;
-- reserva/marcador legacy;
+- marcador legacy determinista i matrícula destí recuperable;
+- `ID_INSC + IDPAG` separats d'origen i destí;
 - identificador d'event/request;
 - estat de factures i moviments.
 
@@ -172,6 +173,6 @@ Divergència entre la reserva i la realitat legacy:
 ## 12. Estat
 
 - **DOCUMENTAT:** sí.
-- **IMPLEMENTAT A MAIN:** només guard/planner i bloqueig fail-closed abans del legacy específic.
-- **NO ACREDITAT COM A IMPLEMENTAT A MAIN:** preparation, reserva/binding USOC específica, handoff durable específic, executor fiscal/econòmic USOC i recovery complet.
-- **PENDENT:** implementació/reconciliació sobre el `main` actual, CI del SHA resultant i E2E de preproducció.
+- **IMPLEMENTAT AL PR #223 SOBRE `main` ACTUAL:** pricing server-side, preview, prepare durable, materialització legacy amb marcador recuperable, `IDPAG` destí separat, binding, handoff durable, executor fiscal/econòmic per pagador, compensació traçable i recovery idempotent.
+- **VERIFICAT ESTÀTICAMENT/CONTRACTUALMENT:** proves específiques afegides per pricing, target, fund plan, preview, preparation, binding, handoff, executor, idempotència, boundary intranet, API i preflight.
+- **PENDENT D'EVIDÈNCIA D'EXECUCIÓ:** CI del SHA resultant —els workflows del 08/10/2026 no han arribat a crear steps/runner—, preflight real i E2E navegador/preproducció.
