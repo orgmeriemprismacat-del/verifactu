@@ -107,7 +107,7 @@ Les associacions discontínues amb AEAT indiquen funcionalitat prevista, no disp
 | UC-05 | Crear rectificativa | `[PARCIAL]` | `ManualRectificationService`; anul·lació/subsanació no incloses |
 | UC-06 | Registrar devolució, saldo o compensació | `[PARCIAL]` | `ManualRefundService`, `CreditBalanceService`; decisió funcional/UI pendent |
 | UC-07 | Consultar factura, estat i document | `[DISSENY]` | model de pantalles i permisos; panell complet no detectat |
-| UC-08 | Gestionar incidència | `[IMPLEMENTAT AL CODI · ACCEPTACIÓ ENTORN PENDENT]` | lifecycle, journal append-only, panell SIF, resum intranet read-only, Redsys/AEAT→incident i hardening prod/preprod; CI del hardening 08/10 pendent de runner i E2E real preproducció pendent |
+| UC-08 | Gestionar incidència | `[IMPLEMENTAT AL CODI · ACCEPTACIÓ ENTORN PENDENT]` | lifecycle, journal append-only, panell SIF, resum intranet read-only, Redsys/AEAT→incident i hardening prod/preprod; el JSON de menú incorpora bridge intranet→SIF obligatori al closure gate; CI del hardening 08/10 pendent de runner i E2E real preproducció pendent |
 | UC-09 | Remetre registre a AEAT | `[DISSENY]` | `fiscal_queue` existent; client/certificat/respostes pendents |
 | UC-10 | Gestionar configuració i versió | `[IMPLEMENTAT EN BRANCA · CI/E2E PENDENT]` | governança executable, panell, manifest/config/BD, declaració, preflight i journal d'activació; producció no autoritzada |
 | UC-11 | Importar factura històrica | `[BASE]` | `HistoricalInvoiceMigrationService` i repositori propi |
