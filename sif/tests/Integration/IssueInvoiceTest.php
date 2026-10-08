@@ -78,6 +78,18 @@ final class IssueInvoiceTest
         }
     }
 
+    public function testInvoiceServiceDoesNotExecuteDeprecatedLegacyFiscalMapper(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/InvoiceService.php');
+        if ($source === false) {
+            Assert::fail('Could not load InvoiceService source for fiscal mapper contract');
+        }
+
+        Assert::same(false, str_contains($source, '->sealAndMap('));
+        Assert::same(false, str_contains($source, 'new AeatFiscalMapper('));
+        Assert::stringContainsString('createInvoiceGraph(', $source);
+    }
+
     public function testQualifiedEnvironmentBuildsOfficialSnapshotServerSide(): void
     {
         $environment = [
