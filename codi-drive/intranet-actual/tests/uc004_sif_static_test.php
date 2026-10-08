@@ -13,6 +13,9 @@ $client = readFileOrFail($root . '/SifInternalApiClient.php');
 $documentClient = readFileOrFail($root . '/SifInternalDocumentClient.php');
 $sifEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment.php');
 $sifDocumentEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment-document.php');
+$documentProjection = readFileOrFail(
+    $repo . '/sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php'
+);
 $crossChannelClassifier = readFileOrFail($repo . '/sif/src/Service/CrossChannelCoverageClassifier.php');
 $crossChannelRepository = readFileOrFail($repo . '/sif/src/Repository/CrossChannelCoverageRepository.php');
 $legacyMutator = readFileOrFail($root . '/ajax/alumnes/generaFacturaElectronica_Factures.php');
@@ -106,9 +109,7 @@ foreach ([
     'InvoiceDocumentAccessService',
     'ResolvedDocumentAuthorizationPolicy',
     'EMESA_ABANS_COBRAMENT',
-    'FACTURA_DOCUMENT_ID',
-    "'COMPLETED'",
-    'current completed UC-004 PDF representation',
+    'InvoiceBeforePaymentDocumentProjectionService',
     "action === 'status'",
     "action === 'download'",
     'hash_equals',
@@ -116,6 +117,19 @@ foreach ([
     assertTrue(
         str_contains($sifDocumentEndpoint, $required),
         "Missing SIF UC-004 document endpoint control: {$required}"
+    );
+}
+
+foreach ([
+    'FACTURA_DOCUMENT_ID',
+    "'COMPLETED'",
+    'current completed UC-004 PDF representation',
+    'assertCurrentDownload',
+    'download_available',
+] as $required) {
+    assertTrue(
+        str_contains($documentProjection, $required),
+        "Missing UC-004 document projection control: {$required}"
     );
 }
 
