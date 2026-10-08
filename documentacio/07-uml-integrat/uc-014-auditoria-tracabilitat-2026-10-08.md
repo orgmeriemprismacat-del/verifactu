@@ -33,6 +33,12 @@ Estat 08/10:
 
 ## 2. Troballes P1 i correcció
 
+### P1-0 — una sola intenció CURS pendent per inscripció
+
+La idempotència anterior estava centrada en `DS_ORDER`: dos submits abans de rebre callback podien generar ordres diferents per la mateixa inscripció. La branca 08/10 serialitza la creació amb un lock MySQL per `CURS + ID_INSC`, consulta `findUnnotifiedBySource()` i reutilitza l’única intenció encara no notificada. Si existeixen múltiples pendents, falla amb conflicte per revisió. Si el mateix origen es reintenta amb payload diferent, `RedsysPaymentIntentService` rebutja la reutilització.
+
+Prova afegida: `RedsysCoursePaymentIntentServiceTest::testReusesSingleUnnotifiedIntentForSameCourseSource`.
+
 ### P1-A — integritat del link legacy
 
 Abans, els links nous usaven AES-128-CBC amb HMAC només del ciphertext; l'IV no quedava autenticat.
@@ -42,7 +48,7 @@ Corregit a la branca:
 - `LegacyPaymentToken::issue()` emet `v2` amb AES-256-GCM.
 - `purpose=payment|confirmation` entra com AAD.
 - un token de confirmació no serveix com a token de pagament.
-- el decoder conserva compatibilitat `v1` només per links ja enviats.
+- v1 queda **desactivat per defecte**; només es pot obrir una finestra temporal explícita amb `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` i el preflight impedeix DRAIN/CUTOVER mentre sigui activa.
 - els emissors `enviarInscripcio.php` i `enviarInscripcio2.php` deixen de construir manualment l'envelope CBC.
 
 ### P1-B — POST directe amb IDPAG
@@ -130,6 +136,7 @@ S'incorporen al runner UC-014:
 Cobertura nova:
 
 - link v2 vàlid;
+- v1 desactivat per defecte + finestra temporal/expirada;
 - IV GCM manipulat → rebuig;
 - cross-purpose confirmation/payment → rebuig;
 - compatibilitat v1;
@@ -198,7 +205,8 @@ No secretes:
 
 - `UC014_COURSE_CHECKOUT_URL`;
 - `SIF_REDSYS_EXPECTED_PAY_HOST`;
-- `SIF_REDSYS_EXPECTED_GATEWAY_HOST`.
+- `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
+- `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` — buit per defecte; només migració temporal.
 
 Secreta:
 
