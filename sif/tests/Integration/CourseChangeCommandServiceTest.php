@@ -778,6 +778,68 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testFiscalCompletionRejectsRectificationWithoutUc005TerminalEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertInvoice($db, 42);
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(
+            42,
+            'A',
+            'B',
+            '100.00',
+            '100.00',
+            '100.00'
+        );
+
+        $preview = $service->preview($actor, $input);
+        $confirmed = $service->confirm(
+            $actor,
+            array_merge($input, [
+                'idempotency_key' =>
+                    'UC071-TEST-FISCAL-NO-UC005-TERMINAL',
+                'expected_preview_fingerprint' =>
+                    $preview['preview_fingerprint'],
+                'reason' =>
+                    'Canvi amb rectificacio sense terminal UC-005',
+            ])
+        );
+        Assert::same('FISCAL_PENDING', $confirmed['status']);
+
+        $this->insertFiscalEvidence($db, '100.00', false);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeFiscal($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'classification_event_uuid' =>
+                        '11111111-1111-4111-8111-111111111111',
+                    'rectification_invoice_uuid' =>
+                        '22222222-2222-4222-8222-222222222222',
+                    'replacement_invoice_uuid' =>
+                        '33333333-3333-4333-8333-333333333333',
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            'FISCAL_PENDING',
+            (string) $db->query(
+                'SELECT STATUS FROM course_change_event LIMIT 1'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM course_change_fiscal_effect'
+            )->fetchColumn()
+        );
+    }
+
     public function testIssuedInvoiceBlocksAcademicUntilFiscalEvidence(): void
     {
         $db = TestDatabase::fresh();
@@ -1592,7 +1654,8 @@ final class CourseChangeCommandServiceTest
 
     private function insertFiscalEvidence(
         \PDO $db,
-        string $replacementTotal = '100.00'
+        string $replacementTotal = '100.00',
+        bool $withUc005TerminalEvidence = true
     ): void {
 
         $original = '00000000-0000-4000-8000-000000000071';
@@ -1683,15 +1746,89 @@ final class CourseChangeCommandServiceTest
             'operator-1',
             'GESTIO',
             'COURSE_CHANGE',
-            json_encode(['classification' => [
-                'decision' => 'RECTIFICATION',
-                'source_uc' => 'UC-74',
-                'reason_code' => 'COURSE_CHANGE',
-                'policy_version' => 'UC074-V1',
-                'invoice_type' => 'R1',
-                'rectification_mode' => 'DIFERENCIES',
-            ]]),
+            json_encode([
+                'classification' => [
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'COURSE_CHANGE',
+                    'policy_version' => 'UC074-V1',
+                    'invoice_type' => 'R1',
+                    'rectification_mode' => 'DIFERENCIES',
+                ],
+                'correction_fingerprint' => str_repeat('a', 64),
+            ]),
             '2026-10-04 10:01:00.000000',
+        ]);
+
+        if (!$withUc005TerminalEvidence) {
+            return;
+        }
+
+        $db->prepare(
+            'INSERT INTO operational_event (
+                UUID_OPERATIONAL_EVENT, OPERATION_TYPE,
+                SOURCE_TYPE, SOURCE_ID, UUID_FACTURA,
+                FISCAL_IMPACT, ECONOMIC_IMPACT, STATUS,
+                REASON_CODE, ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE,
+                SOURCE_CHANNEL, CORRELATION_ID, OCCURRED_AT
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '55555555-5555-4555-8555-555555555555',
+            'RECTIFICATION',
+            'FACTURA',
+            $original,
+            '22222222-2222-4222-8222-222222222222',
+            'RECTIFICATION',
+            'ADJUSTMENT',
+            'COMMITTED',
+            'COURSE_CHANGE',
+            'INTERNAL_USER',
+            'operator-1',
+            'GESTIO',
+            'INTERNAL_API',
+            'corr-uc071-test',
+            '2026-10-04 10:02:30.000000',
+        ]);
+
+        $db->prepare(
+            'INSERT INTO sif_audit_event (
+                UUID_EVENT, REQUEST_ID, CORRELATION_ID,
+                ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                SOURCE_ENVIRONMENT, SOURCE_CHANNEL,
+                ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE, REASON_CODE,
+                CHANGESET_JSON, OCCURRED_AT
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '66666666-6666-4666-8666-666666666666',
+            'req-uc005-test',
+            'corr-uc071-test',
+            'RECTIFICATION_CONFIRM',
+            'SUCCEEDED',
+            'FACTURA',
+            '22222222-2222-4222-8222-222222222222',
+            'TEST',
+            'INTERNAL_API',
+            'INTERNAL_USER',
+            'operator-1',
+            'GESTIO',
+            'COURSE_CHANGE',
+            json_encode([
+                'classification' => [
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'COURSE_CHANGE',
+                    'policy_version' => 'UC074-V1',
+                    'invoice_type' => 'R1',
+                    'rectification_mode' => 'DIFERENCIES',
+                    'correction_fingerprint' =>
+                        str_repeat('a', 64),
+                    'decision_event_uuid' =>
+                        '11111111-1111-4111-8111-111111111111',
+                ],
+                'fingerprint' => str_repeat('b', 64),
+                'idempotency_reused' => false,
+            ]),
+            '2026-10-04 10:03:00.000000',
         ]);
     }
 
