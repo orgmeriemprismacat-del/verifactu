@@ -254,6 +254,16 @@ E --> F[Set-Cookie Secure HttpOnly Strict]
 F --> G[303 URL neta]
 ```
 
+### SEC-015-07 · resposta de la intenció SIF
+
+```mermaid
+flowchart TD
+A[Crear intenció PACK] --> B[Resposta SIF normalitzada]
+B --> C{UUID + DS_ORDER + IDPAG + source + import + EUR + terminal + PENDING coincideixen?}
+C -- no --> D[PACK_INTENT_CONTRACT_MISMATCH]
+C -- sí --> E[Construir TPV Redsys]
+```
+
 ### SEC-015-06 · resolució de la identitat de confirmació
 
 ```mermaid
