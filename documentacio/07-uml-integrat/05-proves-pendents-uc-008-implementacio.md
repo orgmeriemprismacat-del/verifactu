@@ -216,7 +216,7 @@ S'ha afegit `.github/workflows/sif-tests.yml` per executar `php sif/tests/run-te
 
 La suite SIF i els checks d'intranet ja disposen d'evidència CI satisfactòria després de la implementació de la UI. Continuen pendents E2E/preproducció i configuració productiva abans de marcar el panell verificat en runtime.
 
-**Estat actual (08/10/2026):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. El **844/0** és el baseline verd del tancament del 02/10; la revalidació del PR #123 manté les proves UC-008 en PASS i queda en **918/5**; les cinc fallades globals són externes al cas i corresponen a PACK/UC-015. Resten per UC-008 únicament l'execució real de preproducció, la configuració/comprovació del menú BD i les evidències reals.
+**Estat actual (08/10/2026):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim baseline global executable és **1343/0** (`37240661111`, 04/10). Les proves noves del PR #214 encara no han pogut executar-se perquè els jobs no obtenen runner. Resten: obtenir CI executable del SHA final, executar preproducció real, comprovar el menú i generar les quatre evidències JSON.
 
 
 Vegeu també [Evidència E2E del flux gestor](08-evidencia-gestor-uc-008.md).
