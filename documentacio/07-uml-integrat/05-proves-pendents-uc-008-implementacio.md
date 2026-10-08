@@ -110,6 +110,7 @@ php sif/scripts/preflight-sif.php
 - [x] valida `SIF_PANEL_INCIDENTS_URL`, path de launch i separació d'entorn.
 - [x] valida que la superfície UC-008 de la intranet continua same-origin.
 - [x] proves escrites per targets correctes, host productiu, path signat divergent i secrets febles.
+- [x] `preflight-sif-verifactu-menu.php` incorpora el mateix contracte com a bloc `bridge`; el gate final exigeix que aquest bloc sigui verd, de manera que el menú no pot tancar UC-008 si la intranet apunta a l'entorn incorrecte.
 - [ ] **PENDENT CI:** executar aquestes proves amb runner real.
 
 ## 9. Preflight de desplegament
@@ -166,6 +167,7 @@ El tancament d'entorn només és vàlid si aquest últim JSON retorna `ok=true`.
 - `production_authorized=false`;
 - evidència de menú amb `ok=true` i `scope=uc-008-intranet-menu-discovery`;
 - `read_only=true`, `target_url=/sif-verifactu.php`, exactament una fila i `status=ALREADY_PRESENT`;
+- el bloc `menu.bridge` amb `ok=true`, `scope=uc-008-intranet-bridge-contract`, client intern/launch/same-origin en verd i `production_authorized=false`;
 - absència de claus amb secrets/passwords/signatures;
 - `uc-008-manager-e2e-evidence.json` acredita en lectura el flux gestor real `ASSIGN → ADD_EVIDENCE → RESOLVE` sobre una incidència sintètica `UC008_E2E_MANAGER / UC008_E2E`;
 - `uc-008-closure-validation.json` incorpora `validated_at` i els SHA-256 dels **tres** inputs, i el gate exigeix que tots tres hashes siguin vàlids.
