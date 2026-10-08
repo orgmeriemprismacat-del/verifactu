@@ -27,11 +27,35 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('$service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder)', $source);
         Assert::stringContainsString('--sync-legacy', $source);
         Assert::stringContainsString('syncAfterSifSuccess(', $source);
+        Assert::stringContainsString("'GROUP_PAYMENT'", $source);
+        Assert::stringContainsString('syncGroupPaymentProjection(', $source);
+        Assert::stringContainsString("'paid_total'", $source);
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
         if (str_contains($source, 'RedsysSignatureValidator')) {
             Assert::fail('Group processor must consume an already validated notification, not re-parse Redsys POST.');
+        }
+    }
+
+    public function testVerifierUsesOneInvoiceMultiplePaymentsModel(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/scripts/verify-redsys-group-preproduction.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read Redsys group preproduction verifier');
+        }
+
+        Assert::stringContainsString("['operation']['uuid']", $source);
+        Assert::stringContainsString("'GRUP_INVOICE'", $source);
+        Assert::stringContainsString('snapshot_total', $source);
+        Assert::stringContainsString('invoice_represents_full_group_obligation', $source);
+        Assert::stringContainsString("['PENDING', 'PARTIAL', 'PAID']", $source);
+        Assert::stringContainsString('current_redsys_charge_matches_intent', $source);
+
+        if (str_contains($source, "SOURCE_TYPE'] ?? '') === 'GROUP_PAYMENT'")) {
+            Assert::fail('Verifier must not use the superseded payment-as-obligation model.');
         }
     }
 }
