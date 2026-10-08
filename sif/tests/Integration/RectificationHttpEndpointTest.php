@@ -25,7 +25,9 @@ final class RectificationHttpEndpointTest
         Assert::stringContainsString('FiscalCorrectionDecisionGuard', $endpoint);
         Assert::stringContainsString('FiscalCorrectionDecisionResolver', $endpoint);
         Assert::stringContainsString('FiscalCorrectionDecisionRepository', $endpoint);
-        Assert::stringContainsString('AeatRectificationMapper', $endpoint);
+        if (str_contains($endpoint, 'AeatRectificationMapper')) {
+            Assert::fail('UC-005 endpoint must use the central immutable AEAT mapper, not the legacy rectification mapper');
+        }
         Assert::stringContainsString("classification_event_uuid", $endpoint);
         Assert::stringContainsString('RectificationCommandService', $endpoint);
         Assert::stringContainsString('rectification_signed_path', $endpoint);
