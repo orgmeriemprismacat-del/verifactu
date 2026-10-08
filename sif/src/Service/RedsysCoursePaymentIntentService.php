@@ -119,7 +119,9 @@ final class RedsysCoursePaymentIntentService
             'version' => 'COURSE_ORIGIN_V1',
             'source_type' => 'INSCRIPCIO',
             'source_id' => (int) $inscription['ID'],
-            'mode' => $fractional ? 'ALLOCATED' : 'EXCLUSIVE',
+            'mode' => ($fractional || $paidCents > 0 || $requestedCents < $totalCents)
+                ? 'ALLOCATED'
+                : 'EXCLUSIVE',
             'contract_total' => $total,
             'paid_before' => $paid,
             'pending_before' => $pending,
