@@ -31,10 +31,11 @@ Existeixen:
 - `CourseChangeCommandService`;
 - `CourseChangeEconomicExecutionService`;
 - `CourseChangeFundReconciliationService`;
+- `CourseChangeTargetInvoiceBindingService`;
 - `CourseChangeRepository`;
 - `OperationalEventRepository`.
 
-Aquest conjunt implementa preview, fingerprint, decisió, persistència immutable, gate fiscal, `ECONOMIC_PENDING`, execució econòmica, reconciliació del ledger, fase acadèmica i comunicacions. `course_change_economic_movement` conserva la decisió com a `PLANNED` fins que `CourseChangeEconomicExecutionService` materialitza `REALLOCATE_COLLECTED_FUNDS`, `REFUND_EXCESS`, `CREATE_CREDIT_EXCESS` o `APPLY_CREDIT`; només després passa a `COMMITTED`. L'execució deixa també `operational_event` amb snapshots abans/després. `APPLY_CREDIT` continua condicionat a una factura SIF destí única i atribuïble.
+Aquest conjunt implementa preview, fingerprint, decisió, persistència immutable, gate fiscal, `ECONOMIC_PENDING`, execució econòmica, reconciliació del ledger, fase acadèmica i comunicacions. `course_change_economic_movement` conserva la decisió com a `PLANNED` fins que `CourseChangeEconomicExecutionService` materialitza `REALLOCATE_COLLECTED_FUNDS`, `REFUND_EXCESS`, `CREATE_CREDIT_EXCESS` o `APPLY_CREDIT`; només després passa a `COMMITTED`. L'execució deixa també `operational_event` amb snapshots abans/després. `APPLY_CREDIT` exigeix factura SIF destí `ISSUED`, total i titular coincidents. Quan la reemesa és d'una sola línia però encara no està vinculada a la nova inscripció, `CourseChangeTargetInvoiceBindingService` crea una relació operativa auditada a `fact_rels`/`fact_rels_context` sense mutar `factura_linia`.
 
 ### Titularitat
 
