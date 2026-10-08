@@ -101,7 +101,7 @@ try {
     }
 
     if ($checks['internal_api_request_table']) {
-        $checks['internal_api_request_request_id_unique'] = uniqueIndexCoversColumn(
+        $checks['internal_api_request_request_id_unique'] = uniqueSingleColumnIndex(
             $db,
             'internal_api_request',
             'REQUEST_ID'
@@ -229,15 +229,17 @@ function columnExists(\PDO $db, string $table, string $column): bool
     return $statement->fetchColumn() !== false;
 }
 
-function uniqueIndexCoversColumn(\PDO $db, string $table, string $column): bool
+function uniqueSingleColumnIndex(\PDO $db, string $table, string $column): bool
 {
     $statement = $db->prepare(
         'SELECT INDEX_NAME
          FROM information_schema.STATISTICS
          WHERE TABLE_SCHEMA = DATABASE()
            AND TABLE_NAME = ?
-           AND COLUMN_NAME = ?
            AND NON_UNIQUE = 0
+         GROUP BY INDEX_NAME
+         HAVING COUNT(*) = 1
+            AND MAX(CASE WHEN COLUMN_NAME = ? THEN 1 ELSE 0 END) = 1
          LIMIT 1'
     );
     $statement->execute([$table, $column]);
