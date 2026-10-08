@@ -233,7 +233,7 @@ final class FiscalCorrectionUc005EndToEndTest
             $correction,
             [
                 'reason_code' => 'RECIPIENT_CORRECTION',
-                'invoice_type' => 'R1',
+                'invoice_type' => 'R4',
                 'rectification_mode' => 'SUBSTITUCIO',
             ],
             ['correlation_id' => 'uc074-uc005-substitution-billing']
@@ -322,6 +322,7 @@ final class FiscalCorrectionUc005EndToEndTest
         );
         $aeatRecord = $payload['aeat']['record'] ?? [];
 
+        Assert::same('R4', $aeatRecord['TipoFactura']);
         Assert::same('S', $aeatRecord['TipoRectificativa']);
         Assert::same('120.00', $aeatRecord['ImporteRectificacion']['BaseRectificada']);
         Assert::same('0.00', $aeatRecord['ImporteRectificacion']['CuotaRectificada']);
