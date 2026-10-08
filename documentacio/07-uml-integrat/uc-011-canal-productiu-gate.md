@@ -19,7 +19,9 @@ El canal exigeix la cadena completa:
 → `custody gate per UUID + hash original`
 → `custòdia productiva autenticada`
 → `evidència material production`
-→ `reconciliació final`.
+→ `inventari final --evidence-file`
+→ `HistoricalInvoiceReconciliationEvidenceVerifier`
+→ `fully_reconciled=true`.
 
 Qualsevol divergència tanca el gate.
 
@@ -223,7 +225,9 @@ Una evidència material de `sif_pre` no pot tancar una factura productiva.
 9. custòdia/hashes dels originals;
 10. evidència material `production`;
 11. inventari/reconciliació posterior;
-12. incidències o excepcions que impedeixin `fully_reconciled=true`.
+12. artefacte final `sif-historical-invoice-reconciliation-evidence/v1` i el seu SHA-256;
+13. resultat del `HistoricalInvoiceReconciliationEvidenceVerifier`;
+14. incidències o excepcions que impedeixin `fully_reconciled=true`.
 
 ## 11. Què no acredita el codi per si sol
 
