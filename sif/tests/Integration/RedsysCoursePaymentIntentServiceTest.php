@@ -148,6 +148,39 @@ final class RedsysCoursePaymentIntentServiceTest
         );
     }
 
+    public function testDurableReviewIntentBlocksAnotherCourseCheckout(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000025',
+        ]);
+        (new RedsysPaymentIntentRepository())->markReviewByDsOrder(
+            $sifDb,
+            '700000000025'
+        );
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(false), [
+                'idpag' => 700,
+                'requested_amount' => '100.00',
+                'terminal' => '1',
+                'ds_order' => '700000000026',
+            ]);
+        }, 409);
+
+        Assert::same(
+            1,
+            (int) $sifDb->query(
+                "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID='710'"
+            )->fetchColumn()
+        );
+    }
+
     public function testReviewNotificationBlocksAnotherCourseCheckout(): void
     {
         $sifDb = TestDatabase::fresh();
