@@ -30,7 +30,7 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
 
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
         if ($this->fundAllocations !== null) {
             $result['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
@@ -67,7 +67,7 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
