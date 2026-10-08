@@ -174,6 +174,36 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRejectsOversizedAuditActorBeforePersistence(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|ACTOR-BOUND',
+        ]));
+
+        $actor = $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a015');
+        $actor['actor_id'] = str_repeat('x', 121);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $actor,
+                $issued['uuid_factura'],
+                $this->correction(),
+                $this->approval()
+            ),
+            403
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsCallerOwnedPolicyOrDecisionFields(): void
     {
         $db = TestDatabase::fresh();
