@@ -214,3 +214,21 @@ L'asset `/js/alumnes-factura.js` passa a `?ver=1.7`.
 ### UC007-CLOSE-15 · Wrappers legacy acceptaven GET amb PII
 
 **Tancat.** `consultaUsuarisFacturaRelacionada.php`, `mostrarTaulaUsuaris2.php` i `mostrarTotesFacturesUsuari_Factures.php` són ara POST-only, exigeixen same-origin i llegeixen únicament `$_POST`. `Uc007IntranetBoundaryTest` impedeix reintroduir `$_GET` o compatibilitat GET/POST.
+
+### UC007-CLOSE-16 · `resolved_relations` només seguia un nivell de rectificació
+
+**Tancat.** `InvoiceReadRepository::findResolvedRelations()` recorre ara tota la cadena d'ancestres rectificats amb conjunt de visitats. Les relacions `RECTIFIES` dels ancestres no s'hereten com a visibilitat funcional; R2 pot recuperar la relació d'inscripció/pagador de l'original arrel.
+
+`testNestedRectificationResolvesRootOriginRelations()` cobreix A → R1 → R2.
+
+### UC007-CLOSE-17 · Preflight barrejava variables de dos servidors
+
+**Tancat.** El readiness queda separat:
+- `sif/scripts/preflight-invoice-query.php`: SIF/BD/roles/HMAC/storage/esquema;
+- `codi-drive/intranet-actual/preflight-uc007-invoice-query.php`: flags, URLs, HTTPS, allowlist d'orígens, assets i bridges.
+
+Tots dos són CLI/read-only i tenen test contractual separat.
+
+### UC007-CLOSE-18 · Document fiscal de zero bytes podia superar el control de mida
+
+**Tancat.** `PrivateDocumentStore` rebutja mida `<= 0` encara que el hash coincideixi; l'accés es registra com `FAILED/STORAGE_UNAVAILABLE`.
