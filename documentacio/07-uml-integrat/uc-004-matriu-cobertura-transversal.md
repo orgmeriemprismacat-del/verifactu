@@ -49,7 +49,8 @@ Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han 
    - el claim `invoice_before_payment_coverage`;
    - `EMESA_ABANS_COBRAMENT=1`;
    - canal `INTRANET`;
-5. qualsevol altra cobertura directa retorna `NEEDS_REVIEW` amb `EXISTING_CROSS_CHANNEL_FISCAL_COVERAGE`.
+5. qualsevol altra cobertura directa retorna `NEEDS_REVIEW` amb `EXISTING_CROSS_CHANNEL_FISCAL_COVERAGE`;
+6. la resposta diagnòstica inclou el `total` de cada factura existent i `existing_total`, suma exacta en cèntims de la cobertura trobada. Aquesta suma **no** s'interpreta encara com a capacitat disponible.
 
 Això evita assumir que una cobertura aliena és compatible.
 
@@ -96,7 +97,7 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Canvi de curs amb reemissió:** factura nova obligada a cobrir la nova inscripció destí com `INSCRIPCIO/ORIGIN` + TEST.
 - **Matriu d'excepcions documentada:** AQUEST DOCUMENT.
 - **Quotes manuals sobre una sola factura:** RESOLT · múltiples cobraments, un únic origin fiscal.
-- **Curs Redsys fraccionat:** RESOLT semànticament · múltiples factures parcials sobre el mateix `INSCRIPCIO/ORIGIN`; prova executable afegida. Per UC-004 qualsevol cobertura parcial existent continua bloquejant/requerint review.
+- **Curs Redsys fraccionat:** RESOLT semànticament · múltiples factures parcials sobre el mateix `INSCRIPCIO/ORIGIN`; prova executable afegida. Per UC-004 qualsevol cobertura parcial existent continua bloquejant/requerint review. El classificador retorna també els imports individuals i `existing_total` per a diagnòstic.
 - **USOC:** RESOLT per al model actual · alumne=`ORIGIN`, entitat=`USOC_ENTITY` auxiliar.
 - **Grups:** RESOLT per al model actual · cada participant=`INSCRIPCIO/ORIGIN` i bloqueja una nova UC-004.
 - **Packs:** RESOLT per al model actual · cada component=`INSCRIPCIO/ORIGIN`; el `PACK` agregador no substitueix els origins dels components.
