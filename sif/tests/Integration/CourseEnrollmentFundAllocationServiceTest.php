@@ -122,6 +122,7 @@ final class CourseEnrollmentFundAllocationServiceTest
         $invoicePayload = Fixtures::invoicePayload([
             'idempotency_key' => 'UC004|COURSE|INSC:410|PARTIAL',
             'uc004_invoice_before_payment' => 1,
+            'emesa_abans_cobrament' => 1,
             'source_channel' => 'INTRANET',
             'totals' => [
                 'import_base' => '120.00',
