@@ -43,9 +43,26 @@ final class FiscalCorrectionClassificationHttpEndpointTest
             'SIF_UC074_CLASSIFICATION_WRITE_ROLES',
             'SIF_UC074_POLICY_VERSION',
             'SIF_INTERNAL_UC074_SIGNED_PATH',
-            'DEC-AEAT-CORR-2026-10-04',
         ] as $required) {
             Assert::stringContainsString($required, $config);
+        }
+
+        $fiscalCorrectionConfigStart = strpos($config, "'fiscal_correction' => [");
+        $invoiceQueryConfigStart = strpos($config, "'invoice_query' => [");
+        $fiscalCorrectionConfig = $fiscalCorrectionConfigStart === false
+            || $invoiceQueryConfigStart === false
+            ? ''
+            : substr(
+                $config,
+                $fiscalCorrectionConfigStart,
+                $invoiceQueryConfigStart - $fiscalCorrectionConfigStart
+            );
+        Assert::stringContainsString(
+            "getenv('SIF_UC074_POLICY_VERSION') ?: ''",
+            $fiscalCorrectionConfig
+        );
+        if (str_contains($fiscalCorrectionConfig, 'DEC-AEAT-CORR-2026-10-04')) {
+            Assert::fail('UC-074 policy version must not have a runtime default');
         }
 
         Assert::stringContainsString(
