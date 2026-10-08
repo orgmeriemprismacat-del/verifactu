@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\GroupPricingSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 
 final class ManualGroupInvoiceService
@@ -11,7 +12,8 @@ final class ManualGroupInvoiceService
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private ManualGroupInvoicePayloadBuilder $manualPayloads,
         private InvoiceService $invoices,
-        private ?GroupEnrollmentFundAllocationService $fundAllocations = null
+        private ?GroupEnrollmentFundAllocationService $fundAllocations = null,
+        private ?GroupPricingSnapshotRepository $pricingSnapshots = null
     ) {
     }
 
@@ -25,8 +27,14 @@ final class ManualGroupInvoiceService
         $amount = $this->amount($input);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
-        $payload = $this->manualPayloads->buildFromSnapshot($snapshot, array_replace($input, ['idpag' => $idpag]));
-        $result = $this->invoices->issueInvoice($payload);
+        $payload = $this->manualPayloads->buildFromSnapshot(
+            $snapshot,
+            array_replace($input, ['idpag' => $idpag])
+        );
+        $result = $this->invoices->issueInvoice(
+            $payload,
+            $this->pricingBeforeCommit($snapshot, $idpag)
+        );
 
         if ($this->fundAllocations !== null) {
             if (!$sifDb instanceof \PDO) {
@@ -56,6 +64,34 @@ final class ManualGroupInvoiceService
         ];
 
         return $result;
+    }
+
+    private function pricingBeforeCommit(array $snapshot, int $idpag): ?callable
+    {
+        if ($this->pricingSnapshots === null) {
+            return null;
+        }
+
+        $pricing = $snapshot['pricing'] ?? null;
+        if (!is_array($pricing)) {
+            throw SifException::validation('Manual group invoice requires frozen pricing snapshot');
+        }
+
+        return function (\PDO $db, array $result) use ($idpag, $pricing): void {
+            $uuidFactura = trim((string) ($result['uuid_factura'] ?? ''));
+            if ($uuidFactura === '') {
+                throw SifException::conflict(
+                    'Manual group pricing snapshot requires issued invoice identity'
+                );
+            }
+
+            $this->pricingSnapshots->createOrReuse(
+                $db,
+                $uuidFactura,
+                $idpag,
+                $pricing
+            );
+        };
     }
 
     private function idpag(int $idpag): int
