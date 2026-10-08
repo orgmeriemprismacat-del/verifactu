@@ -47,7 +47,7 @@ final class InvoiceQueryIntranetPreflightScriptTest
             'same_origin_guard_present',
             "'scope' => 'uc-007-intranet-readiness'",
             "'read_only' => true",
-            "'ready' => $failed === []",
+            "'ready' => \$failed === []",
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
