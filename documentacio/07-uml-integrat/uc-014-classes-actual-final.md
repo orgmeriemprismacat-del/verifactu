@@ -170,6 +170,7 @@ class SifRedsysCourseIntentClient {
 class RedsysCoursePaymentIntentService {
   <<EXISTENT>>
   +create(sifDb,legacyDb,input) array
+  -withCourseSourceLock(db,sourceId,callback) array
 }
 
 class RedsysPaymentIntentService {
@@ -258,6 +259,7 @@ class EnrollmentFundMovementRepository {
 
 SifRedsysCourseIntentClient --> RedsysCoursePaymentIntentService : POST HMAC
 RedsysCoursePaymentIntentService --> RedsysPaymentIntentService
+RedsysCoursePaymentIntentService --> RedsysPaymentIntentRepository : reutilitza intent CURS no notificat
 RedsysCallbackWorker --> RedsysCallbackQueueRepository
 RedsysCallbackWorker --> RedsysCallbackDispatcher
 RedsysCallbackDispatcher --> RedsysCourseInvoiceService : sourceType=CURS
