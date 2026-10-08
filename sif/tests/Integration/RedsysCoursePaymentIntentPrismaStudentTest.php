@@ -204,6 +204,52 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         );
     }
 
+    public function testPrismaStudentReviewedIntentCannotBeReplaced(): void
+    {
+        $db = $this->fixture(false);
+        $service = $this->service();
+
+        $first = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000041',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+        $db->exec(
+            "UPDATE redsys_payment_intent
+             SET EXPIRES_AT = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE)
+             WHERE DS_ORDER = '720000000041'"
+        );
+        (new RedsysNotificationRepository())->recordReceived(
+            $db,
+            '720000000041',
+            900,
+            '90.00',
+            '0000',
+            true,
+            ['source' => 'uc014-prisma-review'],
+            'REVIEW'
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $service): void {
+            $service->create($db, $db, [
+                'idpag' => 900,
+                'requested_amount' => '90.00',
+                'terminal' => '1',
+                'ds_order' => '720000000042',
+                'created_by' => 'pay-prisma-cat',
+            ]);
+        }, 409);
+
+        Assert::same('720000000041', $first['ds_order']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(
+            $first['uuid_intent'],
+            (string) $db->query('SELECT UUID_INTENT FROM commercial_operation LIMIT 1')->fetchColumn()
+        );
+    }
+
     public function testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance(): void
     {
         $db = $this->fixture(false);
