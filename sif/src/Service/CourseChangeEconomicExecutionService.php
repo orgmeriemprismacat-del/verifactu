@@ -65,6 +65,7 @@ final class CourseChangeEconomicExecutionService
                     'target_enrollment_id' => $storedTarget > 0
                         ? $storedTarget
                         : $targetEnrollmentId,
+                    'correlation_id' => (string) $event['CORRELATION_ID'],
                     'idempotency_reused' => true,
                     'movements' => $this->events->movements(
                         $this->db,
@@ -290,6 +291,7 @@ final class CourseChangeEconomicExecutionService
                 'uuid_event' => $uuidEvent,
                 'status' => 'ACADEMIC_PENDING',
                 'target_enrollment_id' => $targetEnrollmentId,
+                'correlation_id' => $correlationId,
                 'remaining_source_funds' => $remaining,
                 'reconciliation' => $reconciliation,
                 'idempotency_reused' => false,
