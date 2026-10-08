@@ -115,6 +115,10 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
             'material_evidence_file_hash_match' =>
                 preg_match('/^[0-9a-f]{64}$/D', $verifiedMaterialEvidenceHash) === 1
                 && hash_equals($materialEvidenceHash, $verifiedMaterialEvidenceHash),
+            'summary_total_matches_items' =>
+                (int) ($summary['total'] ?? -1) === count($items),
+            'summary_all_imported_match' =>
+                (int) ($summary['imported_match'] ?? -1) === count($items),
             'summary_no_blocking' => (int) ($summary['blocking'] ?? -1) === 0,
             'summary_no_not_imported' =>
                 (int) ($summary['not_imported'] ?? -1) === 0,
@@ -124,7 +128,15 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
                 (int) ($summary['invalid_legacy'] ?? -1) === 0,
             'summary_documents_verified' =>
                 (int) ($summary['documents_unverified'] ?? -1) === 0,
+            'summary_no_document_evidence_missing' =>
+                (int) ($summary['document_evidence_missing'] ?? -1) === 0,
             'items_present' => $items !== [],
+            'material_item_set_exact' => $this->materialItemSetExact(
+                $items,
+                is_array($materialEvidence['items'] ?? null)
+                    ? $materialEvidence['items']
+                    : []
+            ),
             'items_materially_reconciled' => $this->itemsReconciled($items),
             'items_bound_to_material_evidence' => $this->itemsBoundToMaterialEvidence(
                 $items,
@@ -155,6 +167,42 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
             'item_count' => count($items),
             'checks' => $checks,
         ];
+    }
+
+    private function materialItemSetExact(
+        array $items,
+        array $materialItems
+    ): bool {
+        $reportIds = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                return false;
+            }
+            $legacyId = (int) ($item['legacy_id'] ?? 0);
+            if ($legacyId <= 0 || isset($reportIds[$legacyId])) {
+                return false;
+            }
+            $reportIds[$legacyId] = true;
+        }
+
+        $approvedIds = [];
+        foreach ($materialItems as $key => $item) {
+            if (!is_array($item)) {
+                return false;
+            }
+            $legacyId = (int) ($item['legacy_id'] ?? $key);
+            if ($legacyId <= 0 || isset($approvedIds[$legacyId])) {
+                return false;
+            }
+            $approvedIds[$legacyId] = true;
+        }
+
+        $report = array_map('intval', array_keys($reportIds));
+        $approved = array_map('intval', array_keys($approvedIds));
+        sort($report);
+        sort($approved);
+
+        return $report !== [] && $report === $approved;
     }
 
     private function itemsBoundToMaterialEvidence(
