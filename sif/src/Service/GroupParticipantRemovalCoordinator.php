@@ -122,6 +122,18 @@ final class GroupParticipantRemovalCoordinator
             $type = strtoupper((string) ($action['type'] ?? ''));
 
             if ($type === 'ACADEMIC_REMOVAL') {
+                if (($plan['amounts']['undisposed_attributed_funds'] ?? '0.00') !== '0.00') {
+                    return $this->waitExternal(
+                        $sifDb,
+                        $uuidExecution,
+                        'ECONOMIC_DISPOSITION_PENDING',
+                        $actualFingerprint,
+                        $plan,
+                        $results,
+                        'Academic removal is blocked until all attributed participant funds have an explicit disposition'
+                    );
+                }
+
                 $results[$type] = $this->runStep(
                     $sifDb,
                     $uuidExecution,
@@ -236,7 +248,7 @@ final class GroupParticipantRemovalCoordinator
                 $actualFingerprint,
                 $plan,
                 $results,
-                'Attributed participant funds remain without an explicit refund, credit or non-refundable disposition'
+                'Attributed participant funds remain without an explicit disposition'
             );
         }
 
