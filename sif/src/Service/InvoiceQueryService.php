@@ -199,6 +199,17 @@ final class InvoiceQueryService
                 (new RectificationDecisionFingerprint())->calculate($correction)
             );
 
+        $typeCompatibilityValid = false;
+        try {
+            (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                $invoice,
+                $invoiceType
+            );
+            $typeCompatibilityValid = true;
+        } catch (\Throwable) {
+            $typeCompatibilityValid = false;
+        }
+
         $policyVersion = trim((string) ($classification['policy_version'] ?? ''));
         $policyVersionValid = $this->expectedFiscalPolicyVersion === null
             || (
@@ -248,12 +259,14 @@ final class InvoiceQueryService
             'source_state_valid' => $sourceStateValid,
             'policy_version_valid' => $policyVersionValid,
             'source_environment_valid' => $sourceEnvironmentValid,
+            'rectification_type_compatible' => $typeCompatibilityValid,
             'ready_for_uc005_ui' => $eligible
                 && $projectedFingerprintValid
                 && $sourceFingerprintValid
                 && $sourceStateValid
                 && $policyVersionValid
-                && $sourceEnvironmentValid,
+                && $sourceEnvironmentValid
+                && $typeCompatibilityValid,
             'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
             'correction_fingerprint' => $fingerprint,
             'correction' => $correction,
