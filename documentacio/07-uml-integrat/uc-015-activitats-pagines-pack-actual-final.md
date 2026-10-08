@@ -236,7 +236,7 @@ L -- sí --> N[IDPAG]
 N --> O[PagamentGrupAutomatic -> PackPaymentGate]
 ```
 
-**Compatibilitat:** el format antic només és admès amb flag + data límit vigent. La pàgina converteix el bearer del path en cookie HttpOnly temporal i 303 a URL neta abans d'analytics; el JS/AJAX no transporten `keyEncr`. `gp2` i legacy netegen mútuament les cookies per impedir col·lisions. És un pendent de cutover, no part del FINAL.
+**Compatibilitat:** el format antic només és admès amb flag + data límit vigent + SHA-256 exacte dins `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST`. La pàgina converteix el bearer del path en cookie HttpOnly temporal i 303 a URL neta abans d'analytics; l'AJAX revalida l'allowlist, valida la MAC històrica i actualitza one-way a `gp2`. El JS/AJAX no transporten `keyEncr`. És un pendent de cutover, no part del FINAL.
 
 **Proves:** `GroupedPaymentAccessTokenTest` + `GroupedPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
 
@@ -262,7 +262,9 @@ flowchart TD
 A[IDPAG pack] --> B[PagamentGrupAutomatic TIPUS_INSC=P]
 B --> C[PackPaymentGate rellegeix BD]
 C --> D[Valida snapshot/import/receptor/ordinal]
-D --> E[SifPaymentIntentClient]
+D --> E{Document introduït = document BD?}
+E -- no --> F[PACK_PAYMENT_IDENTITY_MISMATCH]
+E -- sí --> G[SifPaymentIntentClient]
 E --> F[Intenció SOURCE_TYPE=PACK]
 F --> G[TPV Redsys amb callback SIF]
 ```
@@ -435,3 +437,20 @@ El 2026-09-30 la suite SIF ha finalitzat amb **706 passed / 0 failed** al commit
 - PK-A10 continua bloquejant fraccionament al checkout públic.
 - Evidència: PR #149 = **971/0**; PR #171 = **121/0 selectiu + 1305/0 global** per SEC-015-01. PK-A04c/SEC-015-02 disposa de tests al PR #216 i necessita CI pròpia + cutover dels enllaços legacy ja emesos. L'acceptació dirigida per `DS_ORDER` també està implementada al mateix PR.
 - Vegeu [inventari PHP/JS 04/10](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) i [reconciliació main 04/10](uc-015-reconciliacio-main-2026-10-04.md).
+
+
+### SEC-015-04 · Identitat/PII entre PK-A04c i PK-A05
+
+```mermaid
+flowchart TD
+A[PagamentGrupAutomatic TIPUS_INSC=P] --> B[Render form PACK]
+B --> C[No hidden dniInscrit/email autoritatius]
+C --> D[Usuari introdueix document]
+D --> E[POST checkout]
+E --> F[PackPaymentGate rellegeix BD]
+F --> G[Normalitza document POST i document BD]
+G --> H{coincideixen?}
+H -- no --> I[PACK_PAYMENT_IDENTITY_MISMATCH / no intenció]
+H -- sí --> J[Continuar snapshot + intenció Redsys]
+```
+
