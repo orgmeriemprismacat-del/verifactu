@@ -61,7 +61,7 @@ try {
             $origin['sum_invoice_total'] ?? null,
             'allocated SIF invoice total'
         );
-        $remainingCents = cents($capacity) - cents($allocated);
+        $deltaCents = cents($capacity) - cents($allocated);
         $invoiceIdpags = [];
         foreach ((array) ($origin['invoices'] ?? []) as $invoice) {
             if (!is_array($invoice)) {
@@ -79,20 +79,22 @@ try {
 
         $candidates[] = [
             'source_id' => $sourceId,
-            'status' => $remainingCents < 0
-                ? 'OVER_ALLOCATED'
-                : ($remainingCents === 0 ? 'FULLY_ALLOCATED' : 'PARTIALLY_ALLOCATED'),
+            'status' => $deltaCents < 0
+                ? 'OVER_LEGACY_A_PAGAR'
+                : ($deltaCents === 0 ? 'MATCHES_LEGACY_A_PAGAR' : 'BELOW_LEGACY_A_PAGAR'),
             'review_required' => true,
             'legacy_idpag' => $legacyIdpag > 0 ? $legacyIdpag : null,
             'invoice_idpag_matches_legacy' => $sameIdpag,
             'legacy_fractional_flag' => truthy($legacy['FRACCIONAT'] ?? null),
             'legacy_fraction_history_present' => trim((string) ($legacy['FRACCIO'] ?? '')) !== '',
-            'legacy_a_pagar' => $capacity,
+            'legacy_a_pagar_upper_bound' => $capacity,
             'legacy_pagament' => money($legacy['PAGAMENT'] ?? 0, 'legacy PAGAMENT'),
             'invoice_count' => (int) ($origin['invoice_count'] ?? 0),
             'allocated_invoice_total' => $allocated,
-            'remaining_capacity' => amount($remainingCents),
-            'capacity_not_exceeded' => $remainingCents >= 0,
+            'delta_vs_legacy_a_pagar' => amount($deltaCents),
+            'does_not_exceed_legacy_a_pagar' => $deltaCents >= 0,
+            'capacity_interpretation' =>
+                'A_PAGAR is a legacy upper bound only; discounts/promotions may reduce final fiscal coverage.',
         ];
     }
 
