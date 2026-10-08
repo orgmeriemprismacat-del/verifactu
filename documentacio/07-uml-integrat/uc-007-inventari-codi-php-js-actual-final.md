@@ -42,7 +42,7 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.7` |
+| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.8` |
 | `js/alumnes-factura.js` | canònic però coexistia amb override | únic JS UC-007 executable |
 | `js/alumnes-factura-sif.js` | duplicat divergent | **retirat del repositori**; no forma part de la frontera executable |
 | `ajax/alumnes/sifFactures.php` | bridge SIF | conservar |
@@ -67,7 +67,7 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-mostrar-alumne.php` | executava minificat 1.6 + mòdul SIF separat | carrega `alumnes-mostrar-alumne.js?ver=2.1`; pot carregar `alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042 |
+| `alumnes-mostrar-alumne.php` | executava minificat 1.6 + mòdul SIF separat | carrega `alumnes-mostrar-alumne.js?ver=2.2`; pot carregar `alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042 |
 | `js/alumnes-mostrar-alumne.min.js` | obsolet: GET download, `resD`, cleanup GET | no executable des de la pàgina |
 | `js/alumnes-mostrar-alumne.js` | font actualitzat | canònic |
 | `js/alumnes-mostrar-alumne-sif.js` | override duplicat amb origen de producció hardcoded | **retirat del repositori** |
@@ -147,8 +147,8 @@ Continuen pendents:
 
 | Superfície | Asset/frontera executable actual | Observació |
 | --- | --- | --- |
-| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.7` | únic mòdul canònic UC-007 |
-| Fitxa alumne | `/js/alumnes-mostrar-alumne.js?ver=2.1` | conserva AL-16/17/18 |
+| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.8` | únic mòdul canònic UC-007 |
+| Fitxa alumne | `/js/alumnes-mostrar-alumne.js?ver=2.2` | conserva AL-16/17/18 |
 | Fitxa alumne — economia SIF | `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` | només si `SIF_UC042_ECONOMIC_UI_ENABLED=1`; no intercepta `.cns-factura` |
 | Query browser→intranet | `ajax/alumnes/sifFactures.php` | POST, same-origin, actor/rol server-side |
 | Document browser→intranet | `ajax/alumnes/sifDocument.php` | POST, proxy UC-080 |
