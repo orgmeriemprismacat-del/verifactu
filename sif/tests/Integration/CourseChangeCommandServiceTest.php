@@ -1004,6 +1004,77 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testPreviewUsesFiscalBillingPartyForAvailableCredit(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertInvoice($db, 42);
+
+        $db->prepare(
+            "UPDATE factura
+             SET BILLING_NOM_RAO = ?, BILLING_NIF_CIF = ?
+             WHERE UUID_FACTURA =
+                '00000000-0000-4000-8000-000000000071'"
+        )->execute([
+            'Empresa Client SL',
+            'B12345678',
+        ]);
+
+        $credits = $this->creditService($db);
+        $studentCredit = $credits->createCredit([
+            'idempotency_key' => 'UC071-BALANCE-STUDENT',
+            'holder_type' => 'STUDENT',
+            'holder_name' => 'Client Test',
+            'holder_nif_cif' => '12345678Z',
+            'amount' => '30.00',
+            'source_type' => 'TEST',
+            'source_id' => 1,
+        ]);
+        $companyCredit = $credits->createCredit([
+            'idempotency_key' => 'UC071-BALANCE-COMPANY',
+            'holder_type' => 'BILLING_PARTY',
+            'holder_name' => 'Empresa Client SL',
+            'holder_nif_cif' => 'B12345678',
+            'amount' => '20.00',
+            'source_type' => 'TEST',
+            'source_id' => 2,
+        ]);
+
+        $preview = $this->service($db)->preview(
+            $this->actor(),
+            $this->input(
+                42,
+                'A',
+                'B',
+                '100.00',
+                '120.00',
+                '100.00'
+            )
+        );
+
+        Assert::same('SIF_BILLING_PARTY', $preview['balance']['holder_source']);
+        Assert::same('20.00', $preview['balance']['available']);
+        Assert::same(
+            [$companyCredit['uuid_credit']],
+            array_values(array_map(
+                static fn (array $row): string =>
+                    (string) $row['UUID_CREDIT'],
+                $preview['balance']['credits']
+            ))
+        );
+        Assert::same(
+            false,
+            in_array(
+                $studentCredit['uuid_credit'],
+                array_map(
+                    static fn (array $row): string =>
+                        (string) $row['UUID_CREDIT'],
+                    $preview['balance']['credits']
+                ),
+                true
+            )
+        );
+    }
+
     public function testCreditCompensationBindsReplacementInvoiceToTarget(): void
     {
         $db = TestDatabase::fresh();
