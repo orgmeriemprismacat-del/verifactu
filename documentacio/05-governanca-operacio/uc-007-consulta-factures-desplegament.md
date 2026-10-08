@@ -58,6 +58,7 @@ Configurar al servidor SIF, sense guardar secrets al repositori:
 SIF_INTERNAL_API_KEY_ID=<identificador no secret>
 SIF_INTERNAL_API_SECRET=<secret compartit fort>
 SIF_INTERNAL_API_MAX_SKEW=300
+SIF_INTERNAL_API_REPLAY_RETENTION_SECONDS=86400
 
 SIF_INTERNAL_API_SIGNED_PATH=/api/factures/query.php
 SIF_INTERNAL_DOCUMENT_SIGNED_PATH=/api/documents/download.php
@@ -107,6 +108,7 @@ Valida, sense mutar dades:
 - connexió BD;
 - taules i columnes UC-007/080;
 - índex únic de `internal_api_request.REQUEST_ID`;
+- retenció anti-replay coherent amb el clock-skew;
 - storage privat existent, llegible, escrivible, fora de `sif/public` i mida màxima.
 
 ### Servidor intranet
@@ -221,3 +223,33 @@ El procés ha de sortir amb codi `0` i JSON `"ready": true`. El gate comprova, c
 - `factura_rectificacio.UUID_FACTURA_RECTIFICADA` i `UUID_FACTURA_RECTIFICATIVA`.
 
 Si qualsevol check falla, **no activar** UC-007/UC-080.
+
+
+## 10. Retenció operativa de `internal_api_request`
+
+El ledger anti-replay és necessari per impedir reutilitzar el mateix `REQUEST_ID`, però no ha de créixer sense límit.
+
+Configuració recomanada:
+
+```text
+SIF_INTERNAL_API_REPLAY_RETENTION_SECONDS=86400
+```
+
+Validació sense esborrar:
+
+```bash
+php sif/scripts/cleanup-internal-api-requests.php
+```
+
+Aplicació explícita:
+
+```bash
+php sif/scripts/cleanup-internal-api-requests.php --apply
+```
+
+Regles:
+- dry-run per defecte;
+- retenció mínima: `max(3600, 4 × SIF_INTERNAL_API_MAX_SKEW)`;
+- programar el cleanup, per exemple, una vegada al dia;
+- conservar a l'evidència de desplegament el primer dry-run i la primera execució aplicada;
+- el cleanup només afecta `internal_api_request`; no modifica factures, cobraments, registres fiscals ni documents.
