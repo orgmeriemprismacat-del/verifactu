@@ -23,6 +23,7 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('STALE_WORKER_LOCK', $source);
         Assert::stringContainsString('production_release_gate_ready', $source);
         Assert::stringContainsString("'required_checks'", $source);
+        Assert::stringContainsString("['schema_ready']", $source);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
@@ -88,7 +89,7 @@ final class AeatWorkerPreflightScriptTest
             Assert::fail('Could not read AEAT production runtime template');
         }
         Assert::stringContainsString('SIF_AEAT_MODE="production"', $production);
-        Assert::stringContainsString('SIF_AEAT_PRODUCTION_ENABLED="1"', $production);
+        Assert::stringContainsString('SIF_AEAT_PRODUCTION_ENABLED="0"', $production);
         Assert::stringContainsString('SIF_AEAT_RELEASE_ID="REL-YYYYMMDD-COMMIT"', $production);
         Assert::stringContainsString('SIF_AEAT_RELEASE_GATE_FILE=', $production);
         Assert::stringContainsString(
