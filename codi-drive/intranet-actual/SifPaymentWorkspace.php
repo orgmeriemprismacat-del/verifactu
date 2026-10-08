@@ -235,6 +235,7 @@ final class SifPaymentWorkspace
             'movement_date' => $movementDate,
             'created_by' => trim($actorId),
             'flow_variant' => $variant,
+            'correlation_id' => $commandId,
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $decision['amount'],
@@ -255,7 +256,6 @@ final class SifPaymentWorkspace
             'reference' => 'reference',
             'bank' => 'bank',
             'notes' => 'notes',
-            'correlation_id' => 'correlation_id',
         ] as $target => $source) {
             $value = trim((string) ($input[$source] ?? ''));
             if ($value !== '') {
@@ -297,6 +297,7 @@ final class SifPaymentWorkspace
             ),
             'allocation_type' => $allocationType,
             'created_by' => trim($actorId),
+            'correlation_id' => $commandId,
         ];
 
         foreach ([
