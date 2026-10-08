@@ -34,6 +34,40 @@ final class FiscalCorrectionDecisionResolverTest
         Assert::same(strtolower($eventUuid), $resolved['decision_event_uuid']);
     }
 
+    public function testRejectsDecisionApprovedUnderStalePolicyVersion(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = ['mode' => 'DIFERENCIES'];
+        $eventUuid = $this->appendDecision($db, 'invoice-uc005', $input);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->resolver('DEC-AEAT-CORR-2026-10-08')->resolve(
+                $db,
+                $eventUuid,
+                'invoice-uc005',
+                $input
+            ),
+            409
+        );
+    }
+
+    public function testAcceptsDecisionApprovedUnderActivePolicyVersion(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = ['mode' => 'DIFERENCIES'];
+        $eventUuid = $this->appendDecision($db, 'invoice-uc005', $input);
+
+        $resolved = $this->resolver('2026-10')->resolve(
+            $db,
+            $eventUuid,
+            'invoice-uc005',
+            $input
+        );
+
+        Assert::same('2026-10', $resolved['policy_version']);
+    }
+
     public function testRejectsDecisionEventForDifferentInvoice(): void
     {
         $db = TestDatabase::fresh();
@@ -140,11 +174,13 @@ final class FiscalCorrectionDecisionResolverTest
         ];
     }
 
-    private function resolver(): FiscalCorrectionDecisionResolver
+    private function resolver(?string $expectedPolicyVersion = null): FiscalCorrectionDecisionResolver
     {
         return new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(),
-            new FiscalCorrectionDecisionGuard()
+            new FiscalCorrectionDecisionGuard(),
+            null,
+            $expectedPolicyVersion
         );
     }
 }
