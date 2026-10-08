@@ -13,6 +13,19 @@ $groupedPaymentCookiePath = '/ajax/';
 $groupedLegacyPaymentCookie = 'grouped_payment_legacy_access';
 $groupedLegacyPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
 
+$clearGroupedPaymentCookie = static function () use (
+    $groupedPaymentCookie,
+    $groupedPaymentCookiePath
+) {
+    setcookie($groupedPaymentCookie, '', [
+        'expires' => time() - 3600,
+        'path' => $groupedPaymentCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
 $clearGroupedLegacyPaymentCookie = static function () use (
     $groupedLegacyPaymentCookie,
     $groupedLegacyPaymentCookiePath
@@ -43,8 +56,10 @@ $setGroupedPaymentCookie = static function ($token) use (
 
 $setGroupedLegacyPaymentCookie = static function ($token) use (
     $groupedLegacyPaymentCookie,
-    $groupedLegacyPaymentCookiePath
+    $groupedLegacyPaymentCookiePath,
+    $clearGroupedPaymentCookie
 ) {
+    $clearGroupedPaymentCookie();
     setcookie($groupedLegacyPaymentCookie, $token, [
         'expires' => time() + 3600,
         'path' => $groupedLegacyPaymentCookiePath,
@@ -94,6 +109,12 @@ else {
             && preg_match('#^[A-Za-z0-9+/=]+$#D', $legacyToken) === 1
         ) {
             $setGroupedLegacyPaymentCookie($legacyToken);
+        }
+        else {
+            // Un enllaç legacy invàlid/caducat no pot reutilitzar una cookie
+            // segura anterior i acabar mostrant un altre IDPAG.
+            $clearGroupedPaymentCookie();
+            $clearGroupedLegacyPaymentCookie();
         }
 
         // La URL amb bearer no es renderitza, fins i tot després del cutoff.
