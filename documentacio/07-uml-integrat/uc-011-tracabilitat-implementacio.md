@@ -58,6 +58,7 @@
 | Metadata document | sí | sí | integration | implementat |
 | Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests | CI/sif_pre pendent |
 | Inventari complet lot | sí | sí read-only + tancament material amb evidència | inventory tests + material evidence tests | evidència/execució real del lot pendents |
+| Evidència final reconciliació | sí | sí, private append-only + schema + verifier | `HistoricalInvoiceReconciliationEvidenceVerifierTest` + contracte inventory | generar/verificar artefacte real pendent |
 | Política emissor UC-011 | sí | sí, `single` fail-closed | factory/config/tests | implementat; altres emissors bloquejats |
 | Multiemissor transversal | sí | no | UNIQUE globals sense emissor | fora d'abast d'UC-011; només necessari si es volen múltiples emissors |
 | Canal productiu importació | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence + límits NIF/rol | gate/verifier tests + E2E CLI import | configuració/gate/execució real pendents |
