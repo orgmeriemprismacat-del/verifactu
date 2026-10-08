@@ -74,6 +74,8 @@ SIF_DOCUMENT_MAX_BYTES=20971520
 
 ## 4. Variables d'entorn de la intranet
 
+Template de referència sense secrets: `codi-drive/intranet-actual/uc007-runtime.example.env`. Els flags hi queden apagats per defecte i els hosts/secrets són placeholders.
+
 ```text
 SIF_INTERNAL_API_URL=https://pay.prisma.cat/api/factures/query.php
 SIF_INTERNAL_DOCUMENT_API_URL=https://pay.prisma.cat/api/documents/download.php
