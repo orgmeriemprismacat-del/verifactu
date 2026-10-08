@@ -58,7 +58,36 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         // to the one GRUP obligation, not to the payment event.
         $payload['uuid_operation'] = (string) $obligation['UUID_OPERATION'];
 
-        $result = $this->invoices->issueInvoice($payload);
+        try {
+            $result = $this->invoices->issueInvoice($payload);
+        } catch (SifException $exception) {
+            if ($exception->getCode() !== 409) {
+                throw $exception;
+            }
+
+            // Another payment callback may have won the race and emitted the
+            // single GRUP invoice while this callback was preparing its graph.
+            // Re-read the obligation and, only if it is now invoiced, route
+            // this callback to UC-002 instead of turning a valid payment into
+            // a functional incident.
+            $latest = $this->operations->findByUuid(
+                $sifDb,
+                (string) $obligation['UUID_OPERATION'],
+                false
+            );
+            $winnerInvoice = trim((string) ($latest['UUID_FACTURA'] ?? ''));
+            if ($winnerInvoice === '') {
+                throw $exception;
+            }
+
+            return $this->registerSubsequentPayment(
+                $sifDb,
+                $notification,
+                $snapshot,
+                $winnerInvoice
+            );
+        }
+
         $this->operations->updateStatus(
             $sifDb,
             (string) $obligation['UUID_OPERATION'],
