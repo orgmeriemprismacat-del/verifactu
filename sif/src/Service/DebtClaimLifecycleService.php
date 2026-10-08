@@ -13,7 +13,8 @@ final class DebtClaimLifecycleService
         private \PDO $db,
         private DebtClaimCaseRepository $cases,
         private DebtClaimPolicy $policy,
-        private array $manageRoles
+        private array $manageRoles,
+        private ?DebtClaimNotificationService $notifications = null
     ) {
         $this->manageRoles = $this->roles($this->manageRoles);
     }
@@ -213,6 +214,15 @@ final class DebtClaimLifecycleService
                 $now->format('Y-m-d H:i:s.u')
             );
 
+            $notification = null;
+            if ($this->notifications !== null) {
+                $notification = $this->notifications->enqueue(
+                    $this->db,
+                    $case,
+                    $event
+                );
+            }
+
             $reused = (bool) ($event['_reused'] ?? false);
             $eventResult = strtoupper((string) $event['RESULT']);
             $shouldExecute = !$reused;
@@ -240,6 +250,7 @@ final class DebtClaimLifecycleService
                 'policy' => $policy,
                 'case' => $this->caseResult($case),
                 'event' => $this->eventResult($event),
+                'notification' => $notification,
             ];
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $this->db->inTransaction()) {
