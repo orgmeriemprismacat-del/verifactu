@@ -47,7 +47,31 @@ $preflight = runJsonScript(
     [PHP_BINARY, $baseDir . '/scripts/preflight-invoice-issue.php'],
     $baseDir
 );
-$result['preflight'] = $preflight['json'];
+// Export only known boolean checks and check identifiers. Error messages from
+// connection/preflight tooling can include hostnames or sensitive configuration.
+$preflightChecks = is_array($preflight['json']['checks'] ?? null)
+    ? $preflight['json']['checks']
+    : [];
+$preflightFailed = is_array($preflight['json']['failed'] ?? null)
+    ? $preflight['json']['failed']
+    : [];
+$result['preflight'] = [
+    'ok' => ($preflight['json']['ok'] ?? false) === true,
+    'checks' => array_map(
+        static fn ($value): bool => $value === true,
+        array_filter(
+            $preflightChecks,
+            static fn ($key): bool => is_string($key)
+                && preg_match('/^[a-z][a-z0-9_]{0,100}$/D', $key) === 1,
+            ARRAY_FILTER_USE_KEY
+        )
+    ),
+    'failed' => array_values(array_filter(
+        $preflightFailed,
+        static fn ($value): bool => is_string($value)
+            && preg_match('/^[a-z][a-z0-9_]{0,100}$/D', $value) === 1
+    )),
+];
 $result['checks']['preflight_exit_zero'] = $preflight['exit_code'] === 0;
 $result['checks']['preflight_ok'] = ($preflight['json']['ok'] ?? false) === true;
 
@@ -91,7 +115,8 @@ try {
         is_array($queueRows) && count($queueRows) === 1;
 
     $controlStmt = $db->prepare(
-        'SELECT frc.RECORD_ACTION, frc.GENERATOR_VERSION, frc.CORRELATION_ID
+        'SELECT frc.RECORD_ACTION, frc.GENERATOR_VERSION, frc.CORRELATION_ID,
+                frc.PREVIOUS_REGISTRE_ID
          FROM factura_registre_control frc
          INNER JOIN factura_registres fr ON fr.ID = frc.FACTURA_REGISTRE_ID
          WHERE fr.UUID_FACTURA = ?'
@@ -153,20 +178,53 @@ try {
         $issueYear = preg_match('/^(\d{4})-/', $issueDate, $matches) === 1
             ? (int) $matches[1]
             : 0;
-        $expectedPrefix = (string) ($invoice['TIPUS_SERIE'] ?? '')
-            . (string) $fiscalYear . '/';
+        $series = trim((string) ($invoice['TIPUS_SERIE'] ?? ''));
+        $sequence = (int) ($invoice['NUM_SEQ'] ?? 0);
+        $expectedVisibleNumber = sprintf('%s%d/%06d', $series, $fiscalYear, $sequence);
 
         $result['checks']['fiscal_year_matches_issue_date'] =
             $fiscalYear > 0 && $issueYear === $fiscalYear;
         $result['checks']['visible_number_matches_series_and_year'] =
-            $expectedPrefix !== ''
-            && str_starts_with((string) ($invoice['NUM_VISIBLE'] ?? ''), $expectedPrefix);
+            $series !== '' && $fiscalYear > 0 && $sequence > 0
+            && hash_equals($expectedVisibleNumber, (string) ($invoice['NUM_VISIBLE'] ?? ''));
         $result['checks']['invoice_status_issued'] =
             strtoupper((string) ($invoice['ESTAT_FACTURA'] ?? '')) === 'ISSUED';
     } else {
         $result['checks']['fiscal_year_matches_issue_date'] = false;
         $result['checks']['visible_number_matches_series_and_year'] = false;
         $result['checks']['invoice_status_issued'] = false;
+    }
+
+    // Recompute the current hash AND verify that its predecessor is the real
+    // prior fiscal record. HashCalculator alone trusts HASH_FACT_ANT as input.
+    $result['checks']['previous_fiscal_hash_link_valid'] = false;
+    $result['checks']['previous_fiscal_record_control_link_valid'] = false;
+    if (is_array($record)) {
+        $fiscalOrder = (int) ($record['FISCAL_ORDER'] ?? 0);
+        $storedPreviousHash = strtolower(trim((string) ($record['HASH_FACT_ANT'] ?? '')));
+        $storedPreviousId = is_array($controls) && isset($controls[0])
+            ? $controls[0]['PREVIOUS_REGISTRE_ID'] ?? null
+            : null;
+        if ($fiscalOrder === 1) {
+            $result['checks']['previous_fiscal_hash_link_valid'] = $storedPreviousHash === '';
+            $result['checks']['previous_fiscal_record_control_link_valid'] =
+                $storedPreviousId === null || $storedPreviousId === '';
+        } elseif ($fiscalOrder > 1) {
+            $previousStmt = $db->prepare(
+                'SELECT ID, HASH_FACT FROM factura_registres WHERE FISCAL_ORDER = ? LIMIT 1'
+            );
+            $previousStmt->execute([$fiscalOrder - 1]);
+            $previousRecord = $previousStmt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($previousRecord)) {
+                $actualPreviousHash = strtolower(trim((string) ($previousRecord['HASH_FACT'] ?? '')));
+                $result['checks']['previous_fiscal_hash_link_valid'] =
+                    preg_match('/^[0-9a-f]{64}$/D', $actualPreviousHash) === 1
+                    && hash_equals($actualPreviousHash, $storedPreviousHash);
+                $result['checks']['previous_fiscal_record_control_link_valid'] =
+                    $storedPreviousId !== null
+                    && (int) $storedPreviousId === (int) ($previousRecord['ID'] ?? 0);
+            }
+        }
     }
 
     if (is_array($record) && is_array($recordPayload)) {
