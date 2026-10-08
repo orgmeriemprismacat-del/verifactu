@@ -455,7 +455,7 @@ flowchart TD
 | P-AEAT-04 | Detall registre | JS `detail` + registre/intents/incidències | mantenir separació SENT/ESTAT_AEAT |
 | P-AEAT-05 | Intents | attempt UUID/número/estat/CSV/timestamps | evidència protegida només amb control d'accés |
 | P-AEAT-06 | Reconciliació | CSRF + HMAC + rol + hash + latest attempt | prova controlada en preproducció |
-| P-AEAT-07 | Preflight modal | booleans segurs de `AeatPreflight` | incorporar al checklist release |
+| P-AEAT-07 | Preflight modal/CLI | booleans segurs de `AeatPreflight` + gate de `MigrationRunner::inspect()` al CLI | esquema/migracions verds abans d'enviar |
 | P-AEAT-08 | Bridge AJAX | POST + sessió; CSRF per mutació | mantenir secrets només servidor |
 | P-AEAT-09 | API operativa | read/reconcile roles fail-closed | configurar rols reals |
 | P-AEAT-10 | Worker CLI | `--send-test` amb `SIF_AEAT_MODE=test` en development/test/preproduction; `--send-production` només en production + gate | planificació/operació d'entorn i CI del tall |
