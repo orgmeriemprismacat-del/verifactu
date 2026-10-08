@@ -162,6 +162,8 @@ UC-074:
 
 - `approve_rectification`.
 
+`SIF_UC074_CLASSIFICATION_WRITE_ROLES` és una configuració obligatòria pròpia i no reutilitza `SIF_RECTIFICATION_WRITE_ROLES`. A la intranet, `SIF_UC074_CLASSIFICATION_UI_ROLES` pot restringir encara més la presentació del formulari.
+
 Això evita que tenir permís per emetre una rectificativa impliqui automàticament tenir permís per aprovar la classificació fiscal.
 
 Existeix prova negativa específica: actor amb només `rectification_scope` → **403** en UC-074.
@@ -548,3 +550,28 @@ Per tant, la via d'entrega PRE/PROD queda reduïda al contracte controlat:
 `UC-074 classification -> decision_event_uuid -> UC-005 preview -> UC-005 confirm`.
 
 `preview-manual-rectification.php` continua sent read-only/diagnòstic i també conserva decimals exactes.
+
+
+## 20. UI de substitució amb receptor corregit
+
+El formulari UC-074 del perfil inicial suportat exposa, quan es tria `SUBSTITUCIO`, el snapshot de receptor:
+
+- nom/raó social;
+- NIF/CIF;
+- adreça;
+- CP;
+- població;
+- província;
+- país ISO-2;
+- correu.
+
+Nom i NIF/CIF són obligatoris. El bloc `billing` només s'envia en `SUBSTITUCIO`; `DIFERENCIES` el rebutja.
+
+La suite incorpora un E2E específic que exigeix:
+
+- receptor nou persistit a la R;
+- receptor de l'original intacte;
+- `TipoRectificativa=S`;
+- `ImporteRectificacion` derivat de l'original.
+
+La UI mostra també etiquetes descriptives R1–R5 d'acord amb la nomenclatura AEAT, sense convertir-les en una classificació automàtica.
