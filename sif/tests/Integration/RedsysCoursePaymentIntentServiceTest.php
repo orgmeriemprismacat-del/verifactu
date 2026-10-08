@@ -44,6 +44,97 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same('120.00', $snapshot['payment']['contract_total']);
     }
 
+    public function testNormalCourseStagesCommercialOperationLineAndParticipantBeforeIntent(): void
+    {
+        $sifDb = TestDatabase::fresh();
+
+        $result = $this->service()->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000011',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+
+        Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_operation']);
+        Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_operation_line']);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+
+        $operation = $sifDb->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('COURSE_PAYMENT', $operation['OPERATION_TYPE']);
+        Assert::same('CURS_PAYMENT', $operation['SOURCE_TYPE']);
+        Assert::same('ID_INSC:710|IDPAG:700|PAID_BEFORE:2000', $operation['SOURCE_ID']);
+        Assert::same('100.00', (string) $operation['NET_AMOUNT']);
+        Assert::same('INTENT_CREATED', $operation['STATUS']);
+        Assert::same($result['uuid_intent'], $operation['UUID_INTENT']);
+
+        $intent = $sifDb->query(
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER='700000000011'"
+        )->fetchColumn();
+        $snapshot = json_decode((string) $intent, true, 512, JSON_THROW_ON_ERROR);
+        Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
+        Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
+    }
+
+    public function testNormalCourseRetryWithoutOrderReusesSamePaymentEventAndIntent(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+        ]);
+        $second = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+        ]);
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same($first['uuid_operation'], $second['uuid_operation']);
+        Assert::same($first['uuid_operation_line'], $second['uuid_operation_line']);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testFractionalCourseUsesPendingStateAsCommercialEventIdentity(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000012',
+        ]);
+
+        Assert::same('50.00', $first['amount']);
+        Assert::same(
+            'ID_INSC:710|IDPAG:700|PAID_BEFORE:2000',
+            (string) $sifDb->query('SELECT SOURCE_ID FROM commercial_operation')->fetchColumn()
+        );
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true), [
+                'idpag' => 700,
+                'requested_amount' => '40.00',
+                'terminal' => '1',
+                'ds_order' => '700000000013',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     public function testRejectsPartialAmountWhenEnrollmentIsNotFractional(): void
     {
         $sifDb = TestDatabase::fresh();
