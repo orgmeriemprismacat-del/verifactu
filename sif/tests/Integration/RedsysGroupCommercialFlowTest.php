@@ -49,6 +49,16 @@ final class RedsysGroupCommercialFlowTest
             JSON_THROW_ON_ERROR
         );
 
+        Assert::same($intent['uuid_operation'], $storedSnapshot['operation']['uuid']);
+        Assert::same(
+            $intent['operation_line_uuids'][0],
+            $storedSnapshot['items'][0]['operation_line_uuid']
+        );
+        Assert::same(
+            $intent['operation_line_uuids'][1],
+            $storedSnapshot['items'][1]['operation_line_uuid']
+        );
+
         $notifications->recordReceived(
             $db,
             '9500GROUP01',
