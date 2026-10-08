@@ -647,6 +647,38 @@ final class CourseChangeCommandServiceTest
                     'COURSE_CHANGE_TARGET'"
             )->fetchColumn()
         );
+
+        $nextPreview = $service->preview(
+            $actor,
+            $this->input(99, 'B', 'C', '120.00', '130.00', '120.00')
+        );
+        Assert::same('ONE', $nextPreview['invoice_resolution']);
+        Assert::same(
+            '33333333-3333-4333-8333-333333333333',
+            $nextPreview['invoice']['uuid_factura']
+        );
+        Assert::same(
+            'ENROLLMENT_LEDGER_COURSE_CHANGE_TARGET',
+            $nextPreview['paid_amount_source']
+        );
+        Assert::same('120.00', $nextPreview['impact']['paid_amount']);
+        Assert::same(
+            '20.00',
+            $nextPreview['invoice']['payment_allocation_amount']
+        );
+        Assert::same(
+            '120.00',
+            $nextPreview['invoice']['ledger_paid_amount']
+        );
+        Assert::same(
+            'ENROLLMENT_LEDGER',
+            $nextPreview['source_funds']['provenance']
+        );
+        Assert::same(true, $nextPreview['can_confirm']);
+        Assert::same(
+            true,
+            $nextPreview['successive_change']['is_successive']
+        );
     }
 
     public function testSuccessiveChangeLinksPreviousCompletedEvent(): void
