@@ -23,6 +23,22 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'redsys_notifications_table' => false,
+    'redsys_payment_intent_table' => false,
+    'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
+    'group_commercial_staging_present' => is_file(
+        dirname(__DIR__) . '/src/Service/GroupPaymentCommercialStager.php'
+    ) && is_file(
+        dirname(__DIR__) . '/src/Service/RedsysGroupPaymentIntentService.php'
+    ),
+    'group_web_gate_present' => is_file(
+        dirname(__DIR__, 2)
+        . '/codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php'
+    ) && is_file(
+        dirname(__DIR__, 2) . '/codi-drive/web-actual/inc/GroupPaymentGate.php'
+    ),
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -39,6 +55,11 @@ try {
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
+    $checks['redsys_payment_intent_table'] = tableExists($sifDb, 'redsys_payment_intent');
+    $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
+    $checks['commercial_operation_party_table'] = tableExists($sifDb, 'commercial_operation_party');
+    $checks['commercial_operation_line_table'] = tableExists($sifDb, 'commercial_operation_line');
+    $checks['operation_line_invoice_link_table'] = tableExists($sifDb, 'operation_line_invoice_link');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
