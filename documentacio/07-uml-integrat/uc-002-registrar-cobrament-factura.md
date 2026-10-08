@@ -29,6 +29,7 @@ Aquests casos **no són desenvolupament pendent d’UC-002**:
 | Excés sobre pendent | UC-104 |
 | Reassignació/repartiment no determinista | UC-105 |
 | Pagament parcial d’inscripció | UC-023 |
+| Cobrament de reclamació | UC-024; endpoint específic, mai writer genèric UC-002 |
 | TPV/Redsys | UC-025 conciliació |
 | Compensació/saldo | UC-006 |
 
@@ -184,8 +185,10 @@ Una petició no autenticada **no escriu events funcionals de pagament**.
 
 Mitjançant `payment_external_receipt_claim`:
 
-- mateixa referència + mateixa economia → reutilització/reconciliació;
-- mateixa referència + import/moviment/assignació incompatible → conflicte.
+- mateixa referència + mateixa economia i mateixa semàntica d’assignació → reutilització/reconciliació;
+- si existeixen `DS_ORDER` i referència, tots dos es reclamen atòmicament pel mateix `UUID_PAYMENT`;
+- dos identificadors externs que apunten a pagaments diferents → conflicte;
+- mateixa referència + import/moviment/factura/`allocation_type` incompatible → conflicte.
 
 Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARGE pel mateix fet extern acreditat.
 
@@ -199,7 +202,9 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 4. almenys una assignació;
 5. `SUM(payment_allocation)=payment.amount`;
 6. `enrollment_allocations`, si existeix, ha de ser un array i només pot acompanyar un `CHARGE`;
-7. `INSTALLMENT_PAYMENT` exigeix exactament una assignació de factura, `inscription_id > 0` i no pot coexistir amb `enrollment_allocations`.
+7. `INSTALLMENT_PAYMENT` exigeix exactament una assignació de factura, `inscription_id > 0` enter estricte i no pot coexistir amb `enrollment_allocations`;
+8. `CLAIM_PAYMENT` no és admissible a l’endpoint genèric UC-002: retorna conflicte auditable i deriva a UC-024;
+9. `movement_date` ha de ser una data real no futura (`Y-m-d` o `Y-m-d H:i:s`) i `source_channel` ha de pertànyer al catàleg controlat.
 
 `PaymentRepository` afegeix:
 
