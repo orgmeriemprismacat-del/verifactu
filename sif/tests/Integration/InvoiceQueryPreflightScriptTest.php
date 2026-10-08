@@ -56,6 +56,7 @@ final class InvoiceQueryPreflightScriptTest
             "'scope' => 'uc-007-sif-readiness'",
             "'read_only' => true",
             'internal_api_request_request_id_unique',
+            'uniqueSingleColumnIndex',
             'factura_documents_hash_column',
             'factura_documents_storage_ref_column',
             'fact_rels_visible_alumne_column',
