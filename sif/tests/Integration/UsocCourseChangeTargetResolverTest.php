@@ -92,5 +92,13 @@ final class UsocCourseChangeTargetResolverTest
                 'management_fee' => '0.00',
             ]);
         }, 422);
+
+        Assert::throws(SifException::class, static function (): void {
+            (new UsocCourseChangeTargetResolver())->resolve([
+                'target_standard_course_amount' => '1e2',
+                'target_student_course_amount' => '80.00',
+                'management_fee' => '0.00',
+            ]);
+        }, 422);
     }
 }
