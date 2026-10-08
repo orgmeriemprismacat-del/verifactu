@@ -108,6 +108,40 @@ final class RedsysPackEvidenceVerifier
             'SELECT COUNT(*) AS CNT FROM fiscal_queue WHERE UUID_FACTURA = ?',
             [$uuidFactura]
         );
+        $commercialOperation = $intent === null ? null : $this->one(
+            $sifDb,
+            'SELECT UUID_OPERATION, UUID_INTENT, UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT
+             FROM commercial_operation
+             WHERE UUID_INTENT = ?',
+            [(string) ($intent['UUID_INTENT'] ?? '')]
+        );
+        $uuidOperation = trim((string) ($commercialOperation['UUID_OPERATION'] ?? ''));
+        $commercialLines = $uuidOperation === '' ? [] : $this->all(
+            $sifDb,
+            'SELECT UUID_LINE, ORDRE, NET_AMOUNT
+             FROM commercial_operation_line
+             WHERE UUID_OPERATION = ?
+             ORDER BY ORDRE',
+            [$uuidOperation]
+        );
+        $commercialLinks = ($uuidOperation === '' || $uuidFactura === '') ? null : $this->one(
+            $sifDb,
+            'SELECT COUNT(*) AS CNT,
+                    COUNT(DISTINCT oil.UUID_LINE) AS DISTINCT_LINES,
+                    COUNT(DISTINCT fl.ID) AS DISTINCT_INVOICE_LINES,
+                    COALESCE(SUM(
+                        CASE WHEN oil.LINKED_AMOUNT <> col.NET_AMOUNT
+                               OR oil.LINKED_AMOUNT <> fl.TOTAL
+                             THEN 1 ELSE 0 END
+                    ), 0) AS MISMATCH_COUNT,
+                    COALESCE(SUM(oil.LINKED_AMOUNT), 0) AS TOTAL
+             FROM operation_line_invoice_link oil
+             INNER JOIN commercial_operation_line col ON col.UUID_LINE = oil.UUID_LINE
+             INNER JOIN factura_linia fl ON fl.ID = oil.FACTURA_LINE_ID
+             WHERE col.UUID_OPERATION = ?
+               AND fl.UUID_FACTURA = ?',
+            [$uuidOperation, $uuidFactura]
+        );
 
         $inscriptionIds = [];
         $packRelations = 0;
@@ -145,6 +179,7 @@ final class RedsysPackEvidenceVerifier
         $lineTotal = $this->sumMoney(array_column($lines, 'TOTAL'));
         $allocationTotal = $this->money($paymentAllocation['TOTAL'] ?? null);
         $fundTotal = $this->money($funds['TOTAL'] ?? null);
+        $commercialLinkedTotal = $this->money($commercialLinks['TOTAL'] ?? null);
 
         $resultJson = json_decode((string) ($queue['RESULT_JSON'] ?? ''), true);
         $legacySyncExecuted = is_array($resultJson)
@@ -181,6 +216,18 @@ final class RedsysPackEvidenceVerifier
                 && (string) ($payment['ESTAT'] ?? '') === 'CONFIRMED'
                 && (string) ($payment['DS_ORDER'] ?? '') === $dsOrder,
             'invoice_lines_present' => count($lines) >= 2,
+            'commercial_operation_linked' => $commercialOperation !== null
+                && (string) ($commercialOperation['SOURCE_TYPE'] ?? '') === 'PACK_PAYMENT'
+                && (string) ($commercialOperation['UUID_FACTURA'] ?? '') === $uuidFactura
+                && $this->money($commercialOperation['NET_AMOUNT'] ?? null) === $invoiceTotal,
+            'commercial_lines_complete' => count($commercialLines) === count($lines)
+                && count($commercialLines) >= 2
+                && (int) ($commercialLinks['CNT'] ?? 0) === count($commercialLines)
+                && (int) ($commercialLinks['DISTINCT_LINES'] ?? 0) === count($commercialLines)
+                && (int) ($commercialLinks['DISTINCT_INVOICE_LINES'] ?? 0) === count($lines),
+            'commercial_line_amount_matches_invoice' => $commercialLinkedTotal !== null
+                && $commercialLinkedTotal === $invoiceTotal
+                && (int) ($commercialLinks['MISMATCH_COUNT'] ?? -1) === 0,
             'relations_complete' => $packRelations === 1
                 && count($inscriptionIds) >= 2
                 && $relationOrdersMatch,
@@ -205,6 +252,8 @@ final class RedsysPackEvidenceVerifier
             'uuid_job' => (string) ($queue['UUID_JOB'] ?? ''),
             'uuid_factura' => $uuidFactura,
             'uuid_payment' => $uuidPayment,
+            'uuid_operation' => $uuidOperation,
+            'commercial_line_count' => count($commercialLines),
             'uuid_notification' => count($outbox) === 1
                 ? (string) ($outbox[0]['UUID_NOTIFICATION'] ?? '')
                 : '',

@@ -7,12 +7,15 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\LegacyPackSnapshotRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder;
 use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysPackEvidenceVerifier;
 use Prisma\Sif\Service\RedsysPackInvoiceService;
+use Prisma\Sif\Service\RedsysPackPaymentIntentService;
+use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -25,7 +28,7 @@ final class RedsysPackEvidenceVerifierTest
         $evidence = (new RedsysPackEvidenceVerifier())->verify(
             $db,
             $legacy,
-            'ORDERPACKEVIDENCE'
+            '9100EVID001'
         );
 
         Assert::same(true, $evidence['ok']);
@@ -39,10 +42,88 @@ final class RedsysPackEvidenceVerifierTest
         Assert::same($result['uuid_factura'], $evidence['uuid_factura']);
         Assert::same($result['uuid_payment'], $evidence['uuid_payment']);
         Assert::same(true, trim((string) $evidence['uuid_notification']) !== '');
+        Assert::same(true, trim((string) $evidence['uuid_operation']) !== '');
+        Assert::same(2, $evidence['commercial_line_count']);
+        Assert::same(true, $evidence['checks']['commercial_operation_linked']);
+        Assert::same(true, $evidence['checks']['commercial_lines_complete']);
+        Assert::same(true, $evidence['checks']['commercial_line_amount_matches_invoice']);
 
         $encoded = json_encode($evidence);
         Assert::same(false, str_contains((string) $encoded, 'maria@example.test'));
         Assert::same(false, str_contains((string) $encoded, '12345678Z'));
+    }
+
+    public function testFailsClosedWhenCommercialLineEvidenceIsMissing(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $db->exec('DELETE FROM operation_line_invoice_link');
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+
+        Assert::same(false, $evidence['ok']);
+        Assert::same(
+            true,
+            in_array('commercial_lines_complete', $evidence['failed'], true)
+        );
+        Assert::same(
+            true,
+            in_array('commercial_line_amount_matches_invoice', $evidence['failed'], true)
+        );
+    }
+
+    public function testRejectsCompensatingCommercialLineAmountErrors(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $lines = $db->query(
+            'SELECT UUID_LINE FROM operation_line_invoice_link ORDER BY UUID_LINE'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(2, count($lines));
+
+        $increase = $db->prepare(
+            'UPDATE operation_line_invoice_link
+             SET LINKED_AMOUNT = LINKED_AMOUNT + 1.00 WHERE UUID_LINE = ?'
+        );
+        $decrease = $db->prepare(
+            'UPDATE operation_line_invoice_link
+             SET LINKED_AMOUNT = LINKED_AMOUNT - 1.00 WHERE UUID_LINE = ?'
+        );
+        $increase->execute([$lines[0]]);
+        $decrease->execute([$lines[1]]);
+
+        // Aggregate total remains correct, but neither commercial line
+        // matches its actual fiscal line. Global-only checks were insufficient.
+        Assert::same(
+            '210.00',
+            number_format(
+                (float) $db->query(
+                    'SELECT SUM(LINKED_AMOUNT) FROM operation_line_invoice_link'
+                )->fetchColumn(),
+                2,
+                '.',
+                ''
+            )
+        );
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+        Assert::same(false, $evidence['ok']);
+        Assert::same(
+            false,
+            $evidence['checks']['commercial_line_amount_matches_invoice']
+        );
+        Assert::same(
+            true,
+            in_array('commercial_line_amount_matches_invoice', $evidence['failed'], true)
+        );
     }
 
     public function testFailsClosedWhenPackOutboxEvidenceIsMissing(): void
@@ -54,7 +135,7 @@ final class RedsysPackEvidenceVerifierTest
         $evidence = (new RedsysPackEvidenceVerifier())->verify(
             $db,
             $legacy,
-            'ORDERPACKEVIDENCE'
+            '9100EVID001'
         );
 
         Assert::same(false, $evidence['ok']);
@@ -71,6 +152,15 @@ final class RedsysPackEvidenceVerifierTest
                 'ID_PACK' => 77,
                 'TITOL' => 'Benestar docent',
                 'CODI' => 'BDOC',
+            ],
+            'billing' => [
+                'name' => 'Maria Exemple',
+                'nif' => '12345678Z',
+                'email' => 'maria@example.test',
+                'address' => 'Carrer Exemple 1',
+                'cp' => '08001',
+                'city' => 'Barcelona',
+                'country' => 'ES',
             ],
             'payment' => [
                 'idpag' => 910,
@@ -90,32 +180,33 @@ final class RedsysPackEvidenceVerifierTest
             ],
         ];
 
-        $snapshotJson = json_encode(
-            $snapshot,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        $genericIntents = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
         );
-        if ($snapshotJson === false) {
-            Assert::fail('Could not encode PACK snapshot');
-        }
-
-        $db->prepare(
-            "INSERT INTO redsys_payment_intent (
-                UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
-                EXPECTED_AMOUNT, CURRENCY, TERMINAL, SNAPSHOT_JSON,
-                STATUS, CREATED_BY
-             ) VALUES (?, ?, ?, 'PACK', ?, ?, 'EUR', '1', ?, 'CONFIRMED', 'test')"
-        )->execute([
-            '11111111-1111-4111-8111-111111111111',
-            'ORDERPACKEVIDENCE',
-            910,
-            '77',
-            '210.00',
-            $snapshotJson,
+        $intent = (new RedsysPackPaymentIntentService($genericIntents))->create($db, [
+            'ds_order' => '9100EVID001',
+            'idpag' => 910,
+            'source_type' => 'PACK',
+            'source_id' => '77',
+            'expected_amount' => '210.00',
+            'currency' => 'EUR',
+            'terminal' => '1',
+            'created_by' => 'uc015-evidence-test',
+            'snapshot' => $snapshot,
         ]);
+        $storedSnapshot = json_decode(
+            (string) $db->query(
+                "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER='9100EVID001'"
+            )->fetchColumn(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
 
         $notification = $notifications->recordReceived(
             $db,
-            'ORDERPACKEVIDENCE',
+            '9100EVID001',
             910,
             '210.00',
             '0000',
@@ -146,8 +237,8 @@ final class RedsysPackEvidenceVerifierTest
 
         $result = $service->issueFromIntentSnapshot(
             $db,
-            'ORDERPACKEVIDENCE',
-            $snapshot
+            '9100EVID001',
+            $storedSnapshot
         );
 
         $queueResult = $result;
@@ -168,7 +259,7 @@ final class RedsysPackEvidenceVerifierTest
         )->execute([
             '22222222-2222-4222-8222-222222222222',
             (int) $notification['notification_id'],
-            '11111111-1111-4111-8111-111111111111',
+            (string) $intent['uuid_intent'],
             $queueJson,
             $result['uuid_factura'],
             $result['uuid_payment'],

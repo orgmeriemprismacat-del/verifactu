@@ -20,6 +20,7 @@ use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysLegacySyncingProcessor;
 use Prisma\Sif\Service\RedsysPackInvoiceService;
+use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -29,13 +30,14 @@ final class RedsysPackWorkerEndToEndTest
     public function testPackWorkerReplayKeepsFiscalEconomicAndOutboxEffectsIdempotent(): void
     {
         $db = TestDatabase::fresh();
-        $dsOrder = 'ORDERPACKWORKER1';
+        $dsOrder = '9100PACKW01';
         $snapshot = $this->snapshot();
 
-        $intent = (new RedsysPaymentIntentService(
+        $genericIntents = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
-        ))->create($db, [
+        );
+        $intent = (new RedsysPackPaymentIntentService($genericIntents))->create($db, [
             'ds_order' => $dsOrder,
             'idpag' => 910,
             'source_type' => 'PACK',
@@ -88,6 +90,13 @@ final class RedsysPackWorkerEndToEndTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $db->query('SELECT UUID_FACTURA FROM commercial_operation LIMIT 1')->fetchColumn()
+        );
 
         $afterFirst = $db->query(
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT
@@ -121,6 +130,8 @@ final class RedsysPackWorkerEndToEndTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
 
         $afterSecond = $db->query(
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT
@@ -173,6 +184,15 @@ final class RedsysPackWorkerEndToEndTest
                 'ID_PACK' => 77,
                 'TITOL' => 'Benestar docent',
                 'CODI' => 'BDOC',
+            ],
+            'billing' => [
+                'name' => 'Maria Exemple',
+                'nif' => '12345678Z',
+                'email' => 'maria@example.test',
+                'address' => 'Carrer Exemple 1',
+                'cp' => '08001',
+                'city' => 'Barcelona',
+                'country' => 'ES',
             ],
             'payment' => [
                 'idpag' => 910,

@@ -199,6 +199,8 @@ $checks = [
         'scripts/process-credit-compensation.php',
     ]),
     'redsys_pack_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/PackPaymentCommercialStager.php',
+        'src/Service/RedsysPackPaymentIntentService.php',
         'src/Service/RedsysPackInvoiceService.php',
         'scripts/preflight-redsys-pack.php',
         'scripts/preview-redsys-pack.php',
