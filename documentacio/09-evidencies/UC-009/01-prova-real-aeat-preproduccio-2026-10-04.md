@@ -1,6 +1,7 @@
 # UC-009 · Prova externa AEAT amb certificat i porta de declaració responsable
 
 **Data de preparació:** 2026-10-04  
+**Revalidació runtime:** 2026-10-08  
 **Entorn objectiu:** preproducció / servei extern de proves AEAT  
 **Estat actual:** **PENDENT D'EXECUCIÓ AL SERVIDOR DE PREPRODUCCIÓ**  
 **Declaració responsable:** **BORRADOR — NO SUSCRIBIR**
@@ -22,8 +23,10 @@ la declaració responsable.
 2. Aplicar les migracions pendents sobre la BD SIF de preproducció.
 3. Configurar fora del repositori/webroot:
    - `SIF_ENV=preproduction`;
+   - `SIF_AEAT_MODE=test`;
    - `SIF_DB_DSN`, `SIF_DB_USER`, `SIF_DB_PASSWORD`;
-   - `SIF_ISSUER_NIF`;
+   - `SIF_ISSUER_NIF`, `SIF_ISSUER_NAME`;
+   - `SIF_AEAT_SYSTEM_PRODUCER_NIF`, `SIF_AEAT_SYSTEM_PRODUCER_NAME`;
    - `SIF_AEAT_SYSTEM_NAME`, `SIF_AEAT_SYSTEM_ID`,
      `SIF_AEAT_SYSTEM_VERSION`, `SIF_AEAT_INSTALLATION_ID`;
    - `SIF_AEAT_CERT_PATH`, `SIF_AEAT_CERT_PASSWORD`;
@@ -41,7 +44,7 @@ Guardar les sortides operatives en un directori privat separat de l'intent:
 php sif/scripts/preflight-aeat-worker.php > /RUTA_PRIVADA/qualification/preflight.json
 ```
 
-Només continuar si `ready_to_send=true`, `ok=true` i no hi ha alertes.
+Només continuar si `ready_to_send=true`, `ok=true`, `schema.ready=true`, `checks.declared_invoice_scope_valid=true` i no hi ha alertes. Amb la decisió `DEC-AEAT-F3-2026-10-04` vigent, qualsevol F3 és NO-GO abans de xarxa.
 
 ```text
 php sif/scripts/run-aeat-worker.php --send-test > /RUTA_PRIVADA/qualification/worker-result.json
@@ -76,6 +79,8 @@ Resultat mínim esperat per a una alta normal candidata a GO:
 - `integrity_ok=true`;
 - `state=RESPONSE_RECORDED`;
 - HTTP 200 ancorat a l'intent;
+- `aeat_submission_attempt.ENVIRONMENT=preproduction`;
+- `aeat_submission_attempt.RELEASE_ID IS NULL`;
 - `aeat_submission_attempt.STATUS=ACCEPTED`;
 - `fiscal_queue.STATUS=SENT`;
 - CSV real, si el servei el retorna;
@@ -130,3 +135,16 @@ El repositori conté el worker, preflight, persistència d'intents,
 servidor de preproducció que té accés autoritzat al P12 i a la BD. Fins que
 aquesta execució existeixi i sigui revisada, el resultat és **NO-GO
 documental**.
+
+## Gates incorporats a la revalidació 08/10
+
+Abans d'executar el SOAP TEST, el runtime candidat ha de demostrar també:
+
+- `MigrationRunner::inspect()` completament verd;
+- `InvoiceTypeCoverageAuditService` amb `f3_absent=true`;
+- `ready_to_send=true` només després de tots els gates operatius;
+- l'intent TEST queda amb `ENVIRONMENT=preproduction` i `RELEASE_ID=NULL`;
+- errors inesperats del preflight es conserven redactats, sense SQL, paths ni secrets;
+- el panell web ha de coincidir: `schema_ready=true` i `declared_invoice_scope_valid=true`.
+
+Aquesta revalidació no converteix el document en evidència executada: continua **PENDENT D'EXECUCIÓ AL SERVIDOR DE PREPRODUCCIÓ**.
