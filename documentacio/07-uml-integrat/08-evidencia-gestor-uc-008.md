@@ -83,7 +83,10 @@ El verificador comprova:
 - `ACTOR_ROLE` pertany als rols gestors configurats;
 - correlació de cada acció igual a la de la incidència;
 - evidència JSON present a `ADD_EVIDENCE` i `RESOLVE`;
-- consulta exclusivament read-only.
+- consulta exclusivament read-only;
+- `ASSIGN → ADD_EVIDENCE → RESOLVE` en aquest ordre dins del mateix cicle lifecycle;
+- les tres accions executades pel mateix `ACTOR_ID` gestor;
+- el `RESOLVE` acreditat és l'última acció del journal.
 
 ## 5. Gate final
 
@@ -103,7 +106,7 @@ php sif/scripts/validate-uc008-evidence.php \
   | tee uc-008-closure-validation.json
 ```
 
-El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks. En particular, el JSON de menú no és suficient amb la fila `ALREADY_PRESENT`: ha d'acreditar també `scope=uc-008-intranet-bridge-contract`, `environment=preproduction`, `internal_host=pay-pre.prisma.cat`, `panel_host=pay-pre.prisma.cat`, `production_authorized=false`, `internal_client_contract=true`, `panel_launch_contract=true` i `same_origin_surface_contract=true`.
+El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks. En particular, el JSON de menú no és suficient amb la fila `ALREADY_PRESENT`: ha d'acreditar també `scope=uc-008-intranet-bridge-contract`, `environment=preproduction`, `internal_host=pay-pre.prisma.cat`, `panel_host=pay-pre.prisma.cat`, `production_authorized=false`, `internal_client_contract=true`, `panel_launch_contract=true` i `same_origin_surface_contract=true`. L'evidència gestor, a més, ha de tenir `manager_flow_same_cycle=true`, `manager_flow_order_valid=true`, `manager_flow_same_actor=true` i `manager_flow_final_resolve_is_last_action=true`.
 
 ## 6. Traçabilitat
 
