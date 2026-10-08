@@ -137,6 +137,29 @@ try {
         );
     }
 
+    if ($sourceChannel === 'INTRANET'
+        && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+        && trim((string) ($payload['reference'] ?? '')) === ''
+    ) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_EXTERNAL_RECEIPT_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_EXTERNAL_RECEIPT_REQUIRED',
+        ]));
+
+        throw SifException::validation(
+            'Intranet manual payments require a stable external reference'
+        );
+    }
+
     $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
     if ($movementType !== '' && $movementType !== 'CHARGE') {
         $rejection = $auditFactory->build(
