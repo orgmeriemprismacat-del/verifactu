@@ -14,6 +14,36 @@ else {
         getenv('SIF_UC074_CLASSIFICATION_UI_ENABLED') === '1';
     $sifUc005Csrf = '';
 
+    if ($sifUc074ClassificationUiEnabled) {
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
+
+        $configuredUc074UiRoles = array_values(array_filter(array_map(
+            static fn ($role) => strtoupper(trim((string) $role)),
+            explode(
+                ',',
+                (string) (
+                    getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
+                        ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
+                        ?: getenv('SIF_RECTIFICATION_WRITE_ROLES')
+                        ?: ''
+                )
+            )
+        )));
+
+        try {
+            [, $currentSifRoles] = SifAuthenticatedActor::fromUser($user);
+            $currentSifRoles = array_values(array_filter(array_map(
+                static fn ($role) => strtoupper(trim((string) $role)),
+                $currentSifRoles
+            )));
+            $sifUc074ClassificationUiEnabled =
+                $configuredUc074UiRoles !== []
+                && array_intersect($configuredUc074UiRoles, $currentSifRoles) !== [];
+        } catch (Throwable $exception) {
+            $sifUc074ClassificationUiEnabled = false;
+        }
+    }
+
     if ($sifUc005RectificationUiEnabled || $sifUc074ClassificationUiEnabled) {
         require_once __DIR__ . '/SifRectificationAccess.php';
         $sifUc005Csrf = SifRectificationAccess::csrfToken();
