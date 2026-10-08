@@ -404,10 +404,11 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 ### Variables d'E2E UC-010
 
 - `SIF_E2E_VERSION_PANEL_URL`: URL HTTPS del panell UC-010 de `test`/preproducció.
-- `SIF_E2E_VERSION_EXPECTED_HOST`: host esperat del panell en preproducció; evita provar accidentalment contra producció.
+- `SIF_E2E_VERSION_EXPECTED_HOST`: host esperat exacte del panell; és obligatori tant en `test` com en preproducció i ha de ser diferent de `SIF_PRODUCTION_HOST` (default `pay.prisma.cat`).
 - `SIF_E2E_VERSION_ACTOR_ID`: actor sintètic del launch read-only; default `uc010-e2e-reader`.
 - `SIF_E2E_VERSION_READ_ROLE`: rol de lectura a usar al launch; si és buit s'agafa el primer `SIF_VERSION_READ_ROLES`.
-- `SIF_UC010_E2E_MUTATION_ENABLED=1`: doble gate obligatori per executar el flux backend que crea/reutilitza candidata, declaració i activació a `test`/preproducció.
+- `SIF_UC010_E2E_MUTATION_ENABLED=1`: gate explícit per executar el flux backend que crea/reutilitza candidata, declaració i activació a `test`/preproducció.
+- `SIF_UC010_E2E_EXPECTED_DB`: nom exacte retornat per `SELECT DATABASE()`; és obligatori en mode `--execute` i ha de coincidir abans de qualsevol mutació.
 - `SIF_UC010_E2E_MANAGE_ROLE`: rol manage explícit per l'E2E controlat; si és buit s'usa el primer configurat.
 - `SIF_UC010_E2E_APPROVER_ID` / `SIF_UC010_E2E_ACTIVATOR_ID`: actors sintètics auditables del flux controlat; per defecte són diferents.
 
@@ -428,7 +429,7 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 3. Executar `e2e-version-panel.php` per validar HMAC, 303, cookie, sessió, CSRF, runtime/list i logout sense mutacions.
 4. Preparar una declaració física de prova sota `SIF_DECLARATION_ROOT` i, si s'exigeix, una evidència UC-85 vàlida.
 5. Fer primer dry-run: `php sif/scripts/e2e-version-governance-preproduction.php VERSION_CODE DECL_VERSION STORAGE_KEY RUN_ID [BACKUP_UUID]`.
-6. Només en entorn controlat, habilitar `SIF_UC010_E2E_MUTATION_ENABLED=1` i repetir amb `--execute`. El flux és idempotent per `RUN_ID` i verifica candidat → declaració → preflight → activació → replay → evidència.
+6. Només en entorn controlat, configurar també `SIF_UC010_E2E_EXPECTED_DB` amb el nom exacte de la BD, habilitar `SIF_UC010_E2E_MUTATION_ENABLED=1` i repetir amb `--execute`. El script compara `SELECT DATABASE()` abans d'escriure. El flux és idempotent per `RUN_ID` i verifica candidat → declaració → preflight → activació → replay → evidència.
 7. Executar `php sif/scripts/verify-version-governance-preproduction.php UUID_VERSION` i conservar el JSON final agregat.
 
 Cap dels scripts UC-010 autoritza producció; els dos E2E rebutgen entorns fora de `test`/`preproduction`.
