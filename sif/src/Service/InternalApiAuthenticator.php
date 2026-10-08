@@ -16,8 +16,11 @@ final class InternalApiAuthenticator
     ) {
         $this->keyId = trim($this->keyId);
 
-        if ($this->keyId === '' || $this->secret === '') {
+        if ($this->keyId === '' || strlen($this->keyId) > 128) {
             throw new \RuntimeException('Internal API authentication is not configured');
+        }
+        if (strlen($this->secret) < 32) {
+            throw new \RuntimeException('Internal API secret must be at least 32 characters');
         }
 
         $this->maxClockSkewSeconds = max(30, min(900, $this->maxClockSkewSeconds));
