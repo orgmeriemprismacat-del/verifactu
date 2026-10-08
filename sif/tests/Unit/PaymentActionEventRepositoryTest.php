@@ -51,6 +51,34 @@ final class PaymentActionEventRepositoryTest
         });
     }
 
+    public function testStorageLengthViolationsAreRejectedBeforeDatabaseWrite(): void
+    {
+        $repository = new PaymentActionEventRepository(new UuidGenerator());
+        $pdo = new class extends \PDO {
+            public function __construct()
+            {
+            }
+        };
+
+        foreach ([
+            ['correlation_id' => str_repeat('C', 121)],
+            ['request_id' => str_repeat('R', 121)],
+            ['actor_id' => str_repeat('A', 121)],
+            ['actor_role' => str_repeat('G', 81)],
+            ['reason_code' => str_repeat('X', 81)],
+            ['error_code' => str_repeat('E', 81)],
+        ] as $override) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $repository->append(
+                    $pdo,
+                    self::event($override)
+                ),
+                422
+            );
+        }
+    }
+
     public function testUnknownActionIsRejectedBeforeDatabaseWrite(): void
     {
         $repository = new PaymentActionEventRepository(new UuidGenerator());
