@@ -28,4 +28,11 @@ final class PaymentOutcomeMapper
             ? $code
             : 500;
     }
+
+    public function publicMessage(\Throwable $exception): string
+    {
+        return $this->status($exception) >= 500
+            ? 'Internal server error'
+            : $exception->getMessage();
+    }
 }
