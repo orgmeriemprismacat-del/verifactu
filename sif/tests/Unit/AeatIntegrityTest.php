@@ -86,20 +86,28 @@ final class AeatIntegrityTest
         );
         Assert::same(
             true,
-            new AeatSubmissionAttemptRepository('production') instanceof AeatSubmissionAttemptRepository
+            new AeatSubmissionAttemptRepository(
+                'production',
+                'REL-20261008-INTEGRITY'
+            ) instanceof AeatSubmissionAttemptRepository
         );
         Assert::throws(
             \InvalidArgumentException::class,
-            fn () => new AeatSubmissionAttemptRepository('test')
+            fn () => new AeatSubmissionAttemptRepository('production')
         );
         Assert::throws(
             \InvalidArgumentException::class,
-            fn () => new AeatSubmissionAttemptRepository('development')
+            fn () => new AeatSubmissionAttemptRepository(
+                'preproduction',
+                'REL-20261008-NOT-ALLOWED'
+            )
         );
-        Assert::throws(
-            \InvalidArgumentException::class,
-            fn () => new AeatSubmissionAttemptRepository('staging')
-        );
+        foreach (['test', 'development', 'staging'] as $environment) {
+            Assert::throws(
+                \InvalidArgumentException::class,
+                fn () => new AeatSubmissionAttemptRepository($environment)
+            );
+        }
     }
 
     private function withEvidence(callable $test): void
