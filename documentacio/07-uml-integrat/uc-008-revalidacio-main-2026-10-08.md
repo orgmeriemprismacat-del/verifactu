@@ -111,6 +111,16 @@ La reauditoria de traçabilitat ha detectat que els productors automàtics docum
 
 A partir d'aquest tall, lifecycle manual, documents, AEAT i Redsys escriuen una alta nova com **capçalera + OPEN append-only**; els retries idempotents reutilitzen l'expedient sense duplicar el journal. Les proves de cada productor exigeixen explícitament aquesta acció.
 
+### 4 quater. Cerca estructural de bypassos d'obertura
+
+S'ha revisat la superfície executable del SIF buscant referències a `IncidentRepository`, `open()`, `openDetailed()` i `openDetailedWithJournal()`:
+
+- **206** fitxers de `sif/src/Service`;
+- **32** superfícies PHP de `sif/public`;
+- **110** scripts PHP de `sif/scripts`.
+
+No s'ha localitzat cap productor executable que continuï obrint una incidència nova mitjançant `openDetailed()` cru. Els productors trobats entren per `openDetailedWithJournal()`, `IncidentLifecycleService::open()` o `IncidentRepository::open()`, i aquests dos últims desemboquen també en la via journalitzada.
+
 ## 5. Pendent obligatori
 
 Abans de `ENVIRONMENT_CLOSED` cal:
