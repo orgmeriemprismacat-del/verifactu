@@ -220,7 +220,7 @@ endif
 if (Ds_Response autoritzat?) then (Sí)
   :SELECT inscripció per IDPAG;
   :SELECT curs;
-  :Enviar avisos interns;
+  :Preparar avisos legacy per enviar només post-COMMIT;
   :Calcular factura_relacionada;
   :Calcular ordre fiscal amb últim+1;
   :INSERT factures;
@@ -231,7 +231,9 @@ if (Ds_Response autoritzat?) then (Sí)
   if (fraccionat?) then (Sí)
     :UPDATE FRACCIO;
   endif
-  :Enviar correus i altres efectes;
+  :COMMIT de la transacció BD;
+  :Alliberar named lock global;
+  :Executar correus legacy diferits; si SMTP falla, registrar error sense rollback;
 else (No)
   :Camí de denegació/error;
 endif
