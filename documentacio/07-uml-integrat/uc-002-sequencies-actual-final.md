@@ -141,10 +141,11 @@ API-->>UI: contracte final documentat
 UI-->>Op: estat
 ```
 
-Resten fora d’aquest diagrama: productors server-side de draft per orígens sense factura, orquestradors UC-104/105 i situació consolidada de família fiscal. L’API UC-002 ja retorna `outcome` tipificat i audita JSON/rol rebutjats després d’autenticació HMAC.
+Queden fora de l’abast funcional d’UC-002: emissió/draft quan no existeix factura (UC-001/origen), orquestradors UC-104/105 i consolidació de família fiscal (UC-005). L’API UC-002 ja retorna `outcome` tipificat i audita JSON/rol rebutjats després d’autenticació HMAC.
 
 ## 6. Verificació
 
-- Proves específiques UC-002 existeixen i cobreixen la frontera intranet i l’API autenticada.
-- El workflow `SIF PHP MySQL tests` del HEAD 2026-10-06 no aporta una execució verda útil; el job consultat no exposa passos.
-- Per tant els diagrames ACTUAL són **verificats estàticament al repositori**, però no `runtime accepted`.
+- Proves específiques UC-002 cobreixen frontera intranet/API, idempotència, referència externa, ledger per inscripció i contracte `outcome`.
+- Els workflows del PR #215 del 2026-10-08 fallen abans d’exposar el primer step, inclosos workflows sense MySQL; no hi ha evidència que una prova UC-002 s’hagi executat i fallat.
+- `preflight-uc002-payment.php` i `verify-uc002-payment-evidence.php` deixen preparada una ruta de verificació controlada en `sif_test*`/preproducció.
+- Per tant els diagrames ACTUAL són **verificats estàticament al repositori**, però encara no `runtime accepted`.
