@@ -52,6 +52,26 @@ final class CourseChangeEconomicPlannerTest
         Assert::same('20.00', $credit['excess_amount']);
     }
 
+    public function testCreditExcessRejectsMissingAuthoritativeHolder(): void
+    {
+        $preview = $this->preview('100.00', '80.00', '100.00');
+        $preview['invoice_resolution'] = 'NONE';
+        $preview['invoice'] = null;
+        $preview['holder'] = ['name' => '', 'nif_cif' => ''];
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($preview): void {
+                (new CourseChangeEconomicPlanner())->plan(
+                    $preview,
+                    ['excess_resolution' => 'CREDIT'],
+                    true
+                );
+            },
+            409
+        );
+    }
+
     public function testRefundExcessRejectsMissingInvoiceContext(): void
     {
         $preview = $this->preview('100.00', '80.00', '100.00');
@@ -111,6 +131,10 @@ final class CourseChangeEconomicPlannerTest
             'source_enrollment_id' => 10,
             'target_course' => 'CURS-B',
             'invoice_resolution' => 'ONE',
+            'holder' => [
+                'name' => 'Client Test',
+                'nif_cif' => '12345678Z',
+            ],
             'balance' => ['available' => $balance],
             'impact' => [
                 'paid_amount' => $paid,
