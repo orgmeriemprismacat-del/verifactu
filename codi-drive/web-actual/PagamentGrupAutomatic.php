@@ -718,9 +718,27 @@ class PagamentGrupAutomatic {
          $valueInputPayPayed = $preuPagat;
       }
 
-      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='"
+         . (int) $this->obtenirIdPag()
+         . "'>";
+      if ($this->tipusInsc === 'G') {
+         $dniInscrit = htmlspecialchars(
+            $this->obtenirDni()->obtenirText(),
+            ENT_QUOTES,
+            'UTF-8'
+         );
+         $emailInscrit = htmlspecialchars(
+            $this->obtenirCorreu()->obtenirText(),
+            ENT_QUOTES,
+            'UTF-8'
+         );
+         $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value='"
+            . $dniInscrit
+            . "'>";
+         $textInputs .= "<input type='hidden' id='email' name='email' value='"
+            . $emailInscrit
+            . "'>";
+      }
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
