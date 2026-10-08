@@ -344,14 +344,20 @@ endif
 :Carregar snapshot de la intenció;
 :LegacyCourseInvoicePayloadBuilder.build();
 :RedsysInvoicePayloadBuilder exigeix VALIDATED;
-:InvoiceService.issueInvoice();
-if (idempotència reutilitza resultat?) then (Sí)
-  :Retornar UUIDs existents;
+:Consultar invoice_before_payment_coverage per relació INSCRIPCIO;
+if (Factura UC-004 prèvia?) then (Sí)
+  :PaymentService.registerPayment sobre UUID_FACTURA existent;
+  :No crear segona factura ni nou registre fiscal;
 else (No)
-  :Crear factura/línies/registre/cua AEAT;
-  :Crear payment_transaction/allocation;
+  :InvoiceService.issueInvoice();
+  if (idempotència reutilitza resultat?) then (Sí)
+    :Retornar UUIDs existents;
+  else (No)
+    :Crear factura/línies/registre/cua AEAT;
+    :Crear payment_transaction/allocation;
+  endif
 endif
-:CourseEnrollmentFundAllocationService valida CHARGE/factura/línia/import;
+:CourseEnrollmentFundAllocationService valida CHARGE + payment_allocation + línia + saldo disponible;
 :Crear/reutilitzar enrollment_fund_movement EXTERNAL_ALLOCATION per DS_ORDER + ID_INSC;
 if (Falla atribució quantitativa?) then (Sí)
   :Retry/incidència sense projectar pagament al llegat;
@@ -435,7 +441,7 @@ stop
 @enduml
 ```
 
-**Evidència A14-17 — 02/10/2026:** `CourseEnrollmentFundAllocationServiceTest` cobreix alta/reús, trams parcials i mismatch fail-closed; `RedsysCourseEndToEndSimulatedTest` exigeix un únic moviment al complet/duplicat i dos moviments amb suma contractual al parcial→complet. El PR #95 té `SIF PHP MySQL tests` **841 passed / 0 failed** i `SIF checks`, `UC-111` i `UC-004` verds.
+**Evidència A14-17 — revalidada 08/10/2026:** històricament, `CourseEnrollmentFundAllocationServiceTest` i `RedsysCourseEndToEndSimulatedTest` van quedar coberts al PR #95 amb **841 passed / 0 failed**. El PR #227 amplia el contracte: factura UC-004 prèvia reutilitzada sense segona factura i una mateixa línia de 120 pot absorbir dos Redsys de 50+70 mitjançant `payment_allocation` i `EXTERNAL_ALLOCATION` separats. La nova cobertura està **implementada però pendent d'execució efectiva** perquè GitHub Actions continua sense runner.
 
 ## 8. Cobertura i límits
 
