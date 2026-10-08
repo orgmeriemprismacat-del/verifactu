@@ -14,7 +14,9 @@
 | `build-release-manifest.php` | no existia | builder fail-closed |
 | `preflight-version-governance.php` | no existia | gate tècnic read-only |
 | `verify-version-governance-evidence.php` | no existia | evidència postactivació read-only |
-| `verify-version-governance-preproduction.php` | no existia | agrega preflight + evidència en test/preproducció |
+| `verify-version-governance-preproduction.php` | no existia | agrega preflight + panell E2E + evidència en test/preproducció |
+| `e2e-version-panel.php` | no existia | HMAC/sessió/CSRF/runtime/list/logout read-only |
+| `e2e-version-governance-preproduction.php` | no existia | dry-run + backend E2E mutador amb triple guard |
 | Guards SQL UC-010 | STATUS sense exclusió física | singleton + unique guard + CHECKs + triggers |
 
 ## 2. Intranet · `sif-verifactu.php`
@@ -397,13 +399,41 @@ B -->|No| X[exit 1]
 B -->|Sí| C{UUID vàlida?}
 C -->|No| X
 C -->|Sí| D[executar preflight-version-governance.php]
-D --> E[executar verify-version-governance-evidence.php UUID]
-E --> F[validar exit/ok/UUID/environment]
-F --> G{tots els checks true?}
-G -->|No| H[ok=false + failed]
-G -->|Sí| I[ok=true]
-H --> J[production_authorized=false]
-I --> J
+D --> E[executar e2e-version-panel.php read-only]
+E --> F[executar verify-version-governance-evidence.php UUID]
+F --> G[validar exits/ok/UUID/environment]
+G --> H{tots els checks true?}
+H -->|No| I[ok=false + failed]
+H -->|Sí| J[ok=true]
+I --> K[production_authorized=false]
+J --> K
 ```
 
 És estrictament read-only: no crea candidata, no vincula declaració i no activa cap versió.
+
+
+## 15. CLI · `e2e-version-governance-preproduction.php`
+
+```mermaid
+flowchart TD
+A[Args] --> B{env test/preproduction?}
+B -->|No| X[exit 1]
+B -->|Sí| C[validar version/declaration/storage/run/backup/rol]
+C --> D[inspeccionar runtime read-only]
+D --> E{--execute?}
+E -->|No| F[dry-run: JSON sense mutacions]
+E -->|Sí| G{SIF_UC010_E2E_MUTATION_ENABLED=1?}
+G -->|No| X
+G -->|Sí| H[register candidate idempotent]
+H --> I[attach declaration idempotent]
+I --> J{candidate DRAFT?}
+J -->|Sí| K[preflight activator]
+J -->|ACTIVE replay| L[replay path]
+K --> M[activate]
+L --> M
+M --> N[repetir activate mateix key]
+N --> O{reused=true?}
+O -->|No| X
+O -->|Sí| P[SifVersionEvidenceVerifier]
+P --> Q[JSON production_authorized=false]
+```
