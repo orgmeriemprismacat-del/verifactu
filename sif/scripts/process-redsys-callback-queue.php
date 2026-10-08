@@ -144,9 +144,17 @@ try {
             ),
             new PackEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            $coveredInvoicePayments
         ),
-        new RedsysGroupInvoiceService($notifications, new LegacyGroupSnapshotRepository(), new LegacyGroupInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        new RedsysGroupInvoiceService(
+            $notifications,
+            new LegacyGroupSnapshotRepository(),
+            new LegacyGroupInvoicePayloadBuilder(),
+            $redsysPayloads,
+            $invoiceService,
+            $coveredInvoicePayments
+        ),
         new RedsysGiftInvoiceService(
             $notifications,
             new LegacyGiftSnapshotRepository(),
@@ -163,7 +171,15 @@ try {
                 new NotificationOutboxRepository(new UuidGenerator())
             )
         ),
-        new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        new RedsysUsocInvoiceService(
+            $notifications,
+            new LegacyUsocSnapshotRepository(),
+            new LegacyUsocInvoicePayloadBuilder(),
+            $redsysPayloads,
+            $invoiceService,
+            null,
+            $coveredInvoicePayments
+        ),
     ]);
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
