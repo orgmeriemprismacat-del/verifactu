@@ -123,7 +123,7 @@ Dins la mateixa transacció fiscal:
 
 1. lock `FOR UPDATE`;
 2. exigir `COVERAGE_MODE=ALLOCATED`;
-3. congelar/validar `CAPACITY_CENTS` des del total autoritatiu de l'operació (per curs fraccionat, l'import total `A_PAGAR` de la inscripció, no l'import de la fracció). **Bloqueig tècnic actual:** `LegacyCourseInvoicePayloadBuilder` converteix el pagament actual en `totals.total` i no incorpora `A_PAGAR` complet al payload fiscal immutable; per tant la capacitat s'ha de capturar en un context de coverage separat/versionat abans d'integrar el claim a `InvoiceService`, per no alterar hashes idempotents històrics;
+3. congelar/validar `CAPACITY_CENTS` des d'un context de coverage autoritatiu. `A_PAGAR` queda ara obligatòriament congelat als nous intents Redsys i funciona com a **límit superior legacy**, però no és necessàriament la capacitat fiscal exacta quan hi ha descomptes/promocions. `LegacyCourseInvoicePayloadBuilder` converteix el pagament actual en `totals.total` i no incorpora aquest context al payload fiscal immutable; abans d'integrar el claim a `InvoiceService` cal definir/versionar un `coverage_context` separat que resolgui fracció + descompte sense alterar hashes idempotents històrics;
 4. calcular suma `COVERED_CENTS` activa;
 5. exigir `sum + new <= CAPACITY_CENTS`;
 6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
