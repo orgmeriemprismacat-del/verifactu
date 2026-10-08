@@ -187,7 +187,11 @@ Esperat en cas compatible:
 - un únic CHARGE per `DS_ORDER`;
 - cap nova numeració fiscal;
 - `covered_origin_count` igual al nombre d'inscripcions cobertes;
-- efectes posteriors específics de variant executats sobre el mateix UUID.
+- efectes posteriors específics de variant executats sobre el mateix UUID;
+- `verify-redsys-callback-evidence.php DS_ORDER` retorna `ok=true`;
+- `invoice_origin_set_matches_snapshot=true`;
+- `uc004_coverage_complete_if_reused=true`;
+- `origin_set_matches_snapshot=true` a l'evidència resumida.
 
 Repetir amb:
 1. només una part de les inscripcions coberta;
@@ -265,6 +269,7 @@ Per cada prova o canvi de fase:
 - `DS_ORDER` i `UUID_JOB`;
 - `UUID_FACTURA` i `UUID_PAYMENT` quan existeixin;
 - JSON de preflight i health;
+- JSON de `verify-redsys-callback-evidence.php DS_ORDER`;
 - JSON del worker;
 - estat de la cua abans/després;
 - resultat dels casos nominal, duplicat, retry, stale lock i factura UC-004;
@@ -284,7 +289,9 @@ Per cada prova o canvi de fase:
 - worker/timer actiu i observat;
 - drain acreditat;
 - callback legacy retirat/fail-closed en cutover;
-- reconstrucció `DS_ORDER → notification → job → invoice → payment` completa.
+- reconstrucció `DS_ORDER → notification → job → invoice → payment` completa;
+- per fluxos amb origen `INSCRIPCIO`, `invoice_origin_set_matches_snapshot=true`;
+- si `invoice_before_payment_reused=true`, també `uc004_coverage_complete_if_reused=true`.
 
 **NO-GO** si:
 
@@ -292,6 +299,7 @@ Per cada prova o canvi de fase:
 - hi ha `PROCESSED` sense factura/payment;
 - hi ha workers PROCESSING sense propietari o stale no recuperats;
 - una factura UC-004 pot duplicar-se;
+- el conjunt d'orígens persistit no coincideix amb el snapshot congelat;
 - no hi ha evidència de worker real;
 - el drain no està acreditat;
 - qualsevol callback legacy encara pot facturar després del cutover.
