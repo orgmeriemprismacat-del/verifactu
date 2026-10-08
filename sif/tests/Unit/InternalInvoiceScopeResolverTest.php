@@ -37,6 +37,23 @@ final class InternalInvoiceScopeResolverTest
         Assert::same('SUPORT', $actor['invoice_scope_role']);
     }
 
+    public function testOverlappingFullAndMinimalRoleConfigurationFailsClosed(): void
+    {
+        $resolver = new InternalInvoiceScopeResolver(
+            ['FACTURACIO', 'SUPORT'],
+            ['SUPORT', 'CONSULTA']
+        );
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $resolver->resolve([
+                'actor_id' => 'operator-overlap',
+                'roles' => ['FACTURACIO'],
+            ]),
+            403
+        );
+    }
+
     public function testUnknownRoleAndMissingActorFailClosed(): void
     {
         $resolver = new InternalInvoiceScopeResolver(['FACTURACIO'], ['SUPORT']);
