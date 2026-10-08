@@ -76,16 +76,18 @@ final class PaymentService
             );
         }
 
+        $savepoint = 'sif_payment_create_attempt';
+        $db->exec('SAVEPOINT ' . $savepoint);
+
         try {
             $created = $this->payments->createPayment($db, $payload);
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+        } catch (\Throwable $exception) {
+            $this->rollbackCreateAttempt($db, $savepoint);
 
-            return $this->finalizeResult($db, $payload, [
-                'ok' => true,
-                'idempotency_reused' => false,
-                'uuid_payment' => $created['uuid_payment'],
-            ], $afterPersist);
-        } catch (\PDOException $exception) {
-            if (!$this->isDuplicateKeyException($exception)) {
+            if (!$exception instanceof \PDOException
+                || !$this->isDuplicateKeyException($exception)
+            ) {
                 throw $exception;
             }
 
@@ -96,6 +98,7 @@ final class PaymentService
             );
             if ($existing !== null) {
                 $this->assertSamePayload($payload, $existing);
+
                 return $this->finalizeResult(
                     $db,
                     $payload,
@@ -104,9 +107,18 @@ final class PaymentService
                 );
             }
 
-            $external = $this->payments->findByExternalReceipt($db, $payload, true);
+            $external = $this->payments->findByExternalReceipt(
+                $db,
+                $payload,
+                true
+            );
             if ($external !== null) {
-                $this->assertSameEconomicReceipt($db, $payload, $external);
+                $this->assertSameEconomicReceipt(
+                    $db,
+                    $payload,
+                    $external
+                );
+
                 return $this->finalizeResult(
                     $db,
                     $payload,
@@ -117,6 +129,12 @@ final class PaymentService
 
             throw $exception;
         }
+
+        return $this->finalizeResult($db, $payload, [
+            'ok' => true,
+            'idempotency_reused' => false,
+            'uuid_payment' => $created['uuid_payment'],
+        ], $afterPersist);
     }
 
     private function createOrReusePayment(
@@ -200,6 +218,22 @@ final class PaymentService
                 throw $original;
             }
         );
+    }
+
+    private function rollbackCreateAttempt(
+        \PDO $db,
+        string $savepoint
+    ): void {
+        try {
+            $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+        } catch (\Throwable $rollbackException) {
+            throw new \RuntimeException(
+                'Could not rollback partial payment create attempt',
+                0,
+                $rollbackException
+            );
+        }
     }
 
     private function finalizeResult(
