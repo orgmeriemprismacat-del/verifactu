@@ -256,6 +256,7 @@ erDiagram
 - `chk_sif_version_activation_status_uc010`;
 - `chk_sif_declaration_status_uc010`: només `APPROVED`;
 - `chk_sif_version_state_singleton_uc010`;
+- `trg_sif_version_activation_validate_insert`: exigeix ACTIVE/runtime/singleton/declaració/previous/backup-env coherents;
 - `trg_sif_version_activation_no_update`;
 - `trg_sif_version_activation_no_delete`;
 - `trg_sif_version_state_no_delete`;
@@ -263,6 +264,7 @@ erDiagram
 - `trg_sif_version_validate_insert`: una versió nova només pot néixer `DRAFT`;
 - `trg_sif_version_validate_update`: identitat/evidència immutable + transicions `DRAFT→ACTIVE→SUPERSEDED`;
 - `trg_sif_version_no_delete`;
+- `trg_sif_declaration_validate_insert`: només sobre versió DRAFT + evidència/idempotència vàlida;
 - `trg_sif_declaration_no_update`;
 - `trg_sif_declaration_no_delete`.
 
