@@ -68,6 +68,40 @@ final class FiscalCorrectionDecisionResolverTest
         Assert::same('2026-10', $resolved['policy_version']);
     }
 
+    public function testRejectsDecisionFromDifferentSifEnvironment(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = ['mode' => 'DIFERENCIES'];
+        $eventUuid = $this->appendDecision($db, 'invoice-uc005', $input);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->resolver(null, 'PRODUCTION')->resolve(
+                $db,
+                $eventUuid,
+                'invoice-uc005',
+                $input
+            ),
+            409
+        );
+    }
+
+    public function testAcceptsDecisionFromCurrentSifEnvironment(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = ['mode' => 'DIFERENCIES'];
+        $eventUuid = $this->appendDecision($db, 'invoice-uc005', $input);
+
+        $resolved = $this->resolver(null, 'TEST')->resolve(
+            $db,
+            $eventUuid,
+            'invoice-uc005',
+            $input
+        );
+
+        Assert::same('RECTIFICATION', $resolved['decision']);
+    }
+
     public function testRejectsDecisionEventForDifferentInvoice(): void
     {
         $db = TestDatabase::fresh();
@@ -174,13 +208,16 @@ final class FiscalCorrectionDecisionResolverTest
         ];
     }
 
-    private function resolver(?string $expectedPolicyVersion = null): FiscalCorrectionDecisionResolver
-    {
+    private function resolver(
+        ?string $expectedPolicyVersion = null,
+        ?string $expectedSourceEnvironment = null
+    ): FiscalCorrectionDecisionResolver {
         return new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(),
             new FiscalCorrectionDecisionGuard(),
             null,
-            $expectedPolicyVersion
+            $expectedPolicyVersion,
+            $expectedSourceEnvironment
         );
     }
 }
