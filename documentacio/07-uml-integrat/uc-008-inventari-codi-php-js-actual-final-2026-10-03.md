@@ -68,7 +68,7 @@ El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents p
 | AJAX read-only | `codi-drive/intranet-actual/ajax/sif/sifIncidents.php` | `87aa720f9d4b8aab102a29baacdc75cf2732d20a` | IMPLEMENTAT |
 | AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `482a98e77402cdb9a45fc75c22410ecbc471ca26` | IMPLEMENTAT |
 | Preflight bridge/config | `codi-drive/intranet-actual/preflight-sif-verifactu-bridge.php` | `7c9fd37c367ce227c616501315ba161c7fef854d` | IMPLEMENTAT |
-| Preflight menú BD | `codi-drive/intranet-actual/preflight-sif-verifactu-menu.php` | `93b7aa31a0a5e9b90a8e2588ef169d5c167b12c9` | IMPLEMENTAT |
+| Preflight menú BD | `codi-drive/intranet-actual/preflight-sif-verifactu-menu.php` | `3962674f58994c8447be2f44a59a61cae2be8f64` | IMPLEMENTAT |
 
 La frontera està ben separada:
 
@@ -117,7 +117,7 @@ Per tant, `A-INC-06 FINAL` és una derivació traçable, no una mutació genèri
 | Verificador preproducció | `sif/scripts/verify-incidents-panel-preproduction.php` | `2019751f1fb5eb3107592f52fcf0da91a80d10f2` | IMPLEMENTAT |
 | Preparador gestor | `sif/scripts/prepare-incident-manager-e2e.php` | `43ee53b4c032844c6f09efa12cb860668a37fdcb` | IMPLEMENTAT |
 | Verificador evidència gestor | `sif/scripts/verify-incident-manager-evidence.php` | `74c4610707c9b5cf3450484cae205064cad3dccb` | IMPLEMENTAT |
-| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `91153599612aa51626c7bab2816e52ac2645526e` | IMPLEMENTAT |
+| Gate final d'evidències | `sif/scripts/validate-uc008-evidence.php` | `980f02c9ab3b1d91b05c5618752769ecf77816ba` | IMPLEMENTAT |
 
 Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també el contracte del bridge intranet i el gate final el tracta com a obligatori. El pendent és executar-lo **contra preproducció real** amb rols/secrets/BD reals i conservar-ne les sortides.
 
@@ -135,8 +135,8 @@ Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també e
 | Seguretat client intern | `sif/tests/Unit/SifInternalIncidentClientSecurityTest.php` | `41e9cbe4afd711f524d4a42c0a818dc3c5f57566` | prod/preprod/test/dev, HTTPS/localhost, host/path/query/port |
 | Preflight SIF | `sif/tests/Integration/IncidentPanelPreflightScriptTest.php` | `7f61c2f6514351caac54ea39455965c0acd0b073` | rols, secrets, superfície, base intranet per entorn |
 | Preflight bridge intranet | `sif/tests/Integration/IncidentPanelIntranetBridgePreflightScriptTest.php` | `96d2c5fbf279c483da7e33c9b486eeb65a7688bb` | API/launch prod-preprod, path signat, same-origin |
-| Contracte menú + bridge | `sif/tests/Integration/IncidentPanelIntranetMenuPreflightContractTest.php` | `414811872abefe6562fc700f3058f982730151af` | menú read-only incorpora bridge contract |
-| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `944a68889c6dc80a0f3f4b7148d83d660f3b0a3e` | closure JSON + bridge obligatori |
+| Contracte menú + bridge | `sif/tests/Integration/IncidentPanelIntranetMenuPreflightContractTest.php` | `b44b8bb6fb48f352a0f0863efac32d664f773ef7` | menú read-only incorpora bridge contract + entorn/hosts segurs |
+| Gate evidències | `sif/tests/Integration/IncidentPanelEvidenceValidationScriptTest.php` | `4aaddb229a0932fe8a1d3286a0beacc7aac33275` | closure JSON + bridge obligatori + pay-pre explícit |
 | E2E tècnic | `sif/tests/Integration/IncidentPanelE2eScriptTest.php` | `02b57dc28c5cd9b2cf7fa05b83343775f8e4a054` | fail-closed + read-only |
 
 | Verificació preprod | `sif/tests/Integration/IncidentPanelPreproductionVerificationScriptTest.php` | `3ca6c88d6ea2463404bd7857a0b5ccbcdaa3278d` | bundle de preproducció |
