@@ -86,6 +86,57 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testConfirmRejectsAuthenticatedActorWithoutWriteRole(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = [
+            'actor_id' => 'readonly-operator',
+            'roles' => ['CONSULTA'],
+        ];
+        $input = $this->input(
+            42,
+            'A',
+            'B',
+            '100.00',
+            '100.00',
+            '0.00'
+        );
+
+        $preview = $service->preview($actor, $input);
+        Assert::same(true, $preview['ok']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use (
+                $service,
+                $actor,
+                $input,
+                $preview
+            ): void {
+                $service->confirm(
+                    $actor,
+                    array_merge($input, [
+                        'idempotency_key' =>
+                            'UC071-UNAUTHORIZED-CONFIRM',
+                        'expected_preview_fingerprint' =>
+                            $preview['preview_fingerprint'],
+                        'reason' =>
+                            'Intent sense rol d’escriptura',
+                    ])
+                );
+            },
+            403
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM course_change_event'
+            )->fetchColumn()
+        );
+    }
+
     public function testLegacyPaidAmountWithoutSifProvenanceCannotConfirm(): void
     {
         $db = TestDatabase::fresh();
