@@ -37,6 +37,7 @@ final class UsocCourseChangeIdempotency
             'COMPENSATE',
             'EXCESS_CREDIT',
             'EXCESS_REFUND',
+            'NOTIFY',
         ], true)) {
             throw SifException::validation(
                 'Invalid USOC course change effect for idempotency'
