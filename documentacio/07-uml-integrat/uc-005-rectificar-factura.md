@@ -34,7 +34,8 @@ La rectificativa és una operació fiscal. No crea per si mateixa un `REFUND`, u
 Garanties:
 
 - `policy_version` configurada al servidor;
-- caller no pot imposar `decision`, `source_uc`, `policy_version`, `year`, tipus fiscal intern ni camps AEAT;
+- el caller UC-005 no pot imposar `decision`, `source_uc`, `policy_version`, `year`, tipus fiscal intern ni camps AEAT;
+- l'aprovació UC-074 usa `InternalFiscalCorrectionScopeResolver` i un rol/scope diferenciat del `rectification_scope` que permet preview/confirm UC-005;
 - factura original bloquejada `FOR UPDATE`;
 - la correcció és validada prèviament amb `ManualRectificationPayloadBuilder`;
 - imports normalitzats decimalment sense `float` per construir el fingerprint;
