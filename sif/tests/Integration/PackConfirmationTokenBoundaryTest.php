@@ -159,7 +159,7 @@ final class PackConfirmationTokenBoundaryTest
             $htaccess
         );
         Assert::stringContainsString(
-            'mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.3',
+            'mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.4',
             $page
         );
         Assert::stringContainsString('Referrer-Policy: no-referrer', $page);
