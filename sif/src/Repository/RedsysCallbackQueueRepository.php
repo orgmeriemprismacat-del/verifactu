@@ -4,6 +4,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 
 final class RedsysCallbackQueueRepository
 {
@@ -95,7 +96,7 @@ final class RedsysCallbackQueueRepository
         }
     }
 
-    public function markProcessed(\PDO $db, int $id, array $result, \DateTimeImmutable $now): void
+    public function markProcessed(\PDO $db, int $id, array $result, \DateTimeImmutable $now, string $workerId, int $claimAttempt): void
     {
         $json = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($json === false) {
@@ -106,7 +107,7 @@ final class RedsysCallbackQueueRepository
             "UPDATE redsys_callback_queue
              SET STATUS = 'PROCESSED', RESULT_JSON = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?,
                  PROCESSED_AT = ?, LOCKED_AT = NULL, LOCKED_BY = NULL, LAST_ERROR = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?"
         );
         $stmt->execute([
             $json,
@@ -114,10 +115,12 @@ final class RedsysCallbackQueueRepository
             $result['uuid_payment'] ?? null,
             $now->format('Y-m-d H:i:s'),
             $id,
+            $workerId,
+            $claimAttempt,
         ]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job claim is stale');
         }
     }
 
@@ -125,32 +128,46 @@ final class RedsysCallbackQueueRepository
         \PDO $db,
         int $id,
         \DateTimeImmutable $availableAt,
-        string $error
+        string $error,
+        string $workerId,
+        int $claimAttempt
     ): void {
         $stmt = $db->prepare(
             "UPDATE redsys_callback_queue
              SET STATUS = 'RETRY', AVAILABLE_AT = ?, LAST_ERROR = ?,
                  LOCKED_AT = NULL, LOCKED_BY = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?"
         );
-        $stmt->execute([$availableAt->format('Y-m-d H:i:s'), $error, $id]);
+        $stmt->execute([
+            $availableAt->format('Y-m-d H:i:s'),
+            $error,
+            $id,
+            $workerId,
+            $claimAttempt,
+        ]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job claim is stale');
         }
     }
 
-    public function markIncident(\PDO $db, int $id, string $error): void
+    public function markIncident(
+        \PDO $db,
+        int $id,
+        string $error,
+        string $workerId,
+        int $claimAttempt
+    ): void
     {
         $stmt = $db->prepare(
             "UPDATE redsys_callback_queue
              SET STATUS = 'INCIDENT', LAST_ERROR = ?, LOCKED_AT = NULL, LOCKED_BY = NULL
-             WHERE ID = ? AND STATUS = 'PROCESSING'"
+             WHERE ID = ? AND STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?"
         );
-        $stmt->execute([$error, $id]);
+        $stmt->execute([$error, $id, $workerId, $claimAttempt]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job claim is stale');
         }
     }
 
