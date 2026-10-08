@@ -22,6 +22,7 @@ final class InvoiceQueryPreflightScriptTest
             'uc080_document_enabled',
             'invoice_full_read_roles_configured',
             'invoice_any_read_role_configured',
+            'invoice_read_role_sets_disjoint',
             'invoice_query_max_results_valid',
             'internal_api_key_id_configured',
             'internal_api_secret_configured',
