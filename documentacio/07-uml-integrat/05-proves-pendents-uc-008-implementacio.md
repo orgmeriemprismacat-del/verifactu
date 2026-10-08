@@ -103,6 +103,15 @@ php sif/scripts/preflight-sif.php
 - [x] la intranet es manté read-only i no es converteix en font de veritat.
 - [ ] **PENDENT CI:** executar efectivament els tests nous del PR #214 quan GitHub torni a assignar runner.
 
+## 8 bis. Preflight del bridge intranet
+
+- [x] `preflight-sif-verifactu-bridge.php` implementat, CLI-only i read-only.
+- [x] valida `SIF_INTERNAL_INCIDENTS_URL`, path HMAC, key/secret i separació `preproduction -> pay-pre`.
+- [x] valida `SIF_PANEL_INCIDENTS_URL`, path de launch i separació d'entorn.
+- [x] valida que la superfície UC-008 de la intranet continua same-origin.
+- [x] proves escrites per targets correctes, host productiu, path signat divergent i secrets febles.
+- [ ] **PENDENT CI:** executar aquestes proves amb runner real.
+
 ## 9. Preflight de desplegament
 
 - [x] `sif/scripts/preflight-incidents-panel.php` implementat.
@@ -110,6 +119,7 @@ php sif/scripts/preflight-sif.php
 - [x] prova NO-GO amb rols buits i secrets febles.
 - [x] prova NO-GO si un rol gestor no té també lectura.
 - [x] comprovació read-only: el preflight no emet factures, no registra pagaments i no tanca incidències.
+- [x] `panel_intranet_base_url_valid`: el preflight SIF rebutja una base d'intranet de producció quan l'entorn és preproducció.
 - [x] integració dels checks UC-008 dins `go-no-go-preproduction.php`.
 - [x] preflight integrat al verificador agregat; l'execució real queda consolidada al punt únic de preproducció de l'apartat 10.
 
