@@ -55,6 +55,15 @@ final class FiscalCorrectionClassifierTest
         Assert::same('HUMAN', $event['ACTOR_TYPE']);
         Assert::same('FACTURACIO', $event['ACTOR_ROLE']);
         Assert::same('AMOUNT_DECREASE', $event['REASON_CODE']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'FISCAL_CORRECTION_CLASSIFICATION'
+                   AND STATUS = 'APPROVED'
+                   AND FISCAL_IMPACT = 'RECTIFICATION'"
+            )->fetchColumn()
+        );
 
         $changeset = json_decode(
             (string) $event['CHANGESET_JSON'],
@@ -121,6 +130,14 @@ final class FiscalCorrectionClassifierTest
                 "SELECT COUNT(*) FROM sif_audit_event
                  WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFICATION_REUSED'
                    AND RESULT = 'REUSED'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'FISCAL_CORRECTION_CLASSIFICATION'
+                   AND STATUS = 'REUSED'"
             )->fetchColumn()
         );
     }
