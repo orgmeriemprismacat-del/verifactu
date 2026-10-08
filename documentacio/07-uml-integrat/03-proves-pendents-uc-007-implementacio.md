@@ -316,3 +316,10 @@ Evidència mínima a conservar al dossier d'entrega:
 - [ ] Preproducció: inserir/identificar files prou antigues en un entorn controlat, executar `--apply` i verificar que només s'eliminen les anteriors al cutoff.
 - [ ] Programar execució periòdica (recomanat: diària) i conservar la configuració operativa.
 - [ ] Verificar que una petició dins la finestra HMAC continua protegida contra replay després del cleanup.
+
+### 12.13. Família rectificativa completa
+
+- [x] `resolved_relations` d'una rectificativa nested hereta la relació funcional de l'original arrel.
+- [x] La cerca per inscripció troba R2.
+- [x] El detall de R2 projecta tota la família A → R1 → R2 completa, no només l'aresta immediata.
+- [x] La resolució talla cicles mitjançant UUIDs ja coneguts.
