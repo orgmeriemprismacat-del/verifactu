@@ -147,6 +147,7 @@ La declaració:
 - es hasheja des dels bytes;
 - queda `APPROVED` explícitament;
 - només es pot vincular a una candidata `DRAFT`;
+- és append-only a nivell SQL (`NO UPDATE` / `NO DELETE`);
 - es torna a verificar en preflight i en l'evidència postactivació.
 
 La fila SQL no substitueix el document.
@@ -168,7 +169,7 @@ i existeix exactament una ACTIVE
 end note
 ```
 
-La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs i triggers d'immutabilitat del journal.
+La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immutabilitat del journal i triggers d'immutabilitat de `sif_declaration`. La serialització es prova també amb dues activacions simultànies sobre dues connexions MySQL reals.
 
 ## 9. Matriu de comprovacions
 
