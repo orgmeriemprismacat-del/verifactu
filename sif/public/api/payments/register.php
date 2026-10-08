@@ -138,6 +138,29 @@ try {
     }
 
     if ($sourceChannel === 'INTRANET'
+        && $method === 'TRANSFERENCIA'
+        && trim((string) ($payload['bank'] ?? '')) === ''
+    ) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_TRANSFER_BANK_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_TRANSFER_BANK_REQUIRED',
+        ]));
+
+        throw SifException::validation(
+            'Intranet transfer payments require bank metadata'
+        );
+    }
+
+    if ($sourceChannel === 'INTRANET'
         && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
         && trim((string) ($payload['reference'] ?? '')) === ''
     ) {
