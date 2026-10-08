@@ -672,6 +672,21 @@ final class AeatWorkflowTest
         Assert::same('REL-20261008-TEST', $attempt['RELEASE_ID']);
     }
 
+    public function testSubmissionAttemptRepositoryRejectsInvalidReleaseContext(): void
+    {
+        Assert::throws(
+            \InvalidArgumentException::class,
+            static fn () => new AeatSubmissionAttemptRepository('production')
+        );
+        Assert::throws(
+            \InvalidArgumentException::class,
+            static fn () => new AeatSubmissionAttemptRepository(
+                'preproduction',
+                'REL-20261008-NOT-ALLOWED'
+            )
+        );
+    }
+
     public function testUncertainDeliveryMovesQueueToReviewAndNeverBlindlyRetries(): void
     {
         $db = TestDatabase::fresh();
