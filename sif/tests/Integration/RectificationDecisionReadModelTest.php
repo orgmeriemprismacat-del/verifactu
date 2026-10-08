@@ -270,6 +270,64 @@ final class RectificationDecisionReadModelTest
         Assert::same(false, $decision['ready_for_uc005_ui']);
     }
 
+    public function testProjectionBlocksDecisionWithIncompatibleR5ForFullInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC005|QUERY|R5-INCOMPATIBLE',
+            'type' => 'F1',
+        ]));
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $fingerprint = (new RectificationDecisionFingerprint())->calculate($correction);
+
+        (new SifAuditEventRepository(new UuidGenerator()))->append($db, [
+            'request_id' => 'uc074-query-r5-incompatible',
+            'correlation_id' => 'uc074-query-r5-incompatible',
+            'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+            'result' => 'SUCCEEDED',
+            'resource_type' => 'FACTURA',
+            'resource_id' => $issued['uuid_factura'],
+            'source_environment' => 'TEST',
+            'source_channel' => 'INTERNAL_API',
+            'actor_type' => 'HUMAN',
+            'actor_id' => 'responsable-fiscal',
+            'actor_role' => 'FACTURACIO',
+            'reason_code' => 'TEST_R5',
+            'changeset' => [
+                'classification' => [
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'TEST_R5',
+                    'policy_version' => '2026-10',
+                    'invoice_type' => 'R5',
+                    'rectification_mode' => 'DIFERENCIES',
+                ],
+                'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $this->sourceFingerprint(
+                    $db,
+                    $issued['uuid_factura']
+                ),
+                'correction' => $correction,
+            ],
+        ]);
+
+        $view = (new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            $this->allowAllPolicy()
+        ))->view(['actor_id' => 'operator-test'], $issued['uuid_factura']);
+
+        $decision = $view['fiscal_correction_decision'] ?? null;
+        Assert::same(true, is_array($decision));
+        Assert::same(false, $decision['rectification_type_compatible']);
+        Assert::same(false, $decision['ready_for_uc005_ui']);
+    }
+
     public function testExecutedUc74DecisionIsProjectedReadOnly(): void
     {
         $db = TestDatabase::fresh();
