@@ -38,11 +38,16 @@ final class LegacyGroupInvoicePayloadBuilder
                 throw SifException::validation('Invalid inscription.ID');
             }
 
-            $lines[] = $this->line($inscription, $course, $inscriptionId);
+            $line = $this->line($inscription, $course, $inscriptionId);
+            $operationLineUuid = trim((string) ($item['operation_line_uuid'] ?? ''));
+            if ($operationLineUuid !== '') {
+                $line['uuid_operation_line'] = $operationLineUuid;
+            }
+            $lines[] = $line;
             $relations[] = $this->relation($inscription, $inscriptionId, $idpag);
         }
 
-        return [
+        $payload = [
             'idempotency_key' => 'LEGACY|GRUP|IDPAG:' . $idpag,
             'series' => 'A',
             'year' => $year,
@@ -55,6 +60,16 @@ final class LegacyGroupInvoicePayloadBuilder
             'lines' => $lines,
             'relations' => $relations,
         ];
+
+        $obligation = $snapshot['group_obligation'] ?? null;
+        if (is_array($obligation)) {
+            $uuid = trim((string) ($obligation['uuid'] ?? ''));
+            if ($uuid !== '') {
+                $payload['uuid_operation'] = $uuid;
+            }
+        }
+
+        return $payload;
     }
 
     private function billing(array $responsible): array
