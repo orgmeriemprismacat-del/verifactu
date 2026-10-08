@@ -336,21 +336,31 @@ final class RedsysCourseCutoverBoundaryTest
                 'SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1',
                 $source
             );
+            Assert::stringContainsString('beginTransaction()', $source);
+            Assert::stringContainsString('commitTransaction()', $source);
+            Assert::stringContainsString('rollbackTransaction()', $source);
             Assert::stringContainsString('releaseNamedLock($legacyCallbackLockName)', $source);
 
             $lock = strpos($source, 'reserveNamedLock($legacyCallbackLockName, 30)');
             $dedupe = strpos($source, 'SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1');
+            $begin = strpos($source, 'beginTransaction()');
             $firstMail = strpos($source, 'new Mail');
             $invoice = strpos($source, 'INSERT INTO factures');
+            $commit = strpos($source, 'commitTransaction()');
 
             Assert::same(true, $lock !== false && $dedupe !== false && $lock < $dedupe);
-            Assert::same(true, $firstMail === false || $dedupe < $firstMail);
-            Assert::same(true, $invoice !== false && $dedupe < $invoice);
+            Assert::same(true, $begin !== false && $dedupe < $begin);
+            Assert::same(true, $firstMail === false || $begin < $firstMail);
+            Assert::same(true, $invoice !== false && $begin < $invoice);
+            Assert::same(true, $commit !== false && $invoice < $commit);
         }
 
         $candidateConnection = $this->read(
             'codi-drive/pay-prisma-cat-canvis-verifactu/ConnexioBBDD_PreparedStatment.php'
         );
+        Assert::stringContainsString('begin_transaction()', $candidateConnection);
+        Assert::stringContainsString('commit()', $candidateConnection);
+        Assert::stringContainsString('rollback()', $candidateConnection);
         Assert::stringContainsString('SELECT GET_LOCK(?, ?)', $candidateConnection);
         Assert::stringContainsString('SELECT RELEASE_LOCK(?)', $candidateConnection);
     }
