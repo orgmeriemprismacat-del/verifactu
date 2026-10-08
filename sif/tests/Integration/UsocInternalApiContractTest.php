@@ -30,9 +30,20 @@ final class UsocInternalApiContractTest
         Assert::stringContainsString("lifecycle_plan", $api);
         Assert::stringContainsString("execute_cancellation", $api);
         Assert::stringContainsString("cancellation_execution_status", $api);
+        Assert::stringContainsString("course_change_preview", $api);
+        Assert::stringContainsString("prepare_course_change", $api);
+        Assert::stringContainsString("bind_course_change_destination", $api);
+        Assert::stringContainsString("confirm_course_change_legacy_handoff", $api);
+        Assert::stringContainsString("course_change_execution_status", $api);
+        Assert::stringContainsString("execute_course_change", $api);
         Assert::stringContainsString("UsocLifecycleGuardService", $api);
         Assert::stringContainsString("UsocLifecyclePlanService", $api);
         Assert::stringContainsString("UsocCancellationExecutionService", $api);
+        Assert::stringContainsString("UsocCourseChangePreviewService", $api);
+        Assert::stringContainsString("UsocCourseChangeExecutionPreparationService", $api);
+        Assert::stringContainsString("UsocCourseChangeDestinationBindingService", $api);
+        Assert::stringContainsString("UsocCourseChangeLegacyHandoffService", $api);
+        Assert::stringContainsString("UsocCourseChangeExecutionService", $api);
         Assert::stringContainsString("UsocLifecycleExecutionRepository", $api);
         Assert::stringContainsString("UsocValidationDecisionService", $api);
         Assert::stringContainsString("UsocStudentInvoiceLinkRepository", $api);
@@ -51,9 +62,18 @@ final class UsocInternalApiContractTest
         Assert::stringContainsString("public function lifecyclePlan", $client);
         Assert::stringContainsString("public function executeCancellation", $client);
         Assert::stringContainsString("public function cancellationExecutionStatus", $client);
+        Assert::stringContainsString("public function courseChangePreview", $client);
+        Assert::stringContainsString("public function prepareCourseChange", $client);
+        Assert::stringContainsString("public function bindCourseChangeDestination", $client);
+        Assert::stringContainsString("public function confirmCourseChangeLegacyHandoff", $client);
+        Assert::stringContainsString("public function courseChangeExecutionStatus", $client);
+        Assert::stringContainsString("public function executeCourseChange", $client);
 
         Assert::stringContainsString("SIF_USOC_READ_ROLES", $config);
         Assert::stringContainsString("SIF_USOC_MANAGE_ROLES", $config);
+        Assert::stringContainsString("SIF_USOC_AEAT_EXEMPTION_REASON", $config);
+        Assert::stringContainsString("SIF_USOC_ENTITY_NAME", $config);
+        Assert::stringContainsString("SIF_USOC_ENTITY_NIF", $config);
         Assert::stringContainsString("SIF_INTERNAL_USOC_SIGNED_PATH", $config);
     }
 }
