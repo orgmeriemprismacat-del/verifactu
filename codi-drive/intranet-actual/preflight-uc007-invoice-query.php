@@ -86,7 +86,7 @@ $checks = [
         $expectedIntranetHost
     ),
     'invoice_page_asset_1_8' => str_contains($invoicePage, '/js/alumnes-factura.js?ver=1.8'),
-    'student_page_asset_2_2' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.2'),
+    'student_page_asset_2_3' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.3'),
     'obsolete_invoice_override_absent' => !is_file($root . '/js/alumnes-factura-sif.js'),
     'obsolete_student_override_absent' => !is_file($root . '/js/alumnes-mostrar-alumne-sif.js'),
     'invoice_js_uses_current_origin' => str_contains(
