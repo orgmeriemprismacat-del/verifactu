@@ -153,8 +153,9 @@ Ara exigeix:
 - operació comercial vinculada a la intenció;
 - operació vinculada a la factura;
 - nombre de línies comercials = línies fiscals;
-- totes les línies amb `operation_line_invoice_link`;
-- suma dels imports vinculats = total de factura;
+- totes les línies amb `operation_line_invoice_link` i **una línia fiscal diferent per línia comercial**;
+- cada `LINKED_AMOUNT` és exactament igual a `commercial_operation_line.NET_AMOUNT` i `factura_linia.TOTAL`;
+- suma dels imports vinculats = total de factura (control complementari, no suficient per si sol);
 - resta d'evidències econòmiques, fiscals, outbox i legacy ja existents.
 
 ## 7. Proves
@@ -171,6 +172,7 @@ S'afegeixen/actualitzen proves per:
 - worker E2E parteix d'una intenció staged i crea dos links comercials;
 - evidència completa exigeix els links comercials;
 - eliminar els links fa fallar el verifier;
+- alterar dos imports vinculats amb errors compensats (+1,00 €/−1,00 €) fa fallar el verifier encara que el total global segueixi sent correcte;
 - checkout web adopta l'ordre canònic;
 - endpoint PACK usa el servei dedicat;
 - preflight i go/no-go exigeixen staging comercial.
@@ -217,7 +219,7 @@ PACK abans de reservar número.
 
 ## 10. Estat
 
-**CODI IMPLEMENTAT EN BRANCA / CI REAL PENDENT.**
+**CODI CORREGIT EN BRANCA / PROVES AFEGIDES / CI I E2E PENDENTS.**
 
 La suite GitHub continua mostrant el patró d'infraestructura sense steps en les
 branques auditades; no marcar VERIFICAT fins que existeixi execució PHP/MySQL real.
