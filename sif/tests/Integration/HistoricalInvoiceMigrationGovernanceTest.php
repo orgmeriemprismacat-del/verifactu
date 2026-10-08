@@ -221,6 +221,15 @@ final class HistoricalInvoiceMigrationGovernanceTest
             ])
         );
 
+        $row = $db->query(
+            'SELECT UUID_FACTURA, IDEMPOTENCY_KEY
+             FROM historical_invoice_legacy_coverage
+             LIMIT 1'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(true, is_array($row));
+
+        $db->exec('DELETE FROM historical_invoice_legacy_coverage');
+
         Assert::throws(
             \PDOException::class,
             fn () => $db->prepare(
@@ -230,8 +239,8 @@ final class HistoricalInvoiceMigrationGovernanceTest
             )->execute([
                 'OTHER_SOURCE',
                 9998,
-                '00000000-0000-4000-8000-000000009998',
-                'HISTORIC|FACT:A2024/009998',
+                $row['UUID_FACTURA'],
+                $row['IDEMPOTENCY_KEY'],
             ])
         );
     }
