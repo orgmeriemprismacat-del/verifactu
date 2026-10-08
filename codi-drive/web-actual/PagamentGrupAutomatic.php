@@ -362,7 +362,7 @@ class PagamentGrupAutomatic {
    */
    public function obtenirMesEdicio() {
       if ($this->mes==null)
-         throw new Exception('',xx);
+         throw new Exception('',1509);
       return $this->mes;
    }
 
@@ -384,7 +384,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirCorreu() {
       if ($this->email==null)
-         throw new Exception('',xxx);
+         throw new Exception('',1514);
       return $this->email;
    }
 
@@ -395,7 +395,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirDni() {
       if ($this->dni==null)
-         throw new Exception('',xx);
+         throw new Exception('',1515);
       return $this->dni;
    }
    /*
