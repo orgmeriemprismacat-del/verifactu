@@ -240,6 +240,20 @@ N --> O[PagamentGrupAutomatic -> PackPaymentGate]
 
 **Proves:** `GroupedPaymentAccessTokenTest` + `GroupedPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
 
+### Control transversal SEC-015-03 · POST token→cookie
+
+Abans de consumir `confirmationToken`, `groupedPaymentToken` o `paymentToken`, la pàgina executa `BrowserTokenExchangeAuthorization::assertAllowedFormPost()`.
+
+```mermaid
+flowchart TD
+A[POST token] --> B[BrowserTokenExchangeAuthorization]
+B --> C{POST + origen autoritzat / same-site?}
+C -- no --> D[403/405 abans de llegir token]
+C -- sí --> E[Validar format token]
+E --> F[Set-Cookie Secure HttpOnly Strict]
+F --> G[303 URL neta]
+```
+
 ## PK-A05 · Intenció de pagament
 
 ### ACTUAL
