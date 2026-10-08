@@ -130,3 +130,29 @@ Abans d’acceptar una decisió, el runtime comprova també:
 5. coincidència exacta amb la font aprovada.
 
 Una decisió antiga sense `source_fingerprint`, d’un altre entorn o d’una política anterior és **STALE** i no pot arribar a preview/confirm.
+
+
+## 9. Frontera d'autorització UC-074
+
+La classificació fiscal i l'execució UC-005 tenen permisos separats:
+
+- `SIF_UC074_CLASSIFICATION_WRITE_ROLES` és obligatori i **no hereta** `SIF_RECTIFICATION_WRITE_ROLES`;
+- la UI pot usar `SIF_UC074_CLASSIFICATION_UI_ROLES` o, si no s'informa, els rols UC-074 de backend;
+- un actor amb només `rectification_scope.preview/issue` no pot aprovar `FISCAL_CORRECTION_CLASSIFIED`;
+- un actor UC-074 no obté implícitament permís d'emissió UC-005.
+
+Aquesta separació és deliberada perquè decidir la figura fiscal i executar una factura R són responsabilitats diferents.
+
+## 10. Ajuda humana R1–R5
+
+La UI d'aprovació mostra el significat fiscal dels codis per reduir errors de selecció, però **no dedueix automàticament el tipus**:
+
+- R1: error fundat en dret / causes de l'art. 80.U, Dos i Sis LIVA;
+- R2: concurs de creditors (art. 80.Tres);
+- R3: crèdit incobrable (art. 80.Quatre);
+- R4: resta de causes;
+- R5: rectificació de factura simplificada.
+
+La selecció S/I continua separada: `SUBSTITUCIO` o `DIFERENCIES`.
+
+Referència oficial AEAT: FAQ «Procediments de facturació» de VERI*FACTU i catàleg de tipus de factura.
