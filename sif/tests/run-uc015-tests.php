@@ -51,6 +51,7 @@ $relativeFiles = [
     'Integration/RedsysPaymentIntentTest.php',
     'Unit/LegacyPackSnapshotRepositoryTest.php',
     'Unit/PackConfirmationTokenTest.php',
+    'Unit/BrowserTokenExchangeAuthorizationTest.php',
     'Unit/GroupedPaymentAccessTokenTest.php',
     'Unit/GroupedPaymentLegacyCompatibilityTest.php',
     'Unit/PackPaymentGateTest.php',
