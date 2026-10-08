@@ -1,7 +1,7 @@
 -- UC-026 / UC-071. SIF-owned course-change orchestration.
 -- The legacy enrollment row is no longer the economic/fiscal source of truth.
--- Phase order is: PREVIEW -> CONFIRMATION -> EVENT -> FISCAL_IF_REQUIRED
--- -> ECONOMIC_EXECUTION -> ACADEMIC/MOODLE -> COMMUNICATIONS.
+-- Phase order is: PREVIEW -> CONFIRMATION -> EVENT -> ECONOMIC -> FISCAL
+-- -> ACADEMIC/MOODLE -> COMMUNICATIONS.
 
 CREATE TABLE IF NOT EXISTS course_change_enrollment_lock (
     SOURCE_ENROLLMENT_ID BIGINT NOT NULL PRIMARY KEY,
@@ -9,14 +9,7 @@ CREATE TABLE IF NOT EXISTS course_change_enrollment_lock (
         ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- IMPORTANT: 2026_09_15_000003_add_functional_audit_control.sql already
--- created a different table named course_change_event (UUID_CHANGE model).
--- Preserve that historical audit table under an explicit legacy name before
--- creating the UC-026/071 orchestration aggregate expected by the code below.
-RENAME TABLE course_change_event
-    TO course_change_event_legacy_20260915;
-
-CREATE TABLE course_change_event (
+CREATE TABLE IF NOT EXISTS course_change_event (
     UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY,
     IDEMPOTENCY_KEY VARCHAR(160) NOT NULL UNIQUE,
     SOURCE_ENROLLMENT_ID BIGINT NOT NULL,
