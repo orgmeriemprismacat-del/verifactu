@@ -42,13 +42,19 @@ final class UsocCourseChangeLegacyHandoffContractTest
         Assert::stringContainsString('realitzarCanviCurs_modalCanviCurs(', $controller);
         Assert::stringContainsString('bindCourseChangeDestination(', $controller);
         Assert::stringContainsString('confirmCourseChangeLegacyHandoff(', $controller);
+        Assert::stringContainsString("'ready_for_legacy'", $controller);
+        Assert::stringContainsString('$recoveredTargetId', $controller);
         Assert::stringContainsString('executeCourseChange(', $controller);
         Assert::stringContainsString("'0.00'", $controller);
         Assert::stringContainsString('$targetStudentTotal', $controller);
         Assert::stringContainsString('$obsUsoc', $controller);
 
         Assert::stringContainsString(
-            '$sifSeparateTargetIdPag = false)',
+            '$sifSeparateTargetIdPag = false, $sifExistingTargetId = null,',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$sifCourseChangeMarker = null)',
             $intranet
         );
         Assert::stringContainsString(
@@ -57,6 +63,14 @@ final class UsocCourseChangeLegacyHandoffContractTest
         );
         Assert::stringContainsString(
             '$idPagBD = $conWeb->reserveIdPag();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'if ( $sifManaged && $sifExistingTargetId > 0 )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'SIF_USOC_CC_ACADEMIC_COMPLETE:',
             $intranet
         );
         Assert::stringContainsString(
@@ -88,6 +102,10 @@ final class UsocCourseChangeLegacyHandoffContractTest
         Assert::stringContainsString("'LEGACY_COMPLETED'", $handoff);
         Assert::stringContainsString("'legacy_handoff_completed'", $handoff);
         Assert::stringContainsString("'source_closed'", $handoff);
+        Assert::stringContainsString(
+            'LEGACY_ACADEMIC_COMPLETION_NOT_CONFIRMED',
+            $handoff
+        );
         Assert::stringContainsString("'REVIEW_REQUIRED'", $handoff);
 
         Assert::stringContainsString('sifUsocCourseChangePrepare.php', $ui);
