@@ -157,6 +157,18 @@ final class CourseChangeCommandServiceTest
             },
             409
         );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeAcademic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 100,
+                    'academic_result' => ['moodle' => 'OK'],
+                ]);
+            },
+            409
+        );
     }
 
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
