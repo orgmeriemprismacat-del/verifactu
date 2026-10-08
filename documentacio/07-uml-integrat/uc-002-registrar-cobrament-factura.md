@@ -152,7 +152,8 @@ API-->>C: JSON + outcome
 - desviació temporal limitada;
 - `request_id` UUIDv4;
 - replay guard amb `internal_api_request`;
-- `SIF_PAYMENT_WRITE_ROLES` fail-closed.
+- `SIF_PAYMENT_WRITE_ROLES` fail-closed;
+- en actors multirole, `payment_action_event.ACTOR_ROLE` conserva el rol efectiu que ha intersectat l’allowlist, no simplement el primer rol presentat.
 
 ### Rebuigs
 
@@ -196,7 +197,9 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 2. cada assignació > 0;
 3. màxim dos decimals;
 4. almenys una assignació;
-5. `SUM(payment_allocation)=payment.amount`.
+5. `SUM(payment_allocation)=payment.amount`;
+6. `enrollment_allocations`, si existeix, ha de ser un array i només pot acompanyar un `CHARGE`;
+7. `INSTALLMENT_PAYMENT` exigeix exactament una assignació de factura, `inscription_id > 0` i no pot coexistir amb `enrollment_allocations`.
 
 `PaymentRepository` afegeix:
 
@@ -236,6 +239,7 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 - suma del pla = moviment;
 - suma del pla per factura = `payment_allocation`;
 - cada inscripció té una sola línia fiscal;
+- una mateixa `ID_INSC` no pot aparèixer dues vegades al mateix pla, ni repartida entre factures diferents;
 - cap línia queda sobreassignada;
 - un `UUID_PAYMENT` existent només es reutilitza amb el mateix pla.
 
@@ -261,7 +265,7 @@ Context:
 - request_id;
 - correlation_id;
 - actor;
-- rol;
+- rol efectiu d’autorització;
 - canal;
 - entorn;
 - idempotency key;
