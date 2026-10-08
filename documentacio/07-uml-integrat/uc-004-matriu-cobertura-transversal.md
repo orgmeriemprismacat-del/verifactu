@@ -83,7 +83,9 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Classificador fail-closed:** IMPLEMENTAT.
 - **Filtre estricte `INSCRIPCIO/ORIGIN`:** IMPLEMENTAT a la branca de tancament.
 - **Reús exacte UC-004:** IMPLEMENTAT.
-- **Rectificatives com a relació separada `RECTIFICATIVA/RECTIFIES`:** IMPLEMENTAT al model.
+- **Relacions `INSCRIPCIO/PARTICIPANT` ignorades per coverage:** IMPLEMENTAT + TEST.
+- **Rectificatives `RECTIFICATIVA/RECTIFIES` fora del claim d'origen:** IMPLEMENTAT + TEST.
+- **Cobertura històrica/migrada amb `INSCRIPCIO/ORIGIN`:** BLOQUEIG `NEEDS_REVIEW` + TEST.
 - **Matriu d'excepcions documentada:** AQUEST DOCUMENT.
 - **Split payer / USOC / grups amb regla executable específica:** PENDENT.
 - **Claim/lock transversal compartit:** PENDENT fins modelar les excepcions anteriors.
