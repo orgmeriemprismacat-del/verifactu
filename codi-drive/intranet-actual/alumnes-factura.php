@@ -14,31 +14,47 @@ else {
         getenv('SIF_UC074_CLASSIFICATION_UI_ENABLED') === '1';
     $sifUc005Csrf = '';
 
-    if ($sifUc074ClassificationUiEnabled) {
+    if ($sifUc005RectificationUiEnabled || $sifUc074ClassificationUiEnabled) {
         require_once __DIR__ . '/SifAuthenticatedActor.php';
-
-        $configuredUc074UiRoles = array_values(array_filter(array_map(
-            static fn ($role) => strtoupper(trim((string) $role)),
-            explode(
-                ',',
-                (string) (
-                    getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
-                        ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
-                        ?: ''
-                )
-            )
-        )));
 
         try {
             [, $currentSifRoles] = SifAuthenticatedActor::fromUser($user);
-            $currentSifRoles = array_values(array_filter(array_map(
+            $currentSifRoles = array_values(array_unique(array_filter(array_map(
                 static fn ($role) => strtoupper(trim((string) $role)),
                 $currentSifRoles
-            )));
-            $sifUc074ClassificationUiEnabled =
-                $configuredUc074UiRoles !== []
-                && array_intersect($configuredUc074UiRoles, $currentSifRoles) !== [];
+            ))));
+
+            if ($sifUc005RectificationUiEnabled) {
+                $configuredUc005UiRoles = array_values(array_unique(array_filter(array_map(
+                    static fn ($role) => strtoupper(trim((string) $role)),
+                    explode(
+                        ',',
+                        (string) (getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
+                    )
+                ))));
+                $sifUc005RectificationUiEnabled =
+                    $configuredUc005UiRoles !== []
+                    && array_intersect($configuredUc005UiRoles, $currentSifRoles) !== [];
+            }
+
+            if ($sifUc074ClassificationUiEnabled) {
+                $configuredUc074UiRoles = array_values(array_unique(array_filter(array_map(
+                    static fn ($role) => strtoupper(trim((string) $role)),
+                    explode(
+                        ',',
+                        (string) (
+                            getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
+                                ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
+                                ?: ''
+                        )
+                    )
+                )));
+                $sifUc074ClassificationUiEnabled =
+                    $configuredUc074UiRoles !== []
+                    && array_intersect($configuredUc074UiRoles, $currentSifRoles) !== [];
+            }
         } catch (Throwable $exception) {
+            $sifUc005RectificationUiEnabled = false;
             $sifUc074ClassificationUiEnabled = false;
         }
     }
@@ -97,7 +113,7 @@ else {
             ], JSON_UNESCAPED_SLASHES); ?>;
         </script>
 <?php } ?>
-		<script src="/js/alumnes-factura.js?ver=1.7"></script>
+		<script src="/js/alumnes-factura.js?ver=1.8"></script>
 	</body>
 </html>
 <?php } ?>
