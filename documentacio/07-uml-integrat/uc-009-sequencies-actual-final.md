@@ -98,14 +98,25 @@ actor U as Usuari
 participant JS as Panell JS
 participant API as API AEAT
 participant PF as AeatPreflight
+participant MR as MigrationRunner
+participant Scope as InvoiceTypeCoverageAuditService
+participant DB as BD SIF
 
 U->>JS: Preflight
 JS->>API: {action: preflight} via bridge HMAC
 API->>PF: check(config aeat)
 PF->>PF: extensions + endpoint + schemas + certificat + evidence store
-PF-->>API: ready + checks booleans
-API-->>JS: JSON sense secrets
-JS-->>U: Preparat / No preparat + checks
+PF-->>API: ready + checks + required_checks
+API->>MR: inspect(DB)
+MR-->>API: schema_ready
+alt schema ready
+ API->>Scope: audit(DB)
+ Scope-->>API: f3_absent
+else schema incomplet
+ API->>API: declared_invoice_scope_valid=false
+end
+API-->>JS: ready + schema_ready + declared_invoice_scope_valid (sense secrets)
+JS-->>U: Preparat / No preparat + ACCEPTED/REJECTED/N/A
 ```
 
 ### FINAL
@@ -129,8 +140,14 @@ participant X as AEAT TEST/PROD
 participant DB as BD SIF
 
 CLI->>CLI: exigir CLI + mode/env/objectiu coherents
-CLI->>CLI: MigrationRunner.inspect + AeatPreflight
-CLI->>W: construir amb submissionEnvironment + releaseId i runOnce()
+CLI->>CLI: AeatPreflight
+CLI->>CLI: MigrationRunner.inspect
+CLI->>CLI: InvoiceTypeCoverageAuditService.audit
+alt config/schema/F3 no ready
+ CLI-->>CLI: bloqueig abans de SerialWorker i abans de xarxa
+else GO
+ CLI->>W: construir amb submissionEnvironment + releaseId i runOnce()
+end
 W->>DB: GET_LOCK emissor
 W->>DB: llegir head de fiscal_queue
 W->>P: processNext()
@@ -432,9 +449,10 @@ else --send-production
 end
 CLI->>PF: check(config)
 CLI->>CLI: MigrationRunner.inspect(DB)
-alt schema incomplet o preflight no ready
- PF-->>CLI: ready=false / SIF_SCHEMA_NOT_READY
- CLI-->>O: bloqueig
+CLI->>CLI: InvoiceTypeCoverageAuditService.audit(DB)
+alt preflight no ready o schema incomplet o F3 fora d'abast
+ PF-->>CLI: NO-GO / SIF_SCHEMA_NOT_READY / F3_OUT_OF_DECLARED_SCOPE
+ CLI-->>O: bloqueig abans de SerialWorker/xarxa
 else ready
  CLI->>W: crear worker amb submissionEnvironment=preproduction|production
 end
@@ -523,6 +541,6 @@ En TEST `RELEASE_ID` és `NULL`. En PROD no es pot crear l'intent sense un relea
 
 | Seqüència | Implementació | Verificació |
 | --- | --- | --- |
-| SQ09-11 | `run-aeat-worker.php`, `AeatPreflight` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest`; HEAD #213 pendent |
+| SQ09-11 | `run-aeat-worker.php`, `AeatPreflight`, `MigrationRunner`, `InvoiceTypeCoverageAuditService` | `AeatWorkerPreflightScriptTest`, `AeatPreflightTest`; HEAD #213 no executat per GAP09-36 |
 | SQ09-12 | `AeatReleaseGate`, `SoapTransport` | `AeatReleaseGateTest` incorporat al runner UC-009; HEAD #213 pendent |
 | SQ09-13 | `run-aeat-worker.php`, `SerialWorker`, `AeatSubmissionAttemptRepository` | TEST=`preproduction` + PROD=`production`; HEAD #213 pendent |
