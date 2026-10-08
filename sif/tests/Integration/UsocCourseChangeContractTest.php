@@ -117,11 +117,11 @@ final class UsocCourseChangeContractTest
         }
 
         Assert::stringContainsString(
-            "'notification_recipients' => $notificationRecipients",
+            "'notification_recipients' => \$notificationRecipients",
             $endpoint
         );
         Assert::stringContainsString(
-            "mb_strtolower(trim((string) $source['email']), 'UTF-8')",
+            "mb_strtolower(trim((string) \$source['email']), 'UTF-8')",
             $endpoint
         );
         Assert::stringContainsString(
