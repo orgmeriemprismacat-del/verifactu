@@ -56,12 +56,24 @@ final class SifInternalDebtClaimClient
             'uuid_factura',
             'payer_type',
             'payer_key_hash',
+            'total_due',
+            'paid_amount',
             'pending_amount',
         ] as $field) {
             if (isset($context[$field])
                 && trim((string) $context[$field]) !== ''
             ) {
                 $payload[$field] = $context[$field];
+            }
+        }
+
+        foreach ([
+            'has_previous_claim',
+            'course_end_claimed',
+            'certificate_present',
+        ] as $field) {
+            if (array_key_exists($field, $context)) {
+                $payload[$field] = (bool) $context[$field];
             }
         }
 
