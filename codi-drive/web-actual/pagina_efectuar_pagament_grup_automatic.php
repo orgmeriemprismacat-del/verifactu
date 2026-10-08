@@ -15,6 +15,10 @@ $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
 );
+$groupLegacyDrainConfirmed = filter_var(
+    getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($redsysMerchantKey === '') {
@@ -109,6 +113,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
             } elseif (in_array('G', $preflightTypes, true) && $groupCutoverEnabled) {
+                if (!$groupLegacyDrainConfirmed) {
+                    throw new RuntimeException('REDSYS_GROUP_LEGACY_DRAIN_NOT_CONFIRMED');
+                }
                 $paymentAllowed = in_array(
                     $packPaymentUrl,
                     [
