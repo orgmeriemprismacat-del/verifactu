@@ -290,8 +290,14 @@ final class Uc007IntranetBoundaryTest
             'ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php',
         ] as $wrapper) {
             $source = $this->readIntranet($wrapper);
+            Assert::stringContainsString("if (\$method !== 'POST')", $source);
             Assert::stringContainsString("LegacyInvoiceMutationAuthorization::assertSameOrigin()", $source);
-            Assert::stringContainsString("\$request = \$method === 'POST' ? \$_POST : \$_GET;", $source);
+            Assert::stringContainsString("\$request = \$_POST;", $source);
+
+            if (str_contains($source, '$_GET')
+                || str_contains($source, "['GET', 'POST']")) {
+                Assert::fail('UC-007 legacy search wrapper must be POST-only: ' . $wrapper);
+            }
         }
     }
 
