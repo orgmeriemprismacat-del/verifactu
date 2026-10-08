@@ -78,6 +78,38 @@ final class Uc007IntranetBoundaryTest
         }
     }
 
+    public function testLegacyFallbackRequestsServerSideReadOnlyRendering(): void
+    {
+        $intranet = $this->readIntranet('Intranet.php');
+        $listWrapper = $this->readIntranet('ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php');
+        $detailWrapper = $this->readIntranet('ajax/alumnes/mostraModalConsultaInformacio_Factures.php');
+
+        Assert::stringContainsString(
+            'mostrarTotesFacturesUsuari_Factures( $dni, $cercaPer, $readOnly = false )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'modalConsultaInformacio_Factures($id, $readOnly = false)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '($readOnly ? "" : $this->__modalAnularFactura_Factures())',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '($readOnly ? "" : "<i class=\'material-icons ml-2 editar-apartat\'>edit</i>")',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'mostrarTotesFacturesUsuari_Factures($dni, $cercaPer, true)',
+            $listWrapper
+        );
+        Assert::stringContainsString(
+            'modalConsultaInformacio_Factures((int) $id, true)',
+            $detailWrapper
+        );
+    }
+
     public function testLegacyPdfReconstructionHasExplicitReadOnlyMode(): void
     {
         $source = $this->readIntranet('Intranet.php');
