@@ -590,24 +590,7 @@ final class SifVersionService
 
     private function backupEvidenceSummary(?array $backup): ?array
     {
-        if ($backup === null) {
-            return null;
-        }
-
-        $allowed = [
-            'UUID_EVIDENCE',
-            'OPERATION_TYPE',
-            'ENVIRONMENT',
-            'BACKUP_HASH',
-            'STATUS',
-            'INTEGRITY_RESULT',
-            'RPO_MINUTES',
-            'RTO_MINUTES',
-            'STARTED_AT',
-            'FINISHED_AT',
-        ];
-
-        return array_intersect_key($backup, array_fill_keys($allowed, true));
+        return $this->backupEvidence->auditSummary($backup);
     }
 
     private function inspectDeclarationFile(string $storageKey): array
