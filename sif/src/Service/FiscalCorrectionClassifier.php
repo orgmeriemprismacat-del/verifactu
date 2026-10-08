@@ -156,6 +156,16 @@ final class FiscalCorrectionClassifier
 
     private function classification(array $approval, array $correction): array
     {
+        $unknown = array_diff(
+            array_keys($approval),
+            ['reason_code', 'invoice_type', 'rectification_mode']
+        );
+        if ($unknown !== []) {
+            throw SifException::validation(
+                'Unsupported UC-074 approval field: ' . (string) reset($unknown)
+            );
+        }
+
         foreach (['reason_code', 'invoice_type', 'rectification_mode'] as $field) {
             if (!isset($approval[$field]) || !is_string($approval[$field])
                 || trim($approval[$field]) === ''
