@@ -973,7 +973,10 @@ function mostrarModalConsultaInformacio( id ) {
 	$('.modal-info').off();
 	var request = $.ajax({
 		url: path + "alumnes/mostraModalConsultaInformacio_Factures.php",
-		method: "GET",
+		method: "POST",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: { id : id },
 		dataType: "html"
 	});
@@ -1005,7 +1008,10 @@ function mostrarModalPrevisualitzaFactura( id ) {
 	let paginaFactura, numPaginesFactura;
 	var request = $.ajax({
 		url: path + "alumnes/mostraModalPrevFactura_Factures.php",
-		method: "GET",
+		method: "POST",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: { id : id },
 		dataType: "html"
 	});
