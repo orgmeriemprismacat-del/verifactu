@@ -39,6 +39,9 @@ final class UsocIntranetRuntimePreflightScriptTest
             'alumnes-mostrar-alumne-usoc.js',
             'alumnes-usoc-lifecycle-preview.js',
             'sifUsocLifecyclePreview.php',
+            'sifUsocCourseChangePreview.php',
+            'sifUsocCourseChangePrepare.php',
+            'realitzarCanviCurs_CanviCurs.php',
             'sendMsgValidatCurosDescomptes.php',
         ] as $needle) {
             Assert::stringContainsString($needle, $script);
