@@ -300,7 +300,7 @@ SoapTransport --> EvidenceStore : beginWithId(EVIDENCE_ID)
 `EVIDENCE_ID` és `UNIQUE` a BD i immutable després de crear l'intent. `SoapTransport` rebutja enviaments sense context preassignat.
 
 
-### 6.1. Àncora de resposta fora del bundle
+### 7.1. Àncora de resposta fora del bundle
 
 `aeat_submission_attempt` incorpora, mitjançant la migració `2026_10_04_000034_anchor_aeat_evidence_response.sql`:
 
