@@ -2,10 +2,15 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseEnrollmentFundAllocationService;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -111,6 +116,103 @@ final class CourseEnrollmentFundAllocationServiceTest
         );
     }
 
+    public function testTwoPartialRedsysChargesAllocateAgainstOnePreissuedInvoiceLine(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoicePayload = Fixtures::invoicePayload([
+            'idempotency_key' => 'UC004|COURSE|INSC:410|PARTIAL',
+            'uc004_invoice_before_payment' => 1,
+            'source_channel' => 'INTRANET',
+            'totals' => [
+                'import_base' => '120.00',
+                'discount' => '0.00',
+                'taxable_base' => '120.00',
+                'iva_regim' => 'EXEMPT',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '120.00',
+            ],
+            'lines' => [[
+                'concept' => 'Curs',
+                'detail' => 'Factura abans del cobrament',
+                'quantity' => '1.00',
+                'unit_price' => '120.00',
+                'base' => '120.00',
+                'import_base' => '120.00',
+                'discount_amount' => '0.00',
+                'taxable_base' => '120.00',
+                'iva_regim' => 'EXEMPT',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => '120.00',
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 410,
+            ]],
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 410,
+                'factura_relacionada' => 900,
+                'idpag' => 400,
+                'visible_alumne' => 1,
+            ]],
+        ]);
+        unset($invoicePayload['payment']);
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice($invoicePayload);
+
+        $payments = new PaymentService(
+            new TransactionRunner($db),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        );
+
+        $firstPayment = $payments->registerPayment($this->paymentPayload(
+            (string) $invoice['uuid_factura'],
+            'COURSEPARTPRE01',
+            '50.00'
+        ));
+        $secondPayment = $payments->registerPayment($this->paymentPayload(
+            (string) $invoice['uuid_factura'],
+            'COURSEPARTPRE02',
+            '70.00'
+        ));
+
+        $service = $this->service();
+        $service->allocate(
+            $db,
+            'COURSEPARTPRE01',
+            $this->snapshot(410, '50.00', '120.00'),
+            [
+                'uuid_factura' => (string) $invoice['uuid_factura'],
+                'uuid_payment' => (string) $firstPayment['uuid_payment'],
+            ]
+        );
+        $service->allocate(
+            $db,
+            'COURSEPARTPRE02',
+            $this->snapshot(410, '70.00', '120.00'),
+            [
+                'uuid_factura' => (string) $invoice['uuid_factura'],
+                'uuid_payment' => (string) $secondPayment['uuid_payment'],
+            ]
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(
+            '120.00',
+            number_format(
+                (float) $db->query(
+                    'SELECT SUM(IMPORT) FROM enrollment_fund_movement WHERE ID_INSC_DESTI = 410'
+                )->fetchColumn(),
+                2,
+                '.',
+                ''
+            )
+        );
+    }
+
     public function testRejectsAllocationWhenPaymentAmountDoesNotMatchSnapshot(): void
     {
         $db = TestDatabase::fresh();
@@ -154,6 +256,29 @@ final class CourseEnrollmentFundAllocationServiceTest
             'payment' => [
                 'amount' => $amount,
             ],
+        ];
+    }
+
+    private function paymentPayload(
+        string $uuidFactura,
+        string $dsOrder,
+        string $amount
+    ): array {
+        return [
+            'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => $amount,
+            'movement_date' => '2026-10-08 12:00:00',
+            'provider_ref' => $dsOrder,
+            'ds_order' => $dsOrder,
+            'idpag' => 400,
+            'allocations' => [[
+                'uuid_factura' => $uuidFactura,
+                'amount' => $amount,
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
         ];
     }
 
