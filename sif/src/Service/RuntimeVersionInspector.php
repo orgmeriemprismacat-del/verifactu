@@ -86,6 +86,7 @@ final class RuntimeVersionInspector
     {
         $checks = [
             'uc010_single_active_unique_index' => false,
+            'uc010_single_activation_per_version_index' => false,
             'uc010_version_status_check' => false,
             'uc010_activation_status_check' => false,
             'uc010_state_singleton_check' => false,
@@ -106,6 +107,9 @@ final class RuntimeVersionInspector
         );
         $index->execute(['sif_version', 'uq_sif_version_single_active']);
         $checks['uc010_single_active_unique_index'] = (int) $index->fetchColumn() > 0;
+
+        $index->execute(['sif_version_activation', 'uq_sif_version_activation_once']);
+        $checks['uc010_single_activation_per_version_index'] = (int) $index->fetchColumn() > 0;
 
         $constraint = $db->prepare(
             'SELECT COUNT(*)
