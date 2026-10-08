@@ -19,13 +19,8 @@ final class HistoricalInvoiceMigrationRepository
 
     public function importHistoricalInvoice(\PDO $db, array $payload): array
     {
-        $existing = $this->findByIdempotencyKey($db, $payload['idempotency_key'], true);
+        $existing = $this->assertExistingIdempotencyPayloadMatches($db, $payload);
         if ($existing !== null) {
-            $this->idempotency->assertMatches(
-                $this->idempotencyPayload($payload),
-                (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
-            );
-
             return $this->existingResult($existing);
         }
 
@@ -45,6 +40,27 @@ final class HistoricalInvoiceMigrationRepository
             'num_visible' => $payload['num_visible'],
             'aeat_status' => 'NO_VERIFACTU',
         ];
+    }
+
+    public function assertExistingIdempotencyPayloadMatches(
+        \PDO $db,
+        array $payload
+    ): ?array {
+        $existing = $this->findByIdempotencyKey(
+            $db,
+            (string) $payload['idempotency_key'],
+            true
+        );
+        if ($existing === null) {
+            return null;
+        }
+
+        $this->idempotency->assertMatches(
+            $this->idempotencyPayload($payload),
+            (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
+        );
+
+        return $existing;
     }
 
     public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
