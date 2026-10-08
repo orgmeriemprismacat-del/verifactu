@@ -205,7 +205,7 @@ final class RedsysCallbackTest
         Assert::same('0.10', number_format((float) $stored, 2, '.', ''));
     }
 
-    public function testFirstAuthorizedCallbackForExpiredCourseIntentRequiresReview(): void
+    public function testFirstAuthorizedCallbackForExpiredCourseIntentPersistsReviewAndIsIdempotent(): void
     {
         $db = TestDatabase::fresh();
         $this->createIntent(
@@ -227,11 +227,20 @@ final class RedsysCallbackTest
             'payload_hash' => str_repeat('6', 64),
         ];
 
-        Assert::throws(SifException::class, static function () use ($db, $service, $payload): void {
-            $service->receiveCallback($db, $payload, true);
-        }, 409);
+        $first = $service->receiveCallback($db, $payload, true);
+        $second = $service->receiveCallback($db, $payload, true);
 
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+        Assert::same('REVIEW', $first['status']);
+        Assert::same(false, $first['duplicate']);
+        Assert::same('REVIEW', $second['status']);
+        Assert::same(true, $second['duplicate']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM redsys_notifications WHERE DS_ORDER='EXPIRED00001'"
+            )->fetchColumn()
+        );
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
     }
