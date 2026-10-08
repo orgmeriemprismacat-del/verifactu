@@ -29,6 +29,8 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('--payload-file=', $source);
         Assert::stringContainsString('candidate_payloads_complete', $source);
         Assert::stringContainsString('candidate_payloads_valid', $source);
+        Assert::stringContainsString("candidate['payload_hash']", $source);
+        Assert::stringContainsString("hash('sha256', $rawCandidatePayload)", $source);
         Assert::stringContainsString('operationally_reconciled', $source);
         Assert::stringContainsString('materially_reconciled', $source);
         Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $source);
