@@ -252,17 +252,20 @@ participant V as ReleaseManifestVerifier
 participant FS as Filesystem
 
 O->>CLI: executar després del deploy
-CLI->>B: build(sifRoot,destination)
+CLI->>B: build(sifRoot,destination,gitRevision)
 B->>V: governedRoots()
 B->>FS: recórrer roots
 alt destination dins release
   B-->>CLI: error
 else symlink detectat
   B-->>CLI: error
+else git revision invàlida
+  B-->>CLI: error
 else bytes normals
   B->>FS: SHA-256 per fitxer
-  B->>FS: write temp + rename atomic
-  B-->>CLI: artifact_hash + file_count
+  B->>FS: write manifest amb git_revision + artifact_hash
+  B->>FS: rename atomic
+  B-->>CLI: git_revision + artifact_hash + file_count
 end
 ```
 
@@ -301,14 +304,14 @@ participant UC10 as UC-010
 
 O->>Deploy: publicar release
 Deploy->>Env: bytes + config + migracions
-O->>Build: generar manifest
-Build-->>O: artifact_hash
+O->>Build: generar manifest amb SIF_RUNTIME_GIT_REVISION
+Build-->>O: git_revision + artifact_hash
 O->>UC10: registrar candidata observada
 UC10->>Env: verificar runtime
 Note over Deploy,UC10: UC-010 no fa FTP, checkout, rsync, restart ni rollback
 ```
 
-La commit declarada i l'artefacte físic són evidències separades; el procediment de build/deploy ha de conservar la seva relació.
+La SHA continua sent declarada pel procés de build/deploy, però queda congelada al manifest. `RuntimeVersionInspector` exigeix `SIF_RUNTIME_GIT_REVISION = manifest.git_revision`; `ARTIFACT_HASH` continua acreditant els bytes físics.
 
 
 ## 11. FINAL J — dues activacions concurrents reals
@@ -337,3 +340,25 @@ Note over DB: resultat: 2 journals, 1 ACTIVE, 1 SUPERSEDED, pointer coherent
 ```
 
 La prova no assumeix quin worker guanya primer: valida la cadena real segons l'ordre del journal.
+
+
+## 12. FINAL K — verificació agregada de preproducció
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Auditor/Operador
+participant V as verify-version-governance-preproduction.php
+participant P as preflight-version-governance.php
+participant E as verify-version-governance-evidence.php
+
+O->>V: UUID_VERSION
+V->>V: exigir env test/preproduction + UUID vàlida
+V->>P: executar read-only
+P-->>V: JSON preflight + production_authorized=false
+V->>E: executar UUID_VERSION
+E-->>V: JSON evidence + production_authorized=false
+V->>V: validar exits, ok, UUID i environment
+V-->>O: JSON agregat + production_authorized=false
+Note over V: cap INSERT/UPDATE/DELETE, cap deploy, cap activació
+```
