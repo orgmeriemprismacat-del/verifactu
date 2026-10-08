@@ -178,9 +178,11 @@ autonumber
 participant Alta as enviarInscripcioPack.php
 participant Tok as GroupedPaymentAccessToken
 participant Mail as Correu alta
+actor U as Usuari
 participant Page as /pagaments/
 participant Ajax as mostrar_pagina_pagament_grup_automatic.php
 participant P as PagamentGrupAutomatic
+participant Checkout as pagina_efectuar_pagament_grup_automatic.php
 participant Gate as PackPaymentGate
 
 Alta->>Tok: encode(IDPAG,key)
@@ -188,20 +190,30 @@ Tok->>Tok: AES-256-CBC
 Tok->>Tok: HMAC(domain + IV + ciphertext)
 Tok-->>Alta: gp2.Base64URL
 Alta->>Mail: https://www.prisma.cat/pagaments/#gp2...
-Mail->>Page: fragment local; no arriba al servidor
+Mail-->>U: enllaç de pagament
+U->>Page: fragment local; no arriba al servidor
 Page->>Page: JS primerenc llegeix fragment
 Page->>Page: POST paymentToken
 Page->>Page: Set-Cookie Secure HttpOnly SameSite=Strict
-Page-->>Page: 303 /pagaments/
-Page->>Ajax: GET sense token a query + cookie restringida
+Page-->>U: 303 /pagaments/
+U->>Ajax: GET sense token a query + cookie restringida
 Ajax->>Tok: decode(cookie,key)
 Tok->>Tok: verificar MAC abans de decrypt
 Tok-->>Ajax: IDPAG
 Ajax->>P: mostrar()
-P->>Gate: continuar checkout PACK autoritatiu
+P-->>U: formulari PACK sense DNI/email autoritatius hidden
+U->>Checkout: POST IDPAG/import + document introduït
+Checkout->>Gate: assertCanPrepare(db,POST)
+Gate->>Gate: rellegir BD + normalitzar/comparar document
+alt document absent o divergent
+ Gate-->>Checkout: PACK_PAYMENT_IDENTITY_MISMATCH
+ Checkout-->>U: bloqueig abans de crear intenció
+else document coincideix
+ Gate-->>Checkout: snapshot PACK autoritatiu
+end
 ```
 
-**Compatibilitat legacy:** només amb flag + data límit vigent. Un `/pagaments/<legacy-token>` és capturat per la pàgina **abans d'analytics/scripts**, convertit en `grouped_payment_legacy_access` HttpOnly i redirigit 303 a URL neta; l'AJAX no rep `keyEncr` per query. `gp2` i legacy netegen mútuament la cookie alternativa. Aquesta branca no forma part del FINAL i s'ha de retirar després del cutover dels enllaços antics ja emesos.
+**Compatibilitat legacy:** només amb flag + data límit + SHA-256 exacte dins `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST`. Un `/pagaments/<legacy-token>` és capturat abans d'analytics/scripts, convertit en cookie HttpOnly i redirigit 303; l'AJAX revalida el hash exacte, valida la MAC històrica abans del decrypt i actualitza one-way a `gp2`. Un IV/token alterat deixa de coincidir amb l'allowlist. Aquesta branca no forma part del FINAL i s'ha de retirar després del cutover.
 
 ## 1.3. Autorització de l'intercanvi token→cookie — SEC-015-03
 
@@ -215,7 +227,7 @@ participant Cookie as Cookie segura
 
 B->>Page: POST token
 Page->>Auth: assertAllowedFormPost()
-Auth->>Auth: POST + Origin/Referer allowlist + Sec-Fetch-Site
+Auth->>Auth: POST + Origin/Referer allowlist; sense headers només same-origin
 alt cross-site / origen no autoritzat / sense evidència
  Auth-->>Page: 403/405
  Page-->>B: rebutjar abans de llegir token
@@ -226,6 +238,12 @@ else origen autoritzat
  Page-->>B: 303 URL neta
 end
 ```
+
+## 1.4. Identitat server-side del checkout PACK — SEC-015-04
+
+La seqüència FINAL de PK-A04c/PK-A05 deixa de considerar el JS com a autoritat. El document esperat no s'envia al DOM PACK; `PackPaymentGate` el rellegeix de BD i compara amb el document introduït abans de crear cap intenció Redsys.
+
+**Pendent d'acceptació:** document correcte → continuar; document incorrecte/absent → bloqueig; inspecció DOM → cap `dniInscrit`/`email` autoritatiu per PACK.
 
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
