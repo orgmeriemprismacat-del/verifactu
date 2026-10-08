@@ -21,6 +21,9 @@ final class GoNoGoPreproductionScriptTest
         Assert::same('NO-GO', $json['go_no_go_decision']);
         Assert::same(true, $json['checks']['schema_verified']);
         Assert::same(true, $json['checks']['redsys_callback_queue_table']);
+        Assert::same(true, $json['checks']['invoice_before_payment_coverage_table']);
+        Assert::same(true, $json['checks']['invoice_origin_guard_table']);
+        Assert::same(true, $json['checks']['enrollment_fund_movement_table']);
         Assert::same(true, $json['checks']['academic_reconciliation_item_table']);
         Assert::same(false, $json['checks']['redsys_merchant_key_configured']);
         Assert::same(false, $json['checks']['legacy_database_configured']);
@@ -122,6 +125,15 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
+        Assert::stringContainsString('redsys_async_operational_artifacts_present', $source);
+        Assert::stringContainsString('verify-redsys-callback-queue-health.php', $source);
+        Assert::stringContainsString('prisma-redsys-callback-worker.service.example', $source);
+        Assert::stringContainsString('prisma-redsys-callback-worker.timer.example', $source);
+        Assert::stringContainsString('redsys_course_candidate_js_present', $source);
+        Assert::stringContainsString('mostrarEfectuarPagament.js', $source);
+        Assert::stringContainsString('invoice_before_payment_coverage_table', $source);
+        Assert::stringContainsString('invoice_origin_guard_table', $source);
+        Assert::stringContainsString('enrollment_fund_movement_table', $source);
         Assert::stringContainsString('redsys_payment_intent_table', $source);
         Assert::stringContainsString('redsys_callback_queue_table', $source);
         Assert::stringContainsString('2026_06_19_000003_create_redsys_callback_queue.sql', $source);
