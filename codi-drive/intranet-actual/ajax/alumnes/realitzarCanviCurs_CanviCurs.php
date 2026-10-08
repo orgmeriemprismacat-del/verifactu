@@ -655,6 +655,61 @@ try {
             );
         }
 
+        if (
+            ($handoff['completed'] ?? false) !== true
+            && ($handoff['ready_for_legacy'] ?? false) === true
+        ) {
+            ob_start();
+            try {
+                $recoveredTargetId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
+                    $idInsc, $anyC, $mesC, $cursC, $numeroCanvi,
+                    normalizeUc013CourseChangeMoney(
+                        $target['target_student_course_amount'] ?? null,
+                        'part alumne del curs'
+                    ),
+                    '0.00',
+                    $targetStudentTotal,
+                    normalizeUc013CourseChangeMoney(
+                        $target['management_fee'] ?? '0',
+                        'despeses de gestió'
+                    ),
+                    trim($obsCanvi . ' [' . $markerUsoc . ']'),
+                    $motiuCanvi, 'true', '4', '1',
+                    true, true, (int) $targetRow['id'], $markerUsoc
+                );
+            } finally {
+                ob_end_clean();
+            }
+
+            if ((int) $recoveredTargetId !== (int) $targetRow['id']) {
+                throw new RuntimeException(
+                    'Error: la recuperació legacy ha canviat la matrícula destí USOC.',
+                    409
+                );
+            }
+
+            $handoffResponse = $usocClient->confirmCourseChangeLegacyHandoff(
+                $actorIdUsoc,
+                $rolesUsoc,
+                $requestIdUsoc
+            );
+            if (!sifCourseChangeResponseOk($handoffResponse)) {
+                throw new RuntimeException(
+                    'Error: no s’ha pogut verificar el handoff USOC després de reprendre el legacy.',
+                    409
+                );
+            }
+            unset($handoffResponse['_http_status']);
+            $handoff = $handoffResponse['handoff'] ?? null;
+        }
+
+        if (!is_array($handoff) || ($handoff['completed'] ?? false) !== true) {
+            throw new RuntimeException(
+                'Error: la BD legacy no confirma durablement el canvi de curs USOC.',
+                409
+            );
+        }
+
         $context['legacy_completed'] = true;
         $_SESSION['sif_usoc_course_change'] = $context;
 
