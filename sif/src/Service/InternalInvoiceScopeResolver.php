@@ -16,6 +16,12 @@ final class InternalInvoiceScopeResolver
 
     public function resolve(array $authenticatedActor): array
     {
+        if (!$this->rolesWithinAuditLimit($this->fullReadRoles)
+            || !$this->rolesWithinAuditLimit($this->minimalReadRoles)
+        ) {
+            throw SifException::forbidden('Invoice query role configuration is invalid');
+        }
+
         if (array_intersect($this->fullReadRoles, $this->minimalReadRoles) !== []) {
             throw SifException::forbidden('Invoice query role configuration is ambiguous');
         }
@@ -64,6 +70,17 @@ final class InternalInvoiceScopeResolver
         }
 
         return [null, null];
+    }
+
+    private function rolesWithinAuditLimit(array $roles): bool
+    {
+        foreach ($roles as $role) {
+            if (mb_strlen((string) $role, 'UTF-8') > 80) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function normalizeRoles(array $roles): array
