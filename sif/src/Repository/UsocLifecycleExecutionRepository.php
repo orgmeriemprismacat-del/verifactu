@@ -98,6 +98,146 @@ final class UsocLifecycleExecutionRepository
             ?? throw new \RuntimeException('USOC lifecycle execution could not be reloaded');
     }
 
+    public function recordRequestedResult(
+        \PDO $db,
+        string $requestId,
+        array $result
+    ): array {
+        $existing = $this->findByRequestId($db, $requestId, true);
+        if ($existing === null) {
+            throw SifException::conflict('USOC lifecycle execution not found');
+        }
+        if ((string) $existing['STATE'] !== 'REQUESTED') {
+            throw SifException::conflict(
+                'USOC lifecycle requested result can only be recorded while REQUESTED'
+            );
+        }
+
+        $resultJson = json_encode(
+            $result,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+
+        $storedJson = trim((string) ($existing['RESULT_JSON'] ?? ''));
+        if ($storedJson !== '') {
+            $stored = json_decode($storedJson, true);
+            if (!is_array($stored) || $this->hash($stored) !== $this->hash($result)) {
+                throw SifException::conflict(
+                    'USOC lifecycle requested result already differs from payload'
+                );
+            }
+
+            return $existing;
+        }
+
+        $stmt = $db->prepare(
+            "UPDATE usoc_lifecycle_execution
+             SET RESULT_JSON = ?
+             WHERE REQUEST_ID = ?
+               AND STATE = 'REQUESTED'
+               AND RESULT_JSON IS NULL"
+        );
+        $stmt->execute([$resultJson, $requestId]);
+
+        if ($stmt->rowCount() !== 1) {
+            $raced = $this->findByRequestId($db, $requestId, true);
+            if (
+                $raced === null
+                || (string) $raced['STATE'] !== 'REQUESTED'
+                || trim((string) ($raced['RESULT_JSON'] ?? '')) === ''
+            ) {
+                throw SifException::conflict(
+                    'USOC lifecycle requested result changed during update'
+                );
+            }
+
+            $stored = json_decode((string) $raced['RESULT_JSON'], true);
+            if (!is_array($stored) || $this->hash($stored) !== $this->hash($result)) {
+                throw SifException::conflict(
+                    'USOC lifecycle requested result already differs from payload'
+                );
+            }
+
+            return $raced;
+        }
+
+        return $this->findByRequestId($db, $requestId, true)
+            ?? throw SifException::conflict('USOC lifecycle execution not found');
+    }
+
+    public function advanceRequestedResult(
+        \PDO $db,
+        string $requestId,
+        string $expectedPhase,
+        array $result
+    ): array {
+        $existing = $this->findByRequestId($db, $requestId, true);
+        if ($existing === null) {
+            throw SifException::conflict('USOC lifecycle execution not found');
+        }
+        if ((string) $existing['STATE'] !== 'REQUESTED') {
+            throw SifException::conflict(
+                'USOC lifecycle requested result can only advance while REQUESTED'
+            );
+        }
+
+        $storedJson = trim((string) ($existing['RESULT_JSON'] ?? ''));
+        if ($storedJson === '') {
+            throw SifException::conflict(
+                'USOC lifecycle requested result has not been recorded'
+            );
+        }
+
+        $stored = json_decode($storedJson, true);
+        if (!is_array($stored)) {
+            throw SifException::conflict(
+                'USOC lifecycle requested result is invalid'
+            );
+        }
+
+        $expectedPhase = strtoupper(trim($expectedPhase));
+        $storedPhase = strtoupper(trim((string) ($stored['phase'] ?? '')));
+        $newPhase = strtoupper(trim((string) ($result['phase'] ?? '')));
+        if ($expectedPhase === '' || $newPhase === '') {
+            throw SifException::validation(
+                'USOC lifecycle requested result phase is required'
+            );
+        }
+
+        if ($storedPhase === $newPhase) {
+            // MySQL JSON may normalize object key order. Compare decoded
+            // associative payloads semantically instead of hashing insertion order.
+            if ($stored != $result) {
+                throw SifException::conflict(
+                    'USOC lifecycle requested result already differs from advanced payload'
+                );
+            }
+            return $existing;
+        }
+
+        if ($storedPhase !== $expectedPhase) {
+            throw SifException::conflict(
+                'USOC lifecycle requested result is not in expected phase'
+            );
+        }
+
+        $resultJson = json_encode(
+            $result,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+
+        $stmt = $db->prepare(
+            "UPDATE usoc_lifecycle_execution
+             SET RESULT_JSON = ?
+             WHERE REQUEST_ID = ?
+               AND STATE = 'REQUESTED'"
+        );
+        $stmt->execute([$resultJson, $requestId]);
+
+        return $this->findByRequestId($db, $requestId, true)
+            ?? throw SifException::conflict('USOC lifecycle execution not found');
+    }
+
     public function complete(
         \PDO $db,
         string $requestId,
@@ -191,11 +331,32 @@ final class UsocLifecycleExecutionRepository
         return hash(
             'sha256',
             json_encode(
-                $request,
+                $this->canonicalize($request),
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
                 | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
             )
         );
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map(
+                fn (mixed $item): mixed => $this->canonicalize($item),
+                $value
+            );
+        }
+
+        ksort($value, SORT_STRING);
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalize($item);
+        }
+
+        return $value;
     }
 
     private function normalizeRoles(array $roles): array
