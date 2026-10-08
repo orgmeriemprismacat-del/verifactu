@@ -732,9 +732,10 @@ function uc074BindClassificationPanel(view) {
 		var reason = String(panel.find('.uc074-reason').val() || '').trim().toUpperCase();
 		var concept = String(panel.find('.uc074-concept').val() || '').trim();
 
+		var normalizedAmount = uc074NormalizeExactDecimal(amount);
 		if (!/^R[1-5]$/.test(invoiceType) ||
 			['DIFERENCIES', 'SUBSTITUCIO'].indexOf(mode) === -1 ||
-			amount === '' || !isFinite(Number(amount)) || Math.abs(Number(amount)) < 0.005 ||
+			normalizedAmount === null || normalizedAmount === '0.00' ||
 			!/^[A-Z0-9_.:-]{1,80}$/.test(reasonCode) ||
 			reason === '') {
 			resultBox.html('<div class="alert alert-danger">Completa tipus, mode, import diferent de zero, codi fiscal i motiu abans d’aprovar.</div>');
@@ -746,7 +747,7 @@ function uc074BindClassificationPanel(view) {
 		}
 
 		var correction = {
-			amount: Number(amount).toFixed(2),
+			amount: normalizedAmount,
 			reason: reason,
 			mode: mode
 		};
@@ -782,6 +783,28 @@ function uc074BindClassificationPanel(view) {
 			button.prop('disabled', false);
 		});
 	});
+}
+
+function uc074NormalizeExactDecimal(value) {
+	var text = String(value === null || typeof value === 'undefined' ? '' : value)
+		.trim()
+		.replace(',', '.');
+	var match = /^([+-]?)(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text);
+	if (!match)
+		return null;
+
+	var whole = String(match[2] || '').replace(/^0+(?=\d)/, '');
+	if (whole === '')
+		whole = '0';
+	var decimals = String(match[3] || '');
+	while (decimals.length < 2)
+		decimals += '0';
+
+	var normalized = whole + '.' + decimals.substring(0, 2);
+	if (normalized === '0.00')
+		return '0.00';
+
+	return match[1] === '-' ? '-' + normalized : normalized;
 }
 
 function uc005RenderRectificationPanel(view) {
