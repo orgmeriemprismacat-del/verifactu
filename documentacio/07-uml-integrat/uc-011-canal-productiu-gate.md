@@ -13,9 +13,13 @@ El canal exigeix la cadena completa:
 → `preflight a sif_pre`
 → `evidència privada append-only`
 → `SHA-256 evidència`
-→ `gate aprovat del lot`
+→ `gate d'importació aprovat`
 → `HMAC + actor + rol + anti-replay`
-→ `importació transaccional UC-011`.
+→ `importació transaccional UC-011`
+→ `custody gate per UUID + hash original`
+→ `custòdia productiva autenticada`
+→ `evidència material production`
+→ `reconciliació final`.
 
 Qualsevol divergència tanca el gate.
 
@@ -171,7 +175,42 @@ Continua garantint:
 - cap cobrament fictici;
 - cap avanç de `fiscal_sequence`.
 
-## 8. Evidències que s'han de conservar per tancar el lot
+## 8. Custòdia productiva posterior a l'import
+
+La custòdia no reutilitza el gate d'importació: després d'obtenir el UUID productiu s'aprova un gate específic `sif-historical-invoice-custody-release/v1`.
+
+Aquest gate vincula:
+
+- release;
+- batch;
+- emissor;
+- UUID productiu;
+- tipus PDF/XML;
+- SHA-256 de l'original;
+- rol;
+- aprovador;
+- vigència.
+
+`custody-historical-invoice-document.php` autentica amb HMAC els **bytes exactes de l'original**, reclama el request ID contra replay i només després invoca `HistoricalInvoiceDocumentCustodyService`.
+
+Configuració addicional:
+
+- `SIF_HISTORICAL_CUSTODY_PRODUCTION_ENABLED`;
+- `SIF_HISTORICAL_CUSTODY_GATE_FILE`;
+- `SIF_HISTORICAL_CUSTODY_SIGNED_PATH`;
+- `SIF_HISTORICAL_CUSTODY_ROLES`.
+
+Aquest segon canal també queda deshabilitat per defecte.
+
+## 9. Reconciliació material final
+
+L'evidència que permet promocionar el payload és obligatòriament de `preproduction`.
+
+En canvi, després de l'import i custòdia reals, la reconciliació final de producció exigeix una **evidència material `production`** vinculada al UUID productiu, al `sif_material_hash` productiu i al SHA-256 de l'original custodiat.
+
+Una evidència material de `sif_pre` no pot tancar una factura productiva.
+
+## 10. Evidències que s'han de conservar per tancar el lot
 
 1. inventari inicial;
 2. payloads candidats exactes;
@@ -180,11 +219,13 @@ Continua garantint:
 5. gate aprovat;
 6. request IDs productius;
 7. resultats d'importació;
-8. custòdia/hashes dels originals;
-9. inventari/reconciliació posterior;
-10. incidències o excepcions que impedeixin `fully_reconciled=true`.
+8. custody gates productius;
+9. custòdia/hashes dels originals;
+10. evidència material `production`;
+11. inventari/reconciliació posterior;
+12. incidències o excepcions que impedeixin `fully_reconciled=true`.
 
-## 9. Què no acredita el codi per si sol
+## 11. Què no acredita el codi per si sol
 
 La presència d'aquest boundary **no autoritza producció**.
 
