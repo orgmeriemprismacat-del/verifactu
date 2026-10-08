@@ -40,6 +40,8 @@ $checks = [
     'panel_clock_skew_valid' => (int) ($panelConfig['max_clock_skew_seconds'] ?? 0) >= 30
         && (int) ($panelConfig['max_clock_skew_seconds'] ?? 0) <= 300,
     'panel_session_name_configured' => trim((string) ($panelConfig['session_name'] ?? '')) !== '',
+    'panel_session_ttl_valid' => (int) ($panelConfig['incident_session_ttl_seconds'] ?? 0) >= 300
+        && (int) ($panelConfig['incident_session_ttl_seconds'] ?? 0) <= 28800,
     'panel_intranet_base_url_valid' => validIntranetBaseUrl($intranetBaseUrl, $environment),
     'panel_files_present' => allFilesPresent($baseDir, [
         'public/sif/incidencies/index.php',
