@@ -51,7 +51,7 @@ Per això l'inventari no pot declarar reconciliació material completa només pe
 
 - `SOURCE_TYPE`, `SOURCE_ID`, `RELATION_TYPE`, factura relacionada, `IDPAG`, `DS_ORDER` i visibilitat.
 
-Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projectat; els IDs autoincrementals no formen part del fingerprint. Qualsevol canvi material posterior modifica el hash i invalida l'evidència anterior.
+Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projectat; els IDs autoincrementals no formen part del fingerprint. Qualsevol canvi material posterior al SIF modifica `sif_material_hash`; qualsevol canvi a la fila llegada revisada modifica `legacy_material_hash`. En ambdós casos l'evidència anterior queda invalidada.
 
 ## 3. Evidència requerida
 
@@ -68,6 +68,7 @@ Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projec
       "num_visible": "A2024/000123",
       "uuid_factura": "<UUID_FACTURA>",
       "source_document_hash": "<SHA256_ORIGINAL_VERIFICAT>",
+      "legacy_material_hash": "<SHA256_FILA_LEGADA_REVISADA>",
       "sif_material_hash": "<SHA256_SNAPSHOT_SIF>",
       "fiscal_review": "MATCH",
       "source_material_review": "MATCH",
@@ -104,9 +105,10 @@ L'inventari només accepta l'evidència com a materialment vàlida si coincideix
 1. `legacy_id`;
 2. `NUM_VISIBLE`;
 3. `UUID_FACTURA`;
-4. `sif_material_hash` recalculat en el moment de l'inventari;
-5. `source_document_hash` d'un PDF/XML `ARCHIVED`, amb `STORAGE_REF` privat, que `PrivateDocumentStore` acaba de verificar físicament;
-6. revisions fiscal i source-material marcades `MATCH`.
+4. `legacy_material_hash` recalculat sobre la fila `web.factures` revisada;
+5. `sif_material_hash` recalculat en el moment de l'inventari;
+6. `source_document_hash` d'un PDF/XML `ARCHIVED`, amb `STORAGE_REF` privat, que `PrivateDocumentStore` acaba de verificar físicament;
+7. revisions fiscal i source-material marcades `MATCH`.
 
 Si falla qualsevol punt, `materially_reconciled=false` i `fully_reconciled=false`, encara que la capa operativa sigui correcta.
 
