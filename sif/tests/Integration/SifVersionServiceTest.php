@@ -258,6 +258,14 @@ final class SifVersionServiceTest
                  FOR EACH ROW
                  BEGIN
                      DECLARE active_count INT DEFAULT 0;
+                     IF NEW.LOCK_VERSION <> OLD.LOCK_VERSION + 1 THEN
+                         SIGNAL SQLSTATE '45000'
+                             SET MESSAGE_TEXT = 'sif_version_state LOCK_VERSION must increment exactly by one';
+                     END IF;
+                     IF NEW.ACTIVE_UUID_VERSION <=> OLD.ACTIVE_UUID_VERSION THEN
+                         SIGNAL SQLSTATE '45000'
+                             SET MESSAGE_TEXT = 'sif_version_state pointer must change on update';
+                     END IF;
                      IF NEW.ACTIVE_UUID_VERSION IS NULL THEN
                          SELECT COUNT(*) INTO active_count
                          FROM sif_version
@@ -598,6 +606,15 @@ final class SifVersionServiceTest
                 fn () => $db->exec(
                     "UPDATE sif_version_state
                      SET ACTIVE_UUID_VERSION = NULL
+                     WHERE ID = 1"
+                )
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->exec(
+                    "UPDATE sif_version_state
+                     SET LOCK_VERSION = LOCK_VERSION + 5
                      WHERE ID = 1"
                 )
             );
