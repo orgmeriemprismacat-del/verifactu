@@ -35,7 +35,8 @@ final class FiscalCorrectionClassifier
         private string $sourceEnvironment,
         private string $policyVersion,
         private ?OperationalEventRepository $operationalEvents = null,
-        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         $this->policyVersion = trim($this->policyVersion);
@@ -47,6 +48,7 @@ final class FiscalCorrectionClassifier
             throw new \RuntimeException('UC-074 policy version is not configured');
         }
         $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
+        $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
     }
 
     public function approveRectification(
@@ -79,17 +81,12 @@ final class FiscalCorrectionClassifier
                 throw SifException::validation('SIF invoice was not found for fiscal classification');
             }
 
-            if (strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? ''))) === 'REJECTED') {
-                throw SifException::conflict(
-                    'Rejected AEAT invoice requires subsanation, not UC-005 rectification'
-                );
-            }
-
             $originalFiscalRecord = $this->originalFiscalRecord(
                 $db,
                 $uuidFactura,
                 true
             );
+            $this->sourceGuard->assertUsable($invoice, $originalFiscalRecord);
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice,
