@@ -230,10 +230,12 @@
         const response = await call({action: 'preflight'});
         const data = response.data || {};
         const checks = data.checks || {};
-        const rows = Object.entries(checks).map(([key, value]) =>
-            '<tr><td><code>' + esc(key) + '</code></td><td>' +
-            (value === true ? badge('ACCEPTED') : badge('REJECTED')) + '</td></tr>'
-        ).join('');
+        const requiredChecks = new Set(Array.isArray(data.required_checks) ? data.required_checks : []);
+        const rows = Object.entries(checks).map(([key, value]) => {
+            const state = value === true ? 'ACCEPTED' : (requiredChecks.has(key) ? 'REJECTED' : 'N/A');
+            return '<tr><td><code>' + esc(key) + '</code></td><td>' +
+                badge(state) + '</td></tr>';
+        }).join('');
         document.getElementById('sif-aeat-preflight-body').innerHTML =
             '<div class="mb-3">' + (data.ready === true
                 ? '<div class="alert alert-success">Preflight preparat.</div>'
