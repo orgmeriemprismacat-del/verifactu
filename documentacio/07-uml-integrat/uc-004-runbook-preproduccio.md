@@ -44,6 +44,7 @@ No utilitzar dades que puguin provocar un cobrament bancari real.
 Executar i conservar la sortida completa:
 
 ```bash
+php sif/scripts/preflight-uc004-coverage-backfill.php
 php sif/scripts/run-migrations.php
 php sif/scripts/preflight-invoice-before-payment.php
 php sif/scripts/preflight-invoice-before-payment-from-legacy.php
@@ -60,6 +61,7 @@ Han de ser `true` com a mínim:
 - connectivitat SIF;
 - connectivitat legacy web/intranet;
 - taules `factura`, `factura_linia`, `factura_registres`, `fiscal_queue`, `fact_rels`;
+- `preflight-uc004-coverage-backfill.php`: `safe_for_backfill=true` abans d'aplicar la migració de coverage;
 - `invoice_before_payment_coverage_table`;
 - `uc004_coverage_complete=true`;
 - `uc004_coverage_not_orphaned=true`;
