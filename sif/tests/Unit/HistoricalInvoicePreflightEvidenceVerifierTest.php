@@ -95,6 +95,7 @@ final class HistoricalInvoicePreflightEvidenceVerifierTest
                 'existing_imports_unambiguous' => true,
                 'existing_imports_consistent' => true,
                 'candidate_payloads_complete' => true,
+                'candidate_payloads_scope_exact' => true,
                 'candidate_payloads_valid' => true,
                 'single_issuer_mode' => true,
                 'single_issuer_configured' => true,
