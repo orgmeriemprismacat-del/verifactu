@@ -108,6 +108,41 @@ final class ReleaseManifestVerifierTest
         }
     }
 
+    public function testManifestRejectsGovernedRootReplacedBySymlink(): void
+    {
+        $dir = $this->tempDir();
+        $evidenceDir = $this->tempDir();
+
+        try {
+            mkdir($dir . '/public', 0700, true);
+            file_put_contents($dir . '/public/a.php', '<?php echo 1;');
+            if (!symlink($dir . '/public', $dir . '/src')) {
+                Assert::fail('Could not create governed-root symlink fixture');
+            }
+
+            $files = ['src/a.php' => hash_file('sha256', $dir . '/public/a.php')];
+            $artifactHash = hash(
+                'sha256',
+                json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            );
+            $manifest = $evidenceDir . '/manifest.json';
+            file_put_contents($manifest, json_encode([
+                'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
+                'artifact_hash' => $artifactHash,
+                'files' => $files,
+            ], JSON_THROW_ON_ERROR));
+
+            $result = (new ReleaseManifestVerifier())->verify($dir, $manifest);
+            Assert::same(false, $result['ok']);
+            Assert::same('SYMLINK_NOT_ALLOWED', $result['mismatches']['src/a.php'] ?? null);
+            Assert::same('UNEXPECTED_SYMLINK', $result['mismatches']['src'] ?? null);
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($evidenceDir);
+        }
+    }
+
     public function testManifestRejectsUnexpectedFileAddedAfterBuild(): void
     {
         $dir = $this->tempDir();
