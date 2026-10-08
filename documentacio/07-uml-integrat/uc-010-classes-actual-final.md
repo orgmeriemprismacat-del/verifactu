@@ -254,6 +254,7 @@ erDiagram
 - `uq_sif_version_activation_once`: com a màxim un journal d'activació per `UUID_VERSION`;
 - `chk_sif_version_status_uc010`;
 - `chk_sif_version_activation_status_uc010`;
+- `chk_sif_declaration_status_uc010`: només `APPROVED`;
 - `chk_sif_version_state_singleton_uc010`;
 - `trg_sif_version_activation_no_update`;
 - `trg_sif_version_activation_no_delete`;
