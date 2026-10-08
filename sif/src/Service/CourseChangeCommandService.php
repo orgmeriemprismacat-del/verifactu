@@ -472,6 +472,38 @@ final class CourseChangeCommandService
 
         $this->db->beginTransaction();
         try {
+            $current = $this->events->findByUuid(
+                $this->db,
+                $uuid,
+                true
+            );
+            if ($current === null) {
+                throw SifException::notFound(
+                    'Course change event not found'
+                );
+            }
+
+            $currentStatus = strtoupper((string) $current['STATUS']);
+            $storedTarget = (int) (
+                $current['TARGET_ENROLLMENT_ID'] ?? 0
+            );
+            if ($storedTarget > 0 && $storedTarget !== $targetId) {
+                throw SifException::conflict(
+                    'Course change academic target changed'
+                );
+            }
+
+            if ($currentStatus === 'COMPLETED') {
+                $this->db->commit();
+                return $this->statusResult($uuid, true);
+            }
+
+            if ($currentStatus !== 'ACADEMIC_PENDING') {
+                throw SifException::conflict(
+                    'Course change is not waiting for academic completion'
+                );
+            }
+
             $this->events->transition(
                 $this->db, $uuid, ['ACADEMIC_PENDING'], 'COMMUNICATION_PENDING', $targetId
             );
