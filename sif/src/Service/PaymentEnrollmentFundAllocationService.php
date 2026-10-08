@@ -11,6 +11,52 @@ final class PaymentEnrollmentFundAllocationService
     {
     }
 
+    public function assertAttributionContract(array $paymentPayload, \PDO $db): void
+    {
+        if (!$db->inTransaction()) {
+            throw new \RuntimeException(
+                'Enrollment attribution contract check requires an active transaction'
+            );
+        }
+
+        $hasExplicitPlan = isset($paymentPayload['enrollment_allocations'])
+            && is_array($paymentPayload['enrollment_allocations'])
+            && $paymentPayload['enrollment_allocations'] !== [];
+
+        $hasInstallment = false;
+        foreach ((array) ($paymentPayload['allocations'] ?? []) as $allocation) {
+            if (is_array($allocation)
+                && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
+                    === 'INSTALLMENT_PAYMENT'
+            ) {
+                $hasInstallment = true;
+                break;
+            }
+        }
+
+        if ($hasExplicitPlan || $hasInstallment) {
+            return;
+        }
+
+        foreach ((array) ($paymentPayload['allocations'] ?? []) as $allocation) {
+            if (!is_array($allocation)) {
+                continue;
+            }
+
+            $uuidFactura = trim((string) ($allocation['uuid_factura'] ?? ''));
+            if ($uuidFactura !== ''
+                && $this->movements->invoiceHasEnrollmentCoverage(
+                    $db,
+                    $uuidFactura
+                )
+            ) {
+                throw SifException::conflict(
+                    'Enrollment-backed payment requires explicit enrollment attribution'
+                );
+            }
+        }
+    }
+
     public function allocate(
         \PDO $db,
         array $paymentPayload,
