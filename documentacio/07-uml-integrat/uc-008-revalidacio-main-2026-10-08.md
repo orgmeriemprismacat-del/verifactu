@@ -95,6 +95,16 @@ Per tant:
 - **CI del SHA del PR #236:** no executable per infraestructura en aquesta passada;
 - **no s'ha de marcar UC-008 com a regressió funcional fallida**.
 
+## 4 bis. Reauditoria del delta posterior del 08/10
+
+En la revisió dels commits posteriors del mateix PR s'han detectat i corregit tres incoherències addicionals abans de l'acceptació d'entorn:
+
+1. **Límit de consulta del panell:** l'UI i el preflight havien quedat alineats a 100, però `sif/config/sif.php` mantenia default 50. El runtime queda ara a 100 per defecte.
+2. **Fallback d'intranet en entorn desconegut:** `local/unknown` rebia implícitament `https://intranet-test.prisma.cat`. Ara el default és buit i el panell falla tancat si no hi ha un entorn/configuració remota explícita.
+3. **Journal AEAT stale després d'un nou cicle d'incidència:** tant el camí legacy com `AeatReviewReconciliationService` podien trobar una acció `RESOLVE` idempotent d'un cicle anterior mentre la incidència estava de nou `OPEN/IN_PROGRESS`. Ara aquest cas retorna conflicte i força rollback; no es declara una incidència resolta si no s'ha escrit un journal del cicle actual.
+
+S'han afegit regressions específiques per al default 100/fallback fail-closed i per als dos camins de reconciliació AEAT.
+
 ## 5. Pendent obligatori
 
 Abans de `ENVIRONMENT_CLOSED` cal:
