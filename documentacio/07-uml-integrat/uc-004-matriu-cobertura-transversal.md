@@ -31,6 +31,7 @@ Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han 
 | USOC alumne | `INSCRIPCIO/ORIGIN`, canal REDSYS | **COBERTURA DIRECTA / BLOQUEJA UC-004** | La factura de l'alumne és la cobertura fiscal principal de la inscripció |
 | USOC entitat | `INSCRIPCIO/USOC_ENTITY`, vinculada a factura alumne | **AUXILIAR / NO CREA SEGON ORIGIN** | És cofinançament explícit; no ha de competir com un segon claim `ORIGIN` |
 | Grup / empresa amb participants | cada participant queda com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER PARTICIPANT** | La factura de grup cobreix fiscalment cadascuna de les inscripcions participants |
+| Pack | relació `PACK` + cada component com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER COMPONENT** | El pack és una factura agregada, però cada curs/inscripció component conserva origin fiscal directe |
 | Cancel·lació/anul·lació sense rectificativa fiscal | depèn de l'estat fiscal existent | **NEEDS_REVIEW** | No s'ha d'ignorar una factura ja emesa només perquè el procés funcional s'hagi cancel·lat |
 
 ## 3. Comportament fail-closed actual
@@ -92,6 +93,7 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Pagament fraccionat sobre una sola factura:** RESOLT · múltiples cobraments, un únic origin fiscal.
 - **USOC:** RESOLT per al model actual · alumne=`ORIGIN`, entitat=`USOC_ENTITY` auxiliar.
 - **Grups:** RESOLT per al model actual · cada participant=`INSCRIPCIO/ORIGIN` i bloqueja una nova UC-004.
+- **Packs:** RESOLT per al model actual · cada component=`INSCRIPCIO/ORIGIN`; el `PACK` agregador no substitueix els origins dels components.
 - **Split payer amb dues factures fiscals parcials:** PENDENT de contracte fiscal i capacitat per origin.
 - **Claim/lock transversal compartit:** PENDENT fins modelar les excepcions anteriors.
 - **Prova concurrent entre dos canals reals:** PENDENT de preproducció.
