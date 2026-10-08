@@ -32,6 +32,7 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'operational_event_table' => false,
+    'notification_outbox_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_web_database_configured' => false,
     'legacy_web_database_connectivity' => false,
@@ -89,6 +90,7 @@ try {
         'payment_transaction',
         'payment_allocation',
         'operational_event',
+        'notification_outbox',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($db, $table);
     }
