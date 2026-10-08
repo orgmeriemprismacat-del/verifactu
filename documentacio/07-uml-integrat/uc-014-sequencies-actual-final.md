@@ -107,14 +107,20 @@ alt existeix una intenció compatible
 else no existeix
   Intent->>Intent: genera/persisteix DS_ORDER nou + EXPIRES_AT
 end
-Intent->>Intent: si hi ha VALIDATED no PROCESSED, bloqueja nova intenció
+Intent->>Intent: si hi ha REVIEW o VALIDATED no PROCESSED, bloqueja nova intenció
 Intent-->>IC: DS_ORDER + import autoritatiu
 IC-->>Web: intenció creada/reutilitzada
 Web->>R: formulari TPV amb DS_ORDER de la intenció
 R->>C: callback signat a MerchantURL SIF [quan tall activat]
 C->>C: valida signatura + merchant code + DS_ORDER + import + moneda + terminal
-C->>Q: persisteix notificació i encola/reutilitza job
-C-->>R: HTTP tècnic sense factura
+alt callback CURS autoritzat arriba amb intent expirat
+  C->>C: persisteix/reutilitza notificació REVIEW
+  C->>C: obre/reutilitza incidència REDSYS_CALLBACK_LATE_AUTHORIZED
+  C-->>R: HTTP tècnic; no job/factura/CHARGE
+else intent vigent
+  C->>Q: persisteix VALIDATED i encola/reutilitza job
+  C-->>R: HTTP tècnic sense factura
+end
 W->>Q: claimNext()
 Q-->>W: job únic
 W->>Sync: process(job)
@@ -140,7 +146,7 @@ Status-->>SC: PENDING/PROCESSING/CONFIRMED/REJECTED/REVIEW
 SC-->>Ret: estat read-only
 Ret-->>A: mostra estat autoritatiu
 Note over Ret,Status: CONFIRMED només amb PROCESSED + UUID_FACTURA + UUID_PAYMENT
-Note over Web,C: NORMAL=0/0; DRAIN=1/0; CUTOVER=1/1; 0/1 és INVALID i falla en runtime. Checkout/callback/gateway han de coincidir amb els hosts esperats de l'entorn. Una intenció CURS expirada no es reutilitza; el primer callback autoritzat tardà sense notificació prèvia deriva a REVIEW/incidència.
+Note over Web,C: NORMAL=0/0; DRAIN=1/0; CUTOVER=1/1; 0/1 és INVALID i falla en runtime. Checkout/callback/gateway han de coincidir amb els hosts esperats de l'entorn. Una intenció CURS expirada no es reutilitza; un callback autoritzat tardà queda persistit com REVIEW + incidència i bloqueja una nova intenció fins conciliació.
 ```
 
 **Implementat i verificat per CI anterior:** intenció SIF, callback/cua/worker, factura+cobrament, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, outbox CURS, consulta read-only d'estat i retorn OK/KO fail-closed. El PR #95 acredita fund allocation amb suites SIF 841/0 i quatre workflows verds. **Pendent d'entorn:** configurar MerchantURL/cutover, rotar secrets i executar Redsys/preproducció real. El gate selectiu UC-014 del PR #119 va acabar en **125 passed / 0 failed**; el PR #153 el recrea i amplia sobre la base actual.
