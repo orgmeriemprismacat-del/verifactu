@@ -29,6 +29,25 @@ final class InternalApiAuthenticator
         string $method,
         string $path
     ): array {
+        return $this->authenticateBodyHash(
+            $server,
+            hash('sha256', $rawBody),
+            $method,
+            $path
+        );
+    }
+
+    public function authenticateBodyHash(
+        array $server,
+        string $bodyHash,
+        string $method,
+        string $path
+    ): array {
+        $bodyHash = strtolower(trim($bodyHash));
+        if (preg_match('/^[0-9a-f]{64}$/D', $bodyHash) !== 1) {
+            throw SifException::unauthorized('Invalid internal API body hash');
+        }
+
         $receivedKeyId = trim((string) ($server['HTTP_X_SIF_KEY_ID'] ?? ''));
         $timestamp = trim((string) ($server['HTTP_X_SIF_TIMESTAMP'] ?? ''));
         $requestId = trim((string) ($server['HTTP_X_SIF_REQUEST_ID'] ?? ''));
@@ -68,7 +87,6 @@ final class InternalApiAuthenticator
 
         $method = strtoupper(trim($method));
         $path = trim($path);
-        $bodyHash = hash('sha256', $rawBody);
         $canonicalRoles = implode(',', $roles);
         if (strlen($canonicalRoles) > 500) {
             throw SifException::unauthorized('Internal API actor roles are too long');
