@@ -57,6 +57,7 @@ final class CrossChannelOriginCoverageAuditService
         ksort($groups, SORT_NUMERIC);
         $multi = [];
         $singleCount = 0;
+        $classificationCounts = [];
 
         foreach ($groups as $sourceId => $invoicesByUuid) {
             $invoices = array_values($invoicesByUuid);
@@ -66,11 +67,24 @@ final class CrossChannelOriginCoverageAuditService
             }
 
             $classification = $this->classifyMultiple($invoices);
+            $classificationName = (string) ($classification['classification'] ?? 'UNKNOWN');
+            $classificationCounts[$classificationName] =
+                ($classificationCounts[$classificationName] ?? 0) + 1;
+
+            $billingNifs = [];
+            foreach ($invoices as $invoice) {
+                $nif = strtoupper(trim((string) ($invoice['billing_nif'] ?? '')));
+                if ($nif !== '') {
+                    $billingNifs[$nif] = true;
+                }
+            }
+
             $multi[] = [
                 'source_type' => 'INSCRIPCIO',
                 'source_id' => (int) $sourceId,
                 'invoice_count' => count($invoices),
                 'sum_invoice_total' => $this->sumTotals($invoices),
+                'billing_nifs' => array_keys($billingNifs),
                 'classification' => $classification['classification'],
                 'review_required' => true,
                 'reason_code' => $classification['reason_code'],
@@ -84,6 +98,8 @@ final class CrossChannelOriginCoverageAuditService
             'origin_count' => count($groups),
             'single_invoice_origin_count' => $singleCount,
             'multi_invoice_origin_count' => count($multi),
+            'classification_counts' => $classificationCounts,
+            'review_required_count' => count($multi),
             'multi_invoice_origins' => $multi,
         ];
     }
