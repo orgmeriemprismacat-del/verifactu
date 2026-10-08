@@ -38,7 +38,7 @@ INSERT INTO invoice_before_payment_coverage (
     UUID_FACTURA,
     IDEMPOTENCY_KEY
 )
-SELECT
+SELECT DISTINCT
     'INSCRIPCIO',
     fr.SOURCE_ID,
     f.UUID_FACTURA,
