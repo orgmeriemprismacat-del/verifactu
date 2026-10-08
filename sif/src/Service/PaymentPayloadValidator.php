@@ -40,8 +40,9 @@ final class PaymentPayloadValidator
             }
         }
 
-        $sourceChannel = strtoupper(trim($payload['source_channel']));
-        if (mb_strlen($sourceChannel, 'UTF-8') > 30
+        $sourceChannel = trim($payload['source_channel']);
+        if ($sourceChannel !== $payload['source_channel']
+            || mb_strlen($sourceChannel, 'UTF-8') > 30
             || !in_array($sourceChannel, [
                 'INTRANET',
                 'ECOMMERCE',
@@ -66,7 +67,6 @@ final class PaymentPayloadValidator
         ) {
             throw SifException::validation('Invalid payment field source_channel');
         }
-        $payload['source_channel'] = $sourceChannel;
 
         if (!in_array($payload['movement_type'], ['CHARGE', 'REFUND', 'COMPENSATION'], true)) {
             throw SifException::validation('Invalid movement type');
@@ -76,9 +76,7 @@ final class PaymentPayloadValidator
             throw SifException::validation('Invalid payment method');
         }
 
-        $payload['movement_date'] = $this->movementDate(
-            $payload['movement_date']
-        );
+        $this->validateMovementDate($payload['movement_date']);
 
         foreach ([
             'provider_ref' => 80,
@@ -184,7 +182,7 @@ final class PaymentPayloadValidator
         return $payload;
     }
 
-    private function movementDate(mixed $value): string
+    private function validateMovementDate(mixed $value): void
     {
         if (!is_string($value)) {
             throw SifException::validation('Invalid payment field movement_date');
@@ -213,11 +211,12 @@ final class PaymentPayloadValidator
                 continue;
             }
 
-            $normalized = $format === 'Y-m-d'
-                ? $date->format('Y-m-d 00:00:00')
-                : $date->format('Y-m-d H:i:s');
-
-            $movement = new \DateTimeImmutable($normalized, $timezone);
+            $movement = new \DateTimeImmutable(
+                $format === 'Y-m-d'
+                    ? $date->format('Y-m-d 00:00:00')
+                    : $date->format('Y-m-d H:i:s'),
+                $timezone
+            );
             $todayEnd = (new \DateTimeImmutable('today', $timezone))
                 ->setTime(23, 59, 59);
 
@@ -227,7 +226,7 @@ final class PaymentPayloadValidator
                 );
             }
 
-            return $normalized;
+            return;
         }
 
         throw SifException::validation('Invalid payment field movement_date');
