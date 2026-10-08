@@ -2,7 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
-use Prisma\Sif\Aeat\{EvidenceStore, XmlCodec};
+use Prisma\Sif\Aeat\{EvidenceStore, SoapTransport, XmlCodec};
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\{
@@ -526,7 +526,10 @@ final class AeatEvidenceReconciliationServiceTest
         mkdir($dir, 0700);
         $store = new EvidenceStore($dir);
         $id = $store->begin($requestXml, [
-            'environment' => 'offline-test',
+            'environment' => 'preproduction',
+            'aeat_transport_mode' => 'test',
+            'release_id' => null,
+            'endpoint' => SoapTransport::TEST_ENDPOINT,
             'submission_attempt_uuid' => $attemptUuid,
             'uuid_factura' => $uuidFactura,
             'fiscal_order' => $fiscalOrder,
