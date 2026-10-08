@@ -28,6 +28,7 @@ SIF_REDSYS_RETURN_BASE_URL=https://pay-pre.prisma.cat
 SIF_REDSYS_LEGACY_CALLBACK_URL=https://pay-pre.prisma.cat/doit.php
 SIF_REDSYS_CALLBACK_URL=https://pay-pre.prisma.cat/api/redsys/callback.php
 UC014_COURSE_CHECKOUT_URL=https://pay-pre.prisma.cat/confirmation/
+UC014_COURSE_LINK_TTL_SECONDS=<ttl-link-curs-segons>
 
 # Segur per defecte: buit. Només si cal migrar links v1 antics, posar una data ISO-8601 curta i retirar-la abans de DRAIN.
 UC014_LEGACY_LINK_V1_COMPAT_UNTIL=
@@ -42,6 +43,8 @@ SIF_INTERNAL_REDSYS_COURSE_STATUS_SIGNED_PATH=/api/redsys/course-status.php
 SIF_REDSYS_COURSE_CUTOVER_ENABLED=0
 SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 ```
+
+`UC014_COURSE_LINK_TTL_SECONDS` és no secreta però s'ha de configurar al web que emet i valida els links v2; els links expirats fallen tancat i s'han de regenerar. El valor admès pel codi és de 300 segons a 1 any.
 
 `REDSYS_GATEWAY_URL` ha d'apuntar a l'endpoint HTTPS de **proves/preproducció Redsys** configurat per al comerç. `SIF_REDSYS_EXPECTED_GATEWAY_HOST` ha de contenir exactament el host d'aquest endpoint i el preflight exigeix que coincideixin. No copiar aquí una URL o host si no s'ha contrastat amb la configuració real del TPV.
 
@@ -189,6 +192,7 @@ Reexecutar els preflights després del canvi. No utilitzar aquest rollback un co
 - preflight curs = verd;
 - preflight cua = verd;
 - URLs/host corresponen a `pay-pre.prisma.cat`, inclòs `UC014_COURSE_CHECKOUT_URL`;
+- `UC014_COURSE_LINK_TTL_SECONDS` està definida i la política de caducitat del link està acceptada;
 - el formulari emet un `checkout_token` curt vinculat a `IDPAG + ID_INSC` i el checkout el valida abans de BD;
 - `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` és buit/inactiu abans de DRAIN/CUTOVER;
 - Redsys gateway correspon a proves i el seu host coincideix amb `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
