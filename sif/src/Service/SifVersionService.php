@@ -182,7 +182,7 @@ final class SifVersionService
         }
 
         $document = $this->inspectDeclarationFile($storageKey);
-        $approvedAt = $this->now();
+        $approvedAt = $this->databaseNow($this->db);
 
         return $this->transactions->run(function (\PDO $db) use (
             $actor,
@@ -641,7 +641,7 @@ final class SifVersionService
         ?array $before,
         array $after
     ): void {
-        $occurredAt = $this->now();
+        $occurredAt = $this->databaseNow($db);
         $beforeHash = $this->snapshotHash($before);
         $afterHash = $this->snapshotHash($after);
 
@@ -797,8 +797,14 @@ final class SifVersionService
         );
     }
 
-    private function now(): string
+    private function databaseNow(\PDO $db): string
     {
-        return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u');
+        $value = $db->query('SELECT NOW(6)')->fetchColumn();
+        $value = trim((string) $value);
+        if ($value === '') {
+            throw SifException::unavailable('Could not read authoritative database time');
+        }
+
+        return $value;
     }
 }
