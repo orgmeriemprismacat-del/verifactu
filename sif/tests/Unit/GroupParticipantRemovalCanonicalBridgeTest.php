@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
 use Prisma\Sif\Service\GroupParticipantRemovalCanonicalBridge;
 use Prisma\Sif\Tests\Support\Assert;
 
@@ -40,6 +41,51 @@ final class GroupParticipantRemovalCanonicalBridgeTest
             $decision['uuid_rectifying_invoice']
         );
         Assert::same(true, $decision['refund_confirmed']);
+    }
+
+    public function testBridgeOutputIsAcceptedByCanonicalCancellationValidator(): void
+    {
+        $bridge = new GroupParticipantRemovalCanonicalBridge();
+        $decision = $bridge->buildDecision(
+            $this->preview('120.00'),
+            [
+                'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
+                'fiscal_action' => 'RECTIFY_PARTICIPANT_ONLY',
+                'administrative_reason' => 'BAIXA_GRUP',
+                'refund_amount' => '60.00',
+                'refund_confirmed' => true,
+                'refund_method' => 'TRANSFERENCIA',
+                'refund_reference' => 'RET-UC016B-751-CONTRACT',
+                'refund_movement_date' => '2030-10-02 12:00:00',
+                'credit_amount' => '40.00',
+                'non_refundable_amount' => '20.00',
+                'non_refundable_reason' => 'Retenció aprovada',
+            ],
+            [
+                'uuid_rectifying_invoice' => '11111111-2222-3333-4444-555555555555',
+            ]
+        );
+
+        $validated = (new EnrollmentCancellationDecisionValidator())->validate(
+            [
+                'enrollment_id' => 751,
+                'available_funds' => '120.00',
+                'invoice_count' => 1,
+                'fund_attribution_review_required' => false,
+            ],
+            $decision
+        );
+
+        Assert::same('PARTIAL', $validated['economic_action']);
+        Assert::same('RECTIFICATION_COMPLETED', $validated['fiscal_action']);
+        Assert::same('120.00', number_format(
+            (float) $validated['return_amount']
+            + (float) $validated['credit_amount']
+            + (float) $validated['non_return_amount'],
+            2,
+            '.',
+            ''
+        ));
     }
 
     public function testKeepsCanonicalFiscalDecisionPendingUntilRectificationExists(): void
