@@ -22,7 +22,7 @@ No copiar correu, DNI/NIF, adreces, secrets Redsys, signatures ni payloads crus.
 
 ## 2. Orquestrador canònic de preproducció
 
-El flux preferit és `verify-redsys-pack-preproduction.php`. Rebutja qualsevol entorn que no sigui `test` o `preproduction`.
+El flux canònic és `verify-redsys-pack-preproduction.php`. Rebutja qualsevol entorn que no sigui `test` o `preproduction`.
 
 ### Dry-run obligatori abans de mutar
 
@@ -36,9 +36,9 @@ Aquest mode executa:
 - preview read-only;
 - validació de DS_ORDER, IDPAG, total i import de cobrament.
 
-Ha d'acabar amb `ok=true`, `mode=dry-run` i sense efectes fiscals/econòmics.
+Ha d'acabar amb `ok=true`, `mode=dry-run` i `pre_execution_ready=true`, sense efectes fiscals/econòmics.
 
-### Execució controlada
+### Execució E2E canònica
 
 Només després del dry-run verd:
 
@@ -46,22 +46,25 @@ Només després del dry-run verd:
 php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --execute
 ```
 
-Si la prova ha d'acreditar també la projecció legacy:
+Aquest mode:
+- repeteix preflight + preview i falla abans de mutar si qualsevol check no és verd;
+- executa el **worker productiu de `redsys_callback_queue`**;
+- el limita al mateix `DS_ORDER` amb `--ds-order=<DS_ORDER>`;
+- exigeix exactament un job reclamat i processat;
+- executa automàticament `verify-redsys-pack-evidence.php <DS_ORDER>`;
+- agrega els checks persistents de factura/payment, relacions, ledger, outbox, fiscalitat i sync legacy.
 
-```bash
-php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --execute --sync-legacy
-```
+Checks mínims:
+- `pre_execution_ready`;
+- `worker_exit_zero`;
+- `worker_ok`;
+- `worker_targeted`;
+- `worker_claimed_one`;
+- `worker_processed_one`;
+- `evidence_exit_zero`;
+- `evidence_ok`.
 
-L'orquestrador valida, entre d'altres:
-- `preflight_pack_ok`;
-- `preflight_queue_ok`;
-- `preview_is_dry_run`;
-- `preview_payment_matches_total`;
-- identitat de factura i payment;
-- múltiples moviments d'atribució;
-- suma del ledger = total preview;
-- identitat de l'outbox;
-- `legacy_sync_executed` quan s'ha demanat `--sync-legacy`.
+No cal afegir `--sync-legacy`: el worker real ja passa per `RedsysLegacySyncingProcessor`.
 
 ## 3. Preflight manual — només diagnòstic
 
@@ -78,40 +81,56 @@ Configuració esperada per preproducció:
 - `SIF_REDSYS_CALLBACK_URL` HTTPS;
 - API d'intenció/rols/secrets configurats.
 
-## 4. Execució del worker / diagnòstic manual
+## 4. Worker dirigit i diagnòstic manual
 
-### Flux productiu d'acceptació (asíncron)
+### Worker productiu dirigit
 
-El pagament real ha d'entrar pel callback SIF i ser processat per la cua/worker:
+Si cal operar-lo fora de l'orquestrador:
 
 ```bash
-php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=uc015-preproduction
+php sif/scripts/process-redsys-callback-queue.php \
+  --limit=1 \
+  --worker-id=uc015-preproduction \
+  --ds-order=<DS_ORDER>
 ```
 
-Processor manual controlat, només per diagnosticar un `DS_ORDER` ja validat:
+La sortida ha d'indicar:
+- `targeted=true`;
+- `ds_order=<DS_ORDER>`;
+- `claimed=1`;
+- `processed=1`;
+- `retried=0`;
+- `incidents=0`.
 
-Aquest camí pot acreditar `callback_processed`, `ATTEMPTS`, `RESULT_JSON`, identitats de factura/payment i sincronització legacy dins el contracte real del worker.
+El mode dirigit només reclama/repara locks stale del `DS_ORDER` objectiu i no ha de consumir ni recuperar jobs aliens.
 
 ### Processor manual — només diagnòstic
 
 ```bash
-php sif/scripts/process-redsys-pack.php <DS_ORDER> --sync-legacy
-# o bé, via orquestrador:
-php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --execute --sync-legacy
+php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --diagnostic-process
 ```
 
-Tant `preview-redsys-pack.php` com `process-redsys-pack.php` rebutgen `SIF_ENV=production`.
+Si explícitament es vol forçar també la projecció legacy dins d'aquest processor manual:
 
-El processor manual consumeix una notificació ja validada i és útil per diagnòstic controlat. **No és suficient per acceptar el flux productiu**, perquè no substitueix l'evidència de `redsys_callback_queue`/worker.
+```bash
+php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> \
+  --diagnostic-process \
+  --sync-legacy
+```
 
-## 5. Verificació persistent post-execució
+`--execute` i `--diagnostic-process` són mútuament excloents. `--sync-legacy` només és vàlid amb `--diagnostic-process`.
 
-Després del callback + worker real, executar l'orquestrador amb evidència persistent:
+El processor manual comparteix serveis de domini, però **no acredita callback → queue → worker** i no substitueix l'E2E canònic.
+
+## 5. Verificació persistent read-only
+
+El mode `--execute` ja llança la verificació persistent automàticament. Per repetir-la sense mutar:
+
 ```bash
 php sif/scripts/verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence
 ```
 
-Aquesta ordre executa preflight PACK, preflight de cua, preview read-only i `verify-redsys-pack-evidence.php`. També es pot executar directament el verificador persistent:
+o directament:
 
 ```bash
 php sif/scripts/verify-redsys-pack-evidence.php <DS_ORDER>
@@ -140,9 +159,11 @@ La sortida d'evidència ha de tenir `ok=true` i tots els checks a `true`:
 ## 6. Escenaris obligatoris
 
 ### PK-E2E-01 · Pagament complet
+
+Exigir:
 - una intenció PACK;
-- una notificació validada;
-- un job processat;
+- una notificació `VALIDATED`;
+- un job `PROCESSED`;
 - una factura;
 - un CHARGE;
 - N línies de factura;
@@ -152,6 +173,7 @@ La sortida d'evidència ha de tenir `ok=true` i tots els checks a `true`:
 - inscripcions legacy pagades i marcades.
 
 ### PK-E2E-02 · Callback duplicat
+
 Repetir el mateix callback Redsys.
 
 Exigir:
@@ -162,6 +184,7 @@ Exigir:
 - mateixa identitat fiscal.
 
 ### PK-E2E-03 · Reintent de worker
+
 Forçar/reproduir un reintent segur.
 
 Exigir:
@@ -170,6 +193,7 @@ Exigir:
 - `ATTEMPTS` coherent.
 
 ### PK-E2E-04 · Import incompatible
+
 Callback/intenció amb import diferent del snapshot.
 
 Exigir:
@@ -179,6 +203,7 @@ Exigir:
 - conflicte/incidència controlada.
 
 ### PK-E2E-05 · Ordinal
+
 Pack amb components amb la mateixa `DATAI`.
 
 Exigir:
@@ -186,25 +211,35 @@ Exigir:
 - `PACK_ORDINAL` contigu;
 - factura i ledger segueixen el mateix ordinal.
 
+### PK-E2E-06 · Worker dirigit
+
+Preparar dos jobs de cua i executar només el `DS_ORDER` objectiu.
+
+Exigir:
+- el job objectiu passa a `PROCESSED`;
+- el job aliè conserva estat/attempts;
+- cap recuperació stale global provocada per l'acceptació dirigida.
+
 ## 7. Outbox i delivery
 
 Per UC-015 cal distingir tres nivells:
 
 1. **enqueue PACK** — implementat per `PackPaymentNotificationService`;
 2. **gate de delivery** — implementat per `NotificationOutboxDeliveryService::claim/complete`;
-3. **transport/worker SMTP real** — pendent d'acreditació/cutover.
+3. **transport/worker SMTP real** — pendent d'acreditació/cutover sota UC-58.
 
 Interpretació:
 - `PENDING`: enqueue correcte; encara no prova enviament;
-- `SENDING`: hi ha un claim actiu; si queda ambigu, el servei exigeix revisió i no reintenta a cegues;
-- `SENT`: només és prova de lliurament si existeix també l'intent/provider ref corresponent;
-- `FAILED`: requereix revisió; no s'ha de marcar UC-015 runtime com complet si l'acceptació inclou notificació efectiva.
+- `SENDING`: hi ha un claim actiu; si queda ambigu, exigeix revisió i no reintent a cegues;
+- `SENT`: només és prova de lliurament si existeix també intent/provider ref;
+- `FAILED`: requereix revisió.
 
 No considerar mai l'existència de la fila outbox com a prova d'enviament.
 
 ## 8. Evidències a conservar
 
-- sortida JSON sanititzada de `verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence` (inclou l'evidència persistent) o de `verify-redsys-pack-evidence.php`;
+- sortida JSON sanititzada de `verify-redsys-pack-preproduction.php <DS_ORDER> --execute`;
+- si cal, sortida read-only de `--verify-evidence`;
 - identificadors tècnics de la prova;
 - run GitHub Actions del commit desplegat;
 - captures BD només si no inclouen PII/secrets;
@@ -213,13 +248,15 @@ No considerar mai l'existència de la fila outbox com a prova d'enviament.
 ## 9. Criteri final UC-015
 
 - [ ] CI verd al commit provat
-- [ ] preflight verd
+- [ ] dry-run/preflight verd
+- [ ] `--execute` amb `worker_targeted=true`, `worker_claimed_one=true`, `worker_processed_one=true`
+- [ ] `evidence.ok=true`
 - [ ] PK-E2E-01 PASS
 - [ ] PK-E2E-02 PASS
 - [ ] PK-E2E-03 PASS
 - [ ] PK-E2E-04 PASS
 - [ ] PK-E2E-05 PASS
-- [ ] `verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence` amb `ok=true` i `evidence.ok=true`
+- [ ] PK-E2E-06 PASS
 - [x] callbacks fiscals PACK legacy de producció retirats físicament
 - [x] ordre comercial v1 documentat: `DATAI, ID_CURS` → `PACK_ORDINAL`
 - [ ] enqueue PACK acreditat
@@ -229,4 +266,4 @@ No considerar mai l'existència de la fila outbox com a prova d'enviament.
 
 **Acceptació UC-015 en preproducció:** SÍ / NO
 
-> Aquesta plantilla és evidència d'acceptació runtime. La implementació i documentació UC-015 poden estar tancades abans de disposar d'un `DS_ORDER` real de preproducció.
+> Aquesta plantilla és evidència d'acceptació runtime. La implementació del worker dirigit pot estar tancada abans de disposar d'un `DS_ORDER` real de preproducció.
