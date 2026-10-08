@@ -101,6 +101,33 @@ final class ManualInstallmentPaymentPayloadBuilderTest
         }
     }
 
+    public function testRejectsNonStringInstallmentMetadata(): void
+    {
+        foreach ([
+            ['movement_date' => ['2026-06-12']],
+            ['operation_id' => ['EVENT']],
+            ['reference' => ['REF']],
+            ['ds_order' => ['ORDER']],
+            ['bank' => ['BANK']],
+            ['notes' => ['NOTE']],
+        ] as $override) {
+            Assert::throws(
+                SifException::class,
+                static fn (): array => (new ManualInstallmentPaymentPayloadBuilder())
+                    ->forExistingInvoice(
+                        '11111111-1111-4111-8111-111111111111',
+                        array_merge([
+                            'amount' => '40.00',
+                            'movement_date' => '2026-06-12',
+                            'id_insc' => '77',
+                            'user' => 'adam',
+                        ], $override)
+                    ),
+                422
+            );
+        }
+    }
+
     public function testRejectsMissingInstallmentInscription(): void
     {
         Assert::throws(SifException::class, static function (): void {
