@@ -286,6 +286,7 @@ actor O as Operadora
 participant PRE as pay-pre · scripts UC-008
 participant E2E as e2e-incidents-panel.php
 participant IPRE as intranet-pre
+participant BR as preflight bridge
 participant MENU as preflight menú
 participant MGR as Gestor real
 participant V as validate-uc008-evidence.php
@@ -304,8 +305,10 @@ else host correcte
 end
 
 O->>IPRE: SIF_ENV=preproduction
-IPRE->>MENU: consulta read-only apartats
-MENU-->>O: environment=preproduction + ALREADY_PRESENT
+IPRE->>BR: validar API interna + launch + same-origin
+BR-->>O: ok=true, production_authorized=false
+IPRE->>MENU: consulta read-only apartats + contracte bridge
+MENU-->>O: environment=preproduction + ALREADY_PRESENT + bridge.ok=true
 
 O->>PRE: preparar incidència sintètica UC008_E2E
 O->>MGR: executar ASSIGN + ADD_EVIDENCE + RESOLVE via intranet-pre
@@ -314,11 +317,11 @@ PRE-->>O: manager evidence read-only
 Note over IPRE,PRE: launch=pay-pre i retorns/deep-links=intranet-pre; cap host productiu
 
 O->>V: preproduction.json + menu.json + manager.json
-V->>V: scopes + environment preproduction + no secrets + SHA-256
+V->>V: scopes + environment + menu.bridge + no secrets + SHA-256
 V-->>O: closure-validation ok=true
 ```
 
-**Regla fail-closed:** cap evidència de menú amb entorn diferent de `preproduction` ni cap E2E que apunti al host productiu pot tancar el gate.
+**Regla fail-closed:** cap evidència de menú amb entorn diferent de `preproduction`, cap `menu.bridge` incomplet/vermell ni cap E2E que apunti al host productiu pot tancar el gate.
 
 ## 10. Proves associades
 
