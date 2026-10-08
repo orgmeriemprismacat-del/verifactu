@@ -1367,6 +1367,31 @@ final class EnrollmentFundMovementRepository
                 $existingCents += $this->cents(
                     (string) $row['IMPORT']
                 );
+
+                $sourceType = strtoupper((string) (
+                    $row['SOURCE_MOVEMENT_TYPE'] ?? ''
+                ));
+                if (!in_array(
+                    $sourceType,
+                    [
+                        'EXTERNAL_ALLOCATION',
+                        'COMPENSATION_ALLOCATION',
+                        'INTERNAL_TRANSFER',
+                    ],
+                    true
+                )
+                    || (int) ($row['SOURCE_LEDGER_ID'] ?? 0) >= $consumerId
+                    || (int) ($row['SOURCE_ID_INSC_DESTI'] ?? 0)
+                        !== $originEnrollmentId
+                    || strtoupper((string) (
+                        $row['SOURCE_CURRENCY'] ?? ''
+                    )) !== $currency
+                    || (int) ($row['SOURCE_REVERSED'] ?? 0) !== 0
+                ) {
+                    throw SifException::conflict(
+                        'Enrollment fund provenance references an invalid source movement'
+                    );
+                }
             }
             if ($existingCents !== $consumerAmount) {
                 throw SifException::conflict(
@@ -1498,10 +1523,20 @@ final class EnrollmentFundMovementRepository
         $sql =
             "SELECT p.ID, p.UUID_MOVEMENT, p.UUID_SOURCE_MOVEMENT,
                     p.RELATION_TYPE, p.ORDRE, p.IMPORT,
+                    s.ID AS SOURCE_LEDGER_ID,
                     s.MOVEMENT_TYPE AS SOURCE_MOVEMENT_TYPE,
+                    s.ID_INSC_DESTI AS SOURCE_ID_INSC_DESTI,
+                    s.CURRENCY AS SOURCE_CURRENCY,
                     s.UUID_PAYMENT AS SOURCE_UUID_PAYMENT,
                     s.UUID_CREDIT AS SOURCE_UUID_CREDIT,
-                    s.UUID_FACTURA AS SOURCE_UUID_FACTURA
+                    s.UUID_FACTURA AS SOURCE_UUID_FACTURA,
+                    EXISTS (
+                        SELECT 1
+                        FROM enrollment_fund_movement r
+                        WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                          AND r.REVERSES_UUID_MOVEMENT =
+                              s.UUID_MOVEMENT
+                    ) AS SOURCE_REVERSED
              FROM enrollment_fund_movement_provenance p
              JOIN enrollment_fund_movement s
                ON s.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
