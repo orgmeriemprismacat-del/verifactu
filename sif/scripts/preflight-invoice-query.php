@@ -81,6 +81,12 @@ $checks = [
     'factura_documents_table' => false,
     'fiscal_document_access_table' => false,
     'internal_api_request_table' => false,
+    'internal_api_request_request_id_unique' => false,
+    'factura_documents_hash_column' => false,
+    'factura_documents_storage_ref_column' => false,
+    'fact_rels_visible_alumne_column' => false,
+    'rectification_original_column' => false,
+    'rectification_rectifying_column' => false,
 ];
 
 $errors = [];
@@ -102,6 +108,45 @@ try {
         'internal_api_request',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($db, $table);
+    }
+
+    if ($checks['internal_api_request_table']) {
+        $checks['internal_api_request_request_id_unique'] = uniqueIndexCoversColumn(
+            $db,
+            'internal_api_request',
+            'REQUEST_ID'
+        );
+    }
+    if ($checks['factura_documents_table']) {
+        $checks['factura_documents_hash_column'] = columnExists(
+            $db,
+            'factura_documents',
+            'HASH_FITXER'
+        );
+        $checks['factura_documents_storage_ref_column'] = columnExists(
+            $db,
+            'factura_documents',
+            'STORAGE_REF'
+        );
+    }
+    if ($checks['fact_rels_table']) {
+        $checks['fact_rels_visible_alumne_column'] = columnExists(
+            $db,
+            'fact_rels',
+            'VISIBLE_ALUMNE'
+        );
+    }
+    if ($checks['factura_rectificacio_table']) {
+        $checks['rectification_original_column'] = columnExists(
+            $db,
+            'factura_rectificacio',
+            'UUID_FACTURA_RECTIFICADA'
+        );
+        $checks['rectification_rectifying_column'] = columnExists(
+            $db,
+            'factura_rectificacio',
+            'UUID_FACTURA_RECTIFICATIVA'
+        );
     }
 } catch (\Throwable $exception) {
     $errors['sif_database'] = $exception->getMessage();
@@ -206,4 +251,35 @@ function allOriginsHttps(array $origins): bool
     }
 
     return true;
+}
+
+
+function columnExists(\PDO $db, string $table, string $column): bool
+{
+    $statement = $db->prepare(
+        'SELECT COLUMN_NAME
+         FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND COLUMN_NAME = ?'
+    );
+    $statement->execute([$table, $column]);
+
+    return $statement->fetchColumn() !== false;
+}
+
+function uniqueIndexCoversColumn(\PDO $db, string $table, string $column): bool
+{
+    $statement = $db->prepare(
+        'SELECT INDEX_NAME
+         FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND COLUMN_NAME = ?
+           AND NON_UNIQUE = 0
+         LIMIT 1'
+    );
+    $statement->execute([$table, $column]);
+
+    return $statement->fetchColumn() !== false;
 }
