@@ -10,8 +10,13 @@ final class ManualPackInvoiceService
     public function __construct(
         private LegacyPackSnapshotRepository $legacySnapshots,
         private ManualPackInvoicePayloadBuilder $manualPayloads,
-        private InvoiceService $invoices
+        private InvoiceService $invoices,
+        private ?\PDO $sifDb = null,
+        private ?PackPaymentCommercialStager $commercialStager = null
     ) {
+        $this->commercialStager ??= new PackPaymentCommercialStager(
+            new \Prisma\Sif\Domain\UuidGenerator()
+        );
     }
 
     public function issueFromLegacyPackPayment(\PDO $legacyDb, int $idpag, array $input): array
@@ -20,7 +25,40 @@ final class ManualPackInvoiceService
         $amount = $this->amount($input);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
-        $payload = $this->manualPayloads->buildFromSnapshot($snapshot, array_replace($input, ['idpag' => $idpag]));
+        $payload = $this->manualPayloads->buildFromSnapshot(
+            $snapshot,
+            array_replace($input, ['idpag' => $idpag])
+        );
+        if ($this->sifDb === null) {
+            throw new \RuntimeException(
+                'Manual PACK invoice requires SIF DB for commercial coverage.'
+            );
+        }
+
+        $snapshot['billing'] = (array) ($payload['billing'] ?? []);
+        $createdBy = trim((string) ($payload['created_by'] ?? 'passar-pagaments-pack'));
+        $staged = $this->commercialStager->stage(
+            $this->sifDb,
+            $snapshot,
+            $idpag,
+            (string) ($payload['totals']['total'] ?? $amount),
+            $createdBy,
+            'INTRANET',
+            true
+        );
+
+        $payload['uuid_operation'] = (string) $staged['uuid_operation'];
+        $lineUuids = (array) ($staged['line_uuids_by_ordinal'] ?? []);
+        foreach ($payload['lines'] as $index => $line) {
+            $uuidLine = trim((string) ($lineUuids[$index] ?? ''));
+            if ($uuidLine === '') {
+                throw SifException::conflict(
+                    'Manual PACK commercial line mapping is incomplete'
+                );
+            }
+            $payload['lines'][$index]['uuid_operation_line'] = $uuidLine;
+        }
+
         $result = $this->invoices->issueInvoice($payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
