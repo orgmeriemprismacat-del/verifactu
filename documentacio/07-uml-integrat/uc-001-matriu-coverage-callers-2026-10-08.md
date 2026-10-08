@@ -13,10 +13,10 @@ Aquesta matriu respon una sola pregunta:
 | Regal Redsys | **Sí** · `GiftPurchaseCommercialStager` crea/reutilitza `GIFT_PURCHASE` per `regal.ID` | **Sí** · intent vinculat abans de Redsys | **Sí** · `operation.uuid` + `operation.line_uuid` al snapshot | **FORT / EXECUTABLE amb F-114** |
 | USOC alumne Redsys | **Sí** · `UsocCommercialStager::stageStudent()` amb `USOC_ALUMNE` per `ID_INSC+IDPAG` | **Sí si existeix intent** · `attachIntent()` fail-closed | **Sí** · operació + línia comercial única abans d'`InvoiceService` | **FORT / EXECUTABLE amb F-114** · cutover web encara pendent |
 | USOC entitat | **Sí** · `UsocCommercialStager::stageEntity()` amb `USOC_ENTITAT` per `ID_INSC+IDPAG+FACT_ALUMNE` | N/A · factura sense cobrament inicial | **Sí** · operació + línia comercial única abans d'`InvoiceService` | **FORT / EXECUTABLE amb F-114** |
-| Curs manual | No a `ManualCourseInvoiceService` | N/A | N/A | **PENDENT** |
-| Pack manual | No a `ManualPackInvoiceService` | N/A | N/A | **PENDENT** |
-| Grup manual | No a `ManualGroupInvoiceService` | N/A | N/A | **PENDENT** |
-| Regal manual | No a `ManualGiftInvoiceService` | N/A | N/A | **PENDENT** |
+| Curs manual | **Sí** · reutilitza `CoursePaymentCommercialStager` amb `CURS_PAYMENT` i `source_channel=INTRANET` | N/A; si hi ha `UUID_INTENT` Redsys -> 409/reconciliació | **Sí** · 1 línia comercial → 1 línia fiscal | **FORT / EXECUTABLE amb F-114** · UI legacy pendent |
+| Pack manual | **Sí** · reutilitza `PackPaymentCommercialStager` amb `PACK_PAYMENT` per `IDPAG+PACK` | N/A; intenció Redsys en vol -> 409 | **Sí** · N línies comercials per ordinal | **FORT / EXECUTABLE amb F-114** · UI legacy pendent |
+| Grup manual | **Sí** · reutilitza `GroupInvoiceCommercialStager` amb `GRUP_INVOICE+IDPAG` | N/A · si ja hi ha factura, deriva a `PaymentService` | **Sí** · N línies comercials i reutilització UC-004 compatible | **FORT / EXECUTABLE amb F-114** · UI legacy pendent |
+| Regal manual | **Sí** · reutilitza `GiftPurchaseCommercialStager` amb `GIFT|PURCHASE|REGAL:<id>` | N/A; intenció Redsys en vol -> 409 | **Sí** · línia comercial + entitlement sobre la mateixa operació | **FORT / EXECUTABLE amb F-114** · UI legacy pendent |
 | UC-004 factura abans de cobrar | Té coverage propi per INSCRIPCIO amb `InvoiceBeforePaymentCoverageRepository` | N/A | N/A | **FORT PER UC-004**, independent de F-114 |
 | Rectificativa UC-005 | Cobertura per relació fiscal amb factura original; no és una nova obligació comercial equivalent | N/A | N/A | **TRACTAMENT ESPECÍFIC UC-005** |
 | Històric UC-011/47/97 | Migració històrica, no emissió nova | N/A | N/A | **FORA D'ABAST F-114** |
@@ -61,10 +61,10 @@ La factura abans de cobrar no ha d'esperar F-114 per quedar protegida: utilitza 
 No convé implementar-lo cegament dins UC-001:
 
 1. completar el **cutover web USOC** perquè `entity_amount` i la identitat de la pota alumne quedin congelats abans de Redsys;
-2. decidir la clau de coverage de facturació manual;
-3. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals manuals pendents;
-4. vincular la intenció Redsys quan correspongui;
-5. només després exigir `uuid_operation` al builder/caller.
+2. substituir definitivament l’adaptador legacy de `Passar pagaments` per POST/autorització/CSRF i serveis SIF;
+3. completar la conciliació bancària transversal UC-22/23/56/105;
+4. completar el cutover web USOC;
+5. executar E2E de preproducció i conservar evidències.
 
 ## Estat d'UC-001
 
