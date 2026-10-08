@@ -319,7 +319,32 @@ checkout GRUP
 Això tanca la doble factura i separa correctament **obligació fiscal** de
 **cobrament fraccionat**.
 
-## 13. Estat
+## 13. Verificació CLI i preproducció
 
-**CODI IMPLEMENTAT EN BRANCA / CUTOVER I GATES IMPLEMENTATS / CI REAL PENDENT /
-E2E PREPRODUCCIÓ PENDENT.**
+`process-redsys-group.php --sync-legacy` aplica la mateixa seqüència que el worker:
+
+1. `syncAfterSifSuccess()` conserva la vinculació/resum de factura;
+2. si `mode=GROUP_PAYMENT`, `syncGroupPaymentProjection()` projecta el
+   `paid_total` acumulat.
+
+Això evita que el test operatiu de preproducció tingui una semàntica diferent
+del worker asíncron.
+
+`verify-redsys-group-preproduction.php` verifica el model canònic:
+
+- l'intent és `GRUP`;
+- `SNAPSHOT_JSON.operation.uuid` identifica l'obligació;
+- l'operació és `GRUP_INVOICE / IDPAG:<id>`;
+- `NET_AMOUNT` de l'operació = total complet de l'obligació, no import de la
+  fracció;
+- totes les línies comercials estan materialitzades a la factura;
+- la factura pot quedar `PARTIAL` o `PAID`;
+- el `payment_transaction` del DS_ORDER actual coincideix només amb l'import
+  de la fracció actual;
+- tant el primer com els següents cobraments han de continuar apuntant a la
+  mateixa factura.
+
+## 14. Estat
+
+**CODI IMPLEMENTAT EN BRANCA / CUTOVER, GATES I VERIFICADOR IMPLEMENTATS /
+CI REAL PENDENT / E2E PREPRODUCCIÓ PENDENT.**
