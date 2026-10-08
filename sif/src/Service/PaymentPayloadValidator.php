@@ -141,12 +141,10 @@ final class PaymentPayloadValidator
                 );
             }
 
-            $inscriptionId = $payload['inscription_id'] ?? null;
-            if (!is_numeric($inscriptionId) || (int) $inscriptionId <= 0) {
-                throw SifException::validation(
-                    'Installment payment requires inscription_id'
-                );
-            }
+            $this->positiveInteger(
+                $payload['inscription_id'] ?? null,
+                'Installment payment requires inscription_id'
+            );
 
             if ($enrollmentPlan !== []) {
                 throw SifException::validation(
@@ -156,6 +154,35 @@ final class PaymentPayloadValidator
         }
 
         return $payload;
+    }
+
+    private function positiveInteger(mixed $value, string $message): int
+    {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
+            throw SifException::validation($message);
+        }
+
+        if (!is_string($value)) {
+            throw SifException::validation($message);
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            throw SifException::validation($message);
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation($message);
+        }
+
+        return (int) $raw;
     }
 
     private function positiveMoneyToCents(mixed $value, string $message): int
