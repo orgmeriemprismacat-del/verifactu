@@ -47,7 +47,7 @@
 | Origen `HISTORIC_WEB_FACTURES+legacy_id` obligatori | sí | sí | builder test nou | CI branca 08/10 pendent |
 | Mateix `legacy_id` + altra factura → 409 + rollback | sí | sí | governance test nou + UNIQUE BD | CI branca 08/10 pendent |
 | Reintent mateixa factura reutilitza claim origen | sí | sí | governance test nou | CI branca 08/10 pendent |
-| `E_FACT=1` exigeix `INSCRIPCIO/ORIGIN` i claim | sí | sí | service test + cobertura UC-004 | implementat |
+| `E_FACT=1` exigeix `INSCRIPCIO/ORIGIN` i claim | sí | sí | service/candidate tests: conjunt exacte + UUID + idempotency key | implementat |
 | operational_event | sí | sí | governance test + PR #132 MySQL | implementat |
 | sif_audit_event | sí | sí | governance test + PR #132 MySQL | implementat |
 | Emissor/fiscalitat ampliada | sí | sí si font ho aporta | tests | implementat |
@@ -60,8 +60,8 @@
 | Inventari complet lot | sí | sí read-only + tancament material amb evidència | inventory tests + material evidence tests | evidència/execució real del lot pendents |
 | Política emissor UC-011 | sí | sí, `single` fail-closed | factory/config/tests | implementat; altres emissors bloquejats |
 | Multiemissor transversal | sí | no | UNIQUE globals sense emissor | fora d'abast d'UC-011; només necessari si es volen múltiples emissors |
-| Canal productiu | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence | gate/verifier tests + contracte process script | configuració/gate/execució real pendents |
-| Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
+| Canal productiu | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence + límits NIF/rol | gate/verifier tests + contracte process script | configuració/gate/execució real pendents |
+| Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + **mateixa validació IDEMPOTENCY_PAYLOAD_HASH del repository** + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
 | Cut-over llegat | sí | sí, guard existent + tests | 409/503 + ordre endpoints | prova sif_pre pendent |
 
 ## 3. Persistència
