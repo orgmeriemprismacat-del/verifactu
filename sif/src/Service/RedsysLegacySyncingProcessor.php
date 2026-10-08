@@ -100,6 +100,25 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
+        if (($sync['mode'] ?? '') === 'GROUP_PAYMENT') {
+            $movementDate = trim((string) ($sync['movement_date'] ?? ''));
+            $paidTotal = trim((string) ($sync['paid_total'] ?? ''));
+            $idpag = (int) ($sync['idpag'] ?? 0);
+            if ($movementDate === '' || $paidTotal === '' || $idpag <= 0) {
+                throw SifException::conflict(
+                    'Incomplete group payment projection for legacy sync'
+                );
+            }
+
+            $this->legacySync->syncGroupPaymentProjection(
+                $this->legacyDb,
+                $relations,
+                $paidTotal,
+                $movementDate,
+                $idpag
+            );
+        }
+
         $result['legacy_sync_executed'] = true;
 
         return $result;
