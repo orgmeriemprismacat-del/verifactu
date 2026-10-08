@@ -118,6 +118,7 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_refund_circuit_present', $source);
         Assert::stringContainsString('redsys_usoc_circuit_present', $source);
         Assert::stringContainsString('usoc_entity_circuit_present', $source);
+        Assert::stringContainsString('UsocCommercialStager.php', $source);
         Assert::stringContainsString('redsys_group_circuit_present', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
