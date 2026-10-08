@@ -135,6 +135,15 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same($afterFirst['UUID_FACTURA'], $afterSecond['UUID_FACTURA']);
         Assert::same($afterFirst['UUID_PAYMENT'], $afterSecond['UUID_PAYMENT']);
         Assert::same(true, count($legacyDb->preparedSql) >= 4);
+        Assert::same(
+            true,
+            count(array_filter(
+                $legacyDb->preparedSql,
+                static fn (string $sql): bool =>
+                    str_contains($sql, 'PAGAMENT = A_PAGAR')
+                    && str_contains($sql, "TIPUS_INSC = 'G'")
+            )) >= 2
+        );
     }
 
     private function worker(
