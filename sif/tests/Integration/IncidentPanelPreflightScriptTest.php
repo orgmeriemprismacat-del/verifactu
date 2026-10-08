@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\ScriptRunner;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -29,7 +30,36 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(true, $json['checks']['errors_verifactu_table']);
         Assert::same(true, $json['checks']['sif_incident_action_table']);
         Assert::same(true, $json['checks']['internal_api_request_table']);
+        Assert::same(0, $json['audit']['incidents_without_open_action']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+    }
+
+    public function testPanelPreflightReportsHistoricalIncidentWithoutOpenActionWithoutBackfilling(): void
+    {
+        $db = TestDatabase::fresh();
+
+        (new IncidentRepository())->openDetailed($db, [
+            'resource_type' => 'TEST_CASE',
+            'resource_id' => 'UC008-HISTORICAL-NO-OPEN',
+            'source_type' => 'LEGACY_IMPORT',
+            'source_id' => 'historical-1',
+            'type' => 'HISTORICAL_INCIDENT',
+            'message' => 'Historical incident intentionally created without journal for audit coverage.',
+            'severity' => 'LOW',
+            'correlation_id' => 'UC008-HISTORICAL-NO-OPEN',
+            'idempotency_key' => 'UC008|HISTORICAL|NO-OPEN',
+            'reason_code' => 'HISTORICAL_IMPORT',
+        ]);
+
+        $result = ScriptRunner::run('scripts/preflight-incidents-panel.php', $this->validEnvironment());
+
+        Assert::same(0, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(true, $json['ok']);
+        Assert::same(1, $json['audit']['incidents_without_open_action']);
+        Assert::same(true, isset($json['warnings'][0]));
+        Assert::stringContainsString('without OPEN journal', $json['warnings'][0]);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testPanelPreflightFailsClosedForMissingRolesAndWeakSecrets(): void
@@ -132,6 +162,8 @@ final class IncidentPanelPreflightScriptTest
         Assert::stringContainsString('public/sif/incidencies/index.php', $source);
         Assert::stringContainsString('sif_incident_action', $source);
         Assert::stringContainsString('internal_api_request', $source);
+        Assert::stringContainsString('incidents_without_open_action', $source);
+        Assert::stringContainsString("a.ACTION_TYPE = 'OPEN'", $source);
 
         foreach (['issueInvoice(', 'registerPayment(', 'UPDATE errors_verifactu', 'DELETE FROM'] as $forbidden) {
             if (str_contains($source, $forbidden)) {
