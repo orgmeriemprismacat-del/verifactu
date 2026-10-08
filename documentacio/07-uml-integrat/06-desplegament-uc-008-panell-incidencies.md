@@ -80,6 +80,17 @@ SIF_PANEL_LAUNCH_SECRET=<mateix secret de launch configurat al SIF>
 - No exposar cap secret HMAC a JavaScript.
 - No convertir l'API interna en una API browser directa.
 
+## 4 bis. Preflight del bridge intranet
+
+Abans del menú i de qualsevol E2E de navegador, executar a `intranet-pre`:
+
+```bash
+cd codi-drive/intranet-actual
+php preflight-sif-verifactu-bridge.php
+```
+
+Ha de donar `ok=true`. Aquest control és read-only i valida configuració de l'API interna, launch, paths HMAC, separació prod/preprod i superfícies same-origin sense fer cap petició externa.
+
 ## 5. Menú intranet
 
 El menú lateral actual es genera des de BD, no des d'un catàleg PHP versionat. Cal afegir a la configuració de menú de la intranet una entrada visible només per rols autoritzats:
@@ -107,6 +118,7 @@ El resultat ha de retornar `"ok": true`. El script és **read-only** respecte de
 - que tots els rols gestors tinguin també lectura;
 - secrets HMAC de com a mínim 32 bytes/caràcters;
 - paths signats exactes;
+- `SIF_INTRANET_BASE_URL` vàlida i corresponent a l'entorn;
 - skew del handoff entre 30 i 300 segons;
 - fitxers del panell/API;
 - esquema i taules `errors_verifactu`, `sif_incident_action` i `internal_api_request`.
