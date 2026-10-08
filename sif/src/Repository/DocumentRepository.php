@@ -30,6 +30,10 @@ final class DocumentRepository
             throw SifException::validation('Invalid document status');
         }
 
+        if ($contents === '') {
+            throw SifException::validation('Document contents cannot be empty');
+        }
+
         $hash = hash('sha256', $contents);
 
         $db->prepare(
