@@ -58,6 +58,12 @@ Han de ser `true` com a mínim:
 - connectivitat legacy web/intranet;
 - taules `factura`, `factura_linia`, `factura_registres`, `fiscal_queue`, `fact_rels`;
 - `invoice_before_payment_coverage_table`;
+- `uc004_coverage_complete=true`;
+- `uc004_coverage_not_orphaned=true`;
+- `uc004_coverage_idempotency_matches=true`;
+- `coverage_audit.missing_claims=0`;
+- `coverage_audit.orphaned_claims=0`;
+- `coverage_audit.idempotency_mismatches=0`;
 - `fiscal_chain_state_seeded`;
 - identitat i domicili fiscal de l'emissor;
 - document root;
