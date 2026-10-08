@@ -66,11 +66,16 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
             );
         }
 
+        if (!is_array($document)) {
+            throw SifException::validation(
+                'Historical material reconciliation evidence must be a JSON object'
+            );
+        }
+
         $evidenceEnvironment = $this->normalizeEnvironment(
             (string) ($document['environment'] ?? '')
         );
-        if (!is_array($document)
-            || ($document['schema'] ?? null) !== self::SCHEMA
+        if (($document['schema'] ?? null) !== self::SCHEMA
             || ($document['approved'] ?? null) !== true
             || $evidenceEnvironment !== $expectedEnvironment
         ) {
