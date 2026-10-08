@@ -247,7 +247,7 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 5. E2E navegador de PK-A04b i PK-A04c.
 6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
 7. Acreditar transport/cutover de notificacions sota UC-58 o deixar-lo inequívocament com a dependència externa al tancament de codi UC-015.
-8. Integrar, si es valida, l'acceptació dirigida del worker per DS_ORDER del PR #157 o una solució equivalent amb CI verda.
+8. **Implementat al PR #216:** acceptació dirigida del worker per `DS_ORDER` (`claimByDsOrder`, `recoverStaleLockByDsOrder`, `runOneForDsOrder`, CLI `--ds-order` i `--execute` canònic). Resta CI executada i prova real de preproducció.
 
 ## 12. Criteri de tancament
 
@@ -259,4 +259,4 @@ UC-015 podrà passar a **ENTREGABLE** quan:
 - PK-A04b/PK-A04c i PK-01..PK-11 disposin d'evidència de preproducció;
 - la dependència UC-58 estigui acreditada o explícitament segregada del criteri de codi.
 
-**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02 IMPLEMENTAT EN PR #216 AMB CI+CUTOVER PENDENTS / ACCEPTACIÓ RUNTIME PENDENT.
+**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02 IMPLEMENTAT EN PR #216 AMB CI+CUTOVER PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
