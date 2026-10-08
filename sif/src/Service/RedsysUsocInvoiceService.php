@@ -16,7 +16,8 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         private LegacyUsocInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
-        ?UsocFinancingCaseRepository $cases = null
+        ?UsocFinancingCaseRepository $cases = null,
+        private ?RedsysCoveredInvoicePaymentService $coveredPayments = null
     ) {
         $this->cases = $cases ?? new UsocFinancingCaseRepository(new UuidGenerator());
     }
@@ -37,7 +38,7 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        $result = $this->settleInvoice($sifDb, $dsOrder, $snapshot, $payload);
         $inscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
         $studentAmount = number_format((float) ($payload['payment']['amount'] ?? 0), 2, '.', '');
         $case = $this->cases->recordStudentInvoice(
@@ -102,6 +103,47 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function settleInvoice(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $snapshot,
+        array $payload
+    ): array {
+        if ($this->coveredPayments === null) {
+            return $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        }
+
+        $covered = $this->coveredPayments->registerIfCovered(
+            $sifDb,
+            $dsOrder,
+            $snapshot,
+            $payload
+        );
+        if ($covered !== null) {
+            return $covered;
+        }
+
+        try {
+            return $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        } catch (SifException $exception) {
+            if ($exception->getCode() !== 409) {
+                throw $exception;
+            }
+
+            $covered = $this->coveredPayments->registerIfCovered(
+                $sifDb,
+                $dsOrder,
+                $snapshot,
+                $payload
+            );
+            if ($covered !== null) {
+                return $covered;
+            }
+
+            throw $exception;
+        }
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
