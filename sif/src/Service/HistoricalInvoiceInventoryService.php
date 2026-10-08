@@ -561,7 +561,9 @@ final class HistoricalInvoiceInventoryService
         $sourceDocumentHash = strtolower(trim((string) ($item['source_document_hash'] ?? '')));
         $documentVerified = false;
         foreach ($documents as $document) {
-            if (($document['verification'] ?? '') !== 'VERIFIED') {
+            if (($document['verification'] ?? '') !== 'VERIFIED'
+                || !in_array(($document['type'] ?? ''), ['PDF', 'XML'], true)
+            ) {
                 continue;
             }
             $hash = strtolower(trim((string) ($document['hash'] ?? '')));
