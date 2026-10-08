@@ -66,6 +66,7 @@ final class MigrationRunner
     public function seed(\PDO $db, bool $force = false): void
     {
         $this->assertSeedLedgerAvailable($db);
+        $this->validateSeedLedger($db);
         $applied = $db->query(
             'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
         )->fetchAll(\PDO::FETCH_KEY_PAIR);
