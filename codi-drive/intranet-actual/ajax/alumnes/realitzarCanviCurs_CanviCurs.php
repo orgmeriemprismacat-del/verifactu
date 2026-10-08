@@ -479,6 +479,9 @@ try {
             : '';
         if (
             !is_array($context)
+            || !is_array($context['semantic'] ?? null)
+            || $context['semantic'] != $semantic
+            || $requestIdUsoc === ''
             || (string) ($context['request_id'] ?? '') !== $requestIdUsoc
             || (int) ($context['source_id_insc'] ?? 0) !== $idInsc
             || (int) ($context['source_idpag'] ?? 0) !== (int) $pricing['idpag']
