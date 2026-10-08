@@ -12,7 +12,8 @@ final class HistoricalInvoiceInventoryService
         \PDO $sifDb,
         \PDO $legacyDb,
         ?int $legacyInvoiceId = null,
-        ?PrivateDocumentStore $documentStore = null
+        ?PrivateDocumentStore $documentStore = null,
+        ?array $materialEvidence = null
     ): array {
         if ($legacyInvoiceId !== null && $legacyInvoiceId <= 0) {
             throw SifException::validation('Invalid historical invoice legacy ID');
@@ -38,7 +39,12 @@ final class HistoricalInvoiceInventoryService
             if (!is_array($row)) {
                 continue;
             }
-            $items[] = $this->assess($sifDb, $row, $documentStore);
+            $items[] = $this->assess(
+                $sifDb,
+                $row,
+                $documentStore,
+                $materialEvidence
+            );
         }
 
         $summary = [
@@ -102,6 +108,10 @@ final class HistoricalInvoiceInventoryService
             'ok' => true,
             'read_only' => true,
             'document_verification_enabled' => $documentStore !== null,
+            'material_evidence_enabled' => is_array($materialEvidence),
+            'material_evidence_hash' => is_array($materialEvidence)
+                ? ($materialEvidence['evidence_hash'] ?? null)
+                : null,
             'operationally_reconciled' => $operationallyReconciled,
             'materially_reconciled' => $materiallyReconciled,
             'fully_reconciled' => $operationallyReconciled && $materiallyReconciled,
@@ -114,7 +124,8 @@ final class HistoricalInvoiceInventoryService
     private function assess(
         \PDO $sifDb,
         array $legacy,
-        ?PrivateDocumentStore $documentStore
+        ?PrivateDocumentStore $documentStore,
+        ?array $materialEvidence
     ): array {
         $legacyId = $this->positiveInt($legacy['id'] ?? null);
         $numVisible = trim((string) ($legacy['num'] ?? ''));
@@ -377,6 +388,45 @@ final class HistoricalInvoiceInventoryService
             $legacyRendered,
             $documentStore !== null
         );
+        $sifMaterialHash = $this->sifMaterialHash(
+            $sifDb,
+            (string) $invoice['UUID_FACTURA']
+        );
+        $materialEvidenceAssessment = $this->materialEvidenceAssessment(
+            $materialEvidence,
+            $legacyId,
+            $numVisible,
+            (string) $invoice['UUID_FACTURA'],
+            $sifMaterialHash,
+            $documents
+        );
+
+        $fiscalReconciliation = $materialEvidenceAssessment['valid']
+            ? [
+                'status' => 'MATCH',
+                'evidence_hash' => $materialEvidenceAssessment['evidence_hash'],
+                'source_document_hash' => $materialEvidenceAssessment['source_document_hash'],
+            ]
+            : [
+                'status' => $materialEvidenceAssessment['status'] ?? 'NOT_PROVABLE_FROM_LEGACY_FACTURES',
+                'reason' => $materialEvidenceAssessment['reason']
+                    ?? 'Legacy factures does not expose complete VAT/regime/exemption/recargo evidence.',
+            ];
+
+        $sourceMaterialReconciliation = $materialEvidenceAssessment['valid']
+            ? [
+                'status' => 'MATCH',
+                'evidence_hash' => $materialEvidenceAssessment['evidence_hash'],
+                'review_reference_hash' => $materialEvidenceAssessment['review_reference_hash'],
+            ]
+            : [
+                'status' => $base['unreconciled_source_fields'] === []
+                    ? 'COVERED'
+                    : ($materialEvidenceAssessment['status'] ?? 'INCOMPLETE'),
+                'unreconciled_fields' => $base['unreconciled_source_fields'],
+                'reason' => $materialEvidenceAssessment['reason'] ?? null,
+            ];
+
         $reconciliation = [
             'identity' => ['status' => $this->dimensionStatus($differences, 'identity')],
             'recipient' => ['status' => $this->dimensionStatus($differences, 'recipient')],
@@ -384,23 +434,19 @@ final class HistoricalInvoiceInventoryService
             'relations' => ['status' => $this->dimensionStatus($differences, 'relations')],
             'governance' => ['status' => $this->dimensionStatus($differences, 'governance')],
             'documents' => ['status' => $documentStatus],
-            'fiscal' => [
-                'status' => 'NOT_PROVABLE_FROM_LEGACY_FACTURES',
-                'reason' => 'Legacy factures does not expose complete VAT/regime/exemption/recargo evidence.',
-            ],
-            'source_material' => [
-                'status' => $base['unreconciled_source_fields'] === [] ? 'COVERED' : 'INCOMPLETE',
-                'unreconciled_fields' => $base['unreconciled_source_fields'],
-            ],
+            'fiscal' => $fiscalReconciliation,
+            'source_material' => $sourceMaterialReconciliation,
         ];
         $materiallyReconciled = $this->materiallyReconciled($reconciliation);
 
         return $base + [
             'status' => $differences === [] ? 'IMPORTED_MATCH' : 'IMPORTED_MISMATCH',
             'uuid_factura' => (string) $invoice['UUID_FACTURA'],
+            'sif_material_hash' => $sifMaterialHash,
             'differences' => $differences,
             'reconciliation' => $reconciliation,
             'materially_reconciled' => $materiallyReconciled,
+            'material_evidence' => $materialEvidenceAssessment['public'],
             'document_evidence' => $documentEvidence,
             'documents' => $documents,
         ];
@@ -479,6 +525,181 @@ final class HistoricalInvoiceInventoryService
         }
 
         return $documents;
+    }
+
+    private function materialEvidenceAssessment(
+        ?array $materialEvidence,
+        int $legacyId,
+        string $numVisible,
+        string $uuidFactura,
+        string $sifMaterialHash,
+        array $documents
+    ): array {
+        $none = [
+            'valid' => false,
+            'status' => 'NOT_PROVABLE_FROM_LEGACY_FACTURES',
+            'reason' => 'No approved material reconciliation evidence was supplied.',
+            'public' => null,
+        ];
+        if (!is_array($materialEvidence)) {
+            return $none;
+        }
+
+        $items = is_array($materialEvidence['items'] ?? null)
+            ? $materialEvidence['items']
+            : [];
+        $item = $items[$legacyId] ?? null;
+        if (!is_array($item)) {
+            return [
+                'valid' => false,
+                'status' => 'EVIDENCE_MISSING',
+                'reason' => 'Material evidence does not cover this legacy invoice.',
+                'public' => null,
+            ];
+        }
+
+        $sourceDocumentHash = strtolower(trim((string) ($item['source_document_hash'] ?? '')));
+        $documentVerified = false;
+        foreach ($documents as $document) {
+            if (($document['verification'] ?? '') !== 'VERIFIED') {
+                continue;
+            }
+            $hash = strtolower(trim((string) ($document['hash'] ?? '')));
+            if ($hash !== '' && hash_equals($sourceDocumentHash, $hash)) {
+                $documentVerified = true;
+                break;
+            }
+        }
+
+        $matches = (int) ($item['legacy_id'] ?? 0) === $legacyId
+            && hash_equals($numVisible, (string) ($item['num_visible'] ?? ''))
+            && hash_equals(
+                strtolower($uuidFactura),
+                strtolower((string) ($item['uuid_factura'] ?? ''))
+            )
+            && hash_equals(
+                strtolower($sifMaterialHash),
+                strtolower((string) ($item['sif_material_hash'] ?? ''))
+            )
+            && ($item['fiscal_review'] ?? null) === 'MATCH'
+            && ($item['source_material_review'] ?? null) === 'MATCH'
+            && $documentVerified;
+
+        $public = [
+            'evidence_hash' => $materialEvidence['evidence_hash'] ?? null,
+            'source_document_hash' => $sourceDocumentHash,
+            'review_reference_hash' => $item['review_reference_hash'] ?? null,
+            'approved_by_hash' => $item['approved_by_hash'] ?? null,
+            'approved_at' => $item['approved_at'] ?? null,
+            'matches_current_sif' => $matches,
+            'source_document_verified' => $documentVerified,
+        ];
+
+        if (!$matches) {
+            return [
+                'valid' => false,
+                'status' => 'EVIDENCE_MISMATCH',
+                'reason' => 'Material evidence does not match the current invoice or a verified original document.',
+                'public' => $public,
+            ];
+        }
+
+        return [
+            'valid' => true,
+            'status' => 'MATCH',
+            'evidence_hash' => $materialEvidence['evidence_hash'] ?? null,
+            'source_document_hash' => $sourceDocumentHash,
+            'review_reference_hash' => $item['review_reference_hash'] ?? null,
+            'public' => $public,
+        ];
+    }
+
+    private function sifMaterialHash(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare('SELECT * FROM factura WHERE UUID_FACTURA = ? LIMIT 1');
+        $stmt->execute([$uuidFactura]);
+        $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($invoice)) {
+            throw SifException::notFound('Historical SIF invoice not found for material snapshot');
+        }
+
+        $lineStmt = $db->prepare(
+            'SELECT * FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID'
+        );
+        $lineStmt->execute([$uuidFactura]);
+        $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $relationStmt = $db->prepare(
+            'SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, FACTURA_RELACIONADA, IDPAG, VISIBLE_ALUMNE
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+             ORDER BY SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, ID'
+        );
+        $relationStmt->execute([$uuidFactura]);
+        $relations = $relationStmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $invoiceFields = [
+            'NUM_VISIBLE', 'TIPUS_SERIE', 'ANY_FACT', 'NUM_SEQ', 'TIPUS_FACTURA',
+            'DATA_EMISSIO', 'DATA_OPERACIO', 'DATA_PAGAMENT',
+            'EMISSOR_NIF', 'EMISSOR_NOM', 'DESCRIPCIO_OPERACIO',
+            'BILLING_NOM_RAO', 'BILLING_NIF_CIF', 'BILLING_ADRECA',
+            'BILLING_CP', 'BILLING_POBLACIO', 'BILLING_PROVINCIA',
+            'BILLING_PAIS', 'BILLING_EMAIL',
+            'IMPORT_BASE', 'DESCOMPTE', 'BASE_IMPOSABLE', 'IVA_REGIM',
+            'IVA_PCT', 'IVA_IMPORT', 'INVERSIO_SUBJECTE_PASSIU',
+            'CAUSA_EXEMPCIO_NO_SUBJECTA', 'RECARREC_EQUIVALENCIA_PCT',
+            'RECARREC_EQUIVALENCIA_IMPORT', 'TOTAL',
+            'E_FACT', 'EMESA_ABANS_COBRAMENT', 'ESTAT_FACTURA',
+            'ESTAT_COBRAMENT', 'ESTAT_AEAT', 'SOURCE_CHANNEL',
+        ];
+        $lineFields = [
+            'CONCEPTE', 'DETALL', 'QUANTITAT', 'PREU_UNITARI',
+            'IMPORT_BASE', 'DESCOMPTE_PCT', 'DESCOMPTE_IMPORT',
+            'BASE_IMPOSABLE', 'IVA_REGIM', 'IVA_PCT', 'IVA_IMPORT',
+            'INVERSIO_SUBJECTE_PASSIU', 'CAUSA_EXEMPCIO_NO_SUBJECTA',
+            'RECARREC_EQUIVALENCIA_PCT', 'RECARREC_EQUIVALENCIA_IMPORT',
+            'TOTAL_LINIA', 'SOURCE_TYPE', 'SOURCE_ID',
+        ];
+
+        $snapshot = [
+            'invoice' => $this->projectFields($invoice, $invoiceFields),
+            'lines' => array_map(
+                fn (array $line): array => $this->projectFields($line, $lineFields),
+                is_array($lines) ? $lines : []
+            ),
+            'relations' => array_map(
+                fn (array $relation): array => $this->projectFields($relation, [
+                    'SOURCE_TYPE', 'SOURCE_ID', 'RELATION_TYPE',
+                    'FACTURA_RELACIONADA', 'IDPAG', 'VISIBLE_ALUMNE',
+                ]),
+                is_array($relations) ? $relations : []
+            ),
+        ];
+
+        return hash(
+            'sha256',
+            json_encode(
+                $snapshot,
+                JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION
+                | JSON_THROW_ON_ERROR
+            )
+        );
+    }
+
+    private function projectFields(array $row, array $fields): array
+    {
+        $result = [];
+        foreach ($fields as $field) {
+            $value = $row[$field] ?? null;
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+            $result[$field] = $value;
+        }
+
+        return $result;
     }
 
     private function aggregateByYearSeries(array $items): array
