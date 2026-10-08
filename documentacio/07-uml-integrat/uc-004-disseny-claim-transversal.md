@@ -177,7 +177,7 @@ Quan s'aprovi el model:
 
 ## 7. Integració de serveis
 
-L'objectiu és que **tots els fluxos que emeten factura amb `INSCRIPCIO/ORIGIN`** passin pel mateix component, idealment des del domini comú d'emissió, però amb una política explícita per canal.
+L'objectiu és que **tots els fluxos que emeten factura amb `INSCRIPCIO/ORIGIN`** passin pel mateix component des del domini comú d'emissió, amb política explícita per canal. Això és necessari perquè `ManualInvoicePayloadBuilder` accepta `relations` arbitràries i `ManualInvoiceService` delega directament a `InvoiceService`; per tant un guard només a UC-004/Redsys deixaria una escletxa manual.
 
 Interfície proposada:
 
@@ -207,7 +207,7 @@ interface FiscalOriginCoverageServiceInterface
 Cal resposta explícita per:
 
 1. **curs Redsys fraccionat:** confirmat que admet diverses factures fiscals parcials sobre la mateixa inscripció; el claim ha de suportar `ALLOCATED` i suma d'imports.
-2. **split payer amb receptors/pagadors diferents:** es permet fora d'USOC? Amb quina suma màxima, quins receptors i quina evidència?
+2. **split payer amb receptors/pagadors diferents:** no hi ha circuit dedicat suportat avui. Si es vol permetre, cal definir abans suma màxima, receptors admissibles, evidència i mode `ALLOCATED`; fins llavors qualsevol cas detectat és `NEEDS_REVIEW`.
 3. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
 4. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
 5. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
@@ -236,7 +236,7 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i la política exacta de release/supersession per alguns cancel·lats històrics;
+- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; split payer genèric queda explícitament **NO SUPORTAT / NEEDS_REVIEW** fins definir contracte, i resta concretar release/supersession d'alguns cancel·lats històrics;
 - `coverage_context` Redsys curs: **IMPLEMENTAT COM A METADADA SEPARADA + TESTS**, sense modificar el payload fiscal ni el seu hash;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA** fins validar en preproducció la capacitat exacta dels casos `ALLOCATED/REVIEW_REQUIRED` i resoldre split payer genèric;
 - concurrència intercanal real: **PENDENT**.
