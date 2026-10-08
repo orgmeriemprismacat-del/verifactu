@@ -458,7 +458,7 @@ flowchart TD
 | P-AEAT-02 | Resum | JS `summary` + API + mètriques | conservar projecció sense secrets |
 | P-AEAT-03 | Cua i filtre | JS `list` + filtre STATUS | validar volum/operació a preprod |
 | P-AEAT-04 | Detall registre | JS `detail` + registre/intents/incidències | mantenir separació SENT/ESTAT_AEAT |
-| P-AEAT-05 | Intents | attempt UUID/número/estat/CSV/timestamps | evidència protegida només amb control d'accés |
+| P-AEAT-05 | Intents | attempt UUID/número/estat + entorn AEAT + release id + CSV/timestamps | evidència protegida; no exposar gate file/XML/àncores privades |
 | P-AEAT-06 | Reconciliació | CSRF + HMAC + rol + hash + latest attempt | prova controlada en preproducció |
 | P-AEAT-07 | Preflight modal/CLI | booleans segurs de `AeatPreflight` + gate de `MigrationRunner::inspect()` al CLI | esquema/migracions verds abans d'enviar |
 | P-AEAT-08 | Bridge AJAX | POST + sessió; CSRF per mutació | mantenir secrets només servidor |
