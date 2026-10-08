@@ -25,6 +25,7 @@ final class HistoricalInvoiceMaterialEvidenceVerifierTest
             Assert::same(9123, $result['items'][9123]['legacy_id']);
             Assert::same('MATCH', $result['items'][9123]['fiscal_review']);
             Assert::same('MATCH', $result['items'][9123]['source_material_review']);
+            Assert::same(str_repeat('c', 64), $result['items'][9123]['legacy_material_hash']);
             Assert::same(
                 hash('sha256', 'revision-fiscal-uc011-9123'),
                 $result['items'][9123]['review_reference_hash']
@@ -130,6 +131,7 @@ final class HistoricalInvoiceMaterialEvidenceVerifierTest
                 'num_visible' => 'A2024/000123',
                 'uuid_factura' => '00000000-0000-4000-8000-000000000001',
                 'source_document_hash' => str_repeat('a', 64),
+                'legacy_material_hash' => str_repeat('c', 64),
                 'sif_material_hash' => str_repeat('b', 64),
                 'fiscal_review' => 'MATCH',
                 'source_material_review' => 'MATCH',
