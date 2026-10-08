@@ -50,7 +50,7 @@ try {
          * El bearer ja no viatja a la query: la pàgina /pagaments/<token>
          * el converteix abans en cookie HttpOnly de path restringit i URL neta.
          */
-        if (!GroupedPaymentLegacyCompatibility::isAllowed()) {
+        if (!GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)) {
             $connexio->desconectarBD();
             http_response_code(400);
             echo missatgeError('1501');
