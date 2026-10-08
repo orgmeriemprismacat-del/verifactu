@@ -78,6 +78,8 @@ final class UsocCourseChangePreviewService
                 'never_cross_payer_funds' => true,
             ],
         ];
+    }
+
     private function reviewReasons(array $plan): array
     {
         $reasons = [];
@@ -99,7 +101,5 @@ final class UsocCourseChangePreviewService
         }
 
         return array_values(array_unique($reasons));
-    }
-
     }
 }
