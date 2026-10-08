@@ -32,6 +32,14 @@ $giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOS
 $giftCheckoutPath = rtrim((string) (parse_url($giftCheckoutUrl, PHP_URL_PATH) ?: ''), '/');
 $giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
 $giftIntentTtl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
+$groupCutoverEnabled = filter_var(
+    getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$groupLegacyDrainConfirmed = filter_var(
+    getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 $repoRoot = dirname($baseDir);
 $checks = [
     'schema_verified' => false,
@@ -196,14 +204,36 @@ $checks = [
         'scripts/preview-manual-pack.php',
         'scripts/process-manual-pack.php',
     ]),
+    'redsys_group_cutover_enabled' => $groupCutoverEnabled,
+    'redsys_group_legacy_drain_confirmed' => $groupLegacyDrainConfirmed,
+    'redsys_group_cutover_and_drain_consistent' =>
+        $groupCutoverEnabled && $groupLegacyDrainConfirmed,
     'redsys_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
+        'src/Service/GroupPaymentCommercialStager.php',
+        'src/Service/RedsysGroupPaymentIntentService.php',
         'src/Service/RedsysGroupInvoiceService.php',
+        'public/api/redsys/intents/create.php',
+        'public/api/redsys/callback.php',
         'scripts/preflight-redsys-group.php',
         'scripts/preview-redsys-group.php',
         'scripts/process-redsys-group.php',
+        'scripts/process-redsys-callback-queue.php',
     ]),
+    'redsys_group_checkout_present' => allFilesPresent($repoRoot, [
+        'codi-drive/web-actual/inc/GroupPaymentGate.php',
+        'codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php',
+        'codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php',
+        'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php',
+    ]),
+    'redsys_group_legacy_callback_guard_present' =>
+        groupLegacyCallbackHasCutoverGuard(
+            $repoRoot . '/codi-drive/web-actual/realitzaPagamentGrupAutomatic.php'
+        )
+        && groupLegacyCallbackHasCutoverGuard(
+            $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php'
+        ),
     'manual_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
@@ -424,6 +454,16 @@ function giftPayCallbackIsRetired(string $path): bool
         && !str_contains($source, 'INSERT INTO factures')
         && !str_contains($source, 'UPDATE regal SET FACT_REL')
         && !str_contains($source, 'RedsysAPI');
+}
+
+function groupLegacyCallbackHasCutoverGuard(string $path): bool
+{
+    $source = @file_get_contents($path);
+
+    return is_string($source)
+        && str_contains($source, 'SIF_REDSYS_GROUP_CUTOVER_ENABLED')
+        && str_contains($source, 'SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED')
+        && str_contains($source, 'http_response_code(410)');
 }
 
 function allFilesPresent(string $baseDir, array $relativePaths): bool
