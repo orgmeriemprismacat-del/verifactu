@@ -87,7 +87,8 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($config['payments']['write_roles'] ?? [])
     )));
-    if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+    $authorizedRoles = array_values(array_intersect($allowedRoles, $roles));
+    if ($allowedRoles === [] || $authorizedRoles === []) {
         $rejection = $auditFactory->build(
             $config,
             $actor,
@@ -137,9 +138,12 @@ try {
         }
     }
 
+    $auditedActor = $actor;
+    $auditedActor['effective_role'] = $authorizedRoles[0];
+
     $auditContext = $auditFactory->build(
         $config,
-        $actor,
+        $auditedActor,
         $payload,
         'CREATE'
     );
