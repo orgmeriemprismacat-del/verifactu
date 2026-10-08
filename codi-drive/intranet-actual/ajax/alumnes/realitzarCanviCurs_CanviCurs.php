@@ -561,6 +561,7 @@ try {
                     'true',
                     '4',
                     '1',
+                    true,
                     true
                 );
             } finally {
