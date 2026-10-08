@@ -151,11 +151,11 @@ final class SifInternalIncidentClient
         $host = strtolower((string) ($parts['host'] ?? ''));
 
         $allowLocalHttp = filter_var(getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0', FILTER_VALIDATE_BOOLEAN);
-        if ($allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
-            return;
-        }
+        $localHttp = $allowLocalHttp
+            && $scheme === 'http'
+            && in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
 
-        if ($scheme !== 'https') {
+        if ($scheme !== 'https' && !$localHttp) {
             throw new RuntimeException('SIF incident internal API requires HTTPS');
         }
         if (
@@ -163,7 +163,10 @@ final class SifInternalIncidentClient
             || isset($parts['pass'])
             || isset($parts['query'])
             || isset($parts['fragment'])
-            || (isset($parts['port']) && (int) $parts['port'] !== 443)
+            || (
+                isset($parts['port'])
+                && (int) $parts['port'] !== ($localHttp ? 80 : 443)
+            )
         ) {
             throw new RuntimeException('SIF incident internal API URL contains unsupported components');
         }
@@ -171,6 +174,10 @@ final class SifInternalIncidentClient
         $urlPath = (string) ($parts['path'] ?? '');
         if ($urlPath !== $this->signedPath || !str_starts_with($urlPath, '/api/')) {
             throw new RuntimeException('SIF incident internal API URL path must match the signed path');
+        }
+
+        if ($localHttp) {
+            return;
         }
 
         if (preg_match('/^pay(?:-(?:dev|test|pre))?\.prisma\.cat$/D', $host) !== 1) {
