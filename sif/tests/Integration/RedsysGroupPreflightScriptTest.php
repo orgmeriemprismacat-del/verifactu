@@ -32,6 +32,7 @@ final class RedsysGroupPreflightScriptTest
             'group_checkout_gate_present',
             'group_checkout_cutover_present',
             'group_legacy_callback_guard_present',
+            'verification_script_present',
             'redsys_payment_intent_table',
             'redsys_callback_queue_table',
             'commercial_operation_table',
@@ -51,6 +52,7 @@ final class RedsysGroupPreflightScriptTest
             'public/api/redsys/intents/create.php',
             'public/api/redsys/callback.php',
             'process-redsys-callback-queue.php',
+            'verify-redsys-group-preproduction.php',
         ] as $surface) {
             Assert::stringContainsString($surface, $source);
         }
