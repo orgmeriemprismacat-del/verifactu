@@ -401,6 +401,16 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 - `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
 - A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa (default `https://pay.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat.
 
+### Variables d'E2E UC-010
+
+- `SIF_E2E_VERSION_PANEL_URL`: URL HTTPS del panell UC-010 de `test`/preproducció.
+- `SIF_E2E_VERSION_EXPECTED_HOST`: host esperat del panell en preproducció; evita provar accidentalment contra producció.
+- `SIF_E2E_VERSION_ACTOR_ID`: actor sintètic del launch read-only; default `uc010-e2e-reader`.
+- `SIF_E2E_VERSION_READ_ROLE`: rol de lectura a usar al launch; si és buit s'agafa el primer `SIF_VERSION_READ_ROLES`.
+- `SIF_UC010_E2E_MUTATION_ENABLED=1`: doble gate obligatori per executar el flux backend que crea/reutilitza candidata, declaració i activació a `test`/preproducció.
+- `SIF_UC010_E2E_MANAGE_ROLE`: rol manage explícit per l'E2E controlat; si és buit s'usa el primer configurat.
+- `SIF_UC010_E2E_APPROVER_ID` / `SIF_UC010_E2E_ACTIVATOR_ID`: actors sintètics auditables del flux controlat; per defecte són diferents.
+
 ### Contracte
 
 1. `build-release-manifest.php` usa `ReleaseManifestBuilder` per generar un manifest determinista dels roots governats i hi incorpora la `SIF_RUNTIME_GIT_REVISION` declarada. El build falla si la SHA no és vàlida, si el destí és dins del release o si detecta un symlink.
@@ -410,6 +420,18 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 5. L'activació no desplega codi. Primer exigeix que la candidata coincideixi amb el runtime ja desplegat i verificat; després serialitza la decisió amb `sif_version_state` i escriu `sif_version_activation`. La serialització té cobertura de concurrència real amb dos processos/connexions MySQL.
 6. Cap canvi de versió modifica factures, registres fiscals, pagaments o cues existents. Un tall incompatible s'ha de resoldre amb els UC de desplegament/reconciliació corresponents.
 7. Després d'una activació controlada en `test`/`preproduction`, `verify-version-governance-preproduction.php UUID_VERSION` encadena el preflight tècnic i `verify-version-governance-evidence.php` en mode estrictament read-only i retorna un únic JSON d'evidència amb `production_authorized=false`.
+
+### Procediment E2E UC-010
+
+1. Generar el manifest real post-deploy amb `build-release-manifest.php`.
+2. Executar `preflight-version-governance.php` i corregir qualsevol check fallit.
+3. Executar `e2e-version-panel.php` per validar HMAC, 303, cookie, sessió, CSRF, runtime/list i logout sense mutacions.
+4. Preparar una declaració física de prova sota `SIF_DECLARATION_ROOT` i, si s'exigeix, una evidència UC-85 vàlida.
+5. Fer primer dry-run: `php sif/scripts/e2e-version-governance-preproduction.php VERSION_CODE DECL_VERSION STORAGE_KEY RUN_ID [BACKUP_UUID]`.
+6. Només en entorn controlat, habilitar `SIF_UC010_E2E_MUTATION_ENABLED=1` i repetir amb `--execute`. El flux és idempotent per `RUN_ID` i verifica candidat → declaració → preflight → activació → replay → evidència.
+7. Executar `php sif/scripts/verify-version-governance-preproduction.php UUID_VERSION` i conservar el JSON final agregat.
+
+Cap dels scripts UC-010 autoritza producció; els dos E2E rebutgen entorns fora de `test`/`preproduction`.
 
 El fingerprint de configuració és funcional: les claus sensibles es redueixen a presència `SET/EMPTY`, de manera que una rotació del valor secret no canvia `CONFIG_HASH`, però passar de configurat a buit sí. **No es persisteix ni es retorna la configuració canònica**. També s'exclouen `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
 
