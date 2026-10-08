@@ -31,6 +31,7 @@ $relativeFiles = [
     'Integration/RedsysAsyncFlowTest.php',
     'Integration/RedsysCallbackDispatcherTest.php',
     'Integration/RedsysCallbackQueueScriptTest.php',
+    'Integration/RedsysCallbackQueueHealthScriptTest.php',
     'Integration/CourseEnrollmentFundAllocationServiceTest.php',
     'Integration/RedsysCallbackTest.php',
     'Integration/RedsysCallbackWorkerTest.php',
