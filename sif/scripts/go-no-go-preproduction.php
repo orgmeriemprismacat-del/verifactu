@@ -162,11 +162,24 @@ $checks = [
     ]),
     'historical_migration_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/HistoricalInvoiceMigrationRepository.php',
+        'src/Repository/HistoricalInvoiceLegacyCoverageRepository.php',
         'src/Service/HistoricalInvoicePayloadBuilder.php',
+        'src/Service/HistoricalInvoicePayloadBuilderFactory.php',
+        'src/Service/HistoricalInvoiceMigrationPreflight.php',
+        'src/Service/HistoricalInvoiceCandidatePreflightService.php',
+        'src/Service/HistoricalInvoiceInventoryService.php',
+        'src/Service/HistoricalInvoiceDocumentCustodyService.php',
+        'src/Service/HistoricalInvoiceProductionGate.php',
         'src/Service/HistoricalInvoiceMigrationService.php',
         'scripts/preview-historical-invoice-migration.php',
+        'scripts/preflight-historical-invoices.php',
+        'scripts/inventory-historical-invoices.php',
+        'scripts/custody-historical-invoice-document.php',
         'scripts/process-historical-invoice-migration.php',
     ]),
+    'historical_migration_single_issuer_configured' =>
+        strtolower(trim((string) ($config['historical_invoice_migration']['issuer_mode'] ?? ''))) === 'single'
+        && trim((string) ($config['historical_invoice_migration']['issuer_nif'] ?? '')) !== '',
     'manual_course_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/ManualCourseInvoiceService.php',
         'scripts/preflight-manual-course.php',
