@@ -72,6 +72,12 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 
 try {
+    if ($evidenceFile !== null && $environment !== 'preproduction') {
+        throw SifException::conflict(
+            'Historical promotion evidence can only be written in preproduction'
+        );
+    }
+
     $sifDb = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
 
