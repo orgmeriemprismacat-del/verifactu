@@ -142,6 +142,34 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRejectsActorThatOnlyHasUc005RectificationScope(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|SEPARATE-SCOPE',
+        ]));
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                [
+                    'actor_id' => 'uc005-only-operator',
+                    'request_id' => '7bbdfe22-4e6d-4aa2-97fb-115451c7a012',
+                    'source_channel' => 'INTERNAL_API',
+                    'rectification_role' => 'FACTURACIO',
+                    'rectification_scope' => [
+                        'preview' => true,
+                        'issue' => true,
+                    ],
+                ],
+                $issued['uuid_factura'],
+                $this->correction(),
+                $this->approval()
+            ),
+            403
+        );
+    }
+
     public function testRejectsCallerOwnedPolicyOrDecisionFields(): void
     {
         $db = TestDatabase::fresh();
