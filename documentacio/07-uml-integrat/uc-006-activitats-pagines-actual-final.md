@@ -7,7 +7,7 @@
 | Superfície | ACTUAL 2026-10-08 | Estat UC-006 |
 | --- | --- | --- |
 | P-UC006-01 · Baixa | UI SIF contextual + preview + decisió + execució atòmica + gate fiscal + fase acadèmica + outbox | **IMPLEMENTAT, pendent E2E/preproducció** |
-| P-UC006-02 · Canvi de curs | preview/fingerprint/planner/event/fiscal gate implementats; els moviments econòmics es persisteixen però no tots es materialitzen en primitives UC-006 | **PARCIAL / BLOQUEJANT** |
+| P-UC006-02 · Canvi de curs | preview/fingerprint/planner/event + fiscal gate + `ECONOMIC_PENDING` + reconciliació ledger + executor UC-006 + staging acadèmic | **IMPLEMENTAT A BRANCA; PENDENT CI/E2E i cas APPLY_CREDIT amb factura destí** |
 | P-UC006-03 · Anul·lar factura | flux legacy protegit per guard SIF; `A TORNAR` no equival a REFUND canònic | **LEGACY / no usar com a evidència econòmica** |
 | P-UC006-04 · Refund | servei executable amb `REFUND_EXIT` quan hi ha origen d'inscripció | **IMPLEMENTAT** |
 | P-UC006-05 · Crear saldo | saldo idempotent + `CREDIT_CREATE` | **IMPLEMENTAT** |
@@ -53,7 +53,7 @@ flowchart TD
     E -. GAP UC-006 .-> L[Executar REFUND/CREDIT/ledger real]
 ```
 
-**Mancança bloquejant:** el node discontinu `Executar REFUND/CREDIT/ledger real` encara no està cablejat per a tots els moviments planificats.
+**Estat 08/10:** el node `Executar REFUND/CREDIT/ledger real` ja està cablejat via `CourseChangeEconomicExecutionService`. Els moviments monetaris només passen de `PLANNED` a `COMMITTED` després de l'efecte canònic real. Resta validar CI/E2E i el cas `APPLY_CREDIT`, que exigeix factura destí SIF única i traçable.
 
 
 **Cas d'ús:** UC-006 — Registrar devolució, saldo o compensació  
