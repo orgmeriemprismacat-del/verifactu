@@ -443,6 +443,10 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier', $source);
         Assert::stringContainsString('--material-evidence-file=', $source);
         Assert::stringContainsString('--evidence-file=', $source);
+        Assert::stringContainsString('fully_reconciled=true', $source);
+        Assert::stringContainsString('preproduction or production', $source);
+        Assert::stringContainsString('writePrivateInventoryEvidenceFile', $source);
+        Assert::stringContainsString('--evidence-file=', $source);
         Assert::stringContainsString('sif-historical-invoice-reconciliation-evidence/v1', $source);
         Assert::stringContainsString('writePrivateInventoryEvidenceFile', $source);
         Assert::stringContainsString('Historical reconciliation evidence target already exists', $source);
