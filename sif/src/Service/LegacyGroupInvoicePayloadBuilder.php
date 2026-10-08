@@ -160,6 +160,10 @@ final class LegacyGroupInvoicePayloadBuilder
             throw SifException::validation('Invalid group discount amount');
         }
 
+        if ($this->cents($base) - $this->cents($discount) !== $this->cents($total)) {
+            throw SifException::validation('Inconsistent group line amounts');
+        }
+
         return [
             'import_base' => $base,
             'discount_amount' => $discount,
