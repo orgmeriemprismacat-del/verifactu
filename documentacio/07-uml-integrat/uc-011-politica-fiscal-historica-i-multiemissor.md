@@ -1,7 +1,7 @@
 # UC-011 · Política fiscal històrica i límit multiemissor
 
-**Data de consolidació:** 04/10/2026  
-**Estat:** política fiscal implementada; suport multiemissor no implementat
+**Data de consolidació:** 08/10/2026  
+**Estat:** política fiscal implementada; UC-011 opera en mode single-issuer explícit i fail-closed; suport multiemissor transversal no implementat
 
 ## 1. Evidència del llegat
 
@@ -41,15 +41,22 @@ Per tant, el model actual **no pot declarar suport multiemissor complet** quan d
 
 El preflight UC-011 detecta una col·lisió de número amb `EMISSOR_NIF` diferent i retorna 409 amb diagnòstic específic. Això evita una importació ambigua, però no converteix el model en multiemissor.
 
-## 4. Opcions de model
+## 4. Decisió aplicada a UC-011
 
-### Opció A · SIF d'un únic emissor
+### Mode adoptat · single issuer
 
-Mantenir les claus actuals i establir contractualment que el lot UC-011 pertany al mateix emissor fiscal del SIF. Les factures d'altres emissors no es poden incorporar al mateix espai fiscal si poden col·lidir en numeració.
+UC-011 queda governat explícitament per:
 
-És l'opció de menor risc per posar UC-011 en servei.
+- `SIF_HISTORICAL_ISSUER_MODE=single`;
+- `SIF_HISTORICAL_ISSUER_NIF=<NIF emissor autoritzat>`.
 
-### Opció B · Multiemissor real
+`HistoricalInvoicePayloadBuilderFactory` construeix el builder en mode estricte. Cada payload ha d'incloure emissor explícit i el NIF ha de coincidir amb el configurat. Si manca emissor → 422. Si és diferent → 409 abans de persistir.
+
+Preview, preflight i processament utilitzen la mateixa factory, de manera que el canal operatiu no pot saltar aquesta política.
+
+Això **tanca la decisió de model per UC-011** sense afirmar suport multiemissor global.
+
+### Evolució futura · multiemissor real
 
 Requereix, com a mínim:
 
@@ -69,7 +76,8 @@ La política fiscal històrica deixa de ser pendent: està implementada i té pr
 
 Continuen com a bloquejos externs a la importació unitària:
 
-- decidir i documentar si el SIF operarà formalment amb un únic emissor o evolucionarà a multiemissor;
+- configurar i acreditar a cada entorn el NIF single-issuer correcte;
+- qualsevol lot d'un altre emissor queda fora d'UC-011 fins que existeixi model multiemissor transversal;
 - executar inventari/custòdia/cut-over sobre dades controlades a `sif_pre`;
 - habilitar un canal productiu autenticat i autoritzat;
 - conservar evidències de les proves i de la reconciliació del lot.
