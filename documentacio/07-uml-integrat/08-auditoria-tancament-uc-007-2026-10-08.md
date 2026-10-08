@@ -98,7 +98,10 @@ amb:
   - `InternalInvoiceScopeResolverTest`;
   - `InternalApiAuthenticatorTest`;
   - `InvoiceDocumentAccessServiceTest`;
-  - `StudentEconomicMostrarAlumneBoundaryTest`.
+  - `StudentEconomicMostrarAlumneBoundaryTest`;
+  - `LegacyInvoiceMutationGuardTest`;
+  - `InvoiceQueryPreflightScriptTest`;
+  - `InvoiceQueryIntranetPreflightScriptTest`.
 
 Això permet separar una regressió UC-007 de fallades globals de PACK, Redsys o altres UC.
 
@@ -108,14 +111,16 @@ Això permet separar una regressió UC-007 de fallades globals de PACK, Redsys o
 | --- | --- | --- | --- | --- |
 | query UUID/criteris | sí | sí | sí | E2E |
 | relacions directes | sí | sí | sí | dades reals |
-| relacions `RECTIFIED_ORIGIN` | sí | sí | sí | dades reals |
+| relacions `RECTIFIED_ORIGIN` inclosa A→R1→R2 | sí | sí al PR #219 | sí | dades reals / merge |
 | FULL/MINIMAL | sí | sí | sí | rols reals |
 | HMAC/anti-replay | sí | sí | sí | secret/clock real |
 | /alumnes/factura/ | sí | sí | sí | navegador |
 | AL-16/17/18 | sí | sí | sí | navegador |
 | UC-080 | sí | sí | sí | storage/hash real |
 | UC-042 convivència | sí | sí | sí | E2E combinat |
-| fallback legacy read-only | sí | sí | sí | retirada final |
+| fallback legacy read-only server-side | sí | sí al PR #219 | sí | retirada final |
+| wrappers PII POST-only | sí | sí al PR #219 | sí | compatibilitat preprod |
+| dos preflights read-only | sí | sí al PR #219 | sí | executar a preprod |
 
 ## 5. Pendents que continuen oberts
 
@@ -131,14 +136,16 @@ Aquests no es poden tancar només editant codi/documentació local:
 8. històriques, grup/empresa, original i rectificativa amb dades reals;
 9. factura legacy amb `generada IS NULL` abans/després de descàrrega;
 10. concurrència real del PDF temporal;
-11. retirada definitiva del fallback;
-12. canals externs UC-102/126 si entren en l'abast.
+11. compatibilitat preproducció dels wrappers legacy POST-only;
+12. executar i conservar els dos preflights amb `ready=true`;
+13. retirada definitiva del fallback;
+14. canals externs UC-102/126 si entren en l'abast.
 
 ## 6. Criteri de tancament
 
 ### Es pot afirmar
 
-**UC-007 està documentat i implementat en codi, amb cobertura automatitzada específica disponible.**
+**UC-007 està documentat i implementat en codi a la branca del PR #219, amb cobertura automatitzada específica disponible; els últims tancaments encara són pendents de merge a `main`.**
 
 ### Encara no es pot afirmar
 
@@ -170,16 +177,16 @@ Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina
 ## 9. Evidència CI de la branca de tancament
 
 **PR:** #219.  
-**Head observat:** `8ae97d4b8c107c672cdb4347648d09464bfe6acc`.  
-**Workflow UC-007:** run `37705132789`, job `113077574651`.
+**Head de codi revalidat:** `fecc5bbe6153ef200e38fc253dc819b20043b484`.  
+**Workflow UC-007:** run **#81** (`37793130799`), job `113365487631`.
 
-El job UC-007 acaba en `failure`, però GitHub retorna **0 passos executats**. El mateix patró apareix simultàniament a SIF checks, SIF PHP MySQL tests, UC-006, UC-014, UC-015, UC-111 i Intranet AO: tots finalitzen en aproximadament 2–3 segons, amb dues anotacions i sense iniciar cap step.
+El job UC-007 acaba en `failure`, però GitHub retorna `steps=null` / **0 passos executats**. El mateix head mostra fallades simultànies en múltiples workflows independents (UC-004, UC-005, UC-006, UC-010, UC-014, UC-015, UC-111, SIF PHP MySQL i Intranet AO), sense evidència que el codi UC-007 hagi arribat a executar-se.
 
 Per tant, aquesta evidència **no és un FAIL funcional del UC-007** i tampoc és un PASS. La classificació correcta és:
 
 > **CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED**
 
-No s'ha pogut recuperar el text de les anotacions ni els logs perquè l'endpoint de logs retorna `BlobNotFound`; no s'atribueix la causa concreta (quota, billing, runner o altra política) sense evidència.
+No s'han pogut recuperar logs perquè l'endpoint retorna `BlobNotFound`; no s'atribueix la causa concreta (runner, quota, billing o política) sense evidència. Vegeu `09-evidencia-ci-uc-007-pr219-2026-10-08.md`.
 
 El workflow dirigit queda preparat perquè, quan Actions torni a executar jobs, produeixi un resultat independent dels errors funcionals d'altres UC.
 
@@ -232,3 +239,12 @@ Tots dos són CLI/read-only i tenen test contractual separat.
 ### UC007-CLOSE-18 · Document fiscal de zero bytes podia superar el control de mida
 
 **Tancat.** `PrivateDocumentStore` rebutja mida `<= 0` encara que el hash coincideixi; l'accés es registra com `FAILED/STORAGE_UNAVAILABLE`.
+
+
+### UC007-CLOSE-19 · Gate SIF no comprovava storage escrivible/privat de forma executable
+
+**Tancat.** El preflight SIF comprova ara que, en preproducció/producció, `SIF_DOCUMENT_ROOT` existeixi, sigui llegible i escrivible i no estigui sota `sif/public`. Tant el preflight SIF com el de la intranet exposen `ok` i `ready` amb el mateix resultat.
+
+### UC007-CLOSE-20 · Contracte de preflight desalineat amb els tests/documentació
+
+**Tancat.** S'ha eliminat l'expectativa incorrecta de `feature_flags` al preflight SIF, s'ha normalitzat `ready`, i la guia de desplegament exigeix els dos gates separats. Els tests contractuals comproven aquest contracte sense executar mutacions.
