@@ -33,6 +33,10 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('F3_OUT_OF_DECLARED_SCOPE', $source);
         Assert::stringContainsString("'ready_to_send' => false", $source);
         Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
+        Assert::stringContainsString('DATABASE_OR_SCHEMA_CHECK_FAILED', $source);
+        if (str_contains($source, "\$exception->getMessage()")) {
+            Assert::fail('AEAT CLI preflight must not expose raw database exception messages.');
+        }
 
         foreach (['new FiscalQueueProcessor(', 'processNext(', 'processBatch(', '->send('] as $forbidden) {
             if (str_contains($source, $forbidden)) {
