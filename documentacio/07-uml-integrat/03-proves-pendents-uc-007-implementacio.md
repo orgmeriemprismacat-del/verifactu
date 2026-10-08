@@ -97,7 +97,7 @@ Aquests checks són **estàtics**. La marca `[x]` no acredita navegador, BD, sto
 - [ ] AL-17 llegat: 2+ pàgines, fletxes esquerra/dreta funcionals.
 - [ ] AL-18 llegat: download POST inicia un únic PDF sense `ReferenceError`.
 - [ ] Confirmar que no es carrega cap `alumnes-*-sif.js` duplicat a Network/DevTools.
-- [ ] Confirmar cache-busting dels assets 1.8/2.3 en preproducció.
+- [ ] Confirmar cache-busting dels assets 1.9/2.3 en preproducció.
 
 ### Evidència CI del PR #135
 
@@ -136,11 +136,11 @@ Històricament hi ha evidència de suites UC-007 executades en heads anteriors, 
 ## 9. Aïllament dev/pre/prod — 2026-10-04
 
 - [x] JS UC-007 usa `window.location.origin + "/ajax/"`.
-- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.8`.
+- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.9`.
 - [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.3`.
 - [x] Boundary test impedeix hardcode de `https://intranet.prisma.cat/ajax/`.
 - [ ] A `intranet-pre.prisma.cat`, Network ha de mostrar totes les crides UC-007 contra `intranet-pre.prisma.cat`, mai contra producció.
-- [ ] Confirmar que els assets 1.8/2.3 existeixen realment al document root de preproducció abans d'activar flags.
+- [ ] Confirmar que els assets 1.9/2.3 existeixen realment al document root de preproducció abans d'activar flags.
 
 ## 10. F02 · comodins de cerca llegada — 2026-10-04
 
@@ -167,7 +167,7 @@ Històricament hi ha evidència de suites UC-007 executades en heads anteriors, 
 - [x] `invoice_scope_role` queda resolt i provat a `InternalInvoiceScopeResolverTest` i utilitzat per UC-080.
 - [x] La UI econòmica UC-042 no intercepta `.cns-factura`; `StudentEconomicMostrarAlumneBoundaryTest` protegeix la frontera.
 - [x] `js/alumnes-factura-sif.js` ha estat retirat; `/alumnes/factura/` carrega només el mòdul canònic.
-- [x] Assets executables actuals: `alumnes-factura.js?ver=1.8` i `alumnes-mostrar-alumne.js?ver=2.3`.
+- [x] Assets executables actuals: `alumnes-factura.js?ver=1.9` i `alumnes-mostrar-alumne.js?ver=2.3`.
 
 ### 12.2. CI específic introduït per al tancament
 
@@ -264,7 +264,7 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] Preflight SIF valida índex únic anti-replay i columnes crítiques.
 - [x] Preflight intranet valida entorn explícit, flags declarats, URLs HTTPS, host d'entorn, coherència URL/signed-path, allowlist, assets i bridges.
 - [x] Totes les crides query UC-007 declaren `X-Requested-With: XMLHttpRequest` explícitament.
-- [x] Assets canònics després de l'enduriment: factura `1.8`, fitxa alumne `2.3`.
+- [x] Assets canònics després de l'enduriment: factura `1.9`, fitxa alumne `2.3`.
 - [x] Document de zero bytes falla tancat.
 - [ ] Executar els dos preflights als hosts reals i conservar els JSON.
 
@@ -276,7 +276,7 @@ Ordre recomanat:
 1. [ ] Desplegar el head candidat del PR #219 amb flags UC-007/080 encara a `0`.
 2. [ ] Executar al SIF `php sif/scripts/preflight-invoice-query.php`; conservar JSON amb `ready=true`.
 3. [ ] Executar a intranet `php preflight-uc007-invoice-query.php`; conservar JSON amb `ready=true`.
-4. [ ] Confirmar a Network que es carreguen `alumnes-factura.js?ver=1.8` i `alumnes-mostrar-alumne.js?ver=2.3`.
+4. [ ] Confirmar a Network que es carreguen `alumnes-factura.js?ver=1.9` i `alumnes-mostrar-alumne.js?ver=2.3`.
 5. [ ] Activar només `SIF_UC007_QUERY_ENABLED=1`.
 6. [ ] Cerca SIF per UUID, número, DNI/CIF, correu i inscripció; conservar captures/respostes sense dades sensibles innecessàries.
 7. [ ] Comprovar que cada POST a `sifFactures.php` envia `X-Requested-With: XMLHttpRequest`.
