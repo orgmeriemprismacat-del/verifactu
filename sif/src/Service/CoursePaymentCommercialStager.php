@@ -34,7 +34,8 @@ final class CoursePaymentCommercialStager
         string $contractTotal,
         bool $fractional,
         string $createdBy,
-        string $sourceChannel = 'WEB'
+        string $sourceChannel = 'WEB',
+        bool $allowAlreadyInvoiced = false
     ): array {
         $inscription = $this->requiredArray($context, 'inscription');
         $course = $this->requiredArray($context, 'course');
@@ -130,7 +131,7 @@ final class CoursePaymentCommercialStager
             $priceSnapshot
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '' && !$allowAlreadyInvoiced) {
             throw SifException::conflict(
                 'Course payment event is already invoiced and awaits legacy reconciliation'
             );
