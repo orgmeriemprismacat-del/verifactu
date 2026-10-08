@@ -79,6 +79,12 @@ final class FiscalCorrectionClassifier
                 throw SifException::validation('SIF invoice was not found for fiscal classification');
             }
 
+            if (strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? ''))) === 'REJECTED') {
+                throw SifException::conflict(
+                    'Rejected AEAT invoice requires subsanation, not UC-005 rectification'
+                );
+            }
+
             $originalFiscalRecord = $this->originalFiscalRecord(
                 $db,
                 $uuidFactura,
