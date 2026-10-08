@@ -25,6 +25,14 @@ final class GroupCheckoutBoundaryTest
                 $source
             );
             Assert::stringContainsString(
+                "getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED')",
+                $source
+            );
+            Assert::stringContainsString(
+                "if (!\$groupLegacyDrainConfirmed)",
+                $source
+            );
+            Assert::stringContainsString(
                 "in_array('G', \$preflightTypes, true) && \$groupCutoverEnabled",
                 $source
             );
