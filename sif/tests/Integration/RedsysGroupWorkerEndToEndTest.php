@@ -151,21 +151,52 @@ final class RedsysGroupWorkerEndToEndTest
                 'Codi_Postal' => '08001',
                 'Poblacio' => 'Barcelona',
             ],
+            'pricing' => $this->pricing(),
             'payment' => [
                 'idpag' => 950,
                 'amount' => '200.00',
             ],
             'items' => [
                 [
-                    'inscription' => $this->inscription(751, 'Anna', '120.00'),
-                    'course' => ['NOM_CURS' => 'Comunicacio assertiva'],
+                    'inscription' => $this->inscription(751, 'Anna', '100.00'),
+                    'course' => ['NOM_CURS' => 'Comunicacio assertiva', 'ID_PREU' => 33],
                 ],
                 [
-                    'inscription' => $this->inscription(752, 'Biel', '80.00'),
-                    'course' => ['NOM_CURS' => 'Comunicacio assertiva'],
+                    'inscription' => $this->inscription(752, 'Biel', '100.00'),
+                    'course' => ['NOM_CURS' => 'Comunicacio assertiva', 'ID_PREU' => 33],
                 ],
             ],
         ];
+    }
+
+    private function pricing(): array
+    {
+        $pricing = [
+            'source' => 'descomptes_grup',
+            'id_preu' => 33,
+            'participant_count' => 2,
+            'tier_min' => 2,
+            'tier_max' => 5,
+            'unit_base_amount' => '120.00',
+            'unit_group_amount' => '100.00',
+            'group_created_from' => '2026-10-01 10:00:00',
+            'group_created_to' => '2026-10-01 10:00:02',
+            'base_valid_from' => '2026-09-01 00:00:00',
+            'base_valid_to' => null,
+            'tier_valid_from' => '2026-09-01 00:00:00',
+            'tier_valid_to' => null,
+        ];
+        $hashPayload = $pricing;
+        ksort($hashPayload, SORT_STRING);
+        $pricing['rule_hash'] = hash(
+            'sha256',
+            json_encode(
+                $hashPayload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            )
+        );
+
+        return $pricing;
     }
 
     private function inscription(int $id, string $name, string $amount): array
@@ -182,6 +213,8 @@ final class RedsysGroupWorkerEndToEndTest
             'DNI' => $id === 751 ? '11111111H' : '22222222J',
             'CORREU' => strtolower($name) . '@example.test',
             'A_PAGAR' => $amount,
+            'IMPORT_BASE' => '120.00',
+            'DESC_IMPORT' => number_format(120 - (float) $amount, 2, '.', ''),
             'TOTAL' => $amount,
         ];
     }
