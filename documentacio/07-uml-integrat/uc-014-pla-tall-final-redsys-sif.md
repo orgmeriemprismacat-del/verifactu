@@ -1,6 +1,6 @@
 # UC-014 — Pla de tall final Redsys cap al SIF
 
-**Data inicial:** 30/09/2026 · **Revalidació:** 02/10/2026  
+**Data inicial:** 30/09/2026 · **Revalidació:** 08/10/2026  
 **Objectiu:** retirar l'autoritat fiscal dels callbacks llegats `doit.php` / `realitzaPagamentAutomatic.php` sense perdre sincronització econòmica ni efectes acadèmics.
 
 ## Estat actual acreditat
@@ -38,13 +38,13 @@ Abans d'executar el tall, la frontera navegador → checkout exigeix també:
 - `SIF_REDSYS_EXPECTED_GATEWAY_HOST` coincident amb el host real de `REDSYS_GATEWAY_URL`;
 - `cutover=0/drain=1` tractat com a configuració **INVALID** i rebutjat en runtime.
 
-Aquests canvis són a `fix/uc-014-p1-boundary-hardening-2026-10-08` i **no s'han de considerar verificats/fusionables fins que el gate UC-014 s'executi realment i quedi verd**. Els runs recents sense runner/steps no compten com una fallada funcional ni com una verificació.
+Aquests canvis són a `fix/uc-014-p1-boundary-hardening-2026-10-08` / PR #227 i **no s'han de considerar verificats/fusionables fins que el gate UC-014 s'executi realment i quedi verd**. Abans de desplegar el codi al web emissor, cal preparar les variables compartides de link/checkout tant a `www.prisma.cat` com a `pay-pre/pay`; el codi nou falla tancat si no hi són. Els runs recents sense runner/steps no compten com una fallada funcional ni com una verificació.
 
 ## Pas 1 — preproducció
 
 Configuració concreta de l'entorn: [UC-014 — Configuració segura de preproducció a pay-pre.prisma.cat](uc-014-config-preproduccio-pay-pre-2026-10-04.md).
 
-1. Configurar `sif_test*` / preproducció amb BD SIF i legacy separades. Configurar també `UC014_COURSE_LINK_TTL_SECONDS` i `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` amb la política aprovada del link de curs i deixar `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans de DRAIN/CUTOVER. Configurar `SIF_REDSYS_EXPECTED_PAY_HOST` amb el host canònic de pagament/SIF de l'entorn; `SIF_REDSYS_CALLBACK_URL` amb la URL HTTPS del callback SIF del mateix host, `SIF_INTERNAL_API_BASE_URL` amb la base HTTPS del mateix host, `SIF_REDSYS_LEGACY_CALLBACK_URL` amb el callback legacy del **mateix host** mentre `cutover=0`, `SIF_REDSYS_RETURN_BASE_URL` amb la base HTTPS dels retorns OK/KO del **mateix host** i `REDSYS_GATEWAY_URL` amb l'endpoint Redsys de l'entorn; mantenir `SIF_REDSYS_COURSE_CUTOVER_ENABLED=0` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0` fins que els preflights siguin verds.
+1. **Abans de desplegar el codi**, configurar `www.prisma.cat` i `pay-pre.prisma.cat` amb `SIF_REDSYS_EXPECTED_PAY_HOST`, `UC014_COURSE_CHECKOUT_URL`, `UC014_COURSE_LINK_TTL_SECONDS`, `UC014_COURSE_CHECKOUT_HMAC_SECRET` i, només si cal migrar links ja enviats, `UC014_LEGACY_LINK_V1_COMPAT_UNTIL`. El secret de checkout ha de coincidir entre emissor i verificador. Després configurar `sif_test*` / preproducció amb BD SIF i legacy separades. Configurar també `UC014_COURSE_LINK_TTL_SECONDS` i `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` amb la política aprovada del link de curs i deixar `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans de DRAIN/CUTOVER. Configurar `SIF_REDSYS_EXPECTED_PAY_HOST` amb el host canònic de pagament/SIF de l'entorn; `SIF_REDSYS_CALLBACK_URL` amb la URL HTTPS del callback SIF del mateix host, `SIF_INTERNAL_API_BASE_URL` amb la base HTTPS del mateix host, `SIF_REDSYS_LEGACY_CALLBACK_URL` amb el callback legacy del **mateix host** mentre `cutover=0`, `SIF_REDSYS_RETURN_BASE_URL` amb la base HTTPS dels retorns OK/KO del **mateix host** i `REDSYS_GATEWAY_URL` amb l'endpoint Redsys de l'entorn; mantenir `SIF_REDSYS_COURSE_CUTOVER_ENABLED=0` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0` fins que els preflights siguin verds.
 2. Rotar qualsevol credencial Redsys històrica potencialment exposada i configurar credencials exclusivament via secret store/entorn: `REDSYS_MERCHANT_CODE`, `SIF_REDSYS_MERCHANT_CODE` (o fallback explícit al mateix `REDSYS_MERCHANT_CODE`), `REDSYS_MERCHANT_KEY`, `REDSYS_TERMINAL`, `SIF_REDSYS_MERCHANT_KEY`, `SIF_INTERNAL_API_KEY_ID` i `SIF_INTERNAL_API_SECRET`. Les claus Redsys del pont i del callback SIF han de correspondre al mateix comerç/entorn, sense registrar-ne el valor. Verificar que el codi desplegat no conté literals.
 3. Crear una intenció de curs ordinari amb l'endpoint/script SIF de prova (no mitjançant un checkout NORMAL, que deliberadament no crea intencions SIF).
 4. Comprovar:
