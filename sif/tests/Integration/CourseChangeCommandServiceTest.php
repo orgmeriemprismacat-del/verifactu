@@ -19,6 +19,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseChangeCommandService;
 use Prisma\Sif\Service\CourseChangeEconomicExecutionService;
 use Prisma\Sif\Service\CourseChangeEconomicPlanner;
+use Prisma\Sif\Service\CourseChangeFundReconciliationService;
 use Prisma\Sif\Service\CourseChangeImpactClassifier;
 use Prisma\Sif\Service\CourseChangePreviewService;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
@@ -295,6 +296,37 @@ final class CourseChangeCommandServiceTest
         ]);
         Assert::same('ECONOMIC_PENDING', $fiscal['status']);
         Assert::same('ECONOMIC', $fiscal['next_phase']);
+
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same(
+            '100.00',
+            (string) $economic['reconciliation']['available_funds']
+        );
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
+        Assert::same('100.00', $funds->availableAmountForInscription($db, 99));
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                   AND ID_INSC_DESTI = 42"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+                   AND ID_INSC_ORIGEN = 42
+                   AND ID_INSC_DESTI = 99"
+            )->fetchColumn()
+        );
     }
 
     public function testSuccessiveChangeLinksPreviousCompletedEvent(): void
@@ -377,7 +409,12 @@ final class CourseChangeCommandServiceTest
                 $funds,
                 $refunds,
                 $credits,
-                new OperationalEventRepository(new UuidGenerator())
+                new OperationalEventRepository(new UuidGenerator()),
+                new CourseChangeFundReconciliationService(
+                    $db,
+                    new InvoiceReadRepository(),
+                    $funds
+                )
             )
         );
     }
