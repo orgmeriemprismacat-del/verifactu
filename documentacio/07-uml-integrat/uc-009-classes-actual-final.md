@@ -253,7 +253,7 @@ SoapTransport --> AeatEvidenceCustody
 | worker | `--send-test` en development/test/preproduction i `--send-production` només en production + gate | planificació i operació verificades a l'entorn |
 | intents | PR #213 propaga l'entorn AEAT i ancora `RELEASE_ID` en PROD abans de xarxa | CI del HEAD + evidència runtime |
 | evidència | custòdia privada implementada | ruta, permisos i retenció acreditats a l'entorn |
-| CI | HEAD #133 i #184 amb checks verds; HEAD #213 pendent | exigir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` verds al tall vigent |
+| CI | HEAD #133 i #184 amb checks verds; HEAD #213 no executat (`steps=null`) | exigir jobs amb passos reals i checks verds al tall vigent |
 
 ## 4. Classes que NO s'han d'inventar
 
@@ -263,7 +263,7 @@ No hi ha evidència d'una classe `AeatPanelController` ni d'un `AeatProductionTr
 
 - **Documentat:** complet per classes ACTUAL/FINAL.
 - **Implementat:** nucli preexistent a `main`; correccions i extensió d'evidència implementades al PR #133.
-- **Verificat:** HEAD final PR #133 amb `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` SUCCESS; transport TEST/PROD del PR #184 també amb checks principals SUCCESS. El HEAD #213 requereix el seu propi PASS.
+- **Verificat:** HEAD final PR #133 amb `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` SUCCESS; transport TEST/PROD del PR #184 també amb checks principals SUCCESS. El HEAD #213 continua **no executat funcionalment** perquè Actions no crea passos.
 - **Pendent:** evidència de desplegament/preproducció i política d'activació de producció.
 
 
@@ -330,4 +330,4 @@ El model ACTUAL inclou ara explícitament `AeatReleaseGate`. No s'ha de represen
 
 El PR #213 tanca la divergència del ledger d'intents: `AeatSubmissionAttemptRepository` rep l'entorn de destí AEAT des de `SerialWorker`: TEST conserva `preproduction` i PROD registra `production`.
 
-**Pendent FINAL:** CI del HEAD #213 i acreditació d'entorn; no una nova arquitectura.
+**Pendent FINAL:** recuperar l'execució d'Actions per verificar el HEAD #213 i acreditar l'entorn; no una nova arquitectura.
