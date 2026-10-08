@@ -179,6 +179,12 @@ PR #216 resol la identitat abans de crear el model: decode `ID_INSC` → lookup 
 
 **Estat:** implementat + prova de frontera; CI #235 i E2E PK-A04b pendents.
 
+## 4.8. SEC-015-07 · Contracte de resposta de la intenció SIF
+
+Abans del fix, el checkout només revalidava `DS_ORDER` després de crear la intenció. PR #216 amplia la resposta normalitzada i exigeix també UUID, IDPAG, source type/id, import, moneda, terminal i `PENDING` abans de construir Redsys.
+
+**Estat:** implementat + proves; CI #235 i Redsys real pendents.
+
 ## 5. Fitxa funcional
 
 La fitxa queda actualitzada per:
@@ -312,10 +318,10 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 UC-015 podrà passar a **ENTREGABLE** quan:
 
-- SEC-015-02/03/04/05/06 estiguin integrats amb CI verda;
+- SEC-015-02/03/04/05/06/07 estiguin integrats amb CI verda;
 - el format legacy compartit tingui un pla/cutover tancat i no sigui la via per defecte;
 - els UML/fitxa/matrius coincideixin amb el HEAD;
 - PK-A04b/PK-A04c i PK-01..PK-11 disposin d'evidència de preproducció;
 - la dependència UC-58 estigui acreditada o explícitament segregada del criteri de codi.
 
-**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02+03+04+05+06 IMPLEMENTATS EN PR #216 / CI BLOQUEJADA PER #235 / CUTOVER LEGACY I E2E PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
+**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02+03+04+05+06+07 IMPLEMENTATS EN PR #216 / CI BLOQUEJADA PER #235 / CUTOVER LEGACY I E2E PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
