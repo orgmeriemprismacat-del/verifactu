@@ -98,6 +98,7 @@ final class SifVersionServiceTest
             Assert::same(true, $preflight['preflight']['checks']['active_version_state_coherent']);
             foreach ([
                 'uc010_single_active_unique_index',
+                'uc010_active_guard_generated_expression',
                 'uc010_single_activation_per_version_index',
                 'uc010_version_status_check',
                 'uc010_activation_status_check',
@@ -219,6 +220,64 @@ final class SifVersionServiceTest
             Assert::same(true, $evidence['checks']['singleton_points_to_version']);
             Assert::same(true, $evidence['checks']['activation_snapshot_declaration_matches']);
         } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
+    public function testRuntimeInspectorRejectsSpoofedUc010TriggerDefinition(): void
+    {
+        $db = TestDatabase::fresh();
+        [, $dir, $config] = $this->service($db);
+
+        try {
+            $db->exec('DROP TRIGGER IF EXISTS trg_sif_version_state_validate_pointer');
+            $db->exec(
+                'CREATE TRIGGER trg_sif_version_state_validate_pointer
+                 BEFORE UPDATE ON sif_version_state
+                 FOR EACH ROW
+                 SET NEW.LOCK_VERSION = NEW.LOCK_VERSION'
+            );
+
+            $runtime = (new RuntimeVersionInspector(
+                $dir,
+                new MigrationRunner(dirname(__DIR__, 2) . '/database')
+            ))->inspect($db, $config);
+
+            Assert::same(
+                false,
+                $runtime['schema_checks']['uc010_trigger_state_validate_pointer'] ?? true
+            );
+            Assert::same(false, $runtime['schema_verified']);
+            Assert::same(false, $runtime['complete']);
+        } finally {
+            $db->exec('DROP TRIGGER IF EXISTS trg_sif_version_state_validate_pointer');
+            $db->exec(
+                "CREATE TRIGGER trg_sif_version_state_validate_pointer
+                 BEFORE UPDATE ON sif_version_state
+                 FOR EACH ROW
+                 BEGIN
+                     DECLARE active_count INT DEFAULT 0;
+                     IF NEW.ACTIVE_UUID_VERSION IS NULL THEN
+                         SELECT COUNT(*) INTO active_count
+                         FROM sif_version
+                         WHERE STATUS = 'ACTIVE';
+                         IF active_count <> 0 THEN
+                             SIGNAL SQLSTATE '45000'
+                                 SET MESSAGE_TEXT = 'sif_version_state cannot be NULL while an ACTIVE version exists';
+                         END IF;
+                     ELSE
+                         SELECT COUNT(*) INTO active_count
+                         FROM sif_version
+                         WHERE UUID_VERSION = NEW.ACTIVE_UUID_VERSION
+                           AND STATUS = 'ACTIVE';
+                         IF active_count <> 1 THEN
+                             SIGNAL SQLSTATE '45000'
+                                 SET MESSAGE_TEXT = 'sif_version_state must point to an ACTIVE version';
+                         END IF;
+                     END IF;
+                 END"
+            );
             $this->removeTree($dir);
             $this->removeTree($dir . '-evidence');
         }
