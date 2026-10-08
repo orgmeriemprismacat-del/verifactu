@@ -17,7 +17,8 @@
 | Auditoria/traçabilitat | `uc-005-auditoria-tracabilitat-2026-10-03.md` | HISTÒRIC + revalidació necessària |
 | Contracte UC-074 | `uc-005-contracte-uc074.md` | VIGENT |
 | Contrast AEAT | `uc-005-aeat-rectificatives-contrast-2026-10-03.md` | PARCIALMENT HISTÒRIC |
-| Tancament/gates | `uc-005-tancament-auditoria-2026-10-04.md` | ACTUALITZAR AMB REVALIDACIÓ |
+| Tancament/gates | `uc-005-tancament-auditoria-2026-10-04.md` | REVALIDAT 2026-10-08 |
+| Auditoria final entregable | `uc-005-auditoria-final-2026-10-08.md` | **VIGENT / DOCUMENT PRINCIPAL D'ENTREGA** |
 
 ## 2. Codi UC-005 executable
 
