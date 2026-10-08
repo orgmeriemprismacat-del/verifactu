@@ -48,6 +48,45 @@ final class InvoiceBeforePaymentCoverageRepository
         return is_array($rows) ? $rows : [];
     }
 
+    public function findCoveredInvoice(\PDO $db, array $relations): ?array
+    {
+        $claims = $this->findClaims($db, $relations);
+        if ($claims === []) {
+            return null;
+        }
+
+        $invoiceUuids = array_values(array_unique(array_map(
+            static fn (array $row): string => trim((string) ($row['UUID_FACTURA'] ?? '')),
+            $claims
+        )));
+        $invoiceUuids = array_values(array_filter($invoiceUuids));
+        if (count($invoiceUuids) !== 1) {
+            throw SifException::conflict(
+                'Course invoice-before-payment coverage is ambiguous'
+            );
+        }
+
+        $stmt = $db->prepare(
+            'SELECT UUID_FACTURA, NUM_VISIBLE, TOTAL, ESTAT_FACTURA,
+                    ESTAT_COBRAMENT, EMESA_ABANS_COBRAMENT
+             FROM factura
+             WHERE UUID_FACTURA = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$invoiceUuids[0]]);
+        $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!is_array($invoice)
+            || (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) !== 1
+        ) {
+            throw SifException::conflict(
+                'Invoice-before-payment coverage does not resolve to a valid invoice'
+            );
+        }
+
+        return $invoice;
+    }
+
     private function inscriptionOrigins(array $relations): array
     {
         $origins = [];
