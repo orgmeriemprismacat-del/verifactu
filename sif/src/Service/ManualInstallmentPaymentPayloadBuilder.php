@@ -122,6 +122,13 @@ final class ManualInstallmentPaymentPayloadBuilder
             throw SifException::validation("Invalid {$label}");
         }
 
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
         return (int) $raw;
     }
 
