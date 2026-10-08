@@ -193,7 +193,7 @@ EliminarArxiuEndpoint --> DompdfFilesystem : unlink(filename)
 
 ## 4. Classes FINAL — arquitectura objectiu UC-004
 
-El `main` actual implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. El mutador fiscal llegat retorna `410 Gone`, l'auditoria operacional és atòmica i el pipeline documental backend ja inclou job, worker, renderer PDF/QR, storage privat, hash i download segur. En aquesta branca de tancament, la pantalla UC-004 també consulta l'estat fins a `READY` i descarrega el PDF mitjançant una frontera SIF amb scope UC-004 específic. La matriu d'excepcions del classificador transversal ja està versionada i coberta per tests dels casos coneguts. Continuen pendents el claim/lock compartit entre canals, la política genèrica de split payer, la validació E2E/normativa i la sincronització llegada post-COMMIT si encara és necessària.
+El `main` actual implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. El mutador fiscal llegat retorna `410 Gone`, l'auditoria operacional és atòmica i el pipeline documental backend ja inclou job, worker, renderer PDF/QR, storage privat, hash i download segur. En aquesta branca de tancament, la pantalla UC-004 també consulta l'estat fins a `READY` i descarrega el PDF mitjançant una frontera SIF amb scope UC-004 específic. La matriu d'excepcions del classificador transversal ja està versionada i coberta per tests dels casos coneguts. Continuen pendents el claim/lock compartit entre canals, la política genèrica de split payer i la validació E2E/normativa. Per al flux UC-004 ja no es requereix sincronització fiscal llegada: la cerca/cobrament consumeixen SIF per receptor, `INSCRIPCIO/ORIGIN`, `num_visible` i `uuid_factura`.
 
 ```mermaid
 classDiagram
@@ -396,9 +396,9 @@ class FiscalQueue {
   +PAYLOAD_JSON
 }
 
-class LegacySync {
-  <<PROPOSAT>>
-  +syncAfterSifCommit(result)
+class LegacyReadProjection {
+  <<OPCIONAL · NO FISCAL>>
+  +projectAfterSifCommit(result)
 }
 
 class InvoiceBeforePaymentDocumentQueueService {
@@ -528,7 +528,7 @@ InvoiceRepository --> FactRels
 InvoiceRepository --> FacturaRegistres
 InvoiceRepository --> FiscalQueue
 
-InvoiceBeforePaymentCommandService ..> LegacySync : PENDENT post-COMMIT
+InvoiceBeforePaymentCommandService ..> LegacyReadProjection : només si algun consumidor no fiscal ho requereix
 DocumentJobRepository --> FiscalDocumentJobProcessor : consum/retry
 FiscalDocumentJobProcessor --> VerifactuFiscalPdfRenderer : render PDF + QR
 VerifactuFiscalPdfRenderer --> AeatInvoiceQrUrlBuilder
