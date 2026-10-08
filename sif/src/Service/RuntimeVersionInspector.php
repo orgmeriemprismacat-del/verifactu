@@ -94,6 +94,7 @@ final class RuntimeVersionInspector
             'uc010_trigger_activation_no_update' => false,
             'uc010_trigger_activation_no_delete' => false,
             'uc010_trigger_state_no_delete' => false,
+            'uc010_trigger_state_validate_pointer' => false,
             'uc010_trigger_declaration_no_update' => false,
             'uc010_trigger_declaration_no_delete' => false,
         ];
@@ -142,6 +143,7 @@ final class RuntimeVersionInspector
             ['uc010_trigger_activation_no_update', 'sif_version_activation', 'trg_sif_version_activation_no_update', 'UPDATE'],
             ['uc010_trigger_activation_no_delete', 'sif_version_activation', 'trg_sif_version_activation_no_delete', 'DELETE'],
             ['uc010_trigger_state_no_delete', 'sif_version_state', 'trg_sif_version_state_no_delete', 'DELETE'],
+            ['uc010_trigger_state_validate_pointer', 'sif_version_state', 'trg_sif_version_state_validate_pointer', 'UPDATE'],
             ['uc010_trigger_declaration_no_update', 'sif_declaration', 'trg_sif_declaration_no_update', 'UPDATE'],
             ['uc010_trigger_declaration_no_delete', 'sif_declaration', 'trg_sif_declaration_no_delete', 'DELETE'],
         ] as [$key, $table, $name, $event]) {
