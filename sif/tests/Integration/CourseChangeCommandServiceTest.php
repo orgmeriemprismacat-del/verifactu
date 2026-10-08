@@ -324,6 +324,34 @@ final class CourseChangeCommandServiceTest
             },
             409
         );
+
+        $academic = $service->completeAcademic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+            'academic_result' => ['moodle' => 'OK'],
+        ]);
+        Assert::same('COMPLETED', $academic['status']);
+        Assert::same(false, $academic['idempotency_reused']);
+
+        $academicRetry = $service->completeAcademic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+            'academic_result' => ['moodle' => 'OK'],
+        ]);
+        Assert::same('COMPLETED', $academicRetry['status']);
+        Assert::same(true, $academicRetry['idempotency_reused']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeAcademic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 100,
+                    'academic_result' => ['moodle' => 'OK'],
+                ]);
+            },
+            409
+        );
     }
 
     public function testLedgerBackedExcessCreatesCreditWithoutSifInvoice(): void
