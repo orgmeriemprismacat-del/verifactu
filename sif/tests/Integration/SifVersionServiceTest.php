@@ -1147,6 +1147,10 @@ final class SifVersionServiceTest
             Assert::same(true, $initial['checks']['audit_activation_matches_journal']);
             Assert::same(true, $initial['checks']['operational_activation_single']);
             Assert::same(true, $initial['checks']['operational_activation_matches_journal']);
+            Assert::same(true, $initial['checks']['audit_snapshot_hashes_match_activation']);
+            Assert::same(true, $initial['checks']['audit_changeset_matches_activation']);
+            Assert::same(true, $initial['checks']['operational_snapshot_hashes_match_activation']);
+            Assert::same(true, $initial['checks']['operational_snapshots_match_activation']);
 
             $db->prepare(
                 "UPDATE sif_audit_event
@@ -1196,6 +1200,66 @@ final class SifVersionServiceTest
 
             $restored = $verifier->verify($db, $uuid);
             Assert::same(true, $restored['ok']);
+
+            $auditSnapshot = $db->prepare(
+                "SELECT CHANGESET_JSON
+                 FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                 LIMIT 1"
+            );
+            $auditSnapshot->execute([$uuid]);
+            $originalChangeset = (string) $auditSnapshot->fetchColumn();
+
+            $operationalSnapshot = $db->prepare(
+                "SELECT AFTER_HASH
+                 FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                 LIMIT 1"
+            );
+            $operationalSnapshot->execute([$uuid]);
+            $originalOperationalAfterHash = (string) $operationalSnapshot->fetchColumn();
+
+            $db->prepare(
+                "UPDATE sif_audit_event
+                 SET CHANGESET_JSON = JSON_OBJECT('tampered', TRUE)
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?"
+            )->execute([$uuid]);
+            $db->prepare(
+                "UPDATE operational_event
+                 SET AFTER_HASH = ?
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?"
+            )->execute([str_repeat('0', 64), $uuid]);
+
+            $snapshotTampered = $verifier->verify($db, $uuid);
+            Assert::same(false, $snapshotTampered['ok']);
+            Assert::same(false, $snapshotTampered['checks']['audit_changeset_matches_activation']);
+            Assert::same(false, $snapshotTampered['checks']['operational_snapshot_hashes_match_activation']);
+
+            $db->prepare(
+                "UPDATE sif_audit_event
+                 SET CHANGESET_JSON = ?
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?"
+            )->execute([$originalChangeset, $uuid]);
+            $db->prepare(
+                "UPDATE operational_event
+                 SET AFTER_HASH = ?
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?"
+            )->execute([$originalOperationalAfterHash, $uuid]);
+
+            $snapshotRestored = $verifier->verify($db, $uuid);
+            Assert::same(true, $snapshotRestored['ok']);
 
             $db->prepare(
                 "INSERT INTO sif_audit_event (
