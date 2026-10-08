@@ -23,7 +23,7 @@
 | UML classes | LLEST | ACTUAL/FINAL alineat |
 | UML seqüències | LLEST | ACTUAL/FINAL + TEST/PROD/release |
 | UML activitats | LLEST | ACTUAL/FINAL + pàgines/apartats |
-| Traçabilitat | LLESTA | GAP09-01…51, amb estat actual |
+| Traçabilitat | LLESTA | GAP09-01…52, amb estat actual |
 | Proves escrites | LLESTES | inclòs hardening PR #213 |
 | CI històric | ACREDITAT | PR #133/#184/#192 |
 | CI HEAD #213 | NO EXECUTAT | GitHub Actions acaba abans de crear passos |
@@ -219,6 +219,7 @@ La traçabilitat completa és al document d'auditoria. El bloc post-runtime incl
 - GAP09-49 — `ready_to_send` reflecteix el GO operatiu final;
 - GAP09-50 — gate F3 aplicat al worker real i als preflights CLI/web;
 - GAP09-51 — contract test UI/preflight reparat i executable.
+- GAP09-52 — errors inesperats CLI/API redactats sense exposar detalls interns.
 
 Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obert com a bloqueig d'infraestructura/compte.
 
