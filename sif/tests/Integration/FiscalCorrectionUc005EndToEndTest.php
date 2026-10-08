@@ -236,6 +236,10 @@ final class FiscalCorrectionUc005EndToEndTest
             'roles' => ['FACTURACIO'],
             'request_id' => $requestId,
             'source_channel' => 'INTERNAL_API',
+            'fiscal_correction_role' => 'FACTURACIO',
+            'fiscal_correction_scope' => [
+                'approve_rectification' => true,
+            ],
             'rectification_role' => 'FACTURACIO',
             'rectification_scope' => [
                 'preview' => true,
