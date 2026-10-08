@@ -291,6 +291,9 @@ final class RedsysCoursePaymentIntentServiceTest
                 ]);
             }, 422);
         }
+
+        Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
     }
 
     public function testRejectsAmountAboveAuthoritativePendingBalance(): void
