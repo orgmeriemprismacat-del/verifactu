@@ -12,10 +12,13 @@ use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\LegacyPrismaStudentPriceSnapshotResolver;
+use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
+use Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver;
 use Prisma\Sif\Service\PrismaStudentCourseCheckoutService;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
+use Prisma\Sif\Service\UsocCommercialStager;
 use Prisma\Sif\Domain\PrismaStudentDiscountPolicy;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -75,7 +78,13 @@ try {
             $intentService,
             new UuidGenerator()
         ),
-        new LegacyPrismaStudentPriceSnapshotResolver()
+        new LegacyPrismaStudentPriceSnapshotResolver(),
+        null,
+        null,
+        null,
+        new LegacyUsocPriceSnapshotResolver(),
+        new LegacyUsocInvoicePayloadBuilder(),
+        new UsocCommercialStager(new UuidGenerator())
     );
 
     JsonResponse::send([
