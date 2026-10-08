@@ -136,9 +136,14 @@ try {
     )));
     $canonicalHandoff = [
         'ready' => false,
-        'reason' => 'GROUP_REPRICING_REQUIRES_SEPARATE_CLASSIFICATION',
+        'reason' => (string) (
+            $plan['reason']
+            ?? 'GROUP_REPRICING_REQUIRES_SEPARATE_CLASSIFICATION'
+        ),
     ];
-    if ($repricing === 'KEEP_EXISTING_MEMBER_PRICES') {
+    if (($plan['executable'] ?? false) === true
+        && $repricing === 'KEEP_EXISTING_MEMBER_PRICES'
+    ) {
         $canonicalHandoff = [
             'ready' => true,
             'decision' => (new GroupParticipantRemovalCanonicalBridge())
