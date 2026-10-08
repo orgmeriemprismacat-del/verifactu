@@ -189,6 +189,15 @@ La variant històrica «curs gratuït USOC» continua fora d'abast perquè el
 contracte actual exigeix `student_amount > 0` i `entity_amount > 0`.
 No es crea cap CHARGE de 0 € ni cap factura artificial per forçar el model.
 
+## 9b. Auditoria incremental del 08/10/2026 (sense GitHub Actions)
+
+- La part alumne i la part entitat mantenen **identitats comercials independents**, cosa que permet dues factures legítimes del mateix expedient i bloqueja duplicacions dins de cada pota quan s'integri F-114.
+- **Correcció del binding d'intents de l'alumne:** quan existeix un `redsys_payment_intent`, `RedsysUsocInvoiceService::stageStudentPayload()` comprova ara, a més de `SOURCE_TYPE=USOC_ALUMNE` i `IDPAG`, que `EXPECTED_AMOUNT` coincideixi amb el total fiscal de l'alumne i que la moneda sigui `EUR`. Una intenció d'import o moneda diferent queda rebutjada amb **409** i es desfà el staging sense reservar numeració.
+- Prova afegida: `RedsysUsocInvoiceServiceTest::testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency` per comprovar el 409 i el rollback comercial, sense crear factura.
+- **Pendent de completar el contracte de vinculació:** fixar i provar semànticament `redsys_payment_intent.SOURCE_ID` per USOC (ID_INSCRIPCIO o IDPAG segons el caller real) abans del cutover del web. No s'ha imposat un format especulatiu que pugui trencar clients existents.
+- **Actions no funciona:** revisió estàtica confirmada, però els tests afegits no consten executats. Cal `php -l`, MySQL 8 aïllat, E2E USOC alumne → entitat → conciliació, amb factures separades i cap duplicat.
+- Continuen pendents F-114 (#225) i el cutover web USOC per poder declarar aquesta funcionalitat apta per a producció.
+
 ## 10. Estat
 
 **CORE SIF IMPLEMENTAT EN BRANCA / DEPÈN DE F-114 PER AL BLOQUEIG CROSS-KEY /
