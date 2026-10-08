@@ -440,7 +440,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 ### P1 — traça i integració
 
-- **UC006-GAP-P1-PROV · Proveniència exacta del transfer.** `INTERNAL_TRANSFER` conserva saldo A/B i no crea nou CHARGE, però no referencia encara quin `EXTERNAL_ALLOCATION`/`UUID_PAYMENT` originari finança cada tram quan hi ha fons barrejats. El wiring productiu ha de particionar per origen o ampliar el model abans d'afirmar traça de cobrament completa.
+- **UC006-GAP-P1-PROV · RESOLT A BRANCA.** `enrollment_fund_movement_provenance` particiona els consumidors sobre moviments font concrets, inclosos transfers successius, i conserva la cadena fins a l’`EXTERNAL_ALLOCATION`/cobrament originari.
 
 7. Estendre `PaymentActionGateway`/equivalent a refund, saldo, compensació i controller; transfer/reversal ja generen REQUESTED + terminal.
 8. request/correlation id estable de punta a punta.
@@ -469,7 +469,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 | UC006-T08 | mateixa K saldo + mateix payload | mateix UUID_CREDIT; test afegit |
 | UC006-T08b | mateixa K saldo + payload diferent | 409; test afegit |
 | UC006-T08c | mateixa K/payload amb `correlation_id` nou | reús sense duplicar ledger; test afegit |
-| UC006-T09 | titular saldo incompatible | PENDENT política titularitat |
+| UC006-T09 | titular saldo incompatible | `CreditBalanceService::assertCreditHolderMatchesInvoice()` retorna 409; prova específica existent · CI pendent |
 | UC006-T10 | compensació > saldo | bloqueig existent |
 | UC006-T11 | compensació > deute | bloqueig existent |
 | UC006-T12 | mateixa K compensació amb payload diferent | 409; test afegit |
