@@ -2,7 +2,7 @@
 
 **Data de revalidació:** 08/10/2026  
 **Base:** `main` actual  
-**Criteri:** ACTUAL = codi executable present a `main`. FINAL = arquitectura objectiu necessària per considerar UC-013 completament lliurable. Cap element FINAL es considera implementat si no existeix al codi actual.
+**Criteri:** ACTUAL = codi executable present a `main`. BRANCA = implementació reconciliada al PR #223. FINAL = arquitectura objectiu. Un element del PR no es declara integrat a `main` fins al merge.
 
 ## 1. Classes ACTUAL — web i intranet legacy
 
@@ -227,7 +227,7 @@ erDiagram
 4. El cobrament de l'entitat no es pot atribuir a la factura alumne.
 5. El lifecycle USOC separa sempre els dos pagadors.
 6. Una baixa no pot retornar més diners dels realment cobrats a cada pagador.
-7. El canvi de curs USOC amb expedient fiscal queda bloquejat al legacy si no existeix un orquestrador específic complet.
+7. A `main`, el canvi de curs USOC amb expedient fiscal queda bloquejat; al PR #223 existeix l’orquestrador específic reconciliat amb checkpoint, marcador legacy, IDPAG destí separat, binding, handoff i executor.
 
 ## 4. Diferència ACTUAL → FINAL
 
@@ -242,7 +242,7 @@ erDiagram
 | Conciliació | Implementada en ruta USOC | Integrar/garantir també si el cobrament entra per ruta genèrica |
 | UI intranet | Implementada | Preflight runtime + E2E real |
 | Baixa USOC | Implementada | E2E navegador/preproducció |
-| Canvi de curs USOC | Guard + planner + fail-closed | Orquestrador USOC específic o delegació formal a UC-026 amb contracte explícit |
+| Canvi de curs USOC | `main`: guard + planner + fail-closed · PR #223: orquestrador específic implementat | Merge + CI/preproducció/E2E abans de considerar-lo ACTUAL |
 | Imports | Diversos `float` + `number_format` | Decimal exacte en cèntims, sense arrodoniment silenciós |
 | Curs gratuït | Rebutjat | Decisió funcional/fiscal explícita |
 | Part entitat 0 | Fora del contracte actual | Decisió explícita |
@@ -250,9 +250,9 @@ erDiagram
 | Preflight | SIF | SIF + runtime intranet + compatibilitat cross-host |
 | Assets preproducció | Alguns absoluts a producció | Same-origin per a superfícies UC-013 |
 
-## 5. Classes FINAL requerides per al canvi de curs USOC
+## 5. Classes FINAL del canvi de curs USOC · implementades al PR #223
 
-Aquest bloc és **FINAL / PENDENT A MAIN**. No s'ha de confondre amb implementació actual.
+Aquest bloc continua sent **FINAL respecte de `main`**, però les classes indicades existeixen ja a la branca del PR #223. La seva verificació d’execució final continua pendent.
 
 ```mermaid
 classDiagram
