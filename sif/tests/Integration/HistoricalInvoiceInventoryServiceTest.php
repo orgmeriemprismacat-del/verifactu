@@ -293,6 +293,7 @@ final class HistoricalInvoiceInventoryServiceTest
             $store = new PrivateDocumentStore($storageRoot);
             $baseline = $service->inventory($db, $db, 9123, $store);
             $materialHash = (string) $baseline['items'][0]['sif_material_hash'];
+            $legacyMaterialHash = (string) $baseline['items'][0]['legacy_material_hash'];
 
             Assert::same(true, $baseline['items'][0]['documents'][0]['private_storage']);
             Assert::same('ARCHIVED', $baseline['items'][0]['documents'][0]['status']);
@@ -313,6 +314,7 @@ final class HistoricalInvoiceInventoryServiceTest
                     'num_visible' => 'A2024/000123',
                     'uuid_factura' => $import['uuid_factura'],
                     'source_document_hash' => $documentHash,
+                    'legacy_material_hash' => $legacyMaterialHash,
                     'sif_material_hash' => $materialHash,
                     'fiscal_review' => 'MATCH',
                     'source_material_review' => 'MATCH',
@@ -381,6 +383,28 @@ final class HistoricalInvoiceInventoryServiceTest
             );
             $restoredAgain = $service->inventory($db, $db, 9123, $store, $evidence);
             Assert::same(true, $restoredAgain['fully_reconciled']);
+
+            $db->exec(
+                "UPDATE factures
+                 SET concepte1 = 'Concepte llegat modificat'
+                 WHERE id = 9123"
+            );
+            $legacyStale = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(true, $legacyStale['operationally_reconciled']);
+            Assert::same(false, $legacyStale['materially_reconciled']);
+            Assert::same(false, $legacyStale['fully_reconciled']);
+            Assert::same(
+                'EVIDENCE_MISMATCH',
+                $legacyStale['items'][0]['reconciliation']['source_material']['status']
+            );
+
+            $db->exec(
+                "UPDATE factures
+                 SET concepte1 = 'Factura historica'
+                 WHERE id = 9123"
+            );
+            $legacyRestored = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(true, $legacyRestored['fully_reconciled']);
 
             $db->exec(
                 "UPDATE factura
