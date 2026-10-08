@@ -10,7 +10,7 @@ La família documental d'UC-015 ja existeix: fitxa funcional, UML integrat, clas
 
 Aquesta passada afegeix l'inventari que faltava per poder respondre de manera directa a «quin PHP/JS real implementa cada bloc?».
 
-**Conclusió actualitzada 08/10:** el nucli fiscal/econòmic continua sense gap P0/P1. SEC-015-01 queda corregit i verificat al PR #171 (**121/0 selectiu; 1305/0 global**). La reauditoria detecta **SEC-015-02** a l'accés persistent `/pagaments/...`: PR #216 implementa `GroupedPaymentAccessToken gp2`, URL fragment, POST→cookie HttpOnly i URL neta. Resten CI executable del PR #216, cutover time-boxed dels enllaços legacy ja emesos i acceptació runtime.
+**Conclusió actualitzada 08/10:** el nucli fiscal/econòmic continua sense gap P0/P1. SEC-015-01 queda corregit i verificat al PR #171 (**121/0 selectiu; 1305/0 global**). La reauditoria detecta **SEC-015-02** a l'accés persistent, **SEC-015-03** al token→cookie cross-site i **SEC-015-04** a la verificació aparent del document/PII hidden PACK. PR #216 implementa els tres hardenings. Resten CI executable (#235), cutover inventariat dels enllaços legacy ja emesos i acceptació runtime.
 
 ## 2. PK-A01 · Llistat de packs
 
@@ -132,8 +132,10 @@ Troballa:
 - `pagina_pagament_grup_automatic.php` fa fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` → 303 URL neta;
 - `mostrarPagamentGrupAutomatic.min.js` ja no parseja el path ni conté `keyEncr`: l'AJAX sempre usa URL estàtica;
 - consumidor AJAX prioritza `grouped_payment_access` i `GroupedPaymentAccessToken::decode()`;
-- `GroupedPaymentLegacyCompatibility` exigeix flag + data límit vigent; el bearer legacy del path es converteix en `grouped_payment_legacy_access` HttpOnly i 303 net abans de carregar scripts;
-- cookies `gp2`/legacy són mútuament excloents; legacy valida la MAC disponible abans del decrypt;
+- `GroupedPaymentLegacyCompatibility` exigeix flag + data límit vigent + `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST` amb el hash exacte del bearer ja emès;
+- el bearer legacy del path es converteix en `grouped_payment_legacy_access` HttpOnly i 303 net abans de carregar scripts;
+- l'AJAX revalida el hash exacte, valida la MAC històrica abans del decrypt i actualitza one-way a cookie `gp2`, eliminant la cookie legacy;
+- cookies `gp2`/legacy són mútuament excloents;
 - `.htaccess` admet `/pagaments/` net;
 - tests: `GroupedPaymentAccessTokenTest` i `GroupedPaymentAccessTokenBoundaryTest`.
 
@@ -150,7 +152,25 @@ Troballa:
 - `pagina_confirmacio_descompte_grup.php`;
 - `pagina_pagament_grup_automatic.php`.
 
-Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_ALLOWED_ORIGINS`, `Origin/Referer` i `Sec-Fetch-Site`, rebutjant cross-site i orígens no HTTPS/no autoritzats.
+Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_ALLOWED_ORIGINS`, `Origin/Referer` i `Sec-Fetch-Site`, rebutjant cross-site i orígens no HTTPS/no autoritzats. Si falten `Origin` i `Referer`, només `same-origin` és suficient; `same-site` tot sol falla tancat.
+
+**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
+
+## 5e. SEC-015-04 · Identitat del pagador i PII PACK
+
+### ACTUAL auditat abans del fix
+- `mostrarPagamentGrupAutomatic.min.js` comparava el document introduït amb el mateix `#dni`, per tant la coincidència amb la inscripció era tautològica;
+- `PagamentGrupAutomatic.php` enviava `dniInscrit` i `email` com hidden també per PACK;
+- `PackPaymentGate` reconstruïa el receptor des de BD però no comparava el document introduït amb el document autoritatiu.
+
+### FINAL implementat al PR #216
+- `PackPaymentGate` exigeix `post['dni']`, normalitza document introduït i document de BD i els compara al servidor;
+- mismatch o absència → `PACK_PAYMENT_IDENTITY_MISMATCH` abans de crear intenció Redsys;
+- `PagamentGrupAutomatic` només inclou `dniInscrit`/`email` hidden per `TIPUS_INSC=G`; PACK no exposa aquests PII;
+- el JS no loga el DNI i només fa comparació client quan existeix `#dniInscrit`; PACK depèn del guard server-side;
+- `mostrarPagamentGrupAutomatic.min.js?ver=6.3`; dues còpies de `PackPaymentGate` alineades.
+
+**Proves:** `PackPaymentGateTest` + `PackPaymentPrivacyBoundaryTest`.
 
 **Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
 
@@ -167,6 +187,7 @@ Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_A
 - `sif/src/Service/RedsysPaymentIntentService.php`
 
 Controls:
+- document introduït obligatori i comparat al servidor amb el document autoritatiu de BD;
 - snapshot rellegit des de servidor;
 - PACK, ordinals, receptor i imports coherents;
 - ecommerce només admet pendent complet;
@@ -275,7 +296,8 @@ El PR #149 acredita el baseline anterior amb **971/0**. El PR #171 acredita PK-A
 2. Executar PK-01..PK-11 de navegador amb configuració real d'entorn.
 3. Acreditar el drenatge/transport real de l'outbox PACK i el seu cutover operatiu.
 4. Validar en navegador/preproducció la confirmació v2: token correcte, IV/ciphertext manipulat, caducat, POST/cookie i compatibilitat de desplegament.
-5. Validar SEC-015-02: `gp2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada, legacy dins/fuera de finestra, neteja de cookies creuades i absència total de `keyEncr` a la query.
+5. Validar SEC-015-02: `gp2` correcte, IV/ciphertext manipulat, fragment→POST→cookie, URL neta, cookie absent/manipulada, legacy exactament allowlisted, token/IV legacy alterat rebutjat, upgrade one-way a `gp2`, neteja de cookies creuades i absència total de `keyEncr` a la query.
+6. Validar SEC-015-04: document PACK correcte continua; document absent/incorrecte bloqueja; DOM PACK sense `dniInscrit`/`email` autoritatius.
 6. Retirar el fallback dels enllaços ja emesos després de la data límit; no deixar `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` sense `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL` vigent.
 7. Mantenir el gate selectiu UC-015 verd en qualsevol canvi que afecti el circuit.
 
