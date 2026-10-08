@@ -82,8 +82,9 @@ return [
                 getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: ''
             )
         ))),
-        'policy_version' => getenv('SIF_UC074_POLICY_VERSION')
-            ?: 'DEC-AEAT-CORR-2026-10-04',
+        'policy_version' => trim((string) (
+            getenv('SIF_UC074_POLICY_VERSION') ?: ''
+        )),
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
