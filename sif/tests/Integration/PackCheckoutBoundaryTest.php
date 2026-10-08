@@ -65,7 +65,7 @@ final class PackCheckoutBoundaryTest
                 $source
             );
             Assert::stringContainsString(
-                "\$redsysPaymentUrl = \$validatedPackCheckout !== null",
+                "\$redsysPaymentUrl = (\$validatedPackCheckout !== null || \$validatedGroupCheckout !== null)",
                 $source
             );
             Assert::stringContainsString(
