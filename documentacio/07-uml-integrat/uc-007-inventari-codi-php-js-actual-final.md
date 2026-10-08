@@ -42,7 +42,7 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.8` |
+| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.9` |
 | `js/alumnes-factura.js` | canònic però coexistia amb override | únic JS UC-007 executable |
 | `js/alumnes-factura-sif.js` | duplicat divergent | **retirat del repositori**; no forma part de la frontera executable |
 | `ajax/alumnes/sifFactures.php` | bridge SIF | conservar |
@@ -147,7 +147,7 @@ Continuen pendents:
 
 | Superfície | Asset/frontera executable actual | Observació |
 | --- | --- | --- |
-| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.8` | únic mòdul canònic UC-007 |
+| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.9` | únic mòdul canònic UC-007 |
 | Fitxa alumne | `/js/alumnes-mostrar-alumne.js?ver=2.3` | conserva AL-16/17/18 |
 | Fitxa alumne — economia SIF | `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` | només si `SIF_UC042_ECONOMIC_UI_ENABLED=1`; no intercepta `.cns-factura` |
 | Query browser→intranet | `ajax/alumnes/sifFactures.php` | POST, same-origin, actor/rol server-side |
