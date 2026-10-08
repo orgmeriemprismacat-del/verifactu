@@ -656,14 +656,23 @@ try {
             ]
         );
 
+        $economicCourseStatus = strtoupper((string) (
+            $economic['status'] ?? ''
+        ));
         if (!sifCourseChangeResponseOk($economic)
-            || strtoupper((string) ($economic['status'] ?? ''))
-                !== 'ACADEMIC_PENDING'
+            || !in_array(
+                $economicCourseStatus,
+                ['ACADEMIC_PENDING', 'COMPLETED'],
+                true
+            )
         ) {
-            $economicStatus = (int) ($economic['_http_status'] ?? 409);
+            $economicHttpStatus = (int) (
+                $economic['_http_status'] ?? 409
+            );
             http_response_code(
-                $economicStatus >= 400 && $economicStatus <= 599
-                    ? $economicStatus
+                $economicHttpStatus >= 400
+                    && $economicHttpStatus <= 599
+                    ? $economicHttpStatus
                     : 409
             );
             throw new RuntimeException(
@@ -674,6 +683,13 @@ try {
         }
 
         unset($economic['_http_status']);
+        if ($economicCourseStatus === 'COMPLETED') {
+            echo 'OK|SIF_EVENT:' . $uuidEvent
+                . '|TARGET_INSC:' . $targetEnrollmentId
+                . '|IDEMPOTENT_REUSE';
+            return;
+        }
+
         $confirmed = $economic;
         $status = 'ACADEMIC_PENDING';
     }
