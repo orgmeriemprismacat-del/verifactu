@@ -49,6 +49,16 @@ $result['checks']['preflight_ok'] = ($preflight['json']['ok'] ?? false) === true
 $result['checks']['preflight_not_production_authorized'] =
     ($preflight['json']['production_authorized'] ?? null) === false;
 
+$panelE2e = runJsonCommand(
+    [PHP_BINARY, $baseDir . '/scripts/e2e-version-panel.php'],
+    $baseDir
+);
+$result['panel_e2e'] = $panelE2e['json'];
+$result['checks']['panel_e2e_exit_zero'] = $panelE2e['exit_code'] === 0;
+$result['checks']['panel_e2e_ok'] = ($panelE2e['json']['ok'] ?? false) === true;
+$result['checks']['panel_e2e_not_production_authorized'] =
+    ($panelE2e['json']['production_authorized'] ?? null) === false;
+
 $evidence = runJsonCommand(
     [PHP_BINARY, $baseDir . '/scripts/verify-version-governance-evidence.php', $uuidVersion],
     $baseDir
