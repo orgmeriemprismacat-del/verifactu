@@ -350,7 +350,7 @@ final class FiscalQueueProcessor
 
             $recovered = $this->queue->recoverStaleLocks($db, $lockedBefore);
             foreach ($stale as $item) {
-                (new IncidentRepository())->openDetailed($db, [
+                (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -376,7 +376,7 @@ final class FiscalQueueProcessor
         $incident = $this->transactions->run(function (\PDO $db) use ($item, $message): array {
             $this->queue->rejectIntegrity($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -429,7 +429,7 @@ final class FiscalQueueProcessor
 
             $incident = null;
             if ($status === 'DEAD_LETTER') {
-                $incident = (new IncidentRepository())->openDetailed($db, [
+                $incident = (new IncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -489,7 +489,7 @@ final class FiscalQueueProcessor
             }
             $this->queue->holdForReview($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailed($db, [
+            return (new IncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
