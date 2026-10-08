@@ -174,6 +174,17 @@ Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_A
 
 **Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
 
+## 5f. SEC-015-05 · Scope de cookies de capacitat
+
+### FINAL PR #216
+- `grouped_payment_access` → només `/ajax/mostrar_pagina_pagament_grup_automatic.php`;
+- `grouped_confirmation_access` → només `/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php`;
+- `uc015_pack_confirmation` → només `/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php`;
+- `grouped_payment_legacy_access` → només `/ajax/mostrar_pagina_pagament_grup_automatic.php`;
+- cap cookie `grouped_payment_access` amb `Path=/ajax/`.
+
+**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
+
 ## 6. PK-A05 · Intenció i TPV Redsys
 
 ### ACTUAL
