@@ -12,6 +12,54 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class PaymentEnrollmentFundAllocationServiceTest
 {
+    public function testEnrollmentBackedInvoiceRequiresAttributionContractBeforePayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->multiEnrollmentInvoice()
+        );
+        $funds = new PaymentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+
+        $payload = $this->paymentPayload(
+            $invoice['uuid_factura'],
+            'MISSING-ATTRIBUTION',
+            [
+                ['inscription_id' => 10, 'amount' => '60.00', 'order' => 1],
+                ['inscription_id' => 11, 'amount' => '60.00', 'order' => 2],
+            ]
+        );
+        unset($payload['enrollment_allocations']);
+
+        $db->beginTransaction();
+        try {
+            $exception = Assert::throws(
+                SifException::class,
+                fn () => $funds->assertAttributionContract($payload, $db),
+                409
+            );
+
+            Assert::same(
+                'Enrollment-backed payment requires explicit enrollment attribution',
+                $exception->getMessage()
+            );
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+    }
+
     public function testPersistsAndReusesFullMultiEnrollmentPlanAtomically(): void
     {
         $db = TestDatabase::fresh();
