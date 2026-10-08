@@ -21,6 +21,8 @@ final class GoNoGoPreproductionScriptTest
         Assert::same('NO-GO', $json['go_no_go_decision']);
         Assert::same(true, $json['checks']['schema_verified']);
         Assert::same(true, $json['checks']['redsys_callback_queue_table']);
+        Assert::same(true, $json['checks']['historical_invoice_legacy_coverage_table']);
+        Assert::same(true, $json['checks']['invoice_before_payment_coverage_table']);
         Assert::same(true, $json['checks']['academic_reconciliation_item_table']);
         Assert::same(false, $json['checks']['redsys_merchant_key_configured']);
         Assert::same(false, $json['checks']['legacy_database_configured']);
@@ -90,6 +92,12 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_rectification_circuit_present', $source);
         Assert::stringContainsString('manual_invoice_circuit_present', $source);
         Assert::stringContainsString('historical_migration_circuit_present', $source);
+        Assert::stringContainsString('historical_migration_single_issuer_configured', $source);
+        Assert::stringContainsString('historical_invoice_legacy_coverage', $source);
+        Assert::stringContainsString('invoice_before_payment_coverage', $source);
+        Assert::stringContainsString('HistoricalInvoicePreflightEvidenceVerifier.php', $source);
+        Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier.php', $source);
+        Assert::stringContainsString('HistoricalInvoiceProductionGate.php', $source);
         Assert::stringContainsString('manual_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_cutover_enabled', $source);
