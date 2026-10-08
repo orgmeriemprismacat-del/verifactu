@@ -58,6 +58,9 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(true, $json['checks']['menu_unique_target']);
             Assert::same(true, $json['checks']['menu_already_present']);
             Assert::same(true, $json['checks']['menu_bridge_ok']);
+            Assert::same(true, $json['checks']['menu_bridge_environment_valid']);
+            Assert::same(true, $json['checks']['menu_bridge_internal_host_valid']);
+            Assert::same(true, $json['checks']['menu_bridge_panel_host_valid']);
             Assert::same(true, $json['checks']['menu_bridge_internal_client_contract']);
             Assert::same(true, $json['checks']['menu_bridge_panel_launch_contract']);
             Assert::same(true, $json['checks']['menu_bridge_same_origin_surface_contract']);
@@ -326,6 +329,9 @@ final class IncidentPanelEvidenceValidationScriptTest
                 'bridge' => [
                     'ok' => false,
                     'scope' => 'uc-008-intranet-bridge-contract',
+                    'environment' => 'preproduction',
+                    'internal_host' => 'pay-pre.prisma.cat',
+                    'panel_host' => 'pay-pre.prisma.cat',
                     'read_only' => true,
                     'production_authorized' => false,
                     'checks' => $this->validBridgeChecks([
@@ -422,6 +428,9 @@ final class IncidentPanelEvidenceValidationScriptTest
         Assert::stringContainsString('menu_environment_valid', $source);
         Assert::stringContainsString('menu_already_present', $source);
         Assert::stringContainsString('menu_bridge_ok', $source);
+        Assert::stringContainsString('menu_bridge_environment_valid', $source);
+        Assert::stringContainsString('menu_bridge_internal_host_valid', $source);
+        Assert::stringContainsString('menu_bridge_panel_host_valid', $source);
         Assert::stringContainsString('menu_bridge_internal_client_contract', $source);
         Assert::stringContainsString('menu_bridge_panel_launch_contract', $source);
         Assert::stringContainsString('menu_bridge_same_origin_surface_contract', $source);
@@ -450,6 +459,9 @@ final class IncidentPanelEvidenceValidationScriptTest
             'bridge' => [
                 'ok' => true,
                 'scope' => 'uc-008-intranet-bridge-contract',
+                'environment' => 'preproduction',
+                'internal_host' => 'pay-pre.prisma.cat',
+                'panel_host' => 'pay-pre.prisma.cat',
                 'read_only' => true,
                 'production_authorized' => false,
                 'checks' => $this->validBridgeChecks(),
