@@ -287,6 +287,48 @@ PHP;
         );
     }
 
+    public function testPostEconomicLegacyFailureOpensIdempotentIncident(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            '$economicCommitted = true;',
+            $source
+        );
+        Assert::stringContainsString(
+            'UC071|LEGACY_DIVERGENCE|',
+            $source
+        );
+        Assert::stringContainsString(
+            'COURSE_CHANGE_LEGACY_DIVERGENCE',
+            $source
+        );
+        Assert::stringContainsString(
+            'POST_ECONOMIC_LEGACY_FAILURE',
+            $source
+        );
+        Assert::stringContainsString(
+            '$client->openIncident(',
+            $source
+        );
+        Assert::stringContainsString(
+            '// Incident reporting is fail-soft: preserve the original failure.',
+            $source
+        );
+
+        $committed = strpos(
+            $source,
+            '$economicCommitted = true;'
+        );
+        $incident = strpos(
+            $source,
+            '$client->openIncident('
+        );
+        Assert::same(true, $committed !== false);
+        Assert::same(true, $incident !== false);
+        Assert::same(true, $committed < $incident);
+    }
+
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
     {
         $root = dirname(__DIR__, 3);
