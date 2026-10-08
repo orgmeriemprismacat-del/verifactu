@@ -110,11 +110,57 @@ PHP;
         );
         Assert::same(
             false,
-            str_contains($block, 'INSC CURS')
+            str_contains($block, 'updateSendMsg_LastClaimPay_approve')
         );
         Assert::same(
             false,
-            str_contains($block, 'CERTIFICAT')
+            str_contains($block, 'updateSendMsg_LastClaimPay_noApprove')
+        );
+    }
+
+    public function testCanonicalFinalClaimTemplateDoesNotAssertAcademicAction(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $template = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Template.php'
+        );
+
+        if ($template === false) {
+            Assert::fail('Unable to read Template.php');
+        }
+
+        $start = strpos(
+            $template,
+            'public function getTemplate_FinalClaimEconomicOnly'
+        );
+        Assert::same(true, $start !== false);
+
+        $end = strpos(
+            $template,
+            "\n\tpublic function ",
+            $start + 20
+        );
+        $block = substr(
+            $template,
+            $start,
+            $end === false ? null : $end - $start
+        );
+
+        Assert::stringContainsString(
+            'Aquest missatge és una reclamació de pagament',
+            $block
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'hem hagut de donar-t')
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'hem hagut de suspendre')
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'et tornarem a donar d’alta')
         );
     }
 
