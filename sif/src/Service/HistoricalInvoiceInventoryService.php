@@ -60,6 +60,10 @@ final class HistoricalInvoiceInventoryService
                 $group['materially_reconciled'] = false;
             }
 
+            if (($item['materially_reconciled'] ?? false) !== true) {
+                $group['materially_reconciled'] = false;
+            }
+
             $status = (string) ($item['status'] ?? '');
             if ($status === 'IMPORTED_MATCH') {
                 $summary['imported_match']++;
