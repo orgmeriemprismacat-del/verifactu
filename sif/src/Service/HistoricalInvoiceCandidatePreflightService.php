@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+
+final class HistoricalInvoiceCandidatePreflightService
+{
+    public function __construct(
+        private HistoricalInvoicePayloadBuilder $payloadBuilder,
+        private HistoricalInvoiceMigrationPreflight $migrationPreflight = new HistoricalInvoiceMigrationPreflight(),
+        private HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = new HistoricalInvoiceLegacyCoverageRepository(),
+        private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository()
+    ) {
+    }
+
+    public function check(\PDO $db, array $input): array
+    {
+        if ($db->inTransaction()) {
+            throw new \LogicException(
+                'Historical candidate preflight requires control of its rollback-only transaction'
+            );
+        }
+
+        $payload = $this->payloadBuilder->build($input);
+        $db->beginTransaction();
+
+        try {
+            $this->migrationPreflight->assertSafe($db, $payload);
+            $mode = $this->assertLegacyIdentity($db, $payload);
+            $this->assertBeforePaymentCoverage($db, $payload);
+            $db->rollBack();
+
+            return [
+                'ok' => true,
+                'read_only' => true,
+                'legacy_id' => (int) $payload['legacy_id'],
+                'num_visible' => (string) $payload['num_visible'],
+                'idempotency_key_hash' => hash('sha256', (string) $payload['idempotency_key']),
+                'mode' => $mode,
+            ];
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function assertLegacyIdentity(\PDO $db, array $payload): string
+    {
+        $legacyId = (int) ($payload['legacy_id'] ?? 0);
+        $claim = $this->legacyCoverage->findClaim($db, $legacyId);
+        if ($claim === null) {
+            return $this->existingInvoiceUuid($db, (string) $payload['idempotency_key']) === null
+                ? 'CREATE'
+                : 'REUSE_REPAIR_LEGACY_CLAIM';
+        }
+
+        if ((string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']) {
+            throw SifException::conflict(
+                'Historical candidate legacy origin is already claimed by another idempotency key'
+            );
+        }
+
+        $existingUuid = $this->existingInvoiceUuid($db, (string) $payload['idempotency_key']);
+        if ($existingUuid === null
+            || $existingUuid !== (string) ($claim['UUID_FACTURA'] ?? '')
+        ) {
+            throw SifException::conflict(
+                'Historical candidate legacy claim does not match the idempotent invoice'
+            );
+        }
+
+        return 'REUSE';
+    }
+
+    private function assertBeforePaymentCoverage(\PDO $db, array $payload): void
+    {
+        if ((int) ($payload['legacy_e_fact'] ?? 0) !== 1) {
+            return;
+        }
+
+        $expectedOrigins = $this->inscriptionOriginIds($payload['relations'] ?? []);
+        if ($expectedOrigins === []) {
+            throw SifException::validation(
+                'Historical E_FACT candidate requires at least one INSCRIPCIO/ORIGIN relation'
+            );
+        }
+
+        $claims = $this->beforePaymentCoverage->findClaims(
+            $db,
+            $payload['relations'] ?? []
+        );
+
+        if ($claims === []) {
+            return;
+        }
+
+        if (count($claims) !== count($expectedOrigins)) {
+            throw SifException::conflict(
+                'Historical E_FACT candidate before-payment coverage is incomplete'
+            );
+        }
+
+        foreach ($claims as $claim) {
+            if ((string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']) {
+                throw SifException::conflict(
+                    'Historical E_FACT candidate origin is owned by another invoice'
+                );
+            }
+        }
+    }
+
+    private function existingInvoiceUuid(\PDO $db, string $idempotencyKey): ?string
+    {
+        $stmt = $db->prepare(
+            'SELECT UUID_FACTURA
+             FROM factura
+             WHERE IDEMPOTENCY_KEY = ?
+             LIMIT 1
+             FOR UPDATE'
+        );
+        $stmt->execute([$idempotencyKey]);
+        $uuid = $stmt->fetchColumn();
+
+        return $uuid === false ? null : (string) $uuid;
+    }
+
+    private function inscriptionOriginIds(array $relations): array
+    {
+        $ids = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)
+                || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO'
+                || strtoupper(trim((string) ($relation['relation_type'] ?? ''))) !== 'ORIGIN'
+            ) {
+                continue;
+            }
+
+            $sourceId = $relation['source_id'] ?? null;
+            if (is_string($sourceId) && ctype_digit($sourceId)) {
+                $sourceId = (int) $sourceId;
+            }
+            if (!is_int($sourceId) || $sourceId <= 0) {
+                throw SifException::validation(
+                    'Historical E_FACT candidate requires a positive INSCRIPCIO source_id'
+                );
+            }
+            $ids[$sourceId] = true;
+        }
+
+        $result = array_map('intval', array_keys($ids));
+        sort($result);
+
+        return $result;
+    }
+}
