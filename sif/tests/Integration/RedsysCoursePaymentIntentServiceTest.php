@@ -44,6 +44,35 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same('120.00', $snapshot['payment']['contract_total']);
     }
 
+    public function testReusesSingleUnnotifiedIntentForSameCourseSource(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000007',
+        ]);
+        $second = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000008',
+        ]);
+
+        Assert::same('700000000007', $first['ds_order']);
+        Assert::same('700000000007', $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(
+            1,
+            (int) $sifDb->query(
+                "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID='710'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsPartialAmountWhenEnrollmentIsNotFractional(): void
     {
         $sifDb = TestDatabase::fresh();
