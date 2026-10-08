@@ -176,6 +176,67 @@ function resolveLegacyPrismaStudentCourseChangePrice(int $any, string $mes, stri
     }
 }
 
+function acquireLegacyCourseChangeProjectionLock(string $uuidEvent): ConnexioWeb
+{
+    $uuidEvent = strtolower(trim($uuidEvent));
+    if ($uuidEvent === '') {
+        throw new RuntimeException(
+            'Error: event SIF buit en reservar la projecció acadèmica.',
+            409
+        );
+    }
+
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    $lockName = 'SIF_COURSE_CHANGE_PROJECTION:' . $uuidEvent;
+
+    try {
+        $stmt = $conWeb->prepare('SELECT GET_LOCK(?, 10)');
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Error: no es pot preparar el bloqueig de la projecció acadèmica.',
+                409
+            );
+        }
+        $stmt->bind_param('s', $lockName);
+        $stmt->execute();
+        $stmt->bind_result($acquired);
+        $stmt->fetch();
+        $conWeb->closeStmt();
+
+        if ((int) $acquired !== 1) {
+            throw new RuntimeException(
+                'Error: no s’ha pogut obtenir el bloqueig del canvi de curs. Torna-ho a provar.',
+                409
+            );
+        }
+
+        return $conWeb;
+    } catch (Throwable $exception) {
+        $conWeb->desconectarBD();
+        throw $exception;
+    }
+}
+
+function releaseLegacyCourseChangeProjectionLock(
+    ConnexioWeb $conWeb,
+    string $uuidEvent
+): void {
+    $lockName = 'SIF_COURSE_CHANGE_PROJECTION:'
+        . strtolower(trim($uuidEvent));
+
+    try {
+        $stmt = $conWeb->prepare('SELECT RELEASE_LOCK(?)');
+        if ($stmt) {
+            $stmt->bind_param('s', $lockName);
+            $stmt->execute();
+            $conWeb->closeStmt();
+        }
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
 function findLegacyCourseChangeTargetByEvent(string $uuidEvent): ?array
 {
     $uuidEvent = strtolower(trim($uuidEvent));
@@ -513,57 +574,69 @@ try {
         ''
     );
 
-    $existingProjection = findLegacyCourseChangeTargetByEvent($uuidEvent);
-    if ($status === 'ECONOMIC_PENDING'
-        && $existingProjection !== null
-        && $existingProjection['completed']
-    ) {
-        http_response_code(409);
-        throw new RuntimeException(
-            'Error: la projecció acadèmica consta completada abans de l\'economia SIF. '
-            . 'Cal reconciliació manual. Event: ' . $uuidEvent
+    $projectionLock = acquireLegacyCourseChangeProjectionLock(
+        $uuidEvent
+    );
+    try {
+        $existingProjection = findLegacyCourseChangeTargetByEvent(
+            $uuidEvent
         );
-    }
-
-    if ($existingProjection !== null) {
-        $targetEnrollmentId = (int) $existingProjection['id'];
-    } else {
-        ob_start();
-        try {
-            $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
-                $idInsc,
-                $anyC,
-                $mesC,
-                $cursC,
-                $numeroCanvi,
-                $apagarC,
-                $projectedTargetPaid,
-                $pendentC,
-                $despesesC,
-                $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
-                $motiuCanvi,
-                'true',
-                $tipusDesc,
-                $validDesc,
-                true,
-                true
-            );
-        } finally {
-            ob_end_clean();
-        }
-
-        if (!is_int($targetEnrollmentId)
-            && !ctype_digit((string) $targetEnrollmentId)
+        if ($status === 'ECONOMIC_PENDING'
+            && $existingProjection !== null
+            && $existingProjection['completed']
         ) {
+            http_response_code(409);
             throw new RuntimeException(
-                'Error: l\'adapter acadèmic no ha reservat la inscripció destí.'
+                'Error: la projecció acadèmica consta completada abans de l\'economia SIF. '
+                . 'Cal reconciliació manual. Event: ' . $uuidEvent
             );
         }
-        $targetEnrollmentId = (int) $targetEnrollmentId;
-        $existingProjection = [
-            'id' => $targetEnrollmentId,
-            'completed' => false,
-        ];
+
+        if ($existingProjection !== null) {
+            $targetEnrollmentId = (int) $existingProjection['id'];
+        } else {
+            ob_start();
+            try {
+                $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
+                    $idInsc,
+                    $anyC,
+                    $mesC,
+                    $cursC,
+                    $numeroCanvi,
+                    $apagarC,
+                    $projectedTargetPaid,
+                    $pendentC,
+                    $despesesC,
+                    $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
+                    $motiuCanvi,
+                    'true',
+                    $tipusDesc,
+                    $validDesc,
+                    true,
+                    true
+                );
+            } finally {
+                ob_end_clean();
+            }
+
+            if (!is_int($targetEnrollmentId)
+                && !ctype_digit((string) $targetEnrollmentId)
+            ) {
+                throw new RuntimeException(
+                    'Error: l\'adapter acadèmic no ha reservat la inscripció destí.'
+                );
+            }
+            $targetEnrollmentId = (int) $targetEnrollmentId;
+            $existingProjection = [
+                'id' => $targetEnrollmentId,
+                'completed' => false,
+            ];
+        }
+    } finally {
+        releaseLegacyCourseChangeProjectionLock(
+            $projectionLock,
+            $uuidEvent
+        );
     }
 
     if ($status === 'ECONOMIC_PENDING') {
