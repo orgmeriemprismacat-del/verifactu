@@ -117,6 +117,20 @@ final class DebtClaimLifecycleService
             );
             if ($pending !== null) {
                 $pending['_reused'] = true;
+                $notification = null;
+                $canResume = false;
+
+                if ($this->notifications !== null) {
+                    $notification = $this->notifications->enqueue(
+                        $this->db,
+                        $case,
+                        $pending
+                    );
+                    $canResume = strtoupper((string) (
+                        $notification['status'] ?? ''
+                    )) === 'PENDING';
+                }
+
                 if ($ownsTransaction) {
                     $this->db->commit();
                 }
@@ -124,10 +138,13 @@ final class DebtClaimLifecycleService
                 return [
                     'ok' => true,
                     'allowed' => true,
-                    'should_execute' => false,
-                    'reason' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+                    'should_execute' => $canResume,
+                    'reason' => $canResume
+                        ? 'RESUME_PENDING_DELIVERY'
+                        : 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
                     'case' => $this->caseResult($case),
                     'event' => $this->eventResult($pending),
+                    'notification' => $notification,
                 ];
             }
 
