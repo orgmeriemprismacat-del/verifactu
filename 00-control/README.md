@@ -60,3 +60,13 @@ Perquè el control sigui sostenible:
 - les decisions que canvien arquitectura o criteris fiscals han de quedar al registre de decisions;
 - els plans antics no s'han d'usar com a font de veritat sense revalidació;
 - els README han d'indicar explícitament si una peça és **vigent, històrica, snapshot o evidència**.
+
+## Reorganització de carpetes (2026-10-08)
+
+La classificació per categories és progressiva. Fins que es traslladi cada document amb els enllaços i SHA verificats, els fitxers continuen sent canònics a la ruta anterior.
+
+- [Registre de classificació i criteris de migració](03-inventaris/registre-migracio-control-2026-10-08.md).
+- [Validació del reanomenament documental](03-inventaris/validacio-rename-documentacio-2026-10-08.md).
+- [Pla de reorganització inicial](pla-reorganitzacio-repositori-2026-10-08.md).
+
+Les carpetes noves amb només README no indiquen encara que els documents estiguin traslladats.
