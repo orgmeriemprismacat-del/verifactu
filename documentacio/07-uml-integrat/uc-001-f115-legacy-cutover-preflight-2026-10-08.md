@@ -78,4 +78,17 @@ Encara cal conservar evidència de preproducció demostrant:
 
 **GATE IMPLEMENTAT / EXECUCIÓ E2E DE PREPRODUCCIÓ PENDENT.**
 
-Això redueix F-115 de “flag manual no acreditat” a “preflight bloquejant + evidència E2E pendent”.
+Això redueix F-115 de “flag manual no acreditat” a “preflight SIF bloquejant + evidència E2E pendent”.
+
+### 7. Auditoria de frontera SIF / intranet (08/10/2026)
+
+**IMPORTANT — F-115 no es declara verificat:**
+
+- `SifLegacyInvoiceMutationGuard` llegeix aquests flags des del **procés PHP de la intranet**, mentre que `preflight-invoice-issue.php` i `go-no-go-preproduction.php` s'executen habitualment al **servidor SIF/pay**. Un valor `true` al SIF **no acredita** que el mateix valor estigui desplegat a la intranet.
+- Abans d'autoritzar el cutover cal una comprovació **al runtime d'intranet-pre** i contrastar-la amb el preflight de `sif_pre`; conservar host, data, versió de desplegament, estats dels dos flags i prova real de consulta UC-007 signada, sense imprimir secrets.
+- Cal executar E2E sobre una factura SIF controlada, forçant intent d'edició i anul·lació pels endpoints llegats: tots dos han de donar bloqueig 409. Consulta SIF malformada o indisponible ha de donar 503.
+- S'ha corregit el guard per **rebutjar HTTP 200 amb `results` absent, escalar o objecte no llista**. Abans aquests casos es tractaven incorrectament com a absència de cobertura, permetent potencialment el bypass de la mutació llegada.
+- La prova de contracte `LegacyInvoiceMutationGuardBoundaryTest` incorpora aquests casos amb resultat 503.
+- La presència dels dos flags en l'entorn SIF és un **preflight local**, no una autorització completa del cutover. No s'ha d'indicar `PRODUCTION GO` només amb aquests booleans.
+
+**Estat:** documentat i corregit en branca; CI, comprovació bilateral de runtime i E2E reals pendents.
