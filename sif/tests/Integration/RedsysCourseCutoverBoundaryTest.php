@@ -318,6 +318,63 @@ final class RedsysCourseCutoverBoundaryTest
         }
     }
 
+    public function testLegacyAuthorizedCallbacksSerializeAndDeduplicateBeforeSideEffects(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/doit.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+
+            Assert::stringContainsString(
+                "'uc014_redsys_legacy_course_callback'",
+                $source
+            );
+            Assert::stringContainsString('reserveNamedLock($legacyCallbackLockName, 30)', $source);
+            Assert::stringContainsString(
+                'SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1',
+                $source
+            );
+            Assert::stringContainsString('releaseNamedLock($legacyCallbackLockName)', $source);
+
+            $lock = strpos($source, 'reserveNamedLock($legacyCallbackLockName, 30)');
+            $dedupe = strpos($source, 'SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1');
+            $firstMail = strpos($source, 'new Mail');
+            $invoice = strpos($source, 'INSERT INTO factures');
+
+            Assert::same(true, $lock !== false && $dedupe !== false && $lock < $dedupe);
+            Assert::same(true, $firstMail === false || $dedupe < $firstMail);
+            Assert::same(true, $invoice !== false && $dedupe < $invoice);
+        }
+
+        $candidateConnection = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/ConnexioBBDD_PreparedStatment.php'
+        );
+        Assert::stringContainsString('SELECT GET_LOCK(?, ?)', $candidateConnection);
+        Assert::stringContainsString('SELECT RELEASE_LOCK(?)', $candidateConnection);
+    }
+
+    public function testLegacyCallbacksOnlyIssueHardenedRetryLinks(): void
+    {
+        foreach ([
+            'codi-drive/web-actual/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php',
+            'codi-drive/pay-prisma-cat-canvis-verifactu/doit.php',
+        ] as $relativePath) {
+            $source = $this->read($relativePath);
+            Assert::stringContainsString('LegacyPaymentToken::issue', $source);
+            Assert::same(false, str_contains($source, '$cipher = "AES-128-CBC";'));
+            Assert::same(false, str_contains($source, 'openssl_encrypt($idPag'));
+        }
+
+        $webHelper = $this->read('codi-drive/web-actual/inc/LegacyPaymentToken.php');
+        $bridgeHelper = $this->read(
+            'codi-drive/pay-prisma-cat-canvis-verifactu/inc/LegacyPaymentToken.php'
+        );
+        Assert::same($webHelper, $bridgeHelper);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
