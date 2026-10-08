@@ -267,9 +267,9 @@ function findLegacyUsocCourseChangeTargetByMarker(string $marker): ?array
         $needle = '%[' . $marker . ']%';
         $stmt = $conWeb->prepare(
             "SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
-                    TIPUS_DESC, VALID_DESC, `INSC CURS`, OBS
+                    TIPUS_DESC, VALID_DESC, `INSC CURS`, OBSERVACIONS
              FROM inscripcions
-             WHERE OBS LIKE ?
+             WHERE OBSERVACIONS LIKE ?
              ORDER BY ID DESC
              LIMIT 3"
         );
