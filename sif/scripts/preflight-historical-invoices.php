@@ -25,6 +25,7 @@ if (in_array($environment, ['prod', 'production'], true)) {
 
 $legacyId = null;
 $payloadFiles = [];
+$evidenceFile = null;
 foreach (array_slice($argv, 1) as $arg) {
     $arg = (string) $arg;
 
@@ -35,6 +36,16 @@ foreach (array_slice($argv, 1) as $arg) {
             exit(1);
         }
         $legacyId = (int) $value;
+        continue;
+    }
+
+    if (str_starts_with($arg, '--evidence-file=')) {
+        $path = trim(substr($arg, strlen('--evidence-file=')));
+        if ($path === '') {
+            fwrite(STDERR, "Invalid --evidence-file.\n");
+            exit(1);
+        }
+        $evidenceFile = $path;
         continue;
     }
 
@@ -193,11 +204,19 @@ try {
         ],
     ];
 
-    echo json_encode(
+    $json = json_encode(
         $result,
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
-    ), PHP_EOL;
+        JSON_PRETTY_PRINT
+        | JSON_UNESCAPED_UNICODE
+        | JSON_UNESCAPED_SLASHES
+        | JSON_THROW_ON_ERROR
+    ) . PHP_EOL;
 
+    if ($evidenceFile !== null) {
+        writePrivateEvidenceFile($evidenceFile, $json);
+    }
+
+    echo $json;
     exit($readyForMigration ? 0 : 2);
 } catch (\Throwable $exception) {
     echo json_encode([
@@ -228,4 +247,55 @@ function readCandidatePayloadFile(string $payloadFile): array
     }
 
     return [$json, $payload];
+}
+
+
+function writePrivateEvidenceFile(string $path, string $contents): void
+{
+    $path = trim($path);
+    if ($path === '') {
+        throw SifException::validation('Invalid historical preflight evidence path');
+    }
+
+    $directory = realpath(dirname($path));
+    if ($directory === false || !is_dir($directory)) {
+        throw SifException::validation(
+            'Historical preflight evidence directory does not exist'
+        );
+    }
+
+    $sifRoot = realpath(dirname(__DIR__));
+    if ($sifRoot !== false
+        && ($directory === $sifRoot
+            || str_starts_with($directory, $sifRoot . DIRECTORY_SEPARATOR))
+    ) {
+        throw SifException::validation(
+            'Historical preflight evidence must be stored outside the SIF release tree'
+        );
+    }
+
+    $target = $directory . DIRECTORY_SEPARATOR . basename($path);
+    if (is_link($target)) {
+        throw SifException::validation(
+            'Historical preflight evidence target must not be a symlink'
+        );
+    }
+
+    $temporary = $target . '.tmp.' . bin2hex(random_bytes(6));
+    try {
+        if (file_put_contents($temporary, $contents, LOCK_EX) === false) {
+            throw SifException::unavailable(
+                'Could not write historical preflight evidence'
+            );
+        }
+        @chmod($temporary, 0600);
+        if (!rename($temporary, $target)) {
+            throw SifException::unavailable(
+                'Could not publish historical preflight evidence'
+            );
+        }
+        @chmod($target, 0600);
+    } finally {
+        @unlink($temporary);
+    }
 }
