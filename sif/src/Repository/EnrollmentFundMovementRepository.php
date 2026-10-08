@@ -52,6 +52,39 @@ final class EnrollmentFundMovementRepository
         return $rows[0];
     }
 
+    public function paymentAllocationAmount(
+        \PDO $db,
+        string $uuidPayment,
+        string $uuidFactura
+    ): string {
+        $stmt = $db->prepare(
+            'SELECT COALESCE(SUM(IMPORT_ASSIGNAT), 0)
+             FROM payment_allocation
+             WHERE UUID_PAYMENT = ?
+               AND UUID_FACTURA = ?'
+        );
+        $stmt->execute([$uuidPayment, $uuidFactura]);
+
+        return $this->money((string) $stmt->fetchColumn());
+    }
+
+    public function externalAllocatedAmountForInvoiceLineExcludingKey(
+        \PDO $db,
+        int $invoiceLineId,
+        string $idempotencyKey
+    ): string {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(IMPORT), 0)
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND ID_FACTURA_LINIA = ?
+               AND IDEMPOTENCY_KEY <> ?"
+        );
+        $stmt->execute([$invoiceLineId, $idempotencyKey]);
+
+        return $this->money((string) $stmt->fetchColumn());
+    }
+
     public function insertOrReuseExternalAllocation(
         \PDO $db,
         array $movement
