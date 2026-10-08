@@ -110,9 +110,9 @@ E -- no --> F[REGISTER_PAYMENT o APPLY_CREDIT]
 
 Per `INSTALLMENT_PAYMENT`, `PaymentRepository` exigeix `inscription_id`, comprova que la inscripció estigui relacionada amb la factura via `fact_rels` i impedeix superar el pendent. La UI obliga a seleccionar inscripció quan n’hi ha més d’una.
 
-**Límit:** aquesta validació no és equivalent a una atribució genèrica completa a `enrollment_fund_movement`.
+**Actualització 2026-10-08:** `INSTALLMENT_PAYMENT` ja persisteix una `EXTERNAL_ALLOCATION` a `enrollment_fund_movement` dins la mateixa transacció, i un reintent reutilitza la mateixa atribució.
 
-## 5. FINAL — buits que encara s’han de tancar
+## 5. ACTUAL — atribució determinista per inscripció
 
 ```mermaid
 sequenceDiagram
@@ -121,22 +121,27 @@ actor Op as Operador
 participant UI as Adaptador SIF
 participant API as Payment API
 participant P as PaymentService
-participant Funds as Atribució genèrica ID_INSC [pendent]
+participant Funds as PaymentEnrollmentFundAllocationService
 participant DB as SIF
 Op->>UI: registrar cobrament
 UI->>API: comanda signada/idempotent
 API->>P: registrar/reutilitzar
 P->>DB: payment + allocation
-opt factura/operació exigeix atribució per inscripció
-  P->>Funds: atribuir mateix UUID_PAYMENT per ID_INSC
+alt fracció explícita
+  P->>Funds: atribuir inscription_id seleccionada
   Funds->>DB: enrollment_fund_movement
+else cobrament inicial complet i línies INSCRIPCIO inequívoces
+  P->>Funds: persistir pla derivat de factura_linia
+  Funds->>DB: N EXTERNAL_ALLOCATION
+else repartiment ambigu
+  API-->>UI: no mutar; UC-23/UC-105
 end
 P-->>API: resultat
 API-->>UI: contracte final documentat
 UI-->>Op: estat
 ```
 
-També resten fora d’aquest diagrama: productors server-side de draft per orígens sense factura, orquestradors UC-104/105, situació consolidada de família fiscal i, si es considera requisit d’UC-86, auditoria dels intents rebutjats abans del gateway.
+Resten fora d’aquest diagrama: productors server-side de draft per orígens sense factura, orquestradors UC-104/105 i situació consolidada de família fiscal. L’API UC-002 ja retorna `outcome` tipificat i audita JSON/rol rebutjats després d’autenticació HMAC.
 
 ## 6. Verificació
 
