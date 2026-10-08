@@ -93,7 +93,7 @@ N --> O[JSON]
 - al repositori, CHARGE/COMPENSATION no poden superar el pendent; a `/api/payments/register.php` UC-002 només s’admet CHARGE;
 - original rectificada o factura R* queda bloquejada per cobrament aïllat;
 - `payment_external_receipt_claim` evita duplicar el mateix `DS_ORDER`/referència externa;
-- recàlcul de `ESTAT_COBRAMENT` després de cada assignació sense conversió intermèdia a `float`;
+- recàlcul de `ESTAT_COBRAMENT` després de cada assignació sense conversió intermèdia a `float` i comptant només `payment_transaction.ESTAT='CONFIRMED'`;
 - imports limitats al rang de `DECIMAL(12,2)`;
 - `REFUND_EXIT` de la mateixa factura+inscripció reobre capacitat de línia per a un recobrament posterior, sense permetre finançament net negatiu.
 
