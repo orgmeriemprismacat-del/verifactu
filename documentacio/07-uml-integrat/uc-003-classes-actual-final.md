@@ -184,6 +184,9 @@ RedsysIntentHandler <|.. RedsysGiftInvoiceService
 RedsysIntentHandler <|.. RedsysUsocInvoiceService
 RedsysCourseInvoiceService --> InvoiceService
 RedsysCourseInvoiceService --> RedsysCoveredInvoicePaymentService
+RedsysPackInvoiceService --> RedsysCoveredInvoicePaymentService
+RedsysGroupInvoiceService --> RedsysCoveredInvoicePaymentService
+RedsysUsocInvoiceService --> RedsysCoveredInvoicePaymentService
 RedsysCoveredInvoicePaymentService --> PaymentService
 RedsysCoveredInvoicePaymentService --> InvoiceBeforePaymentCoverageRepository
 InvoiceBeforePaymentCoverageRepository --> invoice_origin_guard : UPSERT + row lock
@@ -298,7 +301,7 @@ redsys_callback_queue --> errors_verifactu : error funcional/exhaurit
 | Dedupe notificació | no acreditat globalment al llegat | `RedsysNotificationRepository` |
 | Desacoblar HTTP | no | `redsys_callback_queue` |
 | Exclusió entre workers | no | `claimNext()` + `LOCKED_BY`; endurit en aquesta auditoria també a transicions terminals |
-| Factura/cobrament | callback escriu directament | CURS reutilitza cobertura UC-004; PACK/GRUP/USOC fallen tancat si hi ha cobertura; REGAL té origen propi; totes les emissions protegides passen per `InvoiceService` |
+| Factura/cobrament | callback escriu directament | CURS/PACK/GRUP/USOC reutilitzen UC-004 només amb cobertura total i contracte fiscal/econòmic compatible; cobertura parcial/incompatible → 409; REGAL té origen propi |
 | Resultat complet | implícit | worker exigeix `ok=true`, `uuid_factura` i `uuid_payment` abans de `PROCESSED` |
 | Retry/incidència | ad hoc | `RETRY`/backoff/`INCIDENT` |
 | Atribució per inscripció | camps acumulatius llegats | `enrollment_fund_movement` implementat per CURS i PACK |
@@ -309,4 +312,4 @@ redsys_callback_queue --> errors_verifactu : error funcional/exhaurit
 **DOCUMENTAT:** classes ACTUAL i FINAL separades.  
 **IMPLEMENTAT:** callback SIF, validació criptogràfica, intenció/notificació/cua, worker, dispatcher, cinc handlers, factura+cobrament, incidències, sync i atribució CURS/PACK. A més, CURS resol factura UC-004 prèvia via `RedsysCoveredInvoicePaymentService`, registra el CHARGE amb `PaymentService` i serialitza UC-004/Redsys amb el mutex persistent `invoice_origin_guard`; `fact_rels` queda com a evidència/relació fiscal, no com a únic mecanisme de mutex. El resolver exigeix identitat Redsys estricta (`DS_ORDER`, key, provider_ref, IDPAG, import, canal/mètode/tipus i data determinista).  
 **VERIFICAT:** evidència històrica al PR #156 per al worker. La reconciliació sobre `main` actual inclou les mateixes proves i cobertura UC-004, però els jobs actuals d'Actions acaben abans del checkout (`steps=[]`).  
-**PENDENT:** CI executable del SHA actual, preproducció/cutover Redsys real, evidència del worker/timer instal·lat i decisió de reutilització funcional UC-004 per PACK/GRUP/USOC. El JS candidat ja està versionat.
+**PENDENT:** CI executable del SHA actual, preproducció/cutover Redsys real i evidència del worker/timer instal·lat. La reutilització funcional UC-004 de PACK/GRUP/USOC ja està resolta amb contracte estricte.
