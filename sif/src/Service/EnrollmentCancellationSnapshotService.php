@@ -194,21 +194,19 @@ final class EnrollmentCancellationSnapshotService
 
         $stmt = $this->db->prepare(
             "SELECT m.MOVEMENT_TYPE, m.UUID_FACTURA,
-                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI,
-                    reversed.MOVEMENT_TYPE AS REVERSED_TYPE,
-                    reversed.UUID_FACTURA AS REVERSED_UUID_FACTURA,
-                    reversed.ID_INSC_ORIGEN AS REVERSED_ID_INSC_ORIGEN,
-                    reversed.ID_INSC_DESTI AS REVERSED_ID_INSC_DESTI
+                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI
              FROM enrollment_fund_movement m
-             LEFT JOIN enrollment_fund_movement reversed
-               ON reversed.UUID_MOVEMENT = m.REVERSES_UUID_MOVEMENT
-             WHERE m.ID_INSC_ORIGEN = ?
-                OR m.ID_INSC_DESTI = ?
-                OR reversed.ID_INSC_ORIGEN = ?
-                OR reversed.ID_INSC_DESTI = ?
+             WHERE (m.ID_INSC_ORIGEN = ? OR m.ID_INSC_DESTI = ?)
+               AND m.MOVEMENT_TYPE <> 'REVERSAL'
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                     AND r.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+               )
              ORDER BY m.ID"
         );
-        $stmt->execute([$idInsc, $idInsc, $idInsc, $idInsc]);
+        $stmt->execute([$idInsc, $idInsc]);
         $movements = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
         if ($movements === []) {
@@ -224,15 +222,6 @@ final class EnrollmentCancellationSnapshotService
             $invoiceUuid = strtolower(trim((string) (
                 $movement['UUID_FACTURA'] ?? ''
             )));
-
-            if ($type === 'REVERSAL') {
-                $type = strtoupper((string) (
-                    $movement['REVERSED_TYPE'] ?? ''
-                ));
-                $invoiceUuid = strtolower(trim((string) (
-                    $movement['REVERSED_UUID_FACTURA'] ?? ''
-                )));
-            }
 
             if ($type === 'INTERNAL_TRANSFER') {
                 if ($invoiceUuid === '') {
