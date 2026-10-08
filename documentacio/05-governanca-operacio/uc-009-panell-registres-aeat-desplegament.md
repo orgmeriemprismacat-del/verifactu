@@ -315,6 +315,12 @@ Abans d'habilitar la conciliació d'evidència a preproducció:
 
 Una evidència local completa **no és suficient per si sola** per a una mutació fiscal automàtica.
 
+## 15.1. Gate d'esquema abans del worker
+
+`preflight-aeat-worker.php` executa `MigrationRunner::inspect()`. Si qualsevol migració registrada falta, ha canviat de hash o manca una taula/columna esperada, afegeix `SIF_SCHEMA_NOT_READY` i retorna no-ready.
+
+`run-aeat-worker.php` repeteix la mateixa inspecció abans de construir `SerialWorker`, de manera que el worker no reclama ni envia registres amb un esquema incomplet.
+
 ## 16. Revalidació runtime TEST/PROD — 2026-10-08
 
 - El PR #213 corregeix `aeat_submission_attempt.ENVIRONMENT`: TEST registra `preproduction` i PROD registra `production`.
