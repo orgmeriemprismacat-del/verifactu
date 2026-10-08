@@ -30,10 +30,15 @@ final class PackPaymentCommercialStager
         array $snapshot,
         int $idpag,
         string $expectedAmount,
-        string $createdBy
+        string $createdBy,
+        string $sourceChannel = 'WEB'
     ): array {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid PACK IDPAG');
+        }
+        $sourceChannel = strtoupper(trim($sourceChannel));
+        if (!in_array($sourceChannel, ['WEB', 'REDSYS', 'INTRANET'], true)) {
+            throw SifException::validation('Invalid PACK commercial source channel');
         }
 
         $pack = $this->requiredArray($snapshot, 'pack');
@@ -167,7 +172,7 @@ final class PackPaymentCommercialStager
                     'uuid_operation' => $uuidOperation,
                     'idempotency_key' => $idempotencyKey,
                     'operation_type' => 'PACK_PAYMENT',
-                    'source_channel' => 'WEB',
+                    'source_channel' => $sourceChannel,
                     'source_type' => 'PACK_PAYMENT',
                     'source_id' => $sourceId,
                     'product_type' => 'PACK',
