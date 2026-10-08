@@ -2,19 +2,25 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
 final class RedsysGroupInvoiceService implements RedsysIntentHandler
 {
+    private GroupInvoiceCommercialStager $commercialStager;
+
     public function __construct(
         private RedsysNotificationRepository $notifications,
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
-        private InvoiceService $invoices
+        private InvoiceService $invoices,
+        ?GroupInvoiceCommercialStager $commercialStager = null
     ) {
+        $this->commercialStager = $commercialStager
+            ?? new GroupInvoiceCommercialStager(new UuidGenerator());
     }
 
     public function sourceType(): string
@@ -25,6 +31,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
         $basePayload = $this->legacyPayloads->build($snapshot);
+        $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
         return $this->invoices->issueInvoice($payload);
@@ -38,6 +45,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
+        $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $result = $this->invoices->issueInvoice($payload);
         $result['legacy_sync'] = [
@@ -46,6 +54,41 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function stageCommercialPayload(
+        \PDO $sifDb,
+        array $snapshot,
+        array $payload
+    ): array {
+        $idpag = (int) ($snapshot['payment']['idpag'] ?? $snapshot['payment']['IDPAG'] ?? 0);
+        if ($idpag <= 0) {
+            throw SifException::validation('Group commercial staging requires IDPAG');
+        }
+
+        $ownsTransaction = !$sifDb->inTransaction();
+        if ($ownsTransaction) {
+            $sifDb->beginTransaction();
+        }
+
+        try {
+            $payload = $this->commercialStager->stageAndEnrich(
+                $sifDb,
+                $snapshot,
+                $payload,
+                $idpag
+            );
+            if ($ownsTransaction) {
+                $sifDb->commit();
+            }
+
+            return $payload;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
