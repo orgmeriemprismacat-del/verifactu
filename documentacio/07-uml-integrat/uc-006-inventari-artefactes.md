@@ -75,7 +75,7 @@ No cal crear fitxers buits addicionals. El paquet documental objectiu queda cobe
 | JS runtime alumne | `js/alumnes-mostrar-alumne.min.js` | baixa i canvi reals | EXISTEIX |
 | Modal baixa | `ajax/alumnes/mostraModalDonarBaixa.php` | lectura/modal | EXISTEIX |
 | Confirmació baixa | `ajax/alumnes/confirmacioBaixa_DonarBaixa.php` | POST baixa | EXISTEIX |
-| Canvi curs | `ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | POST + preview SIF opcional | EXISTEIX PARCIAL |
+| Canvi curs | `ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | POST + preview/confirm SIF + staging + economia + acadèmic | **IMPLEMENTAT A BRANCA** |
 | Consulta/Anul·la factura | `alumnes-factura.php` + `js/alumnes-factura.js` | UI A TORNAR/data devolució | EXISTEIX |
 | Modal anul·lació | `mostrarModalAnulaFactura_Factures.php` | lectura + guard | EXISTEIX |
 | Anul·lació | `anularFactura_Factures.php` | POST autoritzat llegat | EXISTEIX |
@@ -102,7 +102,7 @@ No cal crear fitxers buits addicionals. El paquet documental objectiu queda cobe
 
 | Peça | Fitxer | Estat |
 | --- | --- | --- |
-| Servei | `CreditBalanceService.php` | IMPLEMENTAT PARCIAL · `createCredit()` idempotent amb clau i reús de compensació protegit per hash de payload |
+| Servei | `CreditBalanceService.php` | **IMPLEMENTAT** · saldo idempotent, titularitat, consum i compensació transaccionals |
 | Builder | `CreditBalancePayloadBuilder.php` | IMPLEMENTAT |
 | Repositori | `CreditBalanceRepository.php` | IMPLEMENTAT |
 | Preview saldo | `preview-credit-balance.php` | IMPLEMENTAT NO PRODUCTIU |
@@ -239,7 +239,7 @@ La infraestructura no és el problema principal: el buit és la **integració ob
 
 ### Nucli de dades i serveis
 
-**PARCIALMENT IMPLEMENTAT.** Hi ha més base del que indicava la primera lectura: ledger d'atribució, events i serveis econòmics existeixen.
+**IMPLEMENTAT A BRANCA.** Ledger, proveniència, events i serveis econòmics cobreixen els recorreguts canònics UC-006 de baixa i canvi de curs. Resta validació executable i dependències externes.
 
 ### Integració funcional
 
