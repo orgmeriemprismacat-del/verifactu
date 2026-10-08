@@ -22,6 +22,8 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
+        Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier', $source);
+        Assert::stringContainsString('--material-evidence-file=', $source);
         Assert::stringContainsString('HistoricalInvoiceCandidatePreflightService', $source);
         Assert::stringContainsString('HistoricalInvoicePayloadBuilderFactory::fromConfig($config)', $source);
         Assert::stringContainsString('single_issuer_mode', $source);
