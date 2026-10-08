@@ -1,0 +1,522 @@
+# UC-005 · Auditoria final detallada — 2026-10-08
+
+**Cas d'ús:** UC-005 · Rectificar una factura  
+**Repositori:** `orgmeriemprismacat-del/verifactu`  
+**Branca d'auditoria:** `audit/uc-005-gaps-2026-10-08`  
+**PR:** #218  
+**Estat productiu:** **NO-GO**  
+**Motiu del NO-GO:** falta evidència CI executable del head final i prova real de preproducció/AEAT/storage.  
+**Estat del core:** **IMPLEMENTAT I DEFENSIU**
+
+---
+
+## 1. Veredicte executiu
+
+UC-005 ja disposa d'un recorregut coherent i executable per al camí suportat:
+
+`aprovació fiscal UC-074 -> event immutable -> consulta SIF -> preview -> confirm -> factura R -> relació amb original -> registre fiscal -> cua AEAT -> PDF/XML/QR -> consulta posterior`.
+
+La reauditoria ha eliminat els principals buits interns detectats:
+
+- any fiscal de la R heretat incorrectament de l'original;
+- doble autoritat de mapping AEAT;
+- worker documental incomplet per XML/QR;
+- productor UC-074 absent per al camí RECTIFICATION;
+- permisos UC-074 i UC-005 barrejats;
+- manca de traça operacional UC-074;
+- normalització monetària amb `float`;
+- documentació FINAL contradictòria;
+- absència d'un E2E de servei UC-074 → UC-005;
+- absència d'un verificador read-only de preproducció complet.
+
+No s'han obert casos fiscals que no disposen de criteri/prova suficient. Aquests continuen **fail-closed**.
+
+---
+
+## 2. Matriu principal: documentat / implementat / verificat / pendent
+
+| Àrea | Documentat | Implementat | Verificat | Pendent |
+|---|---|---|---|---|
+| Fitxa funcional UC-005 | Sí, v1.4 | N/A | Reconciliada | CI/preprod |
+| Cas d'ús ACTUAL/FINAL | Sí | N/A | Reconciliat | — |
+| Classes ACTUAL/FINAL | Sí | N/A | Reconciliades | — |
+| Seqüències ACTUAL/FINAL | Sí | N/A | Reconciliades | — |
+| Activitats/pàgines | Sí | N/A | Reconciliades | — |
+| Consulta factura SIF | Sí | Sí | Cobertura existent | preprod |
+| UI UC-005 read-only | Sí | Sí | Contract tests | preprod |
+| Proxy intranet UC-005 | Sí | Sí | Contract tests | preprod |
+| API `rectify.php` | Sí | Sí | Contract/integration tests | CI final |
+| HMAC/replay | Sí | Sí | Cobertura existent | preprod |
+| Scope UC-005 | Sí | Sí | Unit tests | preprod |
+| Productor UC-074 RECTIFICATION | Sí | Sí | Integration/E2E de servei | preprod |
+| Scope UC-074 separat | Sí | Sí | Unit + negative test | preprod |
+| Event `FISCAL_CORRECTION_CLASSIFIED` | Sí | Sí | Integration test | preprod |
+| `operational_event` UC-074 | Sí | Sí | Integration/E2E test | preprod |
+| Resolver UC-074 | Sí | Sí | Integration tests | preprod |
+| Fingerprint correcció | Sí | Sí | Integration tests | preprod |
+| Preview UC-005 | Sí | Sí | Integration tests | preprod |
+| Confirm UC-005 | Sí | Sí | Integration tests | preprod |
+| Atomicitat | Sí | Sí | Baseline + rollback tests | CI final |
+| Idempotència | Sí | Sí | Tests | CI final |
+| Concurrència MySQL | Sí | Sí | Baseline 57/57 | repetir preprod |
+| Any fiscal server-owned | Sí | Sí | Unit/integration coverage | CI final |
+| Decimal fiscal exacte | Sí | Sí | Tests afegits | CI final |
+| Mapping AEAT central | Sí | Sí | Tests existents | AEAT TEST real |
+| R1–R5 | Sí | Sí | Protocol tests | AEAT TEST real |
+| DIFERENCIES/I | Sí | Sí | Tests | AEAT TEST real |
+| SUBSTITUCIO/S | Sí | Sí | Tests | AEAT TEST real |
+| `FacturasRectificadas` | Sí | Sí | Tests | AEAT TEST real |
+| `ImporteRectificacion` | Sí | Sí | Tests | AEAT TEST real |
+| PDF | Sí | Sí | Unit/contract | storage real |
+| XML | Sí | Sí | Unit/contract | storage real |
+| QR | Sí | Sí | Unit/contract | lectura real |
+| Worker documental | Sí | Sí | Codi + tests | execució real |
+| Worker AEAT | Sí | Sí, transversal | Suites transversals | R real en TEST |
+| E2E UC-074 → UC-005 | Sí | Sí | Test de servei/MySQL | HTTP/preprod |
+| Preflight backend | Sí | Sí | Contract test | executar entorn |
+| Preflight intranet | Sí | Sí | Contract test | executar entorn |
+| Verificador preproducció | Sí | Sí | Contract test | executar cas real |
+| Classificador UC-074 genèric multi-via | Sí com a pendent | No | N/A | futur |
+| Total rectificatiu zero | Sí com a bloqueig | Rebuig explícit | Unit test | criteri fiscal |
+| Perfils fiscals complexos | Sí com a bloqueig | Fail-closed | tests parcials | regla + prova |
+| CI head PR #218 | Sí | N/A | **NO ACREDITAT** | jobs fallen sense steps/logs |
+| Producció | Sí | N/A | **NO-GO** | superar gates |
+
+---
+
+## 3. Fitxa funcional
+
+### Documentat
+
+La fitxa `documentacio/06-fitxes-funcionals/uc-005.md` està actualitzada a v1.4 i incorpora:
+
+- immutabilitat;
+- autorització;
+- UC-074;
+- atomicitat;
+- idempotència;
+- concurrència;
+- fiscalitat;
+- AEAT;
+- documents;
+- preproducció;
+- estat NO-GO.
+
+Les seccions del 2026-10-03 que descrivien el runtime antic estan marcades com **HISTÒRIC / SUPERSEDIT**.
+
+### Pendent real
+
+Només les evidències d'entorn i els casos fiscals que deliberadament continuen fora de suport.
+
+---
+
+## 4. Superfície intranet / JavaScript
+
+### Implementat
+
+Runtime canònic:
+
+- `codi-drive/intranet-actual/alumnes-factura.php`;
+- `codi-drive/intranet-actual/js/alumnes-factura.js`.
+
+UC-005:
+
+- consulta read-only;
+- projecció `fiscal_correction_decision`;
+- preview;
+- confirm;
+- CSRF;
+- error 409 força reclassificació/repreview;
+- cap selector R1-R5 al panell UC-005.
+
+UC-074:
+
+- helper `uc074ApproveFiscalRectification`;
+- proxy `sifClassificarCorreccioFiscal.php`;
+- feature flag separat;
+- backend amb rol/scope fiscal separat.
+
+### Eliminat del model vigent
+
+`js/alumnes-factura-sif.js` no forma part del runtime actual.
+
+---
+
+## 5. Seguretat i autorització
+
+### UC-005
+
+`InternalRectificationScopeResolver` controla:
+
+- `preview`;
+- `issue`.
+
+### UC-074
+
+`InternalFiscalCorrectionScopeResolver` controla:
+
+- `approve_rectification`.
+
+Això evita que tenir permís per emetre una rectificativa impliqui automàticament tenir permís per aprovar la classificació fiscal.
+
+Existeix prova negativa específica: actor amb només `rectification_scope` → **403** en UC-074.
+
+### Frontera HMAC
+
+Els endpoints interns utilitzen:
+
+- key id;
+- timestamp;
+- request UUID;
+- actor;
+- rols;
+- hash del body exacte;
+- HMAC SHA-256;
+- replay guard persistent.
+
+---
+
+## 6. Productor UC-074
+
+### Implementat
+
+`FiscalCorrectionClassifier::approveRectification()`:
+
+1. exigeix actor fiscal resolt;
+2. bloqueja la factura original amb `FOR UPDATE`;
+3. recupera snapshot AEAT immutable;
+4. normalitza correction;
+5. aplica `policy_version` del servidor;
+6. valida R1–R5 i mode;
+7. comprova executabilitat amb el mateix builder UC-005;
+8. calcula `correction_fingerprint`;
+9. reutilitza una decisió equivalent;
+10. registra `operational_event`;
+11. registra `sif_audit_event`;
+12. retorna UUID de decisió.
+
+### Reintent
+
+Un reintent equivalent:
+
+- conserva el mateix `decision_event_uuid`;
+- escriu `FISCAL_CORRECTION_CLASSIFICATION_REUSED`;
+- escriu event operacional `REUSED`.
+
+### Límit explícit
+
+No és un motor jurídic automàtic que dedueixi totes les vies fiscals.
+
+---
+
+## 7. Builder rectificatiu
+
+### Implementat
+
+`ManualRectificationPayloadBuilder`:
+
+- sèrie R;
+- R1–R5 upstream;
+- DIFERENCIES / SUBSTITUCIO;
+- receptor original per defecte;
+- receptor corregit només en SUBSTITUCIO;
+- fiscalitat exempta simple;
+- fiscalitat amb IVA només amb dades explícites coherents;
+- referència immutable a original;
+- idempotency key;
+- no hereta l'any de l'original.
+
+### Enduriment 2026-10-08
+
+Imports i percentatges normalitzats amb aritmètica decimal/cèntims.
+
+No s'utilitza `float` per:
+
+- formatar l'import rectificatiu;
+- validar base + IVA = total;
+- calcular diferències base/quota;
+- construir el valor canònic que participa en idempotència/fingerprint.
+
+Precisió > 2 decimals → **422**, sense arrodoniment silenciós.
+
+---
+
+## 8. Atomicitat
+
+El commit UC-005 inclou:
+
+- `factura` R;
+- `factura_linia`;
+- `factura_registres`;
+- `factura_registre_control`;
+- `fiscal_queue`;
+- `fact_rels`;
+- `factura_rectificacio`;
+- original → `RECTIFIED`;
+- `document_job` PDF/XML/QR;
+- `operational_event`;
+- `sif_audit_event` terminal.
+
+Si falla qualsevol pas abans del commit, la nova R no queda parcialment consolidada.
+
+---
+
+## 9. Concurrència i TOCTOU
+
+### Implementat
+
+- lock de cadena fiscal;
+- lock de factura original;
+- relectura de l'original;
+- relectura del snapshot AEAT;
+- recalcul del fingerprint dins la transacció.
+
+### Evidència
+
+Baseline PR #131:
+
+**57 passed / 0 failed**, inclosa prova multiprocés.
+
+Cal repetir la prova sobre l'entorn d'entrega/preproducció.
+
+---
+
+## 10. Any fiscal
+
+### Gap detectat
+
+La R podia heretar `ANY_FACT` de l'original.
+
+### Corregit
+
+- `ManualRectificationPayloadBuilder` no materialitza `year`;
+- `InvoiceRepository` crea `issuedAt` en `Europe/Madrid`;
+- l'any per defecte surt de `issuedAt`;
+- el caller no pot imposar `year`.
+
+Això permet rectificar una factura d'un exercici anterior sense reutilitzar-ne incorrectament la numeració fiscal.
+
+---
+
+## 11. AEAT / VERI*FACTU
+
+### Autoritat executable
+
+`InvoiceRepository -> FiscalSnapshotFactory -> Aeat\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
+
+### Corregit
+
+`InvoiceService` ja no genera un segon mapping legacy abans del snapshot central.
+
+L'endpoint UC-005 no construeix `AeatRectificationMapper` com a autoritat.
+
+### Fail-closed
+
+No s'activen per inferència:
+
+- múltiples desglossaments;
+- recàrrec complex;
+- canvi de perfil;
+- variants ISP/no-subjecció no acreditades.
+
+---
+
+## 12. Documents
+
+### Implementat
+
+`VerifactuFiscalDocumentRenderer` fa dispatch:
+
+- PDF → `VerifactuFiscalPdfRenderer`;
+- XML → `VerifactuFiscalXmlRenderer`;
+- QR → `VerifactuFiscalQrRenderer`.
+
+El worker:
+
+1. reclama job;
+2. carrega snapshot immutable;
+3. comprova hash fiscal;
+4. renderitza;
+5. escriu storage privat;
+6. comprova SHA-256;
+7. registra `factura_documents`;
+8. marca job `COMPLETED`.
+
+---
+
+## 13. E2E de servei
+
+`FiscalCorrectionUc005EndToEndTest` cobreix:
+
+1. factura original;
+2. aprovació UC-074;
+3. resolució de decisió;
+4. preview UC-005;
+5. confirm;
+6. factura R;
+7. relació exacta;
+8. original `RECTIFIED`;
+9. audit UC-074;
+10. operational UC-074;
+11. audit UC-005;
+12. operational UC-005;
+13. jobs PDF/XML/QR.
+
+Aquesta és una prova E2E de servei/MySQL, no una prova de transport extern.
+
+---
+
+## 14. Verificador de preproducció
+
+`sif/scripts/verify-uc005-preproduction.php` és read-only.
+
+Exigeix evidència de:
+
+- entorn TEST/PRE;
+- preflight verd;
+- original i R existents;
+- any/sèrie/tipus correctes;
+- relació exacta;
+- event UC-074 aprovat;
+- actor humà i rol autoritzat;
+- fingerprint recomputable;
+- policy version coherent;
+- operational event UC-074;
+- confirm UC-005 usant el mateix event;
+- snapshot AEAT R;
+- referència exacta a l'original;
+- cua enviada;
+- factura i registre ACCEPTED;
+- intent AEAT amb CSV/evidence/hash/http status;
+- PDF/XML/QR COMPLETED;
+- documents READY;
+- hash storage coherent;
+- fitxers físics vàlids;
+- cap incidència oberta.
+
+---
+
+## 15. CI
+
+### Evidència històrica útil
+
+PR #131: **57/57 PASS** en UC-005.
+
+### Head PR #218
+
+GitHub Actions està generant runs, però els runs UC-005 observats acaben en `failure` amb:
+
+- job creat;
+- `steps = null`;
+- `logs_url = null`;
+- cap step executat.
+
+El mateix patró afecta simultàniament altres workflows del repositori.
+
+Per tant:
+
+- no es pot declarar CI verda;
+- tampoc hi ha evidència que la fallada provingui d'un test UC-005;
+- **no fer merge com a entregable final fins obtenir una execució efectiva**.
+
+---
+
+## 16. Pendents que NO s'han de “resoldre” inventant regles
+
+### Total zero
+
+Continua rebutjat explícitament.
+
+Pot existir una necessitat de negoci de corregir receptor/concepte sense variació monetària, però falta determinar el tractament fiscal executable exacte.
+
+### Classificador UC-074 genèric
+
+Continua pendent la deducció automàtica de:
+
+- RECTIFICATION;
+- SUBSANATION;
+- CANCELLATION;
+- NONE;
+- complementària.
+
+UC-005 no el necessita quan hi ha aprovació humana RECTIFICATION.
+
+### Perfils fiscals complexos
+
+Només activar-los després de:
+
+- regla documentada;
+- mapping;
+- XML/XSD;
+- tests;
+- evidència AEAT.
+
+---
+
+## 17. Gates de producció
+
+### Gate 1 — CI
+
+Suite UC-005 verda sobre el SHA exacte.
+
+### Gate 2 — configuració
+
+Preflight backend i intranet verds.
+
+### Gate 3 — UC-074 real
+
+Actor/rol fiscal real, decisió i fingerprint persistits.
+
+### Gate 4 — UC-005 real
+
+Preview + confirm sobre aquella decisió.
+
+### Gate 5 — AEAT TEST
+
+R acceptada i evidència conservada.
+
+### Gate 6 — documents
+
+PDF/XML/QR COMPLETED + READY + hash/storage verificats.
+
+### Gate 7 — consulta
+
+Original, R, estat AEAT, documents i audit visibles/coherents.
+
+### Gate 8 — incidències
+
+Cap incidència bloquejant oberta.
+
+---
+
+## 18. Veredicte final
+
+### DOCUMENTAT
+
+**SÍ.** El paquet UC-005 està reconciliat i els documents històrics estan identificats com a tals.
+
+### IMPLEMENTAT
+
+**SÍ, per al camí suportat RECTIFICATION.**
+
+### VERIFICAT
+
+**PARCIALMENT.**
+
+Verificat per proves prèvies i cobertura de codi/suite; falta una execució efectiva del head final i preproducció real.
+
+### PENDENT
+
+- CI efectiva;
+- preproducció;
+- AEAT TEST;
+- storage/document real;
+- total zero si s'ha de suportar;
+- perfils complexos si s'han d'activar;
+- classificador UC-074 genèric multi-via si es vol automatitzar.
+
+### PRODUCCIÓ
+
+**NO-GO.**
+
+El NO-GO ja no és per absència del core UC-005, sinó per **evidència final d'entorn i validació externa**.
