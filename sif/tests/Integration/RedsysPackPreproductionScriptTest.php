@@ -18,7 +18,7 @@ final class RedsysPackPreproductionScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
+        Assert::stringContainsString('$legacyDb = $syncLegacy ? ConnectionFactory::makeLegacy($config) : null;', $source);
         Assert::stringContainsString('new RedsysPackInvoiceService(', $source);
         Assert::stringContainsString('new LegacySyncService(new LegacySyncRepository())', $source);
         Assert::stringContainsString('new RedsysPaymentIntentRepository()', $source);
