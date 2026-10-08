@@ -99,16 +99,15 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         );
         Assert::stringContainsString('$projectedTargetPaid', $source);
         Assert::stringContainsString(
-            "- (float) $projectedTargetPaid",
+            '- (float) $projectedTargetPaid',
             $source
         );
-        Assert::same(
-            false,
-            str_contains(
-                $source,
-                "$apagarC,\n                $source['paid'],\n                $pendentC"
-            )
-        );
+        $legacyPaidCall = <<<'PHP'
+$apagarC,
+                $source['paid'],
+                $pendentC
+PHP;
+        Assert::same(false, str_contains($source, $legacyPaidCall));
     }
 
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
