@@ -191,7 +191,13 @@
                 return 'Per registrar una devolució cal confirmar que el retorn extern ja s’ha executat.';
             }
             if (!data.refund_method || !data.refund_reference || !data.refund_movement_date) {
-                return 'La devolució requereix mètode, referència externa i data del moviment.';
+                return 'La devolució requereix mètode, referència i data del moviment.';
+            }
+            if (data.refund_method === 'TRANSFERENCIA' && !data.refund_bank) {
+                return 'Una devolució per transferència requereix identificar el banc.';
+            }
+            if (data.refund_method === 'REDSYS') {
+                return 'Una devolució Redsys necessita evidència autoritativa del proveïdor i no es pot crear des d’aquest formulari.';
             }
         }
         return null;
@@ -326,9 +332,8 @@
                         .text('Evidència del retorn extern (obligatòria si esculls Devolució)'),
                     $('<select>', {id: 'uc071-refund-method', 'class': 'form-select mb-2'}).append(
                         $('<option>', {value: ''}).text('Mètode del retorn…'),
-                        $('<option>', {value: 'REDSYS'}).text('Redsys'),
-                        $('<option>', {value: 'TRANSFERENCIA'}).text('Transferència'),
-                        $('<option>', {value: 'MANUAL'}).text('Manual')
+                        $('<option>', {value: 'TRANSFERENCIA'}).text('Transferència bancària'),
+                        $('<option>', {value: 'MANUAL'}).text('Manual (evidència operativa)')
                     ),
                     $('<input>', {
                         id: 'uc071-refund-reference',
