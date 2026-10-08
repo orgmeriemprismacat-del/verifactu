@@ -219,7 +219,7 @@ Note over P,DB: El procés pot fallar abans de guardar la resposta en BD
 P-xQ: Pèrdua de confirmació / caiguda
 Q->>DB: Job continua PROCESSING fins recuperació
 Q->>DB: recoverStaleLocks() → REVIEW\n+ CLAIM_TOKEN=NULL + NEXT_RETRY_AT=NULL
-Note over Q,T: Reenviament sense conciliació podria duplicar un intent extern, criteri de recuperació pendent de validar
+Note over Q,T: Reenviament sense conciliació podria duplicar un intent extern; recuperació implementada com REVIEW sense segon SOAP
 ```
 
 ### 4.2. Acció independent: registrar una resposta AEAT correlacionada només per a l'intent fiscal vigent — auditoria inicial i correcció
