@@ -39,6 +39,7 @@ class FiscalCorrectionDecisionResolver { <<IMPLEMENTAT>> +resolve() }
 class FiscalCorrectionDecisionGuard { <<IMPLEMENTAT>> +assertRectification() }
 class FiscalCorrectionSourceFingerprint { <<IMPLEMENTAT>> +calculate(invoice,record) }
 class FiscalCorrectionSourceGuard { <<IMPLEMENTAT>> +assertUsable(invoice,record) }
+class FiscalRectificationTypeCompatibility { <<IMPLEMENTAT>> +assertCompatible(invoice,type) }
 class RectificationCommandService { <<IMPLEMENTAT>> +preview() +confirm() }
 class ManualRectificationService { <<IMPLEMENTAT>> +issueByUuid() +issueByNumVisible() }
 class ManualRectificationPayloadBuilder { <<IMPLEMENTAT>> +forOriginalInvoice() }
@@ -53,6 +54,7 @@ class OperationalEventRepository { <<IMPLEMENTAT>> +append() }
 RectifyEndpoint --> InternalApiAuthenticator
 RectifyEndpoint --> InternalRectificationScopeResolver
 RectifyEndpoint --> FiscalCorrectionDecisionResolver
+FiscalCorrectionDecisionResolver --> FiscalRectificationTypeCompatibility
 RectifyEndpoint --> RectificationCommandService
 RectificationCommandService --> FiscalCorrectionDecisionGuard
 RectificationCommandService --> ManualPaymentInvoiceRepository
@@ -151,10 +153,12 @@ class RectificationCommandService { <<IMPLEMENTAT>> }
 
 FiscalCorrectionClassifier --> FiscalCorrectionSourceGuard : valida estat AEAT/font
 FiscalCorrectionClassifier --> FiscalCorrectionSourceFingerprint : source_fingerprint
+FiscalCorrectionClassifier --> FiscalRectificationTypeCompatibility : F1/F3→R1-R4; F2→R5
 FiscalCorrectionClassifier --> SifAuditEvent : FISCAL_CORRECTION_CLASSIFIED
 SifAuditEvent --> FiscalCorrectionDecisionResolver
 FiscalCorrectionDecisionResolver --> FiscalCorrectionSourceGuard : revalida estat mutable
 FiscalCorrectionDecisionResolver --> FiscalCorrectionSourceFingerprint : recomputa font
+FiscalCorrectionDecisionResolver --> FiscalRectificationTypeCompatibility : revalida tipus
 FiscalCorrectionDecisionResolver --> RectificationCommandService
 ```
 
