@@ -8,6 +8,29 @@ require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifPaymentWorksp
 
 final class SifPaymentWorkspaceTest
 {
+    public function testMinimalInvoiceProjectionCannotEnterPaymentWorkspace(): void
+    {
+        $exception = Assert::throws(
+            \RuntimeException::class,
+            fn () => \SifPaymentWorkspace::projectInvoiceView([
+                'invoice' => [
+                    'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                    'num_visible' => 'F-2026-001',
+                    'estat_cobrament' => 'PENDING',
+                ],
+                'lines' => [],
+                'relations' => [],
+                'payments' => [],
+            ]),
+            403
+        );
+
+        Assert::same(
+            'La pantalla de cobraments requereix projecció econòmica FULL del SIF',
+            $exception->getMessage()
+        );
+    }
+
     public function testProjectsInvoiceBeforePaymentAndKeepsFinancialChronology(): void
     {
         $workspace = \SifPaymentWorkspace::projectInvoiceView([
