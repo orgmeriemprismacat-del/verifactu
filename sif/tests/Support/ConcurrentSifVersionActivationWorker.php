@@ -46,6 +46,7 @@ try {
         'declaration_root' => $declarationRoot,
         'activation_enabled' => true,
         'require_backup_evidence' => false,
+        'require_maker_checker' => false,
     ];
 
     $service = new SifVersionService(
