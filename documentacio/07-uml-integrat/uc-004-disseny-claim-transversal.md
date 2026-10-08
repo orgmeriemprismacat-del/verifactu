@@ -1,0 +1,235 @@
+# UC-004 · Disseny del claim/lock transversal de cobertura fiscal
+
+**Data:** 2026-10-08  
+**Estat:** DISSENY PREPARAT · NO APLICAR MIGRACIÓ FINS VALIDAR EXCEPCIONS DE NEGOCI  
+**Relacionat:** `uc-004-matriu-cobertura-transversal.md`
+
+## 1. Problema que resol
+
+El classificador actual detecta cobertura fiscal prèvia abans d'emetre UC-004, però una comprovació prèvia no elimina aquesta cursa:
+
+1. canal A comprova l'origen → lliure;
+2. canal B comprova el mateix origen → lliure;
+3. A emet;
+4. B emet.
+
+El claim específic `invoice_before_payment_coverage` evita aquesta cursa **entre dues UC-004**, però no entre UC-004 i Redsys/manual/empresa/USOC/altres canals.
+
+No és segur posar una UNIQUE global a `fact_rels(SOURCE_TYPE,SOURCE_ID)`, perquè el model admet casos que poden requerir més d'una operació relacionada amb el mateix origen.
+
+## 2. Infraestructura existent que NO substitueix el claim fiscal
+
+### `invoice_before_payment_coverage`
+
+- exclusiu d'UC-004;
+- útil i transaccional;
+- no serialitza altres canals.
+
+### `CourseEnrollmentFundAllocationService`
+
+- assigna un cobrament confirmat a una línia/inscripció;
+- exigeix correspondència d'import;
+- actua **després** de tenir factura i pagament.
+
+### `PackEnrollmentFundAllocationService`
+
+- distribueix un cobrament entre diverses inscripcions d'un pack;
+- controla ordinals/imports;
+- no resol si dues factures poden reclamar fiscalment el mateix origin.
+
+### `ClaimPaymentInvoiceLinkRepository`
+
+- resol una factura existent per `INSCRIPCIO/ORIGIN`;
+- exigeix unicitat;
+- si la factura té múltiples origins, obliga a una assignació explícita;
+- és un consumidor de la topologia fiscal, no un lock d'emissió.
+
+## 3. Model proposat
+
+No crear una única taula amb UNIQUE rígida que impedeixi qualsevol segon claim.
+
+Proposta en dues capes:
+
+### 3.1 `fiscal_origin_lock`
+
+Una fila serialitza les decisions sobre cada origen.
+
+Camps proposats:
+
+| Camp | Funció |
+| --- | --- |
+| `SOURCE_TYPE` | `INSCRIPCIO` inicialment |
+| `SOURCE_ID` | ID de l'origen |
+| `LOCK_VERSION` | optimistic/version control |
+| `COVERAGE_MODE` | `EXCLUSIVE` o `ALLOCATED` |
+| `CAPACITY_CENTS` | import màxim assignable quan el mode sigui parcial |
+| `STATUS` | `ACTIVE`, `CLOSED`, `REVIEW` |
+| `UPDATED_AT` | auditoria tècnica |
+
+Clau única:
+
+`UNIQUE(SOURCE_TYPE, SOURCE_ID)`
+
+Aquesta UNIQUE només serialitza **la fila de lock**, no prohibeix per si mateixa diverses allocations legítimes.
+
+### 3.2 `fiscal_origin_allocation`
+
+Una o més allocations sota el lock.
+
+Camps proposats:
+
+| Camp | Funció |
+| --- | --- |
+| `UUID_ALLOCATION` | identitat immutable |
+| `SOURCE_TYPE`, `SOURCE_ID` | origen |
+| `UUID_FACTURA` | factura propietària |
+| `IDEMPOTENCY_KEY` | reús |
+| `SOURCE_CHANNEL` | canal |
+| `ALLOCATION_KIND` | `FULL`, `PARTIAL`, `REFERENCE` |
+| `COVERED_CENTS` | import cobert si és parcial |
+| `BILLING_NIF_CIF` | receptor/pagador fiscal |
+| `STATUS` | `ACTIVE`, `SUPERSEDED`, `RELEASED` |
+| `REASON_CODE` | justificació de l'excepció |
+| `CREATED_BY` | actor |
+| `CORRELATION_ID` | traça |
+| `CREATED_AT` | timestamp |
+
+Índexs:
+
+- `UNIQUE(UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, ALLOCATION_KIND)`;
+- índex per `SOURCE_TYPE,SOURCE_ID,STATUS`;
+- índex per `IDEMPOTENCY_KEY`.
+
+## 4. Semàntica transaccional proposada
+
+### UC-004 normal
+
+Demana `FULL/EXCLUSIVE`.
+
+Dins la mateixa transacció fiscal:
+
+1. `SELECT fiscal_origin_lock ... FOR UPDATE`;
+2. si no existeix → crear `EXCLUSIVE`;
+3. si existeix sense allocations incompatibles → validar;
+4. si allocation activa d'una altra operació → `409 NEEDS_REVIEW`;
+5. si és la mateixa idempotency key/UUID → reús;
+6. crear allocation `FULL`;
+7. crear factura/graf fiscal;
+8. COMMIT conjunt.
+
+### Canal amb cobertura parcial
+
+Només quan una política explícita ho permeti:
+
+1. lock `FOR UPDATE`;
+2. exigir `COVERAGE_MODE=ALLOCATED`;
+3. calcular suma `COVERED_CENTS` activa;
+4. exigir `sum + new <= CAPACITY_CENTS`;
+5. persistir allocation parcial;
+6. auditar `REASON_CODE`.
+
+### Rectificativa
+
+No crea un nou claim d'`INSCRIPCIO/ORIGIN`.
+
+La relació fiscal és:
+
+`RECTIFICATIVA/RECTIFIES → factura original`.
+
+La cobertura original continua pertanyent a la família fiscal de la factura original.
+
+## 5. Política inicial segura
+
+Fins tenir regles executables:
+
+| Cas | Política |
+| --- | --- |
+| UC-004 sense cobertura | FULL/EXCLUSIVE |
+| Retry exacte UC-004 | REUSE |
+| altra factura directa sobre origin | NEEDS_REVIEW |
+| rectificativa | REFERENCE, sense nou claim |
+| PARTICIPANT | no claim |
+| split payer | NEEDS_REVIEW |
+| USOC | NEEDS_REVIEW |
+| grup/empresa amb origen ja cobert | NEEDS_REVIEW |
+| migració/històric directe | NEEDS_REVIEW |
+
+## 6. Migració des de l'estat actual
+
+Quan s'aprovi el model:
+
+1. crear `fiscal_origin_lock`;
+2. crear `fiscal_origin_allocation`;
+3. backfill des de `fact_rels INSCRIPCIO/ORIGIN`;
+4. marcar conflictes històrics com `REVIEW`, no decidir-los automàticament;
+5. backfill `invoice_before_payment_coverage` com allocations `FULL` UC-004;
+6. comparar totals i detectar:
+   - més d'una factura directa;
+   - pagadors diferents;
+   - imports divergents;
+   - històrics/migracions;
+7. no eliminar `invoice_before_payment_coverage` fins haver completat cutover i proves.
+
+## 7. Integració de serveis
+
+L'objectiu és que **tots els fluxos que emeten factura amb `INSCRIPCIO/ORIGIN`** passin pel mateix component, idealment des del domini comú d'emissió, però amb una política explícita per canal.
+
+Interfície proposada:
+
+```php
+interface FiscalOriginCoverageServiceInterface
+{
+    public function claim(
+        PDO $db,
+        array $relations,
+        array $coverageContext
+    ): array;
+}
+```
+
+`coverageContext` ha d'incloure:
+
+- idempotency key;
+- source channel;
+- billing NIF;
+- mode requerit;
+- import/capacity quan correspongui;
+- operation/correlation ID;
+- reason code.
+
+## 8. Condicions abans de codificar la migració
+
+Cal resposta explícita per:
+
+1. **split payer:** una mateixa inscripció pot tenir dues factures fiscals parcials? Amb quina suma màxima i qui n'és receptor?
+2. **USOC:** és descompte, pagador tercer, receptor, subvenció o combinació?
+3. **grups/empresa:** una factura d'empresa cobreix íntegrament les inscripcions o pot coexistir amb factura individual parcial?
+4. **packs:** cada inscripció és un origin fiscal independent o la unitat fiscal és el pack?
+5. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
+6. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
+7. **migracions històriques:** quines s'han de tractar com a cobertura activa?
+
+Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes o, pitjor, permetre duplicació fiscal amb una excepció massa ampla.
+
+## 9. Proves obligatòries del futur claim
+
+- dos canals diferents, mateix origin, simultanis;
+- mateixa operació repetida;
+- UC-004 vs Redsys;
+- UC-004 vs manual;
+- rectificativa després d'UC-004;
+- històric + nova emissió;
+- split payer dins capacitat;
+- split payer excedint capacitat;
+- rollback després del claim;
+- timeout després de COMMIT + retry;
+- backfill amb conflictes històrics.
+
+## 10. Estat
+
+- classificador previ: **IMPLEMENTAT**;
+- matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
+- model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
+- regles de negoci d'excepcions: **PENDENTS**;
+- migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
+- concurrència intercanal real: **PENDENT**.
