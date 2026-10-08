@@ -112,17 +112,20 @@ try {
     );
 
     $summary = (array) ($inventory['summary'] ?? []);
-    $requiredCandidateIds = [];
+    $requiredCandidateItems = [];
     foreach ((array) ($inventory['items'] ?? []) as $item) {
         if (($item['status'] ?? '') !== 'NOT_IMPORTED') {
             continue;
         }
         $candidateLegacyId = (int) ($item['legacy_id'] ?? 0);
         if ($candidateLegacyId > 0) {
-            $requiredCandidateIds[$candidateLegacyId] = true;
+            $requiredCandidateItems[$candidateLegacyId] = $item;
         }
     }
-    $requiredCandidateIds = array_map('intval', array_keys($requiredCandidateIds));
+    $requiredCandidateIds = array_map(
+        'intval',
+        array_keys($requiredCandidateItems)
+    );
     sort($requiredCandidateIds);
 
     $candidateService = new HistoricalInvoiceCandidatePreflightService(
@@ -131,6 +134,7 @@ try {
     $candidateResults = [];
     $providedCandidateIds = [];
     $candidatePayloadsValid = true;
+    $candidatePayloadsMatchLegacySource = true;
 
     foreach ($payloadFiles as $index => $payloadFile) {
         try {
@@ -138,6 +142,29 @@ try {
             $candidate = $candidateService->check($sifDb, $payload);
             $candidate['payload_hash'] = hash('sha256', $rawCandidatePayload);
             $candidateLegacyId = (int) ($candidate['legacy_id'] ?? 0);
+
+            $legacyItem = $requiredCandidateItems[$candidateLegacyId] ?? null;
+            if (is_array($legacyItem)) {
+                $candidate['legacy_material_hash'] = strtolower(trim((string) (
+                    $legacyItem['legacy_material_hash'] ?? ''
+                )));
+                $candidate['source_match'] = candidateMatchesLegacySource(
+                    is_array($candidate['source_comparison'] ?? null)
+                        ? $candidate['source_comparison']
+                        : [],
+                    $legacyItem
+                );
+                if ($candidate['source_match'] !== true) {
+                    $candidatePayloadsMatchLegacySource = false;
+                    throw SifException::conflict(
+                        'Historical candidate payload does not match its legacy web.factures source'
+                    );
+                }
+            } else {
+                $candidate['source_match'] = null;
+            }
+
+            unset($candidate['source_comparison']);
 
             if (isset($providedCandidateIds[$candidateLegacyId])) {
                 throw SifException::validation(
@@ -195,6 +222,8 @@ try {
         'existing_imports_consistent' => (int) ($summary['mismatch'] ?? 0) === 0,
         'candidate_payloads_complete' => $candidatePayloadsComplete,
         'candidate_payloads_scope_exact' => $candidatePayloadsScopeExact,
+        'candidate_payloads_match_legacy_source' =>
+            $candidatePayloadsMatchLegacySource,
         'candidate_payloads_valid' => $candidatePayloadsValid,
         'document_storage_configured' => $documentStorageReady,
         'legacy_mutation_guard_enabled' => $guardEnabled,
@@ -209,6 +238,7 @@ try {
         && $checks['existing_imports_consistent']
         && $checks['candidate_payloads_complete']
         && $checks['candidate_payloads_scope_exact']
+        && $checks['candidate_payloads_match_legacy_source']
         && $checks['candidate_payloads_valid']
         && $checks['document_storage_configured']
         && $checks['legacy_mutation_guard_enabled']
@@ -267,6 +297,68 @@ try {
         'code' => $exception->getCode(),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
+}
+
+function candidateMatchesLegacySource(
+    array $candidate,
+    array $legacy
+): bool {
+    $pairs = [
+        [
+            strtoupper(trim((string) ($candidate['num_visible'] ?? ''))),
+            strtoupper(trim((string) ($legacy['num_visible'] ?? ''))),
+        ],
+        [
+            substr((string) ($candidate['issue_date'] ?? ''), 0, 10),
+            substr((string) ($legacy['issue_date'] ?? ''), 0, 10),
+        ],
+        [
+            trim((string) ($candidate['billing_nif_fingerprint'] ?? '')),
+            trim((string) ($legacy['billing_nif_fingerprint'] ?? '')),
+        ],
+        [
+            number_format((float) ($candidate['total'] ?? 0), 2, '.', ''),
+            number_format((float) ($legacy['total'] ?? 0), 2, '.', ''),
+        ],
+        [
+            $candidate['payment_date'] ?? null,
+            $legacy['payment_date'] ?? null,
+        ],
+        [
+            $candidate['factura_relacionada'] ?? null,
+            $legacy['factura_relacionada'] ?? null,
+        ],
+    ];
+
+    foreach ($pairs as [$actual, $expected]) {
+        if ($actual !== $expected) {
+            return false;
+        }
+    }
+
+    foreach ([
+        'billing_name_fingerprint',
+        'billing_address_fingerprint',
+        'billing_cp_fingerprint',
+        'billing_city_fingerprint',
+    ] as $field) {
+        $expected = $legacy[$field] ?? null;
+        if ($expected !== null && ($candidate[$field] ?? null) !== $expected) {
+            return false;
+        }
+    }
+
+    $legacyEFact = $legacy['legacy_e_fact'] ?? null;
+    if ($legacyEFact !== null
+        && (int) ($candidate['legacy_e_fact'] ?? -1) !== (int) $legacyEFact
+    ) {
+        return false;
+    }
+
+    return preg_match(
+        '/^[0-9a-f]{64}$/D',
+        strtolower(trim((string) ($legacy['legacy_material_hash'] ?? '')))
+    ) === 1;
 }
 
 function readCandidatePayloadFile(string $payloadFile): array
