@@ -46,7 +46,10 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-$session = new IncidentPanelSession((string) ($panelConfig['session_name'] ?? 'SIFPANELSESSID'));
+$session = new IncidentPanelSession(
+    (string) ($panelConfig['session_name'] ?? 'SIFPANELSESSID'),
+    (int) ($panelConfig['incident_session_ttl_seconds'] ?? 1800)
+);
 $session->start();
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
