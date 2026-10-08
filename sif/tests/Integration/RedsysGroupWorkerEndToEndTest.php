@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\GroupPricingSnapshotRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
@@ -87,6 +88,7 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_pricing_snapshot')->fetchColumn());
 
         $db->prepare(
             "UPDATE redsys_callback_queue
@@ -107,6 +109,7 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_pricing_snapshot')->fetchColumn());
         Assert::same(8, count($legacyDb->preparedSql));
     }
 
@@ -124,7 +127,8 @@ final class RedsysGroupWorkerEndToEndTest
             IssueInvoiceTest::serviceFor($db),
             new GroupEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            new GroupPricingSnapshotRepository()
         );
 
         return new RedsysCallbackWorker(
