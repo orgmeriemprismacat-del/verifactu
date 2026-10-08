@@ -1,17 +1,17 @@
 # UC-009 · Diagrames d'activitat ACTUAL / FINAL — remetre registre fiscal a AEAT
 
-**Data d'auditoria:** 2026-10-03  
-**Branca:** `audit/uc-009-revalidacio-2026-10-03`  
+**Data d'auditoria:** 2026-10-08  
+**Branca:** `audit/uc-009-completar-pendents-2026-10-08`  
 **Criteri:** cada superfície executable o prevista queda separada en ACTUAL i FINAL. Quan una pantalla no existeix, l'ACTUAL ho indica explícitament i el FINAL descriu el comportament que s'ha de construir.
 
 ## 1. Mapa de superfícies i apartats
 
 | ID | Superfície / apartat | ACTUAL | FINAL |
 | --- | --- | --- | --- |
-| A09-01 | Worker fiscal CLI | Implementat en preproducció | Mateix flux + evidència i ownership persistents |
+| A09-01 | Worker fiscal CLI | Implementat per TEST i PROD gated; desplegament PRE pendent | Mateix flux + evidència, schema gate i ownership persistents |
 | A09-02 | Claim d'una entrada de cua | Implementat | Fencing obligatori per claim token |
 | A09-03 | Validació d'immutabilitat | Implementat | Es manté bloquejant |
-| A09-04 | Enviament SOAP/mTLS | Implementat només endpoint AEAT de proves | Qualificació explícita abans d'habilitar producció |
+| A09-04 | Enviament SOAP/mTLS | Endpoints canònics TEST/PROD; PROD sota `AeatReleaseGate` | Qualificació explícita abans d'operar PROD |
 | A09-05 | Resposta ACCEPTED / WITH_ERRORS / REJECTED | Implementat | Persistència d'intent abans de tancar la cua |
 | A09-06 | Error retryable | Implementat | Només errors sense resultat remot acreditat |
 | A09-07 | Resultat remot incert | Abans es podia convertir en RETRY | Estat REVIEW, sense reenviament cec |
@@ -19,7 +19,7 @@
 | A09-09 | Preflight | Implementat via CLI | També visible des del panell |
 | A09-10 | Panell `/sif-registres-aeat.php` | Implementat a intranet | Mateix contracte + desplegament/rols verificats |
 | A09-11 | Reconciliació manual | Implementada al panell/API | Mantenir acció protegida només sobre intent terminal REVIEW |
-| A09-12 | Producció AEAT | Bloquejada per codi | Activació només després de qualificació i evidència |
+| A09-12 | Producció AEAT | Implementada en codi sota gate, NO-GO operatiu | Activació només després de qualificació i evidència |
 
 ---
 
@@ -29,16 +29,18 @@
 
 ```mermaid
 flowchart TD
-    A[run-aeat-worker.php] --> B{CLI + SIF_ENV=preproduction + --send-test?}
+    A[run-aeat-worker.php] --> B{Objectiu CLI coherent amb SIF_ENV + SIF_AEAT_MODE?}
     B -- No --> X[Abortar sense enviar]
-    B -- Sí --> C[Construir SoapTransport de proves]
-    C --> D[SerialWorker::runOnce]
-    D --> E{GET_LOCK disponible?}
-    E -- No --> F[WORKER_BUSY]
-    E -- Sí --> G[Consultar head de fiscal_queue]
-    G --> H{PENDING o RETRY i due?}
-    H -- No --> I[WAIT / HEAD_REQUIRES_REVIEW / EMPTY]
-    H -- Sí --> J[FiscalQueueProcessor::processNext]
+    B -- Sí --> C{MigrationRunner inspect + AeatPreflight ready?}
+    C -- No --> X
+    C -- Sí --> D[Construir SoapTransport TEST o PROD gated]
+    D --> E[SerialWorker::runOnce]
+    E --> F{GET_LOCK disponible?}
+    F -- No --> G[WORKER_BUSY]
+    F -- Sí --> H[Consultar head de fiscal_queue]
+    H --> I{PENDING o RETRY i due?}
+    I -- No --> J[WAIT / HEAD_REQUIRES_REVIEW / EMPTY]
+    I -- Sí --> K[FiscalQueueProcessor::processNext]
 ```
 
 ### FINAL
@@ -261,10 +263,13 @@ flowchart TD
     B --> C[Certificat]
     B --> D[cURL/DOM/OpenSSL]
     B --> E[Esquemes]
-    B --> F[Endpoint de proves]
+    B --> F[Endpoint canònic TEST/PROD + release gate]
     B --> G[EvidenceStore privat]
-    A --> H[Metrics fiscal_queue]
-    H --> I[DEAD_LETTER / due / stale]
+    A --> H[MigrationRunner inspect]
+    H --> I{Schema ready?}
+    I -- No --> Z[SIF_SCHEMA_NOT_READY]
+    I -- Sí --> J[Metrics fiscal_queue]
+    J --> K[DEAD_LETTER / due / stale]
 ```
 
 ### FINAL
@@ -528,4 +533,4 @@ flowchart TD
 - A09-12 deixa de representar PROD com a impossible en codi: ara és release-gated i continua NO-GO operatiu.
 - A09-14 cobreix el GAP09-29 i la propagació de l'entorn de destí AEAT (`preproduction|production`) fins al ledger.
 - P-AEAT-10 i P-AEAT-12 queden alineats amb `SIF_AEAT_MODE` i els dos objectius CLI.
-- El tancament tècnic d'aquest tall resta pendent del CI del HEAD #213; el tancament operatiu resta pendent de preproducció real.
+- El tancament tècnic d'aquest tall resta pendent d'una execució real del CI del HEAD #213; els jobs actuals fallen abans de crear passos. El tancament operatiu resta pendent de preproducció real.
