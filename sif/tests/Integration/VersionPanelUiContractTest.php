@@ -14,6 +14,7 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('Registrar candidata des del runtime actual', $index);
         Assert::stringContainsString('Els hashes no són editables', $index);
         Assert::stringContainsString("action: 'register_current'", $app);
+        Assert::stringContainsString("['Git manifest', manifest.git_revision", $app);
 
         foreach (['name="git_revision"', 'name="artifact_hash"', 'name="config_hash"', 'name="database_version"'] as $forbidden) {
             if (str_contains($index, $forbidden)) {
