@@ -53,7 +53,7 @@ class RuntimeVersionInspector {
   +inspect(PDO,config) array
 }
 class ReleaseManifestBuilder {
-  +build(baseDir,destination) array
+  +build(baseDir,destination,gitRevision) array
 }
 class ReleaseManifestVerifier {
   +governedRoots() array
@@ -178,7 +178,7 @@ SifVersionEvidenceVerifier --> operational_event
 
 | Component | Responsabilitat | Invariant principal |
 | --- | --- | --- |
-| `ReleaseManifestBuilder` | generar manifest determinista | fora del release i sense symlinks |
+| `ReleaseManifestBuilder` | generar manifest determinista amb `git_revision` | SHA vàlida, fora del release i sense symlinks |
 | `ReleaseManifestVerifier` | verificar bytes/exhaustivitat | drift o fitxer extra → NO-GO |
 | `RuntimeVersionInspector` | observar runtime | no activa ni desplega |
 | `RuntimeConfigFingerprint` | fingerprint funcional | secrets reduïts a `SET/EMPTY` |
