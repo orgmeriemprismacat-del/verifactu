@@ -628,6 +628,7 @@ final class AeatWorkflowTest
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $attempt['REQUEST_HASH']);
         Assert::same(1, (int) $attempt['ATTEMPT_NO']);
         Assert::same('preproduction', $attempt['ENVIRONMENT']);
+        Assert::same(null, $attempt['RELEASE_ID']);
     }
 
     public function testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt(): void
@@ -653,13 +654,22 @@ final class AeatWorkflowTest
             }
         };
 
-        $result = (new SerialWorker($db, $transport, 3, 60, 3600, 'production'))->runOnce();
+        $result = (new SerialWorker(
+            $db,
+            $transport,
+            3,
+            60,
+            3600,
+            'production',
+            'REL-20261008-TEST'
+        ))->runOnce();
 
         Assert::same('ACCEPTED', $result['aeat_status']);
-        Assert::same(
-            'production',
-            $db->query('SELECT ENVIRONMENT FROM aeat_submission_attempt')->fetchColumn()
-        );
+        $attempt = $db->query(
+            'SELECT ENVIRONMENT, RELEASE_ID FROM aeat_submission_attempt'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('production', $attempt['ENVIRONMENT']);
+        Assert::same('REL-20261008-TEST', $attempt['RELEASE_ID']);
     }
 
     public function testUncertainDeliveryMovesQueueToReviewAndNeverBlindlyRetries(): void
