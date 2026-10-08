@@ -97,7 +97,7 @@ final class RedsysGroupWorkerEndToEndTest
         Assert::same(true, $first['ok']);
         Assert::same(true, $first['legacy_sync_executed']);
         Assert::same('PARTIAL', $first['status']['payment']);
-        Assert::same('80.00', $first['legacy_sync']['paid_total'] ?? '80.00');
+        Assert::same('80.00', $first['legacy_sync']['paid_total']);
         Assert::same('80.00', $legacyProjection->rows[751]['PAGAMENT']);
         Assert::same('0.00', $legacyProjection->rows[752]['PAGAMENT']);
         Assert::same('M', $legacyProjection->rows[751]['INSC CURS']);
