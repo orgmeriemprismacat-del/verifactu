@@ -69,27 +69,33 @@ flowchart TD
 A[POST signat] --> B[InternalApiAuthenticator]
 B --> C[Replay guard internal_api_request]
 C --> D[Allowlist SIF_PAYMENT_WRITE_ROLES]
-D --> E[PaymentAuditContextFactory]
-E --> F[PaymentActionGateway REQUESTED]
-F --> G[PaymentService::registerPaymentInTransaction]
-G --> H[Idempotència + external receipt]
-H --> I[PaymentRepository]
-I --> J[payment_transaction + allocations + estat]
-J --> K[PaymentActionGateway terminal]
-K --> L[JSON]
+D --> E{Ruta UC-002 admissible?}
+E -- no --> X[REJECTED + handoff UC-006/024/025 o flux devolució]
+E -- sí --> F[PaymentAuditContextFactory]
+F --> G[PaymentActionGateway REQUESTED]
+G --> H[assertAttributionContract]
+H --> I[PaymentService::registerPaymentInTransaction]
+I --> J[Idempotència + external receipt]
+J --> K[PaymentRepository]
+K --> L[payment_transaction + allocations + estat]
+L --> M[Ledger ID_INSC si aplica]
+M --> N[PaymentActionGateway terminal]
+N --> O[JSON]
 ```
 
-**Actual:** JSON invàlid o rol denegat després d’HMAC deixa `REJECTED`; una petició no autenticada no escriu ledger funcional. Continua pendent només l’evidència runtime.
+**Actual:** JSON invàlid o rol denegat després d’HMAC deixa `REJECTED`; una petició no autenticada no escriu ledger funcional. L’endpoint és `CHARGE`-only, rebutja TPV/Redsys, reclamacions i compensacions directes, exigeix rebut extern estable per cobrament intranet i comprova l’atribució d’inscripció abans de l’INSERT. Continua pendent només l’evidència runtime.
 
 ## P-PAG-05 · Persistència i invariants
 
 ### ACTUAL
 - imports i assignacions positius, dos decimals, suma exacta;
 - `FOR UPDATE` sobre la factura abans de validar saldo pendent;
-- CHARGE/COMPENSATION no poden superar el pendent;
+- al repositori, CHARGE/COMPENSATION no poden superar el pendent; a `/api/payments/register.php` UC-002 només s’admet CHARGE;
 - original rectificada o factura R* queda bloquejada per cobrament aïllat;
 - `payment_external_receipt_claim` evita duplicar el mateix `DS_ORDER`/referència externa;
-- recàlcul de `ESTAT_COBRAMENT` després de cada assignació.
+- recàlcul de `ESTAT_COBRAMENT` després de cada assignació sense conversió intermèdia a `float`;
+- imports limitats al rang de `DECIMAL(12,2)`;
+- `REFUND_EXIT` de la mateixa factura+inscripció reobre capacitat de línia per a un recobrament posterior, sense permetre finançament net negatiu.
 
 ## P-PAG-06 · Fraccionament / inscripció
 
@@ -97,7 +103,7 @@ K --> L[JSON]
 La UI resol `enrollment_ids`; el fraccionament exigeix una inscripció quan n’hi ha més d’una i `PaymentRepository` valida cobertura per `fact_rels`.
 
 ### ACTUAL
-`INSTALLMENT_PAYMENT` persisteix la inscripció explícita. Per un primer cobrament del 100%, si totes les línies fiscals són `INSCRIPCIO`, úniques i sumen exactament el moviment, es genera i persisteix un pla determinista. Parcials o repartiments ambigus es deriven a UC-23/UC-105 sense mutació.
+`INSTALLMENT_PAYMENT` persisteix la inscripció explícita. Per un primer cobrament del 100%, si totes les línies fiscals són `INSCRIPCIO`, úniques i sumen exactament el moviment, es genera i persisteix un pla determinista. A més, la frontera SIF comprova abans de crear el cobrament que tota factura amb cobertura `INSCRIPCIO` porti fracció o pla explícit. Parcials o repartiments ambigus es deriven a UC-23/UC-105 sense mutació.
 
 ## P-PAG-07 · Auditoria operacional
 
@@ -134,7 +140,10 @@ La resposta conserva els camps existents i afegeix `outcome = CREATED | REUSED |
 - excés: UC-104;
 - repartiment/reassignació no determinista: UC-105;
 - família fiscal rectificada: UC-005;
-- TPV/Redsys: UC-25 abans de registrar diners.
+- TPV/Redsys: UC-25 abans de registrar diners, amb bloqueig també a l’API genèrica;
+- reclamació: UC-24;
+- compensació/saldo: UC-06;
+- devolució: flux específic de devolució; UC-002 és `CHARGE`-only.
 
 A UC-002 aquests casos estan tancats quan la detecció és fail-closed i no hi ha mutació econòmica, que és el comportament actual.
 
