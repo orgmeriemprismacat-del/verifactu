@@ -188,6 +188,21 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - tests unitaris i de contracte cobreixen aquesta distinció.
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+### GAP09-42 — conciliació terminal no validava contracte TEST/PROD
+
+**Problema:** `AeatReviewReconciliationService` validava latest attempt, estat terminal, resposta i `REQUEST_HASH`, però no `ENVIRONMENT`, `ENDPOINT_CODE` ni `RELEASE_ID`.
+
+**Correcció:** PRE exigeix `ENVIRONMENT=preproduction`, `ENDPOINT_CODE=AEAT_WORKER` i release buida; PROD exigeix `ENVIRONMENT=production`, el mateix canal i un `RELEASE_ID` vàlid. El context queda també al `before_snapshot` de l'event operacional.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+
+### GAP09-43 — conciliació terminal no exigia àncora de resposta
+
+**Problema:** un resultat terminal legítim del worker només pot existir després de persistir `EVIDENCE_ID`, `EVIDENCE_RESPONSE_SHA256` i `EVIDENCE_HTTP_STATUS=200`, però el servei de conciliació no ho revalidava.
+
+**Correcció:** la conciliació terminal exigeix identificador d'evidència estructurat, hash ancorat, HTTP 200 i coincidència exacta amb `RESPONSE_JSON`. Una fila terminal manual/corrupta sense aquesta àncora continua `REVIEW`.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
