@@ -117,7 +117,7 @@ Valida, sense mutar dades:
 - `SIF_ENV` o `PRISMA_ENV` declarat explícitament i reconegut;
 - flags UC-007/080 declarats;
 - URLs server-to-server configurades i HTTPS en preprod/prod;
-- key id/secret i signed paths;
+- key id/secret, signed paths i coherència entre path signat i URL efectiva;
 - `INTRANET_ALLOWED_ORIGINS` explícit i HTTPS;
 - assets 1.7 / 2.1 i, si aplica, econòmica 1.2;
 - absència dels overrides SIF obsolets;
