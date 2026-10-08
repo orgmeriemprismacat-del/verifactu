@@ -106,7 +106,9 @@ final class BankReceiptPaymentService
             $payload['notes'] = $notes;
         }
 
-        $result = $this->payments->registerPayment($payload);
+        $result = $db->inTransaction()
+            ? $this->payments->registerPaymentInTransaction($db, $payload)
+            : $this->payments->registerPayment($payload);
         $result['external_receipt_type'] = $type;
         $result['external_receipt_id'] = $receiptId;
         $result['allocation_count'] = count($allocations);
