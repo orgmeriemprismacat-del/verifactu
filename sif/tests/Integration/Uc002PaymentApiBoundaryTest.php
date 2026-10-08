@@ -55,6 +55,11 @@ final class Uc002PaymentApiBoundaryTest
             'TPV and Redsys payments must use the dedicated reconciliation flow',
             $source
         );
+        Assert::stringContainsString("'UC002_TRANSFER_BANK_REQUIRED'", $source);
+        Assert::stringContainsString(
+            'Intranet transfer payments require bank metadata',
+            $source
+        );
         Assert::stringContainsString("'UC002_EXTERNAL_RECEIPT_REQUIRED'", $source);
         Assert::stringContainsString(
             'Intranet manual payments require a stable external reference',
