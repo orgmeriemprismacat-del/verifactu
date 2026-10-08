@@ -1,7 +1,7 @@
 # UC-003 — Auditoria exhaustiva i matriu de traçabilitat
 
-**Data:** 07/10/2026  
-**Branca de treball:** `audit/uc-003-2026-10-03`  
+**Data:** 08/10/2026  
+**Branca de treball:** `audit/uc-003-2026-10-07-delivery`  
 **Abast:** fitxa funcional, PHP/JS real, classes, seqüències, activitats per superfície, persistència, proves, runtime i mancances del processament asíncron Redsys.
 
 ## 1. Resultat executiu
@@ -32,7 +32,7 @@ Aquesta passada crea el paquet separat, reconcilia la fitxa amb el codi actual i
 | Handlers CURS/PACK/GRUP/REGAL/USOC | sí | sí | suites existents per diferents nivells | preprod per canal |
 | Fund allocation CURS/PACK | sí | sí | proves prèvies del projecte | evidència Redsys real |
 | JS web ACTUAL | sí | sí | lectura estàtica | n/a per callback |
-| JS pay candidat | sí com a referència | **no localitzat al snapshot** | no | incorporar/evidenciar |
+| JS pay candidat | sí | **asset versionat 08/10** | contract-test afegit | desplegament real pendent d'evidència |
 | Callback llegat | sí | sí | lectura estàtica | retirar després cutover |
 | Factura preexistent | sí com a risc | **no acreditat de forma general** | no | P0 abans de casos "factura abans de pagar" |
 | Worker operatiu | scripts/preflight sí | codi sí | lectura estàtica | cron/supervisor/config/alertes reals |
@@ -92,7 +92,7 @@ Aquesta passada crea el paquet separat, reconcilia la fitxa amb el codi actual i
 ### JavaScript
 
 - localitzat: `codi-drive/web-actual/js1619773569/mostrarEfectuarPagamentAutomatic.js`;
-- no localitzat al snapshot candidat: `pay.prisma.cat/js/mostrarEfectuarPagament.js`.
+- versionat: `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js`; contract-test de referència i absència d'autoritat de servidor.
 
 **Conclusió:** no hi ha JS necessari al callback SIF. La mancança JS és del pont de frontend candidat, no del processador asíncron servidor.
 
@@ -151,6 +151,30 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 **Risc:** una dada llegada modificada després de crear la intenció podia fer que la prova de preproducció facturés/previsualitzés un estat diferent del que el worker productiu processaria. A més, el processador directe exigia connexió legacy fins i tot sense `--sync-legacy`.
 
 **Correcció:** preview i processador CURS carreguen ara `RedsysPaymentIntentRepository::findByDsOrder()`, exigeixen `SOURCE_TYPE=CURS`, decodifiquen `SNAPSHOT_JSON` i el processador crida `issueFromIntentSnapshot()`. La connexió legacy només s'obre quan es demana `--sync-legacy`; l'outbox de notificació parteix també del snapshot congelat. Els contract tests impedeixen tornar a `issueFromValidatedNotification()`/lectura legacy per a l'emissió de preproducció.
+
+### UC03-FIX-07 — artefactes operatius del worker
+
+**Problema:** hi havia worker CLI i preflight, però no una forma versionada d'acreditar health, periodicitat o configuració de servei.
+
+**Correcció 08/10:** afegits `verify-redsys-callback-queue-health.php`, plantilles `systemd` service/timer, variables de runtime d'exemple i runbook de preproducció/cutover. El health és read-only i comprova stale processing, PROCESSING sense propietari i PROCESSED sense factura/payment.
+
+### UC03-FIX-08 — solapament UC-004 a variants no CURS
+
+**Problema:** PACK, GRUP i USOC_ALUMNE també contenen relacions `INSCRIPCIO`; una factura UC-004 prèvia podia existir encara que només CURS tingués resolver.
+
+**Correcció 08/10:** els tres handlers criden `issueInvoiceRespectingBeforePaymentCoverage()`. Si existeix qualsevol cobertura UC-004, el flux falla tancat amb conflicte abans de nova numeració. REGAL queda fora perquè el seu origen és `REGAL`.
+
+**Decisió pendent de negoci:** si una factura UC-004 multiorigen s'ha de reutilitzar funcionalment per PACK/GRUP/USOC. La doble emissió silenciosa ja no és possible en el camí protegit.
+
+### UC03-FIX-09 — autoritat immutable en previews/processadors directes
+
+**Problema:** CURS, GRUP, REGAL i USOC tenien scripts auxiliars que podien reconstruir des de legacy després del TPV.
+
+**Correcció 08/10:** els scripts directes carreguen la intenció per `DS_ORDER`, validen `SOURCE_TYPE` i consumeixen `SNAPSHOT_JSON`. PACK ja seguia aquest patró. Els selectors manuals de REGAL/USOC passen a ser expectatives de control, no font d'autoritat.
+
+### UC03-FIX-10 — JS candidat absent
+
+**Correcció 08/10:** incorporat `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` i `RedsysCourseCandidateAssetTest`.
 
 ## 6. Proves
 
@@ -231,13 +255,13 @@ Mentre `doit.php`/`realitzaPagamentAutomatic.php` estiguin actius, el llegat pot
 
 ### P1
 
-**GAP-003-P1-01 · JS candidat absent del snapshot.** Incorporar la versió desplegable de `pay.prisma.cat/js/mostrarEfectuarPagament.js` o una evidència immutable equivalent.
+**GAP-003-P1-01 · JS candidat — CODI TANCAT / DESPLEGAMENT PENDENT.** L'asset ja està versionat i contract-testat; falta acreditar que el fitxer desplegat correspon al SHA auditat.
 
-**GAP-003-P1-02 · worker runtime.** Acreditar cron/supervisor, worker IDs, freqüència, límits, restart, alertes i observabilitat.
+**GAP-003-P1-02 · worker runtime — ARTEFACTES TANCATS / EVIDÈNCIA PENDENT.** Hi ha health, plantilles systemd i runbook; cal acreditar instal·lació real, worker IDs, freqüència, restart, alertes i observabilitat.
 
-**GAP-003-P1-03 · variants i atribució.** CURS/PACK tenen allocation quantitativa. GRUP/REGAL/USOC tenen models específics; verificar per cada variant que la reconstrucció participant/beneficiari/pagador és suficient i no assumir equivalència.
+**GAP-003-P1-03 · variants i factura prèvia.** CURS/PACK tenen allocation quantitativa. PACK/GRUP/USOC ja fallen tancat davant solapament UC-004; decidir si necessiten reutilització funcional multiorigen. REGAL té origen propi. La reconstrucció participant/beneficiari/pagador continua sent específica de cada variant.
 
-**GAP-003-P1-04 · preproducció.** Preview i processador directe ja comparteixen snapshot congelat + resolver UC-004 amb el worker; continua pendent executar callback real amb Redsys, duplicat, retry, lock stale, parcial/complet i error posterior al commit.
+**GAP-003-P1-04 · preproducció.** Els cinc canals queden alineats amb snapshot congelat en el camí productiu/directe aplicable; continua pendent executar callback real amb Redsys, duplicat, retry, lock stale, parcial/complet i error posterior al commit.
 
 **GAP-003-P1-05 · semàntica IDPAG transversal.** `IDPAG` no és unicitat global. CURS ara exigeix exactament una inscripció elegible per IDPAG; mantenir aquesta regla separada dels casos compartits de PACK/GRUP i usar `DS_ORDER` + ledger per-inscripció per a la traça econòmica.
 
@@ -291,8 +315,26 @@ Requereix:
 ## 10. Estat al final d'aquesta passada
 
 **DOCUMENTAT:** paquet UC-003 completat en aquesta branca.  
-**IMPLEMENTAT:** nucli asíncron + fencing/resultat complet + ruta CURS de cobrament Redsys sobre factura UC-004 existent, inclosos parcials i serialització d'origen.  
+**IMPLEMENTAT:** nucli asíncron + fencing/resultat complet + CURS sobre factura UC-004 existent; PACK/GRUP/USOC amb guard fail-closed; cinc canals alineats a snapshot immutable; JS candidat i artefactes operatius versionats.  
 **VERIFICAT:** el PR #156 conserva evidència històrica de runs verds, inclosa contenció a `READ COMMITTED`. La reconciliació sobre `main` actual continua pendent de CI executable perquè els jobs del 07/10 acaben abans del checkout.  
-**PENDENT:** CI/preproducció de la nova ruta de factura preexistent, JS candidat, runtime/cutover, evidència final i sanejament del baseline CI compartit.
+**PENDENT:** CI executable del SHA actual, preproducció Redsys real, evidència de worker/timer instal·lat, drain/cutover, decisió de reutilització UC-004 multiorigen i evidència final.
 
-**Classificació temporal:** `AUDIT_PACKAGE_COMPLETE / INTERMEDIATE_HEADS_GREEN / CURRENT_HEAD_CI_QUEUED / OPERATIONAL_PENDING`.
+**Classificació temporal:** `AUDIT_PACKAGE_COMPLETE / CODE_GAPS_RECONCILED / CURRENT_HEAD_CI_NOT_EXECUTED / OPERATIONAL_EVIDENCE_PENDING`.
+
+
+## 11. Revalidació executiva 08/10/2026
+
+| Àrea | Documentat | Implementat | Verificat | Pendent |
+| --- | --- | --- | --- | --- |
+| Callback/signatura/dedupe | sí | sí | evidència històrica + proves existents | CI actual/preprod |
+| Fencing/resultat complet | sí | sí | evidència històrica PR #156 | reexecució SHA actual |
+| CURS + factura UC-004 | sí | sí, reutilització | proves afegides | CI/preprod |
+| PACK/GRUP/USOC + UC-004 | sí | sí, fail-closed | contract-test afegit | decidir reutilització multiorigen |
+| REGAL | sí | sí, origen propi | proves específiques existents | preprod |
+| Snapshot immutable | sí | sí als 5 canals; scripts auxiliars reconciliats | contract-tests actualitzats | CI actual |
+| JS candidat | sí | sí | contract-test afegit | evidència desplegament |
+| Worker runtime | sí | health + service/timer + runbook | contrast estàtic | instal·lació/observació real |
+| Cutover/drain | sí | guards implementats | proves de frontera | execució real |
+| CI SHA actual | sí | n/a | **no executat efectivament**: jobs acaben abans de steps | desbloquejar Actions i reexecutar |
+
+**Conclusió 08/10:** els buits de codi identificats en aquesta auditoria queden reconciliats o fail-closed. El bloqueig per declarar UC-003 entregable ja és principalment d'**evidència executable/operativa**, no d'arquitectura bàsica.
