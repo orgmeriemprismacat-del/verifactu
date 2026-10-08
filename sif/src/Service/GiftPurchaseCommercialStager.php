@@ -1,0 +1,382 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationLineRepository;
+use Prisma\Sif\Repository\CommercialOperationPartyRepository;
+use Prisma\Sif\Repository\CommercialOperationRepository;
+
+final class GiftPurchaseCommercialStager
+{
+    public const OPERATION_KEY_PREFIX = 'GIFT|PURCHASE|REGAL:';
+
+    private CommercialOperationRepository $operations;
+    private CommercialOperationPartyRepository $parties;
+    private CommercialOperationLineRepository $lines;
+
+    public function __construct(
+        private UuidGenerator $uuids,
+        ?CommercialOperationRepository $operations = null,
+        ?CommercialOperationPartyRepository $parties = null,
+        ?CommercialOperationLineRepository $lines = null
+    ) {
+        $this->operations = $operations ?? new CommercialOperationRepository();
+        $this->parties = $parties ?? new CommercialOperationPartyRepository();
+        $this->lines = $lines ?? new CommercialOperationLineRepository();
+    }
+
+    public function stage(\PDO $db, array $gift, string $createdBy): array
+    {
+        $giftId = $this->positiveInt($gift['ID'] ?? $gift['id'] ?? null, 'gift.ID');
+        $amount = $this->money($gift['IMPORT'] ?? $gift['amount'] ?? null, 'gift.IMPORT');
+        $code = $this->required($gift['CODI'] ?? $gift['code'] ?? null, 'gift.CODI');
+        $courseTitle = $this->required(
+            $gift['NOM_CURS'] ?? $gift['course_title'] ?? null,
+            'gift.NOM_CURS'
+        );
+        $courseCode = strtoupper(trim((string) ($gift['CCURS'] ?? 'GIFT')));
+        if ($courseCode === '') {
+            $courseCode = 'GIFT';
+        }
+
+        $buyerName = $this->required($gift['NOMC'] ?? null, 'gift.NOMC');
+        $buyerNif = $this->required($gift['NIFC'] ?? null, 'gift.NIFC');
+        $buyerEmail = trim((string) ($gift['MAILC'] ?? ''));
+        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
+        $operationKey = self::OPERATION_KEY_PREFIX . $giftId;
+
+        $priceSnapshot = $this->json([
+            'source' => 'authoritative_legacy_gift',
+            'legacy_gift_id' => $giftId,
+            'legacy_course_code' => $courseCode,
+            'face_value' => $amount,
+            'currency' => 'EUR',
+            'gift_code_hash' => hash('sha256', $code),
+        ]);
+        $taxSnapshot = $this->json([
+            'source' => 'gift_purchase_invoice',
+            'regime' => 'EXEMPT',
+            'taxable_base' => $amount,
+            'tax' => '0.00',
+            'exemption_reason' => 'E1',
+        ]);
+
+        $operation = $this->operations->findByIdempotencyKey($db, $operationKey, true);
+        $created = false;
+
+        if ($operation === null) {
+            $uuidOperation = $this->uuids->generate();
+            try {
+                $this->operations->insert($db, [
+                    'uuid_operation' => $uuidOperation,
+                    'idempotency_key' => $operationKey,
+                    'operation_type' => 'GIFT_PURCHASE',
+                    'source_channel' => 'WEB',
+                    'source_type' => 'REGAL',
+                    'source_id' => (string) $giftId,
+                    'product_type' => 'REGAL',
+                    'product_code' => 'GIFT',
+                    'product_edition' => null,
+                    'classification' => 'BILLABLE',
+                    'classification_reason' => 'GIFT_PURCHASE',
+                    'status' => 'READY_FOR_PAYMENT',
+                    'currency' => 'EUR',
+                    'gross_amount' => $amount,
+                    'discount_amount' => '0.00',
+                    'net_amount' => $amount,
+                    'price_snapshot_json' => $priceSnapshot,
+                    'capacity_snapshot_json' => null,
+                    'tax_snapshot_json' => $taxSnapshot,
+                    'expires_at' => null,
+                    'created_by' => trim($createdBy) === '' ? 'pay-prisma-cat' : trim($createdBy),
+                ]);
+                $operation = $this->operations->findByUuid($db, $uuidOperation, true);
+                $created = true;
+            } catch (\PDOException $exception) {
+                if ((string) $exception->getCode() !== '23000') {
+                    throw $exception;
+                }
+                $operation = $this->operations->findByIdempotencyKey(
+                    $db,
+                    $operationKey,
+                    true
+                );
+                if ($operation === null) {
+                    throw $exception;
+                }
+            }
+        }
+
+        if ($operation === null) {
+            throw new \RuntimeException('Gift purchase operation could not be staged');
+        }
+
+        $this->assertOperation($operation, $giftId, $amount, $priceSnapshot);
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
+            || in_array(
+                strtoupper(trim((string) ($operation['STATUS'] ?? ''))),
+                ['PAID', 'INVOICED', 'COMPLETED'],
+                true
+            )
+        ) {
+            throw SifException::conflict('Gift purchase is already fiscally covered');
+        }
+
+        $uuidOperation = (string) $operation['UUID_OPERATION'];
+        $this->ensurePayer(
+            $db,
+            $uuidOperation,
+            $partyKey,
+            $buyerName,
+            $buyerNif,
+            $buyerEmail,
+            $amount,
+            $giftId
+        );
+        $uuidLine = $this->ensureLine(
+            $db,
+            $uuidOperation,
+            $partyKey,
+            $courseCode,
+            $courseTitle,
+            $amount,
+            $giftId,
+            $priceSnapshot
+        );
+
+        return [
+            'uuid_operation' => $uuidOperation,
+            'uuid_operation_line' => $uuidLine,
+            'uuid_intent' => $this->nullable($operation['UUID_INTENT'] ?? null),
+            'operation_created' => $created,
+            'idempotency_key' => $operationKey,
+        ];
+    }
+
+    public function attachIntent(\PDO $db, string $uuidOperation, string $uuidIntent): void
+    {
+        $this->operations->linkIntent($db, $uuidOperation, $uuidIntent);
+        $this->operations->updateStatus($db, $uuidOperation, 'INTENT_CREATED');
+    }
+
+    private function assertOperation(
+        array $operation,
+        int $giftId,
+        string $amount,
+        string $priceSnapshot
+    ): void {
+        $status = strtoupper(trim((string) ($operation['STATUS'] ?? '')));
+        if ((string) ($operation['IDEMPOTENCY_KEY'] ?? '') !== self::OPERATION_KEY_PREFIX . $giftId
+            || strtoupper((string) ($operation['OPERATION_TYPE'] ?? '')) !== 'GIFT_PURCHASE'
+            || strtoupper((string) ($operation['SOURCE_TYPE'] ?? '')) !== 'REGAL'
+            || (string) ($operation['SOURCE_ID'] ?? '') !== (string) $giftId
+            || strtoupper((string) ($operation['CURRENCY'] ?? '')) !== 'EUR'
+            || !$this->moneyEquals($operation['GROSS_AMOUNT'] ?? null, $amount)
+            || !$this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, '0.00')
+            || !$this->moneyEquals($operation['NET_AMOUNT'] ?? null, $amount)
+            || !in_array(
+                $status,
+                ['READY_FOR_PAYMENT', 'INTENT_CREATED', 'PAID', 'INVOICED', 'COMPLETED'],
+                true
+            )
+            || $this->canonicalJson((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''))
+                !== $this->canonicalJson($priceSnapshot)
+        ) {
+            throw SifException::conflict(
+                'Gift purchase operation conflicts with authoritative legacy gift'
+            );
+        }
+    }
+
+    private function ensurePayer(
+        \PDO $db,
+        string $uuidOperation,
+        string $partyKey,
+        string $name,
+        string $nif,
+        string $email,
+        string $amount,
+        int $giftId
+    ): void {
+        $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
+        if ($existing !== null) {
+            if ($this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
+                || (string) $existing['NOM_RAO'] !== $name
+                || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
+            ) {
+                throw SifException::conflict(
+                    'Gift purchase payer conflicts with authoritative legacy gift'
+                );
+            }
+            return;
+        }
+
+        $this->parties->insert($db, [
+            'uuid_operation' => $uuidOperation,
+            'party_key' => $partyKey,
+            'party_role' => 'PAYER',
+            'legacy_person_id' => null,
+            'nif_cif' => $nif,
+            'nom_rao' => $name,
+            'email' => $email === '' ? null : $email,
+            'product_code' => 'GIFT',
+            'product_edition' => null,
+            'line_amount' => $amount,
+            'snapshot_json' => $this->json([
+                'source' => 'legacy_gift_buyer',
+                'gift_id' => $giftId,
+            ]),
+        ]);
+    }
+
+    private function ensureLine(
+        \PDO $db,
+        string $uuidOperation,
+        string $partyKey,
+        string $courseCode,
+        string $courseTitle,
+        string $amount,
+        int $giftId,
+        string $priceSnapshot
+    ): string {
+        $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
+        if ($existing !== null) {
+            if ((string) $existing['PRODUCT_TYPE'] !== 'REGAL'
+                || (string) $existing['PRODUCT_CODE'] !== $courseCode
+                || (string) $existing['PARTICIPANT_PARTY_KEY'] !== $partyKey
+                || !$this->moneyEquals($existing['NET_AMOUNT'] ?? null, $amount)
+                || (string) $existing['PRICE_RULE_VERSION'] !== 'gift-purchase-v1'
+            ) {
+                throw SifException::conflict(
+                    'Gift purchase line conflicts with authoritative legacy gift'
+                );
+            }
+            return (string) $existing['UUID_LINE'];
+        }
+
+        $uuidLine = $this->uuids->generate();
+        $this->lines->insert($db, [
+            'uuid_line' => $uuidLine,
+            'uuid_operation' => $uuidOperation,
+            'parent_uuid_line' => null,
+            'line_type' => 'PRODUCT',
+            'order' => 1,
+            'product_type' => 'REGAL',
+            'product_code' => $courseCode,
+            'product_edition' => null,
+            'participant_party_key' => $partyKey,
+            'description' => 'Regal ' . $courseTitle,
+            'quantity' => '1.00',
+            'unit_price' => $amount,
+            'gross_amount' => $amount,
+            'discount_amount' => '0.00',
+            'net_amount' => $amount,
+            'tax_regime' => 'EXEMPT',
+            'tax_rate' => '0.00',
+            'tax_amount' => '0.00',
+            'exemption_reason' => 'E1',
+            'price_rule_version' => 'gift-purchase-v1',
+            'snapshot_json' => $priceSnapshot,
+            'status' => 'READY_FOR_PAYMENT',
+        ]);
+
+        return $uuidLine;
+    }
+
+    private function positiveInt(mixed $value, string $label): int
+    {
+        $raw = trim((string) $value);
+        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        return (int) $raw;
+    }
+
+    private function required(mixed $value, string $label): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            throw SifException::validation('Missing ' . $label);
+        }
+        return $value;
+    }
+
+    private function money(mixed $value, string $label): string
+    {
+        if (!is_numeric($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $amount = number_format((float) $value, 2, '.', '');
+        if ((float) $amount <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        return $amount;
+    }
+
+    private function moneyEquals(mixed $left, mixed $right): bool
+    {
+        return is_numeric($left)
+            && is_numeric($right)
+            && number_format((float) $left, 2, '.', '')
+                === number_format((float) $right, 2, '.', '');
+    }
+
+    private function canonicalNif(string $value): string
+    {
+        return strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($value)));
+    }
+
+    private function nullable(mixed $value): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+        return $value === '' ? null : $value;
+    }
+
+    private function json(array $value): string
+    {
+        return json_encode(
+            $value,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+    }
+
+    private function canonicalJson(string $json): string
+    {
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return $json;
+        }
+        return json_encode(
+            $this->canonicalize($decoded),
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+    }
+
+    private function canonicalize(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+        if (!$this->isList($value)) {
+            ksort($value);
+        }
+        return $value;
+    }
+
+    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+        return true;
+    }
+}

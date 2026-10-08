@@ -78,7 +78,18 @@ try {
     $giftId = is_array($gift) && is_numeric($gift['ID'] ?? null)
         ? (int) $gift['ID']
         : 0;
+    $snapshotOperation = is_array($snapshot) && is_array($snapshot['operation'] ?? null)
+        ? $snapshot['operation']
+        : null;
+    $snapshotOperationUuid = is_array($snapshotOperation)
+        ? trim((string) ($snapshotOperation['uuid'] ?? ''))
+        : '';
+    $snapshotLineUuid = is_array($snapshotOperation)
+        ? trim((string) ($snapshotOperation['line_uuid'] ?? ''))
+        : '';
     $result['checks']['gift_snapshot_identity_present'] = $giftId > 0;
+    $result['checks']['gift_snapshot_commercial_references_present'] =
+        $snapshotOperationUuid !== '' && $snapshotLineUuid !== '';
     $result['checks']['gift_snapshot_amount_matches_intent'] = is_array($gift)
         && is_numeric($gift['IMPORT'] ?? null)
         && is_array($intent)
@@ -98,22 +109,52 @@ try {
         trim((string) ($paymentStatus['uuid_payment'] ?? '')) !== '';
 
     $operation = null;
-    if ($giftId > 0) {
+    if ($snapshotOperationUuid !== '') {
         $stmt = $db->prepare(
-            "SELECT UUID_OPERATION, UUID_FACTURA, UUID_PAYMENT, STATUS
+            "SELECT UUID_OPERATION, UUID_INTENT, UUID_FACTURA, UUID_PAYMENT,
+                    STATUS, SOURCE_TYPE, SOURCE_ID, NET_AMOUNT
              FROM commercial_operation
-             WHERE OPERATION_TYPE='GIFT_PURCHASE' AND SOURCE_TYPE='REGAL' AND SOURCE_ID=?
+             WHERE UUID_OPERATION=?
              LIMIT 1"
         );
-        $stmt->execute([(string) $giftId]);
+        $stmt->execute([$snapshotOperationUuid]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         $operation = is_array($row) ? $row : null;
     }
 
-    $result['checks']['gift_purchase_operation_present'] = is_array($operation);
+    $result['checks']['gift_purchase_operation_present'] = is_array($operation)
+        && (string) ($operation['UUID_OPERATION'] ?? '') === $snapshotOperationUuid
+        && (string) ($operation['UUID_INTENT'] ?? '') === (string) ($intent['UUID_INTENT'] ?? '')
+        && strtoupper((string) ($operation['SOURCE_TYPE'] ?? '')) === 'REGAL'
+        && (string) ($operation['SOURCE_ID'] ?? '') === (string) $giftId
+        && strtoupper((string) ($operation['STATUS'] ?? '')) === 'PAID'
+        && money($operation['NET_AMOUNT'] ?? null) === money($intent['EXPECTED_AMOUNT'] ?? null);
     $result['checks']['gift_purchase_links_invoice_payment'] = is_array($operation)
         && (string) ($operation['UUID_FACTURA'] ?? '') === (string) ($paymentStatus['uuid_factura'] ?? '')
         && (string) ($operation['UUID_PAYMENT'] ?? '') === (string) ($paymentStatus['uuid_payment'] ?? '');
+
+    $lineEvidence = null;
+    if ($snapshotOperationUuid !== '' && $snapshotLineUuid !== '') {
+        $stmt = $db->prepare(
+            'SELECT col.UUID_LINE, col.UUID_OPERATION, col.NET_AMOUNT,
+                    oil.LINKED_AMOUNT, fl.UUID_FACTURA
+             FROM commercial_operation_line col
+             LEFT JOIN operation_line_invoice_link oil ON oil.UUID_LINE = col.UUID_LINE
+             LEFT JOIN factura_linia fl ON fl.ID = oil.FACTURA_LINE_ID
+             WHERE col.UUID_LINE = ? AND col.UUID_OPERATION = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$snapshotLineUuid, $snapshotOperationUuid]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        $lineEvidence = is_array($row) ? $row : null;
+    }
+    $result['checks']['gift_commercial_line_materialised'] =
+        is_array($lineEvidence)
+        && (string) ($lineEvidence['UUID_LINE'] ?? '') === $snapshotLineUuid
+        && money($lineEvidence['NET_AMOUNT'] ?? null) === money($intent['EXPECTED_AMOUNT'] ?? null)
+        && money($lineEvidence['LINKED_AMOUNT'] ?? null) === money($intent['EXPECTED_AMOUNT'] ?? null)
+        && (string) ($lineEvidence['UUID_FACTURA'] ?? '') ===
+            (string) ($paymentStatus['uuid_factura'] ?? '');
 
     $entitlement = null;
     if (is_array($operation)) {
@@ -140,6 +181,7 @@ try {
         'uuid_factura' => $paymentStatus['uuid_factura'] ?? null,
         'uuid_payment' => $paymentStatus['uuid_payment'] ?? null,
         'uuid_operation' => $operation['UUID_OPERATION'] ?? null,
+        'uuid_operation_line' => $snapshotLineUuid !== '' ? $snapshotLineUuid : null,
         'uuid_entitlement' => $entitlement['UUID_ENTITLEMENT'] ?? null,
     ];
 } catch (Throwable $exception) {
