@@ -23,6 +23,12 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('new LegacySyncService(new LegacySyncRepository())', $source);
         Assert::stringContainsString('new LegacyGroupSnapshotRepository()', $source);
         Assert::stringContainsString('new LegacyGroupInvoicePayloadBuilder()', $source);
+        Assert::stringContainsString('group_commercial_staging_present', $source);
+        Assert::stringContainsString('group_web_gate_present', $source);
+        Assert::stringContainsString('commercial_operation_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
         Assert::stringContainsString('$service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder)', $source);
         Assert::stringContainsString('--sync-legacy', $source);
