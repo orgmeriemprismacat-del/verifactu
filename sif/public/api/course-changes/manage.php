@@ -106,7 +106,8 @@ try {
         new CourseChangePreviewService(
             $db,
             new InvoiceReadRepository(),
-            new CourseChangeImpactClassifier()
+            new CourseChangeImpactClassifier(),
+            $funds
         ),
         new CourseChangeEconomicPlanner(),
         $courseChanges,
