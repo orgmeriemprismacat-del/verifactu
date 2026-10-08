@@ -81,8 +81,11 @@ on:
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/web-actual/ajax/enviarInscripcioTaller.php"
       - "documentacio/05-governanca-operacio/**"
+      - "documentacio-pendent-validacio/05-governanca-operacio/**"
       - "documentacio/06-fitxes-funcionals/**"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/**"
       - "documentacio/07-uml-integrat/**"
+      - "documentacio-pendent-validacio/07-uml-integrat/**"
       - ".github/workflows/sif-checks.yml"
   workflow_dispatch:
 
