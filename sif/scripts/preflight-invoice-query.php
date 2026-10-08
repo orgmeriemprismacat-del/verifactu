@@ -44,6 +44,7 @@ $checks = [
     'uc080_document_enabled' => !$qualifiedEnvironment || $documentEnabled,
     'invoice_full_read_roles_configured' => $fullRoles !== [],
     'invoice_any_read_role_configured' => $fullRoles !== [] || $minimalRoles !== [],
+    'invoice_read_role_sets_disjoint' => array_intersect($fullRoles, $minimalRoles) === [],
     'invoice_query_max_results_valid' => $maxResults >= 1 && $maxResults <= 100,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
     'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
