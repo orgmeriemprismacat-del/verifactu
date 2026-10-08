@@ -14,8 +14,12 @@ final class ManualGiftInvoiceService
         private ManualGiftInvoicePayloadBuilder $manualPayloads,
         private InvoiceService $invoices,
         private ?\PDO $sifDb = null,
-        private ?GiftEntitlementIssuerService $giftEntitlements = null
+        private ?GiftEntitlementIssuerService $giftEntitlements = null,
+        private ?GiftPurchaseCommercialStager $commercialStager = null
     ) {
+        $this->commercialStager ??= new GiftPurchaseCommercialStager(
+            new UuidGenerator()
+        );
     }
 
     public function issueByGiftIdFromManualPayment(\PDO $legacyDb, int $giftId, array $input): array
@@ -49,6 +53,26 @@ final class ManualGiftInvoiceService
         }
 
         $payload = $this->manualPayloads->buildFromSnapshot($snapshot, $input);
+        if ($this->sifDb === null) {
+            throw new \RuntimeException(
+                'Manual gift invoice requires SIF DB for commercial coverage.'
+            );
+        }
+
+        $createdBy = trim((string) (
+            $payload['created_by'] ?? $input['created_by'] ?? 'passar-pagaments-regal'
+        ));
+        $staged = $this->commercialStager->stage(
+            $this->sifDb,
+            $gift,
+            $createdBy,
+            'INTRANET',
+            true
+        );
+        $payload['uuid_operation'] = (string) $staged['uuid_operation'];
+        $payload['lines'][0]['uuid_operation_line'] =
+            (string) $staged['uuid_operation_line'];
+
         $result = $this->invoices->issueInvoice($payload);
 
         if ($this->sifDb !== null) {
