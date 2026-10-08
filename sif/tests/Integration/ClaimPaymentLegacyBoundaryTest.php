@@ -82,8 +82,23 @@ PHP;
         );
 
         Assert::stringContainsString(
-            'updateSendMsg_AlumnCertClaimPayDefaulter',
+            'updCampReclamatDefaulter',
             $block
+        );
+        Assert::stringContainsString(
+            '__sendMsgAlumn_FinalClaimEconomicOnly',
+            $block
+        );
+        Assert::stringContainsString(
+            '__sendMsgRespGrup_LastClaimPay',
+            $block
+        );
+        Assert::same(
+            false,
+            str_contains(
+                $block,
+                'updateSendMsg_AlumnCertClaimPayDefaulter'
+            )
         );
         Assert::same(
             false,
@@ -92,6 +107,14 @@ PHP;
         Assert::same(
             false,
             str_contains($block, 'updCampInscripcioBaixaMorosBD')
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'INSC CURS')
+        );
+        Assert::same(
+            false,
+            str_contains($block, 'CERTIFICAT')
         );
     }
 
