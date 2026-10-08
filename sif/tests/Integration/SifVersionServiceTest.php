@@ -283,6 +283,40 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testRuntimeInspectorRejectsSpoofedUc010UniqueIndexDefinition(): void
+    {
+        $db = TestDatabase::fresh();
+        [, $dir, $config] = $this->service($db);
+
+        try {
+            $db->exec(
+                'ALTER TABLE sif_version_activation
+                 DROP INDEX uq_sif_version_activation_once,
+                 ADD UNIQUE KEY uq_sif_version_activation_once (ID)'
+            );
+
+            $runtime = (new RuntimeVersionInspector(
+                $dir,
+                new MigrationRunner(dirname(__DIR__, 2) . '/database')
+            ))->inspect($db, $config);
+
+            Assert::same(
+                false,
+                $runtime['schema_checks']['uc010_single_activation_per_version_index'] ?? true
+            );
+            Assert::same(false, $runtime['schema_verified']);
+            Assert::same(false, $runtime['complete']);
+        } finally {
+            $db->exec(
+                'ALTER TABLE sif_version_activation
+                 DROP INDEX uq_sif_version_activation_once,
+                 ADD UNIQUE KEY uq_sif_version_activation_once (UUID_VERSION)'
+            );
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testDatabaseGuardsSingleActiveAndImmutableActivationJournal(): void
     {
         $db = TestDatabase::fresh();
