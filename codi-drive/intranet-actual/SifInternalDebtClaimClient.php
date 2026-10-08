@@ -48,10 +48,15 @@ final class SifInternalDebtClaimClient
         ];
 
         foreach ([
+            'enrollment_at',
+            'course_start_at',
+            'course_end_at',
+            'enrollment_state',
             'last_notice_at',
             'uuid_factura',
             'payer_type',
             'payer_key_hash',
+            'pending_amount',
         ] as $field) {
             if (isset($context[$field])
                 && trim((string) $context[$field]) !== ''
