@@ -33,7 +33,9 @@ Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han 
 | USOC entitat | `INSCRIPCIO/USOC_ENTITY`, vinculada a factura alumne | **AUXILIAR / NO CREA SEGON ORIGIN** | És cofinançament explícit; no ha de competir com un segon claim `ORIGIN` |
 | Grup / empresa amb participants | cada participant queda com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER PARTICIPANT** | La factura de grup cobreix fiscalment cadascuna de les inscripcions participants |
 | Pack | relació `PACK` + cada component com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER COMPONENT** | El pack és una factura agregada, però cada curs/inscripció component conserva origin fiscal directe |
-| Cancel·lació/anul·lació sense rectificativa fiscal | depèn de l'estat fiscal existent | **NEEDS_REVIEW** | No s'ha d'ignorar una factura ja emesa només perquè el procés funcional s'hagi cancel·lat |
+| Factura original posteriorment `RECTIFIED` | conserva `INSCRIPCIO/ORIGIN` històric | **NEEDS_REVIEW PER UC-004** | La rectificació no allibera genèricament l'origen; una reemissió ha de passar pel flux fiscal explícit |
+| Canvi de curs amb `RECTIFY_AND_REISSUE` | original + rectificativa + factura reemesa | **CLAIM ORIGINAL CONSERVAT; NOU ORIGIN AL DESTÍ** | La fase acadèmica exigeix que la factura reemesa cobreixi `target_enrollment_id` com `INSCRIPCIO/ORIGIN` |
+| Cancel·lació/anul·lació sense resolució fiscal explícita | depèn de l'estat fiscal existent | **NEEDS_REVIEW** | No s'ha d'ignorar una factura ja emesa només perquè el procés funcional s'hagi cancel·lat |
 
 ## 3. Comportament fail-closed actual
 
@@ -90,6 +92,8 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Relacions `INSCRIPCIO/PARTICIPANT` ignorades per coverage:** IMPLEMENTAT + TEST.
 - **Rectificatives `RECTIFICATIVA/RECTIFIES` fora del claim d'origen:** IMPLEMENTAT + TEST.
 - **Cobertura històrica/migrada amb `INSCRIPCIO/ORIGIN`:** BLOQUEIG `NEEDS_REVIEW` + TEST.
+- **Origin `RECTIFIED`:** continua en `NEEDS_REVIEW` per UC-004 + TEST.
+- **Canvi de curs amb reemissió:** factura nova obligada a cobrir la nova inscripció destí com `INSCRIPCIO/ORIGIN` + TEST.
 - **Matriu d'excepcions documentada:** AQUEST DOCUMENT.
 - **Quotes manuals sobre una sola factura:** RESOLT · múltiples cobraments, un únic origin fiscal.
 - **Curs Redsys fraccionat:** RESOLT semànticament · múltiples factures parcials sobre el mateix `INSCRIPCIO/ORIGIN`; prova executable afegida. Per UC-004 qualsevol cobertura parcial existent continua bloquejant/requerint review.
