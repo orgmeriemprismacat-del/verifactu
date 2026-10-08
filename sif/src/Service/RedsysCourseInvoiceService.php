@@ -61,9 +61,16 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $result = $this->issueInvoiceOrRegisterCoveredPayment($sifDb, $payload);
         $result = $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $result);
+        $paymentStatus = trim((string) ($result['status']['payment'] ?? ''));
+        if ($paymentStatus === '') {
+            $paymentStatus = $this->invoicePaymentStatus(
+                $sifDb,
+                (string) ($result['uuid_factura'] ?? '')
+            );
+        }
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
-            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
+            'estat_cobrament' => $paymentStatus,
         ];
 
         return $result;
@@ -125,8 +132,8 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
     }
 
     /**
-     * Independent post-commit promotion step. InvoiceService has already
-     * committed the real invoice/payment; any failure below is retried by the
+     * Independent post-commit promotion step. The fiscal/economic result has
+     * already been committed; any failure below is retried by the
      * Redsys job with the existing invoice's idempotency key.
      *
      * NOT_STAGED must be monitored: we refuse to infer secretary approval or
@@ -192,6 +199,28 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         }
 
         return $invoiceResult;
+    }
+
+    private function invoicePaymentStatus(\PDO $db, string $uuidFactura): string
+    {
+        $uuidFactura = trim($uuidFactura);
+        if ($uuidFactura === '') {
+            throw SifException::conflict('Course result has no invoice for payment status');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT ESTAT_COBRAMENT
+             FROM factura
+             WHERE UUID_FACTURA = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$uuidFactura]);
+        $status = $stmt->fetchColumn();
+        if ($status === false || trim((string) $status) === '') {
+            throw SifException::conflict('Course invoice payment status could not be resolved');
+        }
+
+        return (string) $status;
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
