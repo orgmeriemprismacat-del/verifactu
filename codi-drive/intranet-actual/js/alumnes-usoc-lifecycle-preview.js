@@ -28,6 +28,10 @@
         var month = String($('#dades-canvi #dades-canvi-mes .element-selected').text() || '').trim();
         var course = String($('#dades-canvi #dades-canvi-curs .element-selected').text() || '').trim();
         var changeNumber = typeof numeroCanvi !== 'undefined' ? Number(numeroCanvi) : -1;
+        var reason = String($('#dades-nou-registre #motiu-canvi').val() || '').trim();
+        var observations = String($('#dades-nou-registre #obs-canvi').val() || '').trim();
+        var suppressEmail =
+            $('#dades-nou-registre #no-enviar-correu-alumne').prop('checked') === true;
 
         if (
             !/^\d+$/.test(id)
@@ -36,6 +40,7 @@
             || !month
             || month.toLowerCase().indexOf('triar') !== -1
             || !course
+            || !reason
             || !Number.isInteger(changeNumber)
             || changeNumber < 0
             || changeNumber > 4
@@ -46,6 +51,9 @@
         return {
             id_insc: Number(id),
             change_number: changeNumber,
+            reason: reason,
+            observations: observations,
+            suppress_email: suppressEmail,
             target: {
                 year: year,
                 month: month,
