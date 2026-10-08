@@ -70,6 +70,29 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::stringContainsString('TIPUS does not match NUM series', $result['items'][0]['reason']);
     }
 
+    public function testInventoryBlocksRectifyingLegacyRowWithoutLineage(): void
+    {
+        $db = $this->fixture();
+        $db->exec(
+            "UPDATE factures
+             SET TIPUS = 'R',
+                 num = 'R2024/000123',
+                 factura_relacionada = NULL
+             WHERE id = 9123"
+        );
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+
+        Assert::same('INVALID_LEGACY_INVOICE', $result['items'][0]['status']);
+        Assert::same(1, $result['summary']['invalid_legacy']);
+        Assert::same(1, $result['summary']['blocking']);
+        Assert::stringContainsString(
+            'missing factura_relacionada',
+            $result['items'][0]['reason']
+        );
+        Assert::same(false, $result['fully_reconciled']);
+    }
+
     public function testInventoryMarksMissingInvoiceWithoutWritingSif(): void
     {
         $db = $this->fixture();
