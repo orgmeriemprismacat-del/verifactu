@@ -10,10 +10,22 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 $groupedPaymentCookie = 'grouped_payment_access';
 $groupedPaymentCookiePath = '/ajax/';
 
+$clearPackConfirmationCookie = static function () {
+    setcookie('uc015_pack_confirmation', '', [
+        'expires' => time() - 3600,
+        'path' => '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php',
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
 $setGroupedPaymentCookie = static function ($token) use (
     $groupedPaymentCookie,
-    $groupedPaymentCookiePath
+    $groupedPaymentCookiePath,
+    $clearPackConfirmationCookie
 ) {
+    $clearPackConfirmationCookie();
     setcookie($groupedPaymentCookie, $token, [
         'expires' => time() + 86400,
         'path' => $groupedPaymentCookiePath,
