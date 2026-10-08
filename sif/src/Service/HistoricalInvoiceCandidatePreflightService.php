@@ -50,6 +50,7 @@ final class HistoricalInvoiceCandidatePreflightService
                 'num_visible' => (string) $payload['num_visible'],
                 'idempotency_key_hash' => hash('sha256', (string) $payload['idempotency_key']),
                 'mode' => $mode,
+                'source_comparison' => $this->sourceComparison($payload),
             ];
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
@@ -57,6 +58,66 @@ final class HistoricalInvoiceCandidatePreflightService
             }
             throw $exception;
         }
+    }
+
+    private function sourceComparison(array $payload): array
+    {
+        $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
+        $totals = is_array($payload['totals'] ?? null) ? $payload['totals'] : [];
+
+        return [
+            'num_visible' => (string) ($payload['num_visible'] ?? ''),
+            'issue_date' => substr((string) ($payload['issue_date'] ?? ''), 0, 10),
+            'payment_date' => $this->dateOrNull($payload['payment_date'] ?? null),
+            'billing_nif_fingerprint' => $this->fingerprint(
+                strtoupper(trim((string) ($billing['nif'] ?? '')))
+            ),
+            'billing_name_fingerprint' => $this->fingerprint(
+                trim((string) ($billing['name'] ?? ''))
+            ),
+            'billing_address_fingerprint' => $this->fingerprint(
+                trim((string) ($billing['address'] ?? ''))
+            ),
+            'billing_cp_fingerprint' => $this->fingerprint(
+                trim((string) ($billing['cp'] ?? ''))
+            ),
+            'billing_city_fingerprint' => $this->fingerprint(
+                trim((string) ($billing['city'] ?? ''))
+            ),
+            'total' => number_format((float) ($totals['total'] ?? 0), 2, '.', ''),
+            'factura_relacionada' => $this->historicalRelatedInvoice(
+                $payload['relations'] ?? []
+            ),
+            'legacy_e_fact' => (int) ($payload['legacy_e_fact'] ?? 0),
+        ];
+    }
+
+    private function historicalRelatedInvoice(array $relations): ?int
+    {
+        foreach ($relations as $relation) {
+            if (!is_array($relation)
+                || strtoupper(trim((string) ($relation['source_type'] ?? '')))
+                    !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+
+            $value = $relation['factura_relacionada'] ?? null;
+            return is_int($value) && $value > 0 ? $value : null;
+        }
+
+        return null;
+    }
+
+    private function fingerprint(string $value): ?string
+    {
+        return $value === '' ? null : hash('sha256', $value);
+    }
+
+    private function dateOrNull(mixed $value): ?string
+    {
+        $value = trim((string) ($value ?? ''));
+        return $value === '' ? null : substr($value, 0, 19);
     }
 
     private function assertLegacyIdentity(
