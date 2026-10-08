@@ -68,7 +68,15 @@ $checks = [
     'internal_api_secret_configured' => configuredValue($secret),
     'internal_api_secret_strong' => strlen($secret) >= 32,
     'invoice_query_signed_path_configured' => $querySignedPath !== '',
+    'invoice_query_signed_path_matches_url' => urlPathMatchesSignedPath(
+        $invoiceApiUrl,
+        $querySignedPath
+    ),
     'document_signed_path_configured' => $documentSignedPath !== '',
+    'document_signed_path_matches_url' => urlPathMatchesSignedPath(
+        $documentApiUrl,
+        $documentSignedPath
+    ),
     'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
     'intranet_allowed_origins_secure' => !$qualifiedEnvironment
         || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
@@ -189,6 +197,16 @@ function secureInternalUrl(string $url, bool $qualifiedEnvironment): bool
     return $allowLocalHttp
         && $scheme === 'http'
         && in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+}
+
+function urlPathMatchesSignedPath(string $url, string $signedPath): bool
+{
+    $urlPath = (string) parse_url($url, PHP_URL_PATH);
+    $signedPath = '/' . ltrim(trim($signedPath), '/');
+
+    return $urlPath !== ''
+        && $signedPath !== '/'
+        && str_ends_with($urlPath, $signedPath);
 }
 
 function allOriginsHttps(array $origins): bool
