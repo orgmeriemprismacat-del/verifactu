@@ -226,7 +226,14 @@ final class PaymentRepository
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 
-        return number_format((float) $stmt->fetchColumn(), 2, '.', '');
+        $value = $stmt->fetchColumn();
+        if ($value === false) {
+            return '0.00';
+        }
+
+        return $this->amountFromCents(
+            $this->toCents((string) $value)
+        );
     }
 
     private function claimExternalReceipts(
@@ -492,6 +499,17 @@ final class PaymentRepository
         $cents = ((int) $whole * 100) + (int) $decimal;
 
         return $negative ? -$cents : $cents;
+    }
+
+    private function amountFromCents(int $cents): string
+    {
+        $negative = $cents < 0;
+        $absolute = abs($cents);
+        $value = intdiv($absolute, 100)
+            . '.'
+            . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+
+        return $negative ? '-' . $value : $value;
     }
 
     private function hashPayload(array $payload): string
