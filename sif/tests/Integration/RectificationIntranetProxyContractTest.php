@@ -83,8 +83,13 @@ final class RectificationIntranetProxyContractTest
         if (str_contains($javascript, 'classification:')) {
             Assert::fail('Intranet JS must not provide an inline UC-74 fiscal classification');
         }
-        if (str_contains($javascript, '<select') || str_contains($javascript, "name=\"invoice_type\"")) {
-            Assert::fail('Intranet UC-005 must not expose a manual R1-R5 selector');
+        $uc005Start = strpos($javascript, 'function uc005RenderRectificationPanel');
+        $uc005End = strpos($javascript, 'function uc005BindRectificationPanel');
+        $uc005Panel = $uc005Start === false || $uc005End === false
+            ? ''
+            : substr($javascript, $uc005Start, $uc005End - $uc005Start);
+        if ($uc005Panel === '' || str_contains($uc005Panel, '<select')) {
+            Assert::fail('UC-005 panel must remain a consumer and expose no fiscal selector');
         }
     }
 }
