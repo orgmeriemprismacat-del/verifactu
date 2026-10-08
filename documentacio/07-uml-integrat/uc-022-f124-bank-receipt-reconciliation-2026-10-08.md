@@ -235,6 +235,18 @@ Per tant:
 - no s'ha de declarar la pantalla legacy com a adaptador SIF complet fins aquest
   cutover.
 
+## 10b. Auditoria incremental (08/10/2026) — validació de la longitud del receipt
+
+El límit físic de `payment_external_receipt_claim.RECEIPT_VALUE` és **VARCHAR(120)** a la migració `2026_10_04_000033_add_payment_external_receipt_claim.sql`. Abans, `BankReceiptPaymentService::register()` acceptava identificadors externs sense límit explícit i podia acabar en una excepció SQL en crear la claim, després d'haver resolt factures.
+
+Ara es rebutja el rebut amb `external_receipt_id` de més de **120 caràcters UTF-8** mitjançant error de validació 422 abans de qualsevol escriptura.
+
+Proves noves a `BankReceiptPaymentServiceTest`:
+- `testRejectsExternalReceiptIdsBeyondGlobalClaimSchemaLimit`: BANK_REFERENCE i PROVIDER_REF de 121 caràcters, error 422, zero payments i zero claims.
+- `testAcceptsExternalReceiptAtGlobalClaimSchemaBoundary`: 120 caràcters, creació normal d'un únic moviment i claim.
+
+Aquesta revisió és **estàtica**: GitHub Actions està temporalment inoperatiu. Cal executar localment PHP/MySQL 8, verificar concurrència sobre el mateix receipt en dues connexions, reintents cross-channel, auditories atòmiques, endpoint HMAC i permisos. El registre bancari real continua sent una verificació externa/humana. L'UI legacy GET encara no s'ha migrat.
+
 ## 11. Estat
 
 **CORE IMPLEMENTAT EN BRANCA / API + AUDITORIA + PREFLIGHT IMPLEMENTATS /
