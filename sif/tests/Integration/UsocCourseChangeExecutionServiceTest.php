@@ -147,6 +147,9 @@ final class UsocCourseChangeExecutionServiceTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM operational_event WHERE STATUS = 'COMPLETED_WITH_PENDING'"
         )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM notification_outbox"
+        )->fetchColumn());
     }
 
     public function testAeatConfigurationFailureHappensBeforeSourceRectification(): void
