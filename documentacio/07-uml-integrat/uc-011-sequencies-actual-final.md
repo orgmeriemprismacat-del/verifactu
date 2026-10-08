@@ -118,6 +118,59 @@ else no governada
 end
 ~~~
 
-## 4. Seqüència productiva encara pendent
+## 4. Seqüència productiva governada · FINAL tècnic
 
-Abans d'un lot real encara cal autorització productiva, executar inventari/custòdia a `sif_pre`, validar cada candidat amb el mateix Builder + preflight transaccional i conservar l'evidència de reconciliació.
+~~~mermaid
+sequenceDiagram
+autonumber
+actor O as Operador autoritzat
+participant CLI as process-historical-invoice-migration.php
+participant AUTH as InternalApiAuthenticator
+participant AR as InternalApiRequestRepository
+participant EV as PreflightEvidenceVerifier
+participant G as HistoricalInvoiceProductionGate
+participant B as PayloadBuilderFactory
+participant S as MigrationService
+participant DB as SIF
+
+O->>CLI: payload + batch + HMAC + evidència sif_pre
+CLI->>DB: connect
+CLI->>AUTH: authenticate(raw payload, POST, signed_path)
+AUTH->>AR: claim request_id
+AR->>DB: INSERT internal_api_request
+alt HMAC/temps/request/actor/rol/replay invàlid
+ AUTH--xCLI: 401/409
+else autenticat
+ AUTH-->>CLI: actor + roles + request_id
+ CLI->>CLI: intersectar production_roles
+ alt rol no autoritzat
+  CLI--xO: 403
+ else rol autoritzat
+  CLI->>EV: verify(evidence file, SHA256 raw payload)
+  EV->>EV: private/outside tree + preproduction + ready + checks + payload_hash
+  alt evidència invàlida o no cobreix payload
+   EV--xCLI: fail closed
+  else evidència exacta
+   EV-->>CLI: preflight_evidence_hash
+   CLI->>G: assertProductionAllowed(batch,payload,evidence,issuer,role)
+   G->>G: gate privat + release/batch/issuer/role/payload/evidence + expiry
+   alt gate tancat
+    G--xCLI: fail closed
+   else gate aprovat
+    CLI->>B: fromConfig(single issuer)
+    B-->>CLI: builder estricte
+    CLI->>S: importHistoricalInvoice(payload + actor autenticat)
+    S->>DB: transacció UC-011 normal
+    S-->>CLI: resultat
+    CLI-->>O: production_authorized=true + hashes/context
+   end
+  end
+ end
+end
+~~~
+
+**Regla d'entrega:** el gate de producció no substitueix el preflight. Autoritza només el mateix SHA-256 de payload que consta en una evidència privada de `sif_pre`, i el gate incorpora també el SHA-256 d'aquesta evidència.
+
+## 5. Evidència encara necessària
+
+El flux tècnic existeix, però abans d'activar-lo cal executar a `sif_pre` inventari, preflight de tots els candidats, custòdia i cut-over, conservar el JSON d'evidència privat i generar/aprovar el gate real del lot.
