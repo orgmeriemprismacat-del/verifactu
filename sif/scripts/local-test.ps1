@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Test','TestUc015','Migrate','Preflight','GoNoGo','Start','Stop')]
+    [ValidateSet('Test','TestUc015','ValidateConsolidated','Migrate','Preflight','GoNoGo','Start','Stop')]
     [string]$Action = 'Test'
 )
 $ErrorActionPreference = 'Stop'
@@ -30,11 +30,18 @@ try {
     $relative = switch ($Action) {
         'Test' { 'sif/tests/run-tests.php' }
         'TestUc015' { 'sif/tests/run-uc015-tests.php' }
+        'ValidateConsolidated' { 'sif/scripts/validate-consolidated-main.php' }
         'Migrate' { 'sif/scripts/run-migrations.php' }
         'Preflight' { 'sif/scripts/preflight-sif.php' }
         'GoNoGo' { 'sif/scripts/go-no-go-preproduction.php' }
     }
-    & $php (Join-Path $repo $relative)
+    if ($Action -eq 'ValidateConsolidated') {
+        # The PHP tool rechecks SIF_ENV, localhost sif_test* and PDO connectivity
+        # before invoking the destructive test runner.
+        & $php (Join-Path $repo $relative) '--run-tests'
+    } else {
+        & $php (Join-Path $repo $relative)
+    }
     $result = $LASTEXITCODE
 } finally {
     foreach ($name in $previous.Keys) {
