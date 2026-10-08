@@ -90,6 +90,7 @@ final class RuntimeVersionInspector
             'uc010_version_status_check' => false,
             'uc010_activation_status_check' => false,
             'uc010_state_singleton_check' => false,
+            'uc010_declaration_status_check' => false,
             'uc010_trigger_activation_no_update' => false,
             'uc010_trigger_activation_no_delete' => false,
             'uc010_trigger_state_no_delete' => false,
@@ -123,6 +124,7 @@ final class RuntimeVersionInspector
             ['uc010_version_status_check', 'sif_version', 'chk_sif_version_status_uc010'],
             ['uc010_activation_status_check', 'sif_version_activation', 'chk_sif_version_activation_status_uc010'],
             ['uc010_state_singleton_check', 'sif_version_state', 'chk_sif_version_state_singleton_uc010'],
+            ['uc010_declaration_status_check', 'sif_declaration', 'chk_sif_declaration_status_uc010'],
         ] as [$key, $table, $name]) {
             $constraint->execute([$table, $name, 'CHECK']);
             $checks[$key] = (int) $constraint->fetchColumn() > 0;
