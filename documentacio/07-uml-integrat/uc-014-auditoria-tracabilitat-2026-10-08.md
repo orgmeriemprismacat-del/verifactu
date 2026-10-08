@@ -14,7 +14,7 @@ Estat 08/10:
 
 | Bloc | Documentat | Implementat | Verificat | Pendent |
 | --- | --- | --- | --- | --- |
-| Link pagament/confirmació | revalidat | **hardening a branca:** AES-256-GCM + purpose; compat v1 | tests incorporats al gate | executar gate real |
+| Link pagament/confirmació | revalidat | **hardening a branca:** AES-256-GCM + purpose + expiració; compat v1 temporal | tests incorporats al gate | executar gate real |
 | POST final navegador | revalidat | **hardening a branca:** token HMAC 30 min IDPAG+ID_INSC | tests incorporats | executar gate real |
 | Checkout URL/host | revalidat | configurable + host esperat | boundary incorporat | configurar entorn |
 | Intenció SIF | sí | sí | CI històrica | Redsys real |
@@ -47,6 +47,7 @@ Corregit a la branca:
 
 - `LegacyPaymentToken::issue()` emet `v2` amb AES-256-GCM.
 - `purpose=payment|confirmation` entra com AAD.
+- el plaintext v2 incorpora `ID + expires_at`; `UC014_COURSE_LINK_TTL_SECONDS` és obligatori per emetre i els tokens expirats fallen tancat.
 - un token de confirmació no serveix com a token de pagament.
 - v1 queda **desactivat per defecte**; només es pot obrir una finestra temporal explícita amb `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` i el preflight impedeix DRAIN/CUTOVER mentre sigui activa.
 - els emissors `enviarInscripcio.php` i `enviarInscripcio2.php` deixen de construir manualment l'envelope CBC.
@@ -153,6 +154,8 @@ Cobertura nova:
 - v1 desactivat per defecte + finestra temporal/expirada;
 - IV GCM manipulat → rebuig;
 - cross-purpose confirmation/payment → rebuig;
+- link v2 expirat → rebuig;
+- emissió v2 sense `UC014_COURSE_LINK_TTL_SECONDS` → fail-closed;
 - compatibilitat v1;
 - checkout token IDPAG/ID_INSC;
 - token manipulat;
@@ -219,6 +222,7 @@ No secretes:
 - `SIF_REDSYS_EXPECTED_PAY_HOST`;
 - `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
 - `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` — buit per defecte; només migració temporal.
+- `UC014_COURSE_LINK_TTL_SECONDS` — TTL dels links v2; valor explícit entre 300 segons i 1 any.
 
 Preflight legacy addicional: `legacy_factures_table`, `legacy_inscripcions_transactional` i `legacy_factures_transactional` han de ser verds abans de confiar en el fallback.
 
