@@ -329,6 +329,32 @@ final class IncidentRepository
         }
     }
 
+    public function aeatQueueReviewIncidentsForUpdate(
+        \PDO $db,
+        string $uuidFactura,
+        int $queueId
+    ): array {
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if ($uuidFactura === '' || $queueId < 1) {
+            throw SifException::validation('Invalid AEAT queue incident lookup');
+        }
+
+        $prefix = 'Queue ID ' . $queueId . ':%';
+        $stmt = $db->prepare(
+            "SELECT *
+             FROM errors_verifactu
+             WHERE UUID_FACTURA = ?
+               AND ESTAT IN ('OPEN', 'IN_PROGRESS')
+               AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+               AND DETAILS LIKE ?
+             ORDER BY ID
+             FOR UPDATE"
+        );
+        $stmt->execute([$uuidFactura, $prefix]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
     public function resolveAeatQueueReview(\PDO $db, string $uuidFactura, int $queueId): int
     {
         $prefix = 'Queue ID ' . $queueId . ':%';
