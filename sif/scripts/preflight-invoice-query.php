@@ -31,11 +31,13 @@ $checks = [
     'php_openssl' => extension_loaded('openssl'),
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
     'invoice_full_read_roles_configured' => $fullRoles !== [],
+    'invoice_read_roles_not_placeholders' => rolesAreConfigured($fullRoles, $minimalRoles),
     'invoice_any_read_role_configured' => $fullRoles !== [] || $minimalRoles !== [],
     'invoice_read_role_sets_disjoint' => array_intersect($fullRoles, $minimalRoles) === [],
     'invoice_query_max_results_valid' => $maxResults >= 1 && $maxResults <= 100,
-    'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
-    'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
+    'internal_api_key_id_configured' => configuredValue((string) ($internalApi['key_id'] ?? '')),
+    'internal_api_secret_configured' => configuredValue((string) ($internalApi['secret'] ?? '')),
+    'internal_api_secret_strong' => strlen((string) ($internalApi['secret'] ?? '')) >= 32,
     'internal_api_clock_skew_valid' => $maxClockSkew >= 30 && $maxClockSkew <= 900,
     'invoice_query_signed_path_configured' => trim((string) ($internalApi['signed_path'] ?? '')) !== '',
     'document_signed_path_configured' => trim((string) ($internalApi['document_signed_path'] ?? '')) !== '',
@@ -208,4 +210,24 @@ function uniqueIndexCoversColumn(\PDO $db, string $table, string $column): bool
     $statement->execute([$table, $column]);
 
     return $statement->fetchColumn() !== false;
+}
+
+
+function configuredValue(string $value): bool
+{
+    $value = trim($value);
+
+    return $value !== ''
+        && preg_match('/^<.*>$/D', $value) !== 1;
+}
+
+function rolesAreConfigured(array $fullRoles, array $minimalRoles): bool
+{
+    foreach (array_merge($fullRoles, $minimalRoles) as $role) {
+        if (!configuredValue((string) $role)) {
+            return false;
+        }
+    }
+
+    return true;
 }
