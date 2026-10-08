@@ -120,7 +120,11 @@ final class DebtClaimLifecycleService
                 $notification = null;
                 $canResume = false;
 
-                if ($this->notifications !== null) {
+                $sameRequest = hash_equals(
+                    (string) $pending['IDEMPOTENCY_KEY'],
+                    $idempotencyKey
+                );
+                if ($this->notifications !== null && $sameRequest) {
                     $notification = $this->notifications->enqueue(
                         $this->db,
                         $case,
