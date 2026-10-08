@@ -27,7 +27,7 @@ final class InternalApiReplayRetentionScriptTest
             Assert::stringContainsString($required, $source);
         }
 
-        $deletePosition = strpos($source, "if ($apply && $candidates > 0)");
+        $deletePosition = strpos($source, "if (\$apply && \$candidates > 0)");
         $deleteStatement = strpos($source, 'DELETE FROM internal_api_request');
         if ($deletePosition === false || $deleteStatement === false || $deleteStatement < $deletePosition) {
             Assert::fail('Replay cleanup DELETE must remain behind the explicit --apply guard.');
