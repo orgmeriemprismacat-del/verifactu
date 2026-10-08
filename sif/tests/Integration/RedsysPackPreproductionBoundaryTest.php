@@ -133,7 +133,7 @@ final class RedsysPackPreproductionBoundaryTest
             '$verifyEvidence = in_array(\'--verify-evidence\', $args, true);',
             $source
         );
-        Assert::stringContainsString('if ($verifyEvidence) {', $source);
+        Assert::stringContainsString('if ($verifyEvidence && !$execute) {', $source);
         Assert::stringContainsString('/scripts/verify-redsys-pack-evidence.php', $source);
         Assert::stringContainsString("'evidence_exit_zero'", $source);
         Assert::stringContainsString("'evidence_ok'", $source);
