@@ -56,11 +56,12 @@
 | Totals capçalera ↔ suma línies | sí | sí, a cèntims | builder + unit test | implementat |
 | TIPUS llegat ↔ prefix NUM | sí | sí, inventari read-only | inventory test | implementat |
 | Metadata document | sí | sí | integration | implementat |
-| Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests nous | CI/sif_pre pendent |
+| Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests | CI/sif_pre pendent |
 | Inventari complet lot | sí | sí read-only + tancament material amb evidència | inventory tests + material evidence tests | evidència/execució real del lot pendents |
 | Política emissor UC-011 | sí | sí, `single` fail-closed | factory/config/tests | implementat; altres emissors bloquejats |
 | Multiemissor transversal | sí | no | UNIQUE globals sense emissor | fora d'abast d'UC-011; només necessari si es volen múltiples emissors |
-| Canal productiu | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence + límits NIF/rol | gate/verifier tests + contracte process script | configuració/gate/execució real pendents |
+| Canal productiu importació | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence + límits NIF/rol | gate/verifier tests + E2E CLI import | configuració/gate/execució real pendents |
+| Custòdia productiva governada | sí | sí, HMAC sobre bytes + anti-replay + custody gate UUID/type/hash/issuer/role | custody gate test + E2E CLI custody | document root/gate/originals reals pendents |
 | Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + **mateixa validació IDEMPOTENCY_PAYLOAD_HASH del repository** + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
 | Cut-over llegat | sí | sí, guard existent + tests | 409/503 + ordre endpoints | prova sif_pre pendent |
 
@@ -117,7 +118,7 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
 2. **Reconciliació material:** mecanisme implementat. `web.factures` sola no és suficient; el tancament exigeix evidència privada/aprovada vinculada a un original PDF/XML verificat i al `sif_material_hash` actual. El pendent és generar aquesta evidència amb el lot real.
 3. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
-4. **Producció:** el canal governat està implementat però deshabilitat per defecte; cal configurar HMAC/rol/release/gate, aportar una evidència privada de `sif_pre` que cobreixi exactament el payload i conservar la prova abans d'activar-lo.
+4. **Producció:** els canals governats d'importació i custòdia estan implementats però deshabilitats per defecte; cal configurar HMAC/rol/release/import gate/custody gate, aportar evidència `sif_pre`, originals reals i conservar les proves abans d'activar-los.
 5. **Preflight de candidats:** IMPLEMENTAT; cada `NOT_IMPORTED` necessita payload validat amb Builder + MigrationPreflight en rollback-only.
 6. **Política fiscal històrica:** RESOLTA fail-closed; veure `uc-011-politica-fiscal-historica-i-multiemissor.md`.
 
@@ -127,7 +128,7 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 - **Import unitari no-production:** IMPLEMENTAT.
 - **Preflight/auditoria:** IMPLEMENTATS; PR #132 MySQL verd, claim d'identitat nou pendent de CI de la branca.
 - **Inventari/reconciliació:** IMPLEMENTAT read-only, inclosa la via segura per assolir `fully_reconciled`; evidència de lot real pendent.
-- **Custòdia privada:** IMPLEMENTADA no-production, evidència sif_pre pendent.
+- **Custòdia privada:** IMPLEMENTADA no-production + production gated; execució/evidència amb originals reals pendent.
 - **Cut-over:** COBERT PER TESTS, prova d'entorn pendent.
 - **Canal productiu:** IMPLEMENTAT FAIL-CLOSED i lligat criptogràficament a preflight `sif_pre`; activació/evidència real pendents.
 - **Migració massiva productiva:** NO TANCADA fins que el lot real assoleixi els gates de reconciliació/evidència.
