@@ -162,7 +162,7 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 
 **Problema:** PACK, GRUP i USOC_ALUMNE també contenen relacions `INSCRIPCIO`; una factura UC-004 prèvia podia existir encara que només CURS tingués resolver.
 
-**Correcció final 08/10:** PACK, GRUP i USOC injecten el mateix `RedsysCoveredInvoicePaymentService` que CURS. El resolver exigeix cobertura completa de totes les `INSCRIPCIO`, un únic `UUID_FACTURA`, receptor fiscal coincident, total coincident i conjunt exacte `SOURCE_ID → TOTAL` de línies. Si tot coincideix registra/reutilitza el CHARGE sobre la factura existent; cobertura parcial, UUIDs diferents o contracte incompatible → 409. REGAL queda fora perquè el seu origen és `REGAL`.
+**Correcció final 08/10:** PACK, GRUP i USOC injecten el mateix `RedsysCoveredInvoicePaymentService` que CURS. El resolver exigeix cobertura completa de totes les `INSCRIPCIO`, un únic `UUID_FACTURA`, total contractual coincident i conjunt exacte `SOURCE_ID → TOTAL` de línies. Si tot coincideix registra/reutilitza el CHARGE sobre la factura existent; cobertura parcial, UUIDs diferents o contracte incompatible → 409. REGAL queda fora perquè el seu origen és `REGAL`.
 
 ### UC03-FIX-09 — autoritat immutable en previews/processadors directes
 
@@ -181,11 +181,11 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 2. exigeix un claim per cada origen;
 3. exigeix que tots els claims apuntin al mateix `UUID_FACTURA`;
 4. comprova `EMESA_ABANS_COBRAMENT=1` i factura `ISSUED`;
-5. compara total, NIF/nom del receptor i conjunt exacte de línies `SOURCE_ID/TOTAL`;
+5. compara total contractual i conjunt exacte de línies `SOURCE_ID/TOTAL`, rebutjant línies extra no `INSCRIPCIO`;
 6. reutilitza primer un payment equivalent per idempotency/DS_ORDER;
 7. només per un payment nou comprova saldo pendent i registra el CHARGE.
 
-**Efecte:** un retry del mateix DS_ORDER sobre factura ja `PAID` es reutilitza; una ordre nova sobre saldo 0 continua rebutjada.
+**Efecte:** un retry del mateix DS_ORDER sobre factura ja `PAID` es reutilitza; una ordre nova sobre saldo 0 continua rebutjada. La cobertura UC-004 és autoritativa sobre quina factura prèvia correspon als orígens; el resolver no torna a decidir el receptor fiscal a partir del perfil/snapshot de pagament.
 
 **Proves:** `RedsysMultiOriginCoveredInvoicePaymentTest` i `RedsysVariantCoveredInvoiceReuseTest`.
 
