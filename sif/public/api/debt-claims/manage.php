@@ -60,6 +60,12 @@ try {
     }
 
     $claimConfig = $config['debt_claims'] ?? [];
+    if (($claimConfig['enabled'] ?? false) !== true) {
+        throw SifException::conflict(
+            'Debt claim lifecycle is disabled'
+        );
+    }
+
     $service = new DebtClaimLifecycleService(
         $db,
         new DebtClaimCaseRepository(
