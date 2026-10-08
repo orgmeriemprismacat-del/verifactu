@@ -31,6 +31,7 @@ Abans d'executar el tall, la frontera navegador → checkout exigeix també:
 
 - links nous de pagament/confirmació emesos com `LegacyPaymentToken v2` AES-256-GCM amb `purpose` i `expires_at`; `UC014_COURSE_LINK_TTL_SECONDS` és obligatori i els links v1 només es mantenen com a compatibilitat transitòria explícita;
 - `CourseCheckoutToken` HMAC de curta durada vinculat a `IDPAG + ID_INSC`, verificat abans de BD al checkout;
+- intenció CURS amb `EXPIRES_AT` server-side (`SIF_REDSYS_COURSE_INTENT_TTL_SECONDS`): doble submit reutilitza només l'activa, l'expirada permet una nova ordre i un callback autoritzat tardà entra a revisió/incidència;
 - `UC014_COURSE_CHECKOUT_URL` HTTPS amb host igual a `SIF_REDSYS_EXPECTED_PAY_HOST`;
 - `UC014_COURSE_CHECKOUT_HMAC_SECRET` compartit només entre emissor/verificador de l'entorn;
 - `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans d'entrar a DRAIN/CUTOVER;
@@ -43,7 +44,7 @@ Aquests canvis són a `fix/uc-014-p1-boundary-hardening-2026-10-08` i **no s'han
 
 Configuració concreta de l'entorn: [UC-014 — Configuració segura de preproducció a pay-pre.prisma.cat](uc-014-config-preproduccio-pay-pre-2026-10-04.md).
 
-1. Configurar `sif_test*` / preproducció amb BD SIF i legacy separades. Configurar també `UC014_COURSE_LINK_TTL_SECONDS` amb la política aprovada del link de curs i deixar `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans de DRAIN/CUTOVER. Configurar `SIF_REDSYS_EXPECTED_PAY_HOST` amb el host canònic de pagament/SIF de l'entorn; `SIF_REDSYS_CALLBACK_URL` amb la URL HTTPS del callback SIF del mateix host, `SIF_INTERNAL_API_BASE_URL` amb la base HTTPS del mateix host, `SIF_REDSYS_LEGACY_CALLBACK_URL` amb el callback legacy del **mateix host** mentre `cutover=0`, `SIF_REDSYS_RETURN_BASE_URL` amb la base HTTPS dels retorns OK/KO del **mateix host** i `REDSYS_GATEWAY_URL` amb l'endpoint Redsys de l'entorn; mantenir `SIF_REDSYS_COURSE_CUTOVER_ENABLED=0` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0` fins que els preflights siguin verds.
+1. Configurar `sif_test*` / preproducció amb BD SIF i legacy separades. Configurar també `UC014_COURSE_LINK_TTL_SECONDS` i `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` amb la política aprovada del link de curs i deixar `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans de DRAIN/CUTOVER. Configurar `SIF_REDSYS_EXPECTED_PAY_HOST` amb el host canònic de pagament/SIF de l'entorn; `SIF_REDSYS_CALLBACK_URL` amb la URL HTTPS del callback SIF del mateix host, `SIF_INTERNAL_API_BASE_URL` amb la base HTTPS del mateix host, `SIF_REDSYS_LEGACY_CALLBACK_URL` amb el callback legacy del **mateix host** mentre `cutover=0`, `SIF_REDSYS_RETURN_BASE_URL` amb la base HTTPS dels retorns OK/KO del **mateix host** i `REDSYS_GATEWAY_URL` amb l'endpoint Redsys de l'entorn; mantenir `SIF_REDSYS_COURSE_CUTOVER_ENABLED=0` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0` fins que els preflights siguin verds.
 2. Rotar qualsevol credencial Redsys històrica potencialment exposada i configurar credencials exclusivament via secret store/entorn: `REDSYS_MERCHANT_CODE`, `SIF_REDSYS_MERCHANT_CODE` (o fallback explícit al mateix `REDSYS_MERCHANT_CODE`), `REDSYS_MERCHANT_KEY`, `REDSYS_TERMINAL`, `SIF_REDSYS_MERCHANT_KEY`, `SIF_INTERNAL_API_KEY_ID` i `SIF_INTERNAL_API_SECRET`. Les claus Redsys del pont i del callback SIF han de correspondre al mateix comerç/entorn, sense registrar-ne el valor. Verificar que el codi desplegat no conté literals.
 3. Crear una intenció de curs ordinari amb l'endpoint/script SIF de prova (no mitjançant un checkout NORMAL, que deliberadament no crea intencions SIF).
 4. Comprovar:
@@ -127,6 +128,7 @@ Per cada prova conservar:
 - logs o captures sense secrets;
 - evidència de rotació/configuració de credencials sense copiar-ne el valor;
 - evidència de link v2 dins TTL, link caducat rebutjat i cross-purpose rebutjat;
+- evidència d'intenció activa reutilitzada, intenció expirada reemplaçada i callback tardà enviat a revisió;
 - evidència que, mentre el fallback existeixi, la BD fa COMMIT i allibera el named lock abans d'executar els correus legacy.
 
 ## Criteri de tancament
