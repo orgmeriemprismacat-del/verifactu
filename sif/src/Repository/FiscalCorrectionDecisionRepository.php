@@ -11,6 +11,7 @@ final class FiscalCorrectionDecisionRepository
         string $uuidFactura,
         string $reasonCode,
         string $correctionFingerprint,
+        string $sourceFingerprint,
         string $sourceEnvironment,
         string $policyVersion,
         string $invoiceType,
@@ -27,6 +28,7 @@ final class FiscalCorrectionDecisionRepository
                AND REASON_CODE = ?
                AND SOURCE_ENVIRONMENT = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.correction_fingerprint')) = ?
+               AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.source_fingerprint')) = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.classification.policy_version')) = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.classification.invoice_type')) = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.classification.rectification_mode')) = ?
@@ -38,6 +40,7 @@ final class FiscalCorrectionDecisionRepository
             strtoupper(trim($reasonCode)),
             strtoupper(trim($sourceEnvironment)),
             strtolower(trim($correctionFingerprint)),
+            strtolower(trim($sourceFingerprint)),
             trim($policyVersion),
             strtoupper(trim($invoiceType)),
             strtoupper(trim($rectificationMode)),
