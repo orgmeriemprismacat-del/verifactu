@@ -5,7 +5,8 @@
 --
 -- Existing UC-011 rows are backfilled from fact_rels. If the current data
 -- already contains more than one UUID_FACTURA for the same legacy source ID,
--- the UNIQUE constraint intentionally makes this migration fail. Reconcile the
+-- or one UUID/idempotency key points to more than one legacy source ID, the
+-- UNIQUE constraints intentionally make this migration fail. Reconcile the
 -- ambiguity before applying the migration.
 
 CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (
@@ -16,8 +17,10 @@ CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (
     IDEMPOTENCY_KEY VARCHAR(100) NOT NULL,
     CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_historical_invoice_legacy_source (SOURCE_TYPE, SOURCE_ID),
-    KEY idx_historical_invoice_legacy_uuid (UUID_FACTURA),
-    KEY idx_historical_invoice_legacy_idempotency (IDEMPOTENCY_KEY),
+    UNIQUE KEY uq_historical_invoice_legacy_uuid (UUID_FACTURA),
+    UNIQUE KEY uq_historical_invoice_legacy_idempotency (IDEMPOTENCY_KEY),
+    CONSTRAINT chk_historical_invoice_legacy_source_type
+        CHECK (SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'),
     CONSTRAINT fk_historical_invoice_legacy_factura
         FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
