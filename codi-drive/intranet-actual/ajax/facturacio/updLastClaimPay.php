@@ -26,7 +26,11 @@ try {
 		'FINAL',
 		(string) ($_POST['requestId'] ?? ''),
 		'FINAL_PAYMENT_CLAIM',
-		fn (): string => (string) $_SESSION['intranet']->updateSendMsg_LastClaimPay($idInsc)
+		fn (): string => (string) (
+			getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') === '1'
+				? $_SESSION['intranet']->updateSendMsg_FinalClaimEconomicOnly($idInsc)
+				: $_SESSION['intranet']->updateSendMsg_LastClaimPay($idInsc)
+		)
 	);
 
 
