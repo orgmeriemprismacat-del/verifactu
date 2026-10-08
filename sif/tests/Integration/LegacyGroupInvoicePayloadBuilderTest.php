@@ -112,7 +112,7 @@ final class LegacyGroupInvoicePayloadBuilderTest
     public function testCarriesCommercialOperationAndParticipantLineReferencesByOrdinal(): void
     {
         $snapshot = $this->groupSnapshot();
-        $snapshot['operation'] = [
+        $snapshot['group_obligation'] = [
             'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         ];
         $snapshot['items'][0]['ordinal'] = 1;
