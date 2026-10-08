@@ -582,6 +582,57 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testPreflightFailsClosedWhenSeedLedgerIsTampered(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $dir] = $this->service($db);
+        $runner = new MigrationRunner(dirname(__DIR__, 2) . '/database');
+        $seedFiles = $runner->seedFiles();
+        Assert::same(true, $seedFiles !== []);
+
+        $seedName = basename($seedFiles[0]);
+        $seedHash = hash_file('sha256', $seedFiles[0]);
+
+        try {
+            $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+            $created = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-SEED-LEDGER', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-seed-ledger',
+                ]
+            );
+            $uuid = $created['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $actor,
+                $uuid,
+                $this->operation('DECL-SEED-LEDGER', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+
+            $db->prepare(
+                'UPDATE sif_seed_migration SET SHA256 = ? WHERE SEED_FILE = ?'
+            )->execute([str_repeat('0', 64), $seedName]);
+
+            $preflight = $service->preflight($actor, $uuid);
+            Assert::same(false, $preflight['preflight']['ok']);
+            Assert::same(false, $preflight['preflight']['checks']['runtime_complete']);
+            Assert::same(false, $preflight['preflight']['checks']['schema_verified']);
+            Assert::same(
+                false,
+                $preflight['preflight']['runtime']['schema_checks']['seed:' . $seedName] ?? true
+            );
+        } finally {
+            $db->prepare(
+                'UPDATE sif_seed_migration SET SHA256 = ? WHERE SEED_FILE = ?'
+            )->execute([$seedHash, $seedName]);
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testManifestGitRevisionMismatchFailsClosed(): void
     {
         $db = TestDatabase::fresh();
