@@ -30,6 +30,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => $artifactHash,
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
@@ -52,6 +53,42 @@ final class ReleaseManifestVerifierTest
         }
     }
 
+    public function testManifestRequiresValidGitRevision(): void
+    {
+        $dir = $this->tempDir();
+        $evidenceDir = $this->tempDir();
+
+        try {
+            mkdir($dir . '/src', 0700, true);
+            file_put_contents($dir . '/src/a.php', '<?php echo 1;');
+
+            $files = ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')];
+            $artifactHash = hash(
+                'sha256',
+                json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            );
+
+            foreach (['', 'not-a-sha'] as $gitRevision) {
+                $manifest = $evidenceDir . '/manifest-' . md5($gitRevision) . '.json';
+                file_put_contents($manifest, json_encode([
+                    'schema' => 1,
+                    'git_revision' => $gitRevision,
+                    'artifact_hash' => $artifactHash,
+                    'files' => $files,
+                ], JSON_THROW_ON_ERROR));
+
+                Assert::throws(
+                    SifException::class,
+                    fn () => (new ReleaseManifestVerifier())->verify($dir, $manifest),
+                    422
+                );
+            }
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($evidenceDir);
+        }
+    }
+
     public function testManifestRejectsLocationInsideReleaseTree(): void
     {
         $dir = $this->tempDir();
@@ -61,6 +98,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $dir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'files' => ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')],
             ], JSON_THROW_ON_ERROR));
 
@@ -86,6 +124,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => $artifactHash,
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
@@ -116,6 +155,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => str_repeat('f', 64),
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
@@ -148,6 +188,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => $artifactHash,
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
@@ -183,6 +224,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => $artifactHash,
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
@@ -212,6 +254,7 @@ final class ReleaseManifestVerifierTest
             $manifest = $evidenceDir . '/manifest.json';
             file_put_contents($manifest, json_encode([
                 'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
                 'artifact_hash' => $artifactHash,
                 'files' => $files,
             ], JSON_THROW_ON_ERROR));
