@@ -172,7 +172,7 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 
 **Correcció 08/10:** els scripts directes carreguen la intenció per `DS_ORDER`, validen `SOURCE_TYPE` i consumeixen `SNAPSHOT_JSON`. PACK ja seguia aquest patró. Els selectors manuals de REGAL/USOC passen a ser expectatives de control, no font d'autoritat.
 
-### UC03-FIX-10 — JS candidat absent
+### UC03-FIX-10 — JS candidat versionat
 
 **Correcció 08/10:** incorporat `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` i `RedsysCourseCandidateAssetTest`.
 
@@ -232,7 +232,7 @@ Per tant, el hardening UC-003 d'aquest PR queda **VERIFICAT EN PROVES ESPECÍFIQ
 
 ### P0 — abans de rollout d'escenaris afectats
 
-**GAP-003-P0-01 · factura fiscal preexistent — IMPLEMENTAT I ENDURIT A BRANCA / CI DEL HEAD PENDENT.**  
+**GAP-003-P0-01 · factura fiscal preexistent — IMPLEMENTAT I ENDURIT / CI EXECUTABLE I PREPRODUCCIÓ PENDENTS.**  
 Per CURS amb cobertura UC-004, `RedsysCoveredInvoicePaymentService`:
 - resol `invoice_before_payment_coverage` per `INSCRIPCIO`;
 - valida factura `ISSUED`, `EMESA_ABANS_COBRAMENT=1`, total contractual i línia única;
