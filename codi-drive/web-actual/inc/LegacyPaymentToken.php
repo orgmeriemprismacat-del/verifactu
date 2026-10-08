@@ -21,7 +21,7 @@ final class LegacyPaymentToken
         $iv = random_bytes($ivLength);
         $tag = '';
         $ciphertext = openssl_encrypt(
-            (string) $id,
+            (string) $id . '.' . (string) (time() + self::ttlSeconds()),
             self::CIPHER,
             self::key($secret),
             OPENSSL_RAW_DATA,
@@ -81,7 +81,7 @@ final class LegacyPaymentToken
             self::aad($purpose)
         );
 
-        return self::positiveIdentifier($plaintext);
+        return self::unexpiredV2Identifier($plaintext);
     }
 
     private static function decodeLegacyV1(string $encoded, string $secret): int
@@ -134,6 +134,28 @@ final class LegacyPaymentToken
         return $cutoff->getTimestamp() >= time();
     }
 
+    private static function unexpiredV2Identifier(string|false $plaintext): int
+    {
+        if (!is_string($plaintext)) {
+            throw new RuntimeException('Token de pagament no vàlid.', 400);
+        }
+
+        $parts = explode('.', $plaintext);
+        if (count($parts) !== 2
+            || preg_match('/^[1-9][0-9]*$/D', $parts[0]) !== 1
+            || preg_match('/^[1-9][0-9]*$/D', $parts[1]) !== 1
+        ) {
+            throw new RuntimeException('Token de pagament no vàlid.', 400);
+        }
+
+        $expiresAt = (int) $parts[1];
+        if ($expiresAt < time()) {
+            throw new RuntimeException('Token de pagament caducat.', 400);
+        }
+
+        return (int) $parts[0];
+    }
+
     private static function positiveIdentifier(string|false $plaintext): int
     {
         if (!is_string($plaintext) || preg_match('/^[1-9][0-9]*$/D', $plaintext) !== 1) {
@@ -141,6 +163,21 @@ final class LegacyPaymentToken
         }
 
         return (int) $plaintext;
+    }
+
+    private static function ttlSeconds(): int
+    {
+        $raw = trim((string) getenv('UC014_COURSE_LINK_TTL_SECONDS'));
+        if ($raw === '' || !ctype_digit($raw)) {
+            throw new RuntimeException('UC014_COURSE_LINK_TTL_SECONDS_NOT_CONFIGURED', 500);
+        }
+
+        $ttl = (int) $raw;
+        if ($ttl < 300 || $ttl > 31536000) {
+            throw new RuntimeException('UC014_COURSE_LINK_TTL_SECONDS_INVALID', 500);
+        }
+
+        return $ttl;
     }
 
     private static function assertSecretAndPurpose(string $secret, string $purpose): void
