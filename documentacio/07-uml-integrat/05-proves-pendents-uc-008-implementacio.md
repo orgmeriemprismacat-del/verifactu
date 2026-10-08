@@ -121,6 +121,15 @@ php sif/scripts/preflight-sif.php
 - [x] camí AEAT legacy falla tancat davant la mateixa reutilització stale després d'un nou cicle.
 - [x] proves de regressió afegides per aquests quatre contractes.
 
+## 8 quater. Journal d'alta automàtica
+
+- [x] `IncidentRepository::openDetailedWithJournal()` afegit com a via canònica d'alta amb capçalera + `OPEN` immutable.
+- [x] `IncidentLifecycleService::open()` migrat a la via comuna sense duplicar `OPEN`.
+- [x] `FiscalDocumentJobProcessor`, `FiscalQueueProcessor` i `RedsysCallbackWorker` migrats a la mateixa via.
+- [x] retry idempotent comprovat perquè mantingui una sola acció `OPEN`.
+- [x] regressions específiques afegides als tests de documents, AEAT i Redsys.
+- [ ] **PENDENT CI:** executar aquestes regressions amb runner real.
+
 ## 9. Preflight de desplegament
 
 - [x] `sif/scripts/preflight-incidents-panel.php` implementat.
