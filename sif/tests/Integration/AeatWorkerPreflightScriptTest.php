@@ -30,6 +30,8 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('invoice_type_scope', $source);
         Assert::stringContainsString('DEC-AEAT-F3-2026-10-04', $source);
         Assert::stringContainsString('F3_OUT_OF_DECLARED_SCOPE', $source);
+        Assert::stringContainsString("'ready_to_send' => false", $source);
+        Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
 
         foreach (['new FiscalQueueProcessor(', 'processNext(', 'processBatch(', '->send('] as $forbidden) {
             if (str_contains($source, $forbidden)) {
@@ -52,6 +54,11 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("--send-production", $source);
         Assert::stringContainsString('new MigrationRunner(', $source);
         Assert::stringContainsString('SIF schema is not ready for AEAT worker.', $source);
+        Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
+        Assert::stringContainsString(
+            'SIF invoice type scope is not ready for AEAT worker.',
+            $source
+        );
         Assert::stringContainsString(
             "\$submissionEnvironment = \$mode === 'production' ? 'production' : 'preproduction';",
             $source
