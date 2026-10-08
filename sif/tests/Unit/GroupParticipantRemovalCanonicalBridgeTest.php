@@ -157,6 +157,33 @@ final class GroupParticipantRemovalCanonicalBridgeTest
         );
     }
 
+    public function testRejectsCanonicalHandoffWhenFundProvenanceIsAmbiguous(): void
+    {
+        $preview = $this->preview('120.00');
+        $preview['decision'] = [
+            'fund_scope_ambiguous' => true,
+            'fund_scope_reason' => 'INTERNAL_TRANSFER_WITHOUT_INVOICE_PROVENANCE',
+        ];
+
+        Assert::throws(
+            SifException::class,
+            function () use ($preview): void {
+                (new GroupParticipantRemovalCanonicalBridge())->buildDecision(
+                    $preview,
+                    [
+                        'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
+                        'fiscal_action' => 'REVIEW_REQUIRED',
+                        'administrative_reason' => 'BAIXA_GRUP',
+                        'refund_amount' => '0.00',
+                        'credit_amount' => '0.00',
+                        'non_refundable_amount' => '0.00',
+                    ]
+                );
+            },
+            409
+        );
+    }
+
     private function preview(string $funds): array
     {
         return [
