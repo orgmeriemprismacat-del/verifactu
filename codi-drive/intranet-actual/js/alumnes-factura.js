@@ -670,6 +670,11 @@ function uc074RenderClassificationPanel(view) {
 	html += '<h5>Classificació fiscal · UC-074</h5>';
 	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas.</div>';
 
+	if (invoice.is_historical === true
+		|| aeatStatus === 'NO_VERIFACTU') {
+		html += '<div class="alert alert-warning">Aquesta és una factura històrica/NO_VERIFACTU. No es pot classificar amb el camí UC-005 VERI*FACTU; cal aplicar el tractament històric corresponent.</div>';
+		return html + '</div>';
+	}
 	if (aeatStatus === 'REJECTED') {
 		html += '<div class="alert alert-warning">El registre AEAT original està rebutjat. Aquest cas s’ha de derivar a subsanació i no es pot aprovar com a rectificativa UC-005.</div>';
 		return html + '</div>';
@@ -717,7 +722,9 @@ function uc074BindClassificationPanel(view) {
 	var invoice = view.invoice || {};
 	var decision = view.fiscal_correction_decision || null;
 	var invoiceTotals = invoice.totals || {};
-	if (String(invoice.estat_aeat || '').toUpperCase() === 'REJECTED'
+	if (invoice.is_historical === true
+		|| String(invoice.estat_aeat || '').toUpperCase() === 'NO_VERIFACTU'
+		|| String(invoice.estat_aeat || '').toUpperCase() === 'REJECTED'
 		|| invoice.estat_aeat_divergent === true)
 		return;
 	var simpleExemptProfile =
