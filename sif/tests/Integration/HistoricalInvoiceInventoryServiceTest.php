@@ -7,6 +7,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Service\HistoricalInvoiceDocumentCustodyService;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoiceMaterialEvidenceVerifier;
@@ -254,29 +255,48 @@ final class HistoricalInvoiceInventoryServiceTest
     public function testApprovedMaterialEvidenceCanCloseAndInvalidatesOnSifChange(): void
     {
         $db = $this->fixture();
-        $root = sys_get_temp_dir() . '/sif-uc011-material-doc-' . bin2hex(random_bytes(6));
-        if (!mkdir($root, 0700, true) && !is_dir($root)) {
-            Assert::fail('Could not create temporary historical material document root');
+        $storageRoot = sys_get_temp_dir()
+            . '/sif-uc011-material-storage-'
+            . bin2hex(random_bytes(6));
+        $sourcePath = sys_get_temp_dir()
+            . '/sif-uc011-material-source-'
+            . bin2hex(random_bytes(6))
+            . '.pdf';
+        if (!mkdir($storageRoot, 0700, true) && !is_dir($storageRoot)) {
+            Assert::fail('Could not create temporary historical private storage root');
         }
 
         $evidencePath = null;
         try {
             $bytes = '%PDF-1.4 historical audited original';
             $documentHash = hash('sha256', $bytes);
-            file_put_contents($root . '/historic.pdf', $bytes);
+            file_put_contents($sourcePath, $bytes);
 
-            $import = $this->import($db, [
-                'document' => [
-                    'type' => 'PDF',
-                    'path' => 'historic.pdf',
-                    'hash' => $documentHash,
-                ],
-            ]);
+            $import = $this->import($db);
+            $custody = new HistoricalInvoiceDocumentCustodyService(
+                new TransactionRunner($db),
+                $storageRoot
+            );
+            $custody->custody(
+                (string) $import['uuid_factura'],
+                'PDF',
+                $sourcePath,
+                [
+                    'actor_id' => 'uc011-material-review',
+                    'actor_role' => 'MIGRATION_OPERATOR',
+                    'request_id' => 'req-uc011-material-9123',
+                    'correlation_id' => 'corr-uc011-material-9123',
+                ]
+            );
 
             $service = new HistoricalInvoiceInventoryService();
-            $store = new PrivateDocumentStore($root);
+            $store = new PrivateDocumentStore($storageRoot);
             $baseline = $service->inventory($db, $db, 9123, $store);
             $materialHash = (string) $baseline['items'][0]['sif_material_hash'];
+
+            Assert::same(true, $baseline['items'][0]['documents'][0]['private_storage']);
+            Assert::same('ARCHIVED', $baseline['items'][0]['documents'][0]['status']);
+            Assert::same('VERIFIED', $baseline['items'][0]['documents'][0]['verification']);
 
             $evidencePath = sys_get_temp_dir()
                 . '/uc011-material-evidence-'
@@ -339,8 +359,8 @@ final class HistoricalInvoiceInventoryServiceTest
             if (is_string($evidencePath)) {
                 @unlink($evidencePath);
             }
-            @unlink($root . '/historic.pdf');
-            @rmdir($root);
+            @unlink($sourcePath);
+            $this->removeDirectory($storageRoot);
         }
     }
 
@@ -413,6 +433,29 @@ final class HistoricalInvoiceInventoryServiceTest
         ]);
 
         return $db;
+    }
+
+    private function removeDirectory(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(
+                $directory,
+                \FilesystemIterator::SKIP_DOTS
+            ),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $item) {
+            if ($item->isDir()) {
+                @rmdir($item->getPathname());
+            } else {
+                @unlink($item->getPathname());
+            }
+        }
+        @rmdir($directory);
     }
 
     private function import(\PDO $db, array $overrides = []): array
