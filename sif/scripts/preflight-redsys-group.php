@@ -22,11 +22,14 @@ $checks = [
     'fact_rels_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'enrollment_fund_movement_table' => false,
     'redsys_notifications_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
     'legacy_respGrups_table' => false,
+    'legacy_preu_table' => false,
+    'legacy_descomptes_grup_table' => false,
 ];
 $errors = [];
 
@@ -38,6 +41,7 @@ try {
     $checks['fact_rels_table'] = tableExists($sifDb, 'fact_rels');
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
+    $checks['enrollment_fund_movement_table'] = tableExists($sifDb, 'enrollment_fund_movement');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
@@ -53,6 +57,8 @@ try {
     $checks['legacy_inscripcions_table'] = tableExists($legacyDb, 'inscripcions');
     $checks['legacy_curs_table'] = tableExists($legacyDb, 'curs');
     $checks['legacy_respGrups_table'] = tableExists($legacyDb, 'respGrups');
+    $checks['legacy_preu_table'] = tableExists($legacyDb, 'preu');
+    $checks['legacy_descomptes_grup_table'] = tableExists($legacyDb, 'descomptes_grup');
 } catch (\Throwable $exception) {
     $errors['legacy_database'] = $exception->getMessage();
 }

@@ -12,8 +12,8 @@ final class LegacyGroupSnapshotRepositoryTest
     {
         $db = new LegacyGroupSpyPdo([
             [
-                $this->inscription(801, 'Anna', 'Participant', '120.00', 9101),
-                $this->inscription(802, 'Biel', 'Participant', '80.00', 9102),
+                $this->inscription(801, 'Anna', 'Participant', '100.00', 9101),
+                $this->inscription(802, 'Biel', 'Participant', '100.00', 9102),
             ],
             [
                 'NOM' => 'Responsable',
@@ -29,13 +29,27 @@ final class LegacyGroupSnapshotRepositoryTest
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
             [
                 'NOM_CURS' => 'Comunicacio assertiva',
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
+            [[
+                'IMPORT' => '120.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
+            [[
+                'NUM_ALUMN_MIN' => 2,
+                'NUM_ALUMN_MAX' => 5,
+                'PREU' => '100.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
         ]);
 
         $snapshot = (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '200.00');
@@ -48,11 +62,21 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::same(801, $snapshot['items'][0]['inscription']['ID']);
         Assert::same(950, $snapshot['items'][0]['inscription']['IDPAG']);
         Assert::same('Comunicacio assertiva', $snapshot['items'][0]['course']['NOM_CURS']);
+        Assert::same(33, (int) $snapshot['items'][0]['course']['ID_PREU']);
+        Assert::same('120.00', $snapshot['items'][0]['inscription']['IMPORT_BASE']);
+        Assert::same('20.00', $snapshot['items'][0]['inscription']['DESC_IMPORT']);
+        Assert::same('100.00', $snapshot['items'][0]['inscription']['TOTAL']);
+        Assert::same('descomptes_grup', $snapshot['pricing']['source']);
+        Assert::same(33, $snapshot['pricing']['id_preu']);
+        Assert::same(2, $snapshot['pricing']['participant_count']);
+        Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $snapshot['pricing']['rule_hash']);
         Assert::same(802, $snapshot['items'][1]['inscription']['ID']);
-        Assert::same(4, count($db->preparedSql));
+        Assert::same(6, count($db->preparedSql));
         Assert::stringContainsString('TIPUS_INSC = \'G\'', $db->preparedSql[0]);
         Assert::stringContainsString('respGrups', $db->preparedSql[1]);
         Assert::stringContainsString('FROM curs', $db->preparedSql[2]);
+        Assert::stringContainsString('FROM preu', $db->preparedSql[4]);
+        Assert::stringContainsString('descomptes_grup', $db->preparedSql[5]);
     }
 
     public function testRejectsInvalidIdpagBeforeQueryingLegacy(): void
@@ -87,6 +111,7 @@ final class LegacyGroupSnapshotRepositoryTest
             'FRACCIO' => 0,
             'FRACCIONAT' => 0,
             'pag_observacions' => '',
+            'DATA_INSC' => '2026-02-15 10:00:00',
         ];
     }
 }

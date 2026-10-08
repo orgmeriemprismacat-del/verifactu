@@ -63,7 +63,7 @@ final class RedsysGroupInvoiceServiceTest
         Assert::same(2, $first['fund_allocations']['count']);
         Assert::same('200.00', $first['fund_allocations']['amount']);
         Assert::same(2, $second['fund_allocations']['count']);
-        Assert::same(8, count($legacyDb->preparedSql));
+        Assert::same(12, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
             ->fetch(\PDO::FETCH_ASSOC);
@@ -79,7 +79,7 @@ final class RedsysGroupInvoiceServiceTest
         Assert::same('PAID', $invoice['ESTAT_COBRAMENT']);
         Assert::same('GRUP', $discountLine['DESC_ORIGEN']);
         Assert::same('20.00', $discountLine['DESC_IMPORT']);
-        Assert::same('80.00', $discountLine['TOTAL']);
+        Assert::same('100.00', $discountLine['TOTAL']);
         Assert::same('INSCRIPCIO', $discountLine['SOURCE_TYPE']);
         Assert::same(752, (int) $discountLine['SOURCE_ID']);
         Assert::same('GRUP', $groupRelation['SOURCE_TYPE']);
@@ -137,8 +137,8 @@ final class RedsysGroupInvoiceServiceTest
     {
         return [
             [
-                $this->legacyInscription(751, 'Anna', 'Participant', '11111111A', '120.00', null, 9501),
-                $this->legacyInscription(752, 'Biel', 'Participant', '22222222B', '80.00', '20.00', 9502),
+                $this->legacyInscription(751, 'Anna', 'Participant', '11111111A', '100.00', null, 9501),
+                $this->legacyInscription(752, 'Biel', 'Participant', '22222222B', '100.00', null, 9502),
             ],
             [
                 'NOM' => 'Responsable',
@@ -154,13 +154,27 @@ final class RedsysGroupInvoiceServiceTest
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
             [
                 'NOM_CURS' => 'Comunicacio assertiva',
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'ID_PREU' => 33,
             ],
+            [[
+                'IMPORT' => '120.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
+            [[
+                'NUM_ALUMN_MIN' => 2,
+                'NUM_ALUMN_MAX' => 5,
+                'PREU' => '100.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
         ];
     }
 
@@ -192,6 +206,7 @@ final class RedsysGroupInvoiceServiceTest
             'FRACCIO' => 0,
             'FRACCIONAT' => 0,
             'pag_observacions' => '',
+            'DATA_INSC' => '2026-02-15 10:00:00',
         ];
 
         if ($discount !== null) {

@@ -56,9 +56,11 @@ PACK ja disposava de `PackPaymentGate` i intenció SIF, però GRUP anava directa
 2. Exigir que el conjunt sigui exclusivament GRUP.
 3. `GroupPaymentGate::assertCanPrepare()` rellegeix responsable i participants des de BD.
 4. Bloquejar grup buit, participants duplicats, imports incoherents i pagament parcial/històric.
-5. Recalcular total, pagat i pendent en cèntims.
-6. Comprovar que `importPagare` del navegador coincideix exactament amb el pendent servidor.
-7. Crear `redsys_payment_intent` amb `SOURCE_TYPE=GRUP`, `IDPAG`, `DS_ORDER`, import i snapshot.
+5. Reconstruir el `ID_PREU`, preu base i tram `descomptes_grup` vigents a la finestra `DATA_INSC` del grup.
+6. Exigir una única regla històrica i `A_PAGAR` igual al preu unitari del tram per tots els participants.
+7. Congelar `IMPORT_BASE`, `DESC_IMPORT`, tram, dates i `rule_hash`.
+8. Recalcular total, pagat i pendent en cèntims i comprovar `importPagare`.
+9. Crear `redsys_payment_intent` amb `SOURCE_TYPE=GRUP`, `IDPAG`, `DS_ORDER`, import i snapshot.
 8. Exigir `SIF_REDSYS_CALLBACK_URL` HTTPS, excepte localhost explícit de proves.
 9. Configurar el callback de Redsys al SIF, no al callback fiscal llegat.
 
@@ -181,7 +183,7 @@ El servei manual ja emet una factura de grup amb cobrament inicial i valida que 
 
 No s'ha de confondre amb “factura abans de cobrar”: en aquest darrer cas no pot existir un `CHARGE` fictici.
 
-**Estat:** servei implementat; integració operativa, permisos finals i evidència de preproducció pendents.
+**Estat:** implementat tècnicament amb tarifa històrica, N atribucions i `GROUP_FULL_PAYMENT`; integració operativa, permisos finals i evidència de preproducció pendents.
 
 ## P10 · UC-016A — afegir participant després d'emetre
 
@@ -227,7 +229,7 @@ Pendents mínims:
 | P06 emissió | nucli SIF parcial | factura N línies + invariants | IMPLEMENTAT |
 | P07 ledger | sense atribució UC-016 | N moviments per ID_INSC | IMPLEMENTAT |
 | P08 sync legacy | no específic grup | post-SIF full payment | IMPLEMENTAT |
-| P09 manual | servei existent | permisos + evidència | PARCIAL |
+| P09 manual | servei existent parcial | tarifa històrica + ledger + sync complet | IMPLEMENTAT TÈCNICAMENT |
 | P10 UC-016A | disseny | coordinador executable | PENDENT |
 | P11 UC-016B | disseny | coordinador executable | PENDENT |
 
@@ -246,7 +248,6 @@ La CI de la PR #210 s'ha iniciat, però els jobs han acabat en `failure` sense a
 1. Evidència de suite executada.
 2. Prova en `sif_test`/preproducció del flux web → intent → callback → worker → factura → ledger → llegat.
 3. Cutover/retirada controlada de `realitzaPagamentGrupAutomatic.php`.
-4. Congelar i traçar de manera explícita la regla/tram `descomptes_grup`.
-5. Integrar i validar UC-016A.
-6. Integrar i validar UC-016B.
-7. Validar permisos finals de consulta de factura completa del responsable.
+4. Integrar i validar UC-016A.
+5. Integrar i validar UC-016B.
+6. Validar permisos finals de consulta de factura completa del responsable.

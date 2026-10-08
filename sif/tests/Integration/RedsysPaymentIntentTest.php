@@ -557,7 +557,7 @@ final class RedsysPaymentIntentTest
             'expected_amount' => '200.00',
             'currency' => 'EUR',
             'terminal' => '1',
-            'snapshot' => $this->groupSnapshot(700, ['120.00', '80.00']),
+            'snapshot' => $this->groupSnapshot(700, ['100.00', '100.00']),
             'created_by' => 'test-group',
         ]);
 
@@ -583,7 +583,7 @@ final class RedsysPaymentIntentTest
                 'expected_amount' => '199.99',
                 'currency' => 'EUR',
                 'terminal' => '1',
-                'snapshot' => $this->groupSnapshot(701, ['120.00', '80.00']),
+                'snapshot' => $this->groupSnapshot(701, ['100.00', '100.00']),
             ]);
         }, 409);
 
@@ -594,7 +594,7 @@ final class RedsysPaymentIntentTest
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
-        $snapshot = $this->groupSnapshot(702, ['120.00', '80.00']);
+        $snapshot = $this->groupSnapshot(702, ['100.00', '100.00']);
         $snapshot['payment']['amount'] = '199.99';
 
         Assert::throws(SifException::class, function () use ($db, $service, $snapshot): void {
@@ -603,6 +603,29 @@ final class RedsysPaymentIntentTest
                 'idpag' => 702,
                 'source_type' => 'GRUP',
                 'source_id' => '702',
+                'expected_amount' => '200.00',
+                'currency' => 'EUR',
+                'terminal' => '1',
+                'snapshot' => $snapshot,
+            ]);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testRejectsGroupIntentWhenFrozenPricingHashIsModified(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
+        $snapshot = $this->groupSnapshot(703, ['100.00', '100.00']);
+        $snapshot['pricing']['unit_group_amount'] = '99.00';
+
+        Assert::throws(SifException::class, function () use ($db, $service, $snapshot): void {
+            $service->create($db, [
+                'ds_order' => 'ORDERGROUPINT703',
+                'idpag' => 703,
+                'source_type' => 'GRUP',
+                'source_id' => '703',
                 'expected_amount' => '200.00',
                 'currency' => 'EUR',
                 'terminal' => '1',
@@ -643,11 +666,41 @@ final class RedsysPaymentIntentTest
                     'COGNOMS' => 'Prova',
                     'DNI' => '0000000' . ($index + 1) . 'T',
                     'A_PAGAR' => $amount,
+                    'IMPORT_BASE' => '120.00',
+                    'DESC_IMPORT' => number_format(120 - (float) $amount, 2, '.', ''),
                     'TOTAL' => $amount,
                 ],
-                'course' => ['NOM_CURS' => 'Curs de grup'],
+                'course' => [
+                    'NOM_CURS' => 'Curs de grup',
+                    'ID_PREU' => 33,
+                ],
             ];
         }
+
+        $pricing = [
+            'source' => 'descomptes_grup',
+            'id_preu' => 33,
+            'participant_count' => count($items),
+            'tier_min' => 2,
+            'tier_max' => 5,
+            'unit_base_amount' => '120.00',
+            'unit_group_amount' => '100.00',
+            'group_created_from' => '2026-10-01 10:00:00',
+            'group_created_to' => '2026-10-01 10:00:02',
+            'base_valid_from' => '2026-09-01 00:00:00',
+            'base_valid_to' => null,
+            'tier_valid_from' => '2026-09-01 00:00:00',
+            'tier_valid_to' => null,
+        ];
+        $hashPayload = $pricing;
+        ksort($hashPayload, SORT_STRING);
+        $pricing['rule_hash'] = hash(
+            'sha256',
+            json_encode(
+                $hashPayload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            )
+        );
 
         return [
             'responsible' => [
@@ -656,6 +709,7 @@ final class RedsysPaymentIntentTest
                 'DNI' => '44444444G',
                 'CORREU' => 'responsable@example.test',
             ],
+            'pricing' => $pricing,
             'items' => $items,
             'payment' => [
                 'idpag' => $idpag,

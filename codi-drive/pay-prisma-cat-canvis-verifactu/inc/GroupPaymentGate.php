@@ -60,7 +60,7 @@ final class GroupPaymentGate
         $stmt = $db->prepare(
             "SELECT i.ID, i.IDPAG, i.ANY, i.MES, i.CURS, i.NOM, i.COGNOMS, i.DNI,
                     i.CORREU, i.A_PAGAR, i.PAGAMENT, i.FRACCIONAT, i.FACTURA_RELACIONADA,
-                    c.NOM_CURS
+                    i.DATA_INSC, c.NOM_CURS, c.ID_PREU
              FROM inscripcions i
              INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
              WHERE i.IDPAG=? AND i.TIPUS_INSC='G'
@@ -87,7 +87,9 @@ final class GroupPaymentGate
             $rowPagament,
             $rowFraccionat,
             $rowFacturaRelacionada,
-            $rowNomCurs
+            $rowDataInsc,
+            $rowNomCurs,
+            $rowIdPreu
         );
 
         $rows = [];
@@ -106,17 +108,27 @@ final class GroupPaymentGate
                 'PAGAMENT' => $rowPagament,
                 'FRACCIONAT' => $rowFraccionat,
                 'FACTURA_RELACIONADA' => $rowFacturaRelacionada,
+                'DATA_INSC' => $rowDataInsc,
                 'NOM_CURS' => $rowNomCurs,
+                'ID_PREU' => $rowIdPreu,
             ];
         }
         $stmt->close();
 
-        return self::authorizeRows($rows, $responsible, $post, $idpag);
+        $pricing = self::resolvePricing($db, $rows);
+
+        return self::authorizeRows($rows, $responsible, $post, $idpag, $pricing);
     }
 
     /** Pure policy for deterministic tests. */
-    public static function authorizeRows(array $rows, array $responsible, array $post, int $idpag): array
-    {
+    public static function authorizeRows(
+        array $rows,
+        array $responsible,
+        array $post,
+        int $idpag,
+        array $pricing
+    ): array {
+
         if ($rows === []) {
             throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
         }
@@ -131,6 +143,40 @@ final class GroupPaymentGate
             throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
         }
 
+        $participantCount = count($rows);
+        $pricingCount = (int) ($pricing['participant_count'] ?? 0);
+        $idPreu = (int) ($pricing['id_preu'] ?? 0);
+        $tierMin = (int) ($pricing['tier_min'] ?? 0);
+        $tierMaxRaw = $pricing['tier_max'] ?? null;
+        $tierMax = ($tierMaxRaw === null || $tierMaxRaw === '')
+            ? null
+            : (int) $tierMaxRaw;
+        $pricingSource = trim((string) ($pricing['source'] ?? ''));
+        $pricingHash = trim((string) ($pricing['rule_hash'] ?? ''));
+        $baseCents = self::cents((string) ($pricing['unit_base_amount'] ?? ''));
+        $groupCents = self::cents((string) ($pricing['unit_group_amount'] ?? ''));
+
+        if ($pricingCount !== $participantCount
+            || $idPreu <= 0
+            || $tierMin <= 0
+            || $participantCount < $tierMin
+            || ($tierMax !== null && $participantCount > $tierMax)
+            || $pricingSource !== 'descomptes_grup'
+            || $pricingHash === ''
+            || $baseCents <= 0
+            || $groupCents <= 0
+            || $groupCents > $baseCents
+        ) {
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+
+        $first = $rows[0];
+        $editionKey = implode('|', [
+            (string) ($first['ANY'] ?? ''),
+            (string) ($first['MES'] ?? ''),
+            (string) ($first['CURS'] ?? ''),
+        ]);
+
         $items = [];
         $seen = [];
         $totalCents = 0;
@@ -144,11 +190,26 @@ final class GroupPaymentGate
             }
             $seen[$id] = true;
 
+            $rowEditionKey = implode('|', [
+                (string) ($row['ANY'] ?? ''),
+                (string) ($row['MES'] ?? ''),
+                (string) ($row['CURS'] ?? ''),
+            ]);
+            if ((int) ($row['ID_PREU'] ?? 0) !== $idPreu
+                || $rowEditionKey !== $editionKey
+            ) {
+                throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+            }
+
             $total = self::cents((string) ($row['A_PAGAR'] ?? ''));
             $paid = self::cents((string) ($row['PAGAMENT'] ?? '0.00'));
             if ($total <= 0 || $paid < 0 || $paid > $total) {
                 throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
             }
+            if ($total !== $groupCents) {
+                throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+            }
+            $discountCents = $baseCents - $total;
 
             $courseTitle = trim((string) ($row['NOM_CURS'] ?? ''));
             $participantName = trim((string) ($row['NOM'] ?? ''));
@@ -168,12 +229,15 @@ final class GroupPaymentGate
                     'DNI' => (string) ($row['DNI'] ?? ''),
                     'CORREU' => (string) ($row['CORREU'] ?? ''),
                     'A_PAGAR' => self::amount($total),
+                    'IMPORT_BASE' => self::amount($baseCents),
+                    'DESC_IMPORT' => self::amount($discountCents),
                     'TOTAL' => self::amount($total),
                     'FACTURA_RELACIONADA' => $row['FACTURA_RELACIONADA'] ?? null,
                     'FRACCIONAT' => (int) ($row['FRACCIONAT'] ?? 0),
                 ],
                 'course' => [
                     'NOM_CURS' => $courseTitle,
+                    'ID_PREU' => $idPreu,
                 ],
             ];
 
@@ -208,6 +272,7 @@ final class GroupPaymentGate
             'payment_amount' => self::amount($requestedCents),
             'snapshot' => [
                 'responsible' => $responsible,
+                'pricing' => $pricing,
                 'items' => $items,
                 'payment' => [
                     'idpag' => $idpag,
@@ -215,6 +280,132 @@ final class GroupPaymentGate
                 ],
             ],
         ];
+    }
+
+    private static function resolvePricing(mysqli $db, array $rows): array
+    {
+        if ($rows === []) {
+            throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
+        }
+
+        $participantCount = count($rows);
+        $idPreu = 0;
+        $editionKey = null;
+        $groupStart = null;
+        $groupEnd = null;
+
+        foreach ($rows as $row) {
+            $rowIdPreu = (int) ($row['ID_PREU'] ?? 0);
+            $rowEditionKey = implode('|', [
+                (string) ($row['ANY'] ?? ''),
+                (string) ($row['MES'] ?? ''),
+                (string) ($row['CURS'] ?? ''),
+            ]);
+            $rowDate = trim((string) ($row['DATA_INSC'] ?? ''));
+
+            if ($rowIdPreu <= 0 || $rowDate === '') {
+                throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+            }
+            if ($idPreu === 0) {
+                $idPreu = $rowIdPreu;
+                $editionKey = $rowEditionKey;
+            } elseif ($idPreu !== $rowIdPreu || $editionKey !== $rowEditionKey) {
+                throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+            }
+
+            $groupStart = $groupStart === null || $rowDate < $groupStart ? $rowDate : $groupStart;
+            $groupEnd = $groupEnd === null || $rowDate > $groupEnd ? $rowDate : $groupEnd;
+        }
+
+        $stmtBase = $db->prepare(
+            "SELECT IMPORT, DATAI, DATAF
+             FROM preu
+             WHERE ID=?
+               AND DATAI<=?
+               AND (DATAF IS NULL OR DATAF='' OR DATAF>=?)"
+        );
+        if (!$stmtBase) {
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+        $stmtBase->bind_param('iss', $idPreu, $groupStart, $groupEnd);
+        $stmtBase->execute();
+        $stmtBase->store_result();
+        if ($stmtBase->num_rows !== 1) {
+            $stmtBase->close();
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+        $stmtBase->bind_result($baseAmount, $baseValidFrom, $baseValidTo);
+        $stmtBase->fetch();
+        $stmtBase->close();
+
+        $stmtTier = $db->prepare(
+            "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU, DATAI, DATAF
+             FROM descomptes_grup
+             WHERE ID_PREU=?
+               AND NUM_ALUMN_MIN<=?
+               AND (NUM_ALUMN_MAX IS NULL OR NUM_ALUMN_MAX='' OR NUM_ALUMN_MAX>=?)
+               AND DATAI<=?
+               AND (DATAF IS NULL OR DATAF='' OR DATAF>=?)"
+        );
+        if (!$stmtTier) {
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+        $stmtTier->bind_param(
+            'iiiss',
+            $idPreu,
+            $participantCount,
+            $participantCount,
+            $groupStart,
+            $groupEnd
+        );
+        $stmtTier->execute();
+        $stmtTier->store_result();
+        if ($stmtTier->num_rows !== 1) {
+            $stmtTier->close();
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+        $stmtTier->bind_result(
+            $tierMin,
+            $tierMax,
+            $groupAmount,
+            $tierValidFrom,
+            $tierValidTo
+        );
+        $stmtTier->fetch();
+        $stmtTier->close();
+
+        $base = self::amount(self::cents((string) $baseAmount));
+        $group = self::amount(self::cents((string) $groupAmount));
+        if (self::cents($group) <= 0 || self::cents($base) < self::cents($group)) {
+            throw new RuntimeException('GROUP_PRICING_REQUIRES_RECONCILIATION');
+        }
+
+        $rule = [
+            'source' => 'descomptes_grup',
+            'id_preu' => $idPreu,
+            'participant_count' => $participantCount,
+            'tier_min' => (int) $tierMin,
+            'tier_max' => ($tierMax === null || $tierMax === '') ? null : (int) $tierMax,
+            'unit_base_amount' => $base,
+            'unit_group_amount' => $group,
+            'group_created_from' => $groupStart,
+            'group_created_to' => $groupEnd,
+            'base_valid_from' => $baseValidFrom,
+            'base_valid_to' => $baseValidTo,
+            'tier_valid_from' => $tierValidFrom,
+            'tier_valid_to' => $tierValidTo,
+        ];
+        $hashPayload = $rule;
+        ksort($hashPayload, SORT_STRING);
+        $rule['rule_hash'] = hash(
+            'sha256',
+            json_encode(
+                $hashPayload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            )
+        );
+
+        return $rule;
     }
 
     private static function cents(string $value): int
