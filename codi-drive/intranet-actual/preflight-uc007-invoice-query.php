@@ -58,8 +58,9 @@ $checks = [
         $documentApiUrl,
         $expectedPayHost
     ),
-    'internal_api_key_id_configured' => $keyId !== '',
-    'internal_api_secret_configured' => $secret !== '',
+    'internal_api_key_id_configured' => configuredValue($keyId),
+    'internal_api_secret_configured' => configuredValue($secret),
+    'internal_api_secret_strong' => strlen($secret) >= 32,
     'invoice_query_signed_path_configured' => $querySignedPath !== '',
     'document_signed_path_configured' => $documentSignedPath !== '',
     'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
@@ -229,4 +230,13 @@ function hostMatchesEnvironment(string $url, ?string $expectedHost): bool
     $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST)));
 
     return $host === strtolower($expectedHost);
+}
+
+
+function configuredValue(string $value): bool
+{
+    $value = trim($value);
+
+    return $value !== ''
+        && preg_match('/^<.*>$/D', $value) !== 1;
 }
