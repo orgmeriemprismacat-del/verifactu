@@ -274,7 +274,7 @@ Abans d'usar `reconcile_evidence` a preproducció:
 No s'ha de copiar `request.xml` o `response.xml` al webroot ni mostrar-ne el contingut al panell.
 
 
-## 14. Permisos de filesystem per certificat i evidències
+## 15. Permisos de filesystem per certificat i evidències
 
 Configuració recomanada a Linux/preproducció:
 
@@ -295,7 +295,7 @@ Abans d'executar el worker:
 5. no n'hi ha prou amb un `.htaccess Deny from all`: la custòdia es valida també a nivell de filesystem i ubicació real.
 
 
-## 15. Àncora MySQL de resposta per `reconcile_evidence`
+## 16. Àncora MySQL de resposta per `reconcile_evidence`
 
 Aplicar també la migració:
 
@@ -315,13 +315,13 @@ Abans d'habilitar la conciliació d'evidència a preproducció:
 
 Una evidència local completa **no és suficient per si sola** per a una mutació fiscal automàtica.
 
-## 15.1. Gate d'esquema abans del worker
+## 17. Gate d'esquema abans del worker
 
 `preflight-aeat-worker.php` executa `MigrationRunner::inspect()`. Si qualsevol migració registrada falta, ha canviat de hash o manca una taula/columna esperada, afegeix `SIF_SCHEMA_NOT_READY` i retorna no-ready.
 
 `run-aeat-worker.php` repeteix la mateixa inspecció abans de construir `SerialWorker`, de manera que el worker no reclama ni envia registres amb un esquema incomplet.
 
-## 16. Revalidació runtime TEST/PROD — 2026-10-08
+## 18. Revalidació runtime TEST/PROD — 2026-10-08
 
 - El PR #213 corregeix `aeat_submission_attempt.ENVIRONMENT`: TEST registra `preproduction` i PROD registra `production`.
 - Les plantilles per entorn incorporen emissor, productor SIF i endpoints canònics; PROD incorpora també flag, release id i gate file.
@@ -332,7 +332,7 @@ Una evidència local completa **no és suficient per si sola** per a una mutaci�
 Abans del tancament operatiu continua sent obligatori executar la prova real AEAT TEST des del servidor/worker de preproducció i custodiar l'evidència.
 
 
-## 17. Àncora de release productiva — 2026-10-08
+## 19. Àncora de release productiva — 2026-10-08
 
 Abans d'una qualificació PROD cal aplicar també:
 
