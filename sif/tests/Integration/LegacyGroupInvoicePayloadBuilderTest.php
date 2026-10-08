@@ -108,6 +108,38 @@ final class LegacyGroupInvoicePayloadBuilderTest
         Assert::same(0, (int) $participantRelation['VISIBLE_ALUMNE']);
     }
 
+    public function testCarriesCommercialOperationAndParticipantLineReferencesByOrdinal(): void
+    {
+        $snapshot = $this->groupSnapshot();
+        $snapshot['operation'] = [
+            'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        ];
+        $snapshot['items'][0]['ordinal'] = 1;
+        $snapshot['items'][0]['operation_line_uuid'] =
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $snapshot['items'][1]['ordinal'] = 2;
+        $snapshot['items'][1]['operation_line_uuid'] =
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+        $snapshot['items'] = array_reverse($snapshot['items']);
+
+        $payload = (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
+
+        Assert::same(
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            $payload['uuid_operation']
+        );
+        Assert::same(
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            $payload['lines'][0]['uuid_operation_line']
+        );
+        Assert::same(701, $payload['lines'][0]['source_id']);
+        Assert::same(
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+            $payload['lines'][1]['uuid_operation_line']
+        );
+        Assert::same(702, $payload['lines'][1]['source_id']);
+    }
+
     public function testRequiresAtLeastOneParticipant(): void
     {
         $snapshot = $this->groupSnapshot();
