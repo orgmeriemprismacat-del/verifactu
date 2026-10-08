@@ -151,6 +151,36 @@ final class ManualRectificationPayloadBuilderTest
         }, 422);
     }
 
+    public function testRejectsMonetaryPrecisionBeyondTwoDecimals(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                [
+                    'amount' => '-40.005',
+                    'reason' => 'ERROR_IMPORT',
+                    'mode' => 'DIFERENCIES',
+                ]
+            );
+        }, 422);
+    }
+
+    public function testNormalizesExactDecimalWithoutFloatRounding(): void
+    {
+        $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+            $this->invoice(),
+            [
+                'amount' => '-40.5',
+                'reason' => 'ERROR_IMPORT',
+                'mode' => 'DIFERENCIES',
+            ]
+        );
+
+        Assert::same('-40.50', $payload['totals']['total']);
+        Assert::same('-40.50', $payload['totals']['taxable_base']);
+        Assert::same('-40.50', $payload['lines'][0]['total']);
+    }
+
     public function testPreservesOriginalExemptionReasonForAmountOnlyRectification(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($this->invoice([
