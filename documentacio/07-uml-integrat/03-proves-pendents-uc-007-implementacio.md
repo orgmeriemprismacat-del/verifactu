@@ -246,3 +246,14 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] Els wrappers de cerca legacy són POST-only.
 - [x] `$_GET` queda fora dels tres wrappers amb DNI/correu/selector.
 - [x] Same-origin és obligatori per totes aquestes consultes.
+
+### 12.11. Cadena rectificativa i readiness per host
+
+- [x] A → R1 → R2 conserva relacions funcionals de l'original arrel.
+- [x] `RECTIFIES` no s'hereta com a relació de participant.
+- [x] El recorregut té protecció de cicles.
+- [x] Preflight SIF separat de preflight intranet.
+- [x] Preflight SIF valida índex únic anti-replay i columnes crítiques.
+- [x] Preflight intranet valida flags declarats, URLs HTTPS, allowlist, assets i bridges.
+- [x] Document de zero bytes falla tancat.
+- [ ] Executar els dos preflights als hosts reals i conservar els JSON.
