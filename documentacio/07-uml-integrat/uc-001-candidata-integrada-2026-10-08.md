@@ -15,7 +15,7 @@ Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Ser
 | F-115 · cutover legacy només documentat | #226 | **Integrat**: preflight UC-001 i go/no-go de preproducció exigeixen guard de mutació llegada + consulta UC-007. |
 | F-116 · CURS Redsys normal sense staging comercial | #230 | **Integrat**: operació/participant/línia per esdeveniment de pagament; retries reutilitzen intenció; fraccions post-reconciliació creen un nou event legítim. |
 | F-117 · PACK Redsys sense staging comercial multillínia | #231 | **Integrat**: compra `IDPAG+ID_PACK`, payer i línies per ordinal; retry reutilitza DS_ORDER; worker materialitza totes les línies i el verifier exigeix evidència comercial. |
-| F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; `paid_before>0` abans de la primera factura SIF exigeix reconciliació. |
+| F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; si UC-004 ja cobreix totes les inscripcions amb una única factura fiscalment compatible, es reutilitza; cobertura parcial/divergent o saldo SIF↔legacy inconsistent falla tancat. |
 
 ## 2. Pipeline final combinat
 
@@ -90,7 +90,7 @@ Això no substitueix l'E2E: encara s'ha de demostrar en l'entorn que editar/anul
 
 ## 6. Proves incorporades a la candidata
 
-La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-117:
+La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-117/F-118:
 
 - PREPRODUCTION amb identitat AEAT completa -> snapshot/RegistroAlta server-side;
 - any fiscal incompatible -> 422 sense consumir seqüència;
@@ -114,7 +114,10 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 - GRUP: `paid_before>0` abans de la primera factura SIF -> 409 + rollback;
 - GRUP: després de la primera factura, cobraments posteriors passen per UC-002 sense nova seqüència fiscal;
 - GRUP: projecció legacy acumulada és idempotent i fail-closed si el legacy va per davant;
-- GRUP: verifier de preproducció comprova `GRUP_INVOICE`, total complet, línies materialitzades i cobrament actual per DS_ORDER.
+- GRUP: verifier de preproducció comprova `GRUP_INVOICE`, total complet, línies materialitzades i cobrament actual per DS_ORDER;
+- GRUP + UC-004: coverage completa a una única factura compatible -> reutilització sense segon número fiscal;
+- GRUP + UC-004: coverage parcial/múltiple/divergent -> 409 abans d'intent;
+- GRUP: saldo net SIF i projecció legacy han de coincidir abans d'obrir una nova fracció.
 
 ## 7. Estat de verificació
 
