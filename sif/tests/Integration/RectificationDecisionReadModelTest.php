@@ -5,7 +5,9 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Contract\InvoiceVisibilityPolicyInterface;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
 use Prisma\Sif\Service\InvoiceQueryService;
 use Prisma\Sif\Service\RectificationDecisionFingerprint;
 use Prisma\Sif\Service\ResolvedInvoiceVisibilityPolicy;
@@ -52,6 +54,10 @@ final class RectificationDecisionReadModelTest
                     'rectification_mode' => 'DIFERENCIES',
                 ],
                 'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $this->sourceFingerprint(
+                    $db,
+                    $issued['uuid_factura']
+                ),
                 'correction' => $correction,
             ],
         ]);
@@ -68,6 +74,7 @@ final class RectificationDecisionReadModelTest
         Assert::same(strtolower($eventUuid), $decision['event_uuid']);
         Assert::same(true, $decision['eligible_for_uc005']);
         Assert::same(true, $decision['correction_fingerprint_valid']);
+        Assert::same(true, $decision['source_fingerprint_valid']);
         Assert::same(true, $decision['ready_for_uc005_ui']);
         Assert::same('R1', $decision['classification']['invoice_type']);
         Assert::same('DIFERENCIES', $decision['classification']['rectification_mode']);
@@ -117,6 +124,10 @@ final class RectificationDecisionReadModelTest
                     'rectification_mode' => 'DIFERENCIES',
                 ],
                 'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $this->sourceFingerprint(
+                    $db,
+                    $issued['uuid_factura']
+                ),
                 'correction' => $approvedCorrection,
             ],
         ]);
@@ -131,6 +142,67 @@ final class RectificationDecisionReadModelTest
         Assert::same(true, is_array($decision));
         Assert::same(true, $decision['eligible_for_uc005']);
         Assert::same(false, $decision['correction_fingerprint_valid']);
+        Assert::same(true, $decision['source_fingerprint_valid']);
+        Assert::same(false, $decision['ready_for_uc005_ui']);
+    }
+
+    public function testProjectionBlocksDecisionWhenOriginalFiscalSourceChanged(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC005|QUERY|SOURCE-MISMATCH',
+        ]));
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $fingerprint = (new RectificationDecisionFingerprint())->calculate($correction);
+        $sourceFingerprint = $this->sourceFingerprint($db, $issued['uuid_factura']);
+
+        (new SifAuditEventRepository(new UuidGenerator()))->append($db, [
+            'request_id' => 'uc074-query-source-mismatch',
+            'correlation_id' => 'uc074-query-source-mismatch',
+            'action' => 'FISCAL_CORRECTION_CLASSIFIED',
+            'result' => 'SUCCEEDED',
+            'resource_type' => 'FACTURA',
+            'resource_id' => $issued['uuid_factura'],
+            'source_environment' => 'TEST',
+            'source_channel' => 'INTERNAL_API',
+            'actor_type' => 'HUMAN',
+            'actor_id' => 'responsable-fiscal',
+            'actor_role' => 'FACTURACIO',
+            'reason_code' => 'AMOUNT_DECREASE',
+            'changeset' => [
+                'classification' => [
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'AMOUNT_DECREASE',
+                    'policy_version' => '2026-10',
+                    'invoice_type' => 'R1',
+                    'rectification_mode' => 'DIFERENCIES',
+                ],
+                'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $sourceFingerprint,
+                'correction' => $correction,
+            ],
+        ]);
+
+        $db->prepare(
+            'UPDATE factura SET BILLING_NOM_RAO = ? WHERE UUID_FACTURA = ?'
+        )->execute(['Mutacio posterior no autoritzada', $issued['uuid_factura']]);
+
+        $view = (new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            $this->allowAllPolicy()
+        ))->view(['actor_id' => 'operator-test'], $issued['uuid_factura']);
+
+        $decision = $view['fiscal_correction_decision'] ?? null;
+        Assert::same(true, is_array($decision));
+        Assert::same(true, $decision['correction_fingerprint_valid']);
+        Assert::same(false, $decision['source_fingerprint_valid']);
         Assert::same(false, $decision['ready_for_uc005_ui']);
     }
 
@@ -173,6 +245,10 @@ final class RectificationDecisionReadModelTest
                     'rectification_mode' => 'DIFERENCIES',
                 ],
                 'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $this->sourceFingerprint(
+                    $db,
+                    $issued['uuid_factura']
+                ),
                 'correction' => $correction,
             ],
         ]);
@@ -267,6 +343,22 @@ final class RectificationDecisionReadModelTest
         ], $issued['uuid_factura']);
 
         Assert::same(false, array_key_exists('fiscal_correction_decision', $view));
+    }
+
+    private function sourceFingerprint(\PDO $db, string $uuidFactura): string
+    {
+        $repository = new ManualPaymentInvoiceRepository();
+        $invoice = $repository->findByUuid($db, $uuidFactura);
+        $record = $repository->findLatestFiscalRecordByUuid($db, $uuidFactura);
+
+        if (!is_array($invoice) || !is_array($record)) {
+            throw new \RuntimeException('Missing invoice source for test fingerprint');
+        }
+
+        return (new FiscalCorrectionSourceFingerprint())->calculate(
+            $invoice,
+            $record
+        );
     }
 
     private function allowAllPolicy(): InvoiceVisibilityPolicyInterface
