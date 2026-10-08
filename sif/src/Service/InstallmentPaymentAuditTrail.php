@@ -34,7 +34,20 @@ final class InstallmentPaymentAuditTrail
             throw SifException::unauthorized('Installment audit requires actor identity and roles');
         }
 
-        $actorRole = strtoupper(trim((string) reset($roles)));
+        $effectiveRole = strtoupper(trim((string) (
+            $actor['effective_role'] ?? ''
+        )));
+        if ($effectiveRole !== ''
+            && !in_array($effectiveRole, $roles, true)
+        ) {
+            throw SifException::unauthorized(
+                'Installment audit effective role is not authenticated'
+            );
+        }
+
+        $actorRole = $effectiveRole !== ''
+            ? $effectiveRole
+            : strtoupper(trim((string) reset($roles)));
         if ($actorRole === '') {
             throw SifException::unauthorized('Installment audit requires actor role');
         }
@@ -263,13 +276,19 @@ final class InstallmentPaymentAuditTrail
 
     private function externalReceiptHash(array $input): ?string
     {
-        $value = trim((string) (
-            $input['ds_order']
-            ?? $input['reference']
-            ?? ''
-        ));
+        foreach (['ds_order', 'reference'] as $field) {
+            $raw = $input[$field] ?? null;
+            if (!is_string($raw)) {
+                continue;
+            }
 
-        return $value === '' ? null : hash('sha256', $value);
+            $value = trim($raw);
+            if ($value !== '') {
+                return hash('sha256', $value);
+            }
+        }
+
+        return null;
     }
 
     private function normalizeEnvironment(string $environment): string
