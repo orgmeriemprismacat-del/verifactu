@@ -12,7 +12,7 @@
 | PK-A03 | Formulari inscripció | **POST + `PublicWebMutationAuthorization` (`WEB_ALLOWED_ORIGINS`, X-Requested-With) + Sec-Fetch-Site + REQUEST_ID + revalidació de totes les edicions** | acceptació E2E/replay navegador-preproducció |
 | PK-A04 | Alta N inscripcions | snapshot + transacció atòmica + suma exacta + replay idempotent + ordre v1 `DATAI, ID_CURS` implementats | evolució a posició manual/versionada només si negoci ho demana |
 | PK-A04b | Confirmació immediata | token v2 + POST + cookie HttpOnly + URL neta | implementat i verificat al PR #171; E2E pendent |
-| PK-A04c | Accés persistent des de correu | **SEC-015-02: legacy insegur a main; `pv2` implementat al PR #216** | fragment → POST → cookie HttpOnly; inventari/cutover legacy + CI pendents |
+| PK-A04c | Accés persistent des de correu | **SEC-015-02: legacy insegur a main; `gp2` implementat al PR #216** | fragment → POST → cookie HttpOnly; inventari/cutover legacy + CI pendents |
 | PK-A05 | Creació URL/intenció | **intenció SIF implementada per PACK** | verificador CLI preparat; falta DS_ORDER real |
 | PK-A06 | Callback Redsys | **callback SIF únic autoritatiu; callbacks productius legacy eliminats** | preflight/preview/process/verifier preparats; falta execució real |
 | PK-A07 | Factura pack | **InvoiceService al flux SIF; callbacks productius d'emissió PACK legacy eliminats** | evidència runtime |
@@ -220,25 +220,25 @@ J --> K[PagamentGrupAutomatic]
 
 ```mermaid
 flowchart TD
-A[Alta PACK] --> B[PackPaymentAccessToken::encode IDPAG]
+A[Alta PACK] --> B[GroupedPaymentAccessToken::encode IDPAG]
 B --> C[AES-256-CBC + HMAC domini+IV+ciphertext]
-C --> D[URL /pagaments/#pv2...]
+C --> D[URL /pagaments/#gp2...]
 D --> E[Correu]
 E --> F[Fragment local]
 F --> G[POST paymentToken a /pagaments/]
 G --> H[Cookie Secure HttpOnly SameSite=Strict]
 H --> I[303 /pagaments/ URL neta]
 I --> J[AJAX sense token a query]
-J --> K[PackPaymentAccessToken::decode cookie]
+J --> K[GroupedPaymentAccessToken::decode cookie]
 K --> L{MAC vàlida abans de decrypt?}
 L -- no --> M[400 / error 1501]
 L -- sí --> N[IDPAG]
 N --> O[PagamentGrupAutomatic -> PackPaymentGate]
 ```
 
-**Compatibilitat:** `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1` activa temporalment el format antic; per defecte és fail-closed. Aquesta compatibilitat és un pendent de cutover, no part del FINAL.
+**Compatibilitat:** `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` activa temporalment el format antic; per defecte és fail-closed. Aquesta compatibilitat és un pendent de cutover, no part del FINAL.
 
-**Proves:** `PackPaymentAccessTokenTest` + `PackPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
+**Proves:** `GroupedPaymentAccessTokenTest` + `GroupedPaymentAccessTokenBoundaryTest`; incorporades a `run-uc015-tests.php`.
 
 ## PK-A05 · Intenció de pagament
 
