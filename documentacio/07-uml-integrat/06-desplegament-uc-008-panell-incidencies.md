@@ -38,6 +38,7 @@ SIF_PANEL_LAUNCH_SECRET=<secret aleatori llarg>
 SIF_PANEL_INCIDENTS_PATH=/sif/incidencies/
 SIF_PANEL_LAUNCH_MAX_SKEW=120
 SIF_PANEL_SESSION_NAME=SIFPANELSESSID
+SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat
 
 SIF_INTERNAL_API_KEY_ID=<id API interna dedicat a preproduccio>
 SIF_INTERNAL_API_SECRET=<secret API interna aleatori >=32>
@@ -68,11 +69,11 @@ SIF_PANEL_LAUNCH_KEY_ID=<mateix id de launch configurat al SIF>
 SIF_PANEL_LAUNCH_SECRET=<mateix secret de launch configurat al SIF>
 ```
 
-`SifPanelLaunchToken` admet temporalment fallback a `SIF_INTERNAL_API_KEY_ID/SECRET`, però en producció és preferible un secret específic del handoff del panell.
+`SifPanelLaunchToken` admet temporalment fallback de **credencials** a `SIF_INTERNAL_API_KEY_ID/SECRET`, però no de destinació: amb `SIF_ENV=preproduction` el host ha de ser `pay-pre.prisma.cat`, amb `production` ha de ser `pay.prisma.cat`, i un entorn no configurat no cau implícitament a producció. `SifInternalIncidentClient` aplica la mateixa frontera al client servidor→servidor i exigeix que la ruta URL coincideixi amb `SIF_INTERNAL_INCIDENT_SIGNED_PATH`.
 
 ## 4. Requisits web
 
-- HTTPS obligatori a `pay.prisma.cat`.
+- HTTPS obligatori a `pay.prisma.cat` i `pay-pre.prisma.cat`.
 - `/sif/incidencies/` ha d'apuntar a `sif/public/sif/incidencies/index.php`.
 - `/sif/incidencies/actions.php`, `app.js` i `style.css` han de quedar accessibles sota el mateix origen.
 - La cookie del panell és `HttpOnly`, `SameSite=Strict` i `Secure` quan la petició és HTTPS.
@@ -207,11 +208,15 @@ Vegeu [08-evidencia-gestor-uc-008.md](08-evidencia-gestor-uc-008.md).
 10. La intranet intenta una mutació a `sifIncidents.php` → 403.
 11. Validar que `SIF_PANEL_LAUNCH_SECRET` no apareix en HTML, JS, logs o respostes.
 12. Verificar que la sessió SIF es destrueix amb «Sortir».
+13. Amb `SIF_ENV=preproduction`, configurar `SIF_INTERNAL_INCIDENTS_URL=https://pay.prisma.cat/...` → **STOP/rebuig abans de la crida**.
+14. Amb `SIF_ENV=preproduction`, configurar `SIF_PANEL_INCIDENTS_URL=https://pay.prisma.cat/...` → **STOP/rebuig abans del handoff**.
+15. Amb `SIF_ENV=preproduction`, configurar `SIF_INTRANET_BASE_URL=https://intranet.prisma.cat` → el panell ha de **fallar tancat**.
+16. Verificar que AJAX/assets de `sif-verifactu.php` són same-origin i que els deep-links de `pay-pre` apunten a `intranet-pre`.
 
 ## 10. Evidència necessària per tancar
 
-- URL productiva accessible per un rol autoritzat.
-- Captura/resposta del resum intranet.
+- URL de **preproducció** accessible per un rol autoritzat.
+- Captura/resposta del resum a `intranet-pre`.
 - Captura del llistat i detall SIF.
 - Prova auditor read-only.
 - Prova responsable amb assignació + evidència + resolució.
@@ -239,9 +244,16 @@ Abans de generar qualsevol evidència de tancament:
 
 - `pay-pre.prisma.cat` ha de tenir `SIF_ENV=preproduction`;
 - `intranet-pre.prisma.cat` ha de generar el menú amb `SIF_ENV=preproduction` o `PRISMA_ENV=preproduction`;
-- el client intern de la intranet-pre ha d'apuntar a `https://pay-pre.prisma.cat`, mai a `https://pay.prisma.cat`;
+- el client intern de la intranet-pre ha d'apuntar a `https://pay-pre.prisma.cat`, mai a `https://pay.prisma.cat`; el codi ho valida i també exigeix coincidència entre URL i path HMAC signat;
+- `SIF_PANEL_INCIDENTS_URL` de preproducció ha de resoldre a `pay-pre.prisma.cat`; el codi rebutja el host productiu;
+- `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat` ha d'estar carregat a `pay-pre`; el panell rebutja `intranet.prisma.cat` quan `SIF_ENV=preproduction`;
 - `SIF_E2E_INCIDENT_EXPECTED_HOST=pay-pre.prisma.cat` és obligatori per a l'E2E de preproducció;
 - `SIF_PRODUCTION_HOST=pay.prisma.cat` permet al test fallar tancat si s'intenta provar accidentalment contra producció;
 - els secrets de preproducció i producció no s'han de reutilitzar.
 
 El gate final rebutja l'evidència del menú si no declara `environment=preproduction`.
+
+
+## 12. Estat de CI del hardening 08/10/2026
+
+El PR #214 conté els guards i proves de separació d'entorn. GitHub Actions, però, no està arribant a executar els jobs: en el re-run de `SIF PHP MySQL tests`, GitHub informa `runner_id=0`, `runner_name=""` i `steps=[]`. Per tant, abans del merge cal obtenir una execució efectiva del SHA final. L'últim baseline global executable i verd localitzat és `37240661111` (04/10/2026), **1343 passed / 0 failed**.
