@@ -27,7 +27,10 @@ final class IncidentLifecycleService
     public function list(array $actor, array $filters = [], int $limit = 50): array
     {
         $this->assertRead($actor);
-        $rows = $this->incidents->list($this->db, $filters, $limit);
+        $rows = array_map(
+            fn (array $row): array => $this->publicIncident($row),
+            $this->incidents->list($this->db, $filters, $limit)
+        );
 
         return [
             'ok' => true,
@@ -56,8 +59,11 @@ final class IncidentLifecycleService
 
         return [
             'ok' => true,
-            'incident' => $incident,
-            'actions' => $this->actions->listForIncident($this->db, $incidentId),
+            'incident' => $this->publicIncident($incident),
+            'actions' => array_map(
+                fn (array $row): array => $this->publicAction($row),
+                $this->actions->listForIncident($this->db, $incidentId)
+            ),
         ];
     }
 
@@ -382,6 +388,26 @@ final class IncidentLifecycleService
                 'uuid_action' => $action['uuid_action'],
             ];
         });
+    }
+
+    private function publicIncident(array $incident): array
+    {
+        unset(
+            $incident['IDEMPOTENCY_KEY'],
+            $incident['IDEMPOTENCY_PAYLOAD_HASH']
+        );
+
+        return $incident;
+    }
+
+    private function publicAction(array $action): array
+    {
+        unset(
+            $action['IDEMPOTENCY_KEY'],
+            $action['PAYLOAD_HASH']
+        );
+
+        return $action;
     }
 
     private function requireIncident(\PDO $db, int $incidentId, bool $forUpdate): array
