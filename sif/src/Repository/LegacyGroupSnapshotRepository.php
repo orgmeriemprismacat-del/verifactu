@@ -242,6 +242,13 @@ final class LegacyGroupSnapshotRepository
                 throw SifException::conflict('Legacy group course pricing source changed');
             }
 
+            $alreadyPaid = $this->cents($inscription['PAGAMENT'] ?? '0.00');
+            if ($alreadyPaid !== 0) {
+                throw SifException::conflict(
+                    'Legacy group has previous payment and requires reconciliation'
+                );
+            }
+
             $lineTotal = $this->cents($inscription['A_PAGAR'] ?? null);
             if ($lineTotal !== $groupCents) {
                 throw SifException::conflict(
