@@ -3,9 +3,20 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 
 final class RectificationSourceAeatSendGuard
 {
+    public function __construct(
+        private ?ManualPaymentInvoiceRepository $invoices = null,
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null
+    ) {
+        $this->invoices ??= new ManualPaymentInvoiceRepository();
+        $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
+        $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
+    }
+
     public function assertSendable(\PDO $db, string $uuidRectification): void
     {
         $uuidRectification = strtolower(trim($uuidRectification));
@@ -16,51 +27,100 @@ final class RectificationSourceAeatSendGuard
         }
 
         $stmt = $db->prepare(
-            "SELECT r.UUID_FACTURA_RECTIFICADA,
-                    f.ESTAT_AEAT AS INVOICE_AEAT,
-                    (
-                        SELECT fr.ESTAT_AEAT
-                        FROM factura_registres fr
-                        WHERE fr.UUID_FACTURA = r.UUID_FACTURA_RECTIFICADA
-                        ORDER BY fr.FISCAL_ORDER DESC
-                        LIMIT 1
-                    ) AS RECORD_AEAT
-             FROM factura_rectificacio r
-             LEFT JOIN factura f
-               ON f.UUID_FACTURA = r.UUID_FACTURA_RECTIFICADA
-             WHERE r.UUID_FACTURA_RECTIFICATIVA = ?
-             LIMIT 1"
+            'SELECT UUID_FACTURA_RECTIFICADA
+             FROM factura_rectificacio
+             WHERE UUID_FACTURA_RECTIFICATIVA = ?
+             LIMIT 1'
         );
         $stmt->execute([$uuidRectification]);
-        $source = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $originalUuid = $stmt->fetchColumn();
 
         // Not every fiscal record belongs to UC-005. Only enforce this guard
         // when an explicit factura_rectificacio dependency exists.
-        if ($source === false) {
+        if ($originalUuid === false) {
             return;
         }
 
-        $originalUuid = strtolower(trim((string) (
-            $source['UUID_FACTURA_RECTIFICADA'] ?? ''
-        )));
-        $invoiceAeat = strtoupper(trim((string) ($source['INVOICE_AEAT'] ?? '')));
-        $recordAeat = strtoupper(trim((string) ($source['RECORD_AEAT'] ?? '')));
-
-        if ($originalUuid === '' || $invoiceAeat === '' || $recordAeat === '') {
+        $originalUuid = strtolower(trim((string) $originalUuid));
+        if ($originalUuid === '') {
             throw SifException::conflict(
-                'Rectification source AEAT state is unavailable'
+                'Rectification source invoice UUID is unavailable'
             );
         }
 
+        $invoice = $this->invoices->findByUuid($db, $originalUuid);
+        $fiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
+            $db,
+            $originalUuid
+        );
+        if ($invoice === null || $fiscalRecord === null) {
+            throw SifException::conflict(
+                'Rectification source fiscal evidence is unavailable'
+            );
+        }
+
+        $this->sourceGuard->assertUsable($invoice, $fiscalRecord);
+
+        $invoiceAeat = strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')));
+        $recordAeat = strtoupper(trim((string) ($fiscalRecord['ESTAT_AEAT'] ?? '')));
         if (!hash_equals($invoiceAeat, $recordAeat)) {
             throw SifException::conflict(
                 'Rectification source AEAT state is divergent'
             );
         }
-
         if (!in_array($invoiceAeat, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS'], true)) {
             throw SifException::conflict(
                 'Rectification source must be accepted by AEAT before sending the rectification'
+            );
+        }
+
+        $confirm = $db->prepare(
+            "SELECT CHANGESET_JSON
+             FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM'
+               AND RESULT IN ('SUCCEEDED', 'REUSED')
+               AND RESOURCE_TYPE = 'FACTURA'
+               AND RESOURCE_ID = ?
+             ORDER BY ID DESC
+             LIMIT 1"
+        );
+        $confirm->execute([$uuidRectification]);
+        $changesetJson = $confirm->fetchColumn();
+        if (!is_string($changesetJson) || trim($changesetJson) === '') {
+            throw SifException::conflict(
+                'Rectification confirmation evidence is unavailable before AEAT send'
+            );
+        }
+
+        try {
+            $changeset = json_decode(
+                $changesetJson,
+                true,
+                64,
+                JSON_THROW_ON_ERROR
+            );
+        } catch (\JsonException) {
+            throw SifException::conflict(
+                'Rectification confirmation evidence is malformed'
+            );
+        }
+
+        $expectedFingerprint = strtolower(trim((string) (
+            $changeset['classification']['source_fingerprint'] ?? ''
+        )));
+        if (preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint) !== 1) {
+            throw SifException::conflict(
+                'Rectification confirmation has no valid source fingerprint'
+            );
+        }
+
+        $actualFingerprint = $this->sourceFingerprints->calculate(
+            $invoice,
+            $fiscalRecord
+        );
+        if (!hash_equals($expectedFingerprint, $actualFingerprint)) {
+            throw SifException::conflict(
+                'Rectification source changed after UC-005 confirmation'
             );
         }
     }
