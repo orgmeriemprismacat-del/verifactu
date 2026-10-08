@@ -52,10 +52,18 @@ try {
         );
     }
 
+    $runtimeEnvironment = strtolower(trim((string) ($config['env'] ?? 'local')));
+    $materialEvidenceEnvironment = in_array(
+        $runtimeEnvironment,
+        ['prod', 'production'],
+        true
+    ) ? 'production' : 'preproduction';
+
     $materialEvidence = $materialEvidenceFile === null
         ? null
         : (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
-            $materialEvidenceFile
+            $materialEvidenceFile,
+            $materialEvidenceEnvironment
         );
 
     $result = (new HistoricalInvoiceInventoryService())->inventory(
