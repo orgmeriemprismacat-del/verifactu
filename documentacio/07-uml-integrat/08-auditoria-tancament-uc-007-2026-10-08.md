@@ -198,3 +198,11 @@ L'asset `/js/alumnes-factura.js` passa a `?ver=1.7`.
 ### UC007-CLOSE-11 · Guard legacy no s'activava automàticament amb UC-007
 
 **Tancat.** `SifLegacyInvoiceMutationGuard::enabled()` retorna ara actiu si `SIF_UC007_QUERY_ENABLED=1` **o** `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`. `LegacyInvoiceMutationGuardTest` cobreix activació per UC-007, fail-closed del bloqueig explícit sense query preparada i compatibilitat quan ambdós flags són off.
+
+### UC007-CLOSE-12 · Limit/has_more calculats abans del filtratge d'autorització
+
+**Tancat.** El servei cerca ara candidats per lots amb `OFFSET` i aplica `limit+1` després de `canView/project`. Això manté l'ordre però evita falsos `has_more=false` o resultats incomplets per actors amb scope per factura.
+
+### UC007-CLOSE-13 · Solapament de rols FULL/MINIMAL podia elevar privilegi
+
+**Tancat.** Un solapament de configuració ara falla tancat al resolver. El preflight també exigeix conjunts disjunts.
