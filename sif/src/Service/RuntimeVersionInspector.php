@@ -185,7 +185,7 @@ final class RuntimeVersionInspector
             ['uc010_trigger_activation_no_update', 'sif_version_activation', 'trg_sif_version_activation_no_update', 'UPDATE', ['SIGNAL SQLSTATE', 'IMMUTABLE']],
             ['uc010_trigger_activation_no_delete', 'sif_version_activation', 'trg_sif_version_activation_no_delete', 'DELETE', ['SIGNAL SQLSTATE', 'IMMUTABLE']],
             ['uc010_trigger_state_no_delete', 'sif_version_state', 'trg_sif_version_state_no_delete', 'DELETE', ['SIGNAL SQLSTATE', 'SINGLETON CANNOT BE DELETED']],
-            ['uc010_trigger_state_validate_pointer', 'sif_version_state', 'trg_sif_version_state_validate_pointer', 'UPDATE', ['ACTIVE_UUID_VERSION', 'STATUS', 'ACTIVE', 'ACTIVE_COUNT']],
+            ['uc010_trigger_state_validate_pointer', 'sif_version_state', 'trg_sif_version_state_validate_pointer', 'UPDATE', ['ACTIVE_UUID_VERSION', 'STATUS', 'ACTIVE', 'ACTIVE_COUNT', 'NEW.LOCK_VERSION', 'OLD.LOCK_VERSION']],
             ['uc010_trigger_declaration_no_update', 'sif_declaration', 'trg_sif_declaration_no_update', 'UPDATE', ['SIGNAL SQLSTATE', 'IMMUTABLE']],
             ['uc010_trigger_declaration_no_delete', 'sif_declaration', 'trg_sif_declaration_no_delete', 'DELETE', ['SIGNAL SQLSTATE', 'IMMUTABLE']],
             ['uc010_trigger_version_validate_insert', 'sif_version', 'trg_sif_version_validate_insert', 'INSERT', ['NEW.CREATED_AT', 'NOW(6)', 'DRAFT', 'GIT_REVISION', 'ARTIFACT_HASH', 'CONFIG_HASH', 'IDEMPOTENCY_PAYLOAD_HASH']],
