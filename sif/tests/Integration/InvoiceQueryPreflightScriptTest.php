@@ -34,6 +34,9 @@ final class InvoiceQueryPreflightScriptTest
             'document_root_configured',
             'document_root_exists',
             'document_root_readable',
+            'document_root_writable',
+            'document_root_outside_public_root',
+            'documentRootIsPrivate',
             'document_max_bytes_valid',
             'sif_database_connectivity',
             'factura_table',
@@ -79,6 +82,6 @@ final class InvoiceQueryPreflightScriptTest
         }
 
         Assert::stringContainsString("'configured_role_counts'", $source);
-        Assert::stringContainsString("'feature_flags'", $source);
+        Assert::stringContainsString("'ready' => $failed === []", $source);
     }
 }
