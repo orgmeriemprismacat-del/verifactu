@@ -15,11 +15,18 @@ if (count($args) !== 3) {
 
 [$preproductionPath, $menuPath, $managerPath] = $args;
 
+$evidenceMaxAgeSeconds = max(
+    300,
+    min(604800, (int) (getenv('SIF_UC008_EVIDENCE_MAX_AGE_SECONDS') ?: 86400))
+);
+$now = new DateTimeImmutable('now');
+
 $result = [
     'ok' => false,
     'scope' => 'uc-008-evidence-validation',
     'production_authorized' => false,
-    'validated_at' => (new DateTimeImmutable('now'))->format(DATE_ATOM),
+    'validated_at' => $now->format(DATE_ATOM),
+    'evidence_max_age_seconds' => $evidenceMaxAgeSeconds,
     'inputs' => [
         'preproduction_sha256' => fileSha256($preproductionPath),
         'menu_sha256' => fileSha256($menuPath),
@@ -63,6 +70,11 @@ if ($preproduction !== null) {
         ($preproduction['environment'] ?? '') === 'preproduction';
     $result['checks']['preproduction_does_not_authorize_production'] =
         ($preproduction['production_authorized'] ?? null) === false;
+    $result['checks']['preproduction_evidence_fresh'] = evidenceTimestampFresh(
+        (string) ($preproduction['executed_at'] ?? ''),
+        $now,
+        $evidenceMaxAgeSeconds
+    );
     $result['checks']['preproduction_no_secrets'] = !containsForbiddenKey($preproduction);
 } else {
     $result['checks']['preproduction_ok'] = false;
@@ -75,6 +87,7 @@ if ($preproduction !== null) {
     $result['checks']['preproduction_scope_valid'] = false;
     $result['checks']['preproduction_environment_valid'] = false;
     $result['checks']['preproduction_does_not_authorize_production'] = false;
+    $result['checks']['preproduction_evidence_fresh'] = false;
     $result['checks']['preproduction_no_secrets'] = false;
 }
 
@@ -131,6 +144,11 @@ if ($menu !== null) {
         ($bridgeChecks['panel_launch_contract'] ?? false) === true;
     $result['checks']['menu_bridge_same_origin_surface_contract'] =
         ($bridgeChecks['same_origin_surface_contract'] ?? false) === true;
+    $result['checks']['menu_evidence_fresh'] = evidenceTimestampFresh(
+        (string) ($menu['checked_at'] ?? ''),
+        $now,
+        $evidenceMaxAgeSeconds
+    );
     $result['checks']['menu_no_secrets'] = !containsForbiddenKey($menu);
 } else {
     $result['checks']['menu_ok'] = false;
@@ -163,6 +181,7 @@ if ($menu !== null) {
     ] as $check) {
         $result['checks'][$check] = false;
     }
+    $result['checks']['menu_evidence_fresh'] = false;
     $result['checks']['menu_no_secrets'] = false;
 }
 
@@ -236,6 +255,11 @@ if ($manager !== null) {
         ($managerChecks['manager_flow_panel_origin_contract'] ?? false) === true;
     $result['checks']['manager_e2e_database_query_ok'] =
         ($managerChecks['database_query_ok'] ?? false) === true;
+    $result['checks']['manager_e2e_evidence_fresh'] = evidenceTimestampFresh(
+        (string) ($manager['verified_at'] ?? ''),
+        $now,
+        $evidenceMaxAgeSeconds
+    );
     $result['checks']['manager_e2e_no_secrets'] = !containsForbiddenKey($manager);
 } else {
     foreach ([
@@ -273,6 +297,7 @@ if ($manager !== null) {
         'manager_e2e_final_resolve_is_last_action',
         'manager_e2e_panel_origin_contract',
         'manager_e2e_database_query_ok',
+        'manager_e2e_evidence_fresh',
         'manager_e2e_no_secrets',
     ] as $check) {
         $result['checks'][$check] = false;
@@ -295,6 +320,26 @@ echo json_encode(
 ), PHP_EOL;
 
 exit($result['ok'] ? 0 : 1);
+
+function evidenceTimestampFresh(
+    string $value,
+    DateTimeImmutable $now,
+    int $maxAgeSeconds
+): bool {
+    $value = trim($value);
+    if ($value === '') {
+        return false;
+    }
+
+    try {
+        $timestamp = new DateTimeImmutable($value);
+    } catch (Throwable) {
+        return false;
+    }
+
+    $delta = $now->getTimestamp() - $timestamp->getTimestamp();
+    return $delta >= -300 && $delta <= $maxAgeSeconds;
+}
 
 function readJson(string $path, string $label): ?array
 {
