@@ -190,7 +190,7 @@ RewriteRule ^tallers/efectuarPagament/ /pagina_efectuar_pagament_taller_automati
 RewriteRule ^pagamentsProva/(.+) /pagina_pagament_grup_automatic_prova.php?key=$2
 RewriteRule ^pagamentsProva/(.+) /pagina_pagament_grup_automatic_prova.php?key=$2
 RewriteRule ^pagaments/?$ /pagina_pagament_grup_automatic.php [L,QSA]
-RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php?key=$2
+RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php [L]
 RewriteRule ^efectPagGrupsAutoProva/ /pagina_efectuar_pagament_grup_automatic_prova.php
 RewriteRule ^efectPagGrupsAuto/ /pagina_efectuar_pagament_grup_automatic.php
 
