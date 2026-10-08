@@ -34,7 +34,7 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 
 `alumnes-pagaments.js` → `efectuarPagament.php` → `LegacyInvoiceReadContext` / `LegacyInvoiceMutationAuthorization` → `SifInternalApiClient` → API SIF signada → `InternalApiAuthenticator` → allowlist de rols → `PaymentActionGateway` → `PaymentService::registerPaymentInTransaction()` → `PaymentRepository` → `payment_transaction` / `payment_allocation` / `payment_external_receipt_claim` / `factura.ESTAT_COBRAMENT` + `payment_action_event`.
 
-`Intranet::efectuarPagament()` ja no forma part d’aquesta traça.
+`Intranet::efectuarPagament()` existeix al blob legacy `daf685915414f923cec6becf07a20b127d52ee2f` (~1,48 MB) i continua sent un writer històric capaç de mutar pagaments/facturació. **No forma part de la traça executable UC-002 actual**; `Uc002LegacyPaymentBoundaryTest` blinda que `ajax/alumnes/efectuarPagament.php` no el cridi.
 
 ## 4. Troballes tancades des del 03/10
 
@@ -48,6 +48,9 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 8. confirmació legacy retirada amb HTTP 410.
 9. excés bloquejat abans d’INSERT i derivat a UC-104.
 10. rectificatives/originals rectificades bloquejades per cobrament aïllat.
+11. `INSTALLMENT_PAYMENT` no pot coexistir amb un pla `enrollment_allocations`, ha de tenir exactament una assignació de factura i `inscription_id` vàlida.
+12. un pla de ledger explícit no pot repetir la mateixa `ID_INSC` en dues destinacions del mateix cobrament.
+13. l’auditoria del cobrament guarda el rol efectiu que ha superat `SIF_PAYMENT_WRITE_ROLES`, no simplement el primer rol presentat per l’actor.
 
 ## 5. Mancances obertes reals
 
@@ -109,10 +112,15 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 ## 9. Continuació d’implementació — 2026-10-08
 
 - `InstallmentEnrollmentFundAllocationService`: IMPLEMENTAT EN BRANCA.
-- generic `payments/register.php` detecta `INSTALLMENT_PAYMENT` i persisteix la seva atribució per `ID_INSC` abans del commit.
+- `PaymentEnrollmentFundAllocationService`: IMPLEMENTAT EN BRANCA per plans deterministes; rebutja sobreassignació, plans incompatibles amb el cobrament i una mateixa `ID_INSC` repetida.
+- el registre genèric `payments/register.php` persisteix el ledger per inscripció abans del commit del cobrament.
+- `PaymentPayloadValidator` rebutja una semàntica contradictòria: una fracció no pot portar simultàniament `INSTALLMENT_PAYMENT` i `enrollment_allocations`, exigeix exactament una assignació de factura i `inscription_id` vàlida.
 - `PaymentOutcomeMapper`: IMPLEMENTAT EN BRANCA; `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
 - JSON invàlid i rol denegat després d’HMAC: `payment_action_event` amb `REJECTED`.
 - HMAC invàlid/no autenticat: cap escriptura al ledger funcional per evitar que trànsit no autenticat generi events de negoci.
+- `PaymentAuditContextFactory` rep `effective_role`; el registre guarda el rol que realment ha autoritzat el cobrament i valida que formi part dels rols autenticats.
+- font legacy revalidada via blob: `Intranet.php` no és buit; conté permisos i writer històric. El writer queda físicament present però exclòs de la frontera UC-002.
+- proves noves: `PaymentPayloadValidatorTest`, `PaymentEnrollmentFundAllocationServiceTest`, `PaymentAuditContextFactoryTest` i reforç de `Uc002LegacyPaymentBoundaryTest`.
 - PR de validació: `#215` en esborrany.
 - GitHub Actions del PR continuen fallant abans d’exposar cap `step`, inclòs un workflow sense MySQL; no hi ha evidència de test UC-002 executat ni fallit. El runbook + preflight + verificador deixen preparada l’evidència controlada alternativa.
 
