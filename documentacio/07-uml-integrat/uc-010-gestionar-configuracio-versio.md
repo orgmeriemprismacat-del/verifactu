@@ -146,7 +146,7 @@ La declaració:
 - ha d'existir a storage privat fora del release;
 - no pot sortir del root per traversal;
 - es hasheja des dels bytes;
-- queda `APPROVED` explícitament;
+- queda `APPROVED` explícitament i la BD només admet aquest estat; files històriques `ACTIVE` es normalitzen durant la migració de tancament;
 - només es pot vincular a una candidata `DRAFT`;
 - és append-only a nivell SQL (`NO UPDATE` / `NO DELETE`);
 - es torna a verificar en preflight i en l'evidència postactivació.
@@ -170,7 +170,7 @@ i existeix exactament una ACTIVE
 end note
 ```
 
-La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immutabilitat del journal i triggers d'immutabilitat de `sif_declaration`. La serialització es prova també amb dues activacions simultànies sobre dues connexions MySQL reals.
+La BD reforça el contracte amb unique guard d'ACTIVE, unicitat d'activació per versió, CHECKs (inclòs `sif_declaration.STATUS='APPROVED'`), triggers d'immutabilitat del journal i triggers d'immutabilitat de `sif_declaration`. La serialització es prova també amb dues activacions simultànies sobre dues connexions MySQL reals.
 
 ## 9. Matriu de comprovacions
 
@@ -206,7 +206,7 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 - `preflight-version-governance.php`: gate tècnic read-only;
 - `verify-version-governance-evidence.php`: verifica l'activació ja registrada i sempre retorna `production_authorized=false`;
 - `e2e-version-panel.php`: prova HTTP read-only del launch HMAC, sessió, CSRF i API de lectura en `test`/preproducció;
-- `e2e-version-governance-preproduction.php`: dry-run per defecte; el mode `--execute` requereix també `SIF_UC010_E2E_MUTATION_ENABLED=1` i executa de forma idempotent candidata/declaració/preflight/activació/replay/evidència;
+- `e2e-version-governance-preproduction.php`: dry-run per defecte; el mode mutador requereix entorn `test/preproduction`, `--execute`, `SIF_UC010_E2E_MUTATION_ENABLED=1` i `SIF_UC010_E2E_EXPECTED_DB` coincident amb `SELECT DATABASE()`; executa de forma idempotent candidata/declaració/preflight/activació/replay/evidència;
 - `verify-version-governance-preproduction.php UUID_VERSION`: agrega preflight + E2E HTTP + evidència postactivació, només en `test`/`preproduction` i sense mutacions.
 
 ## 11. Límits deliberats
