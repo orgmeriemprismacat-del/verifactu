@@ -79,6 +79,7 @@ try {
     $result['invoice_evidence'] = [
         'original_uuid' => strtolower($originalUuid),
         'original_status' => (string) $original['ESTAT_FACTURA'],
+        'original_aeat_status' => (string) $original['ESTAT_AEAT'],
         'rectification_uuid' => strtolower($rectificationUuid),
         'rectification_type' => (string) $rectification['TIPUS_FACTURA'],
         'rectification_series' => (string) $rectification['TIPUS_SERIE'],
@@ -87,6 +88,11 @@ try {
 
     $result['checks']['original_is_rectified'] =
         strtoupper((string) $original['ESTAT_FACTURA']) === 'RECTIFIED';
+    $result['checks']['original_aeat_send_state_accepted'] = in_array(
+        strtoupper((string) $original['ESTAT_AEAT']),
+        ['ACCEPTED', 'ACCEPTED_WITH_ERRORS'],
+        true
+    );
     $result['checks']['rectification_is_r_series'] =
         strtoupper((string) $rectification['TIPUS_SERIE']) === 'R';
     $result['checks']['rectification_type_is_r1_r5'] = in_array(
@@ -351,7 +357,7 @@ try {
             === $expectedAeatMethod;
 
     $originalFiscalRecord = one($db,
-        "SELECT PAYLOAD_JSON
+        "SELECT PAYLOAD_JSON, ESTAT_AEAT
          FROM factura_registres
          WHERE UUID_FACTURA = ?
            AND TIPUS_REGISTRE = 'ALTA'
@@ -359,6 +365,16 @@ try {
          LIMIT 1",
         [$originalUuid]
     );
+    $result['checks']['original_aeat_invoice_record_consistent'] =
+        is_array($originalFiscalRecord)
+        && strtoupper((string) ($originalFiscalRecord['ESTAT_AEAT'] ?? ''))
+            === strtoupper((string) $original['ESTAT_AEAT'])
+        && in_array(
+            strtoupper((string) ($originalFiscalRecord['ESTAT_AEAT'] ?? '')),
+            ['ACCEPTED', 'ACCEPTED_WITH_ERRORS'],
+            true
+        );
+
     $originalFiscalPayload = decodeJson($originalFiscalRecord['PAYLOAD_JSON'] ?? null);
     $originalIdentity = is_array($originalFiscalPayload)
         ? ($originalFiscalPayload['aeat']['record']['IDFactura'] ?? null)
@@ -496,6 +512,10 @@ try {
 
     $result['aeat_evidence'] = [
         'queue_status' => is_array($queue) ? (string) $queue['STATUS'] : null,
+        'original_invoice_aeat_status' => (string) $original['ESTAT_AEAT'],
+        'original_record_aeat_status' => is_array($originalFiscalRecord)
+            ? (string) ($originalFiscalRecord['ESTAT_AEAT'] ?? '')
+            : null,
         'invoice_aeat_status' => (string) $rectification['ESTAT_AEAT'],
         'record_aeat_status' => is_array($fiscalRecord)
             ? (string) $fiscalRecord['ESTAT_AEAT']
