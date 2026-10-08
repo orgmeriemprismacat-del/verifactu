@@ -74,7 +74,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::stringContainsString('X-Robots-Tag: noindex', $page);
         Assert::stringContainsString("'send_page_view': false", $page);
         Assert::stringContainsString(
-            'mostrarPagamentGrupAutomatic.min.js?ver=6.2',
+            'mostrarPagamentGrupAutomatic.min.js?ver=6.3',
             $page
         );
         Assert::stringContainsString(
