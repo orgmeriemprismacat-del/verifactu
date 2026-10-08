@@ -256,6 +256,8 @@ erDiagram
 - `chk_sif_version_state_singleton_uc010`;
 - `trg_sif_version_activation_no_update`;
 - `trg_sif_version_activation_no_delete`;
-- `trg_sif_version_state_no_delete`.
+- `trg_sif_version_state_no_delete`;
+- `trg_sif_declaration_no_update`;
+- `trg_sif_declaration_no_delete`.
 
-**Pendent de decisió:** `sif_declaration` no té encara guard SQL d'immutabilitat.
+Les declaracions aprovades i els journals d'activació són append-only a nivell físic.
