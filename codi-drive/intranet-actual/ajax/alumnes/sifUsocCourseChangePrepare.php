@@ -72,7 +72,16 @@ try {
         ['options' => ['min_range' => 0, 'max_range' => 4]]
     );
     $targetInput = $payload['target'] ?? null;
-    if ($idInsc === false || $changeNumber === false || !is_array($targetInput)) {
+    $reason = trim((string) ($payload['reason'] ?? ''));
+    $observations = trim((string) ($payload['observations'] ?? ''));
+    $suppressEmail = $payload['suppress_email'] ?? null;
+    if (
+        $idInsc === false
+        || $changeNumber === false
+        || !is_array($targetInput)
+        || $reason === ''
+        || !is_bool($suppressEmail)
+    ) {
         throw new RuntimeException('Dades del canvi USOC no vàlides.', 422);
     }
 
@@ -99,6 +108,9 @@ try {
         'target_standard_course_amount' => (string) ($pricing['target']['target_standard_course_amount'] ?? ''),
         'target_student_course_amount' => (string) ($pricing['target']['target_student_course_amount'] ?? ''),
         'management_fee' => (string) ($pricing['target']['management_fee'] ?? ''),
+        'reason' => $reason,
+        'observations' => $observations,
+        'suppress_email' => $suppressEmail,
     ];
     $semanticJson = json_encode(
         $semantic,
