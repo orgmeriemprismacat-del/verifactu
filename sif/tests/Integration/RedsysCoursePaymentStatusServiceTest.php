@@ -27,6 +27,17 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $result['uuid_payment']);
     }
 
+    public function testExpiredUnnotifiedIntentIsReviewInsteadOfPending(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'STATUSEXP001', 711, '2000-01-01 00:00:00');
+
+        $result = $this->service()->status($db, 'STATUSEXP001', 711);
+
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['queue_status']);
+    }
+
     public function testRejectedNotificationIsAuthoritative(): void
     {
         $db = TestDatabase::fresh();
@@ -158,7 +169,12 @@ final class RedsysCoursePaymentStatusServiceTest
         );
     }
 
-    private function createIntent(\PDO $db, string $dsOrder, int $idpag): array
+    private function createIntent(
+        \PDO $db,
+        string $dsOrder,
+        int $idpag,
+        ?string $expiresAt = null
+    ): array
     {
         (new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
@@ -171,6 +187,7 @@ final class RedsysCoursePaymentStatusServiceTest
             'expected_amount' => '50.00',
             'currency' => 'EUR',
             'terminal' => '1',
+            'expires_at' => $expiresAt,
             'snapshot' => [
                 'inscription' => [
                     'ID' => $idpag,
