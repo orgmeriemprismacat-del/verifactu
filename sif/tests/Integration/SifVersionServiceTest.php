@@ -477,6 +477,7 @@ final class SifVersionServiceTest
             $preflight = $service->preflight($actor, $uuid, $backupUuid);
             Assert::same(true, $preflight['preflight']['ok']);
             Assert::same($backupUuid, $preflight['preflight']['backup']['UUID_EVIDENCE']);
+            Assert::same(str_repeat('b', 64), $preflight['preflight']['backup']['BACKUP_HASH']);
             Assert::same(false, array_key_exists('EVIDENCE_JSON', $preflight['preflight']['backup']));
             Assert::same(false, array_key_exists('BACKUP_REFERENCE', $preflight['preflight']['backup']));
             Assert::same(false, array_key_exists('EXECUTED_BY', $preflight['preflight']['backup']));
@@ -502,6 +503,7 @@ final class SifVersionServiceTest
                 JSON_THROW_ON_ERROR
             );
             Assert::same($backupUuid, $activationEvidence['backup']['UUID_EVIDENCE']);
+            Assert::same(str_repeat('b', 64), $activationEvidence['backup']['BACKUP_HASH']);
             Assert::same(false, array_key_exists('EVIDENCE_JSON', $activationEvidence['backup']));
             Assert::same(false, array_key_exists('BACKUP_REFERENCE', $activationEvidence['backup']));
 
@@ -520,9 +522,9 @@ final class SifVersionServiceTest
 
             $db->prepare(
                 "UPDATE backup_restore_evidence
-                 SET INTEGRITY_RESULT = 'VERIFIED'
+                 SET BACKUP_HASH = ?
                  WHERE UUID_EVIDENCE = ?"
-            )->execute([$backupUuid]);
+            )->execute([str_repeat('c', 64), $backupUuid]);
 
             $mutatedEvidence = (new SifVersionEvidenceVerifier(
                 new RuntimeVersionInspector(
