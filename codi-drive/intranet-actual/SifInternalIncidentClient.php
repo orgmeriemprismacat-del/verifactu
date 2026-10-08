@@ -197,7 +197,10 @@ final class SifInternalIncidentClient
             'development', 'dev' => 'pay-dev.prisma.cat',
             default => null,
         };
-        if ($requiredHost !== null && $host !== $requiredHost) {
+        if ($requiredHost === null) {
+            throw new RuntimeException('SIF incident internal API environment is not configured for a remote host');
+        }
+        if ($host !== $requiredHost) {
             throw new RuntimeException('SIF incident internal API host does not match the configured environment');
         }
     }
