@@ -32,6 +32,7 @@ final class InvoiceQueryPreflightScriptTest
             'configuredValue',
             'rolesAreConfigured',
             'internal_api_clock_skew_valid',
+            'internal_api_replay_retention_valid',
             'invoice_query_signed_path_configured',
             'document_signed_path_configured',
             'document_root_configured',
