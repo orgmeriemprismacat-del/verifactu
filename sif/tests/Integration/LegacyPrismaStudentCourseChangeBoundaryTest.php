@@ -72,7 +72,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         if ($intranet === false) {
             Assert::fail('Could not read Intranet.php');
         }
-        Assert::stringContainsString('$validDesc, $sifManaged = false)', $intranet);
+        Assert::stringContainsString('$validDesc, $sifManaged = false,', $intranet);
+        Assert::stringContainsString(
+            '$sifSeparateTargetIdPag = false)',
+            $intranet
+        );
         Assert::stringContainsString(
             'if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;',
             $intranet
