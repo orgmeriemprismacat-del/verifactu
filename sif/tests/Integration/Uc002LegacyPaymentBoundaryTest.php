@@ -195,6 +195,38 @@ final class Uc002LegacyPaymentBoundaryTest
         Assert::same(false, str_contains($endpoint, 'efectuarPagament'));
     }
 
+    public function testLegacyWriterRemainsPresentButOutsideUc002MutationBoundary(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $legacyClass = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
+
+        if (!is_string($legacyClass) || !is_string($endpoint)) {
+            Assert::fail('Could not read UC-002 legacy boundary sources');
+        }
+
+        Assert::stringContainsString(
+            'function consultaRolsEdiicio',
+            $legacyClass
+        );
+        Assert::stringContainsString(
+            'function efectuarPagament(',
+            $legacyClass
+        );
+        Assert::same(
+            false,
+            str_contains($endpoint, '$intranetObject->efectuarPagament')
+        );
+        Assert::stringContainsString(
+            'SifInternalApiClient',
+            $endpoint
+        );
+    }
+
     public function testCurrentAndVerifactuCopiesKeepTheSamePaymentMutationBoundary(): void
     {
         $root = dirname(__DIR__, 3);
