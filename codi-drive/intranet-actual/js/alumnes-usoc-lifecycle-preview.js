@@ -680,8 +680,7 @@
                     !response
                     || response.ok !== true
                     || !response.preparation
-                    || !response.reservation
-                    || !response.binding
+                    || !response.reservation_marker
                     || String(response.preparation.state || '') !== 'REQUESTED'
                 ) {
                     if (typeof amagarLoadingModal === 'function') {
@@ -689,7 +688,7 @@
                     }
                     showCourseChangePreviewError(
                         (response && response.error)
-                            || 'No s’ha pogut reservar i vincular el destí USOC.'
+                            || 'No s’ha pogut preparar el checkpoint USOC.'
                     );
                     return;
                 }
