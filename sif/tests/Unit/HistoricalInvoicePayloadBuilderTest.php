@@ -395,6 +395,62 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testRejectsLegacyIdThatContradictsExplicitLegacyRelation(): void
+    {
+        $error = Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'legacy_id' => 9123,
+                    'relations' => [[
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9124,
+                        'relation_type' => 'HISTORIC_LINK',
+                    ]],
+                ])
+            ),
+            422
+        );
+
+        Assert::stringContainsString('legacy source aliases', $error->getMessage());
+    }
+
+    public function testCanonicalizesRelationTypesAndDsOrder(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build(
+            $this->input([
+                'relations' => [[
+                    'source_type' => ' historic_web_factures ',
+                    'source_id' => 9123,
+                    'relation_type' => ' historic_link ',
+                    'ds_order' => ' ORDER-UC011-123 ',
+                ]],
+            ])
+        );
+
+        Assert::same('HISTORIC_WEB_FACTURES', $payload['relations'][0]['source_type']);
+        Assert::same('HISTORIC_LINK', $payload['relations'][0]['relation_type']);
+        Assert::same('ORDER-UC011-123', $payload['relations'][0]['ds_order']);
+    }
+
+    public function testRejectsRelationDsOrderBeyondSchemaLimit(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'relations' => [[
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9123,
+                        'relation_type' => 'HISTORIC_LINK',
+                        'ds_order' => str_repeat('D', 41),
+                    ]],
+                ])
+            ),
+            422
+        );
+    }
+
     public function testRejectsInvalidExplicitRelation(): void
     {
         Assert::throws(SifException::class, function (): void {
