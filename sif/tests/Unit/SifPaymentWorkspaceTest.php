@@ -235,6 +235,36 @@ final class SifPaymentWorkspaceTest
         );
     }
 
+    public function testInstallmentRejectsNonCanonicalEnrollmentIdentifier(): void
+    {
+        foreach ([
+            '1e3',
+            '10.0',
+            '0',
+            '-1',
+            '999999999999999999999999999999999999',
+        ] as $invalidId) {
+            Assert::throws(
+                \InvalidArgumentException::class,
+                fn () => \SifPaymentWorkspace::buildPaymentPayload(
+                    $this->context('100.00'),
+                    [
+                        'operation' => 'PAY',
+                        'command_id' => 'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd',
+                        'amount' => '25.00',
+                        'movement_date' => '2026-10-01',
+                        'method' => 'TRANSFERENCIA',
+                        'bank' => 'CAIXA',
+                        'reference' => 'TRF-STRICT-ID',
+                        'is_installment' => true,
+                        'inscription_id' => $invalidId,
+                    ],
+                    'meriem'
+                )
+            );
+        }
+    }
+
     public function testInstallmentWithMultipleEnrollmentsRequiresExplicitSelection(): void
     {
         $context = $this->context('100.00');
