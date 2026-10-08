@@ -69,6 +69,11 @@ final class CourseChangeCommandService
                     'Course change invoice payments cannot be attributed unambiguously to the source enrollment'
                 );
             }
+            if ($provenance === 'LEDGER_PAYMENT_MISMATCH') {
+                throw SifException::conflict(
+                    'Course change source ledger differs from the confirmed paid amount'
+                );
+            }
             if (($preview['invoice_resolution'] ?? '') !== 'MULTIPLE'
                 && (($preview['impact']['fiscal_decision'] ?? '')
                     !== 'REVIEW_REQUIRED')
