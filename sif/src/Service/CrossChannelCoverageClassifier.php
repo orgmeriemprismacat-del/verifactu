@@ -49,6 +49,7 @@ final class CrossChannelCoverageClassifier
                 'aeat_status' => strtoupper(trim((string) ($row['ESTAT_AEAT'] ?? ''))),
                 'invoice_type' => strtoupper(trim((string) ($row['TIPUS_FACTURA'] ?? ''))),
                 'series' => strtoupper(trim((string) ($row['TIPUS_SERIE'] ?? ''))),
+                'total' => $this->money((string) ($row['TOTAL'] ?? '0')),
                 'before_payment' => (int) ($row['EMESA_ABANS_COBRAMENT'] ?? 0) === 1,
                 'billing_nif' => strtoupper(trim((string) ($row['BILLING_NIF_CIF'] ?? ''))),
                 'uc004_claimed' => (int) ($row['UC004_COVERAGE_ID'] ?? 0) > 0,
@@ -77,6 +78,7 @@ final class CrossChannelCoverageClassifier
                 'reason_code' => 'EXISTING_CROSS_CHANNEL_FISCAL_COVERAGE',
                 'inscription_ids' => $ids,
                 'existing' => $foreignCoverage,
+                'existing_total' => $this->sumTotals($foreignCoverage),
                 'same_operation' => $sameOperation,
             ];
         }
@@ -87,6 +89,7 @@ final class CrossChannelCoverageClassifier
             'reason_code' => 'IDEMPOTENT_REUSE',
             'inscription_ids' => $ids,
             'existing' => $sameOperation,
+            'existing_total' => $this->sumTotals($sameOperation),
         ];
     }
 
@@ -118,6 +121,59 @@ final class CrossChannelCoverageClassifier
             . $suffix
             . '; manual coverage review is required'
         );
+    }
+
+    private function sumTotals(array $items): string
+    {
+        $cents = 0;
+
+        foreach ($items as $item) {
+            $value = (string) ($item['total'] ?? '0.00');
+            if (!preg_match('/^-?\\d{1,12}(?:\\.\\d{1,2})?$/D', $value)) {
+                throw SifException::conflict(
+                    'Invalid stored invoice total in cross-channel coverage'
+                );
+            }
+
+            $negative = str_starts_with($value, '-');
+            $normalized = ltrim($value, '-');
+            [$euros, $decimal] = array_pad(explode('.', $normalized, 2), 2, '');
+            $itemCents = ((int) $euros * 100)
+                + (int) str_pad($decimal, 2, '0');
+
+            $cents += $negative ? -$itemCents : $itemCents;
+        }
+
+        $sign = $cents < 0 ? '-' : '';
+        $cents = abs($cents);
+
+        return $sign
+            . intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function money(string $value): string
+    {
+        $value = trim(str_replace(',', '.', $value));
+        if (!preg_match('/^-?\\d{1,12}(?:\\.\\d{1,2})?$/D', $value)) {
+            throw SifException::conflict(
+                'Invalid stored invoice total in cross-channel coverage'
+            );
+        }
+
+        $negative = str_starts_with($value, '-');
+        $normalized = ltrim($value, '-');
+        [$euros, $decimal] = array_pad(explode('.', $normalized, 2), 2, '');
+        $result = ltrim($euros, '0');
+        if ($result === '') {
+            $result = '0';
+        }
+
+        return ($negative ? '-' : '')
+            . $result
+            . '.'
+            . str_pad(substr($decimal, 0, 2), 2, '0');
     }
 
     private function inscriptionOrigins(array $relations): array
