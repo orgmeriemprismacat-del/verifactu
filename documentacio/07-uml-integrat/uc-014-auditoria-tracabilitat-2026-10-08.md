@@ -35,9 +35,9 @@ Estat 08/10:
 
 ### P1-0 — una sola intenció CURS pendent per inscripció
 
-La idempotència anterior estava centrada en `DS_ORDER`: dos submits abans de rebre callback podien generar ordres diferents per la mateixa inscripció. La branca 08/10 serialitza la creació amb un lock MySQL per `CURS + ID_INSC`, consulta `findUnnotifiedBySource()` i reutilitza l’única intenció encara no notificada. Si existeixen múltiples pendents, falla amb conflicte per revisió. Si el mateix origen es reintenta amb payload diferent, `RedsysPaymentIntentService` rebutja la reutilització.
+La idempotència anterior estava centrada en `DS_ORDER`: dos submits abans de rebre callback podien generar ordres diferents per la mateixa inscripció. La branca 08/10 serialitza la creació amb un lock MySQL per `CURS + ID_INSC`, consulta només intencions **no notificades i no expirades** i reutilitza l’única activa conservant el mateix `DS_ORDER` i `EXPIRES_AT`. `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` limita la finestra (300..86400 s). Una intenció expirada deixa de bloquejar una nova ordre; si el primer callback autoritzat arriba després d'expirar, es deriva a conflicte/incidència i el retorn queda `REVIEW`, sense factura automàtica. Si hi ha una notificació `VALIDATED` encara no `PROCESSED`, es bloqueja una nova intenció. El ram Alumne PrisMa aplica la mateixa regla: reús mentre és activa i reemplaçament només després de denegació o expiració.
 
-Prova afegida: `RedsysCoursePaymentIntentServiceTest::testReusesSingleUnnotifiedIntentForSameCourseSource`.
+Proves afegides: reús d'intenció activa, substitució de l'expirada, bloqueig amb callback VALIDATED en procés, callback tardà → incidència, status expirat → `REVIEW`, i reús/denegació/expiració del ram Alumne PrisMa.
 
 ### P1-A — integritat del link legacy
 
@@ -223,6 +223,7 @@ No secretes:
 - `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
 - `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` — buit per defecte; només migració temporal.
 - `UC014_COURSE_LINK_TTL_SECONDS` — TTL dels links v2; valor explícit entre 300 segons i 1 any.
+- `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` — TTL d'intenció CURS; 300..86400 segons (1800 recomanat/inicial).
 
 Preflight legacy addicional: `legacy_factures_table`, `legacy_inscripcions_transactional` i `legacy_factures_transactional` han de ser verds abans de confiar en el fallback.
 
