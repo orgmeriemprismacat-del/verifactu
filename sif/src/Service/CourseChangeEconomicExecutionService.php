@@ -297,7 +297,6 @@ final class CourseChangeEconomicExecutionService
                 'id_insc_destination' => $targetEnrollmentId,
                 'amount' => $amount,
                 'currency' => 'EUR',
-                'uuid_operation' => $uuidEvent,
                 'correlation_id' => $correlationId,
                 'notes' =>
                     'UC-006/071 canonical course-change fund reallocation',
@@ -446,7 +445,6 @@ final class CourseChangeEconomicExecutionService
                 'idempotency_key' =>
                     'UC071|' . $uuidEvent . '|APPLY_CREDIT|' . $uuidCredit,
                 'correlation_id' => $correlationId,
-                'uuid_operation' => $uuidEvent,
                 'notes' =>
                     'UC-006/071 course-change credit compensation',
             ]
