@@ -236,6 +236,15 @@ final class CourseChangeRepository
             );
         }
 
+        if ($to === 'ACADEMIC_PENDING' && $targetEnrollmentId !== null) {
+            $db->prepare(
+                'UPDATE course_change_event
+                 SET STATUS = ?, TARGET_ENROLLMENT_ID = ?
+                 WHERE UUID_EVENT = ?'
+            )->execute([$to, $targetEnrollmentId, $uuidEvent]);
+            return;
+        }
+
         if ($to === 'COMMUNICATION_PENDING') {
             $db->prepare(
                 'UPDATE course_change_event
@@ -267,6 +276,77 @@ final class CourseChangeRepository
         );
         $stmt->execute([$uuidEvent]);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function hasPendingEconomicMovements(
+        \PDO $db,
+        string $uuidEvent
+    ): bool {
+        $stmt = $db->prepare(
+            "SELECT 1 FROM course_change_economic_movement
+             WHERE UUID_EVENT = ? AND STATUS = 'PLANNED'
+             LIMIT 1"
+        );
+        $stmt->execute([$uuidEvent]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function markEconomicMovementCommitted(
+        \PDO $db,
+        string $uuidMovement,
+        array $execution
+    ): void {
+        $stmt = $db->prepare(
+            'SELECT STATUS, DETAILS_JSON
+             FROM course_change_economic_movement
+             WHERE UUID_MOVEMENT = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidMovement]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw SifException::notFound(
+                'Course-change economic movement not found'
+            );
+        }
+
+        $status = strtoupper((string) $row['STATUS']);
+        if ($status === 'COMMITTED') {
+            return;
+        }
+        if ($status !== 'PLANNED') {
+            throw SifException::conflict(
+                'Course-change economic movement is not executable from status ' . $status
+            );
+        }
+
+        $details = json_decode((string) $row['DETAILS_JSON'], true);
+        if (!is_array($details)) {
+            $details = [];
+        }
+        $details['execution'] = $execution;
+
+        $db->prepare(
+            "UPDATE course_change_economic_movement
+             SET STATUS = 'COMMITTED', DETAILS_JSON = ?
+             WHERE UUID_MOVEMENT = ? AND STATUS = 'PLANNED'"
+        )->execute([
+            $this->json($details),
+            $uuidMovement,
+        ]);
+    }
+
+    public function fiscalEffect(\PDO $db, string $uuidEvent): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT * FROM course_change_fiscal_effect
+             WHERE UUID_EVENT = ? LIMIT 1'
+        );
+        $stmt->execute([$uuidEvent]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
     }
 
     public function phases(\PDO $db, string $uuidEvent): array
