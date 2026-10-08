@@ -69,6 +69,19 @@ final class HistoricalInvoiceDocumentCustodyService
         }
         $hash = strtolower($hash);
 
+        $expectedDocumentHash = strtolower(trim((string) (
+            $context['expected_document_hash'] ?? ''
+        )));
+        if ($expectedDocumentHash !== '') {
+            if (preg_match('/^[0-9a-f]{64}$/D', $expectedDocumentHash) !== 1
+                || !hash_equals($expectedDocumentHash, $hash)
+            ) {
+                throw SifException::conflict(
+                    'Historical custody source bytes changed after authorization'
+                );
+            }
+        }
+
         $storageRef = sprintf(
             'historical-invoices/%s/%s.%s',
             $uuidFactura,
