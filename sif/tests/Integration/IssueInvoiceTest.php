@@ -524,6 +524,94 @@ final class IssueInvoiceTest
         Assert::same('120.00', $link['LINKED_AMOUNT']);
     }
 
+    public function testRejectsNewInvoiceKeyForAlreadyCoveredCommercialOperationBeforeNumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $operation = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $this->insertCommercialOperation($db, $operation, 'COMMERCIAL|UC001|SAME-OP');
+
+        $service = $this->makeService($db);
+        $first = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|ORIGINAL',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operation,
+        ]));
+
+        Assert::same(true, $first['ok']);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|SECOND-KEY',
+                'source_channel' => 'INTRANET',
+                'uuid_operation' => $operation,
+            ])),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
+    }
+
+    public function testRejectsSecondCommercialOperationForSameSourceBeforeFiscalNumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $operationA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $operationB = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+        $this->insertCommercialOperation($db, $operationA, 'COMMERCIAL|UC001|SOURCE-A');
+        $this->insertCommercialOperation($db, $operationB, 'COMMERCIAL|UC001|SOURCE-B');
+
+        $service = $this->makeService($db);
+        $first = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|A',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operationA,
+        ]));
+
+        Assert::same(true, $first['ok']);
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $db->query(
+                'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
+                . $db->quote($operationA)
+            )->fetchColumn()
+        );
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INVOICE|COMMERCIAL-COVERAGE|B',
+                'source_channel' => 'INTRANET',
+                'uuid_operation' => $operationB,
+            ])),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
+        Assert::same(
+            null,
+            $db->query(
+                'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
+                . $db->quote($operationB)
+            )->fetchColumn() ?: null
+        );
+    }
+
     public function testBeforeCommitHookRollsBackInvoiceGraphOnFailure(): void
     {
         $db = TestDatabase::fresh();
