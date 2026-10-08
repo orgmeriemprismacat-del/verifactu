@@ -250,6 +250,19 @@ Precisió > 2 decimals → **422**, sense arrodoniment silenciós.
 
 ---
 
+## 7.1. Receptor corregit en SUBSTITUCIO
+
+La frontera UC-074 aplica abans de persistir l'aprovació les mateixes restriccions d'identitat que el mapper AEAT central necessita per al destinatari:
+
+- nom/raó social obligatori i màxim 120 caràcters;
+- NIF/CIF obligatori, normalitzat a majúscules i patró alfanumèric de 9 caràcters;
+- el proxy intranet aplica la mateixa validació abans de signar la petició;
+- una identitat que el mapper AEAT rebutjaria no pot quedar registrada com a classificació `validated_executable_for_uc005=true`.
+
+Això elimina el fals positiu en què UC-074 podia aprovar un receptor que després fallaria només al confirm/emissió.
+
+---
+
 ## 8. Atomicitat
 
 El commit UC-005 inclou:
