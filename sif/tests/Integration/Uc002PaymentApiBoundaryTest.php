@@ -50,6 +50,17 @@ final class Uc002PaymentApiBoundaryTest
             'Refunds and compensations must use their dedicated SIF flows',
             $source
         );
+        Assert::stringContainsString("'UC002_RECONCILIATION_ROUTE_REQUIRED'", $source);
+        Assert::stringContainsString(
+            'TPV and Redsys payments must use the dedicated reconciliation flow',
+            $source
+        );
+        Assert::stringContainsString("'UC002_COMPENSATION_ROUTE_REQUIRED'", $source);
+        Assert::stringContainsString(
+            'Credit compensations must use the dedicated UC-006 flow',
+            $source
+        );
+        Assert::stringContainsString("'CREDIT_COMPENSATION'", $source);
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
