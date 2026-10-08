@@ -28,7 +28,7 @@ La revalidació del 2026-10-08 corregeix tres desalineacions importants de l'aud
 2. **worker documental:** ja existeix; PR #218 completa el dispatch PDF/XML/QR;
 3. **mapping AEAT:** el FINAL executable és el pipeline immutable central, no `AeatRectificationMapper`.
 
-Això no converteix encara UC-005 en productiu: falta UC-074 productor, una execució CI efectiva del head final i l'E2E de preproducció.
+Això no converteix encara UC-005 en productiu: el productor RECTIFICATION d’UC-074 ja està implementat, però falta una execució CI efectiva del head final, validar el canal complet en preproducció i acreditar els perfils fiscals activats.
 
 ## 2. Estat per capa
 
@@ -46,7 +46,8 @@ Això no converteix encara UC-005 en productiu: falta UC-074 productor, una exec
 | Fiscalitat local | **FAIL-CLOSED** | casos no demostrables es rebutgen |
 | SUBSTITUCIO receptor | **IMPLEMENTADA** | billing corregit només a la nova R |
 | UC-074 resolver/guard | **IMPLEMENTATS** | event persistent + correction fingerprint |
-| UC-074 productor/classificador | **PENDENT / BLOQUEJANT** | política fiscal executable absent |
+| UC-074 productor RECTIFICATION | **IMPLEMENTAT PR #218** | aprovació humana autoritzada, policy server-owned, fingerprint i event immutable |
+| UC-074 classificador genèric | **PENDENT** | deducció multi-via RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària |
 | Endpoint intern | **IMPLEMENTAT** | POST, HMAC, replay, rol |
 | Proxy intranet | **IMPLEMENTAT** | sessió, permís, same-origin, CSRF |
 | UI UC-005 | **IMPLEMENTADA COM A CONSUMIDOR** | `alumnes-factura.js` |
@@ -129,15 +130,17 @@ Els workflows associats han finalitzat amb `failure`, però els jobs retornats p
 
 UC-005 ja sap consumir la decisió, però no ha d'inventar-la.
 
-Per passar a GO cal un productor UC-074 que:
+El productor necessari per a UC-005 ja existeix per al camí RECTIFICATION aprovat per una responsable fiscal. Per passar a GO cal validar que aquest productor:
 
-1. carregui fets fiscals i de negoci;
-2. determini la figura fiscal segons política aprovada;
-3. determini R1-R5 i S/I quan correspongui;
-4. construeixi el `correction` executable;
-5. calculi `correction_fingerprint`;
-6. persisteixi `FISCAL_CORRECTION_CLASSIFIED`;
-7. deixi traça de versió de política i actor.
+1. només és invocat per actor/rol autoritzat;
+2. usa `policy_version` propietat del servidor;
+3. valida R1-R5 i S/I aprovats, sense permetre que UC-005 els inventi;
+4. valida que el `correction` és executable pel builder UC-005;
+5. calcula `correction_fingerprint`;
+6. persisteix o reutilitza `FISCAL_CORRECTION_CLASSIFIED` idempotent;
+7. deixa traça d’actor, rol, política i factura bloquejada.
+
+El classificador genèric multi-via continua pendent, però no és necessari per executar UC-005 quan hi ha una aprovació humana RECTIFICATION vàlida.
 
 Fins que això no existeixi, la UI no ha d'oferir selectors manuals.
 
@@ -200,7 +203,7 @@ No és necessari reimplementar cap worker específic de rectificatives.
 
 ## 9. NO-GO productiu si falla qualsevol punt
 
-- UC-074 no produeix una decisió executable i immutable;
+- el canal UC-074 no està habilitat/configurat o no existeix una decisió RECTIFICATION executable i immutable per al cas;
 - el perfil fiscal no està suportat;
 - la suite UC-005 del head final no s'ha executat efectivament;
 - preflight UC-005/AEAT no és verd en l'entorn;
@@ -214,7 +217,7 @@ No és necessari reimplementar cap worker específic de rectificatives.
 
 UC-005 podrà passar a GO només amb evidència conservada de:
 
-1. UC-074 productor validat;
+1. productor UC-074 RECTIFICATION validat en l’entorn i decisió humana auditada;
 2. suite UC-005 verda sobre el commit exacte d'entrega;
 3. concurrència/verificació MySQL del mateix commit;
 4. perfils fiscals realment activats validats;
@@ -228,6 +231,6 @@ UC-005 podrà passar a GO només amb evidència conservada de:
 **Auditoria estructural UC-005: TANCADA I REVALIDADA.**  
 **Core UC-005: IMPLEMENTAT I DEFENSIU.**  
 **Mancances tècniques internes principals: reduïdes a PR #218.**  
-**Dependència funcional principal: UC-074 productor.**  
+**Productor UC-074 RECTIFICATION: IMPLEMENTAT; classificador genèric multi-via encara pendent.**  
 **Evidència final: CI executable + preproducció/E2E pendents.**  
 **Producció: NO-GO.**
