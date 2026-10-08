@@ -90,7 +90,7 @@ La frontera està ben separada:
 | Reconciliació AEAT review | `sif/src/Service/AeatReviewReconciliationService.php` | `d47c97e227558e4092b3f001b1f2e458975a0656` · IMPLEMENTAT · stale-cycle fail-closed |
 | Repositori incidència / legacy AEAT | `sif/src/Repository/IncidentRepository.php` | `0092dd910dc23b4e556996d91bd8f8d27a99dd29` · IMPLEMENTAT · stale-cycle fail-closed |
 
-`RedsysCallbackWorker` continua byte-a-byte igual al baseline del PR #116 i les proves actuals confirmen:
+`RedsysCallbackWorker` ha estat revalidat i ara usa la via canònica `openDetailedWithJournal()` per garantir capçalera + `OPEN` immutable. Les proves de regressió afegides comproven:
 
 - retry tècnic;
 - rollback si falla la inserció de la incidència;
@@ -156,8 +156,8 @@ A més, `RedsysCallbackWorkerTest.php` cobreix la derivació Redsys→incidènci
 | API interna HMAC | Sí | Sí | baseline CI sí; guard env/path nou pendent de CI executable | secrets reals d'entorn |
 | Panell SIF | Sí | Sí | baseline contractes/E2E sí; hardening 08/10 pendent de CI executable | navegador real preprod |
 | Intranet read-only | Sí | Sí | baseline CI sí; same-origin/env-bound nou pendent de CI executable | menú BD real |
-| Redsys→incident | Sí | Sí | tests actuals PASS | observabilitat real preprod |
-| AEAT→incident | Sí | Sí | suite transversal | evidència real preprod |
+| Redsys→incident | Sí | Sí | últim baseline executable verd + regressió OPEN nova pendent de runner | observabilitat real preprod |
+| AEAT→incident | Sí | Sí | suite transversal + regressió OPEN/stale-cycle nova pendent de runner | evidència real preprod |
 | Gestor ASSIGN→EVIDENCE→RESOLVE | Sí | Sí | preparador/verificador + ordre mateix cicle/actor escrit; CI del hardening pendent | execució humana/real |
 | Gate final d'evidències | Sí | Sí | tests | quatre JSON reals |
 | Reparació genèrica | N/A deliberadament | No | frontera verificada | es deriva a UC responsable |
