@@ -32,7 +32,7 @@ final class CrossChannelCoverageRepository
                     f.IDEMPOTENCY_KEY, f.NUM_VISIBLE, f.SOURCE_CHANNEL,
                     f.ESTAT_FACTURA, f.ESTAT_COBRAMENT, f.ESTAT_AEAT,
                     f.EMESA_ABANS_COBRAMENT, f.TIPUS_SERIE, f.TIPUS_FACTURA,
-                    f.BILLING_NIF_CIF,
+                    f.TOTAL, f.BILLING_NIF_CIF,
                     ibpc.ID AS UC004_COVERAGE_ID,
                     ibpc.IDEMPOTENCY_KEY AS UC004_COVERAGE_KEY
              FROM fact_rels fr
