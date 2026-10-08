@@ -277,8 +277,10 @@ La reauditoria del 08/10 detecta que el canal separat enviat per correu continua
 - URL nova `/pagaments/#gp2...`;
 - fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` restringida a l'AJAX → 303 `/pagaments/`;
 - `send_page_view=false`, `no-store`, `no-referrer`, `noindex`;
-- consumidor AJAX sense token a query per al flux nou;
-- fallback legacy només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`, fail-closed per defecte.
+- consumidor AJAX **sense token a query en cap mode**;
+- fallback legacy només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` + `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD` vigent;
+- el primer GET de `/pagaments/<legacy-token>` el converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path restringit i fa 303 a `/pagaments/` abans d'analytics/scripts;
+- `gp2` i legacy esborren mútuament la cookie de l'altre mode per evitar reutilitzar un IDPAG anterior.
 
 ```mermaid
 sequenceDiagram
@@ -303,7 +305,7 @@ Tok-->>Ajax: IDPAG
 Ajax->>Pay: mostrar()
 ```
 
-**Estat:** implementat en branca PR #216; proves escrites; CI, inventari de productors legacy i cutover pendents.
+**Estat:** implementat en branca PR #216; productors actius PACK+GRUP migrats; proves escrites; CI i cutover time-boxed dels enllaços legacy ja emesos pendents.
 
 ## 4. Diagrama de seqüència — pack pagat, factura i distribució
 
