@@ -84,6 +84,8 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("'production_authorized' => false", $script);
         Assert::stringContainsString('preflight-version-governance.php', $script);
         Assert::stringContainsString('verify-version-governance-evidence.php', $script);
+        Assert::stringContainsString('e2e-version-panel.php', $script);
+        Assert::stringContainsString('panel_e2e_ok', $script);
         Assert::stringContainsString('uuid_version_valid', $script);
 
         foreach (['INSERT INTO', 'UPDATE sif_version', 'DELETE FROM sif_version'] as $forbidden) {
