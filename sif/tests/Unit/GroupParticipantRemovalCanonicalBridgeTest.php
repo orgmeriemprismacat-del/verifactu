@@ -118,7 +118,6 @@ final class GroupParticipantRemovalCanonicalBridgeTest
                 'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
                 'fiscal_action' => 'NO_RECTIFICATION_APPROVED',
                 'administrative_reason' => 'BAIXA_GRUP',
-                'economic_reason' => 'Sense fons atribuïts',
                 'refund_amount' => '0.00',
                 'credit_amount' => '0.00',
                 'non_refundable_amount' => '0.00',
@@ -130,6 +129,10 @@ final class GroupParticipantRemovalCanonicalBridgeTest
 
         Assert::same('NO_RETURN', $decision['economic_action']);
         Assert::same('NO_FISCAL_EFFECT', $decision['fiscal_action']);
+        Assert::same(
+            'Sense fons atribuïts disponibles segons el ledger SIF',
+            $decision['economic_reason']
+        );
         Assert::same(
             'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
             $decision['classification_event_uuid']
