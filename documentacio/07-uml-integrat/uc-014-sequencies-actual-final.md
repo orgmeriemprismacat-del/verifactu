@@ -101,12 +101,13 @@ Web->>Web: gate BD + contrast token/inscripció
 Web->>IC: create(IDPAG, import sol·licitat, terminal)
 IC->>Intent: POST HMAC /api/redsys/course-intent.php
 Intent->>Intent: rellegeix inscripció i saldo pendent
-Intent->>Intent: lock CURS+ID_INSC i cerca intenció encara no notificada
+Intent->>Intent: lock CURS+ID_INSC i cerca intenció activa, no notificada i no expirada
 alt existeix una intenció compatible
-  Intent->>Intent: reutilitza el mateix DS_ORDER
+  Intent->>Intent: reutilitza el mateix DS_ORDER + EXPIRES_AT
 else no existeix
-  Intent->>Intent: genera/persisteix DS_ORDER nou
+  Intent->>Intent: genera/persisteix DS_ORDER nou + EXPIRES_AT
 end
+Intent->>Intent: si hi ha VALIDATED no PROCESSED, bloqueja nova intenció
 Intent-->>IC: DS_ORDER + import autoritatiu
 IC-->>Web: intenció creada/reutilitzada
 Web->>R: formulari TPV amb DS_ORDER de la intenció
@@ -139,7 +140,7 @@ Status-->>SC: PENDING/PROCESSING/CONFIRMED/REJECTED/REVIEW
 SC-->>Ret: estat read-only
 Ret-->>A: mostra estat autoritatiu
 Note over Ret,Status: CONFIRMED només amb PROCESSED + UUID_FACTURA + UUID_PAYMENT
-Note over Web,C: NORMAL=0/0; DRAIN=1/0; CUTOVER=1/1; 0/1 és INVALID i falla en runtime. Checkout/callback/gateway han de coincidir amb els hosts esperats de l'entorn.
+Note over Web,C: NORMAL=0/0; DRAIN=1/0; CUTOVER=1/1; 0/1 és INVALID i falla en runtime. Checkout/callback/gateway han de coincidir amb els hosts esperats de l'entorn. Una intenció CURS expirada no es reutilitza; el primer callback autoritzat tardà sense notificació prèvia deriva a REVIEW/incidència.
 ```
 
 **Implementat i verificat per CI anterior:** intenció SIF, callback/cua/worker, factura+cobrament, `EXTERNAL_ALLOCATION` per inscripció, projecció llegada, outbox CURS, consulta read-only d'estat i retorn OK/KO fail-closed. El PR #95 acredita fund allocation amb suites SIF 841/0 i quatre workflows verds. **Pendent d'entorn:** configurar MerchantURL/cutover, rotar secrets i executar Redsys/preproducció real. El gate selectiu UC-014 del PR #119 va acabar en **125 passed / 0 failed**; el PR #153 el recrea i amplia sobre la base actual.
@@ -192,7 +193,7 @@ end
 **DOCUMENTAT:** seqüència ACTUAL, FINAL nominal, duplicat i conflicte.  
 **IMPLEMENTAT:** serveis SIF centrals, pont candidat d'intenció, callback/cua/worker, `CourseEnrollmentFundAllocationService` + `EnrollmentFundMovementRepository`, sync llegada, productor `notification_outbox` CURS i retorn autoritatiu OK/KO.  
 **VERIFICAT:** CI amb E2E intern simulat, `EXTERNAL_ALLOCATION` idempotent, mismatch fail-closed, duplicat, parcial→complet, boundaries de preproducció i tests del retorn autoritatiu; PR #95 amb 841 passed / 0 failed.  
-**PENDENT:** reexecució efectiva del gate UC-014 actual, verificació/idempotència temporal del fallback legacy, lliurament/retries d'email UC-58, desplegament/preproducció amb Redsys real, configuració dels secrets/hosts nous, activació del cutover i retirada posterior de l'autoritat fiscal llegada.
+**PENDENT:** reexecució efectiva del gate UC-014 actual, verificació de `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` a preproducció, verificació/idempotència temporal del fallback legacy, lliurament/retries d'email UC-58, desplegament/preproducció amb Redsys real, configuració dels secrets/hosts nous, activació del cutover i retirada posterior de l'autoritat fiscal llegada.
 
 
 **Inventari executable relacionat:** [PHP/JS ACTUAL, pont candidat i SIF — 02/10](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md).
