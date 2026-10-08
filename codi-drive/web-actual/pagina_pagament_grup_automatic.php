@@ -10,7 +10,7 @@ header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 $groupedPaymentCookie = 'grouped_payment_access';
-$groupedPaymentCookiePath = '/ajax/';
+$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
 $groupedLegacyPaymentCookie = 'grouped_payment_legacy_access';
 $groupedLegacyPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php';
 
