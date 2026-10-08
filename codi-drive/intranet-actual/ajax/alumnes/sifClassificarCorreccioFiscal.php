@@ -66,41 +66,7 @@ try {
         $payload['approval'] ?? null
     );
 
-    $url = trim((string) (
-        getenv('SIF_UC074_CLASSIFICATION_API_URL')
-            ?: getenv('SIF_RECTIFICATION_API_URL')
-            ?: ''
-    ));
-    $signedPath = trim((string) (
-        getenv('SIF_INTERNAL_UC074_SIGNED_PATH')
-            ?: '/api/factures/classify-correction.php'
-    ));
-
-    $client = new SifInternalApiClient(
-        null,
-        null,
-        null,
-        null,
-        10,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        $url,
-        $signedPath
-    );
+    $client = new SifInternalApiClient();
 
     $response = $client->approveFiscalRectification(
         $actor['actor_id'],
