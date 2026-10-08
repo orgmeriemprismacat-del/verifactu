@@ -148,6 +148,60 @@ final class UsocCourseChangeExecutionPreparationServiceTest
         );
     }
 
+    public function testDifferentRequestIdCannotOverlapSameActiveEnrollment(): void
+    {
+        $db = TestDatabase::fresh();
+        $cases = $this->seedCase($db, 898, 998);
+        $service = $this->service($cases);
+
+        $service->prepare(
+            $db,
+            898,
+            998,
+            'uc013-course-change-898-first',
+            'operator-1',
+            ['GESTIO'],
+            $this->target()
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($db, $service): void {
+                $service->prepare(
+                    $db,
+                    898,
+                    998,
+                    'uc013-course-change-898-second',
+                    'operator-1',
+                    ['GESTIO'],
+                    [
+                        'year' => '2027',
+                        'month' => '01',
+                        'course' => 'CURS-B',
+                        'kind' => 'COURSE',
+                        'title' => 'Curs B',
+                        'price_id' => 2,
+                        'target_standard_course_amount' => '120.00',
+                        'target_student_course_amount' => '90.00',
+                        'management_fee' => '5.00',
+                    ]
+                );
+            },
+            409
+        );
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM usoc_lifecycle_execution
+                 WHERE ID_INSC = 898
+                   AND IDPAG = 998
+                   AND OPERATION = 'COURSE_CHANGE'
+                   AND STATE = 'REQUESTED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRetryWithSameTargetInDifferentKeyOrderReusesCheckpoint(): void
     {
         $db = TestDatabase::fresh();
