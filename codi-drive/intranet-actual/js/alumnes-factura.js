@@ -684,6 +684,11 @@ function uc074RenderClassificationPanel(view) {
 		return html + '</div>';
 	}
 
+	if (invoice.is_rectificative === true) {
+		html += '<div class="alert alert-warning">Aquesta factura ja és rectificativa. UC-005 queda bloquejat fins que hi hagi una política fiscal específica per rectificar una rectificativa.</div>';
+		return html + '</div>';
+	}
+
 	if (!simpleExemptProfile) {
 		html += '<div class="alert alert-warning">Aquesta factura no pertany al perfil simple exempt suportat per aquest formulari. La classificació queda bloquejada aquí i requereix un canal fiscal amb desglossament explícit.</div>';
 		return html + '</div>';
@@ -695,7 +700,7 @@ function uc074RenderClassificationPanel(view) {
 	html += '<div class="form-group col-md-4"><label>Tipus rectificativa</label><select class="form-control form-control-sm uc074-invoice-type">';
 	html += '<option value="">— Selecciona segons el motiu —</option>';
 	var sourceInvoiceType = String(invoice.tipus_factura || '').toUpperCase();
-	var sourceIsSimplified = sourceInvoiceType === 'F2' || sourceInvoiceType === 'R5';
+	var sourceIsSimplified = sourceInvoiceType === 'F2';
 	var fiscalTypeOptions = sourceIsSimplified
 		? [
 			['R5', 'R5 · rectificació de factura simplificada']
