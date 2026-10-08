@@ -387,6 +387,50 @@ final class CrossChannelCoverageClassifierTest
         Assert::same(11, $result['existing'][0]['source_id']);
     }
 
+    public function testRectifiedOriginStillRequiresReviewForNewUc004(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|CURS|IDPAG:600|ORDER:RECTIFIED600',
+                'source_channel' => 'REDSYS',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'ORIGIN',
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([$original['uuid_factura']]);
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:7878787878787878787878787878787878787878'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same('RECTIFIED', $result['existing'][0]['invoice_status']);
+        Assert::same($original['uuid_factura'], $result['existing'][0]['uuid_factura']);
+    }
+
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
     {
         $db = TestDatabase::fresh();
