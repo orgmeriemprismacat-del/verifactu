@@ -30,6 +30,9 @@ final class RedsysCallbackQueueScriptTest
         Assert::stringContainsString('redsys_notifications', $source);
         Assert::stringContainsString('redsys_callback_queue', $source);
         Assert::stringContainsString('PAYLOAD_HASH', $source);
+        Assert::stringContainsString('queue_health_verifier_present', $source);
+        Assert::stringContainsString('callback_evidence_verifier_present', $source);
+        Assert::stringContainsString('verify-redsys-callback-evidence.php', $source);
 
         foreach (['INSERT ', 'UPDATE ', 'DELETE '] as $writeSql) {
             if (stripos($source, $writeSql) !== false) {
