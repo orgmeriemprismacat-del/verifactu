@@ -87,6 +87,16 @@ final class FiscalCorrectionClassifier
                 $originalAeat
             );
 
+            $requestId = trim((string) ($actor['request_id'] ?? ''));
+            if ($requestId === '') {
+                throw SifException::validation('UC-074 request id is required');
+            }
+
+            $correlationId = trim((string) ($context['correlation_id'] ?? $requestId));
+            if ($correlationId === '') {
+                $correlationId = $requestId;
+            }
+
             $existing = $this->decisions->findEquivalentApproved(
                 $db,
                 $uuidFactura,
@@ -97,24 +107,37 @@ final class FiscalCorrectionClassifier
                 $classification['rectification_mode']
             );
             if ($existing !== null) {
+                $reuseAuditEventUuid = $this->auditEvents->append($db, [
+                    'request_id' => $requestId,
+                    'correlation_id' => $correlationId,
+                    'causation_id' => $context['causation_id'] ?? null,
+                    'action' => 'FISCAL_CORRECTION_CLASSIFICATION_REUSED',
+                    'result' => 'REUSED',
+                    'resource_type' => 'FACTURA',
+                    'resource_id' => $uuidFactura,
+                    'source_environment' => $this->sourceEnvironment,
+                    'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+                    'actor_type' => 'HUMAN',
+                    'actor_id' => $actor['actor_id'],
+                    'actor_role' => $actor['rectification_role'],
+                    'reason_code' => $classification['reason_code'],
+                    'before_snapshot' => $this->invoiceSnapshot($invoice),
+                    'changeset' => [
+                        'classification' => $classification,
+                        'correction_fingerprint' => $fingerprint,
+                        'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
+                    ],
+                ]);
+
                 return [
                     'ok' => true,
                     'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
+                    'reuse_audit_event_uuid' => strtolower($reuseAuditEventUuid),
                     'idempotency_reused' => true,
                     'classification' => $classification,
                     'correction_fingerprint' => $fingerprint,
                     'correction' => $correction,
                 ];
-            }
-
-            $requestId = trim((string) ($actor['request_id'] ?? ''));
-            if ($requestId === '') {
-                throw SifException::validation('UC-074 request id is required');
-            }
-
-            $correlationId = trim((string) ($context['correlation_id'] ?? $requestId));
-            if ($correlationId === '') {
-                $correlationId = $requestId;
             }
 
             $eventUuid = $this->auditEvents->append($db, [
