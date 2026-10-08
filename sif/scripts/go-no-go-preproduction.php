@@ -220,6 +220,7 @@ $checks = [
         'scripts/preview-redsys-group.php',
         'scripts/process-redsys-group.php',
         'scripts/process-redsys-callback-queue.php',
+        'scripts/verify-redsys-group-preproduction.php',
     ]),
     'redsys_group_checkout_present' => allFilesPresent($repoRoot, [
         'codi-drive/web-actual/inc/GroupPaymentGate.php',
