@@ -77,6 +77,19 @@ final class HistoricalInvoiceDocumentCustodyService
                 || !hash_equals($expectedDocumentHash, $hash)
             ) {
                 throw SifException::conflict(
+                    'Historical document bytes no longer match the approved custody hash'
+                );
+            }
+        }
+
+        $expectedDocumentHash = strtolower(trim((string) (
+            $context['expected_document_hash'] ?? ''
+        )));
+        if ($expectedDocumentHash !== '') {
+            if (preg_match('/^[0-9a-f]{64}$/D', $expectedDocumentHash) !== 1
+                || !hash_equals($expectedDocumentHash, $hash)
+            ) {
+                throw SifException::conflict(
                     'Historical custody source bytes changed after authorization'
                 );
             }
