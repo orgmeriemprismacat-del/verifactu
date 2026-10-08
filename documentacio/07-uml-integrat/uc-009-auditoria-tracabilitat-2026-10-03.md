@@ -306,6 +306,8 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-41 | UI pintava com `REJECTED` checks diagnòstics/no aplicables | risc d'interpretació operativa | publicar `required_checks` i mostrar falsos no bloquejants com `N/A` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-42 | reconcile terminal no validava `ENVIRONMENT/ENDPOINT_CODE/RELEASE_ID` | integritat de ledger | validar contracte PRE/PROD abans de `REVIEW→SENT` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-43 | reconcile terminal no exigia àncora de resposta | integritat de resultat remot | exigir `EVIDENCE_ID` + SHA256 + HTTP 200 i coincidència amb `RESPONSE_JSON` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-44 | CLI `required_checks` no incloïa `schema_ready` | coherència preflight | afegir schema al conjunt bloquejant després de `MigrationRunner::inspect()` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-45 | plantilla PROD portava `SIF_AEAT_PRODUCTION_ENABLED=1` | risc d'activació operativa | distribuir exemple amb `0`; passar a `1` només en release aprovada | TANCAT SEGURETAT+TEST |
 
 ### 11.2. Evidència CI
 
