@@ -26,6 +26,7 @@ final class ManualRectificationPreviewScriptTest
         Assert::stringContainsString('--mode=', $source);
         Assert::stringContainsString('forOriginalInvoice($invoice, $input)', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+        Assert::stringContainsString('/^-?\\\\d{1,10}(?:\\\\.\\\\d{1,2})?$/D', $source);
 
         if (str_contains($source, 'new InvoiceService(') || str_contains($source, 'issueInvoice(')) {
             Assert::fail('Manual rectification preview must not issue invoices.');
