@@ -9143,7 +9143,7 @@ class Intranet
 			}
 
 			if ( $stmt=$conWeb->prepare(
-				"SELECT ANY, MES, CURS, DNI, OBS FROM inscripcions WHERE ID = ? LIMIT 1"
+				"SELECT ANY, MES, CURS, DNI, OBS, INSCRIT FROM inscripcions WHERE ID = ? LIMIT 1"
 			) ) {
 				$stmt->bind_param("i", $targetEnrollmentId);
 				$stmt->execute();
@@ -9152,7 +9152,7 @@ class Intranet
 					$conWeb->closeStmt();
 					throw new Exception('Projecció destí SIF no trobada', 409);
 				}
-				$stmt->bind_result($targetAny, $targetMes, $targetCurs, $targetDni, $targetObs);
+				$stmt->bind_result($targetAny, $targetMes, $targetCurs, $targetDni, $targetObs, $targetInscrit);
 				$stmt->fetch();
 				$conWeb->closeStmt();
 			}
@@ -9161,10 +9161,12 @@ class Intranet
 			}
 
 			$eventMarker = '[SIF_EVENT:'.$uuidEvent.']';
-			if ( strpos((string) $targetObs, $eventMarker) === false
+			if ( $targetEnrollmentId === $idInsc
+				|| strpos((string) $targetObs, $eventMarker) === false
 				|| strtoupper(trim((string) $targetDni)) !== strtoupper(trim((string) $dni))
+				|| !in_array(strtoupper(trim((string) $targetInscrit)), array('0',''))
 			) {
-				throw new Exception('La projecció destí no correspon a l\'event SIF', 409);
+				throw new Exception('La projecció destí no correspon a l\'event SIF o ja no és inactiva', 409);
 			}
 
 			/*
@@ -9173,6 +9175,9 @@ class Intranet
 			 * after the academic side effect has been attempted.
 			 */
 			$inscritNormalitzat = strtoupper(trim((string) $inscrit));
+			if ( !in_array($inscritNormalitzat, array('X','C','0','M','1')) ) {
+				throw new Exception('Estat acadèmic origen no compatible amb el canvi SIF', 409);
+			}
 			if ( $inscritNormalitzat == 'M' || $inscritNormalitzat == '1' ) {
 				$shortname = $any.$curs.$mes.$aula;
 				if ( !$this->__donarBaixaMoodleNou($shortname, $usuari) ) {
