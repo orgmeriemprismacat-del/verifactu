@@ -304,6 +304,8 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-39 | panell/read model no mostrava `ENVIRONMENT` + `RELEASE_ID` de l'intent | auditoria operativa TEST/PROD | afegir camps a projecció, UI i contract tests sense exposar gate file/XML | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-40 | preflight web podia marcar ready amb schema incomplet | coherència operativa | executar `MigrationRunner::inspect()` també a l'API i combinar `aeat_ready && schema_ready` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-41 | UI pintava com `REJECTED` checks diagnòstics/no aplicables | risc d'interpretació operativa | publicar `required_checks` i mostrar falsos no bloquejants com `N/A` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-42 | reconcile terminal no validava `ENVIRONMENT/ENDPOINT_CODE/RELEASE_ID` | integritat de ledger | validar contracte PRE/PROD abans de `REVIEW→SENT` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-43 | reconcile terminal no exigia àncora de resposta | integritat de resultat remot | exigir `EVIDENCE_ID` + SHA256 + HTTP 200 i coincidència amb `RESPONSE_JSON` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 
 ### 11.2. Evidència CI
 
