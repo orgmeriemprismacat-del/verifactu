@@ -109,6 +109,27 @@ try {
     $auditedActor = $actor;
     $auditedActor['effective_role'] = $authorizedRoles[0];
 
+    $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+    if ($movementType !== '' && $movementType !== 'CHARGE') {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            null,
+            'UC002_MOVEMENT_ROUTE_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_MOVEMENT_ROUTE_REQUIRED',
+        ]));
+
+        throw SifException::conflict(
+            'Refunds and compensations must use their dedicated SIF flows'
+        );
+    }
+
     $hasClaimAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
