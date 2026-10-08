@@ -14,8 +14,7 @@ final class ReleaseManifestBuilderTest
         $evidence = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
-            mkdir($release . '/config', 0700, true);
+            $this->prepareRequiredRoots($release);
             file_put_contents($release . '/src/a.php', '<?php echo 1;');
             file_put_contents($release . '/config/settings.php', '<?php return ["mode" => "test"];');
 
@@ -44,7 +43,7 @@ final class ReleaseManifestBuilderTest
         $evidence = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
+            $this->prepareRequiredRoots($release);
             mkdir($release . '/resources/aeat', 0700, true);
             file_put_contents($release . '/src/runtime.php', '<?php echo 1;');
             file_put_contents($release . '/resources/aeat/SuministroLR.xsd', '<schema/>');
@@ -80,8 +79,7 @@ final class ReleaseManifestBuilderTest
         $evidence = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
-            mkdir($release . '/database/seeds', 0700, true);
+            $this->prepareRequiredRoots($release);
             file_put_contents($release . '/src/runtime.php', '<?php echo 1;');
             file_put_contents(
                 $release . '/database/seeds/seed.sql',
@@ -121,7 +119,7 @@ final class ReleaseManifestBuilderTest
         $evidence = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
+            $this->prepareRequiredRoots($release);
             file_put_contents($release . '/src/a.php', '<?php echo 1;');
 
             $exception = Assert::throws(
@@ -145,11 +143,11 @@ final class ReleaseManifestBuilderTest
         $evidence = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
-            file_put_contents($release . '/src/real.php', '<?php echo 1;');
+            $this->prepareRequiredRoots($release, ['src']);
+            file_put_contents($release . '/public/real.php', '<?php echo 1;');
 
-            if (!symlink($release . '/src/real.php', $release . '/src/link.php')) {
-                Assert::fail('Could not create symlink fixture for UC-010 builder test');
+            if (!symlink($release . '/public', $release . '/src')) {
+                Assert::fail('Could not create governed-root symlink fixture for UC-010 builder test');
             }
 
             $exception = Assert::throws(
@@ -172,7 +170,7 @@ final class ReleaseManifestBuilderTest
         $release = $this->tempDir();
 
         try {
-            mkdir($release . '/src', 0700, true);
+            $this->prepareRequiredRoots($release);
             mkdir($release . '/private', 0700, true);
             file_put_contents($release . '/src/a.php', '<?php echo 1;');
 
@@ -187,6 +185,43 @@ final class ReleaseManifestBuilderTest
             Assert::stringContainsString('outside the SIF release tree', $exception->getMessage());
         } finally {
             $this->removeTree($release);
+        }
+    }
+
+    private function prepareRequiredRoots(string $release, array $skip = []): void
+    {
+        foreach (ReleaseManifestVerifier::governedRoots() as $root) {
+            if (in_array($root, $skip, true)) {
+                continue;
+            }
+            $path = $release . '/' . $root;
+            if (!is_dir($path)) {
+                mkdir($path, 0700, true);
+            }
+        }
+    }
+
+    public function testBuilderRejectsMissingGovernedRoot(): void
+    {
+        $release = $this->tempDir();
+        $evidence = $this->tempDir();
+
+        try {
+            $this->prepareRequiredRoots($release, ['resources']);
+            file_put_contents($release . '/src/a.php', '<?php echo 1;');
+
+            $exception = Assert::throws(
+                \RuntimeException::class,
+                fn () => (new ReleaseManifestBuilder())->build(
+                    $release,
+                    $evidence . '/release-manifest.json',
+                    str_repeat('a', 40)
+                )
+            );
+            Assert::stringContainsString('resources', $exception->getMessage());
+        } finally {
+            $this->removeTree($release);
+            $this->removeTree($evidence);
         }
     }
 
