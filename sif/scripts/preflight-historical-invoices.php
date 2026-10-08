@@ -5,7 +5,10 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\HistoricalInvoiceCandidatePreflightService;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
+use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
 use Prisma\Sif\Service\PrivateDocumentStore;
 
 if (PHP_SAPI !== 'cli') {
@@ -21,14 +24,27 @@ if (in_array($environment, ['prod', 'production'], true)) {
 }
 
 $legacyId = null;
+$payloadFiles = [];
 foreach (array_slice($argv, 1) as $arg) {
-    if (str_starts_with((string) $arg, '--legacy-id=')) {
-        $value = substr((string) $arg, strlen('--legacy-id='));
+    $arg = (string) $arg;
+
+    if (str_starts_with($arg, '--legacy-id=')) {
+        $value = substr($arg, strlen('--legacy-id='));
         if (!ctype_digit($value) || (int) $value <= 0) {
             fwrite(STDERR, "Invalid --legacy-id.\n");
             exit(1);
         }
         $legacyId = (int) $value;
+        continue;
+    }
+
+    if (str_starts_with($arg, '--payload-file=')) {
+        $path = trim(substr($arg, strlen('--payload-file=')));
+        if ($path === '') {
+            fwrite(STDERR, "Invalid --payload-file.\n");
+            exit(1);
+        }
+        $payloadFiles[] = $path;
     }
 }
 
@@ -59,6 +75,61 @@ try {
     );
 
     $summary = (array) ($inventory['summary'] ?? []);
+    $requiredCandidateIds = [];
+    foreach ((array) ($inventory['items'] ?? []) as $item) {
+        if (($item['status'] ?? '') !== 'NOT_IMPORTED') {
+            continue;
+        }
+        $candidateLegacyId = (int) ($item['legacy_id'] ?? 0);
+        if ($candidateLegacyId > 0) {
+            $requiredCandidateIds[$candidateLegacyId] = true;
+        }
+    }
+    $requiredCandidateIds = array_map('intval', array_keys($requiredCandidateIds));
+    sort($requiredCandidateIds);
+
+    $candidateService = new HistoricalInvoiceCandidatePreflightService(
+        new HistoricalInvoicePayloadBuilder()
+    );
+    $candidateResults = [];
+    $providedCandidateIds = [];
+    $candidatePayloadsValid = true;
+
+    foreach ($payloadFiles as $index => $payloadFile) {
+        try {
+            $payload = readCandidatePayloadFile($payloadFile);
+            $candidate = $candidateService->check($sifDb, $payload);
+            $candidateLegacyId = (int) ($candidate['legacy_id'] ?? 0);
+
+            if (isset($providedCandidateIds[$candidateLegacyId])) {
+                throw SifException::validation(
+                    'Duplicate historical candidate payload for the same legacy invoice ID'
+                );
+            }
+
+            $providedCandidateIds[$candidateLegacyId] = true;
+            $candidate['candidate_index'] = $index + 1;
+            $candidateResults[] = $candidate;
+        } catch (\Throwable $exception) {
+            $candidatePayloadsValid = false;
+            $candidateResults[] = [
+                'ok' => false,
+                'read_only' => true,
+                'candidate_index' => $index + 1,
+                'error' => $exception->getMessage(),
+                'code' => $exception->getCode(),
+            ];
+        }
+    }
+
+    $providedCandidateIds = array_map('intval', array_keys($providedCandidateIds));
+    sort($providedCandidateIds);
+    $missingCandidateIds = array_values(array_diff(
+        $requiredCandidateIds,
+        $providedCandidateIds
+    ));
+    $candidatePayloadsComplete = $missingCandidateIds === [];
+
     $guardEnabled = filter_var(
         getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS') ?: '0',
         FILTER_VALIDATE_BOOLEAN
@@ -74,6 +145,8 @@ try {
         'source_rows_valid' => (int) ($summary['invalid_legacy'] ?? 0) === 0,
         'existing_imports_unambiguous' => (int) ($summary['ambiguous'] ?? 0) === 0,
         'existing_imports_consistent' => (int) ($summary['mismatch'] ?? 0) === 0,
+        'candidate_payloads_complete' => $candidatePayloadsComplete,
+        'candidate_payloads_valid' => $candidatePayloadsValid,
         'document_storage_configured' => $documentStorageReady,
         'legacy_mutation_guard_enabled' => $guardEnabled,
         'uc007_query_enabled' => $queryEnabled,
@@ -83,6 +156,8 @@ try {
     $readyForMigration = $checks['source_rows_valid']
         && $checks['existing_imports_unambiguous']
         && $checks['existing_imports_consistent']
+        && $checks['candidate_payloads_complete']
+        && $checks['candidate_payloads_valid']
         && $checks['document_storage_configured']
         && $checks['legacy_mutation_guard_enabled']
         && $checks['uc007_query_enabled'];
@@ -96,9 +171,18 @@ try {
         'checks' => $checks,
         'ready_for_controlled_migration' => $readyForMigration,
         'ready_to_close_reconciliation' => (bool) ($inventory['fully_reconciled'] ?? false),
+        'candidates' => [
+            'required_count' => count($requiredCandidateIds),
+            'provided_count' => count($providedCandidateIds),
+            'missing_legacy_ids' => $missingCandidateIds,
+            'results' => $candidateResults,
+        ],
         'inventory' => [
             'summary' => $summary,
             'groups' => $inventory['groups'] ?? [],
+            'operationally_reconciled' => $inventory['operationally_reconciled'] ?? false,
+            'materially_reconciled' => $inventory['materially_reconciled'] ?? false,
+            'fully_reconciled' => $inventory['fully_reconciled'] ?? false,
             'document_verification_enabled' => $inventory['document_verification_enabled'] ?? false,
         ],
     ];
@@ -118,4 +202,23 @@ try {
         'code' => $exception->getCode(),
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
+}
+
+function readCandidatePayloadFile(string $payloadFile): array
+{
+    $json = file_get_contents($payloadFile);
+    if ($json === false) {
+        throw SifException::validation(
+            'Could not read historical candidate payload file'
+        );
+    }
+
+    $payload = json_decode($json, true);
+    if (!is_array($payload)) {
+        throw SifException::validation(
+            'Invalid historical candidate payload JSON'
+        );
+    }
+
+    return $payload;
 }
