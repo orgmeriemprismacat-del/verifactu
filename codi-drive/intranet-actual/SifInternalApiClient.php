@@ -17,6 +17,8 @@ class SifInternalApiClient
     private string $studentEconomicsSignedPath;
     private string $cancellationUrl;
     private string $cancellationSignedPath;
+    private string $groupParticipantChangeUrl;
+    private string $groupParticipantChangeSignedPath;
     private string $paymentUrl;
     private string $paymentSignedPath;
     private string $paymentReconciliationUrl;
@@ -92,6 +94,18 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')
             ?: '/api/enrollment-cancellations/manage.php'
         ));
+        $this->groupParticipantChangeSignedPath = trim((string) (
+            getenv('SIF_INTERNAL_GROUP_PARTICIPANT_CHANGE_SIGNED_PATH')
+            ?: '/api/groups/participants.php'
+        ));
+        $this->groupParticipantChangeUrl = trim((string) (
+            getenv('SIF_GROUP_PARTICIPANT_CHANGE_API_URL')
+            ?: $this->urlWithPath(
+                $this->url,
+                $this->groupParticipantChangeSignedPath,
+                $this->signedPath
+            )
+        ));
         $this->paymentSignedPath = trim((string) (
             $paymentSignedPath
             ?? getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH')
@@ -153,6 +167,9 @@ class SifInternalApiClient
         }
         if ($this->cancellationUrl !== '') {
             $this->assertSecureUrl($this->cancellationUrl);
+        }
+        if ($this->groupParticipantChangeUrl !== '') {
+            $this->assertSecureUrl($this->groupParticipantChangeUrl);
         }
         $this->assertSecureUrl($this->paymentUrl);
         $this->assertSecureUrl($this->paymentReconciliationUrl);
@@ -425,6 +442,28 @@ class SifInternalApiClient
         return $this->requestTo(
             $this->cancellationUrl,
             $this->cancellationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function manageGroupParticipantChange(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        if ($this->groupParticipantChangeUrl === ''
+            || $this->groupParticipantChangeSignedPath === ''
+        ) {
+            throw new RuntimeException(
+                'SIF group participant change API is not configured'
+            );
+        }
+
+        return $this->requestTo(
+            $this->groupParticipantChangeUrl,
+            $this->groupParticipantChangeSignedPath,
             $actorId,
             $roles,
             $payload
