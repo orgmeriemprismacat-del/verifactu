@@ -87,6 +87,34 @@ final class AeatReviewReconciliationServiceTest
                    AND STATUS = 'COMPLETED'"
             )->fetchColumn()
         );
+        Assert::same(1, (int) $result['resolved_incidents']);
+        $incidentAction = $db->query(
+            "SELECT ACTION_TYPE, PREVIOUS_STATUS, NEW_STATUS, ACTOR_ID, ACTOR_ROLE,
+                    REASON_CODE, EVIDENCE_JSON, CORRELATION_ID
+             FROM sif_incident_action
+             WHERE ACTION_TYPE = 'RESOLVE'
+               AND REASON_CODE = 'AEAT_RECONCILED'
+             ORDER BY ID DESC
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(true, is_array($incidentAction));
+        Assert::same('RESOLVE', $incidentAction['ACTION_TYPE']);
+        Assert::same('RESOLVED', $incidentAction['NEW_STATUS']);
+        Assert::same('tester', $incidentAction['ACTOR_ID']);
+        Assert::same('AEAT_RECONCILER', $incidentAction['ACTOR_ROLE']);
+        Assert::same(
+            'AEAT-RECONCILE:' . $queue['ID'] . ':11111111-2222-4333-8444-555555555555',
+            $incidentAction['CORRELATION_ID']
+        );
+        $incidentEvidence = json_decode(
+            (string) $incidentAction['EVIDENCE_JSON'],
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same((int) $queue['ID'], (int) $incidentEvidence['queue_id']);
+        Assert::same('11111111-2222-4333-8444-555555555555', $incidentEvidence['attempt_uuid']);
+        Assert::same('ACCEPTED', $incidentEvidence['remote_status']);
         Assert::same(
             'AEAT_RECONCILER',
             $db->query(
