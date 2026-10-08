@@ -241,7 +241,7 @@ final class HistoricalInvoicePayloadBuilder
                 throw SifException::validation('Invalid historical invoice issuer');
             }
 
-            $nif = $this->requiredString($issuer, ['nif'], 'historical invoice issuer nif');
+            $nif = strtoupper($this->requiredString($issuer, ['nif'], 'historical invoice issuer nif'));
             $name = $this->optionalString($issuer, ['name']);
             $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
             if ($name !== null) {
@@ -252,6 +252,7 @@ final class HistoricalInvoicePayloadBuilder
         }
 
         $nif = $this->optionalString($input, ['issuer_nif', 'emissor_nif']);
+        $nif = $nif === null ? null : strtoupper($nif);
         $name = $this->optionalString($input, ['issuer_name', 'emissor_nom']);
         if ($nif === null && $name === null) {
             return null;
