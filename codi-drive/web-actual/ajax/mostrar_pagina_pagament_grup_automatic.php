@@ -49,10 +49,24 @@ try {
          * És opt-in i fail-closed per defecte perquè el format històric no autentica l'IV.
          * Retirar aquesta branca quan s'hagin migrat/expirat els enllaços antics compartits.
          */
-        $legacyAllowed = filter_var(
+        $legacyEnabled = filter_var(
             getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0',
             FILTER_VALIDATE_BOOLEAN
         );
+        $legacyUntilRaw = trim((string) (getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL') ?: ''));
+        $legacyUntilDate = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $legacyUntilRaw) === 1
+            ? DateTimeImmutable::createFromFormat(
+                '!Y-m-d',
+                $legacyUntilRaw,
+                new DateTimeZone('UTC')
+            )
+            : false;
+        $legacyCutoffValid = $legacyUntilDate instanceof DateTimeImmutable
+            && $legacyUntilDate->format('Y-m-d') === $legacyUntilRaw;
+        $legacyAllowed = $legacyEnabled
+            && $legacyCutoffValid
+            && gmdate('Y-m-d') <= $legacyUntilRaw;
+
         if (!$legacyAllowed) {
             $connexio->desconectarBD();
             http_response_code(400);
