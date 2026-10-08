@@ -152,6 +152,7 @@ final class PaymentEnrollmentFundAllocationService
 
         $plan = [];
         $seen = [];
+        $seenInscriptions = [];
         foreach ($rawPlan as $index => $item) {
             if (!is_array($item)) {
                 throw SifException::validation(
@@ -179,12 +180,13 @@ final class PaymentEnrollmentFundAllocationService
             }
 
             $key = $uuidFactura . '|' . $idInsc;
-            if (isset($seen[$key])) {
+            if (isset($seen[$key]) || isset($seenInscriptions[$idInsc])) {
                 throw SifException::validation(
                     'Duplicate enrollment destination in allocation plan'
                 );
             }
             $seen[$key] = true;
+            $seenInscriptions[$idInsc] = true;
 
             $plan[] = [
                 'uuid_factura' => $uuidFactura,
