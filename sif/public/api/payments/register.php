@@ -106,6 +106,40 @@ try {
         throw SifException::forbidden('Payment registration role is not authorized');
     }
 
+    $auditedActor = $actor;
+    $auditedActor['effective_role'] = $authorizedRoles[0];
+
+    $hasClaimAllocation = false;
+    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+        if (is_array($allocation)
+            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
+                === 'CLAIM_PAYMENT'
+        ) {
+            $hasClaimAllocation = true;
+            break;
+        }
+    }
+
+    if ($hasClaimAllocation) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            null,
+            'UC002_CLAIM_ROUTE_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_CLAIM_ROUTE_REQUIRED',
+        ]));
+
+        throw SifException::conflict(
+            'Claim payments must use the dedicated UC-024 endpoint'
+        );
+    }
+
     $transactions = new TransactionRunner($db);
     $service = new PaymentService(
         $transactions,
@@ -137,9 +171,6 @@ try {
             break;
         }
     }
-
-    $auditedActor = $actor;
-    $auditedActor['effective_role'] = $authorizedRoles[0];
 
     $auditContext = $auditFactory->build(
         $config,
