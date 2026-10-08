@@ -274,3 +274,8 @@ Les declaracions aprovades i els journals d'activació són append-only a nivell
 ### Ledger de seeds executables
 
 `MigrationRunner` manté `sif_seed_migration(SEED_FILE, SHA256, APPLIED_AT)`. `RuntimeVersionInspector` incorpora els checks `seed:*` i `seed_ledger_no_unknown_files` dins de `schema_verified`; un seed aplicat no es pot modificar silenciosament.
+
+
+### Definició, no només nom
+
+`RuntimeVersionInspector` no considera suficient trobar un objecte amb el nom esperat. Valida les columnes exactes dels índexs únics, l'expressió de `ACTIVE_UNIQUE_GUARD`, les clàusules dels `CHECK` i tokens funcionals dels `ACTION_STATEMENT` dels triggers. Un objecte homònim però buit o sobre una columna diferent deixa `schema_verified=false`.
