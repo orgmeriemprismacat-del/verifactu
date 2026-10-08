@@ -446,6 +446,11 @@ try {
         }
 
         [$actorIdUsoc, $rolesUsoc] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
+        $suppressEmailUsoc = in_array(
+            strtolower(trim($noEnviarCoreu)),
+            ['1', 'true', 'on', 'yes'],
+            true
+        );
 
         $semantic = [
             'id_insc' => $idInsc,
@@ -461,6 +466,9 @@ try {
                 (string) ($pricing['target']['target_student_course_amount'] ?? ''),
             'management_fee' =>
                 (string) ($pricing['target']['management_fee'] ?? ''),
+            'reason' => $motiuCanvi,
+            'observations' => trim($obsCanvi),
+            'suppress_email' => $suppressEmailUsoc,
         ];
         $semanticJson = json_encode(
             $semantic,
@@ -724,12 +732,7 @@ try {
         }
 
         $notificationRecipients = [];
-        $userSuppressedMail = in_array(
-            strtolower(trim($noEnviarCoreu)),
-            ['1', 'true', 'on', 'yes'],
-            true
-        );
-        if (!$userSuppressedMail && trim((string) ($source['email'] ?? '')) !== '') {
+        if (!$suppressEmailUsoc && trim((string) ($source['email'] ?? '')) !== '') {
             $notificationRecipients[] = [
                 'recipient_type' => 'STUDENT',
                 'recipient_hash' => hash(
