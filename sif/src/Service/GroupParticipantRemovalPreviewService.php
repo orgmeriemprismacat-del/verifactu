@@ -221,19 +221,41 @@ final class GroupParticipantRemovalPreviewService
 
         foreach ($rows as $movement) {
             $type = strtoupper((string) ($movement['MOVEMENT_TYPE'] ?? ''));
+            $movementInvoice = strtolower(trim((string) (
+                $movement['UUID_FACTURA'] ?? ''
+            )));
+
             if ($type === 'INTERNAL_TRANSFER') {
-                return [
-                    'ambiguous' => true,
-                    'reason' => 'INTERNAL_TRANSFER_WITHOUT_INVOICE_PROVENANCE',
-                ];
+                if ($movementInvoice === '') {
+                    return [
+                        'ambiguous' => true,
+                        'reason' => 'INTERNAL_TRANSFER_WITHOUT_INVOICE_PROVENANCE',
+                    ];
+                }
+                if ($movementInvoice !== strtolower($uuidFactura)) {
+                    return [
+                        'ambiguous' => true,
+                        'reason' => 'INTERNAL_TRANSFER_FROM_OTHER_INVOICE',
+                    ];
+                }
+                continue;
             }
 
-            if (in_array($type, ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)) {
-                $movementInvoice = trim((string) ($movement['UUID_FACTURA'] ?? ''));
+            if (in_array(
+                $type,
+                ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'],
+                true
+            )) {
                 if ($movementInvoice === '') {
                     return [
                         'ambiguous' => true,
                         'reason' => 'ATTRIBUTION_WITHOUT_INVOICE_PROVENANCE',
+                    ];
+                }
+                if ($movementInvoice !== strtolower($uuidFactura)) {
+                    return [
+                        'ambiguous' => true,
+                        'reason' => 'ATTRIBUTION_FROM_OTHER_INVOICE',
                     ];
                 }
             }
