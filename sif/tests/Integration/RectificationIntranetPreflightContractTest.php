@@ -22,6 +22,7 @@ final class RectificationIntranetPreflightContractTest
             'SIF_UC005_RECTIFICATION_UI_ENABLED',
             'SIF_UC074_CLASSIFICATION_UI_ENABLED',
             'SIF_UC074_CLASSIFICATION_UI_ROLES',
+            'SIF_UC074_CLASSIFICATION_WRITE_ROLES',
             'uc074_ui_roles_configured',
             'SIF_INTERNAL_API_URL',
             'SIF_RECTIFICATION_API_URL',
@@ -41,6 +42,15 @@ final class RectificationIntranetPreflightContractTest
             "'read_only' => true",
         ] as $required) {
             Assert::stringContainsString($required, $source);
+        }
+
+        $rolesStart = strpos($source, '$classificationUiRoles');
+        $rolesEnd = strpos($source, '$checks = [', $rolesStart === false ? 0 : $rolesStart);
+        $rolesBlock = $rolesStart === false || $rolesEnd === false
+            ? ''
+            : substr($source, $rolesStart, $rolesEnd - $rolesStart);
+        if ($rolesBlock === '' || str_contains($rolesBlock, 'SIF_RECTIFICATION_WRITE_ROLES')) {
+            Assert::fail('UC-074 intranet preflight must not inherit UC-005 rectification roles');
         }
 
         foreach ([
