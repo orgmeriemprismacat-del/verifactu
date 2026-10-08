@@ -39592,12 +39592,33 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			'payer_key_hash' => hash('sha256', $payerKey),
 			'extension_active' => false,
 			'idpag' => (int) $idpag,
+			'total_due' => number_format(
+				max(0, (float) $apagar),
+				2,
+				'.',
+				''
+			),
+			'paid_amount' => number_format(
+				max(0, (float) $pagament),
+				2,
+				'.',
+				''
+			),
 			'pending_amount' => number_format(
 				max(0, (float) $apagar - (float) $pagament),
 				2,
 				'.',
 				''
 			),
+			'has_previous_claim' =>
+				trim((string) $reclamat) !== '',
+			'course_end_claimed' =>
+				stripos(
+					(string) $pagObs,
+					'Reclamat fi de curs'
+				) !== false,
+			'certificate_present' =>
+				trim((string) $certificat) !== '',
 		];
 	}
 
