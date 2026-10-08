@@ -97,8 +97,9 @@ try {
 
     foreach ($payloadFiles as $index => $payloadFile) {
         try {
-            $payload = readCandidatePayloadFile($payloadFile);
+            [$rawCandidatePayload, $payload] = readCandidatePayloadFile($payloadFile);
             $candidate = $candidateService->check($sifDb, $payload);
+            $candidate['payload_hash'] = hash('sha256', $rawCandidatePayload);
             $candidateLegacyId = (int) ($candidate['legacy_id'] ?? 0);
 
             if (isset($providedCandidateIds[$candidateLegacyId])) {
@@ -169,6 +170,7 @@ try {
     $result = [
         'ok' => true,
         'read_only' => true,
+        'production_authorized' => false,
         'scope' => 'historical_invoice_preflight',
         'environment' => (string) ($config['env'] ?? 'local'),
         'legacy_id' => $legacyId,
@@ -224,5 +226,5 @@ function readCandidatePayloadFile(string $payloadFile): array
         );
     }
 
-    return $payload;
+    return [$json, $payload];
 }
