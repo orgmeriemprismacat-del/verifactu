@@ -66,6 +66,19 @@ final class RedsysUsocInvoiceServiceTest
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+
+        $operation = $sifDb->query(
+            "SELECT SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
+             FROM commercial_operation
+             WHERE SOURCE_TYPE='USOC_ALUMNE'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('USOC_ALUMNE', $operation['SOURCE_TYPE']);
+        Assert::same('ID_INSC:880|IDPAG:980', $operation['SOURCE_ID']);
+        Assert::same($first['uuid_factura'], $operation['UUID_FACTURA']);
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
             ->fetch(\PDO::FETCH_ASSOC);
