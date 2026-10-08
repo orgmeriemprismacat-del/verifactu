@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Contract\InvoiceVisibilityPolicyInterface;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 
 final class InvoiceQueryService
 {
@@ -95,9 +96,13 @@ final class InvoiceQueryService
         $uuid = (string) $invoice['UUID_FACTURA'];
 
         $fiscalRecord = $this->invoices->latestFiscalRecord($this->db, $uuid);
+        $sourceFiscalRecord = (new ManualPaymentInvoiceRepository())
+            ->findLatestFiscalRecordByUuid($this->db, $uuid);
 
         $decision = $this->correctionDecisionProjection(
-            $this->invoices->latestFiscalCorrectionDecision($this->db, $uuid)
+            $this->invoices->latestFiscalCorrectionDecision($this->db, $uuid),
+            $invoice,
+            $sourceFiscalRecord
         );
         if ($decision !== null) {
             $execution = $this->invoices->findRectificationExecutionByDecisionEvent(
@@ -132,8 +137,11 @@ final class InvoiceQueryService
         ];
     }
 
-    private function correctionDecisionProjection(?array $event): ?array
-    {
+    private function correctionDecisionProjection(
+        ?array $event,
+        array $invoice,
+        ?array $sourceFiscalRecord
+    ): ?array {
         if ($event === null) {
             return null;
         }
@@ -155,6 +163,7 @@ final class InvoiceQueryService
 
         $classification = $changeset['classification'] ?? null;
         $fingerprint = strtolower(trim((string) ($changeset['correction_fingerprint'] ?? '')));
+        $sourceFingerprint = strtolower(trim((string) ($changeset['source_fingerprint'] ?? '')));
         if (!is_array($classification)
             || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
         ) {
@@ -177,11 +186,31 @@ final class InvoiceQueryService
                 (new RectificationDecisionFingerprint())->calculate($correction)
             );
 
+        $sourceFingerprintValid = false;
+        if (preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1
+            && is_array($sourceFiscalRecord)
+        ) {
+            try {
+                $sourceFingerprintValid = hash_equals(
+                    $sourceFingerprint,
+                    (new FiscalCorrectionSourceFingerprint())->calculate(
+                        $invoice,
+                        $sourceFiscalRecord
+                    )
+                );
+            } catch (\Throwable) {
+                $sourceFingerprintValid = false;
+            }
+        }
+
         return [
             'event_uuid' => strtolower((string) $event['UUID_EVENT']),
             'eligible_for_uc005' => $eligible,
             'correction_fingerprint_valid' => $projectedFingerprintValid,
-            'ready_for_uc005_ui' => $eligible && $projectedFingerprintValid,
+            'source_fingerprint_valid' => $sourceFingerprintValid,
+            'ready_for_uc005_ui' => $eligible
+                && $projectedFingerprintValid
+                && $sourceFingerprintValid,
             'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
             'correction_fingerprint' => $fingerprint,
             'correction' => $correction,
