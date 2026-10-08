@@ -162,6 +162,36 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
         }
     }
 
+    public function testCustodyRejectsBytesDifferentFromAuthorizedHash(): void
+    {
+        $db = TestDatabase::fresh();
+        [$sourceDir, $root, $source] = $this->files();
+        try {
+            $invoice = $this->historicalInvoice($db);
+
+            $error = Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoiceDocumentCustodyService(
+                    new TransactionRunner($db),
+                    $root
+                ))->custody(
+                    $invoice['uuid_factura'],
+                    'PDF',
+                    $source,
+                    ['expected_document_hash' => str_repeat('a', 64)]
+                ),
+                409
+            );
+
+            Assert::stringContainsString('changed after authorization', $error->getMessage());
+            Assert::same(0, (int) $db->query(
+                'SELECT COUNT(*) FROM factura_documents'
+            )->fetchColumn());
+        } finally {
+            $this->cleanup($sourceDir, $root);
+        }
+    }
+
     public function testCustodyRejectsConfiguredIssuerMismatch(): void
     {
         $db = TestDatabase::fresh();
