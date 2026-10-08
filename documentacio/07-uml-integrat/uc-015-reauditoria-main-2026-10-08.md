@@ -94,10 +94,10 @@ El consumidor:
 - MAC abans del decrypt;
 - IDPAG enter positiu.
 
-Flux:
+Flux (mateixa frontera per PACK i GRUP):
 
 ```
-alta PACK
+alta PACK/GRUP
  -> GroupedPaymentAccessToken::encode(IDPAG)
  -> correu /pagaments/#gp2...
  -> fragment local
@@ -107,7 +107,8 @@ alta PACK
  -> AJAX sense bearer a query
  -> GroupedPaymentAccessToken::decode(cookie)
  -> PagamentGrupAutomatic
- -> PackPaymentGate
+ -> PagamentGrupAutomatic
+ -> si TIPUS_INSC=P: PackPaymentGate
  -> SifPaymentIntentClient
 ```
 
@@ -121,7 +122,7 @@ La branca legacy queda darrere:
 
 Per defecte és **fail-closed**. En compatibilitat, el consumidor valida almenys l'HMAC disponible abans del decrypt, però el format històric continua sense poder autenticar l'IV i per això **no forma part del FINAL**.
 
-Abans del tancament s'ha d'inventariar quins altres fluxos compartits generen o consumeixen `/pagaments/<legacy-token>` i establir una data/procediment de retirada.
+La reauditoria ha identificat el segon productor actiu de la ruta compartida: `DescompteGrup.php`. PR #216 el migra al mateix `GroupedPaymentAccessToken gp2` i adapta també la confirmació de grup perquè faci POST→cookie→303 abans del JS/AJAX compartit. Les còpies `ajax/enviarInscripcioPack_*` detectades són variants històriques/no canòniques i no s'han modificat com si fossin rutes productives. Resta establir una finestra explícita per als **enllaços legacy ja emesos** i retirar després `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
 
 ## 5. Fitxa funcional
 
@@ -189,12 +190,18 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 ### Modificat
 - `codi-drive/web-actual/ajax/enviarInscripcioPack.php`;
+- `codi-drive/web-actual/DescompteGrup.php`;
+- `codi-drive/web-actual/pagina_confirmacio_descompte_grup.php`;
+- `codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js`;
+- `codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php`;
 - `codi-drive/web-actual/pagina_pagament_grup_automatic.php`;
 - `codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php`;
 - `codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js`;
 - `codi-drive/web-actual/.htaccess`;
 - `sif/tests/run-uc015-tests.php`;
-- `.github/workflows/uc015-sif-checks.yml`.
+- `.github/workflows/uc015-sif-checks.yml`;
+- `.github/workflows/sif-tests.yml`;
+- `.github/workflows/sif-checks.yml`.
 
 ## 10. Proves
 
@@ -214,7 +221,8 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 - legacy no versionat rebutjat.
 
 `GroupedPaymentAccessTokenBoundaryTest`:
-- productor PACK usa helper i fragment;
+- productors PACK i GRUP usen el mateix helper i fragment;
+- confirmació GRUP converteix el token en cookie segura abans de l'AJAX compartit;
 - pàgina converteix fragment en POST/cookie;
 - cookie Secure/HttpOnly/Strict i path restringit;
 - analytics sense pageview;
@@ -230,8 +238,8 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 ## 11. Pendents bloquejants abans de marcar UC-015 entregable
 
 1. CI verda del PR #216.
-2. Inventari complet de tots els productors/consumidors legacy de `/pagaments/`.
-3. Definir cutover i retirada de `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
+2. Confirmar en desplegament que només els enllaços **ja emesos** necessiten compatibilitat legacy; els productors actius PACK i GRUP ja estan migrats a `gp2`.
+3. Definir finestra de cutover i retirada de `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`; no deixar-la activada indefinidament.
 4. Nova passada verda del gate UC-015 sobre el HEAD resultant.
 5. E2E navegador de PK-A04b i PK-A04c.
 6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
