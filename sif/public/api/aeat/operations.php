@@ -109,12 +109,17 @@ try {
         $schemaReady = !in_array(false, $schemaChecks, true);
         $checks = (array) ($aeatPreflight['checks'] ?? []);
         $checks['schema_ready'] = $schemaReady;
+        $requiredChecks = array_values(array_unique(array_merge(
+            (array) ($aeatPreflight['required_checks'] ?? []),
+            ['schema_ready']
+        )));
 
         JsonResponse::send([
             'ok' => true,
             'data' => [
                 'ready' => ($aeatPreflight['ready'] ?? false) === true && $schemaReady,
                 'checks' => $checks,
+                'required_checks' => $requiredChecks,
             ],
         ]);
         return;
