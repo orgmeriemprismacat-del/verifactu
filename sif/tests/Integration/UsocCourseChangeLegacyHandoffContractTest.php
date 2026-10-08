@@ -37,6 +37,7 @@ final class UsocCourseChangeLegacyHandoffContractTest
 
         Assert::stringContainsString('LegacyUsocCourseChangePricingResolver', $controller);
         Assert::stringContainsString('findLegacyUsocCourseChangeTargetByMarker', $controller);
+        Assert::stringContainsString('WHERE OBSERVACIONS LIKE ?', $controller);
         Assert::stringContainsString("'SIF-USOC-CC:'", $controller);
         Assert::stringContainsString('realitzarCanviCurs_modalCanviCurs(', $controller);
         Assert::stringContainsString('bindCourseChangeDestination(', $controller);
@@ -83,7 +84,7 @@ final class UsocCourseChangeLegacyHandoffContractTest
         Assert::same(false, str_contains($prepare, 'bindCourseChangeDestination('));
 
         Assert::stringContainsString('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT', $handoff);
-        Assert::stringContainsString('`INSC CURS`, OBS', $handoff);
+        Assert::stringContainsString('`INSC CURS`, OBSERVACIONS', $handoff);
         Assert::stringContainsString("'LEGACY_COMPLETED'", $handoff);
         Assert::stringContainsString("'legacy_handoff_completed'", $handoff);
         Assert::stringContainsString("'source_closed'", $handoff);
