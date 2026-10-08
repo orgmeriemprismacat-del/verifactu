@@ -708,6 +708,26 @@ function uc074RenderClassificationPanel(view) {
 	html += '<div class="form-group col-md-6"><label>Motiu de la correcció</label><input type="text" maxlength="80" class="form-control form-control-sm uc074-reason" placeholder="Ex.: DEVOLUCIO_PARCIAL" autocomplete="off"></div>';
 	html += '</div>';
 	html += '<div class="form-group"><label>Concepte visible de la rectificativa</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-concept" autocomplete="off"></div>';
+
+	var billing = invoice.billing || {};
+	html += '<div class="uc074-billing-fields border rounded p-2 mb-3" style="display:none">';
+	html += '<div class="alert alert-secondary py-2">En mode SUBSTITUCIO pots congelar el receptor fiscal corregit. Nom i NIF/CIF són obligatoris.</div>';
+	html += '<div class="form-row">';
+	html += '<div class="form-group col-md-7"><label>Nom / raó social</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-billing-name" value="' + uc007EscapeHtml(billing.name || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-5"><label>NIF / CIF</label><input type="text" maxlength="20" class="form-control form-control-sm uc074-billing-nif" value="' + uc007EscapeHtml(billing.nif || '') + '" autocomplete="off"></div>';
+	html += '</div>';
+	html += '<div class="form-row">';
+	html += '<div class="form-group col-md-8"><label>Adreça</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-billing-address" value="' + uc007EscapeHtml(billing.address || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-4"><label>CP</label><input type="text" maxlength="10" class="form-control form-control-sm uc074-billing-cp" value="' + uc007EscapeHtml(billing.cp || '') + '" autocomplete="off"></div>';
+	html += '</div>';
+	html += '<div class="form-row">';
+	html += '<div class="form-group col-md-4"><label>Població</label><input type="text" maxlength="120" class="form-control form-control-sm uc074-billing-city" value="' + uc007EscapeHtml(billing.city || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-4"><label>Província</label><input type="text" maxlength="120" class="form-control form-control-sm uc074-billing-province" value="' + uc007EscapeHtml(billing.province || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-4"><label>País (ISO-2)</label><input type="text" maxlength="2" class="form-control form-control-sm uc074-billing-country" value="' + uc007EscapeHtml(billing.country || '') + '" autocomplete="off"></div>';
+	html += '</div>';
+	html += '<div class="form-group"><label>Correu fiscal</label><input type="email" maxlength="180" class="form-control form-control-sm uc074-billing-email" value="' + uc007EscapeHtml(billing.email || '') + '" autocomplete="off"></div>';
+	html += '</div>';
+
 	html += '<button type="button" class="btn btn-outline-warning btn-sm uc074-approve-rectification">Aprovar classificació RECTIFICATION</button>';
 	html += '<div class="uc074-classification-result mt-2"></div>';
 	html += '</div>';
@@ -741,6 +761,15 @@ function uc074BindClassificationPanel(view) {
 		return;
 
 	var modal = $("#modalConsultaInformacio");
+	modal.off('change.uc074Mode', '.uc074-mode');
+	modal.on('change.uc074Mode', '.uc074-mode', function() {
+		var panel = $(this).closest('.uc074-classification-panel');
+		panel.find('.uc074-billing-fields').toggle(
+			String($(this).val() || '').toUpperCase() === 'SUBSTITUCIO'
+		);
+	});
+	modal.find('.uc074-mode').trigger('change.uc074Mode');
+
 	modal.off('click.uc074Approve', '.uc074-approve-rectification');
 	modal.on('click.uc074Approve', '.uc074-approve-rectification', function() {
 		var button = $(this);
@@ -774,6 +803,35 @@ function uc074BindClassificationPanel(view) {
 		};
 		if (concept !== '')
 			correction.concept = concept;
+
+		if (mode === 'SUBSTITUCIO') {
+			var billingCorrection = {
+				name: String(panel.find('.uc074-billing-name').val() || '').trim(),
+				nif: String(panel.find('.uc074-billing-nif').val() || '').trim(),
+				address: String(panel.find('.uc074-billing-address').val() || '').trim(),
+				cp: String(panel.find('.uc074-billing-cp').val() || '').trim(),
+				city: String(panel.find('.uc074-billing-city').val() || '').trim(),
+				province: String(panel.find('.uc074-billing-province').val() || '').trim(),
+				country: String(panel.find('.uc074-billing-country').val() || '').trim().toUpperCase(),
+				email: String(panel.find('.uc074-billing-email').val() || '').trim()
+			};
+
+			if (billingCorrection.name === '' || billingCorrection.nif === '') {
+				resultBox.html('<div class="alert alert-danger">En SUBSTITUCIO cal informar el nom/raó social i el NIF/CIF del receptor fiscal que quedarà congelat a la rectificativa.</div>');
+				return;
+			}
+			if (billingCorrection.country !== '' &&
+				!/^[A-Z]{2}$/.test(billingCorrection.country)) {
+				resultBox.html('<div class="alert alert-danger">El país del receptor ha de ser un codi ISO de 2 lletres.</div>');
+				return;
+			}
+
+			Object.keys(billingCorrection).forEach(function(key) {
+				if (billingCorrection[key] === '')
+					delete billingCorrection[key];
+			});
+			correction.billing = billingCorrection;
+		}
 
 		button.prop('disabled', true);
 		window.uc074ApproveFiscalRectification({
