@@ -203,6 +203,24 @@ final class ManualRefundServiceTest
         Assert::same(10, (int) $exit['ID_INSC_ORIGEN']);
         Assert::same(null, $exit['ID_INSC_DESTI']);
         Assert::same('40.00', $exit['IMPORT']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance p
+                 JOIN enrollment_fund_movement src
+                   ON src.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+                 WHERE p.UUID_MOVEMENT = (
+                    SELECT UUID_MOVEMENT
+                    FROM enrollment_fund_movement
+                    WHERE MOVEMENT_TYPE = 'REFUND_EXIT'
+                    LIMIT 1
+                 )
+                   AND p.RELATION_TYPE = 'CONSUMES'
+                   AND p.IMPORT = 40.00
+                   AND src.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+            )->fetchColumn()
+        );
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
         $reconciled = $funds->insertOrReuseRefundExit(
