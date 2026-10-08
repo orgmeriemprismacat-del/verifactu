@@ -37,7 +37,7 @@
 | P-AEAT-09 | processador cua | `FiscalQueueProcessor` | implementat/provat |
 | P-AEAT-10 | persistència cua | `FiscalQueueRepository` | implementat/provat |
 | P-AEAT-11 | ledger intents | `AeatSubmissionAttemptRepository` | implementat/provat |
-| P-AEAT-12 | SOAP/mTLS | `SoapTransport`, `ClientCertificate` | implementat per proves |
+| P-AEAT-12 | SOAP/mTLS | `SoapTransport`, `ClientCertificate`, `AeatReleaseGate` | implementat TEST/PROD gated; PROD NO-GO operatiu |
 | P-AEAT-13 | XML/resposta | `XmlCodec`, `ResponseParser` | implementat/provat |
 | P-AEAT-14 | evidència | `EvidenceStore` | implementat/provat localment |
 | P-AEAT-15 | preflight | `AeatPreflight`, `preflight-aeat-worker.php` | implementat/provat |
