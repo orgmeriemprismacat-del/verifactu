@@ -204,8 +204,8 @@ final class SifRectificationInput
             'email' => ['email', 'correu'],
         ];
         $limits = [
-            'name' => 180,
-            'nif' => 20,
+            'name' => 120,
+            'nif' => 9,
             'address' => 180,
             'cp' => 10,
             'city' => 120,
@@ -228,7 +228,7 @@ final class SifRectificationInput
                     );
                 }
                 if ($text !== '') {
-                    $result[$target] = $target === 'country'
+                    $result[$target] = in_array($target, ['country', 'nif'], true)
                         ? strtoupper($text)
                         : $text;
                 }
@@ -241,6 +241,9 @@ final class SifRectificationInput
                 'El receptor corregit requereix nom i NIF/CIF',
                 422
             );
+        }
+        if (preg_match('/^[A-Z0-9]{9}$/D', $result['nif']) !== 1) {
+            throw new RuntimeException('NIF/CIF corregit invàlid', 422);
         }
 
         return $result;
