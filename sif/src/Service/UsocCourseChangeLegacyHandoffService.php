@@ -228,6 +228,19 @@ final class UsocCourseChangeLegacyHandoffService
                 );
             }
 
+            $markerHash = substr($marker, strlen('SIF-USOC-CC:'));
+            if (
+                trim((string) ($destination['academic_complete_hash'] ?? ''))
+                !== $markerHash
+            ) {
+                $this->review(
+                    $sifDb,
+                    $requestId,
+                    'LEGACY_ACADEMIC_COMPLETION_NOT_CONFIRMED',
+                    $bound
+                );
+            }
+
             if (
                 $this->money($source['pagament'] ?? null) !== '0.00'
                 || trim((string) ($source['data_baixa'] ?? '')) === ''
@@ -448,6 +461,11 @@ final class UsocCourseChangeLegacyHandoffService
                 $obs,
                 $match
             ) === 1 ? $match[0] : '';
+            $normalized['academic_complete_hash'] = preg_match(
+                '/SIF_USOC_CC_ACADEMIC_COMPLETE:([a-f0-9]{32})/D',
+                $obs,
+                $academicMatch
+            ) === 1 ? $academicMatch[1] : '';
         }
 
         return $normalized;
