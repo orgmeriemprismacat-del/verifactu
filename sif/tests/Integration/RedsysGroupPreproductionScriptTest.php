@@ -26,6 +26,7 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
         Assert::stringContainsString('new GroupEnrollmentFundAllocationService(', $source);
         Assert::stringContainsString('new EnrollmentFundMovementRepository(', $source);
+        Assert::stringContainsString('new GroupPricingSnapshotRepository()', $source);
         Assert::stringContainsString('$service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder)', $source);
         Assert::stringContainsString('--sync-legacy', $source);
         Assert::stringContainsString('syncAfterSifSuccess(', $source);
