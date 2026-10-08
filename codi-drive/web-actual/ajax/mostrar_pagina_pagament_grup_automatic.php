@@ -110,6 +110,27 @@ try {
         }
 
         $originalIdPag = (int) $legacyPlain;
+
+        // Upgrade one-way: un token legacy exactament allowlisted només es
+        // consumeix una vegada. A partir d'aquí el navegador usa gp2.
+        $upgradedToken = GroupedPaymentAccessToken::encode(
+            $originalIdPag,
+            $keyEncr
+        );
+        setcookie('grouped_payment_access', $upgradedToken, [
+            'expires' => time() + 86400,
+            'path' => '/ajax/',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
+        setcookie('grouped_payment_legacy_access', '', [
+            'expires' => time() - 3600,
+            'path' => '/ajax/mostrar_pagina_pagament_grup_automatic.php',
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
     }
 
     $pagament = new PagamentGrupAutomatic($originalIdPag);
