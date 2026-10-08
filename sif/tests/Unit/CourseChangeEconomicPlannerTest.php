@@ -57,7 +57,10 @@ final class CourseChangeEconomicPlannerTest
         $preview = $this->preview('100.00', '80.00', '100.00');
         $preview['invoice_resolution'] = 'NONE';
         $preview['invoice'] = null;
-        $preview['holder'] = ['name' => '', 'nif_cif' => ''];
+        $preview['holder'] = [
+            'name' => 'Client Test',
+            'nif_cif' => '',
+        ];
 
         Assert::throws(
             SifException::class,
