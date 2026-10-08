@@ -124,7 +124,7 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 
 L'evidència del PR #135 continua sent útil com a **evidència històrica**: en el primer run auditat hi havia 921 PASS i 6 FAIL globals, amb les proves UC-007 disponibles en aquell head en PASS.
 
-Això **no certifica el PR #219 actual**. Sobre el head de codi `fecc5bbe6153ef200e38fc253dc819b20043b484`, el workflow dedicat UC-007 run **#81** (`37793130799`) crea el job `uc007` (`113365487631`) però GitHub retorna `steps=null`/cap step executable i no proporciona logs del job.
+Això **no certifica el PR #219 actual**. Sobre el head de codi `84679ed4de016a92be874305aabcb6ecea839214`, el workflow dedicat UC-007 run **#118** (`37795924183`) crea el job `uc007` (`113375230075`) però GitHub retorna `steps=null`/cap step executable i no proporciona logs del job.
 
 La classificació és, per tant, **CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED**, no FAIL funcional UC-007. Evidència: [09-evidencia-ci-uc-007-pr219-2026-10-08.md](09-evidencia-ci-uc-007-pr219-2026-10-08.md).
 
