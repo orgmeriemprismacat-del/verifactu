@@ -119,14 +119,15 @@ Dins la mateixa transacció fiscal:
 
 ### Canal amb cobertura parcial
 
-Només quan una política explícita ho permeti:
+És obligatori per al curs Redsys fraccionat i reutilitzable per futurs split payer només quan una política explícita ho permeti:
 
 1. lock `FOR UPDATE`;
 2. exigir `COVERAGE_MODE=ALLOCATED`;
-3. calcular suma `COVERED_CENTS` activa;
-4. exigir `sum + new <= CAPACITY_CENTS`;
-5. persistir allocation parcial;
-6. auditar `REASON_CODE`.
+3. congelar/validar `CAPACITY_CENTS` des del total autoritatiu de l'operació (per curs fraccionat, l'import total de la inscripció, no l'import de la fracció);
+4. calcular suma `COVERED_CENTS` activa;
+5. exigir `sum + new <= CAPACITY_CENTS`;
+6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
+7. auditar `REASON_CODE` i referència de la fracció (`DS_ORDER`/operació quan existeixi).
 
 ### Rectificativa
 
@@ -149,8 +150,9 @@ Fins tenir regles executables:
 | altra factura directa sobre origin | NEEDS_REVIEW |
 | rectificativa | REFERENCE, sense nou claim |
 | PARTICIPANT | no claim |
-| pagament fraccionat sobre una factura | no nou claim; múltiples cobraments sobre mateix UUID |
-| split payer amb dues factures parcials | NEEDS_REVIEW fins definir capacitat/import fiscal per origin |
+| quotes manuals sobre una factura existent | no nou claim; múltiples cobraments sobre mateix UUID |
+| curs Redsys fraccionat | `ALLOCATED`; múltiples factures sobre el mateix origin, cada una consumeix `COVERED_CENTS`; capacitat = total autoritatiu congelat de la inscripció |
+| split payer amb dues factures parcials i receptors diferents | NEEDS_REVIEW fins definir receptor/capacitat; reutilitzarà `ALLOCATED` quan hi hagi política explícita |
 | USOC alumne | FULL/EXCLUSIVE sobre `INSCRIPCIO/ORIGIN` |
 | USOC entitat | REFERENCE/AUXILIARY via `USOC_ENTITY`, sense segon claim `ORIGIN` |
 | grup/empresa amb participants | FULL/EXCLUSIVE per cada `INSCRIPCIO/ORIGIN` participant |
@@ -204,13 +206,14 @@ interface FiscalOriginCoverageServiceInterface
 
 Cal resposta explícita per:
 
-1. **split payer amb dues factures fiscals parcials:** es permet? Amb quina suma màxima i quins receptors?
-2. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
-3. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
-4. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
-5. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
-6. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
-7. **migracions històriques:** quines s'han de tractar com a cobertura activa?
+1. **curs Redsys fraccionat:** confirmat que admet diverses factures fiscals parcials sobre la mateixa inscripció; el claim ha de suportar `ALLOCATED` i suma d'imports.
+2. **split payer amb receptors/pagadors diferents:** es permet fora d'USOC? Amb quina suma màxima, quins receptors i quina evidència?
+3. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
+4. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
+5. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
+6. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
+7. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
+8. **migracions històriques:** quines s'han de tractar com a cobertura activa?
 
 Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes o, pitjor, permetre duplicació fiscal amb una excepció massa ampla.
 
@@ -233,6 +236,6 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs i fraccionament d'una sola factura ja tenen semàntica executable; queda pendent principalment el split payer amb múltiples factures fiscals parcials;
+- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals i fraccionament fiscal Redsys ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i els canvis/cancel·lacions;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
 - concurrència intercanal real: **PENDENT**.
