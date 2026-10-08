@@ -422,11 +422,22 @@ final class DebtClaimLifecycleService
             if ((bool) $input['accepted']
                 && strtoupper((string) $before['STAGE']) === 'DEFAULTER'
             ) {
+                $beforePayload = json_decode(
+                    (string) $before['PAYLOAD_JSON'],
+                    true
+                );
+                if (!is_array($beforePayload)) {
+                    throw SifException::conflict(
+                        'Debt claim event payload is invalid'
+                    );
+                }
+
                 $nextPolicy = $this->policy->evaluate(
                     'DEFAULTER',
                     $completedAt,
                     false,
-                    $completedAt
+                    $completedAt,
+                    $beforePayload
                 );
                 $nextActionAt = $nextPolicy['next_action_at'] ?? null;
             }
@@ -721,17 +732,13 @@ final class DebtClaimLifecycleService
             $nextActionAt = null;
             if ($outstandingCents > 0
                 && (string) $case['STATE'] === 'OPEN'
-                && strtoupper((string) $case['CURRENT_STAGE']) === 'DEFAULTER'
             ) {
-                $policy = $this->policy->evaluate(
-                    'DEFAULTER',
-                    $this->optionalDate($case['LAST_NOTICE_AT'] ?? null),
-                    false,
-                    $now
-                );
-                $nextActionAt = is_string(
-                    $policy['next_action_at'] ?? null
-                ) ? $policy['next_action_at'] : null;
+                $storedNext = trim((string) (
+                    $case['NEXT_ACTION_AT'] ?? ''
+                ));
+                $nextActionAt = $storedNext !== ''
+                    ? $storedNext
+                    : null;
             }
 
             $event = $this->cases->recordPaymentLink(
