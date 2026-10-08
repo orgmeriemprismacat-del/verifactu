@@ -2,7 +2,7 @@
 
 **Objectiu:** facturar i cobrar una **operació de pack** amb múltiples inscripcions, cadascuna amb curs, edició, import i descompte que li correspon. Un pagament del pack no és N cobraments bancaris independents, i la factura global no significa que es pugui perdre el detall de quantitat atribuïda a cada inscripció.
 
-**Estat (reauditat 2026-10-08):** nucli funcional/fiscal UC-015 implementat. L'alta pública és POST-only, idempotent i server-authoritative; l'ordre comercial v1 i el snapshot estan congelats i el callback fiscal legacy productiu està retirat. PR #171 acredita SEC-015-01 amb **121/0 selectiu i 1305/0 global**. La reauditoria detecta **SEC-015-02** al canal persistent `/pagaments/...`; PR #216 implementa token `pv2`, fragment→POST→cookie HttpOnly i URL neta. Resten CI del HEAD actual, inventari/cutover del format legacy, acceptació Redsys/preproducció i delivery UC-58.
+**Estat (reauditat 2026-10-08):** nucli funcional/fiscal UC-015 implementat. L'alta pública és POST-only, idempotent i server-authoritative; l'ordre comercial v1 i el snapshot estan congelats i el callback fiscal legacy productiu està retirat. PR #171 acredita SEC-015-01 amb **121/0 selectiu i 1305/0 global**. La reauditoria detecta **SEC-015-02** al canal persistent `/pagaments/...`; PR #216 implementa token `gp2`, fragment→POST→cookie HttpOnly i URL neta. Resten CI del HEAD actual, inventari/cutover del format legacy, acceptació Redsys/preproducció i delivery UC-58.
 
 **Codi consultat:** `PublicWebMutationAuthorization`, `enviarInscripcioPack.php`, `PackPaymentGate`, `SifPaymentIntentClient`, `RedsysPaymentIntentService`, `RedsysPackInvoiceService`, `LegacyPackInvoicePayloadBuilder`, `RedsysInvoicePayloadBuilder`, `InvoiceService`, ledger/outbox i infraestructura UC-63/03. El builder exigeix almenys dues línies i associa `PACK` i cada `INSCRIPCIO` a la factura. La composició, imports, receptor, ordinal i disponibilitat ja es validen al canal; el pendent és acreditar-ho en l'entorn real de preproducció.
 
@@ -271,28 +271,28 @@ Vegeu [activitat PK-A04b](uc-015-activitats-pagines-pack-actual-final.md), [seq�
 La reauditoria del 08/10 detecta que el canal separat enviat per correu continuava generant `/pagaments/<legacy-token>` amb AES-128-CBC, HMAC només del ciphertext i consumidor amb decrypt abans de MAC. Aquesta superfície no quedava representada explícitament als UML.
 
 **PR #216 implementa:**
-- `PackPaymentAccessToken` amb prefix `pv2.`;
+- `GroupedPaymentAccessToken` amb prefix `gp2.`;
 - AES-256-CBC + claus derivades separades;
 - HMAC sobre domini + IV + ciphertext, validada abans de decrypt;
-- URL nova `/pagaments/#pv2...`;
+- URL nova `/pagaments/#gp2...`;
 - fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` restringida a l'AJAX → 303 `/pagaments/`;
 - `send_page_view=false`, `no-store`, `no-referrer`, `noindex`;
 - consumidor AJAX sense token a query per al flux nou;
-- fallback legacy només amb `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`, fail-closed per defecte.
+- fallback legacy només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`, fail-closed per defecte.
 
 ```mermaid
 sequenceDiagram
 autonumber
 participant Alta as enviarInscripcioPack.php
-participant Tok as PackPaymentAccessToken
+participant Tok as GroupedPaymentAccessToken
 participant Mail as Correu
 participant Page as /pagaments/
 participant Ajax as payment AJAX
 participant Pay as PagamentGrupAutomatic
 
 Alta->>Tok: encode(IDPAG,key)
-Tok-->>Alta: pv2.Base64URL
-Alta->>Mail: /pagaments/#pv2...
+Tok-->>Alta: gp2.Base64URL
+Alta->>Mail: /pagaments/#gp2...
 Mail->>Page: obrir URL
 Page->>Page: fragment -> POST paymentToken
 Page->>Page: Set-Cookie HttpOnly + 303 URL neta
