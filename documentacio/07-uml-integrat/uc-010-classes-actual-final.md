@@ -269,3 +269,8 @@ erDiagram
 - `trg_sif_declaration_no_delete`.
 
 Les declaracions aprovades i els journals d'activació són append-only a nivell físic.
+
+
+### Ledger de seeds executables
+
+`MigrationRunner` manté `sif_seed_migration(SEED_FILE, SHA256, APPLIED_AT)`. `RuntimeVersionInspector` incorpora els checks `seed:*` i `seed_ledger_no_unknown_files` dins de `schema_verified`; un seed aplicat no es pot modificar silenciosament.
