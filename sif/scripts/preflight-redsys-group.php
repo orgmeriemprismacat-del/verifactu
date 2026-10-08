@@ -90,6 +90,8 @@ $checks = [
         is_file($baseDir . '/public/api/redsys/callback.php'),
     'worker_script_present' =>
         is_file($baseDir . '/scripts/process-redsys-callback-queue.php'),
+    'verification_script_present' =>
+        is_file($baseDir . '/scripts/verify-redsys-group-preproduction.php'),
 
     'sif_database_connectivity' => false,
     'legacy_database_connectivity' => false,
