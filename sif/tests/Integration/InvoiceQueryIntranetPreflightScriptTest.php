@@ -6,6 +6,38 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class InvoiceQueryIntranetPreflightScriptTest
 {
+    public function testIntranetRuntimeTemplateDeclaresRequiredUc007VariablesSafely(): void
+    {
+        $template = file_get_contents(
+            dirname(__DIR__, 3) . '/codi-drive/intranet-actual/uc007-runtime.example.env'
+        );
+
+        if ($template === false) {
+            Assert::fail('Could not read UC-007 intranet runtime template');
+        }
+
+        foreach ([
+            'SIF_ENV=',
+            'SIF_UC007_QUERY_ENABLED="0"',
+            'SIF_UC080_DOCUMENT_ENABLED="0"',
+            'SIF_BLOCK_LEGACY_INVOICE_MUTATIONS="0"',
+            'SIF_INTERNAL_API_URL=',
+            'SIF_INTERNAL_DOCUMENT_API_URL=',
+            'SIF_INTERNAL_API_KEY_ID=',
+            'SIF_INTERNAL_API_SECRET=',
+            'SIF_INTERNAL_API_SIGNED_PATH=',
+            'SIF_INTERNAL_DOCUMENT_SIGNED_PATH=',
+            'SIF_INTERNAL_API_ALLOW_HTTP="0"',
+            'INTRANET_ALLOWED_ORIGINS=',
+        ] as $required) {
+            Assert::stringContainsString($required, $template);
+        }
+
+        Assert::stringContainsString('<pay-host>', $template);
+        Assert::stringContainsString('<intranet-host>', $template);
+        Assert::stringContainsString('<secret-at-least-32-random-characters>', $template);
+    }
+
     public function testIntranetPreflightChecksUc007ReadinessWithoutMutatingData(): void
     {
         $source = file_get_contents(
