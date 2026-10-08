@@ -22,6 +22,7 @@
 
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
+	require_once("./inc/LegacyPaymentToken.php");
 	include("./Text.php");
 	include("./Curs.php");
 	include("./MailSMTPComvive.php");
@@ -435,13 +436,11 @@
 				throw new Exception('',2007);
 			}
 
-			$cipher = "AES-128-CBC";
-
-			$ivlen = openssl_cipher_iv_length($cipher);
-			$iv = openssl_random_pseudo_bytes($ivlen);
-			$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+			$hashIdPag = LegacyPaymentToken::issue(
+				(int) $idPag,
+				(string) $keyEncr,
+				'payment'
+			);
 
 			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
@@ -906,13 +905,11 @@
 				throw new Exception('',2012);
 			}
 
-			$cipher = "AES-128-CBC";
-
-			$ivlen = openssl_cipher_iv_length($cipher);
-			$iv = openssl_random_pseudo_bytes($ivlen);
-			$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-			$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
+			$hashIdPag = LegacyPaymentToken::issue(
+				(int) $idPag,
+				(string) $keyEncr,
+				'payment'
+			);
 
 			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 
