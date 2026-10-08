@@ -178,6 +178,7 @@ final class AeatEvidenceReconciliationService
                 : ($ledgerEnvironment === 'preproduction' ? SoapTransport::TEST_ENDPOINT : '');
 
             if ($expectedTransportMode === ''
+                || (string) ($row['ENDPOINT_CODE'] ?? '') !== 'AEAT_WORKER'
                 || !hash_equals($ledgerEnvironment, strtolower(trim((string) ($pair['environment'] ?? ''))))
                 || !hash_equals($expectedTransportMode, strtolower(trim((string) ($pair['aeat_transport_mode'] ?? ''))))
                 || !hash_equals($expectedEndpoint, trim((string) ($pair['endpoint'] ?? '')))
