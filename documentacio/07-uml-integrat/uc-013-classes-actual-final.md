@@ -316,4 +316,5 @@ UsocCourseChangeExecutionService --> DecimalAmount
 - **DOCUMENTAT:** sí; aquest document completa la vista de classes ACTUAL/FINAL separada que faltava a `main`.
 - **IMPLEMENTAT:** doble facturació, validació durable, checkpoint, cobrament/reconciliació, UI/API i baixa executable.
 - **VERIFICAT:** contrastat contra les classes reals de `main` el 08/10/2026.
-- **PENDENT:** canvi de curs USOC executiu específic, aritmètica monetària exacta, preflight runtime/cross-host i evidència de preproducció.
+- **IMPLEMENTAT AL PR #223:** canvi de curs USOC executiu, aritmètica monetària exacta end-to-end, recovery legacy, outbox i preflight runtime/cross-host.
+- **PENDENT D'EVIDÈNCIA:** CI executable, preflight real i E2E de preproducció abans del merge a `main`.
