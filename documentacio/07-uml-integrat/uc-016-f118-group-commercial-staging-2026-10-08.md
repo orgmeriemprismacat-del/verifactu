@@ -54,6 +54,8 @@ SOURCE_ID   = IDPAG:950|PAID_BEFORE:8000
 
 Conseqüències:
 
+- **cutover inicial:** si `paid_before > 0` i la `commercial_operation` encara no té factura SIF, el checkout retorna 409 i exigeix reconciliació/migració dels cobraments previs;
+- després de la primera factura SIF, `paid_before` ja prové de cobraments projectats des del SIF i sí que pot obrir noves fraccions;
 - mateix estat + mateix import -> mateixa intenció;
 - mateix estat + import diferent -> 409;
 - callback validat però legacy encara no avançat -> 409;
@@ -100,12 +102,13 @@ El SIF:
    - `paid_before`;
    - pendent;
 5. rebutja import > pendent o grup ja pagat;
-6. crea/reutilitza la intenció per `IDPAG + PAID_BEFORE`;
-7. congela al snapshot:
+6. rebutja un `paid_before > 0` preexistent si encara no hi ha factura SIF vinculada;
+7. crea/reutilitza la intenció per `IDPAG + PAID_BEFORE`;
+8. congela al snapshot:
    - `operation.uuid`;
    - `items[n].operation_line_uuid`;
    - total/paid/pending;
-8. retorna també el responsable fiscal autoritatiu.
+9. retorna també el responsable fiscal autoritatiu.
 
 Per tant nom, NIF, email, total i estat pagat ja no depenen del POST del
 browser quan el cutover GRUP és actiu.
@@ -268,6 +271,9 @@ El go/no-go global exigeix el mateix circuit i els flags de cutover/drain.
 - billing de resposta és server-side.
 
 ### Fraccionament
+
+- pagament legacy anterior al primer SIF -> 409 + cap operació/intenció/factura persistent;
+- després de la primera factura SIF, les fraccions següents es registren com a UC-002.
 
 Escenari de referència:
 
