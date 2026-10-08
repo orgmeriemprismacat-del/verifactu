@@ -132,6 +132,7 @@ try {
                 'UTF-8'
             ),
             'expected_issuer_nif' => $issuerNif,
+            'expected_document_hash' => $documentHash,
         ];
 
         $productionAuthorized = true;
