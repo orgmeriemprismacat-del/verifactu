@@ -21,19 +21,27 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         Assert::stringContainsString('resolveLegacyPrismaStudentCourseChangePrice(', $source);
     }
 
-    public function testSifConfirmationOccursBeforeAcademicAdapter(): void
+    public function testSifEconomicExecutionOccursBeforeAcademicAndMoodle(): void
     {
         $source = $this->readEndpoint();
         $confirm = strpos($source, 'confirmCourseChange(');
-        $statusGate = strpos($source, "$status !== 'ACADEMIC_PENDING'");
-        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $reserve = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $economic = strpos($source, 'completeCourseChangeEconomic(');
+        $finalize = strpos($source, 'finalitzarCanviCursSif_modalCanviCurs(');
         $complete = strpos($source, 'completeCourseChangeAcademic(');
 
         Assert::same(true, $confirm !== false);
-        Assert::same(true, $statusGate !== false);
-        Assert::same(true, $academic !== false);
+        Assert::same(true, $reserve !== false);
+        Assert::same(true, $economic !== false);
+        Assert::same(true, $finalize !== false);
         Assert::same(true, $complete !== false);
-        Assert::same(true, $confirm < $statusGate && $statusGate < $academic && $academic < $complete);
+        Assert::same(
+            true,
+            $confirm < $reserve
+                && $reserve < $economic
+                && $economic < $finalize
+                && $finalize < $complete
+        );
     }
 
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
@@ -55,21 +63,79 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     {
         $source = $this->readEndpoint();
         Assert::stringContainsString("'true',
-            $tipusDesc,
-            $validDesc,
-            true", $source);
+                $tipusDesc,
+                $validDesc,
+                true,
+                true", $source);
 
         $root = dirname(__DIR__, 3);
         $intranet = file_get_contents($root . '/codi-drive/intranet-actual/Intranet.php');
         if ($intranet === false) {
             Assert::fail('Could not read Intranet.php');
         }
-        Assert::stringContainsString('$validDesc, $sifManaged = false)', $intranet);
+        Assert::stringContainsString('$sifManaged = false,', $intranet);
+        Assert::stringContainsString('$sifPrepareOnly = false)', $intranet);
         Assert::stringContainsString(
             'if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;',
             $intranet
         );
-        Assert::stringContainsString('return $idInserit;', $intranet);
+        Assert::stringContainsString(
+            'if ( $sifManaged && $sifPrepareOnly )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $intranet
+        );
+    }
+
+    public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+
+        $prepare = strpos(
+            $intranet,
+            'if ( $sifManaged && $sifPrepareOnly )'
+        );
+        $moodle = strpos(
+            $intranet,
+            '$this->__donarBaixaMoodleNou',
+            $prepare === false ? 0 : $prepare
+        );
+
+        Assert::same(true, $prepare !== false);
+        Assert::same(true, $moodle !== false);
+        Assert::same(true, $prepare < $moodle);
+    }
+
+    public function testRefundRequiresExplicitExternalEvidenceInUi(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $js = file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js'
+        );
+        if ($js === false) {
+            Assert::fail('Could not read course-change SIF JavaScript');
+        }
+
+        Assert::stringContainsString('uc071-refund-confirmed', $js);
+        Assert::stringContainsString('uc071-refund-method', $js);
+        Assert::stringContainsString('uc071-refund-reference', $js);
+        Assert::stringContainsString('uc071-refund-date', $js);
+        Assert::stringContainsString(
+            "data.excess_resolution === 'REFUND'",
+            $js
+        );
+        Assert::stringContainsString(
+            'sif_refund_confirmed',
+            $js
+        );
     }
 
     private function readEndpoint(): string
