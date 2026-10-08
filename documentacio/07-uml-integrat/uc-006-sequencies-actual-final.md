@@ -4,6 +4,47 @@
 
 ## 0. Seqüències ACTUAL reconciliades
 
+## 0.0. Actualització executable 2026-10-08
+
+El gap `course_change_economic_movement != efecte executat` ja no es deixa avançar silenciosament. La seqüència actual de canvi de curs és:
+
+```mermaid
+sequenceDiagram
+    actor O as Operador
+    participant UI as alumnes-canvi-curs-sif.js
+    participant L as Adapter legacy staged
+    participant API as course-changes/manage.php
+    participant C as CourseChangeCommandService
+    participant E as CourseChangeEconomicExecutionService
+    participant F as UC-074/UC-005
+    participant M as Moodle
+
+    O->>UI: Preview + decisió
+    UI->>API: confirm
+    API->>C: confirm()
+    C-->>UI: FISCAL_PENDING / ECONOMIC_PENDING / ACADEMIC_PENDING
+    alt fiscal requerit
+        UI-->>F: completar classificació/rectificació
+        F->>API: fiscal_complete
+        API->>C: completeFiscal()
+        C-->>UI: ECONOMIC_PENDING o ACADEMIC_PENDING
+    end
+    UI->>L: reservar projecció destí inactiva
+    alt economia pendent
+        UI->>API: economic_complete(target_id, evidència)
+        API->>E: execute()
+        E-->>UI: ACADEMIC_PENDING
+    end
+    UI->>L: finalitzar origen
+    L->>M: baixa Moodle
+    UI->>API: academic_complete
+    API->>C: completeAcademic()
+    C-->>UI: COMPLETED
+```
+
+La reserva destí no equival a completar el canvi: si `economic_complete` falla, l'origen i Moodle continuen sense mutar i la mateixa projecció es reutilitza al reintent.
+
+
 ### 0.1. Baixa canònica SIF — ACTUAL
 
 ```mermaid
