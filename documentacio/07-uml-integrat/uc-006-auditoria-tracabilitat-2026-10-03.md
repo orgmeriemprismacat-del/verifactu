@@ -442,8 +442,8 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 7. Estendre `PaymentActionGateway`/equivalent a refund, saldo, compensació i controller; transfer/reversal ja generen REQUESTED + terminal.
 8. request/correlation id estable de punta a punta.
-9. sync llegat només post-COMMIT.
-10. incidència automàtica en divergència.
+9. **RESOLT AL CANVI DE CURS:** la projecció legacy s’executa després de `economic_complete`; si falla, l’event queda recuperable a `ACADEMIC_PENDING`.
+10. **IMPLEMENTAT AL CANVI DE CURS:** una fallada post-commit intenta obrir idempotentment `COURSE_CHANGE_LEGACY_DIVERGENCE` a `errors_verifactu`; el reporting és fail-soft i no substitueix l’error original.
 11. concurrència real amb dues sessions i evidència de test.
 
 ### P2 — UX i operació
@@ -473,7 +473,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 | UC006-T12 | mateixa K compensació amb payload diferent | 409; test afegit |
 | UC006-T12b | dues ordres legítimes de mateix import amb K diferents | **test afegit: dos UUID_PAYMENT + reintent segur; CI pendent** |
 | UC006-T13 | rectificativa sense retorn | cap REFUND automàtic |
-| UC006-T14 | SIF completa economia però falla projecció/finalització legacy | staging + `ACADEMIC_PENDING` + reintent idempotent + locks de projecció implementats; `LegacyPrismaStudentCourseChangeBoundaryTest` cobreix ordre i recuperació · CI/E2E pendent |
+| UC006-T14 | SIF completa economia però falla projecció/finalització legacy | staging + `ACADEMIC_PENDING` + reintent idempotent + locks; a més obre incidència idempotent `COURSE_CHANGE_LEGACY_DIVERGENCE` en mode fail-soft; boundary test ampliat · CI/E2E pendent |
 | UC006-T15 | saldo consumeix 80 de 120 i després refund demana 50 | refund rollback; test creuat afegit |
 | UC006-T15b | concurrència simultània refund vs saldo | guard implementat amb locking read `availableAmountForInscription(..., true)` dins transacció per `CREDIT_CREATE` i `REFUND_EXIT`; pendent només prova real multi-sessió/CI |
 | UC006-T16 | permís denegat | `CourseChangeCommandService` retorna 403 per actor sense `write_roles`; test `testConfirmRejectsAuthenticatedActorWithoutWriteRole` afegit · CI pendent |
