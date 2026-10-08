@@ -61,7 +61,7 @@ final class RedsysInvoicePayloadBuilder
     {
         $dsOrder = (string) $notification['DS_ORDER'];
         $idpag = $notification['IDPAG'] === null ? null : (int) $notification['IDPAG'];
-        $amount = number_format((float) $notification['IMPORT'], 2, '.', '');
+        $amount = $this->money($notification['IMPORT']);
         $sourceType = $this->invoiceSourceType($payload);
 
         $payload['idempotency_key'] = $this->invoiceIdempotencyKey(
@@ -133,6 +133,21 @@ final class RedsysInvoicePayloadBuilder
         return 'REDSYS|' . $sourceType . '|IDPAG:'
             . ($idpag === null ? 'NULL' : (string) $idpag)
             . '|ORDER:' . $dsOrder;
+    }
+
+    private function money(mixed $value): string
+    {
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid Redsys notification amount');
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function invoiceSourceType(array $payload): string
