@@ -206,6 +206,14 @@ if ($manager !== null) {
         ($managerChecks['resolve_correlation_matches'] ?? false) === true;
     $result['checks']['manager_e2e_resolve_evidence_payload_present'] =
         ($managerChecks['resolve_evidence_payload_present'] ?? false) === true;
+    $result['checks']['manager_e2e_flow_same_cycle'] =
+        ($managerChecks['manager_flow_same_cycle'] ?? false) === true;
+    $result['checks']['manager_e2e_flow_order_valid'] =
+        ($managerChecks['manager_flow_order_valid'] ?? false) === true;
+    $result['checks']['manager_e2e_flow_same_actor'] =
+        ($managerChecks['manager_flow_same_actor'] ?? false) === true;
+    $result['checks']['manager_e2e_final_resolve_is_last_action'] =
+        ($managerChecks['manager_flow_final_resolve_is_last_action'] ?? false) === true;
     $result['checks']['manager_e2e_database_query_ok'] =
         ($managerChecks['database_query_ok'] ?? false) === true;
     $result['checks']['manager_e2e_no_secrets'] = !containsForbiddenKey($manager);
@@ -238,6 +246,10 @@ if ($manager !== null) {
         'manager_e2e_resolve_actor_present',
         'manager_e2e_resolve_correlation_matches',
         'manager_e2e_resolve_evidence_payload_present',
+        'manager_e2e_flow_same_cycle',
+        'manager_e2e_flow_order_valid',
+        'manager_e2e_flow_same_actor',
+        'manager_e2e_final_resolve_is_last_action',
         'manager_e2e_database_query_ok',
         'manager_e2e_no_secrets',
     ] as $check) {
