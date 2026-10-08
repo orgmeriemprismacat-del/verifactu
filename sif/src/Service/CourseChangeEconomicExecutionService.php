@@ -230,12 +230,15 @@ final class CourseChangeEconomicExecutionService
                             : null,
                     'fiscal_impact' =>
                         (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
-                    'economic_impact' =>
-                        (string) ($event['ECONOMIC_ACTION'] ?? 'NONE'),
+                    'economic_impact' => 'COURSE_CHANGE_FUNDS',
                     'status' => 'COMPLETED',
                     'reason_code' => 'UC006_COURSE_CHANGE',
                     'before_snapshot' => [
                         'event_status' => $status,
+                        'economic_action' =>
+                            (string) ($event['ECONOMIC_ACTION'] ?? 'NONE'),
+                        'fiscal_action' =>
+                            (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
                         'source_enrollment_id' => $sourceEnrollmentId,
                         'target_enrollment_id' => $targetEnrollmentId,
                         'source_available_funds' => $beforeSourceFunds,
