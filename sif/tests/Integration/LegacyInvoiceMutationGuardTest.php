@@ -38,6 +38,56 @@ final class LegacyInvoiceMutationGuardTest
         });
     }
 
+    public function testMalformedSuccessfulSifResponseFailsClosed(): void
+    {
+        require_once dirname(__DIR__, 3)
+            . '/codi-drive/intranet-actual/SifInternalApiClient.php';
+        require_once dirname(__DIR__, 3)
+            . '/codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php';
+
+        $client = new class extends \SifInternalApiClient {
+            public function __construct()
+            {
+            }
+
+            public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
+            {
+                return [
+                    '_http_status' => 200,
+                    'ok' => false,
+                    'error' => 'synthetic malformed success',
+                ];
+            }
+        };
+        $user = new class {
+            public function getUsuari(): object
+            {
+                return new class {
+                    public function get(): string
+                    {
+                        return 'operator-test';
+                    }
+                };
+            }
+
+            public function getRols(): array
+            {
+                return ['FACTURACIO'];
+            }
+        };
+
+        $this->withFlags('1', '0', function () use ($client, $user): void {
+            $guard = new \SifLegacyInvoiceMutationGuard($client);
+
+            try {
+                $guard->assertLegacyRelationAllowed($user, 123);
+                Assert::fail('Malformed 2xx SIF response must fail closed.');
+            } catch (\RuntimeException $exception) {
+                Assert::same(503, $exception->getCode());
+            }
+        });
+    }
+
     public function testGuardRemainsDisabledWhenBothFlagsAreOff(): void
     {
         $this->withFlags('0', '0', function (): void {
