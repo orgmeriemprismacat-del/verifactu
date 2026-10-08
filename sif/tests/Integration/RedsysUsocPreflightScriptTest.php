@@ -42,6 +42,10 @@ final class RedsysUsocPreflightScriptTest
         Assert::stringContainsString('RedsysCoursePaymentIntentService.php', $source);
         Assert::stringContainsString('legacy_inscripcions_table', $source);
         Assert::stringContainsString('legacy_curs_table', $source);
+        Assert::stringContainsString('legacy_preu_table', $source);
+        Assert::stringContainsString("tableExists(\$legacyDb, 'preu')", $source);
+        Assert::stringContainsString('legacy_descomptes_table', $source);
+        Assert::stringContainsString("tableExists(\$legacyDb, 'descomptes')", $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
         if (str_contains($source, 'new RedsysUsocInvoiceService(') || str_contains($source, 'issueInvoice(')) {
