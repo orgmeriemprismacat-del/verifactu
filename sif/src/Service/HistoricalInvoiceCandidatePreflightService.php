@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
+use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 
 final class HistoricalInvoiceCandidatePreflightService
@@ -14,8 +16,12 @@ final class HistoricalInvoiceCandidatePreflightService
         private HistoricalInvoicePayloadBuilder $payloadBuilder,
         private HistoricalInvoiceMigrationPreflight $migrationPreflight = new HistoricalInvoiceMigrationPreflight(),
         private HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = new HistoricalInvoiceLegacyCoverageRepository(),
-        private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository()
+        private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository(),
+        private ?HistoricalInvoiceMigrationRepository $historicalInvoices = null
     ) {
+        $this->historicalInvoices ??= new HistoricalInvoiceMigrationRepository(
+            new UuidGenerator()
+        );
     }
 
     public function check(\PDO $db, array $input): array
@@ -31,7 +37,9 @@ final class HistoricalInvoiceCandidatePreflightService
 
         try {
             $this->migrationPreflight->assertSafe($db, $payload);
-            $mode = $this->assertLegacyIdentity($db, $payload);
+            $existing = $this->historicalInvoices
+                ->assertExistingIdempotencyPayloadMatches($db, $payload);
+            $mode = $this->assertLegacyIdentity($db, $payload, $existing);
             $this->assertBeforePaymentCoverage($db, $payload);
             $db->rollBack();
 
@@ -51,14 +59,16 @@ final class HistoricalInvoiceCandidatePreflightService
         }
     }
 
-    private function assertLegacyIdentity(\PDO $db, array $payload): string
+    private function assertLegacyIdentity(
+        \PDO $db,
+        array $payload,
+        ?array $existing
+    ): string
     {
         $legacyId = (int) ($payload['legacy_id'] ?? 0);
         $claim = $this->legacyCoverage->findClaim($db, $legacyId);
         if ($claim === null) {
-            return $this->existingInvoiceUuid($db, (string) $payload['idempotency_key']) === null
-                ? 'CREATE'
-                : 'REUSE_REPAIR_LEGACY_CLAIM';
+            return $existing === null ? 'CREATE' : 'REUSE_REPAIR_LEGACY_CLAIM';
         }
 
         if ((string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']) {
@@ -67,8 +77,10 @@ final class HistoricalInvoiceCandidatePreflightService
             );
         }
 
-        $existingUuid = $this->existingInvoiceUuid($db, (string) $payload['idempotency_key']);
-        if ($existingUuid === null
+        $existingUuid = is_array($existing)
+            ? (string) ($existing['UUID_FACTURA'] ?? '')
+            : '';
+        if ($existingUuid === ''
             || $existingUuid !== (string) ($claim['UUID_FACTURA'] ?? '')
         ) {
             throw SifException::conflict(
@@ -114,21 +126,6 @@ final class HistoricalInvoiceCandidatePreflightService
                 );
             }
         }
-    }
-
-    private function existingInvoiceUuid(\PDO $db, string $idempotencyKey): ?string
-    {
-        $stmt = $db->prepare(
-            'SELECT UUID_FACTURA
-             FROM factura
-             WHERE IDEMPOTENCY_KEY = ?
-             LIMIT 1
-             FOR UPDATE'
-        );
-        $stmt->execute([$idempotencyKey]);
-        $uuid = $stmt->fetchColumn();
-
-        return $uuid === false ? null : (string) $uuid;
     }
 
     private function inscriptionOriginIds(array $relations): array
