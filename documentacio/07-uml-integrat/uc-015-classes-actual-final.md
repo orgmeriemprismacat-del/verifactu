@@ -78,7 +78,7 @@ EnviarInscripcioPack --> EdicioPack : determina components/preus
 - `EdicioPack.php`: resol edició, curs, dates, preu i obertura; `inscripcioOberta()` usa ara una data límit amb signe (`data_inici + dies`) i comparació real contra avui.
 - `InscripcioPack.php`: genera el formulari.
 - `PublicWebMutationAuthorization.php`: és l'única autoritat per `Origin`/`Referer` de la mutació pública; llegeix `WEB_ALLOWED_ORIGINS`, exigeix `X-Requested-With: XMLHttpRequest` i falla amb 403 fora de l'allowlist.
-- `PackConfirmationToken.php`: encapsula el token temporal de confirmació PACK v2; usa AES-256-CBC amb clau derivada, HMAC SHA-256 amb clau separada sobre domini + IV + ciphertext, Base64URL i TTL de 24 h. La MAC es valida abans de desxifrar.\n- `pagina_confirmacio_grup_automatic.php` rep el token v2 per POST, el converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path restringit i redirigeix amb 303 a URL neta; `mostrar_pagina_confirmacio_pagament_grup_automatic.php` llegeix la cookie i delega tota la criptografia al helper.\n- `PackPaymentAccessToken.php` (PR #216) protegeix l'accés persistent al pagament PACK amb prefix `pv2`, MAC sobre domini+IV+ciphertext i claus derivades separades; `pagina_pagament_grup_automatic.php` intercanvia el fragment per cookie HttpOnly i el consumidor AJAX prioritza aquesta cookie.\n- `enviarInscripcioPack.php`: rep dades per **POST**, delega `Origin`/`Referer` al guard configurable i conserva `Sec-Fetch-Site` com a defensa addicional; valida `REQUEST_ID` UUID v4 i fingerprint SHA-256, serialitza reintents amb named lock i resol `REUSED/409` abans dels validators legacy i de rellegir el pack actual. Per una alta nova exigeix que **totes les edicions** continuïn obertes, recalcula imports des de BD, genera `IDPAG` i crea N files `inscripcions` amb snapshot comercial + `RID/RH1` dins una transacció única. En error fa rollback i garanteix l'alliberament dels locks.
+- `PackConfirmationToken.php`: encapsula el token temporal de confirmació PACK v2; usa AES-256-CBC amb clau derivada, HMAC SHA-256 amb clau separada sobre domini + IV + ciphertext, Base64URL i TTL de 24 h. La MAC es valida abans de desxifrar.\n- `pagina_confirmacio_grup_automatic.php` rep el token v2 per POST, el converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path restringit i redirigeix amb 303 a URL neta; `mostrar_pagina_confirmacio_pagament_grup_automatic.php` llegeix la cookie i delega tota la criptografia al helper.\n- `GroupedPaymentAccessToken.php` (PR #216) protegeix l'accés persistent al pagament PACK amb prefix `gp2`, MAC sobre domini+IV+ciphertext i claus derivades separades; `pagina_pagament_grup_automatic.php` intercanvia el fragment per cookie HttpOnly i el consumidor AJAX prioritza aquesta cookie.\n- `enviarInscripcioPack.php`: rep dades per **POST**, delega `Origin`/`Referer` al guard configurable i conserva `Sec-Fetch-Site` com a defensa addicional; valida `REQUEST_ID` UUID v4 i fingerprint SHA-256, serialitza reintents amb named lock i resol `REUSED/409` abans dels validators legacy i de rellegir el pack actual. Per una alta nova exigeix que **totes les edicions** continuïn obertes, recalcula imports des de BD, genera `IDPAG` i crea N files `inscripcions` amb snapshot comercial + `RID/RH1` dins una transacció única. En error fa rollback i garanteix l'alliberament dels locks.
 - Els dos `realitzaPagamentPackAutomatic.php` productius han estat **eliminats físicament**. Només resta l'arnès `realitzaPagamentPackAutomaticProva.php`, restringit a test/preproducció i fail-closed.
 
 ## 2. Classes ACTUAL — SIF ja implementat
@@ -171,7 +171,7 @@ InvoiceService --> PaymentRepository
 
 ## 3. Classes FINAL / contracte tancat
 
-El nucli fiscal/econòmic FINAL d'UC-015 no té una classe de negoci pendent de crear. **Reauditoria 08/10:** la frontera d'accés persistent al pagament sí requereix el nou `PackPaymentAccessToken` del PR #216 i el cutover del format legacy; per tant no es pot afirmar encara que només resti acceptació d'entorn.
+El nucli fiscal/econòmic FINAL d'UC-015 no té una classe de negoci pendent de crear. **Reauditoria 08/10:** la frontera d'accés persistent al pagament sí requereix el nou `GroupedPaymentAccessToken` del PR #216 i el cutover del format legacy; per tant no es pot afirmar encara que només resti acceptació d'entorn.
 
 ```mermaid
 classDiagram
@@ -293,9 +293,9 @@ classDiagram
 direction LR
 class EnviarInscripcioPack {
   +crea IDPAG i N inscripcions
-  +genera PackPaymentAccessToken pv2
+  +genera GroupedPaymentAccessToken gp2
 }
-class PackPaymentAccessToken {
+class GroupedPaymentAccessToken {
   <<PR216>>
   +encode(idPag,key) token
   +decode(token,key) idPag
@@ -304,14 +304,14 @@ class PackPaymentAccessToken {
 }
 class PaginaPagamentPersistent {
   <<PR216>>
-  +fragment pv2 -> POST
+  +fragment gp2 -> POST
   +cookie Secure HttpOnly SameSite=Strict
   +303 URL neta
   +send_page_view=false
 }
 class MostrarPaginaPagamentAjax {
   <<PR216>>
-  +cookie pv2 primer
+  +cookie gp2 primer
   +legacy opt-in
 }
 class PagamentGrupAutomatic {
@@ -324,13 +324,13 @@ class SifPaymentIntentClient {
   +create()
 }
 
-EnviarInscripcioPack --> PackPaymentAccessToken : token persistent
-PackPaymentAccessToken --> PaginaPagamentPersistent : /pagaments/#pv2
+EnviarInscripcioPack --> GroupedPaymentAccessToken : token persistent
+GroupedPaymentAccessToken --> PaginaPagamentPersistent : /pagaments/#gp2
 PaginaPagamentPersistent --> MostrarPaginaPagamentAjax : cookie restringida
-MostrarPaginaPagamentAjax --> PackPaymentAccessToken : decode abans de mostrar
+MostrarPaginaPagamentAjax --> GroupedPaymentAccessToken : decode abans de mostrar
 MostrarPaginaPagamentAjax --> PagamentGrupAutomatic
 PagamentGrupAutomatic --> PackPaymentGate
 PackPaymentGate --> SifPaymentIntentClient
 ```
 
-**Legacy:** el consumidor antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda darrere `PACK_PAYMENT_LEGACY_TOKEN_COMPAT=1`; el format no autentica l'IV i no forma part del FINAL. Fins inventariar tots els productors compartits i retirar aquesta compatibilitat, l'estat de la frontera és **IMPLEMENTAT EN BRANCA / CUTOVER PENDENT**.
+**Legacy:** el consumidor antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda darrere `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`; el format no autentica l'IV i no forma part del FINAL. Fins inventariar tots els productors compartits i retirar aquesta compatibilitat, l'estat de la frontera és **IMPLEMENTAT EN BRANCA / CUTOVER PENDENT**.
