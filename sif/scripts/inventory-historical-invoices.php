@@ -86,6 +86,12 @@ try {
         );
     }
 
+    if ($evidenceFile !== null && $legacyId !== null) {
+        throw SifException::conflict(
+            'Final historical reconciliation evidence must cover the complete unfiltered legacy invoice lot'
+        );
+    }
+
     $materialEvidence = $materialEvidenceFile === null
         ? null
         : (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
