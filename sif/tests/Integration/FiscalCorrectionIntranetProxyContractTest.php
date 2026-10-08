@@ -98,6 +98,12 @@ final class FiscalCorrectionIntranetProxyContractTest
 
         Assert::stringContainsString('function uc074RenderClassificationPanel', $javascript);
         Assert::stringContainsString('uc074-invoice-type', $javascript);
+        Assert::stringContainsString('R1 · error fundat en dret', $javascript);
+        Assert::stringContainsString('R2 · concurs de creditors', $javascript);
+        Assert::stringContainsString('R3 · crèdit incobrable', $javascript);
+        Assert::stringContainsString('R4 · resta de causes', $javascript);
+        Assert::stringContainsString('R5 · rectificació de factura simplificada', $javascript);
+        Assert::stringContainsString('el sistema no el dedueix automàticament', $javascript);
         Assert::stringContainsString('uc074-mode', $javascript);
         Assert::stringContainsString('Aprovar classificació RECTIFICATION', $javascript);
         Assert::stringContainsString("iva_regim || '').toUpperCase() === 'EXEMPT'", $javascript);
