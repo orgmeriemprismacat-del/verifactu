@@ -17,6 +17,7 @@ use Prisma\Sif\Service\ManualPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualPaymentService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
+use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\Fixtures;
@@ -149,6 +150,97 @@ final class ManualRefundServiceTest
         $available = (new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->availableAmountForInscription($db, 10);
         Assert::same('80.00', $available);
+    }
+
+    public function testRefundExitReopensEnrollmentLineCapacityForRepayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->paidEnrollmentWithFunds(
+            $db,
+            'UC002-REPAY-AFTER-REFUND'
+        );
+
+        $this->refundService($db)->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-10-04 01:35:00',
+                'reference' => 'UC002-REFUND-40',
+                'source_enrollment_id' => 10,
+                'correlation_id' => 'UC002|REFUND|REPAY',
+            ]
+        );
+
+        Assert::same(
+            'PARTIALLY_REFUNDED',
+            (string) $db->query(
+                'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
+            )->fetchColumn()
+        );
+
+        $funds = new PaymentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+        $payments = RegisterPaymentTest::paymentServiceFor($db);
+
+        $payload = [
+            'idempotency_key' => 'UC002|REPAY|AFTER-REFUND',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '40.00',
+            'movement_date' => '2026-10-05 10:00:00',
+            'reference' => 'UC002-REPAY-40',
+            'bank' => 'CAIXA',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '40.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+            'enrollment_allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'inscription_id' => 10,
+                'amount' => '40.00',
+                'order' => 1,
+            ]],
+        ];
+
+        $result = $payments->registerPayment(
+            $payload,
+            static function (
+                \PDO $txDb,
+                array $paymentPayload,
+                array $paymentResult
+            ) use ($funds): void {
+                $funds->allocate($txDb, $paymentPayload, $paymentResult);
+            }
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same(
+            'PAID',
+            (string) $db->query(
+                'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
+            )->fetchColumn()
+        );
+        Assert::same(
+            3,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_transaction'
+            )->fetchColumn()
+        );
+        Assert::same(
+            3,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+
+        $available = (new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->availableAmountForInscription($db, 10);
+        Assert::same('120.00', $available);
     }
 
     public function testRollsBackRefundWhenCreditAlreadyConsumedTheEnrollmentFunds(): void
