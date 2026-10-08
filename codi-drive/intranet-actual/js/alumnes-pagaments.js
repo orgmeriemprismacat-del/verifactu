@@ -48,13 +48,30 @@ function sifTodayLocal() {
     return year + '-' + month + '-' + day;
 }
 
+function sifCsrfToken() {
+    return String(
+        $('meta[name="csrf-token-alumnes-pagaments"]').attr('content') || ''
+    ).trim();
+}
+
 function sifAjaxJson(url, payload, options) {
+    const csrfToken = sifCsrfToken();
+    if (!csrfToken) {
+        return $.Deferred().reject({
+            responseJSON: { error: 'Token CSRF de pagaments absent.' }
+        }).promise();
+    }
+
     const settings = $.extend({
         url: url,
         method: "POST",
         contentType: "application/json; charset=utf-8",
         data: JSON.stringify(payload || {}),
-        dataType: "json"
+        dataType: "json",
+        headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            "X-CSRF-Token": csrfToken
+        }
     }, options || {});
 
     return $.ajax(settings);
