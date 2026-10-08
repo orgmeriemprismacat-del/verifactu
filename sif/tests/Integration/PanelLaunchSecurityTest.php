@@ -215,6 +215,19 @@ final class PanelLaunchSecurityTest
         }
     }
 
+    public function testLaunchTokenRejectsWeakSecret(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            fn () => new \SifPanelLaunchToken(
+                'https://pay-test.prisma.cat/sif/incidencies/',
+                '/sif/incidencies/',
+                'panel-test-key',
+                'too-short'
+            )
+        );
+    }
+
     public function testLaunchTokenRejectsExternalHostAndMismatchedUrlPath(): void
     {
         Assert::throws(
@@ -223,7 +236,7 @@ final class PanelLaunchSecurityTest
                 'https://example.invalid/sif/versions/',
                 '/sif/versions/',
                 'key',
-                'secret'
+                str_repeat('z', 40)
             )
         );
 
@@ -233,7 +246,7 @@ final class PanelLaunchSecurityTest
                 'https://intranet.prisma.cat/sif/versions/',
                 '/sif/versions/',
                 'key',
-                'secret'
+                str_repeat('z', 40)
             )
         );
 
@@ -243,7 +256,7 @@ final class PanelLaunchSecurityTest
                 'https://pay.prisma.cat/sif/incidencies/',
                 '/sif/versions/',
                 'key',
-                'secret'
+                str_repeat('z', 40)
             )
         );
 
@@ -253,7 +266,7 @@ final class PanelLaunchSecurityTest
                 'https://pay.prisma.cat/sif/versions/?leak=1',
                 '/sif/versions/',
                 'key',
-                'secret'
+                str_repeat('z', 40)
             )
         );
     }
