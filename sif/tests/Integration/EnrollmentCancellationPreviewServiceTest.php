@@ -173,6 +173,8 @@ final class EnrollmentCancellationPreviewServiceTest
         );
 
         Assert::same(1, $result['snapshot']['invoice_count']);
+        Assert::same(true, $result['snapshot']['fiscal_roots'][0]['is_group_invoice']);
+        Assert::same(950, $result['snapshot']['fiscal_roots'][0]['group_idpag']);
         Assert::same('120.00', $result['snapshot']['available_funds']);
         Assert::same('ENROLLMENT_FUND_LEDGER', $result['snapshot']['fund_source']);
         Assert::same(false, $result['snapshot']['fund_attribution_review_required']);
