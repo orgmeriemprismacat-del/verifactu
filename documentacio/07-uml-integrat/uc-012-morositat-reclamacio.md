@@ -4,7 +4,7 @@
 
 **Revisió auditada:** 08/10/2026.
 
-**Estat global:** `[PARCIAL_IMPLEMENTAT]`. El **cobrament real derivat d'una reclamació** està implementat de punta a punta amb bridge d'intranet, API interna signada, autorització, resolució factura/inscripció, control de saldo, idempotència, auditoria i projecció legacy. El **cicle integral de reclamació** continua combinant pantalles/writers legacy amb un model FINAL encara pendent d'expedient estructurat i outbox.
+**Estat global de la branca d'entrega:** `[IMPLEMENTAT_NO_VERIFICAT]`. El cobrament real i el cicle de reclamació disposen de case/event SIF, política versionada, idempotència durable dels writers, outbox amb claim at-most-once i cancel·lació d'avisos obsolets, vinculació/tancament del case després del cobrament i separació del FINAL respecte de baixa/Moodle/certificat. La implementació està darrere de `SIF_DEBT_CLAIM_LIFECYCLE_ENABLED`; no es considera `VERIFIED` fins executar CI/MySQL i E2E/preproducció. Els diagrames **ACTUAL** conserven el baseline legacy auditat; els diagrames **FINAL** descriuen el contracte que la branca implementa però encara no acredita en execució.
 
 **Diagrames d'activitats ACTUAL/FINAL per pàgina:** [uc-012-activitats-morositat-reclamacio-actual-final.md](uc-012-activitats-morositat-reclamacio-actual-final.md).
 
@@ -16,13 +16,19 @@
 | Pantalles ACTUALS | Primera reclamació, recordatori de pagament final, reclamació final/baixa i control de morosos. Les quatre poden carregar `claim-payment-sif.js` sota `SIF_CLAIM_PAYMENT_UI_ENABLED=1`. |
 | Dades de deute | El legacy mostra `A_PAGAR`, `PAGAMENT`, pendent, `reclamat`, `data_reclamacio` i observacions. El cobrament SIF resol la factura real i calcula saldo des de `payment_allocation`. |
 | Regla fiscal | Un avís, reclamació o estat de morositat no crea número fiscal, factura, rectificativa, hash ni registre AEAT. |
-| Registre d'avís ACTUAL | Els writers legacy actualitzen camps de la inscripció i envien SMTP directament. No hi ha encara claim-case SIF complet ni outbox acreditat per a aquests avisos. |
+| Registre d'avís ACTUAL | Baseline legacy: camps d'inscripció + SMTP directe. Branca d'entrega amb lifecycle actiu: `debt_claim_case` + `debt_claim_event` + `notification_outbox` + `notification_delivery_attempt`, amb cancel·lació durable d'avisos obsolets. |
 | Cobrament real | `claim-payment-sif.js` → `registerClaimPaymentSif.php` → `SifInternalClaimPaymentClient` → `/api/claim-payments/register.php` → serveis SIF. |
 | Idempotència del cobrament | La identitat del **claim case** es deriva al servidor i es manté separada de la identitat del **rebut extern**. `PaymentService` valida reús i conflictes econòmics; el rebut extern també es reconcilia per tipus/identificador. |
 | Concurrència | `ClaimPaymentBalanceGuard` bloqueja la factura amb `FOR UPDATE` i rebutja sobrecobrament o factura sense saldo pendent. |
 | Auditoria del cobrament | `PaymentActionGateway` i `PaymentActionEventRepository` registren `REQUESTED` i resultat terminal a `payment_action_event`. |
 | Projecció legacy | `ClaimPaymentLegacySyncService` exigeix baseline coherent abans del nou cobrament i projecta `PAGAMENT` després del commit SIF. Un error posterior retorna reconciliació pendent sense duplicar el CHARGE. |
-| Estat acadèmic | Certificat, baixa i Moodle són dimensions separades. El legacy encara les acobla en la reclamació final; el FINAL les deriva als UC específics. |
+| Estat acadèmic | El baseline legacy acobla reclamació final amb baixa/Moodle. Amb lifecycle actiu, `updLastClaimPay.php` usa `updateSendMsg_FinalClaimEconomicOnly`: només traça econòmica + comunicació neutral; baixa, Moodle i certificat queden fora d'UC-012. |
+
+### 1.0. Delta executable de la branca d'entrega
+
+Amb `SIF_DEBT_CLAIM_LIFECYCLE_ENABLED=1`, P01–P06 passen abans pel bridge intern signat: request ID estable → `prepare_notice` → política versionada → case/event idempotent → outbox → claim únic del transport → writer legacy → completat de delivery/event. Un `SENDING` ambigu no es reenvia automàticament. Si el case es tanca o l'avís queda obsolet abans del transport, la notificació `PENDING` passa a `CANCELLED`. El cobrament real vincula `UUID_PAYMENT` al case; saldo zero el tanca i saldo parcial manté la programació existent.
+
+El FINAL de la branca no executa baixa, Moodle ni certificat: `updateSendMsg_FinalClaimEconomicOnly` actualitza només la traça de reclamació i envia una plantilla neutral. La política de pròrrogues és fail-closed: `prepare_notice` només és activable amb `extension_guard_mode=LEGACY_NONE` mentre s'acrediti que no hi pot haver pròrrogues UC-096 actives.
 
 ### 1.1. Flux ACTUAL de reclamació sense moviment monetari
 
@@ -406,22 +412,25 @@ Note over D,Ledger: Cap mutació fiscal pel simple avís
 
 ## 9. Estat documentat / implementat / verificat / pendent
 
-| Element | Documentat | Implementat | Verificat |
+| Element | Documentat | Implementat a la branca | Verificat |
 | --- | --- | --- | --- |
 | Pantalles legacy de reclamació | Sí | Sí | Revisió estàtica |
-| Writers/correus legacy | Sí | Sí; guard POST/same-origin/CSRF/permisos compartit | Revisió estàtica; idempotència i E2E pendents |
+| Guard POST/same-origin/CSRF/permisos | Sí | Sí | Tests escrits; CI verd pendent |
+| Request ID/idempotència durable writers | Sí | Sí, via `ClaimLegacyMutationExecutor` + hash de `debt_claim_event` | Tests escrits; CI/MySQL pendent |
+| Claim case estructurat | Sí | Sí: `debt_claim_case` / `debt_claim_event` | Migració/tests escrits; execució pendent |
+| Política/versionat de terminis | Sí | Sí: FIRST/COURSE_END/FINAL/DEFAULTER alineats amb SQL legacy | Unit tests escrits; execució pendent |
+| Outbox notificacions UC-012 | Sí | Sí: enqueue + claim at-most-once + completion | Tests escrits; transport real pendent d'E2E |
+| Cancel·lació d'avisos obsolets | Sí | Sí: `CANCELLED_AT/CANCEL_REASON`; case tancat/política obsoleta | Tests escrits; execució pendent |
+| Separació FINAL baixa/certificat/Moodle | Sí | Sí amb lifecycle actiu | Boundary test escrit; E2E pendent |
 | Botó/diàleg de cobrament SIF | Sí | Sí | Test boundary existent; CI verd pendent |
-| Bridge POST/CSRF/permisos | Sí | Sí | Tests existents; CI verd pendent |
 | API signada + rol | Sí | Sí | Tests existents; CI verd pendent |
 | Resolució factura/inscripció | Sí | Sí | Tests d'integració existents; CI verd pendent |
-| Idempotència/rebut extern | Sí | Sí | Tests d'integració/unitaris existents; CI verd pendent |
-| Balance guard | Sí | Sí | Tests d'integració existents; CI verd pendent |
+| Idempotència/rebut extern | Sí | Sí | Tests existents; CI verd pendent |
+| Balance guard | Sí | Sí | Tests existents; CI verd pendent |
 | Auditoria `payment_action_event` | Sí | Sí | Tests existents; CI verd pendent |
 | Sync SIF→legacy | Sí | Sí | Tests existents; CI verd pendent |
-| Claim case estructurat | Sí, FINAL | No | No |
-| Outbox notificacions | Sí, FINAL | No per UC-012 | No |
-| Política/versionat de terminis | Parcial | Legacy dispers | No |
-| Separació baixa/certificat/Moodle | Sí, FINAL | No completa | No |
-| Proves MR-12-01..08 | Sí | Parcialment automatitzades | E2E/preproducció pendent |
+| Cobrament → claim case | Sí | Sí: parcial manté case, total tanca; UUID canònic retornable | Tests escrits; execució pendent |
+| Preflight d'activació | Sí | Sí: esquema/flags/rol/guard pròrroga | Execució preproducció pendent |
+| Proves MR/RC crítiques | Sí | Automatització parcial/ampliada | E2E/preproducció pendent |
 
-**Criteri de tancament:** no marcar `DONE/VERIFIED` fins que la suite SIF estigui en verd, existeixi evidència E2E/preproducció dels casos crítics i es resolgui o s'accepti formalment la transició dels writers legacy a claim-case/outbox.
+**Criteri de tancament:** no marcar `VERIFIED` fins que la suite SIF/MySQL estigui en verd sobre el commit d'entrega, el preflight sigui satisfactori i existeixi evidència E2E/preproducció de no duplicació, cancel·lació d'avisos obsolets, cobrament parcial/total, fallades de sync i absència d'efectes acadèmics al FINAL amb lifecycle actiu.
