@@ -20,6 +20,7 @@ on:
       - "sif/tests/**/*AeatInvoiceQrUrlBuilder*"
       - "sif/scripts/*invoice-before-payment*"
       - "sif/scripts/verify-verifactu-document-runtime.php"
+      - "sif/scripts/go-no-go-preproduction.php"
       - "sif/database/migrations/*internal_api*"
       - "sif/database/migrations/*uc004*"
       - ".github/workflows/uc004-sif-checks.yml"
