@@ -33,6 +33,51 @@ final class SifRectificationInputTest
         );
     }
 
+    public function testNormalizesCorrectedBillingOnlyForSubstitution(): void
+    {
+        $correction = \SifRectificationInput::normalizeCorrection([
+            'amount' => '-40.00',
+            'reason' => 'CANVI_RECEPTOR',
+            'mode' => 'SUBSTITUCIO',
+            'billing' => [
+                'nom_rao' => 'Empresa Corregida, SL',
+                'nif_cif' => 'B12345678',
+                'adreca' => 'Carrer Exemple 10',
+                'postal_code' => '08001',
+                'poblacio' => 'Barcelona',
+                'provincia' => 'Barcelona',
+                'pais' => 'es',
+                'correu' => 'facturacio@example.test',
+            ],
+        ]);
+
+        Assert::same('Empresa Corregida, SL', $correction['billing']['name']);
+        Assert::same('B12345678', $correction['billing']['nif']);
+        Assert::same('Carrer Exemple 10', $correction['billing']['address']);
+        Assert::same('08001', $correction['billing']['cp']);
+        Assert::same('Barcelona', $correction['billing']['city']);
+        Assert::same('Barcelona', $correction['billing']['province']);
+        Assert::same('ES', $correction['billing']['country']);
+        Assert::same('facturacio@example.test', $correction['billing']['email']);
+    }
+
+    public function testRejectsCorrectedBillingInDifferencesMode(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => \SifRectificationInput::normalizeCorrection([
+                'amount' => '-40.00',
+                'reason' => 'CANVI_RECEPTOR',
+                'mode' => 'DIFERENCIES',
+                'billing' => [
+                    'name' => 'Empresa Corregida, SL',
+                    'nif' => 'B12345678',
+                ],
+            ]),
+            422
+        );
+    }
+
     public function testRejectsFiscalValueWithMoreThanTwoDecimals(): void
     {
         Assert::throws(
