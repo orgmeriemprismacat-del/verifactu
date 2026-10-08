@@ -152,6 +152,7 @@ $checks = [
         'src/Service/VerifactuFiscalPdfRenderer.php',
         'src/Service/VerifactuDocumentRuntimeVerifier.php',
         'scripts/verify-verifactu-document-runtime.php',
+        'scripts/verify-uc004-fiscal-pdf-runtime.php',
     ]),
     'invoice_before_payment_concurrency_evidence_present' => allFilesPresent($baseDir, [
         'tests/Integration/InvoiceBeforePaymentConcurrencyTest.php',
