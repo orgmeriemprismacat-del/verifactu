@@ -160,6 +160,17 @@ PR #216 corregeix la frontera:
 
 Això converteix el document introduït en una validació server-side real abans de crear la intenció Redsys PACK i redueix la PII exposada al DOM.
 
+## 4.6. SEC-015-05 · Scope de cookies de capacitat
+
+La primera versió de SEC-015-02 reutilitzava `grouped_payment_access` amb `Path=/ajax/` per més d'un context. La reauditoria ho redueix al mínim privilegi:
+
+- pagament persistent: `grouped_payment_access`, path exacte `/ajax/mostrar_pagina_pagament_grup_automatic.php`;
+- confirmació GRUP: `grouped_confirmation_access`, path exacte `/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php`;
+- confirmació PACK: `uc015_pack_confirmation`, mateix endpoint de confirmació;
+- legacy temporal: `grouped_payment_legacy_access`, endpoint exacte de pagament.
+
+El consumidor compartit de confirmació ja no veu la cookie de pagament persistent. Això redueix la propagació del bearer a endpoints AJAX no relacionats.
+
 ## 5. Fitxa funcional
 
 La fitxa queda actualitzada per:
@@ -293,10 +304,10 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 UC-015 podrà passar a **ENTREGABLE** quan:
 
-- SEC-015-02/03/04 estiguin integrats amb CI verda;
+- SEC-015-02/03/04/05 estiguin integrats amb CI verda;
 - el format legacy compartit tingui un pla/cutover tancat i no sigui la via per defecte;
 - els UML/fitxa/matrius coincideixin amb el HEAD;
 - PK-A04b/PK-A04c i PK-01..PK-11 disposin d'evidència de preproducció;
 - la dependència UC-58 estigui acreditada o explícitament segregada del criteri de codi.
 
-**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02+03+04 IMPLEMENTATS EN PR #216 / CI BLOQUEJADA PER #235 / CUTOVER LEGACY I E2E PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
+**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02+03+04+05 IMPLEMENTATS EN PR #216 / CI BLOQUEJADA PER #235 / CUTOVER LEGACY I E2E PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
