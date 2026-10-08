@@ -19,6 +19,8 @@ final class CrossChannelOriginCoverageAuditServiceTest
         Assert::same(1, $audit['origin_count']);
         Assert::same(1, $audit['single_invoice_origin_count']);
         Assert::same(0, $audit['multi_invoice_origin_count']);
+        Assert::same([], $audit['classification_counts']);
+        Assert::same(0, $audit['review_required_count']);
         Assert::same([], $audit['multi_invoice_origins']);
     }
 
@@ -48,6 +50,11 @@ final class CrossChannelOriginCoverageAuditServiceTest
 
         Assert::same(1, $audit['origin_count']);
         Assert::same(1, $audit['multi_invoice_origin_count']);
+        Assert::same(1, $audit['review_required_count']);
+        Assert::same(
+            1,
+            $audit['classification_counts']['REDSYS_COURSE_FRACTION_CANDIDATE']
+        );
         Assert::same(2, $origin['invoice_count']);
         Assert::same('120.00', $origin['sum_invoice_total']);
         Assert::same('REDSYS_COURSE_FRACTION_CANDIDATE', $origin['classification']);
@@ -92,7 +99,15 @@ final class CrossChannelOriginCoverageAuditServiceTest
         Assert::same(true, $origin['review_required']);
         Assert::same(
             ['11111111H', 'G22222222'],
+            $origin['billing_nifs']
+        );
+        Assert::same(
+            ['11111111H', 'G22222222'],
             array_column($origin['invoices'], 'billing_nif')
+        );
+        Assert::same(
+            1,
+            $audit['classification_counts']['MULTI_BILLING_ORIGIN_REVIEW']
         );
     }
 
