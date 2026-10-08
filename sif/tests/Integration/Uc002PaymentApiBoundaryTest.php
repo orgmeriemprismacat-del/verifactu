@@ -44,6 +44,11 @@ final class Uc002PaymentApiBoundaryTest
             'Claim payments must use the dedicated UC-024 endpoint',
             $source
         );
+        Assert::stringContainsString("'UC002_MOVEMENT_ROUTE_REQUIRED'", $source);
+        Assert::stringContainsString(
+            'Refunds and compensations must use their dedicated SIF flows',
+            $source
+        );
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
