@@ -28,6 +28,7 @@ Configuració de referència: [pay-pre.prisma.cat](uc-014-config-preproduccio-pa
 - SIF_REDSYS_EXPECTED_PAY_HOST configurat i coincideix amb callback SIF, API interna, retorns, checkout i callback legacy quan aplica: SÍ / NO
 - UC014_COURSE_CHECKOUT_URL configurada amb HTTPS i host esperat: SÍ / NO
 - UC014_COURSE_LINK_TTL_SECONDS configurada, dins 300..31536000 i política acceptada: SÍ / NO
+- SIF_REDSYS_COURSE_INTENT_TTL_SECONDS dins 300..86400: SÍ / NO
 - UC014_LEGACY_LINK_V1_COMPAT_UNTIL buit abans de DRAIN/CUTOVER: SÍ / NO
 - UC014_COURSE_CHECKOUT_HMAC_SECRET configurat als hosts que emeten/verifiquen el token: SÍ / NO (no copiar el valor)
 - SIF_REDSYS_EXPECTED_GATEWAY_HOST configurat: SÍ / NO
@@ -124,6 +125,12 @@ Comprovar:
 - cobrament únic:
 - sync llegada:
 
+### Expiració d'intenció
+- intenció CURS activa es reutilitza en doble submit: PASS / FAIL
+- intenció CURS expirada permet ordre nova: PASS / FAIL
+- callback autoritzat tardà d'una intenció expirada: REVIEW/INCIDENT, sense job ni factura: PASS / FAIL
+- cobrament VALIDATED encara no PROCESSED bloqueja una nova intenció: PASS / FAIL
+
 ### Callback duplicat
 - resultat:
 - factura continua sent única:
@@ -170,6 +177,7 @@ Adjuntar només evidència sense secrets:
 - [ ] `SIF_REDSYS_EXPECTED_PAY_HOST` configurat i coincideix amb callback SIF, `SIF_INTERNAL_API_BASE_URL`, retorns, checkout i, abans del cutover, callback legacy
 - [ ] `UC014_COURSE_CHECKOUT_URL` configurada amb HTTPS i mateix host esperat
 - [ ] `UC014_COURSE_LINK_TTL_SECONDS` configurada dins el rang admès i política de caducitat acceptada
+- [ ] `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` configurada/validada i expiració d'intenció provada
 - [ ] `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans d'entrar a DRAIN/CUTOVER
 - [ ] link v2 caducat i cross-purpose rebutjats en la prova de frontera
 - [ ] `UC014_COURSE_CHECKOUT_HMAC_SECRET` configurat i no exposat
