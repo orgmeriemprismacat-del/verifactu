@@ -273,6 +273,9 @@ window.uc007SifSearch = function(params) {
 		url: path + "alumnes/sifFactures.php",
 		method: "POST",
 		contentType: "application/json; charset=utf-8",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: JSON.stringify({
 			action: "search",
 			criteria: criteria,
@@ -445,6 +448,9 @@ function uc007MostrarFacturaSif(uuid) {
 		url: path + "alumnes/sifFactures.php",
 		method: "POST",
 		contentType: "application/json; charset=utf-8",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: JSON.stringify({
 			action: "view",
 			uuid_factura: uuid
