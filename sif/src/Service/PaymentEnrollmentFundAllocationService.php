@@ -161,19 +161,37 @@ final class PaymentEnrollmentFundAllocationService
             }
 
             $uuidFactura = trim((string) ($item['uuid_factura'] ?? ''));
-            $idInsc = (int) (
-                $item['inscription_id']
-                ?? $item['id_insc']
-                ?? 0
-            );
-            $amountCents = $this->cents($item['amount'] ?? null);
-            $order = (int) ($item['order'] ?? ($index + 1));
 
-            if ($uuidFactura === ''
-                || $idInsc <= 0
-                || $amountCents <= 0
-                || $order <= 0
+            $hasInscriptionId = array_key_exists('inscription_id', $item);
+            $hasIdInsc = array_key_exists('id_insc', $item);
+            if (!$hasInscriptionId && !$hasIdInsc) {
+                throw SifException::validation(
+                    'Invalid enrollment fund allocation values'
+                );
+            }
+
+            $idInsc = $this->positiveInteger(
+                $hasInscriptionId ? $item['inscription_id'] : $item['id_insc'],
+                'Invalid enrollment fund allocation values'
+            );
+            if ($hasInscriptionId && $hasIdInsc
+                && $this->positiveInteger(
+                    $item['id_insc'],
+                    'Invalid enrollment fund allocation values'
+                ) !== $idInsc
             ) {
+                throw SifException::validation(
+                    'Conflicting enrollment identifiers in allocation plan'
+                );
+            }
+
+            $amountCents = $this->cents($item['amount'] ?? null);
+            $order = $this->positiveInteger(
+                $item['order'] ?? ($index + 1),
+                'Invalid enrollment fund allocation values'
+            );
+
+            if ($uuidFactura === '' || $amountCents <= 0) {
                 throw SifException::validation(
                     'Invalid enrollment fund allocation values'
                 );
@@ -295,6 +313,35 @@ final class PaymentEnrollmentFundAllocationService
         }
 
         return 'PAYMENT|' . $uuidPayment;
+    }
+
+    private function positiveInteger(mixed $value, string $message): int
+    {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
+            throw SifException::validation($message);
+        }
+
+        if (!is_string($value)) {
+            throw SifException::validation($message);
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            throw SifException::validation($message);
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation($message);
+        }
+
+        return (int) $raw;
     }
 
     private function cents(mixed $value): int
