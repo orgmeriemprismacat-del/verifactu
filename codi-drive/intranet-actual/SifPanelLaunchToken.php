@@ -56,7 +56,10 @@ final class SifPanelLaunchToken
             'development', 'dev' => 'pay-dev.prisma.cat',
             default => null,
         };
-        if ($requiredHost !== null && $host !== $requiredHost) {
+        if ($requiredHost === null) {
+            throw new RuntimeException('SIF panel launch environment is not configured for a remote host');
+        }
+        if ($host !== $requiredHost) {
             throw new RuntimeException('SIF panel launch URL does not match the configured environment');
         }
         if (
