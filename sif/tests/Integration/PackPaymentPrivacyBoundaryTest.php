@@ -99,6 +99,69 @@ final class PackPaymentPrivacyBoundaryTest
         }
     }
 
+    public function testPackPaymentRequiresServerSideDocumentMatchWithoutHiddenPackPii(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        $paymentView = file_get_contents(
+            $root . '/codi-drive/web-actual/PagamentGrupAutomatic.php'
+        );
+        $paymentJs = file_get_contents(
+            $root . '/codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+        );
+        if (!is_string($paymentView) || !is_string($paymentJs)) {
+            Assert::fail('Could not load PACK persistent payment boundary');
+        }
+
+        $groupOnly = strpos($paymentView, "if (\$this->tipusInsc === 'G')");
+        $hiddenDni = strpos($paymentView, "id='dniInscrit'");
+        $hiddenEmail = strpos($paymentView, "id='email'");
+
+        Assert::same(true, $groupOnly !== false);
+        Assert::same(true, $hiddenDni !== false);
+        Assert::same(true, $hiddenEmail !== false);
+        Assert::same(true, $groupOnly < $hiddenDni);
+        Assert::same(true, $groupOnly < $hiddenEmail);
+
+        Assert::stringContainsString('normalitzarDocument(', $paymentJs);
+        Assert::stringContainsString("if (error.length == 0 && \$('#dniInscrit').length)", $paymentJs);
+        Assert::same(
+            false,
+            str_contains($paymentJs, "var dni_inscrit = \$('#dni').val().toUpperCase()")
+        );
+        Assert::same(
+            false,
+            str_contains($paymentJs, 'console.log("comprovar nif "')
+        );
+
+        foreach ([
+            $root . '/codi-drive/web-actual/inc/PackPaymentGate.php',
+            $root . '/codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php',
+        ] as $gatePath) {
+            $gate = file_get_contents($gatePath);
+            if (!is_string($gate)) {
+                Assert::fail('Could not load PackPaymentGate: ' . $gatePath);
+            }
+
+            Assert::stringContainsString(
+                "(string) (\$post['dni'] ?? '')",
+                $gate
+            );
+            Assert::stringContainsString(
+                'self::normalizeDocument(',
+                $gate
+            );
+            Assert::stringContainsString(
+                'PACK_PAYMENT_IDENTITY_MISMATCH',
+                $gate
+            );
+            Assert::stringContainsString(
+                'hash_equals($expectedDocument, $providedDocument)',
+                $gate
+            );
+        }
+    }
+
     public function testPaymentResponsePagesDoNotExposeEmailAndUseNoStoreHeaders(): void
     {
         $root = dirname(__DIR__, 3);
