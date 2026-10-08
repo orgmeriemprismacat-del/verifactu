@@ -32,6 +32,14 @@ $giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOS
 $giftCheckoutPath = rtrim((string) (parse_url($giftCheckoutUrl, PHP_URL_PATH) ?: ''), '/');
 $giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
 $giftIntentTtl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
+$legacyInvoiceMutationGuardEnabled = filter_var(
+    getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$uc007QueryEnabled = filter_var(
+    getenv('SIF_UC007_QUERY_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 $repoRoot = dirname($baseDir);
 $checks = [
     'schema_verified' => false,
@@ -89,6 +97,10 @@ $checks = [
     'incident_internal_api_secret_strong' => strlen((string) ($config['internal_api']['secret'] ?? '')) >= 32,
     'incident_panel_launch_secret_strong' => strlen((string) ($config['panel']['launch_secret'] ?? '')) >= 32,
     'incident_panel_launch_path_exact' => (string) ($config['panel']['launch_path'] ?? '') === '/sif/incidencies/',
+    'legacy_invoice_mutation_guard_enabled' => $legacyInvoiceMutationGuardEnabled,
+    'legacy_invoice_query_protection_enabled' => $uc007QueryEnabled,
+    'legacy_invoice_cutover_consistent' =>
+        $legacyInvoiceMutationGuardEnabled && $uc007QueryEnabled,
     'sif_database_connectivity' => false,
     'legacy_database_connectivity' => false,
     'factura_table' => false,
