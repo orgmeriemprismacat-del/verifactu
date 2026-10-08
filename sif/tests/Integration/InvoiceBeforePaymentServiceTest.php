@@ -369,6 +369,12 @@ final class InvoiceBeforePaymentServiceTest
         Assert::same(1, (int) $db->query(
             'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
         )->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state WHERE ID = 1'
+            )->fetchColumn()
+        );
     }
     private function serviceWithDocuments(\PDO $db): InvoiceBeforePaymentService
     {
