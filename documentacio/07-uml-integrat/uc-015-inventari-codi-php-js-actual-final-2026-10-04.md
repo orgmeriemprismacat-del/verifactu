@@ -106,10 +106,11 @@ Troballa:
 - MAC amb clau separada sobre domini + IV + ciphertext;
 - verificació MAC abans de decrypt;
 - `ID_INSC|issued_at` i TTL de 24 h;
-- fragment `#TOKEN` als clients nous;
+- client principal: POST `confirmationToken` a `/packs/confirmacio/`;
+- pàgina: cookie `Secure/HttpOnly/SameSite=Strict` restringida + 303 a URL neta;
 - no-store/no-referrer/noindex i `send_page_view=false`;
-- endpoint amb `$_GET['keyEncr']` i `encodeURIComponent`;
-- fallback temporal només per token **v2** al path.
+- AJAX sense bearer a query; consumidor amb `$_COOKIE['uc015_pack_confirmation']`;
+- migració temporal de fragment/path **v2** cap al mateix POST+cookie; legacy no versionat fail-closed.
 
 **Estat:** DOCUMENTAT / IMPLEMENTAT AL PR #171 / VERIFICAT PER INSPECCIÓ I CI (121/0 selectiu; 1305/0 global) / E2E PENDENT.
 
@@ -127,7 +128,7 @@ Troballa:
 ### FINAL implementat en branca PR #216
 - `codi-drive/web-actual/inc/GroupedPaymentAccessToken.php`;
 - prefix `gp2.`, AES-256-CBC, claus derivades separades i HMAC SHA-256 sobre domini + IV + ciphertext;
-- `enviarInscripcioPack.php` genera `/pagaments/#gp2...`;
+- `enviarInscripcioPack.php` i `DescompteGrup.php` generen `/pagaments/#gp2...`;
 - `pagina_pagament_grup_automatic.php` fa fragment → POST → cookie `Secure/HttpOnly/SameSite=Strict` → 303 URL neta;
 - `mostrarPagamentGrupAutomatic.min.js` no afegeix `keyEncr` quan treballa amb la cookie;
 - consumidor AJAX prioritza cookie i `GroupedPaymentAccessToken::decode()`;
@@ -135,7 +136,7 @@ Troballa:
 - `.htaccess` admet `/pagaments/` net;
 - tests: `GroupedPaymentAccessTokenTest` i `GroupedPaymentAccessTokenBoundaryTest`.
 
-**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI + INVENTARI/CUTOVER LEGACY + E2E PENDENTS.
+**Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / PRODUCTORS ACTIUS PACK+GRUP MIGRATS / CI + CUTOVER D'ENLLAÇOS LEGACY JA EMESOS + E2E PENDENTS.
 
 ## 6. PK-A05 · Intenció i TPV Redsys
 
