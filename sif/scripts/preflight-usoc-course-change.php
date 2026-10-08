@@ -26,6 +26,7 @@ $checks = [
     'usoc_financing_case_table' => false,
     'usoc_lifecycle_execution_table' => false,
     'usoc_lifecycle_execution_allows_course_change' => false,
+    'usoc_lifecycle_active_course_change_unique' => false,
     'enrollment_fund_movement_table' => false,
     'factura_table' => false,
     'factura_rectificacio_table' => false,
@@ -102,6 +103,12 @@ try {
                 'usoc_lifecycle_execution',
                 'OPERATION',
                 'COURSE_CHANGE'
+            );
+        $checks['usoc_lifecycle_active_course_change_unique'] =
+            indexExists(
+                $db,
+                'usoc_lifecycle_execution',
+                'uq_usoc_lifecycle_active_course_change'
             );
     }
 
@@ -321,6 +328,23 @@ function columnDefinitionContains(
 
     return is_string($definition)
         && stripos($definition, $needle) !== false;
+}
+
+function indexExists(
+    PDO $db,
+    string $table,
+    string $index
+): bool {
+    $stmt = $db->prepare(
+        'SELECT COUNT(*)
+         FROM information_schema.statistics
+         WHERE table_schema = DATABASE()
+           AND table_name = ?
+           AND index_name = ?'
+    );
+    $stmt->execute([$table, $index]);
+
+    return (int) $stmt->fetchColumn() >= 1;
 }
 
 function rowExists(PDO $db, string $sql): bool
