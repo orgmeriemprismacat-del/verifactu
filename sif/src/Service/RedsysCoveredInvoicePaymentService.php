@@ -48,17 +48,28 @@ final class RedsysCoveredInvoicePaymentService
                 $snapshot
             );
 
-            $this->assertReceivable(
+            $this->assertInvoiceContract(
                 $db,
                 $uuidFactura,
-                $invoicePayload,
-                $paymentPayload['amount']
+                $invoicePayload
             );
 
-            $payment = $this->payments->registerPaymentInTransaction(
+            $payment = $this->payments->reusePaymentIfExistsInTransaction(
                 $db,
                 $paymentPayload
             );
+            if ($payment === null) {
+                $this->assertRemainingBalance(
+                    $db,
+                    $uuidFactura,
+                    $paymentPayload['amount']
+                );
+                $payment = $this->payments->registerPaymentInTransaction(
+                    $db,
+                    $paymentPayload
+                );
+            }
+
             $invoice = $this->invoice($db, $uuidFactura, false);
 
             if ($ownsTransaction) {
@@ -239,11 +250,10 @@ final class RedsysCoveredInvoicePaymentService
         ];
     }
 
-    private function assertReceivable(
+    private function assertInvoiceContract(
         \PDO $db,
         string $uuidFactura,
-        array $invoicePayload,
-        mixed $paymentAmount
+        array $invoicePayload
     ): void {
         $invoice = $this->invoice($db, $uuidFactura, true);
         if ((int) $invoice['EMESA_ABANS_COBRAMENT'] !== 1
@@ -270,6 +280,18 @@ final class RedsysCoveredInvoicePaymentService
 
         $this->assertBillingIdentity($invoice, $invoicePayload);
         $this->assertInvoiceLines($db, $uuidFactura, $invoicePayload);
+    }
+
+    private function assertRemainingBalance(
+        \PDO $db,
+        string $uuidFactura,
+        mixed $paymentAmount
+    ): void {
+        $invoice = $this->invoice($db, $uuidFactura, true);
+        $invoiceTotal = $this->positiveMoney(
+            $invoice['TOTAL'],
+            'Invalid covered invoice total'
+        );
 
         $stmt = $db->prepare(
             "SELECT COALESCE(SUM(CASE
