@@ -678,20 +678,42 @@ try {
         $status = 'ACADEMIC_PENDING';
     }
 
-    if (!$existingProjection['completed']) {
-        ob_start();
-        try {
-            $_SESSION['intranet']->finalitzarCanviCursSif_modalCanviCurs(
-                $idInsc,
+    $academicLock = acquireLegacyCourseChangeProjectionLock(
+        $uuidEvent
+    );
+    try {
+        $freshProjection = findLegacyCourseChangeTargetByEvent(
+            $uuidEvent
+        );
+        if ($freshProjection === null
+            || (int) $freshProjection['id'] !== $targetEnrollmentId
+        ) {
+            throw new RuntimeException(
+                'Error: la projecció destí ha canviat abans de completar la fase acadèmica.',
+                409
+            );
+        }
+
+        if (!$freshProjection['completed']) {
+            ob_start();
+            try {
+                $_SESSION['intranet']->finalitzarCanviCursSif_modalCanviCurs(
+                    $idInsc,
+                    $targetEnrollmentId,
+                    $motiuCanvi,
+                    $uuidEvent
+                );
+            } finally {
+                ob_end_clean();
+            }
+            markLegacyCourseChangeAcademicComplete(
                 $targetEnrollmentId,
-                $motiuCanvi,
                 $uuidEvent
             );
-        } finally {
-            ob_end_clean();
         }
-        markLegacyCourseChangeAcademicComplete(
-            $targetEnrollmentId,
+    } finally {
+        releaseLegacyCourseChangeProjectionLock(
+            $academicLock,
             $uuidEvent
         );
     }
