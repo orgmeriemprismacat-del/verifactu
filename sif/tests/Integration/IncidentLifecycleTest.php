@@ -222,6 +222,47 @@ final class IncidentLifecycleTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
+    public function testReadResponsesDoNotExposeIdempotencyKeysOrPayloadHashes(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->manager();
+
+        $opened = $service->open($actor, [
+            'type' => 'PUBLIC_PROJECTION',
+            'message' => 'Public projection test',
+            'reason_code' => 'TEST_OPEN',
+            'idempotency_key' => 'TEST|UC08|PUBLIC-PROJECTION|OPEN',
+        ]);
+
+        $view = $service->view($actor, (int) $opened['incident_id']);
+        Assert::same(false, array_key_exists('IDEMPOTENCY_KEY', $view['incident']));
+        Assert::same(false, array_key_exists('IDEMPOTENCY_PAYLOAD_HASH', $view['incident']));
+        Assert::same(1, count($view['actions']));
+        Assert::same(false, array_key_exists('IDEMPOTENCY_KEY', $view['actions'][0]));
+        Assert::same(false, array_key_exists('PAYLOAD_HASH', $view['actions'][0]));
+
+        $list = $service->list($actor);
+        Assert::same(1, count($list['incidents']));
+        Assert::same(false, array_key_exists('IDEMPOTENCY_KEY', $list['incidents'][0]));
+        Assert::same(false, array_key_exists('IDEMPOTENCY_PAYLOAD_HASH', $list['incidents'][0]));
+
+        Assert::same(
+            'TEST|UC08|PUBLIC-PROJECTION|OPEN',
+            (string) $db->query(
+                'SELECT IDEMPOTENCY_KEY FROM errors_verifactu WHERE ID = '
+                . (int) $opened['incident_id']
+            )->fetchColumn()
+        );
+        Assert::matchesRegularExpression(
+            '/^[a-f0-9]{64}$/D',
+            (string) $db->query(
+                'SELECT IDEMPOTENCY_PAYLOAD_HASH FROM errors_verifactu WHERE ID = '
+                . (int) $opened['incident_id']
+            )->fetchColumn()
+        );
+    }
+
     public function testActionRetryCanUseNewCorrelationMetadataWithoutChangingBusinessIdentity(): void
     {
         $db = TestDatabase::fresh();
