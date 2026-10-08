@@ -35,17 +35,17 @@ Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, nu
 | Model físic | `sif/database/migrations/` |
 | Proves executables | `sif/tests/` i workflows de `.github/` |
 | Estat i decisions del projecte | `00-control/` |
-| Documentació funcional i fiscal | `documentacio/` |
-| Fitxes funcionals UC | `documentacio/06-fitxes-funcionals/` |
-| UML i auditories UC | `documentacio/07-uml-integrat/` |
-| Evidències versionades | `documentacio/09-evidencies/` i `documentacio/09-proves-qa/` |
+| Documentació funcional i fiscal històrica pendent de validar | `documentacio-pendent-validacio/` |
+| Fitxes funcionals UC | `documentacio-pendent-validacio/06-fitxes-funcionals/` (històric, pendent de revalidar) |
+| UML i auditories UC | `documentacio-pendent-validacio/07-uml-integrat/` (històric, pendent de revalidar) |
+| Evidències versionades | `documentacio-pendent-validacio/09-evidencies/` i `documentacio-pendent-validacio/09-proves-qa/` (històric) |
 | Codi anterior per contrast | `codi-drive/` |
 | Planificació de treball | Trello en directe; el repo només en conserva regles i mapes no sensibles |
 
 ## Estructura del repositori
 
 - `sif/`: **nucli executable** del SIF: domini, serveis, repositoris, API, scripts, migracions i proves.
-- `documentacio/`: especificació funcional, compliment AEAT, arquitectura final, governança, fitxes, UML, QA i evidències.
+- `documentacio-pendent-validacio/`: documentació històrica conservada, encara no revalidada. La futura `documentacio/` contindrà exclusivament contingut contrastat.
 - `00-control/`: estat del projecte, decisions, planificació, auditories i criteris de seguiment.
 - `codi-drive/`: còpies de sistemes actuals/històrics per contrastar integració i migració; **no és el nou SIF desplegable**.
 - `.github/`: automatització CI i controls del repositori.
@@ -91,7 +91,7 @@ Els resultats de CI i les evidències datades són fotografies d'un commit concr
 
 ## Documentació
 
-Punt d'entrada: [`documentacio/README.md`](documentacio/README.md).
+Punt d'entrada històric: [`documentacio-pendent-validacio/README.md`](documentacio-pendent-validacio/README.md). La nova `documentacio/` encara s'ha de crear i validar.
 
 Les carpetes `*_2026-..`, documents datats i snapshots es conserven com a història/evidència. No substitueixen els documents vius sense una indicació explícita.
 
