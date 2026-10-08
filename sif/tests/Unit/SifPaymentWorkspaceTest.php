@@ -129,6 +129,41 @@ final class SifPaymentWorkspaceTest
         Assert::same(false, $decision['mutation_allowed']);
     }
 
+    public function testCompensationKeepsDedicatedRouteEvenIfAmountExceedsPending(): void
+    {
+        $decision = \SifPaymentWorkspace::decide(
+            $this->context('25.00'),
+            [
+                'operation' => 'PAY',
+                'source_channel' => 'INTRANET',
+                'method' => 'COMPENSACIO',
+                'amount' => '30.00',
+            ]
+        );
+
+        Assert::same('APPLY_CREDIT', $decision['action']);
+        Assert::same('UC-06', $decision['route']);
+        Assert::same(true, $decision['mutation_allowed']);
+    }
+
+    public function testClaimKeepsDedicatedRouteEvenIfAmountExceedsPending(): void
+    {
+        $decision = \SifPaymentWorkspace::decide(
+            $this->context('25.00'),
+            [
+                'operation' => 'PAY',
+                'source_channel' => 'INTRANET',
+                'method' => 'TRANSFERENCIA',
+                'amount' => '30.00',
+                'is_claim' => true,
+            ]
+        );
+
+        Assert::same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+        Assert::same('UC-24', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
     public function testOverpaymentIsRoutedToUc104WithoutMutation(): void
     {
         $decision = \SifPaymentWorkspace::decide(
