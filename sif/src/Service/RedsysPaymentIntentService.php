@@ -73,6 +73,12 @@ final class RedsysPaymentIntentService
             return [
                 'uuid_intent' => $existing['UUID_INTENT'],
                 'ds_order' => $existing['DS_ORDER'],
+                'idpag' => $this->nullableInt($existing['IDPAG']),
+                'source_type' => (string) $existing['SOURCE_TYPE'],
+                'source_id' => $this->nullableString($existing['SOURCE_ID']),
+                'expected_amount' => $this->amount($existing['EXPECTED_AMOUNT']),
+                'currency' => (string) $existing['CURRENCY'],
+                'terminal' => $this->nullableString($existing['TERMINAL']),
                 'status' => $existing['STATUS'],
                 'idempotency_reused' => true,
             ];
