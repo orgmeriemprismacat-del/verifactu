@@ -181,7 +181,7 @@ El verificador:
 - retorna exit code `0` només si **preflight i E2E són verds**;
 - manté `production_authorized=false`: aquesta evidència no substitueix l'aprovació humana del pas a producció.
 
-El fitxer JSON resultant és l'evidència recomanada per adjuntar a l'expedient UC-008.
+El fitxer JSON resultant és l'evidència recomanada per adjuntar a l'expedient UC-008. A la intranet-pre, el preflight standalone del bridge continua sent diagnòstic previ; l'evidència **obligatòria** del bridge queda incorporada dins de `uc-008-menu-evidence.json` per `preflight-sif-verifactu-menu.php`.
 
 ## 8 bis. Evidència E2E del gestor
 
@@ -247,7 +247,7 @@ php sif/scripts/validate-uc008-evidence.php \
   | tee uc-008-closure-validation.json
 ```
 
-El gate final exigeix `preproduction`, scopes correctes, menú `ALREADY_PRESENT`, flux gestor complet i SHA-256 vàlids dels tres inputs.
+El gate final exigeix `preproduction`, scopes correctes, menú `ALREADY_PRESENT`, bloc `menu.bridge` verd amb `internal_host=pay-pre.prisma.cat` i `panel_host=pay-pre.prisma.cat`, flux gestor complet i SHA-256 vàlids dels tres inputs.
 
 
 ## 11 bis. Separació obligatòria d'entorns
