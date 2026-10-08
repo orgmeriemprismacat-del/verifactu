@@ -3,7 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePayloadBuilderFactory;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -22,7 +22,7 @@ $payloadFile = payloadFile(array_slice($argv, 1), 'preview');
 
 try {
     $input = readPayloadFile($payloadFile);
-    $payload = (new HistoricalInvoicePayloadBuilder())->build($input);
+    $payload = HistoricalInvoicePayloadBuilderFactory::fromConfig($config)->build($input);
 
     echo json_encode([
         'ok' => true,
