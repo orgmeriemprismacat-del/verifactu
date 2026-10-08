@@ -1461,25 +1461,21 @@ final class SifVersionServiceTest
     {
         $dir = sys_get_temp_dir() . '/sif-uc010-integration-' . bin2hex(random_bytes(8));
         $evidenceDir = $dir . '-evidence';
-        mkdir($dir . '/src', 0700, true);
+        foreach (ReleaseManifestVerifier::governedRoots() as $root) {
+            mkdir($dir . '/' . $root, 0700, true);
+        }
         mkdir($dir . '/declarations', 0700, true);
         mkdir($evidenceDir, 0700, true);
 
         file_put_contents($dir . '/src/runtime.php', '<?php echo "runtime";');
         file_put_contents($dir . '/declarations/declaracio-v1.pdf', '%PDF-UC010-test');
 
-        $files = ['src/runtime.php' => hash_file('sha256', $dir . '/src/runtime.php')];
-        $artifactHash = hash(
-            'sha256',
-            json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
-        );
         $manifestPath = $evidenceDir . '/manifest.json';
-        file_put_contents($manifestPath, json_encode([
-            'schema' => 1,
-            'git_revision' => str_repeat('a', 40),
-            'artifact_hash' => $artifactHash,
-            'files' => $files,
-        ], JSON_THROW_ON_ERROR));
+        (new ReleaseManifestBuilder())->build(
+            $dir,
+            $manifestPath,
+            str_repeat('a', 40)
+        );
 
         $config = require dirname(__DIR__, 2) . '/config/sif.php';
         $config['env'] = 'test';
