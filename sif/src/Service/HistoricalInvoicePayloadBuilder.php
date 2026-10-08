@@ -183,20 +183,48 @@ final class HistoricalInvoicePayloadBuilder
                     "historical invoice line {$index} source type"
                 );
             }
-            foreach (['quantity', 'unit_price', 'total'] as $field) {
-                $this->assertNumeric($line[$field] ?? null, "historical invoice line {$index} {$field}");
-            }
-            foreach (['discount_pct', 'discount_amount', 'iva_pct', 'iva_import'] as $field) {
-                if (array_key_exists($field, $line) && $line[$field] !== null && $line[$field] !== '') {
-                    $this->assertNumeric($line[$field], "historical invoice line {$index} {$field}");
-                }
-            }
+            $line['quantity'] = $this->decimal(
+                $line['quantity'] ?? null,
+                "historical invoice line {$index} quantity"
+            );
+            $line['unit_price'] = $this->decimal(
+                $line['unit_price'] ?? null,
+                "historical invoice line {$index} unit price"
+            );
 
             $base = $line['import_base'] ?? $line['base'] ?? null;
+            $line['import_base'] = $this->decimal(
+                $base,
+                "historical invoice line {$index} import base"
+            );
+            $line['base'] = $line['import_base'];
+            $line['discount_amount'] = $this->decimal(
+                $line['discount_amount'] ?? '0.00',
+                "historical invoice line {$index} discount amount"
+            );
+            if (array_key_exists('discount_pct', $line)
+                && $line['discount_pct'] !== null
+                && $line['discount_pct'] !== ''
+            ) {
+                $line['discount_pct'] = $this->decimal(
+                    $line['discount_pct'],
+                    "historical invoice line {$index} discount pct",
+                    5
+                );
+            }
+
             $taxableBase = $line['taxable_base'] ?? $line['base'] ?? null;
-            $this->assertNumeric($base, "historical invoice line {$index} import base");
-            $this->assertNumeric($taxableBase, "historical invoice line {$index} taxable base");
-            $lines[$index] = $this->normalizeFiscalBlock($line);
+            $line['taxable_base'] = $this->decimal(
+                $taxableBase,
+                "historical invoice line {$index} taxable base"
+            );
+            $line['total'] = $this->decimal(
+                $line['total'] ?? null,
+                "historical invoice line {$index} total"
+            );
+            $line = $this->normalizeFiscalBlock($line);
+            $this->assertLineArithmetic($line, $index);
+            $lines[$index] = $line;
         }
 
         return $lines;
@@ -237,14 +265,16 @@ final class HistoricalInvoicePayloadBuilder
     {
         $totals = $this->requiredArray($input, ['totals'], 'historical invoice totals');
         foreach (['import_base', 'taxable_base', 'total'] as $field) {
-            $this->assertNumeric($totals[$field] ?? null, "historical invoice total {$field}");
+            $totals[$field] = $this->decimal(
+                $totals[$field] ?? null,
+                "historical invoice total {$field}"
+            );
         }
 
-        foreach (['discount', 'iva_pct', 'iva_import'] as $field) {
-            if (array_key_exists($field, $totals) && $totals[$field] !== null && $totals[$field] !== '') {
-                $this->assertNumeric($totals[$field], "historical invoice total {$field}");
-            }
-        }
+        $totals['discount'] = $this->decimal(
+            $totals['discount'] ?? '0.00',
+            'historical invoice total discount'
+        );
 
         return $this->normalizeFiscalBlock($totals);
     }
@@ -324,6 +354,19 @@ final class HistoricalInvoicePayloadBuilder
 
     private function normalizeFiscalBlock(array $block): array
     {
+        $block['iva_regim'] = strtoupper(trim((string) (
+            $block['iva_regim'] ?? 'EXEMPT'
+        )));
+        $block['iva_pct'] = $this->decimal(
+            $block['iva_pct'] ?? '0.00',
+            'historical invoice iva pct',
+            5
+        );
+        $block['iva_import'] = $this->decimal(
+            $block['iva_import'] ?? '0.00',
+            'historical invoice iva import'
+        );
+
         $inversion = $this->optional($block, ['inversion_subjecte_passiu', 'inversio_subjecte_passiu']);
         if ($inversion !== null && !in_array($inversion, [0, 1, '0', '1', false, true], true)) {
             throw SifException::validation('Invalid historical reverse-charge flag');
@@ -350,14 +393,89 @@ final class HistoricalInvoicePayloadBuilder
         ] as $canonical => $keys) {
             $value = $this->optional($block, $keys);
             if ($value !== null && $value !== '') {
-                $this->assertNumeric($value, "historical invoice {$canonical}");
-                $block[$canonical] = $value;
+                $block[$canonical] = $this->decimal(
+                    $value,
+                    "historical invoice {$canonical}",
+                    $canonical === 'rec_equivalence_pct' ? 5 : 12
+                );
             } else {
                 $block[$canonical] = null;
             }
         }
 
         return $block;
+    }
+
+    private function assertLineArithmetic(array $line, int $index): void
+    {
+        $quantity = (float) $line['quantity'];
+        $unitPrice = (float) $line['unit_price'];
+
+        $expectedImportBase = (int) round(
+            $quantity * $unitPrice * 100,
+            0,
+            PHP_ROUND_HALF_UP
+        );
+        $importBase = $this->toCents($line['import_base']);
+        if ($expectedImportBase !== $importBase) {
+            throw SifException::validation(
+                "Historical invoice line {$index} quantity times unit price does not match import base"
+            );
+        }
+
+        $discount = $this->toCents($line['discount_amount'] ?? '0.00');
+        $taxableBase = $this->toCents($line['taxable_base']);
+        if ($importBase - $discount !== $taxableBase) {
+            throw SifException::validation(
+                "Historical invoice line {$index} import base minus discount does not match taxable base"
+            );
+        }
+
+        $vat = $this->toCents($line['iva_import'] ?? '0.00');
+        $recargo = $this->toCents($line['rec_equivalence_import'] ?? '0.00');
+        $total = $this->toCents($line['total']);
+        if ($taxableBase + $vat + $recargo !== $total) {
+            throw SifException::validation(
+                "Historical invoice line {$index} taxable base plus taxes does not match total"
+            );
+        }
+    }
+
+    private function decimal(
+        mixed $value,
+        string $label,
+        int $precision = 12,
+        int $scale = 2
+    ): string {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^-?\\d+(?:\\.\\d{1,' . $scale . '})?$/D', $raw) !== 1) {
+            throw SifException::validation(
+                "Invalid {$label}: maximum scale is {$scale} decimal places"
+            );
+        }
+
+        $unsigned = ltrim($raw, '-');
+        [$integer, $fraction] = array_pad(explode('.', $unsigned, 2), 2, '');
+        $integer = ltrim($integer, '0');
+        $integerDigits = $integer === '' ? 1 : strlen($integer);
+        if ($integerDigits > ($precision - $scale)) {
+            throw SifException::validation(
+                "Invalid {$label}: exceeds DECIMAL({$precision},{$scale}) range"
+            );
+        }
+
+        $normalized = number_format((float) $raw, $scale, '.', '');
+        if ($normalized === '-' . str_repeat('0', max(1, $precision - $scale))
+            || (float) $normalized == 0.0
+        ) {
+            return number_format(0, $scale, '.', '');
+        }
+
+        return $normalized;
     }
 
     private function assertMaxLength(string $value, int $maxLength, string $label): void
