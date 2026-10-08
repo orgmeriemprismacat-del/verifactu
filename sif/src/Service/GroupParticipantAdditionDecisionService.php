@@ -50,11 +50,7 @@ final class GroupParticipantAdditionDecisionService
             throw SifException::validation('Candidate total must be positive');
         }
 
-        $actions = [[
-            'type' => 'ACADEMIC_ADDITION',
-            'id_insc' => $idInsc,
-            'status' => 'PLANNED',
-        ]];
+        $actions = [];
 
         if ($fiscalAction === 'SUPPLEMENTAL_INVOICE_PARTICIPANT') {
             $actions[] = [
@@ -84,6 +80,12 @@ final class GroupParticipantAdditionDecisionService
                 'participants_after' => (int) ($preview['group']['participants_after'] ?? 0),
             ];
         }
+
+        $actions[] = [
+            'type' => 'ACADEMIC_ADDITION',
+            'id_insc' => $idInsc,
+            'status' => 'PLANNED_AFTER_FISCAL',
+        ];
 
         return [
             'executable' => true,
