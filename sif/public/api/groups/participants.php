@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\GroupParticipantAdditionDecisionService;
 use Prisma\Sif\Service\GroupParticipantAdditionPreviewService;
 use Prisma\Sif\Service\GroupParticipantChangeFingerprint;
+use Prisma\Sif\Service\GroupParticipantRemovalCanonicalBridge;
 use Prisma\Sif\Service\GroupParticipantRemovalDecisionService;
 use Prisma\Sif\Service\GroupParticipantRemovalPreviewService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -128,12 +129,35 @@ try {
         throw SifException::validation('Invalid group participant removal decision');
     }
 
+    $plan = (new GroupParticipantRemovalDecisionService())
+        ->plan($preview, $decision);
+    $repricing = strtoupper(trim((string) (
+        $decision['repricing_policy'] ?? ''
+    )));
+    $canonicalHandoff = [
+        'ready' => false,
+        'reason' => 'GROUP_REPRICING_REQUIRES_SEPARATE_CLASSIFICATION',
+    ];
+    if ($repricing === 'KEEP_EXISTING_MEMBER_PRICES') {
+        $canonicalHandoff = [
+            'ready' => true,
+            'decision' => (new GroupParticipantRemovalCanonicalBridge())
+                ->buildDecision(
+                    $preview,
+                    $decision,
+                    is_array($payload['evidence'] ?? null)
+                        ? $payload['evidence']
+                        : []
+                ),
+        ];
+    }
+
     JsonResponse::send([
         'ok' => true,
         'action' => $action,
         'preview' => $preview,
-        'plan' => (new GroupParticipantRemovalDecisionService())
-            ->plan($preview, $decision),
+        'plan' => $plan,
+        'canonical_cancellation' => $canonicalHandoff,
     ]);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
