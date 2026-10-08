@@ -9,7 +9,7 @@ on:
       - "codi-drive/intranet-actual/Usuari.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagar*.php"
       - "codi-drive/intranet-actual/js/alumnes-genera-factura-abans-pagar.js"
-      - "codi-drive/intranet-actual/tests/uc004_sif_static_test.php"
+      - "codi-drive/intranet-actual/tests/uc004*_static_test.php"
       - "codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh"
       - "sif/src/**"
       - "sif/public/api/factures/before-payment*.php"
