@@ -38,7 +38,12 @@ export SIF_PANEL_LAUNCH_SECRET="<PANEL_SECRET_PREPROD_MIN_32>"
 export SIF_PANEL_INCIDENTS_PATH="/sif/incidencies/"
 export SIF_PANEL_LAUNCH_MAX_SKEW=120
 export SIF_PANEL_SESSION_NAME="SIFPANELSESSID"
+export SIF_PANEL_SESSION_MAX_AGE=1800
 export SIF_INTRANET_BASE_URL="https://intranet-pre.prisma.cat"
+
+# Binding de la prova al codi real desplegat
+export SIF_RUNTIME_GIT_REVISION="<SHA_40_HEX_DESPLEGAT_A_PAY_PRE>"
+export SIF_UC008_EXPECTED_GIT_REVISION="<MATEIX_SHA_40_HEX>"
 
 export SIF_E2E_INCIDENT_PANEL_URL="https://pay-pre.prisma.cat/sif/incidencies/"
 export SIF_E2E_INCIDENT_EXPECTED_HOST="pay-pre.prisma.cat"
@@ -287,6 +292,14 @@ I tots els checks de:
 
 ## 10. Gate final
 
+Per defecte el validador només accepta evidències de les últimes 24 hores. Es pot fer explícit sense ampliar-lo innecessàriament:
+
+```bash
+export SIF_UC008_EVIDENCE_MAX_AGE_SECONDS=86400
+```
+
+El valor es limita internament a 300–604800 segons. No s'ha d'augmentar només per reutilitzar evidència antiga.
+
 Col·locar en un mateix directori:
 
 - `uc-008-preproduction-evidence.json`;
@@ -309,6 +322,8 @@ scope=uc-008-evidence-validation
 El validador exigeix explícitament:
 
 - preproduction evidence de `environment=preproduction`;
+- `runtime_git_revision` i `expected_git_revision` vàlids (40 hex) i exactament iguals al SHA desplegat que s'està acceptant;
+- evidències dins la finestra de freshness configurada;
 - menu evidence de `environment=preproduction`;
 - manager evidence de `environment=preproduction`;
 - menú únic i `ALREADY_PRESENT`;
