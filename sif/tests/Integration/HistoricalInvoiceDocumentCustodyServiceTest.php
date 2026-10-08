@@ -184,7 +184,7 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
         }
     }
 
-    public function testCustodyScriptRequiresActorAndRefusesProduction(): void
+    public function testCustodyScriptKeepsNonProductionActorAndGovernsProduction(): void
     {
         $root = dirname(__DIR__, 2);
         $source = file_get_contents(
@@ -194,12 +194,20 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
             Assert::fail('Could not read historical custody script');
         }
 
-        Assert::stringContainsString('SIF_ENV=production', $source);
+        Assert::stringContainsString("['prod', 'production']", $source);
         Assert::stringContainsString('--actor-id=', $source);
+        Assert::stringContainsString('--batch-id=', $source);
+        Assert::stringContainsString('--auth-signature=', $source);
         Assert::stringContainsString('SIF_DOCUMENT_ROOT', $source);
         Assert::stringContainsString('HistoricalInvoiceDocumentCustodyService', $source);
+        Assert::stringContainsString('HistoricalInvoiceCustodyProductionGate', $source);
+        Assert::stringContainsString('InternalApiAuthenticator', $source);
+        Assert::stringContainsString('InternalApiRequestRepository', $source);
+        Assert::stringContainsString('custody_roles', $source);
+        Assert::stringContainsString("'production_authorized' => false", $source);
         Assert::same(false, str_contains($source, 'InvoiceService'));
         Assert::same(false, str_contains($source, 'fiscal_queue'));
+        Assert::same(false, str_contains($source, 'factura_registres'));
     }
 
     private function historicalInvoice(\PDO $db, array $overrides = []): array
