@@ -240,22 +240,7 @@ final class SifVersionEvidenceVerifier
 
     private function backupSummary(?array $backup): ?array
     {
-        if ($backup === null) {
-            return null;
-        }
-
-        return array_intersect_key($backup, array_fill_keys([
-            'UUID_EVIDENCE',
-            'OPERATION_TYPE',
-            'ENVIRONMENT',
-            'BACKUP_HASH',
-            'STATUS',
-            'INTEGRITY_RESULT',
-            'RPO_MINUTES',
-            'RTO_MINUTES',
-            'STARTED_AT',
-            'FINISHED_AT',
-        ], true));
+        return $this->backupEvidence->auditSummary($backup);
     }
 
     private function one(\PDO $db, string $sql, array $params): ?array
