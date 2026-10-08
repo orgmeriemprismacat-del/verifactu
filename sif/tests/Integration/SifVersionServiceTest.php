@@ -100,6 +100,7 @@ final class SifVersionServiceTest
                 'uc010_version_status_check',
                 'uc010_activation_status_check',
                 'uc010_state_singleton_check',
+                'uc010_declaration_status_check',
                 'uc010_trigger_activation_no_update',
                 'uc010_trigger_activation_no_delete',
                 'uc010_trigger_state_no_delete',
@@ -317,6 +318,26 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "DELETE FROM sif_declaration WHERE UUID_DECLARATION = ?"
                 )->execute([$declaration['declaration']['UUID_DECLARATION']])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_declaration (
+                        UUID_DECLARATION, UUID_VERSION, DECLARATION_VERSION,
+                        DOCUMENT_HASH, STORAGE_KEY, APPROVED_BY, APPROVED_AT,
+                        STATUS, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
+                     ) VALUES (?, ?, ?, ?, ?, ?, NOW(6), 'ACTIVE', ?, ?)"
+                )->execute([
+                    '88888888-8888-4888-8888-888888888888',
+                    $secondUuid,
+                    'legacy-active',
+                    str_repeat('d', 64),
+                    'legacy-active.pdf',
+                    'legacy-approver',
+                    'IDEMP-UC010-LEGACY-ACTIVE',
+                    str_repeat('e', 64),
+                ])
             );
 
             Assert::throws(
