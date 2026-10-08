@@ -43,6 +43,7 @@ final class CourseChangePreviewService
         $invoiceContext = null;
         $invoiceContexts = [];
         $aggregatePaidCents = 0;
+        $invoiceFundsDirectlyAttributable = false;
 
         foreach ($invoiceRows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
@@ -79,6 +80,12 @@ final class CourseChangePreviewService
                 $paidAmount = $netPaid;
                 $paidAmountSource = 'SIF_PAYMENT_ALLOCATION';
                 $invoiceContext = $context;
+                $invoiceFundsDirectlyAttributable =
+                    $this->invoiceFundsDirectlyAttributable(
+                        $idInsc,
+                        $lines,
+                        (string) $invoice['TOTAL']
+                    );
             }
         }
 
@@ -126,14 +133,16 @@ final class CourseChangePreviewService
         $fundProvenance = 'NO_FUNDS_REQUIRED';
         $sourceFundsConfirmed = true;
         if ($requiredReallocation > 0) {
-            if ($invoiceResolution === 'ONE') {
-                $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
-            } elseif ($invoiceResolution === 'NONE'
-                && $ledgerAvailableCents >= $requiredReallocation
-            ) {
+            if ($ledgerAvailableCents >= $requiredReallocation) {
                 $fundProvenance = 'ENROLLMENT_LEDGER';
+            } elseif ($invoiceResolution === 'ONE'
+                && $invoiceFundsDirectlyAttributable
+            ) {
+                $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
             } else {
-                $fundProvenance = 'REVIEW_REQUIRED';
+                $fundProvenance = $invoiceResolution === 'ONE'
+                    ? 'SIF_INVOICE_ATTRIBUTION_REVIEW'
+                    : 'REVIEW_REQUIRED';
                 $sourceFundsConfirmed = false;
             }
         }
@@ -156,6 +165,8 @@ final class CourseChangePreviewService
                 ),
                 'ledger_available' => $ledgerAvailable,
                 'provenance' => $fundProvenance,
+                'invoice_directly_attributable' =>
+                    $invoiceFundsDirectlyAttributable,
                 'confirmed' => $sourceFundsConfirmed,
             ],
             'balance' => $balance,
@@ -265,6 +276,36 @@ final class CourseChangePreviewService
         } catch (\PDOException) {
             return [];
         }
+    }
+
+    private function invoiceFundsDirectlyAttributable(
+        int $idInsc,
+        array $lines,
+        string $invoiceTotal
+    ): bool {
+        $enrollmentLines = [];
+        foreach ($lines as $line) {
+            if (strtoupper((string) ($line['SOURCE_TYPE'] ?? ''))
+                !== 'INSCRIPCIO'
+            ) {
+                continue;
+            }
+            $sourceId = (int) ($line['SOURCE_ID'] ?? 0);
+            if ($sourceId <= 0) {
+                continue;
+            }
+            $enrollmentLines[] = $line;
+        }
+
+        if (count($enrollmentLines) !== 1
+            || (int) ($enrollmentLines[0]['SOURCE_ID'] ?? 0) !== $idInsc
+        ) {
+            return false;
+        }
+
+        return $this->toCents(
+            (string) ($enrollmentLines[0]['TOTAL'] ?? '0.00')
+        ) === $this->toCents($invoiceTotal);
     }
 
     private function resolveEnrollmentAmount(int $idInsc, array $relations, array $lines): ?string
