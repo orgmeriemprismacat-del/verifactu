@@ -37,7 +37,7 @@ final class ReleaseManifestBuilder
                 throw new \RuntimeException('Release tree contains symlink: ' . $root);
             }
             if (!is_dir($absolute)) {
-                continue;
+                throw new \RuntimeException('Required SIF release root is missing: ' . $root);
             }
 
             $iterator = new \RecursiveIteratorIterator(
