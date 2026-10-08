@@ -18,17 +18,24 @@ final class RedsysUsocPreproductionScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('new RedsysUsocInvoiceService(', $source);
-        Assert::stringContainsString('new LegacyUsocSnapshotRepository()', $source);
+        Assert::stringContainsString('new RedsysPaymentIntentRepository()', $source);
+        Assert::stringContainsString('findByDsOrder($sifDb, $dsOrder)', $source);
+        Assert::stringContainsString('SNAPSHOT_JSON', $source);
         Assert::stringContainsString('new LegacyUsocInvoicePayloadBuilder()', $source);
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
-        Assert::stringContainsString('$service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId)', $source);
-        Assert::stringContainsString('--usoc-amount=', $source);
-        Assert::stringContainsString('--id-insc=', $source);
+        Assert::stringContainsString('$service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot)', $source);
+        Assert::stringContainsString('[--usoc-amount=AMOUNT]', $source);
+        Assert::stringContainsString('[--id-insc=ID_INSC]', $source);
         Assert::stringContainsString('entity_invoice_pending', $source);
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+
+        if (str_contains($source, 'ConnectionFactory::makeLegacy($config)')
+            || str_contains($source, 'issueStudentFromValidatedNotification(')
+        ) {
+            Assert::fail('USOC preproduction must use the frozen intent snapshot.');
+        }
 
         if (str_contains($source, 'LegacySyncService')) {
             Assert::fail('USOC student processor must not sync legacy in this cut.');
