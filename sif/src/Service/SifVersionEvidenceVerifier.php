@@ -63,22 +63,71 @@ final class SifVersionEvidenceVerifier
             [$uuidVersion]
         );
 
-        $auditCount = $this->count($db,
+        $auditCount = $this->count(
+            $db,
             "SELECT COUNT(*) FROM sif_audit_event
              WHERE ACTION = 'VERSION_ACTIVATED'
-               AND RESULT = 'SUCCESS'
                AND RESOURCE_TYPE = 'SIF_VERSION'
                AND RESOURCE_ID = ?",
             [$uuidVersion]
         );
-        $operationalCount = $this->count($db,
+        $operationalCount = $this->count(
+            $db,
             "SELECT COUNT(*) FROM operational_event
              WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
-               AND STATUS = 'RECORDED'
                AND SOURCE_TYPE = 'SIF_VERSION'
                AND SOURCE_ID = ?",
             [$uuidVersion]
         );
+
+        $auditMatchCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESULT = 'SUCCESS'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                   AND SOURCE_ENVIRONMENT = ?
+                   AND ACTOR_TYPE = 'USER'
+                   AND ACTOR_ID = ?
+                   AND ACTOR_ROLE = ?
+                   AND REASON_CODE = ?
+                   AND CORRELATION_ID = ?",
+                [
+                    $uuidVersion,
+                    (string) ($activation['ENVIRONMENT'] ?? ''),
+                    (string) ($activation['ACTOR_ID'] ?? ''),
+                    (string) ($activation['ACTOR_ROLE'] ?? ''),
+                    (string) ($activation['REASON_CODE'] ?? ''),
+                    (string) ($activation['CORRELATION_ID'] ?? ''),
+                ]
+            )
+            : 0;
+        $operationalMatchCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                   AND FISCAL_IMPACT = 'NONE'
+                   AND ECONOMIC_IMPACT = 'NONE'
+                   AND STATUS = 'RECORDED'
+                   AND REASON_CODE = ?
+                   AND ACTOR_TYPE = 'USER'
+                   AND ACTOR_ID = ?
+                   AND ACTOR_ROLE = ?
+                   AND CORRELATION_ID = ?",
+                [
+                    $uuidVersion,
+                    (string) ($activation['REASON_CODE'] ?? ''),
+                    (string) ($activation['ACTOR_ID'] ?? ''),
+                    (string) ($activation['ACTOR_ROLE'] ?? ''),
+                    (string) ($activation['CORRELATION_ID'] ?? ''),
+                ]
+            )
+            : 0;
 
         $snapshot = [];
         if (is_array($activation)) {
@@ -133,7 +182,11 @@ final class SifVersionEvidenceVerifier
             'backup_evidence_required' => !$backupRequired || $backupUuid !== '',
             'backup_evidence_acceptable' => $backupAcceptable,
             'audit_activation_present' => $auditCount > 0,
+            'audit_activation_single' => $auditCount === 1,
+            'audit_activation_matches_journal' => $auditMatchCount === 1,
             'operational_activation_present' => $operationalCount > 0,
+            'operational_activation_single' => $operationalCount === 1,
+            'operational_activation_matches_journal' => $operationalMatchCount === 1,
         ];
 
         $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
@@ -182,7 +235,9 @@ final class SifVersionEvidenceVerifier
             ],
             'trace' => [
                 'audit_activation_count' => $auditCount,
+                'audit_activation_match_count' => $auditMatchCount,
                 'operational_activation_count' => $operationalCount,
+                'operational_activation_match_count' => $operationalMatchCount,
                 'version_activation_count' => $activationCount,
             ],
             'production_authorized' => false,
