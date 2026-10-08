@@ -9,8 +9,8 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CreditBalanceRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\GroupParticipantChangeExecutionRepository;
-use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
@@ -30,15 +30,15 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class GroupParticipantRemovalCoordinatorTest
 {
-    public function testConfirmIsResumableAndDoesNotDuplicateFiscalOrEconomicEffects(): void
+    public function testDirectConfirmWaitsForCanonicalCancellationWithoutSideEffects(): void
     {
         $db = TestDatabase::fresh();
         $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
             $this->groupInvoicePayload()
         );
 
-        $fundRepository = new EnrollmentFundMovementRepository(new UuidGenerator());
-        (new GroupEnrollmentFundAllocationService($fundRepository))->allocate(
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        (new GroupEnrollmentFundAllocationService($funds))->allocate(
             $db,
             'ORDER-GROUP-REMOVE-1',
             $this->snapshot(),
@@ -46,26 +46,17 @@ final class GroupParticipantRemovalCoordinatorTest
         );
 
         $academic = new GroupParticipantAcademicSpy();
-        $coordinator = $this->coordinator($db, $fundRepository, $academic);
-        $preview = $coordinator->preview($db, $invoice['uuid_factura'], 751);
+        $coordinator = $this->coordinator($db, $funds, $academic);
+        $preview = $coordinator->preview(
+            $db,
+            $invoice['uuid_factura'],
+            751
+        );
 
         Assert::same('120.00', $preview['participant']['funds_attributed']);
+        Assert::same(false, $preview['decision']['fund_scope_ambiguous']);
 
-        $decision = [
-            'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
-            'fiscal_action' => 'RECTIFY_PARTICIPANT_ONLY',
-            'rectification_amount' => '-120.00',
-            'refund_amount' => '60.00',
-            'refund_reference' => 'RET-UC016B-751',
-            'refund_movement_date' => '2030-10-02 12:00:00',
-            'credit_amount' => '40.00',
-            'credit_holder_type' => 'RESPONSABLE',
-            'credit_holder_name' => 'Responsable Grup',
-            'credit_holder_nif_cif' => '44444444G',
-            'non_refundable_amount' => '20.00',
-            'non_refundable_reason' => 'Import retingut segons decisió comptable provada',
-            'operation_reference' => 'UC016B-751-REMOVE',
-        ];
+        $decision = $this->completeDecision();
         $context = [
             'actor_id' => 'meriem-test',
             'correlation_id' => 'UC016B-CORR-751',
@@ -82,110 +73,64 @@ final class GroupParticipantRemovalCoordinatorTest
             $context
         );
 
-        Assert::same(true, $first['ok']);
-        Assert::same('COMPLETED', $first['status']);
-        Assert::same(1, $academic->removeCalls);
-        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'")->fetchColumn());
-        Assert::same(5, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
-        Assert::same('0.00', $fundRepository->availableAmountForInscription(
-            $db,
-            751
-        ));
-
-        $second = $coordinator->confirm(
-            $db,
-            new GroupParticipantLegacyDummyPdo(),
-            $invoice['uuid_factura'],
-            751,
-            $preview['fingerprint'],
-            $decision,
-            $context
-        );
-
-        Assert::same(true, $second['ok']);
-        Assert::same(true, $second['idempotency_reused']);
-        Assert::same(1, $academic->removeCalls);
-        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
-        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
-        Assert::same(5, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_execution')->fetchColumn());
-        Assert::same(5, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
-        $steps = $db->query(
-            "SELECT STEP_NAME, ORDRE
-             FROM group_participant_change_step
-             ORDER BY ORDRE"
-        )->fetchAll(\PDO::FETCH_ASSOC);
-        Assert::same('RECTIFICATION', $steps[0]['STEP_NAME']);
-        Assert::same('REFUND', $steps[1]['STEP_NAME']);
-        Assert::same('CREDIT', $steps[2]['STEP_NAME']);
-        Assert::same('NON_RETURN', $steps[3]['STEP_NAME']);
-        Assert::same('ACADEMIC_REMOVAL', $steps[4]['STEP_NAME']);
-    }
-
-    public function testPartialRefundLeavesRemainingFundsAndExecutionWaiting(): void
-    {
-        $db = TestDatabase::fresh();
-        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
-            $this->groupInvoicePayload()
-        );
-
-        $fundRepository = new EnrollmentFundMovementRepository(new UuidGenerator());
-        (new GroupEnrollmentFundAllocationService($fundRepository))->allocate(
-            $db,
-            'ORDER-GROUP-REMOVE-1',
-            $this->snapshot(),
-            $invoice
-        );
-
-        $academic = new GroupParticipantAcademicSpy();
-        $coordinator = $this->coordinator($db, $fundRepository, $academic);
-        $preview = $coordinator->preview($db, $invoice['uuid_factura'], 751);
-
-        $decision = [
-            'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
-            'fiscal_action' => 'RECTIFY_PARTICIPANT_ONLY',
-            'rectification_amount' => '-120.00',
-            'refund_amount' => '60.00',
-            'refund_reference' => 'RET-UC016B-751-PARTIAL',
-            'refund_movement_date' => '2030-10-02 12:00:00',
-            'credit_amount' => '0.00',
-            'non_refundable_amount' => '0.00',
-            'operation_reference' => 'UC016B-751-PARTIAL',
-        ];
-        $context = [
-            'actor_id' => 'meriem-test',
-            'correlation_id' => 'UC016B-CORR-751-PARTIAL',
-            'idempotency_key' => 'UC016B|REMOVE|FACT:GROUP1|INSC:751|PARTIAL',
-        ];
-
-        $first = $coordinator->confirm(
-            $db,
-            new GroupParticipantLegacyDummyPdo(),
-            $invoice['uuid_factura'],
-            751,
-            $preview['fingerprint'],
-            $decision,
-            $context
-        );
-
         Assert::same(false, $first['ok']);
         Assert::same('WAITING_EXTERNAL', $first['status']);
-        Assert::same('ECONOMIC_DISPOSITION_PENDING', $first['waiting_step']);
-        Assert::same('60.00', $fundRepository->availableAmountForInscription(
-            $db,
-            751
-        ));
+        Assert::same('CANONICAL_CANCELLATION', $first['waiting_step']);
+        Assert::same(
+            'CANONICAL_CANCELLATION',
+            $first['plan']['execution_mode']
+        );
         Assert::same(0, $academic->removeCalls);
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
-        )->fetchColumn());
-        Assert::same(2, (int) $db->query(
-            'SELECT COUNT(*) FROM group_participant_change_step'
-        )->fetchColumn());
+
+        // Direct UC-016B confirmation must not create any fiscal/economic
+        // side effect. UC-027/072 is the only productive executor.
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_transaction'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_transaction
+                 WHERE TIPUS_MOVIMENT='REFUND'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM credit_balance'
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_execution'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_step'
+            )->fetchColumn()
+        );
+        Assert::same(
+            'WAITING_EXTERNAL',
+            (string) $db->query(
+                'SELECT STATUS FROM group_participant_change_execution'
+            )->fetchColumn()
+        );
 
         $second = $coordinator->confirm(
             $db,
@@ -199,17 +144,150 @@ final class GroupParticipantRemovalCoordinatorTest
 
         Assert::same(false, $second['ok']);
         Assert::same('WAITING_EXTERNAL', $second['status']);
-        Assert::same('60.00', $fundRepository->availableAmountForInscription(
-            $db,
-            751
-        ));
+        Assert::same('CANONICAL_CANCELLATION', $second['waiting_step']);
         Assert::same(0, $academic->removeCalls);
-        Assert::same(1, (int) $db->query(
-            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
-        )->fetchColumn());
-        Assert::same(2, (int) $db->query(
-            'SELECT COUNT(*) FROM group_participant_change_step'
-        )->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_transaction'
+            )->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_execution'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_step'
+            )->fetchColumn()
+        );
+    }
+
+    public function testAmbiguousFundProvenanceStopsBeforeExecutionJournal(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->groupInvoicePayload()
+        );
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        (new GroupEnrollmentFundAllocationService($funds))->allocate(
+            $db,
+            'ORDER-GROUP-REMOVE-1',
+            $this->snapshot(),
+            $invoice
+        );
+
+        // Simulate a pre-existing transfer whose invoice provenance was never
+        // recorded. UC-016B must not guess which fiscal obligation it belongs to.
+        $funds->insertOrReuseInternalTransfer(
+            $db,
+            [
+                'idempotency_key' => 'UC016B|LEGACY|TRANSFER|751',
+                'order' => 1,
+                'id_insc_origin' => 751,
+                'id_insc_destination' => 999,
+                'amount' => '20.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'UC016B-LEGACY-TRANSFER',
+                'notes' => 'Legacy transfer without invoice provenance',
+            ]
+        );
+
+        $academic = new GroupParticipantAcademicSpy();
+        $coordinator = $this->coordinator($db, $funds, $academic);
+        $preview = $coordinator->preview(
+            $db,
+            $invoice['uuid_factura'],
+            751
+        );
+
+        Assert::same(true, $preview['decision']['fund_scope_ambiguous']);
+        Assert::same(
+            'INTERNAL_TRANSFER_WITHOUT_INVOICE_PROVENANCE',
+            $preview['decision']['fund_scope_reason']
+        );
+
+        $result = $coordinator->confirm(
+            $db,
+            new GroupParticipantLegacyDummyPdo(),
+            $invoice['uuid_factura'],
+            751,
+            $preview['fingerprint'],
+            $this->completeDecision(),
+            [
+                'actor_id' => 'meriem-test',
+                'correlation_id' => 'UC016B-CORR-AMBIGUOUS',
+                'idempotency_key' =>
+                    'UC016B|REMOVE|FACT:GROUP1|INSC:751|AMBIGUOUS',
+            ]
+        );
+
+        Assert::same(false, $result['ok']);
+        Assert::same('REVIEW_REQUIRED', $result['status']);
+        Assert::same(
+            'FUND_SCOPE_RECONCILIATION_REQUIRED',
+            $result['plan']['reason']
+        );
+        Assert::same(0, $academic->removeCalls);
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_execution'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM group_participant_change_step'
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_transaction
+                 WHERE TIPUS_MOVIMENT='REFUND'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM credit_balance'
+            )->fetchColumn()
+        );
+    }
+
+    private function completeDecision(): array
+    {
+        return [
+            'repricing_policy' => 'KEEP_EXISTING_MEMBER_PRICES',
+            'fiscal_action' => 'RECTIFY_PARTICIPANT_ONLY',
+            'rectification_amount' => '-120.00',
+            'refund_amount' => '60.00',
+            'refund_reference' => 'RET-UC016B-751',
+            'refund_movement_date' => '2030-10-02 12:00:00',
+            'credit_amount' => '40.00',
+            'credit_holder_type' => 'RESPONSABLE',
+            'credit_holder_name' => 'Responsable Grup',
+            'credit_holder_nif_cif' => '44444444G',
+            'non_refundable_amount' => '20.00',
+            'non_refundable_reason' =>
+                'Import retingut segons decisió comptable provada',
+            'operation_reference' => 'UC016B-751-REMOVE',
+        ];
     }
 
     private function coordinator(
@@ -221,7 +299,9 @@ final class GroupParticipantRemovalCoordinatorTest
             new GroupParticipantRemovalPreviewService(),
             new GroupParticipantRemovalDecisionService(),
             new GroupParticipantChangeFingerprint(),
-            new GroupParticipantChangeExecutionRepository(new UuidGenerator()),
+            new GroupParticipantChangeExecutionRepository(
+                new UuidGenerator()
+            ),
             $academic,
             new ManualRectificationService(
                 new ManualPaymentInvoiceRepository(),
@@ -240,7 +320,10 @@ final class GroupParticipantRemovalCoordinatorTest
                 new ManualPaymentInvoiceRepository(),
                 new CreditBalancePayloadBuilder(),
                 new PaymentPayloadValidator(),
-                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                new PaymentRepository(
+                    new UuidGenerator(),
+                    new PaymentStatusCalculator()
+                )
             ),
             $funds
         );
@@ -338,17 +421,28 @@ final class GroupParticipantRemovalCoordinatorTest
     }
 }
 
-final class GroupParticipantAcademicSpy implements GroupParticipantAcademicGatewayInterface
+final class GroupParticipantAcademicSpy implements
+    GroupParticipantAcademicGatewayInterface
 {
     public int $removeCalls = 0;
 
-    public function addParticipant(\PDO $legacyDb, int $idInsc, array $context): array
-    {
-        return ['ok' => true, 'id_insc' => $idInsc, 'action' => 'ADD'];
+    public function addParticipant(
+        \PDO $legacyDb,
+        int $idInsc,
+        array $context
+    ): array {
+        return [
+            'ok' => true,
+            'id_insc' => $idInsc,
+            'action' => 'ADD',
+        ];
     }
 
-    public function removeParticipant(\PDO $legacyDb, int $idInsc, array $context): array
-    {
+    public function removeParticipant(
+        \PDO $legacyDb,
+        int $idInsc,
+        array $context
+    ): array {
         $this->removeCalls++;
 
         return [
