@@ -3,9 +3,10 @@
 ## 1. Criteri d'estat
 
 - **DOCUMENTAT**: contracte/diagrama/traça presents.
-- **IMPLEMENTAT**: el codi existeix al main revalidat (base de revalidació a26e58f4959b41bea76d11e500c77c524067a331).
+- **IMPLEMENTAT MAIN**: el codi ja existeix a `main` revalidat.
+- **IMPLEMENTAT PR #219**: correcció incorporada a `audit/uc-007-tancament-2026-10-08`, encara pendent de merge.
 - **PASS CI HISTÒRIC**: existeix evidència PASS en una execució anterior, però no equival a certificar el head actual.
-- **TEST PRESENT / CI ACTUAL NO ACREDITAT**: el test existeix al main, però falta evidència reproduïble de PASS sobre el head d'entrega.
+- **TEST PRESENT / CI INFRASTRUCTURE BLOCKED**: el test existeix al PR, però GitHub Actions no arriba a executar cap step; no hi ha PASS/FAIL funcional del head.
 - **RUNTIME PENDENT**: requereix navegador, rols, BD/storage o feature flags de test/preproducció.
 - **PENDENT FINAL**: funcionalitat deliberadament fora del tall actual.
 
@@ -76,7 +77,7 @@ Les correccions i proves incorporades després del primer run s'han de validar a
 
 ## 5. Revalidació contra el main vigent — 2026-10-08
 
-**Base de revalidació:** a26e58f4959b41bea76d11e500c77c524067a331.
+**Base `main` actual del PR #219:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`.
 
 La taula de la secció 2 conserva el valor històric del PR #135. Per al tancament actual preval aquesta matriu.
 
@@ -92,7 +93,7 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 | estat factura/cobrament/AEAT separat | InvoiceQueryService read model | query tests | IMPLEMENTAT · TEST PRESENT |
 | flags de classificació de lectura | is_before_payment, is_rectificative, is_rectified_original, is_historical | InvoiceQueryServiceTest | IMPLEMENTAT · TEST PRESENT |
 | relacions directes | findRelations() | query tests | IMPLEMENTAT · TEST PRESENT |
-| relacions de rectificativa heretades de l'original | findResolvedRelations() + RECTIFIED_ORIGIN | InvoiceQueryServiceTest | IMPLEMENTAT · TEST PRESENT · DADES REALS PENDENTS |
+| relacions de rectificativa heretades fins a l'original arrel | `findResolvedRelations()` + `rectifiedAncestorUuids()` + RECTIFIED_ORIGIN | `InvoiceQueryServiceTest`, inclòs A→R1→R2 | IMPLEMENTAT PR #219 · TEST PRESENT · DADES REALS PENDENTS |
 | VISIBLE_ALUMNE no és autorització | policy server-side conserva atribut sense confiar-hi | query/policy + contractes relacionats | IMPLEMENTAT · TEST PRESENT |
 | navegació original ↔ rectificatives | alumnes-factura.js torna a view(UUID) | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E PENDENT |
 | una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.7; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
@@ -106,8 +107,14 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 | path queda dins storage privat | PrivateDocumentStore | document test | IMPLEMENTAT · TEST PRESENT · FS REAL PENDENT |
 | SHA-256 abans de stream | PrivateDocumentStore::readVerified() | document test | IMPLEMENTAT · TEST PRESENT · HASH REAL PENDENT |
 | accés document ALLOWED/DENIED/FAILED | FiscalDocumentAccessRepository | document test | IMPLEMENTAT · TEST PRESENT · LEDGER REAL PENDENT |
-| fallback legacy és consulta des de UC-007 | UI elimina anul·lació/edició | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT |
-| descàrrega legacy no muta generada | generaFactura(..., true, false) | boundary | CORREGIT · TEST PRESENT · DADA REAL PENDENT |
+| fallback legacy és consulta des de UC-007 | render server-side `readOnly=true` + defensa JS | `Uc007IntranetBoundaryTest` | IMPLEMENTAT PR #219 · TEST PRESENT |
+| descàrrega legacy no muta generada | `generaFactura(..., true, false)` | boundary | CORREGIT · TEST PRESENT · DADA REAL PENDENT |
+| cerca legacy amb PII és POST-only | 3 wrappers + same-origin | boundary | IMPLEMENTAT PR #219 · TEST PRESENT · COMPATIBILITAT PREPROD PENDENT |
+| guard de mutacions s'activa amb UC-007 | `SifLegacyInvoiceMutationGuard::enabled()` | `LegacyInvoiceMutationGuardTest` | IMPLEMENTAT PR #219 · TEST PRESENT |
+| paginació aplica limit després de policy | query service + repository OFFSET | `testSearchAppliesLimitAfterAuthorizationFiltering` | IMPLEMENTAT PR #219 · TEST PRESENT |
+| FULL/MINIMAL solapats fallen tancat | `InternalInvoiceScopeResolver` | unit test + preflight | IMPLEMENTAT PR #219 · TEST PRESENT |
+| document de zero bytes denegat | `PrivateDocumentStore` | `testEmptyDocumentFailsClosedAndIsAudited` | IMPLEMENTAT PR #219 · TEST PRESENT |
+| gate SIF + gate intranet | dos preflights read-only | dos tests contractuals | IMPLEMENTAT PR #219 · EXECUCIÓ PREPROD PENDENT |
 | PDF legacy temporal privat i concurrent | root privat + subdirectori aleatori per request | boundary | CORREGIT · TEST PRESENT |
 | mutació fiscal no pertany a UC-007 | UC-074 classifica / UC-005 executa sota controls propis | contractes i tests UC-005/074 | FRONTERA IMPLEMENTADA · RUNTIME UC-005/074 PENDENT |
 | canals externs alumne/empresa | UC-102/126 | — | PENDENT FINAL |
@@ -117,9 +124,11 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 
 L'evidència del PR #135 continua sent útil com a **evidència històrica**: en el primer run auditat hi havia 921 PASS i 6 FAIL globals, amb les proves UC-007 disponibles en aquell head en PASS.
 
-Això **no certifica el main actual**. En la revalidació del 2026-10-08 els workflows del main consultats continuen mostrant fallades globals, i no s'ha pogut obtenir un log reproduïble que permeti classificar el conjunt UC-007 del head actual com a PASS o FAIL atribuïble.
+Això **no certifica el PR #219 actual**. Sobre el head de codi `fecc5bbe6153ef200e38fc253dc819b20043b484`, el workflow dedicat UC-007 run **#81** (`37793130799`) crea el job `uc007` (`113365487631`) però GitHub retorna `steps=null`/cap step executable i no proporciona logs del job.
 
-Per tant, fins que una execució sobre el head d'entrega no quedi conservada, els estats anteriors PASS CI INICIAL s'han de llegir com **PASS CI HISTÒRIC**, no com a certificació final.
+La classificació és, per tant, **CI INFRASTRUCTURE BLOCKED / TESTS NOT STARTED**, no FAIL funcional UC-007. Evidència: [09-evidencia-ci-uc-007-pr219-2026-10-08.md](09-evidencia-ci-uc-007-pr219-2026-10-08.md).
+
+Fins que una execució sobre el head d'entrega completi realment els passos, els PASS anteriors s'han de llegir com **PASS CI HISTÒRIC**, no com a certificació final.
 
 ### 6.1. Criteri de promoció a VERIFICAT
 
@@ -132,7 +141,10 @@ Per promocionar UC-007 a **VERIFICAT** cal conservar PASS, com a mínim, de:
 - InternalInvoiceScopeResolverTest;
 - InternalApiAuthenticatorTest;
 - InvoiceDocumentAccessServiceTest;
-- StudentEconomicMostrarAlumneBoundaryTest.
+- StudentEconomicMostrarAlumneBoundaryTest;
+- LegacyInvoiceMutationGuardTest;
+- InvoiceQueryPreflightScriptTest;
+- InvoiceQueryIntranetPreflightScriptTest.
 
 I, separadament, executar la matriu E2E/preproducció.
 
@@ -142,7 +154,9 @@ I, separadament, executar la matriu E2E/preproducció.
 2. E2E /alumnes/factura/ i AL-16/17/18.
 3. FULL/MINIMAL i revocació de rol amb dades/configuració real.
 4. HMAC/secrets/clock real.
-5. SIF_DOCUMENT_ROOT, permisos, PDF/QR/XML i hashes reals.
+5. `SIF_DOCUMENT_ROOT`, permisos, PDF/QR/XML i hashes reals.
+6. Compatibilitat preproducció dels tres wrappers legacy ara POST-only.
+7. Executar i conservar els dos preflights amb `ready=true`.
 6. fiscal_document_access real.
 7. regressió amb històriques, rectificatives i empresa/grup.
 8. retirada del fallback legacy.
