@@ -189,3 +189,11 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 | `has_more` sobre resultats autoritzats | mateix flux | mateix test | CORREGIT · TEST PRESENT |
 | FULL/MINIMAL sense solapament | `InternalInvoiceScopeResolver` | `InternalInvoiceScopeResolverTest` | CORREGIT · TEST PRESENT |
 | solapament detectat abans de rollout | `preflight-invoice-query.php` | `InvoiceQueryPreflightScriptTest` | IMPLEMENTAT · PREPROD PENDENT |
+
+### 7.4. Frontera legacy de consulta
+
+| Requisit | Codi | Evidència | Estat |
+| --- | --- | --- | --- |
+| fallback legacy server-side read-only | `Intranet.php` + wrappers amb `readOnly=true` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
+| cerca legacy sense PII a query string | 3 wrappers POST-only | `testLegacySearchKeepsPersonalDataOutOfUc007QueryStrings` | CORREGIT · TEST PRESENT |
+| GET rebutjat als wrappers UC-007 | mateixos wrappers | boundary test | CORREGIT · TEST PRESENT |
