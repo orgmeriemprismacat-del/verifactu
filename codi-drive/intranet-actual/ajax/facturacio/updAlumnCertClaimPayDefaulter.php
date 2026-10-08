@@ -10,6 +10,7 @@ include ('../../Usuari.php');
 include ('../../Intranet.php');
 include ('../../inc/missatgesError.php');
 include ('../../ClaimLegacyMutationGuard.php');
+include ('../../ClaimLegacyMutationExecutor.php');
 
 try {
 	ClaimLegacyMutationGuard::restoreSessionObjects();
@@ -18,7 +19,15 @@ try {
 
 	$idInsc = ClaimLegacyMutationGuard::positiveInscriptionId($_POST['idInsc'] ?? null);
 
-	$mostrar = 	$_SESSION['intranet']->updateSendMsg_AlumnCertClaimPayDefaulter($idInsc);
+	$mostrar = ClaimLegacyMutationExecutor::execute(
+		$_SESSION['usuari'],
+		$_SESSION['intranet'],
+		$idInsc,
+		'DEFAULTER',
+		(string) ($_POST['requestId'] ?? ''),
+		'DEFAULTER_STUDENT_CERT',
+		fn (): string => (string) $_SESSION['intranet']->updateSendMsg_AlumnCertClaimPayDefaulter($idInsc)
+	);
 
 
 	echo $mostrar;
