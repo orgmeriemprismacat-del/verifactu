@@ -35,9 +35,9 @@ Estat 08/10:
 
 ### P1-0 — una sola intenció CURS pendent per inscripció
 
-La idempotència anterior estava centrada en `DS_ORDER`: dos submits abans de rebre callback podien generar ordres diferents per la mateixa inscripció. La branca 08/10 serialitza la creació amb un lock MySQL per `CURS + ID_INSC`, consulta només intencions **no notificades i no expirades** i reutilitza l’única activa conservant el mateix `DS_ORDER` i `EXPIRES_AT`. `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` limita la finestra (300..86400 s). Una intenció expirada deixa de bloquejar una nova ordre; si el primer callback autoritzat arriba després d'expirar, es deriva a conflicte/incidència i el retorn queda `REVIEW`, sense factura automàtica. Si hi ha una notificació `VALIDATED` encara no `PROCESSED`, es bloqueja una nova intenció. El ram Alumne PrisMa aplica la mateixa regla: reús mentre és activa i reemplaçament només després de denegació o expiració.
+La idempotència anterior estava centrada en `DS_ORDER`: dos submits abans de rebre callback podien generar ordres diferents per la mateixa inscripció. La branca 08/10 serialitza la creació amb un lock MySQL per `CURS + ID_INSC`, consulta només intencions **no notificades i no expirades** i reutilitza l’única activa conservant el mateix `DS_ORDER` i `EXPIRES_AT`. `SIF_REDSYS_COURSE_INTENT_TTL_SECONDS` limita la finestra (300..86400 s). Una intenció expirada sense cap fet bancari posterior deixa de bloquejar una nova ordre. Si arriba un callback autoritzat després d'expirar, es persisteix/reutilitza com `REVIEW`, s'obre incidència idempotent, no s'encua ni factura i es bloqueja una nova intenció del mateix `SOURCE_ID` fins a conciliació. Si hi ha una notificació `VALIDATED` encara no `PROCESSED`, es bloqueja una nova intenció. El ram Alumne PrisMa aplica la mateixa regla: reús mentre és activa i reemplaçament només després de denegació o expiració.
 
-Proves afegides: reús d'intenció activa, substitució de l'expirada, bloqueig amb callback VALIDATED en procés, callback tardà → incidència, status expirat → `REVIEW`, i reús/denegació/expiració del ram Alumne PrisMa.
+Proves afegides: reús d'intenció activa, substitució de l'expirada, bloqueig amb callback `VALIDATED` en procés, callback tardà → `REVIEW` persistent + incidència idempotent + duplicat idempotent, bloqueig d'un segon checkout amb `REVIEW`, status `REVIEW` i reús/denegació/expiració/revisió del ram Alumne PrisMa.
 
 ### P1-A — integritat del link legacy
 
@@ -117,7 +117,7 @@ La primera versió del hardening rebutjava amb 409 un callback CURS autoritzat q
 - `RedsysCoursePaymentIntentService` bloqueja qualsevol nova intenció del mateix `SOURCE_ID` mentre existeixi una notificació `REVIEW`;
 - el ram Alumne PrisMa tampoc substitueix un intent expirat si ja té notificació `REVIEW`.
 
-Això evita el risc de doble cobrament mentre l'operador decideix com conciliar el pagament tardà.
+Això evita el risc de doble cobrament mentre l'operador decideix com conciliar el pagament tardà. **Pendent operatiu P1:** avui el bloqueig és intencionadament fail-closed; cal definir una acció de resolució basada en evidència externa que decideixi si el cobrament es processa/imputa o si s'acredita devolució/no captura. Tancar només la incidència no modifica la notificació `REVIEW` ni ha de desbloquejar automàticament.
 
 ### P1-E — gateway Redsys només validat com HTTPS
 
@@ -291,6 +291,7 @@ Conclusió: **NO EXECUTAT PER INFRAESTRUCTURA DE RUNNER**. No hi ha evidència d
 7. callback duplicat.
 8. parcial → complet.
 9. retorn navegador PROCESSING/CONFIRMED/REJECTED/REVIEW.
+10. procediment provat de conciliació per callbacks autoritzats tardans en `REVIEW`, amb evidència i decisió executable abans de qualsevol nou checkout.
 10. rotació/configuració de secrets històrics.
 11. UC-058 si el correu efectiu és requisit de GO.
 12. retirada definitiva de facturació/numeració del callback legacy.
@@ -300,7 +301,7 @@ Conclusió: **NO EXECUTAT PER INFRAESTRUCTURA DE RUNNER**. No hi ha evidència d
 **DOCUMENTAT:** revalidat 08/10.  
 **IMPLEMENTAT:** nucli SIF sí; hardening de frontera implementat a la branca 08/10.  
 **VERIFICAT:** nucli/històric sí; hardening 08/10 **pendent d'execució efectiva del gate**.  
-**PENDENT:** verificació CI actual + acceptació Redsys/preproducció + secrets/cutover/UC-058.
+**PENDENT:** verificació CI actual + procediment de resolució `REVIEW` tardà + acceptació Redsys/preproducció + secrets/cutover/UC-058.
 
 **Estat recomanat fins al gate verd:**  
 `AUDIT_REOPENED_P1_HARDENING_IN_PR / CORE_IMPLEMENTED / REVERIFY_PENDING / OPERATIONAL_ACCEPTANCE_PENDING`.
