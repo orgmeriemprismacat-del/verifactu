@@ -294,6 +294,21 @@ Escenari de referència:
 - projecció 200 € -> membres cobrats i morosos activats;
 - legacy per davant del SIF -> rollback/fail closed.
 
+### Worker asíncron
+
+- primer cobrament parcial de 80 € processat per `RedsysCallbackWorker`;
+- replay del mateix job després de reobrir-lo com a `RETRY`;
+- continua havent-hi:
+  - 1 factura;
+  - 1 cobrament;
+  - 1 registre fiscal;
+  - 1 job AEAT;
+  - 1 operació comercial;
+  - 2 línies comercials;
+  - 2 `operation_line_invoice_link`;
+- `fiscal_sequence.LAST_NUM=1`;
+- projecció legacy continua a 80 €, no 160 €.
+
 ### Web
 
 - client HMAC;
@@ -388,10 +403,21 @@ del worker asíncron.
 - l'operació és `GRUP_INVOICE / IDPAG:<id>`;
 - `NET_AMOUNT` de l'operació = total complet de l'obligació, no import de la
   fracció;
+- existeix exactament 1 `PAYER` i un `PARTICIPANT` per línia/inscripció;
+- cardinalitat snapshot = participants = línies comercials = línies fiscals;
 - totes les línies comercials estan materialitzades a la factura;
-- la factura pot quedar `PARTIAL` o `PAID`;
+- `paid_before + cobrament actual` coincideix amb el total net acumulat de
+  `payment_allocation`;
+- la factura queda `PARTIAL` o `PAID` segons aquest acumulat;
+- només existeixen 1 registre fiscal d'alta i 1 entrada `fiscal_queue` per la
+  factura, també amb múltiples cobraments;
 - el `payment_transaction` del DS_ORDER actual coincideix només amb l'import
   de la fracció actual;
+- si s'executa `--sync-legacy`, suma `PAGAMENT`, total del grup, marcadors
+  SIF i estat de morositat han de coincidir amb la projecció econòmica;
+- una factura creada per REDSYS és vàlida i una factura `INTRANET` només és
+  vàlida en aquest flux si és `EMESA_ABANS_COBRAMENT=1` i ha estat reutilitzada
+  legítimament des d'UC-004;
 - tant el primer com els següents cobraments han de continuar apuntant a la
   mateixa factura.
 
