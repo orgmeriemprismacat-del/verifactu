@@ -351,7 +351,11 @@ M --> N
 ```mermaid
 flowchart TD
 A[sif_version_state ID=1] --> B[lock serialitza activacions]
+A --> B2[trigger pointer -> ACTIVE o NULL sense ACTIVE]
 C[sif_version ACTIVE_UNIQUE_GUARD] --> D[unique index]
+C --> D2[INSERT només DRAFT]
+C --> D3[identitat immutable + state machine]
+C --> D4[trigger no DELETE]
 E[sif_version_activation] --> F[CHECK ACTIVATED]
 E --> G[trigger no UPDATE]
 E --> H[trigger no DELETE]
