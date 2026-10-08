@@ -16,7 +16,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
 try {
-    $groupedToken = trim((string) ($_COOKIE['grouped_payment_access'] ?? ''));
+    $groupedToken = trim((string) ($_COOKIE['grouped_confirmation_access'] ?? ''));
     if ($groupedToken !== '') {
         if (strlen($groupedToken) > 2048) {
             http_response_code(400);
