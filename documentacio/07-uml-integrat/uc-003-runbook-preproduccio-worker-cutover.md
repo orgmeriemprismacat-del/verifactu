@@ -192,7 +192,7 @@ Esperat en cas compatible:
 Repetir amb:
 1. només una part de les inscripcions coberta;
 2. inscripcions repartides entre dues factures UC-004;
-3. receptor fiscal diferent;
+3. línia extra no `INSCRIPCIO` encara que sigui d'import 0;
 4. mateix total global però imports per línia diferents.
 
 Esperat en tots quatre:
