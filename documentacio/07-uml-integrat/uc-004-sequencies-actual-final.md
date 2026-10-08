@@ -335,7 +335,7 @@ end
 ```
 
 **Implementat:** lectura per IDs, entityId, mateix curs/edició, total des de `A_PAGAR`, receptor fiscal, fingerprint i relectura abans de confirmar.  
-**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, preview i confirmació. **Flux documental implementat en aquesta branca:** `document_job`, worker, renderer PDF/QR, storage privat, hash, polling de `READY` i download amb scope UC-004 específic. **Encara pendent:** matriu d'excepcions del classificador transversal + claim/lock compartit entre canals, validació E2E/normativa i sincronització llegada post-COMMIT si realment cal. L'auditoria operacional és atòmica i el mutador llegat queda 410.
+**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, preview i confirmació. **Flux documental implementat en aquesta branca:** `document_job`, worker, renderer PDF/QR, storage privat, hash, polling de `READY` i download amb scope UC-004 específic. **Encara pendent:** claim/lock compartit entre canals + política genèrica de split payer, validació E2E/normativa i sincronització llegada post-COMMIT si realment cal. La matriu d'excepcions conegudes ja està versionada i testejada. L'auditoria operacional és atòmica i el mutador llegat queda 410.
 
 ## 4.2. Seqüència FINAL — A004-P06 status READY i descàrrega PDF UC-004
 
