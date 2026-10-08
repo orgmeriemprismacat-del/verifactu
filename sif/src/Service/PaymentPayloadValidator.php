@@ -78,6 +78,7 @@ final class PaymentPayloadValidator
         }
 
         $allocatedCents = 0;
+        $installmentAllocationCount = 0;
         foreach ($payload['allocations'] as $index => $allocation) {
             if (!is_array($allocation)) {
                 throw SifException::validation("Invalid payment allocation {$index}");
@@ -100,6 +101,10 @@ final class PaymentPayloadValidator
                 throw SifException::validation('Invalid payment allocation type');
             }
 
+            if (strtoupper(trim($allocation['allocation_type'])) === 'INSTALLMENT_PAYMENT') {
+                $installmentAllocationCount++;
+            }
+
             $allocatedCents += $this->positiveMoneyToCents(
                 $allocation['amount'],
                 'Invalid payment allocation amount'
@@ -108,6 +113,46 @@ final class PaymentPayloadValidator
 
         if ($allocatedCents !== $paymentCents) {
             throw SifException::validation('Payment allocations must equal payment amount');
+        }
+
+        $hasEnrollmentPlan = array_key_exists('enrollment_allocations', $payload);
+        if ($hasEnrollmentPlan && !is_array($payload['enrollment_allocations'])) {
+            throw SifException::validation('Invalid payment enrollment_allocations');
+        }
+
+        $enrollmentPlan = $hasEnrollmentPlan
+            ? $payload['enrollment_allocations']
+            : [];
+
+        if ($enrollmentPlan !== []
+            && $payload['movement_type'] !== 'CHARGE'
+        ) {
+            throw SifException::validation(
+                'Enrollment fund allocations require a CHARGE payment'
+            );
+        }
+
+        if ($installmentAllocationCount > 0) {
+            if ($installmentAllocationCount !== 1
+                || count($payload['allocations']) !== 1
+            ) {
+                throw SifException::validation(
+                    'Installment payment requires exactly one invoice allocation'
+                );
+            }
+
+            $inscriptionId = $payload['inscription_id'] ?? null;
+            if (!is_numeric($inscriptionId) || (int) $inscriptionId <= 0) {
+                throw SifException::validation(
+                    'Installment payment requires inscription_id'
+                );
+            }
+
+            if ($enrollmentPlan !== []) {
+                throw SifException::validation(
+                    'Installment payment cannot include enrollment_allocations'
+                );
+            }
         }
 
         return $payload;
