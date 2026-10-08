@@ -31,6 +31,7 @@ final class UsocCourseChangePreflightScriptTest
             'payment_transaction_table',
             'payment_allocation_table',
             'operational_event_table',
+            'notification_outbox_table',
             'fiscal_chain_state_seeded',
             'legacy_web_database_connectivity',
             'legacy_inscripcions_table',
