@@ -236,7 +236,7 @@ Els diagrames ACTUAL es mantenen com a baseline històric; els FINAL representen
    - replay;
    - drift → NO-GO.
 3. Guardar JSON de `verify-version-governance-evidence.php`.
-4. Decidir maker-checker declaració/activació.
+4. Decidir el valor operatiu de `SIF_VERSION_REQUIRE_MAKER_CHECKER` per entorn; el suport tècnic ja està implementat i provat al PR #212.
 5. Tancar el contracte UC-85.
 6. Conservar evidència de la relació build/deploy entre commit declarat i artefacte.
 7. Decisió productiva separada.
@@ -282,3 +282,12 @@ Amb aquests dos canvis, els pendents tècnics de codi queden reduïts principalm
 | UC010-AUD-38 | Alta | el snapshot d'activació no congelava `BACKUP_HASH`; un hash podia canviar després sense trencar la comparació del snapshot | `BACKUP_HASH` incorporat al resum/snapshot i prova de mutació posterior |
 
 Això redueix el risc d'acceptar evidència incompleta, però **no converteix UC-85 en implementat** ni acredita una restauració real.
+
+
+## 15. Continuació 2026-10-08 · maker-checker
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-39 | Governança | El mateix rol `manage` podia aprovar declaració i activar; no existia capacitat tècnica de segregació | `SIF_VERSION_REQUIRE_MAKER_CHECKER=1` afegeix check de separació per actor a preflight i activació; default 0 per no imposar política |
+
+La decisió pendent ja no és de programació, sinó de **configuració per entorn**.
