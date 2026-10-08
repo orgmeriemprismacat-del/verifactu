@@ -119,7 +119,11 @@ La branca legacy queda darrere:
 
 `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`
 
-Per defecte és **fail-closed**. En compatibilitat, el consumidor valida almenys l'HMAC disponible abans del decrypt, però el format històric continua sense poder autenticar l'IV i per això **no forma part del FINAL**.
+més una data límit obligatòria:
+
+`GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD`
+
+Per defecte és **fail-closed**; si falta la data, és invàlida o ja ha vençut, el format antic també queda bloquejat. En compatibilitat, el consumidor valida almenys l'HMAC disponible abans del decrypt, però el format històric continua sense poder autenticar l'IV i per això **no forma part del FINAL**.
 
 La reauditoria ha identificat el segon productor actiu de la ruta compartida: `DescompteGrup.php`. PR #216 el migra al mateix `GroupedPaymentAccessToken gp2` i adapta també la confirmació de grup perquè faci POST→cookie→303 abans del JS/AJAX compartit. Les còpies `ajax/enviarInscripcioPack_*` detectades són variants històriques/no canòniques i no s'han modificat com si fossin rutes productives. Resta establir una finestra explícita per als **enllaços legacy ja emesos** i retirar després `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
 
