@@ -89,6 +89,28 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         );
     }
 
+    public function testLegacyProjectionUsesOnlyFundsAssignedToTarget(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            "['REALLOCATE_COLLECTED_FUNDS', 'APPLY_CREDIT']",
+            $source
+        );
+        Assert::stringContainsString('$projectedTargetPaid', $source);
+        Assert::stringContainsString(
+            "- (float) $projectedTargetPaid",
+            $source
+        );
+        Assert::same(
+            false,
+            str_contains(
+                $source,
+                "$apagarC,\n                $source['paid'],\n                $pendentC"
+            )
+        );
+    }
+
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
     {
         $root = dirname(__DIR__, 3);
