@@ -22,6 +22,7 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
             'InternalInvoiceBeforePaymentScopeResolver',
             'invoice_before_payment_document_signed_path',
             'InvoiceReadRepository',
+            'InvoiceBeforePaymentDocumentProjectionService',
             'InvoiceDocumentAccessService',
             'ResolvedDocumentAuthorizationPolicy',
             'PrivateDocumentStore',
@@ -29,9 +30,6 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
             'EMESA_ABANS_COBRAMENT',
             "action === 'status'",
             "action === 'download'",
-            'FACTURA_DOCUMENT_ID',
-            "'COMPLETED'",
-            'current completed UC-004 PDF representation',
             "['invoices' => [",
             "=> 'FULL'",
             "invoice_scope_role'] = 'UC004_WRITE'",
@@ -68,7 +66,7 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
         }
     }
 
-    public function testStatusDoesNotExposeStalePdfWhenLatestJobIsNotCompleted(): void
+    public function testStatusAndDownloadDelegateCurrentRepresentationRulesToProjectionService(): void
     {
         $source = file_get_contents(
             dirname(__DIR__, 2) . '/public/api/factures/before-payment-document.php'
@@ -78,10 +76,13 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
             Assert::fail('Could not read UC-004 document HTTP endpoint');
         }
 
-        Assert::stringContainsString("if (\$jobStatus === 'COMPLETED' && \$jobDocumentId > 0)", $source);
-        Assert::stringContainsString("in_array(\$jobDocumentStatus, ['CREATED', 'READY', 'ARCHIVED'], true)", $source);
-        Assert::stringContainsString("\$documentStatus = 'ERROR'", $source);
-        Assert::stringContainsString("\$downloadAvailable = true", $source);
-        Assert::stringContainsString("\$downloadAvailable = false", $source);
+        Assert::stringContainsString(
+            '(new InvoiceBeforePaymentDocumentProjectionService())->project(',
+            $source
+        );
+        Assert::stringContainsString(
+            '(new InvoiceBeforePaymentDocumentProjectionService())->assertCurrentDownload(',
+            $source
+        );
     }
 }
