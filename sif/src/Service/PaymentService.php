@@ -39,6 +39,57 @@ final class PaymentService
     }
 
 
+    public function reusePaymentIfExistsInTransaction(
+        \PDO $db,
+        array $payload,
+        ?callable $afterPersist = null
+    ): ?array {
+        if (!$db->inTransaction()) {
+            throw new \RuntimeException(
+                'reusePaymentIfExistsInTransaction requires an active transaction'
+            );
+        }
+
+        $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
+        $payload['idempotency_key'] = $idempotencyKey;
+
+        $existing = $this->payments->findByIdempotencyKey(
+            $db,
+            $idempotencyKey,
+            true
+        );
+        if ($existing !== null) {
+            $this->assertSamePayload($payload, $existing);
+
+            return $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing),
+                $afterPersist
+            );
+        }
+
+        $validatedPayload = $this->validator->validate($payload);
+        $external = $this->payments->findByExternalReceipt(
+            $db,
+            $validatedPayload,
+            true
+        );
+        if ($external === null) {
+            return null;
+        }
+
+        $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
+
+        return $this->finalizeResult(
+            $db,
+            $validatedPayload,
+            $this->existingResult($external, true),
+            $afterPersist
+        );
+    }
+
+
     public function registerPaymentInTransaction(
         \PDO $db,
         array $payload,
