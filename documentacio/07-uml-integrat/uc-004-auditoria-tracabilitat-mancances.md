@@ -170,21 +170,21 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 
 | Requisit / responsabilitat | Documentat | Implementat | Verificat estàtic | Prova executada | Pendent |
 | --- | --- | --- | --- | --- | --- |
-| Pantalla real UC-004 | Sí | Llegat | Sí | No | migrar adaptador |
-| Permís de visualització | Sí | Sí | Sí | No | prova endpoint |
+| Pantalla real UC-004 | Sí | **FINAL SIF integrat al codi** · JS→bridge→endpoint SIF; mutador llegat 410 | Sí | CI final/E2E pendent | executar preproducció |
+| Permís de visualització | Sí | **Sí** · sessió/rol vigent | Sí | CI final/E2E pendent | executar endpoint/preproducció |
 | Autorització d'emissió al servidor | Sí | **Sí end-to-end al codi** · sessió/permís intranet + CSRF + HMAC + anti-replay + rol SIF | Sí | No | executar E2E/preproducció |
-| Cerca inscripcions | Sí | Llegat + **loader servidor nou a la branca** | Sí | No | connectar UI |
-| Deduplicació selecció | Sí FINAL | **Implementada al loader servidor** | Sí | No | connectar UI / executar tests |
-| Validació curs/edició al servidor | Sí FINAL | **Implementada a l'assembler servidor** | Sí | No | connectar UI / executar tests |
-| Receptor per ID intern | Sí FINAL | **Implementat a la branca** | Sí | No | connectar UI / executar tests |
-| Recalcular línies/total al servidor | Sí FINAL | **Implementat parcialment amb A_PAGAR autoritatiu** | Sí | No | classificador fiscal/comercial transversal + UI |
-| Emissió sense payment | Sí | Sí, SIF | Sí | No | integrar pantalla |
+| Cerca inscripcions | Sí | **UI llegada + loader servidor autoritatiu connectats** | Sí | CI final/E2E pendent | executar preproducció |
+| Deduplicació selecció | Sí FINAL | **Implementada i consumida per la UI** | Sí | CI final pendent | executar tests/E2E |
+| Validació curs/edició al servidor | Sí FINAL | **Implementada a l'assembler i connectada via preview/confirm** | Sí | CI final pendent | executar tests/E2E |
+| Receptor per ID intern | Sí FINAL | **Implementat i connectat a la UI per `entityId`** | Sí | CI final pendent | executar tests/E2E |
+| Recalcular línies/total al servidor | Sí FINAL | **Implementat per al contracte UC-004 vigent** · `A_PAGAR`, `discount=0`, `EXEMPT/E1` | Sí | CI final/E2E pendent | motor comercial/fiscal general és transversal i no bloqueja aquest contracte |
+| Emissió sense payment | Sí | **Sí, SIF + pantalla integrada** | Sí | CI final/E2E pendent | executar preproducció |
 | Idempotència mateixa clau/payload | Sí | Sí, SIF | Sí | No | executar proves |
 | Conflicte mateixa clau/payload diferent | Sí | Sí, SIF | Sí | No | executar proves |
 | Cobertura entre claus UC-004 diferents | Sí FINAL | **Implementada amb claim transaccional específic** | Sí | No | executar migració/proves |
 | Cobertura transversal entre canals | Sí FINAL | **CLASSIFICADOR + MATRIU IMPLEMENTATS / FAIL-CLOSED:** `CLEAR`, `SAME_OPERATION`, `NEEDS_REVIEW`; tests per USOC, grups, packs, fraccionament, rectificatives, històrics i canvi de curs | Sí estàtic + tests afegits | CI/entorn pendent | claim/lock compartit intercanal + split payer genèric |
-| Seqüència fiscal segura | Sí | Sí, SIF | Sí | No | usar SIF des UI |
-| Cadena / registre / cua | Sí | Sí, SIF | Sí | No | usar SIF des UI |
+| Seqüència fiscal segura | Sí | **Sí; la UI UC-004 ja usa el SIF** | Sí | CI final/E2E pendent | executar preproducció |
+| Cadena / registre / cua | Sí | **Sí; ruta UC-004 integrada** | Sí | CI final/E2E pendent | executar preproducció |
 | `fact_rels` | Sí | Sí | Sí | No | **UC-004 ja exigeix relations INSCRIPCIO/ORIGIN; falta executar proves** |
 | `operational_event` UC-004 | Sí | **IMPLEMENTAT EN AQUESTA BRANCA dins la mateixa transacció** | Sí | No | executar suite i inspeccionar event |
 | Cobrament posterior separat | Sí | **Sí, canal `/alumnes/pagaments/` + bridge `efectuarPagament.php` + `SifPaymentWorkspace` + API payments** | Sí estàtic + prova transversal afegida | CI bloquejat per runner | E2E HTTP/preproducció |
