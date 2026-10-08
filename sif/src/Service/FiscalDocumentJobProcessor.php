@@ -200,7 +200,7 @@ final class FiscalDocumentJobProcessor
 
     private function openTerminalIncident(\PDO $db, array $job, string $error): array
     {
-        return $this->incidents->openDetailed($db, [
+        return $this->incidents->openDetailedWithJournal($db, [
             'uuid_factura' => (string) $job['UUID_FACTURA'],
             'resource_type' => 'DOCUMENT_JOB',
             'resource_id' => (string) $job['UUID_JOB'],
