@@ -76,9 +76,11 @@ final class UsocCourseChangeExecutionPreparationServiceTest
         )->execute([(string) $case['UUID_STUDENT_INVOICE']]);
 
         $service = $this->service($cases);
+        $target = $this->target();
+
         Assert::throws(
             SifException::class,
-            static function () use ($db, $service): void {
+            static function () use ($db, $service, $target): void {
                 $service->prepare(
                     $db,
                     897,
@@ -86,7 +88,7 @@ final class UsocCourseChangeExecutionPreparationServiceTest
                     'uc013-course-change-897-review',
                     'operator-1',
                     ['GESTIO'],
-                    $this->target()
+                    $target
                 );
             },
             409
