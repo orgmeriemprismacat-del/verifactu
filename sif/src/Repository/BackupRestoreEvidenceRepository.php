@@ -20,6 +20,38 @@ final class BackupRestoreEvidenceRepository
         return is_array($row) ? $row : null;
     }
 
+    public function auditSummary(?array $evidence): ?array
+    {
+        if ($evidence === null) {
+            return null;
+        }
+
+        $summary = array_intersect_key($evidence, array_fill_keys([
+            'UUID_EVIDENCE',
+            'OPERATION_TYPE',
+            'ENVIRONMENT',
+            'BACKUP_HASH',
+            'STATUS',
+            'INTEGRITY_RESULT',
+            'RPO_MINUTES',
+            'RTO_MINUTES',
+            'STARTED_AT',
+            'FINISHED_AT',
+        ], true));
+
+        foreach ([
+            'BACKUP_REFERENCE' => 'BACKUP_REFERENCE_HASH',
+            'SCOPE_JSON' => 'SCOPE_HASH',
+            'EXECUTED_BY' => 'EXECUTED_BY_HASH',
+            'EVIDENCE_JSON' => 'EVIDENCE_HASH',
+        ] as $source => $target) {
+            $value = trim((string) ($evidence[$source] ?? ''));
+            $summary[$target] = $value === '' ? null : hash('sha256', $value);
+        }
+
+        return $summary;
+    }
+
     public function isAcceptable(array $evidence, string $environment): bool
     {
         $status = strtoupper(trim((string) ($evidence['STATUS'] ?? '')));
