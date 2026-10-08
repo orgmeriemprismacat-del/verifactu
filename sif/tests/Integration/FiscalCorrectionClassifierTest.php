@@ -421,6 +421,54 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testRejectsR5ForOrdinaryOriginalAndRequiresItForSimplifiedOriginal(): void
+    {
+        $db = TestDatabase::fresh();
+        $ordinary = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|R5|F1',
+            'type' => 'F1',
+        ]));
+
+        $r5 = $this->approval();
+        $r5['invoice_type'] = 'R5';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a021'),
+                $ordinary['uuid_factura'],
+                $this->correction(),
+                $r5
+            ),
+            409
+        );
+
+        $simplified = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|R5|F2',
+            'type' => 'F2',
+        ]));
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a022'),
+                $simplified['uuid_factura'],
+                $this->correction(),
+                $this->approval()
+            ),
+            409
+        );
+
+        $result = $this->classifier($db)->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a023'),
+            $simplified['uuid_factura'],
+            $this->correction(),
+            $r5
+        );
+
+        Assert::same('R5', $result['classification']['invoice_type']);
+    }
+
     public function testMoneyNormalizationIsExactAndRejectsExcessPrecision(): void
     {
         $db = TestDatabase::fresh();
