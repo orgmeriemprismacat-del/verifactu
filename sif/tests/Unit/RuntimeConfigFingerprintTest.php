@@ -43,6 +43,17 @@ final class RuntimeConfigFingerprintTest
         Assert::notSame($fingerprint->hash($base), $fingerprint->hash($changed));
     }
 
+    public function testMakerCheckerPolicyChangesFunctionalFingerprint(): void
+    {
+        $fingerprint = new RuntimeConfigFingerprint();
+        $base = $this->config();
+
+        $changed = $base;
+        $changed['version_governance']['require_maker_checker'] = true;
+
+        Assert::notSame($fingerprint->hash($base), $fingerprint->hash($changed));
+    }
+
     public function testEvidenceLocationAndActivationGateDoNotChangeFingerprint(): void
     {
         $fingerprint = new RuntimeConfigFingerprint();
@@ -86,6 +97,7 @@ final class RuntimeConfigFingerprintTest
                 'release_manifest_path' => '/private/release-manifest.json',
                 'activation_enabled' => true,
                 'require_backup_evidence' => true,
+                'require_maker_checker' => false,
             ],
         ];
     }
