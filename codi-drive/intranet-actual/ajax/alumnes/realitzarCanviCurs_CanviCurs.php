@@ -13,6 +13,7 @@ include ('../../inc/missatgesError.php');
 include ('../../LegacyInvoiceMutationAuthorization.php');
 include ('../../LegacyUsocLifecycleGuard.php');
 require_once ('../../SifInternalApiClient.php');
+require_once ('../../SifInternalIncidentClient.php');
 session_start();
 
 function normalizeLegacyCourseChangeMoney(mixed $value, string $field): string
@@ -789,10 +790,11 @@ try {
         && $uuidEvent !== ''
     ) {
         try {
-            $client->openIncident(
+            (new SifInternalIncidentClient())->request(
                 $actorId,
                 $roles,
                 [
+                    'action' => 'open',
                     'idempotency_key' =>
                         'UC071|LEGACY_DIVERGENCE|' . $uuidEvent,
                     'correlation_id' =>
