@@ -35,7 +35,7 @@ La revisió no confon existència de codi amb evidència de producció ni PASS h
 
 Estat executable:
 
-- `/js/alumnes-factura.js?ver=1.5`;
+- `/js/alumnes-factura.js?ver=1.7`;
 - `/js/alumnes-mostrar-alumne.js?ver=2.1`;
 - `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042;
 - `js/alumnes-factura-sif.js` retirat.
@@ -188,3 +188,13 @@ El workflow dirigit queda preparat perquè, quan Actions torni a executar jobs, 
 **Tancat en codi.** S'ha afegit `sif/scripts/preflight-invoice-query.php` per validar de forma read-only els prerequisits UC-007/080 abans del rollout. El contracte està protegit per `InvoiceQueryPreflightScriptTest` i forma part del workflow dirigit.
 
 Continua pendent executar-lo a preproducció i conservar-ne la sortida JSON com a evidència de l'entorn real.
+
+### UC007-CLOSE-10 · Override i handlers legacy encara presents a la superfície canònica
+
+**Tancat.** S'ha eliminat físicament `js/alumnes-mostrar-alumne-sif.js`, s'ha retirat `mostrarModalAnulaFactura()` del JS canònic i també els helpers morts d'edició. `Uc007IntranetBoundaryTest` exigeix ara que aquests artefactes/cadenes no tornin.
+
+L'asset `/js/alumnes-factura.js` passa a `?ver=1.7`.
+
+### UC007-CLOSE-11 · Guard legacy no s'activava automàticament amb UC-007
+
+**Tancat.** `SifLegacyInvoiceMutationGuard::enabled()` retorna ara actiu si `SIF_UC007_QUERY_ENABLED=1` **o** `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`. `LegacyInvoiceMutationGuardTest` cobreix activació per UC-007, fail-closed del bloqueig explícit sense query preparada i compatibilitat quan ambdós flags són off.
