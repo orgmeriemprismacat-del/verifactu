@@ -4,7 +4,7 @@
 **Branca de continuació:** `audit/uc-004-tancament-2026-10-08`
 
 Aquest inventari respon una pregunta concreta: **tenim totes les fitxes, tots els tipus de diagrama i el codi necessari per considerar UC-004 tancat?**  
-Resposta: **la cobertura documental és completa; el backend SIF, el bridge de pantalla, el classificador transversal fail-closed, la matriu coneguda i el pipeline documental fins a READY/download estan implementats al codi versionat/branca de tancament. Continuen pendents el claim/lock intercanal amb suport EXCLUSIVE/ALLOCATED, la política genèrica de split payer, l'E2E/preproducció i la validació normativa/visual. Per UC-004 no cal shadow/sync fiscal llegada per localització o cobrament.**
+Resposta: **la cobertura documental és completa; el backend SIF, el bridge de pantalla, el classificador transversal fail-closed, la matriu coneguda i el pipeline documental fins a READY/download estan implementats al codi versionat/branca de tancament. Continuen pendents el claim/lock intercanal amb suport EXCLUSIVE/ALLOCATED, l'E2E/preproducció i la validació normativa/visual. El split payer genèric no és suportat automàticament i queda review. Per UC-004 no cal shadow/sync fiscal llegada per localització o cobrament.**
 
 ## 1. Artefactes documentals
 
@@ -112,7 +112,7 @@ Crea la taula específica `invoice_before_payment_coverage` i la UNIQUE `uq_invo
 
 Efecte: dues peticions **UC-004** amb claus idempotents diferents no poden confirmar dues emissions abans de cobrar que reclamin la mateixa inscripció; el conflicte desfà tota la segona transacció. La mateixa migració fa backfill de les factures SIF preexistents marcades `EMESA_ABANS_COBRAMENT=1` a partir de `fact_rels INSCRIPCIO/ORIGIN`, i falla si el passat ja conté una doble reclamació UC-004.
 
-No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè el repositori confirma variants legítimes multi-factura, especialment el curs Redsys fraccionat. `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` i la matriu transversal ja cobreixen els casos coneguts; continua pendent un claim/lock compartit amb modes `EXCLUSIVE/ALLOCATED` i la política genèrica de split payer.
+No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè el repositori confirma variants legítimes multi-factura, especialment el curs Redsys fraccionat. `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` i la matriu transversal ja cobreixen els casos coneguts; continua pendent un claim/lock compartit amb modes `EXCLUSIVE/ALLOCATED`; el split payer genèric queda fora del suport automàtic fins contracte explícit.
 
 ### 4.3 Tractament del conflicte
 
@@ -138,7 +138,7 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè el repositori confi
 | C-03 | Contracte autenticat / anti-replay servidor-servidor | **IMPLEMENTAT AL MAIN** · timestamp + request UUID + HMAC + claim |
 | C-03b | Protecció de la pantalla intranet abans de signar/enviar el command | **IMPLEMENTADA AL MAIN** · sessió/rol vigent + CSRF |
 | C-04 | Loader servidor per IDs d'inscripció i deduplicació contra BD llegada | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentSelectionRepository` |
-| C-04b | Classificador de cobertura transversal entre canals/pagadors | **IMPLEMENTAT FAIL-CLOSED + MATRIU TESTEJADA:** bloqueig `NEEDS_REVIEW`, reús `SAME_OPERATION`, semàntica USOC/grups/packs/fraccionament/rectificació. Pendent claim/lock intercanal + split payer genèric. |
+| C-04b | Classificador de cobertura transversal entre canals/pagadors | **IMPLEMENTAT FAIL-CLOSED + MATRIU TESTEJADA:** bloqueig `NEEDS_REVIEW`, reús `SAME_OPERATION`, semàntica USOC/grups/packs/fraccionament/rectificació. Pendent claim/lock intercanal; multi-billing genèric = `NEEDS_REVIEW`. |
 | C-05 | Resolver de receptor per ID intern i snapshot fiscal | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentBillingPartyRepository` |
 | C-06 | Recalculador servidor de línies i total autoritatiu | **IMPLEMENTAT PARCIALMENT A LA BRANCA** · `InvoiceBeforePaymentServerPayloadAssembler`; usa `A_PAGAR` i IVA exempt del contracte vigent, però el classificador comercial/fiscal transversal de descomptes continua pendent |
 | C-07 | Preview servidor amb fingerprint/versió abans de confirmar | **IMPLEMENTAT EN CLI + HTTP + UI** · en aquesta branca comprova també coverage UC-004 abans de retornar preview |
