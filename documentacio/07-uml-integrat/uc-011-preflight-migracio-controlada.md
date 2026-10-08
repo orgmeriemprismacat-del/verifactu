@@ -35,7 +35,9 @@ Només és `true` quan `inventory.fully_reconciled=true`, és a dir, quan coinci
 - no importa factures;
 - no crea documents;
 - refusa production;
-- retorna `production_authorized=false`.
+- retorna `production_authorized=false`;
+- cada candidat inclou `payload_hash=SHA256(bytes exactes del JSON)`;
+- amb `--evidence-file`, escriu l'evidència atòmicament amb permisos 0600, fora de l'arbre SIF i sense sobreescriure un artefacte anterior.
 
 
 ## Ús amb candidates
@@ -43,7 +45,22 @@ Només és `true` quan `inventory.fully_reconciled=true`, és a dir, quan coinci
 ~~~bash
 php sif/scripts/preflight-historical-invoices.php \
   --payload-file=payload-9123.json \
-  --payload-file=payload-9124.json
+  --payload-file=payload-9124.json \
+  --evidence-file=/ruta/privada/uc011-preflight-20261008.json
 ~~~
 
 Amb `--legacy-id=9123`, només s'exigeix el payload de la factura filtrada si encara és `NOT_IMPORTED`.
+
+
+## Vinculació amb producció
+
+`HistoricalInvoicePreflightEvidenceVerifier` només accepta com a prova productiva un artefacte privat que acrediti:
+
+- `environment=preproduction`;
+- `ok=true` i `read_only=true`;
+- `production_authorized=false`;
+- `ready_for_controlled_migration=true`;
+- tots els checks de font/candidates/single-issuer/storage/cut-over verds;
+- un candidat `ok=true` amb el mateix `payload_hash` que els bytes que es volen executar en producció.
+
+El SHA-256 de **tot el fitxer d'evidència** també ha de constar al production gate del lot. Canviar el payload o canviar l'evidència invalida l'autorització.
