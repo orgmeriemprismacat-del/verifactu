@@ -342,6 +342,29 @@ final class EnrollmentFundMovementRepository
             return $this->result($existing, true);
         }
 
+        $equivalent = $this->findEquivalentCreditCompensationAllocation(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            return $this->result($equivalent, true);
+        }
+
+        $allocated = $this->allocationAmountForPaymentType(
+            $db,
+            $normalized['uuid_payment'],
+            'COMPENSATION_ALLOCATION',
+            true
+        );
+        if ($this->cents($allocated) + $this->cents($normalized['amount'])
+            > $this->cents($payment['IMPORT'])
+        ) {
+            throw SifException::conflict(
+                'Compensation enrollment allocations exceed confirmed payment amount'
+            );
+        }
+
         try {
             $db->prepare(
                 'INSERT INTO enrollment_fund_movement (
@@ -1015,6 +1038,15 @@ final class EnrollmentFundMovementRepository
             );
         }
 
+        $equivalent = $this->findEquivalentRefundExit(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            return $this->exitResult($equivalent, true);
+        }
+
         $allocated = $this->refundExitAmountForPayment(
             $db,
             $normalized['uuid_payment'],
@@ -1435,6 +1467,110 @@ final class EnrollmentFundMovementRepository
                 'Enrollment fund allocations exceed confirmed charge amount'
             );
         }
+    }
+
+    private function findEquivalentCreditCompensationAllocation(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+               AND UUID_PAYMENT = ?
+               AND UUID_CREDIT = ?
+               AND UUID_FACTURA = ?
+               AND ID_FACTURA_LINIA = ?
+               AND ID_INSC_DESTI = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_credit'],
+            $movement['uuid_factura'],
+            $movement['invoice_line_id'],
+            $movement['id_insc'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function findEquivalentRefundExit(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'REFUND_EXIT'
+               AND UUID_PAYMENT = ?
+               AND UUID_FACTURA <=> ?
+               AND ID_INSC_ORIGEN = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_factura'],
+            $movement['id_insc_origin'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function allocationAmountForPaymentType(
+        \PDO $db,
+        string $uuidPayment,
+        string $movementType,
+        bool $forUpdate = false
+    ): string {
+        $sql =
+            'SELECT ID, IMPORT
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE = ?
+             ORDER BY ID';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidPayment, $movementType]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $cents = 0;
+        foreach ($rows as $row) {
+            $cents += $this->cents($row['IMPORT']);
+        }
+
+        return $this->amount($cents);
     }
 
     private function assertMatches(array $existing, array $movement): void
