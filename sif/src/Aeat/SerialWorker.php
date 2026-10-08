@@ -12,7 +12,7 @@ final class SerialWorker
 {
     public function __construct(private \PDO $db, private AeatTransport $transport,
         private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
-        private string $submissionEnvironment = 'preproduction') {}
+        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null) {}
 
     public function runOnce(bool $recoverStale = false): array
     {
@@ -27,7 +27,7 @@ final class SerialWorker
             $processor = new FiscalQueueProcessor(new TransactionRunner($this->db),
                 new FiscalQueueRepository(), new FlowControlledTransport($this->db, $this->transport),
                 $this->maxAttempts, $this->baseRetrySeconds, $this->maxRetrySeconds,
-                new AeatSubmissionAttemptRepository($this->submissionEnvironment));
+                new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId));
             if ($recoverStale) {
                 $processor->recoverStaleLocks(900);
             }
