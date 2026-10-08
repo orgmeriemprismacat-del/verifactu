@@ -56,11 +56,14 @@ final class RedsysGroupCheckoutBoundaryTest
             Assert::stringContainsString("'requested_amount' => \$requestedAmount", $source);
             Assert::stringContainsString("'terminal' => \$terminal", $source);
             Assert::stringContainsString("'X-SIF-Signature: ' . \$signature", $source);
-            Assert::stringContainsString("['billing']['nif']", str_replace(
-                "\$billing['nif']",
-                "['billing']['nif']",
+            Assert::stringContainsString(
+                "\$billing = \$intent['billing'] ?? null",
                 $source
-            ));
+            );
+            Assert::stringContainsString(
+                "\$billing['nif'] ?? ''",
+                $source
+            );
         }
     }
 
