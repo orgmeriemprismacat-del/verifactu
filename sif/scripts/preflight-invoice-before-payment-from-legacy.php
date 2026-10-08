@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\DompdfPdfEngine;
+use Prisma\Sif\Service\InvoiceBeforePaymentCoverageAuditService;
 use Prisma\Sif\Service\QrencodeCliPngEncoder;
 use Prisma\Sif\Service\ZbarCliQrDecoder;
 
@@ -57,7 +58,7 @@ try {
         && $checks['sif_factura_table']
         && $checks['sif_fact_rels_table']
     ) {
-        $coverageAudit = uc004CoverageAudit($sifDb);
+        $coverageAudit = (new InvoiceBeforePaymentCoverageAuditService())->audit($sifDb);
         $checks['uc004_coverage_complete'] = $coverageAudit['missing_claims'] === 0;
         $checks['uc004_coverage_not_orphaned'] = $coverageAudit['orphaned_claims'] === 0;
         $checks['uc004_coverage_idempotency_matches'] =
@@ -182,67 +183,4 @@ function tableExists(\PDO $db, string $table): bool
     $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
 
     return $stmt !== false && $stmt->fetchColumn() !== false;
-}
-
-
-function uc004CoverageAudit(\PDO $db): array
-{
-    $missing = scalarCount(
-        $db,
-        "SELECT COUNT(*)
-         FROM fact_rels fr
-         INNER JOIN factura f
-           ON f.UUID_FACTURA = fr.UUID_FACTURA
-         LEFT JOIN invoice_before_payment_coverage c
-           ON c.SOURCE_TYPE = 'INSCRIPCIO'
-          AND c.SOURCE_ID = fr.SOURCE_ID
-          AND c.UUID_FACTURA = fr.UUID_FACTURA
-         WHERE f.EMESA_ABANS_COBRAMENT = 1
-           AND fr.SOURCE_TYPE = 'INSCRIPCIO'
-           AND fr.RELATION_TYPE = 'ORIGIN'
-           AND fr.SOURCE_ID IS NOT NULL
-           AND c.ID IS NULL"
-    );
-
-    $orphaned = scalarCount(
-        $db,
-        "SELECT COUNT(*)
-         FROM invoice_before_payment_coverage c
-         LEFT JOIN factura f
-           ON f.UUID_FACTURA = c.UUID_FACTURA
-         LEFT JOIN fact_rels fr
-           ON fr.UUID_FACTURA = c.UUID_FACTURA
-          AND fr.SOURCE_TYPE = 'INSCRIPCIO'
-          AND fr.SOURCE_ID = c.SOURCE_ID
-          AND fr.RELATION_TYPE = 'ORIGIN'
-         WHERE c.SOURCE_TYPE <> 'INSCRIPCIO'
-            OR f.UUID_FACTURA IS NULL
-            OR f.EMESA_ABANS_COBRAMENT <> 1
-            OR fr.ID IS NULL"
-    );
-
-    $mismatches = scalarCount(
-        $db,
-        "SELECT COUNT(*)
-         FROM invoice_before_payment_coverage c
-         INNER JOIN factura f
-           ON f.UUID_FACTURA = c.UUID_FACTURA
-         WHERE NOT (c.IDEMPOTENCY_KEY <=> f.IDEMPOTENCY_KEY)"
-    );
-
-    return [
-        'missing_claims' => $missing,
-        'orphaned_claims' => $orphaned,
-        'idempotency_mismatches' => $mismatches,
-    ];
-}
-
-function scalarCount(\PDO $db, string $sql): int
-{
-    $stmt = $db->query($sql);
-    if ($stmt === false) {
-        throw new \RuntimeException('Could not execute UC-004 coverage audit query');
-    }
-
-    return (int) $stmt->fetchColumn();
 }
