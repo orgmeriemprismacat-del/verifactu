@@ -49,6 +49,7 @@ else {
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="https://intranet.prisma.cat/css/facturacio-recordatori-pagament-final.css?ver=1.0"/>
 		<script src="https://intranet.prisma.cat/js/general_v5.js?ver=1.0"></script>
+		<script src="/js/claim-legacy-mutation.js?ver=1.0"></script>
 		<script src="https://intranet.prisma.cat/js/facturacio-recordatori-pagament-final.js?ver=1.3"></script>
 <?php if (getenv('SIF_CLAIM_PAYMENT_UI_ENABLED') === '1') { ?>
 		<script src="/js/claim-payment-sif.js?ver=1.1"></script>
