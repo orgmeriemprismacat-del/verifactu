@@ -61,6 +61,54 @@ final class UsocCourseChangeExecutionPreparationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testRectifiedSourcePersistsReviewRequiredCheckpoint(): void
+    {
+        $db = TestDatabase::fresh();
+        $cases = $this->seedCase($db, 897, 997);
+        $case = $cases->findByInscriptionAndIdpag($db, 897, 997);
+
+        if (!is_array($case)) {
+            Assert::fail('USOC case not found for review-required test');
+        }
+
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([(string) $case['UUID_STUDENT_INVOICE']]);
+
+        $service = $this->service($cases);
+        Assert::throws(
+            SifException::class,
+            static function () use ($db, $service): void {
+                $service->prepare(
+                    $db,
+                    897,
+                    997,
+                    'uc013-course-change-897-review',
+                    'operator-1',
+                    ['GESTIO'],
+                    $this->target()
+                );
+            },
+            409
+        );
+
+        $row = $db->query(
+            "SELECT STATE, REVIEW_REASON, RESULT_JSON
+             FROM usoc_lifecycle_execution
+             WHERE REQUEST_ID = 'uc013-course-change-897-review'"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('REVIEW_REQUIRED', $row['STATE']);
+        Assert::stringContainsString(
+            'student:INVOICE_ALREADY_RECTIFIED_OR_CANCELLED',
+            (string) $row['REVIEW_REASON']
+        );
+
+        $result = json_decode((string) $row['RESULT_JSON'], true);
+        Assert::same('REVIEW_REQUIRED', $result['phase']);
+        Assert::same(false, $result['effects_applied']);
+    }
+
     public function testRetryReusesSameRequestedCheckpoint(): void
     {
         $db = TestDatabase::fresh();
