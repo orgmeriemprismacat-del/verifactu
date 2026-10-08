@@ -318,8 +318,11 @@ B --> C[findRelations]
 B --> D[findResolvedRelations]
 D --> E{Factura rectificativa?}
 E -->|no| F[Relacions DIRECT]
-E -->|sí| G[factura_rectificacio -> original -> fact_rels]
-G --> H[Afegir RECTIFIED_ORIGIN]
+E -->|sí| G[factura_rectificacio -> recórrer ancestres]
+G --> G2{Més original i UUID no visitat?}
+G2 -->|sí| G
+G2 -->|no| G3[fact_rels dels ancestres excepte RECTIFIES]
+G3 --> H[Afegir RECTIFIED_ORIGIN]
 F --> I[InvoiceQueryService]
 H --> I
 I --> J[Policy FULL/MINIMAL]
@@ -373,7 +376,7 @@ D -. no captura .cns-factura .-> G
 | Àrea | Documentat | Implementat | Verificat | Pendent |
 | --- | --- | --- | --- | --- |
 | relacions directes | sí | sí | tests/query | E2E |
-| `RECTIFIED_ORIGIN` | sí | sí | `InvoiceQueryServiceTest` | dades reals |
+| `RECTIFIED_ORIGIN` inclosa cadena R→R→original | sí | sí al PR #219 | `InvoiceQueryServiceTest` inclou A→R1→R2 | dades reals / merge |
 | navegació original ↔ rectificativa | sí | sí | boundary/code | E2E |
 | UC-042 no intercepta UC-007 | sí | sí | `StudentEconomicMostrarAlumneBoundaryTest` | E2E combinat |
 | correcció fiscal fora de UC-007 | sí | sí com a frontera | contractes UC-005/074 | runtime propi UC-005/074 |
