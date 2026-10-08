@@ -47,6 +47,23 @@ final class PaymentAuditContextFactoryTest
         );
     }
 
+    public function testPreservesCanonicalNonIntranetChannel(): void
+    {
+        $context = (new PaymentAuditContextFactory())->build(
+            ['env' => 'test'],
+            [
+                'actor_id' => 'worker',
+                'roles' => ['SYSTEM'],
+                'request_id' => '44444444-4444-4444-8444-444444444444',
+            ],
+            ['source_channel' => 'SCHEDULED_PROCESS'],
+            'CREATE'
+        );
+
+        Assert::same('SCHEDULED_PROCESS', $context['source_channel']);
+        Assert::same('PROCESS', $context['actor_type']);
+    }
+
     public function testFallsBackToFirstRoleWhenNoEffectiveRoleWasResolved(): void
     {
         $context = (new PaymentAuditContextFactory())->build(
