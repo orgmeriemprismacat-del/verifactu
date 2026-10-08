@@ -6,6 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyUsocInvoicePayloadBuilder
 {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(?FiscalYearResolver $fiscalYears = null)
+    {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
+    }
+
     public function buildStudentPayload(array $snapshot): array
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
@@ -14,14 +21,15 @@ final class LegacyUsocInvoicePayloadBuilder
 
         $inscriptionId = $this->inscriptionId($inscription);
         $idpag = $this->idpag($snapshot, $inscription);
-        $year = $this->year($inscription);
+        $this->year($inscription);
+        $fiscalYear = $this->fiscalYears->currentIssueYear();
         $studentAmount = $this->studentAmount($snapshot, $inscription);
         $amounts = $this->studentLineAmounts($snapshot, $inscription, $studentAmount);
 
         return [
             'idempotency_key' => 'LEGACY|USOC_ALUMNE|IDPAG:' . $idpag,
             'series' => 'A',
-            'year' => $year,
+            'year' => $fiscalYear,
             'type' => 'F1',
             'source_type' => 'USOC_ALUMNE',
             'source_channel' => 'REDSYS',
@@ -42,7 +50,8 @@ final class LegacyUsocInvoicePayloadBuilder
 
         $inscriptionId = $this->inscriptionId($inscription);
         $idpag = $this->idpag($snapshot, $inscription);
-        $year = $this->year($inscription);
+        $this->year($inscription);
+        $fiscalYear = $this->fiscalYears->currentIssueYear();
         $amount = $this->positiveMoney(
             $this->required($entityInput, ['amount'], 'USOC entity amount'),
             'Invalid USOC entity amount'
@@ -57,7 +66,7 @@ final class LegacyUsocInvoicePayloadBuilder
             'idempotency_key' => 'INTRANET|USOC_ENTITAT|ID_INSC:' . $inscriptionId
                 . '|FACT_ALUMNE:' . $studentInvoiceUuid,
             'series' => 'A',
-            'year' => $year,
+            'year' => $fiscalYear,
             'type' => 'F1',
             'source_type' => 'USOC_ENTITAT',
             'source_channel' => 'INTRANET',
