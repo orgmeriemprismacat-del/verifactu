@@ -322,7 +322,7 @@ final class UsocCourseChangeLegacyHandoffService
     {
         $stmt = $db->prepare(
             "SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
-                    TIPUS_DESC, VALID_DESC, `INSC CURS`, OBS
+                    TIPUS_DESC, VALID_DESC, `INSC CURS`, OBSERVACIONS
              FROM inscripcions
              WHERE ID = ?
              LIMIT 2"
@@ -441,8 +441,8 @@ final class UsocCourseChangeLegacyHandoffService
         if (array_key_exists('curs', $normalized)) {
             $normalized['course'] = $normalized['curs'];
         }
-        if (array_key_exists('obs', $normalized)) {
-            $obs = (string) $normalized['obs'];
+        if (array_key_exists('observacions', $normalized)) {
+            $obs = (string) $normalized['observacions'];
             $normalized['marker'] = preg_match(
                 '/SIF-USOC-CC:[a-f0-9]{32}/D',
                 $obs,
