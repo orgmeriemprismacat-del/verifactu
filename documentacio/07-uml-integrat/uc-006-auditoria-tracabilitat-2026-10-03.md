@@ -5,7 +5,7 @@
 > 1. **Baixa:** ja existeix orquestració econòmica UC-006 executable mitjançant `EnrollmentCancellationExecutionService`; no s'ha de mantenir «sense orquestrador» com a blocker general.
 > 2. **Refund en baixa:** requereix `refund_confirmed`, canal, referència externa i timestamp abans de crear `REFUND`; continua pendent verificació automàtica del proveïdor extern.
 > 3. **Saldo/compensació:** `CreditBalanceService` comprova titular fiscal contra factura destí; la titularitat ja no és un blocker global d'aquesta primitiva.
-> 4. **Canvi de curs:** la branca 08/10 incorpora `ECONOMIC_PENDING`, `CourseChangeEconomicExecutionService`, `CourseChangeFundReconciliationService` i `CourseChangeTargetInvoiceBindingService`. Els moviments monetaris es materialitzen abans de Moodle i queden auditats amb `operational_event`; `APPLY_CREDIT` usa la factura reemesa verificada i, si cal, crea una relació operativa auditable sense mutar `factura_linia`. Resta CI/E2E, productor UC-074 i proveniència física per tram dels transfers agregats.
+> 4. **Canvi de curs:** la branca 08/10 incorpora `ECONOMIC_PENDING`, executor econòmic, reconciliació, binding de factura destí i proveniència exacta per tram (`enrollment_fund_movement_provenance`). Els moviments monetaris es materialitzen abans de Moodle i queden auditats amb `operational_event`. Resta CI/E2E i el productor UC-074.
 > 5. **Verificació:** la PR #136 té `UC-006 SIF economic flow checks` en **success**. Els canvis posteriors necessiten reexecució satisfactòria i E2E `sif_test`/`sif_pre`.
 > 6. **Anul·lació legacy:** `A TORNAR` continua sense ser prova d'un retorn SIF; el guard SIF evita usar el camí legacy sobre objectes governats pel SIF.
 
@@ -18,7 +18,7 @@
 | COMPENSATION + `COMPENSATION_ALLOCATION` | sí | sí | CI base PR #136 + tests titularitat | E2E actual |
 | Baixa → decisió UC-006 | sí, documents antics a reconciliar | sí | estàtic + tests de servei | E2E intranet/Moodle |
 | Canvi curs → planner/event | sí | sí | tests presents | reexecució actual |
-| Canvi curs → efecte econòmic real | sí | **sí a branca 08/10** | proves ampliades, CI pendent | E2E + productor UC-074 + proveniència exacta de transfer agregat |
+| Canvi curs → efecte econòmic real | sí | **sí a branca 08/10** | proves ampliades, CI pendent | E2E + productor UC-074 |
 | Anul·lació factura legacy | risc documentat | legacy protegit | estàtic | no usar com a REFUND |
 | UML ACTUAL | sí però antic | — | — | actualitzar |
 | preproducció | pla existent | — | no | **bloquejant** |
@@ -55,7 +55,7 @@ No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/
 - **IMPLEMENTAT:** existeixen els serveis base UC-28/29/29a i, en aquesta branca, primitives transaccionals de ledger per CREDIT_CREATE, REFUND_EXIT i COMPENSATION_ALLOCATION.
 - **VERIFICAT ESTÀTICAMENT:** contractes, wiring absent i proves existents han estat contrastats al repositori.
 - **IMPLEMENTAT A BRANCA:** orquestració de baixa i canvi de curs, autorització servidor, idempotència, ledger per inscripció, titularitat de saldo/compensació i auditoria operacional.
-- **PENDENT BLOQUEJANT:** productor/classificador UC-074, verificació externa automàtica del REFUND quan sigui exigible, proveniència física per tram del `INTERNAL_TRANSFER` quan hi ha múltiples fonts i E2E/preproducció.
+- **PENDENT BLOQUEJANT:** productor/classificador UC-074, verificació externa automàtica del REFUND quan sigui exigible i E2E/preproducció. La proveniència física per tram del ledger ja està implementada.
 
 ## 3. Inventari documental abans/després
 
@@ -433,11 +433,10 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 2. **UC006-GAP-P0-REFUND · Evidència externa del retorn.**  
    El flux diferencia `RETURN_PENDING`/evidència declarada de `REFUND`, però resta integrar verificació automàtica amb el proveïdor quan sigui viable i definir la política operativa formal.
 
-3. **UC006-GAP-P0-PROV · Proveniència exacta del transfer agregat.**  
-   `INTERNAL_TRANSFER` conserva quantitativament el dret A→B, però quan l'origen agrega múltiples `EXTERNAL_ALLOCATION`/compensacions cal conservar quin tram de cada font finança el transfer.
-
-4. **UC006-GAP-P0-E2E · Evidència executable.**  
+3. **UC006-GAP-P0-E2E · Evidència executable.**  
    Reexecutar CI amb runners funcionals i conservar prova MySQL + intranet + Moodle en `sif_test`/`sif_pre`.
+
+**Resolució 08/10 de l'antic GAP-P0-PROV:** `enrollment_fund_movement_provenance` particiona cada consumidor sobre fonts d'entrada concretes, valida reintents i manté la cadena en transfers successius.
 
 ### P1 — traça i integració
 
