@@ -14580,7 +14580,7 @@ class Intranet
    * @return Mostra totes les factures corresponents al cif. El header de la cerca
 	*			és $cercaPer.
    */
-	public function mostrarTotesFacturesUsuari_Factures( $dni, $cercaPer ) {
+	public function mostrarTotesFacturesUsuari_Factures( $dni, $cercaPer, $readOnly = false ) {
 		$tableFactures = "";
 
 		$conWeb = new ConnexioWeb();
@@ -14791,7 +14791,7 @@ class Intranet
 				<td>
 					<div class='d-flex flex-column flex-sm-row justify-content-center align-items-center w-100'>
 						<i id='info-".$resultats[$i][0]."' class='material-icons cns-informacio' title='Consulta la informació'>info</i>
-						<i id='anula-".$resultats[$i][0]."' class='material-icons ml-2 ".$classAnulaFactura."' title=\"".$titleAnulaFactura."\">cancel</i>
+						".($readOnly ? "" : "<i id='anula-".$resultats[$i][0]."' class='material-icons ml-2 ".$classAnulaFactura."' title=\"".$titleAnulaFactura."\">cancel</i>")."
 						<i id='factura-".$resultats[$i][0]."' class='fas fa-file-pdf ml-2 prev-factura' title='Previsualitza la factura'></i>
 					</div>
 				</td>
@@ -14812,7 +14812,7 @@ class Intranet
 				".$tableFactures."
 				</div>
 				".$this->__modalConsultaInformacio_Factures()."
-				".$this->__modalAnularFactura_Factures()."
+				".($readOnly ? "" : $this->__modalAnularFactura_Factures())."
 				".$this->__modalPrevisualitzaFactura_Factures()."
 			</div>
 		";
@@ -14896,7 +14896,7 @@ class Intranet
    * @brief Mostra el contingut de la informació d'una factura amb id $id en el modal
    * @return Mostra el contingut de la informació d'una factura amb id $id en el modal
    */
-	public function modalConsultaInformacio_Factures($id) {
+	public function modalConsultaInformacio_Factures($id, $readOnly = false) {
 		$conWeb = new ConnexioWeb();
 		$facturaTrobada = false;
 		$conWeb->connectarBD();
@@ -14970,7 +14970,7 @@ class Intranet
 		<div id='dades-factura' class='d-flex flex-column
 			justify-content-center align-items-center my-2'>
 			<p class='titol-apartat d-flex p-0 m-0'>Dades factura
-			<i class='material-icons ml-2 editar-apartat'>edit</i></p>
+			".($readOnly ? "" : "<i class='material-icons ml-2 editar-apartat'>edit</i>")."</p>
 			<div class='loading-wrapper hide'><div class='loading-content'></div></div>
 			<div class='result-success hide'></div>
 			<div class='apartat d-flex flex-column flex-md-row justify-content-center align-items-center mb-3 w-100'>
