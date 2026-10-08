@@ -20,9 +20,10 @@ final class JasomNovicePaymentGate
         }
 
         $stmt = $db->prepare(
-            "SELECT i.ID, i.CURS, i.A_PAGAR, i.PAGAMENT, i.FRACCIONAT, i.TIPUS_DESC, i.VALID_DESC, r.ID, r.VALIDAT
+            "SELECT i.ID, i.CURS, c.NOM_CURS, i.A_PAGAR, i.PAGAMENT, i.FRACCIONAT, i.TIPUS_DESC, i.VALID_DESC, r.ID, r.VALIDAT
              FROM inscripcions i
              LEFT JOIN recent_titulat r ON r.ID_INSC = i.ID
+             LEFT JOIN curs c ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS
              WHERE i.IDPAG = ?
                AND i.`INSC CURS` IN ('0', '1', 'M')
              LIMIT 2"
@@ -36,13 +37,14 @@ final class JasomNovicePaymentGate
             throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
         }
 
-        $stmt->bind_result($enrollmentId, $courseCode, $coursePrice, $alreadyPaid, $fractional, $discountType, $discountStatus, $noviceRowId, $noviceDecision);
+        $stmt->bind_result($enrollmentId, $courseCode, $courseTitle, $coursePrice, $alreadyPaid, $fractional, $discountType, $discountStatus, $noviceRowId, $noviceDecision);
         $stmt->fetch();
         $stmt->close();
 
         return self::authorizeEnrollment([
             'enrollment_id' => $enrollmentId,
             'course_code' => $courseCode,
+            'course_title' => $courseTitle,
             'course_price' => $coursePrice,
             'already_paid' => $alreadyPaid,
             'fractional' => (int) $fractional,
@@ -61,6 +63,10 @@ final class JasomNovicePaymentGate
             throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
         }
         $courseCode = (string) ($enrollment['course_code'] ?? '');
+        $courseTitle = trim((string) ($enrollment['course_title'] ?? ''));
+        if ($courseCode === '' || $courseTitle === '') {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
         $noviceDecision = $enrollment['novice_decision'] ?? null;
         if ($courseCode === 'JASOM' && ($enrollment['novice_row_present'] ?? false)) {
             // 0 = waiting for the secretary; 1 = approved; 2 = denied.
@@ -105,6 +111,7 @@ final class JasomNovicePaymentGate
             'idpag' => $idpag,
             'enrollment_id' => (int) ($enrollment['enrollment_id'] ?? 0),
             'course_code' => (string) $courseCode,
+            'course_title' => $courseTitle,
             'total_amount' => self::amount($total),
             'already_paid_amount' => self::amount($paid),
             'payment_amount' => self::amount($requested),
