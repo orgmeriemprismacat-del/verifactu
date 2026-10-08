@@ -426,8 +426,9 @@ else --send-production
  CLI->>CLI: endpoint = PRODUCTION_ENDPOINT
 end
 CLI->>PF: check(config)
-alt preflight no ready
- PF-->>CLI: ready=false
+CLI->>CLI: MigrationRunner.inspect(DB)
+alt schema incomplet o preflight no ready
+ PF-->>CLI: ready=false / SIF_SCHEMA_NOT_READY
  CLI-->>O: bloqueig
 else ready
  CLI->>W: crear worker amb submissionEnvironment=preproduction|production
