@@ -51,6 +51,7 @@ on:
       - "codi-drive/web-actual/inc/BrowserTokenExchangeAuthorization.php"
       - "codi-drive/web-actual/inc/GroupedPaymentLegacyCompatibility.php"
       - "codi-drive/web-actual/pagina_pagament_grup_automatic.php"
+      - "codi-drive/web-actual/PagamentGrupAutomatic.php"
       - "codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php"
       - "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php"
       - "codi-drive/web-actual/pagina_descompte_grup.php"
@@ -203,6 +204,7 @@ jobs:
           php -l codi-drive/web-actual/inc/BrowserTokenExchangeAuthorization.php
           php -l codi-drive/web-actual/inc/GroupedPaymentLegacyCompatibility.php
           php -l codi-drive/web-actual/pagina_pagament_grup_automatic.php
+          php -l codi-drive/web-actual/PagamentGrupAutomatic.php
           php -l codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php
           php -l codi-drive/web-actual/pagina_confirmacio_descompte_grup.php
           php -l codi-drive/web-actual/pagina_descompte_grup.php
