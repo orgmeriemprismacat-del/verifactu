@@ -115,6 +115,7 @@ final class FiscalCorrectionClassifier
                 $uuidFactura,
                 $classification['reason_code'],
                 $fingerprint,
+                $this->sourceEnvironment,
                 $classification['policy_version'],
                 $classification['invoice_type'],
                 $classification['rectification_mode']
