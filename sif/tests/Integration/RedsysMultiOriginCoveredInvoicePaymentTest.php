@@ -60,6 +60,47 @@ final class RedsysMultiOriginCoveredInvoicePaymentTest
         )->fetchColumn());
     }
 
+    public function testRejectsNewOrderAfterCoveredInvoiceIsFullyPaid(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issueMultiOriginUc004(
+            $db,
+            [1001 => '40.00', 1002 => '60.00']
+        );
+        $resolver = $this->resolver($db);
+
+        $resolver->registerIfCovered(
+            $db,
+            'UC003MULTIPAID1',
+            $this->snapshot(706, '100.00'),
+            $this->redsysPayload(
+                'UC003MULTIPAID1',
+                706,
+                [1001 => '40.00', 1002 => '60.00']
+            )
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $resolver): void {
+            $resolver->registerIfCovered(
+                $db,
+                'UC003MULTIPAID2',
+                $this->snapshot(707, '100.00'),
+                $this->redsysPayload(
+                    'UC003MULTIPAID2',
+                    707,
+                    [1001 => '40.00', 1002 => '60.00']
+                )
+            );
+        }, 409);
+
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_allocation'
+        )->fetchColumn());
+    }
+
     public function testRejectsPartialCoverageOfFrozenOriginSet(): void
     {
         $db = TestDatabase::fresh();
