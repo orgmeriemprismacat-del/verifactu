@@ -74,7 +74,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         }
         Assert::stringContainsString('$validDesc, $sifManaged = false,', $intranet);
         Assert::stringContainsString(
-            '$sifSeparateTargetIdPag = false)',
+            '$sifSeparateTargetIdPag = false, $sifExistingTargetId = null,',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$sifCourseChangeMarker = null)',
             $intranet
         );
         Assert::stringContainsString(
