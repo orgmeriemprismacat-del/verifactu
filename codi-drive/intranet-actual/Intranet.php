@@ -35161,7 +35161,17 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 								}
 								else $dateReclamat = '';
 
-								$buttonValidar = 	$this->obtenirLabel('reclamar-'.$idInsc, 'lightRed no_marcat pointer w-100', 'NO'.$this->obtenirIconaMaterials('', '', 'sentiment_very_dissatisfied', 'dona de baixa'));
+								$buttonValidar = getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') === '1'
+									? $this->obtenirLabel(
+										'reclamar-'.$idInsc,
+										'lightRed no_marcat pointer w-100',
+										'RECLAMAR'.$this->obtenirIconaMaterials('', '', 'payments', 'reclamació econòmica')
+									)
+									: $this->obtenirLabel(
+										'reclamar-'.$idInsc,
+										'lightRed no_marcat pointer w-100',
+										'NO'.$this->obtenirIconaMaterials('', '', 'sentiment_very_dissatisfied', 'dona de baixa')
+									);
 
 								$infoTable .= "<tr data-id-insc='".$idInsc."' ".$classAccess.">
 									".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $labels)."
@@ -35379,7 +35389,17 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 			}
 			else $dateReclamat = '';
 
-			$buttonValidar = 	$this->obtenirLabel('reclamar-'.$idInsc, 'lightRed no_marcat pointer w-100', 'NO'.$this->obtenirIconaMaterials('', '', 'sentiment_very_dissatisfied', 'dona de baixa'));
+			$buttonValidar = getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') === '1'
+									? $this->obtenirLabel(
+										'reclamar-'.$idInsc,
+										'lightRed no_marcat pointer w-100',
+										'RECLAMAR'.$this->obtenirIconaMaterials('', '', 'payments', 'reclamació econòmica')
+									)
+									: $this->obtenirLabel(
+										'reclamar-'.$idInsc,
+										'lightRed no_marcat pointer w-100',
+										'NO'.$this->obtenirIconaMaterials('', '', 'sentiment_very_dissatisfied', 'dona de baixa')
+									);
 				$table .= "<tr data-id-insc='".$idInsc."' ".$classAccess.">
 					".$this->mostrarFilaTaulaResponsive($titolsInscr[0], $labels)."
 					".$this->mostrarFilaTaulaResponsive($titolsInscr[1], $any)."
