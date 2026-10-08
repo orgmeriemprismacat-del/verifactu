@@ -157,20 +157,20 @@ La infraestructura no és el problema principal: el buit és la **integració ob
 
 | ID | Peça | Estat |
 | --- | --- | --- |
-| C-01 | `Uc006Controller`/command segur | FALTA |
-| C-02 | `Uc006DecisionService` o equivalent | FALTA |
+| C-01 | Command/endpoint segur UC-006 | **IMPLEMENTAT** · baixa + canvi de curs |
+| C-02 | Servei de decisió/orquestració equivalent | **IMPLEMENTAT** · cancellation + `CourseChangeCommandService` |
 | C-03 | Disponibilitat quantitativa per inscripció | **IMPLEMENTADA** · `availableAmountForInscription()` |
 | C-04 | Refund vinculat a inscripció | **IMPLEMENTAT OPCIONAL** · `REFUND_EXIT` amb rollback |
 | C-05 | Alta saldo consumint dret origen | **IMPLEMENTADA OPCIONAL** · `CREDIT_CREATE` |
 | C-06 | Idempotència tècnica de `createCredit()` | **IMPLEMENTADA** |
 | C-07 | `UUID_CREDIT` al ledger i aplicació a inscripció | **IMPLEMENTAT** · FK + `COMPENSATION_ALLOCATION` |
-| C-08 | Política de titularitat saldo/refund/factura | FALTA · BLOQUEJANT |
+| C-08 | Política de titularitat saldo/factura | **IMPLEMENTADA** · guard fiscal + NIF/nom normalitzat + target binding |
 | C-09 | Evidència externa de refund / pending-confirmed | FALTA GENÈRIC |
 | C-10 | Wiring de `PaymentActionGateway` | **PARCIAL** · `REALLOCATE`/`UNALLOCATE` implementats; resta refund/saldo/compensació/controller |
-| C-11 | Wiring amb baixa | FALTA |
+| C-11 | Wiring amb baixa | **IMPLEMENTAT** |
 | C-12 | Primitiva `INTERNAL_TRANSFER` | **IMPLEMENTADA** · builder + servei + repo + CLI + proves |
 | C-12c | `REVERSAL` de transfer | **IMPLEMENTAT RESTRINGIT** · només `INTERNAL_TRANSFER`, amb guard de disponible |
-| C-12b | Wiring amb canvi curs / coordinator | FALTA |
+| C-12b | Wiring amb canvi curs / coordinator | **IMPLEMENTAT** · `ECONOMIC_PENDING` + executor |
 | C-12d | Proveniència exacta transfer→cobrament origen | FALTA · model/partició per tram |
 | C-13 | Separació definitiva UI “A TORNAR” | FALTA |
 | C-14 | Sync llegat post-COMMIT | FALTA / CAL VALIDAR |
