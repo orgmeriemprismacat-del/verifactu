@@ -334,3 +334,14 @@ Aquests guards converteixen el mode mutador en **quàdruple gate**: entorn admè
 | UC010-AUD-48 | Alta | la taula històrica `sif_declaration` tenia `STATUS DEFAULT 'ACTIVE'`, però el repositori/preflight UC-010 només reconeix `APPROVED`; una fila antiga podia quedar invisible al contracte actual | migració `2026_10_08_000003_normalize_uc010_declaration_status.sql`: desactiva temporalment triggers, normalitza `ACTIVE→APPROVED`, fixa default `APPROVED`, afegeix `CHECK (STATUS='APPROVED')` i restaura immutabilitat |
 
 La regressió intenta inserir directament una nova fila `ACTIVE` i exigeix error SQL.
+
+
+## 21. Continuació 2026-10-08 · state machine física de versió
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-49 | Alta | el singleton detectava incoherències en preflight, però SQL directe encara podia apuntar-lo a una `DRAFT` o deixar-lo `NULL` mentre existia una `ACTIVE` | `trg_sif_version_state_validate_pointer` exigeix pointer NULL només sense ACTIVE i pointer no NULL cap a una versió `ACTIVE` |
+| UC010-AUD-50 | Crítica | `sif_version` es descrivia com identitat/evidència immutable, però SQL directe podia reescriure Git/artifact/config/database/idempotència o esborrar una DRAFT | triggers d'INSERT/UPDATE/DELETE: alta només DRAFT, camps d'identitat/evidència immutables i no-delete |
+| UC010-AUD-51 | Alta | el `CHECK` limitava els noms d'estat però no les transicions; SQL directe podia fer `DRAFT→SUPERSEDED` o altres salts | `trg_sif_version_validate_update` només admet `DRAFT→ACTIVE→SUPERSEDED` i exigeix `ACTIVATED_AT` quan entra a ACTIVE |
+
+La prova de corrupció de pointer continua existint com a defensa en profunditat: elimina el trigger només dins la BD efímera de test, força una incoherència legacy i comprova que el preflight també la detecta.
