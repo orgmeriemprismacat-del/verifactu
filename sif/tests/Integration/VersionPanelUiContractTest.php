@@ -75,6 +75,24 @@ final class VersionPanelUiContractTest
         }
     }
 
+    public function testPreproductionVerifierIsReadOnlyAndEnvironmentGuarded(): void
+    {
+        $script = $this->read('scripts/verify-version-governance-preproduction.php');
+
+        Assert::stringContainsString("'uc-010-preproduction-verification-read-only'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString('preflight-version-governance.php', $script);
+        Assert::stringContainsString('verify-version-governance-evidence.php', $script);
+        Assert::stringContainsString('uuid_version_valid', $script);
+
+        foreach (['INSERT INTO', 'UPDATE sif_version', 'DELETE FROM sif_version'] as $forbidden) {
+            if (str_contains($script, $forbidden)) {
+                Assert::fail('UC-010 preproduction verifier must remain read-only: ' . $forbidden);
+            }
+        }
+    }
+
     public function testIntranetLaunchIsAllowlistedForVersions(): void
     {
         $page = $this->read('../codi-drive/intranet-actual/sif-verifactu.php');
