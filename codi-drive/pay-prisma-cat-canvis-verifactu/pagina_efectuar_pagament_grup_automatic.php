@@ -335,6 +335,16 @@ if ($validatedPackCheckout !== null) {
          $importPagare = (float) $validatedPackCheckout['payment_amount'];
          $importPagat = (float) $validatedPackCheckout['already_paid_amount'];
          $frac = 0;
+      } elseif ($validatedGroupCheckout !== null) {
+         $idPag = (int) $validatedGroupCheckout['idpag'];
+         $tipusInsc = 'G';
+         $email = (string) (
+            $validatedGroupCheckout['snapshot']['responsible']['CORREU'] ?? ''
+         );
+         $importAPagar = (string) $validatedGroupCheckout['total_amount'];
+         $importPagare = (float) $validatedGroupCheckout['payment_amount'];
+         $importPagat = (float) $validatedGroupCheckout['already_paid_amount'];
+         $frac = 0;
       }
 
       $titular=stripslashes($nomTitularPag);
