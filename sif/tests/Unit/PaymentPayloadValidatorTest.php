@@ -287,6 +287,37 @@ final class PaymentPayloadValidatorTest
         );
     }
 
+    public function testInstallmentRejectsNonIntegerEnrollmentIdentifiers(): void
+    {
+        foreach (['1e3', '10.0', '0', '-1', 10.0] as $invalidId) {
+            $payload = $this->validPayload();
+            $payload['inscription_id'] = $invalidId;
+            $payload['allocations'][0]['allocation_type'] = 'INSTALLMENT_PAYMENT';
+
+            $exception = Assert::throws(
+                SifException::class,
+                static fn () => (new PaymentPayloadValidator())->validate($payload),
+                422
+            );
+
+            Assert::same(
+                'Installment payment requires inscription_id',
+                $exception->getMessage()
+            );
+        }
+    }
+
+    public function testInstallmentAcceptsPositiveIntegerEnrollmentIdentifier(): void
+    {
+        $payload = $this->validPayload();
+        $payload['inscription_id'] = '10';
+        $payload['allocations'][0]['allocation_type'] = 'INSTALLMENT_PAYMENT';
+
+        $validated = (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('10', $validated['inscription_id']);
+    }
+
     public function testAmountsWithMoreThanTwoDecimalsAreRejected(): void
     {
         $payload = $this->validPayload();
