@@ -40,6 +40,15 @@ final class RedsysCallbackService
 
             $this->assertMatchesIntent($intent, $payload);
             $status = $this->statusForResponseCode($payload['response_code']);
+            if ($status === 'VALIDATED'
+                && (string) ($intent['SOURCE_TYPE'] ?? '') === 'CURS'
+                && $this->intentExpired($intent)
+                && $this->notifications->findByDsOrder($db, $payload['ds_order']) === null
+            ) {
+                throw SifException::conflict(
+                    'Authorized callback arrived for an expired Redsys course intent'
+                );
+            }
             $record = $this->notifications->recordReceived(
                 $db,
                 $payload['ds_order'],
@@ -139,6 +148,22 @@ final class RedsysCallbackService
         if (!$matches) {
             throw SifException::validation('Redsys callback does not match payment intent');
         }
+    }
+
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false;
+        }
+
+        try {
+            $expiresAt = new \DateTimeImmutable($raw, new \DateTimeZone('UTC'));
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return $expiresAt <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     private function decimalCents(mixed $value, string $message): int
