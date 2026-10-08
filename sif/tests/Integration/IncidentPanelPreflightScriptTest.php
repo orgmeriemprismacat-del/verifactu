@@ -38,6 +38,8 @@ final class IncidentPanelPreflightScriptTest
         $result = ScriptRunner::run('scripts/preflight-incidents-panel.php', [
             'SIF_INCIDENT_READ_ROLES' => '',
             'SIF_INCIDENT_MANAGE_ROLES' => '',
+            'SIF_INCIDENT_OPEN_ROLES' => '',
+            'SIF_COURSE_CHANGE_WRITE_ROLES' => '',
             'SIF_INTERNAL_API_KEY_ID' => 'internal',
             'SIF_INTERNAL_API_SECRET' => 'short',
             'SIF_PANEL_LAUNCH_KEY_ID' => 'panel',
