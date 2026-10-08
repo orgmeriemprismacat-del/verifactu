@@ -87,7 +87,7 @@ L'últim baseline global verd anterior al hardening és:
 - `1343 passed / 0 failed`;
 - inclou lifecycle, concurrència, HMAC, panell, preflight, evidence gate, manager E2E, Redsys i AEAT vinculats al UC-008.
 
-Els workflows del PR #236 han acabat en aproximadament 3–4 segons sense cap step disponible. En el re-run de `SIF PHP MySQL tests`, el job retorna `runner_id=0`, `runner_name=""` i `steps=[]`, és a dir, no arriba a assignar-se cap runner ni a executar codi. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
+Els workflows del PR #236 han acabat en aproximadament 3–4 segons sense cap step disponible. En concret, el run `37746294071` de **SIF PHP MySQL tests** sobre `2768a2e21f0bf5b1d79955fe90ff05d9d20de14b` crea el job `113208462556`, però GitHub retorna `runner_id=0`, `runner_name=""`, `runner_group_id=0` i `steps=[]`. En el re-run de `SIF PHP MySQL tests`, el job retorna `runner_id=0`, `runner_name=""` i `steps=[]`, és a dir, no arriba a assignar-se cap runner ni a executar codi. Han fallat simultàniament workflows independents (SIF, Intranet AO i diversos UC), reproduint el patró observat al main. No hi ha evidència per atribuir aquest error al codi UC-008.
 
 Per tant:
 
