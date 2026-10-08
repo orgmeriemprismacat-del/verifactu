@@ -222,7 +222,7 @@ final class UsocCourseChangeLegacyHandoffServiceTest
                 'TIPUS_DESC' => 4,
                 'VALID_DESC' => 1,
                 'INSC CURS' => '0',
-                'OBS' => 'Canvi de curs [SIF-USOC-CC:' . str_repeat('a', 32) . ']',
+                'OBSERVACIONS' => 'Canvi de curs [SIF-USOC-CC:' . str_repeat('a', 32) . ']',
             ],
         ]);
     }
