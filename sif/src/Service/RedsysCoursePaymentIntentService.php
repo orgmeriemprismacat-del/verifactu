@@ -204,6 +204,12 @@ final class RedsysCoursePaymentIntentService
         string $candidateOrder,
         string $candidateExpiresAt
     ): array {
+        if ($this->intentRecords->hasReviewNotificationForSource($db, 'CURS', $sourceId)) {
+            throw SifException::conflict(
+                'A Redsys course payment requires manual review before another checkout'
+            );
+        }
+
         if ($this->intentRecords->hasValidatedUnprocessedNotificationForSource($db, 'CURS', $sourceId)) {
             throw SifException::conflict(
                 'A validated Redsys course payment is still being processed'
