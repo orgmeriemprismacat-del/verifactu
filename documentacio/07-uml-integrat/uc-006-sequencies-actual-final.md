@@ -16,6 +16,7 @@ sequenceDiagram
     participant API as course-changes/manage.php
     participant C as CourseChangeCommandService
     participant E as CourseChangeEconomicExecutionService
+    participant B as TargetInvoiceBinding
     participant F as UC-074/UC-005
     participant M as Moodle
 
@@ -33,6 +34,10 @@ sequenceDiagram
     alt economia pendent
         UI->>API: economic_complete(target_id, evidència)
         API->>E: execute()
+        opt APPLY_CREDIT amb factura reemesa
+            E->>B: validar ISSUED + total + titular
+            B->>B: crear/reutilitzar fact_rels + context
+        end
         E-->>UI: ACADEMIC_PENDING
     end
     UI->>L: finalitzar origen
