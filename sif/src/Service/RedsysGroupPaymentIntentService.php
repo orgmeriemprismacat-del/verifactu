@@ -136,7 +136,8 @@ final class RedsysGroupPaymentIntentService
                     $requestedAmount,
                     $totalCents,
                     $paidBeforeCents,
-                    $pendingBeforeCents
+                    $pendingBeforeCents,
+                    (array) ($invoicePayload['billing'] ?? [])
                 );
             }
 
@@ -191,7 +192,8 @@ final class RedsysGroupPaymentIntentService
                 $requestedAmount,
                 $totalCents,
                 $paidBeforeCents,
-                $pendingBeforeCents
+                $pendingBeforeCents,
+                (array) ($invoicePayload['billing'] ?? [])
             );
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $sifDb->inTransaction()) {
@@ -320,8 +322,17 @@ final class RedsysGroupPaymentIntentService
         string $amount,
         int $totalCents,
         int $paidBeforeCents,
-        int $pendingBeforeCents
+        int $pendingBeforeCents,
+        array $billing
     ): array {
+        $name = trim((string) ($billing['name'] ?? ''));
+        $nif = trim((string) ($billing['nif'] ?? ''));
+        if ($name === '' || $nif === '') {
+            throw SifException::conflict(
+                'Group authoritative billing identity is incomplete'
+            );
+        }
+
         return [
             'uuid_operation' => $uuidOperation,
             'idpag' => $idpag,
@@ -329,6 +340,11 @@ final class RedsysGroupPaymentIntentService
             'total_amount' => $this->amount($totalCents),
             'paid_before' => $this->amount($paidBeforeCents),
             'pending_before' => $this->amount($pendingBeforeCents),
+            'billing' => [
+                'name' => $name,
+                'nif' => $nif,
+                'email' => trim((string) ($billing['email'] ?? '')),
+            ],
         ];
     }
 
