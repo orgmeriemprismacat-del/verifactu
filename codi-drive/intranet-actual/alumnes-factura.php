@@ -24,7 +24,6 @@ else {
                 (string) (
                     getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
                         ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
-                        ?: getenv('SIF_RECTIFICATION_WRITE_ROLES')
                         ?: ''
                 )
             )
