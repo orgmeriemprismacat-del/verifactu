@@ -151,6 +151,19 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 
+### GAP09-39 — el panell no mostrava entorn/release de l'intent
+
+**Problema:** el read model ja retornava `ENVIRONMENT`, però la taula d'intents no el mostrava; el nou `RELEASE_ID` tampoc formava part de la projecció operativa. Això dificultava distingir visualment un intent TEST d'un PROD i identificar la release productiva autoritzada.
+
+**Correcció:**
+- `AeatOperationsReadRepository::detail()` inclou `RELEASE_ID`;
+- la UI d'intents mostra `Entorn AEAT` i `Release`;
+- TEST mostra `preproduction` i release buida;
+- PROD mostra `production` i el `release_id` ancorat;
+- no s'exposa `RELEASE_GATE_FILE`, XML, payload ni hash privat de resposta;
+- tests de read model i contracte UI cobreixen la projecció.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
