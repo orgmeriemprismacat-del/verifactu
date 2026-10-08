@@ -12,6 +12,11 @@ include ('../../Mail.php');
 include ('../../inc/missatgesError.php');
 include ('../../LegacyInvoiceMutationAuthorization.php');
 include ('../../LegacyUsocLifecycleGuard.php');
+require_once ('../../LegacyUsocCourseChangePricingSourceInterface.php');
+require_once ('../../LegacyUsocCourseChangePricingMysqlSource.php');
+require_once ('../../LegacyUsocCourseChangePricingResolver.php');
+require_once ('../../SifAuthenticatedActor.php');
+require_once ('../../SifInternalUsocClient.php');
 require_once ('../../SifInternalApiClient.php');
 session_start();
 
@@ -34,7 +39,7 @@ function loadLegacyCourseChangeSource(int $idInsc): array
 
     try {
         $stmt = $conWeb->prepare(
-            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU
+            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU, IDPAG
              FROM inscripcions WHERE ID = ? LIMIT 1"
         );
         $stmt->bind_param("i", $idInsc);
@@ -44,7 +49,7 @@ function loadLegacyCourseChangeSource(int $idInsc): array
             $conWeb->closeStmt();
             throw new RuntimeException('Error: inscripció origen no trobada o ambigua.', 409);
         }
-        $stmt->bind_result($course, $amount, $paid, $discountType, $discountStatus, $dni, $email);
+        $stmt->bind_result($course, $amount, $paid, $discountType, $discountStatus, $dni, $email, $idpag);
         $stmt->fetch();
         $conWeb->closeStmt();
 
@@ -56,6 +61,7 @@ function loadLegacyCourseChangeSource(int $idInsc): array
             'discount_status' => (int) $discountStatus,
             'dni' => trim((string) $dni),
             'email' => trim((string) $email),
+            'idpag' => (int) $idpag,
         ];
     } finally {
         $conWeb->desconectarBD();
@@ -231,6 +237,92 @@ function sifCourseChangeResponseOk(array $response): bool
     return $status >= 200 && $status < 300 && ($response['ok'] ?? false) === true;
 }
 
+
+function normalizeUc013CourseChangeMoney(mixed $value, string $field): string
+{
+    $text = str_replace(',', '.', trim((string) $value));
+    if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $text) !== 1) {
+        throw new RuntimeException('Error: import USOC no vàlid per a ' . $field . '.', 422);
+    }
+
+    [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
+    $cents = ((int) $whole * 100)
+        + (int) substr(str_pad($decimals, 2, '0'), 0, 2);
+
+    return intdiv($cents, 100)
+        . '.'
+        . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+}
+
+function findLegacyUsocCourseChangeTargetByMarker(string $marker): ?array
+{
+    $marker = trim($marker);
+    if (preg_match('/^SIF-USOC-CC:[a-f0-9]{32}$/D', $marker) !== 1) {
+        throw new RuntimeException('Error: marcador USOC no vàlid.', 409);
+    }
+
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $needle = '%[' . $marker . ']%';
+        $stmt = $conWeb->prepare(
+            "SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
+                    TIPUS_DESC, VALID_DESC, `INSC CURS`, OBS
+             FROM inscripcions
+             WHERE OBS LIKE ?
+             ORDER BY ID DESC
+             LIMIT 3"
+        );
+        $stmt->bind_param("s", $needle);
+        $stmt->execute();
+        $stmt->store_result();
+
+        if ($stmt->num_rows() > 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: hi ha més d’una matrícula destí per al mateix checkpoint USOC.',
+                409
+            );
+        }
+        if ($stmt->num_rows() === 0) {
+            $conWeb->closeStmt();
+            return null;
+        }
+
+        $stmt->bind_result(
+            $id,
+            $idpag,
+            $year,
+            $month,
+            $course,
+            $amount,
+            $paid,
+            $discountType,
+            $discountStatus,
+            $status,
+            $obs
+        );
+        $stmt->fetch();
+        $conWeb->closeStmt();
+
+        return [
+            'id' => (int) $id,
+            'idpag' => (int) $idpag,
+            'year' => (string) $year,
+            'month' => (string) $month,
+            'course' => (string) $course,
+            'amount' => normalizeUc013CourseChangeMoney($amount, 'total destí'),
+            'paid' => normalizeUc013CourseChangeMoney($paid, 'pagament destí'),
+            'discount_type' => (int) $discountType,
+            'discount_status' => (int) $discountStatus,
+            'status' => (string) $status,
+            'obs' => (string) $obs,
+        ];
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
 $usuariDeserialitzat = false;
 $intranetDeserialitzada = false;
 
@@ -284,12 +376,6 @@ try {
     }
     $idInsc = (int) $idInscRaw;
 
-    (new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
-        $_SESSION['usuari'],
-        $idInsc,
-        'course_change'
-    );
-
     $anyC = (string) ($_POST['any'] ?? '');
     $mesC = (string) ($_POST['mes'] ?? '');
     $cursC = trim((string) ($_POST['curs'] ?? ''));
@@ -324,6 +410,310 @@ try {
     $source = loadLegacyCourseChangeSource($idInsc);
     $tipusDesc = (string) $source['discount_type'];
     $validDesc = (string) $source['discount_status'];
+
+    $isValidatedUsoc = (int) $tipusDesc === 4 && (int) $validDesc === 1;
+
+    if ($isValidatedUsoc) {
+        if (getenv('SIF_USOC_UI_ENABLED') !== '1') {
+            http_response_code(503);
+            throw new RuntimeException(
+                'Error: el canvi de curs USOC està deshabilitat per configuració.'
+            );
+        }
+
+        if (
+            filter_var(
+                $numeroCanvi,
+                FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 0, 'max_range' => 4]]
+            ) === false
+        ) {
+            http_response_code(422);
+            throw new RuntimeException('Error: número de canvi USOC no vàlid.');
+        }
+
+        $pricing = (new LegacyUsocCourseChangePricingResolver(
+            new LegacyUsocCourseChangePricingMysqlSource()
+        ))->resolve(
+            $idInsc,
+            $anyC,
+            $mesC,
+            $cursC,
+            (int) $numeroCanvi
+        );
+
+        if (
+            (int) ($source['idpag'] ?? 0) <= 0
+            || (int) ($pricing['idpag'] ?? 0) !== (int) $source['idpag']
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la identitat IDPAG USOC ha canviat abans de confirmar.'
+            );
+        }
+
+        [$actorIdUsoc, $rolesUsoc] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
+
+        $semantic = [
+            'id_insc' => $idInsc,
+            'idpag' => (int) $pricing['idpag'],
+            'change_number' => (int) $numeroCanvi,
+            'year' => (string) ($pricing['target']['year'] ?? ''),
+            'month' => (string) ($pricing['target']['month'] ?? ''),
+            'course' => (string) ($pricing['target']['course'] ?? ''),
+            'price_id' => (int) ($pricing['target']['price_id'] ?? 0),
+            'target_standard_course_amount' =>
+                (string) ($pricing['target']['target_standard_course_amount'] ?? ''),
+            'target_student_course_amount' =>
+                (string) ($pricing['target']['target_student_course_amount'] ?? ''),
+            'management_fee' =>
+                (string) ($pricing['target']['management_fee'] ?? ''),
+        ];
+        $semanticJson = json_encode(
+            $semantic,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+        $requestIdUsoc = 'uc013-course-change-' . $idInsc . '-'
+            . substr(hash('sha256', $semanticJson), 0, 32);
+        $markerUsoc = 'SIF-USOC-CC:' . substr(hash('sha256', $requestIdUsoc), 0, 32);
+
+        $context = $_SESSION['sif_usoc_course_change'] ?? null;
+        if (
+            !is_array($context)
+            || (string) ($context['request_id'] ?? '') !== $requestIdUsoc
+            || (int) ($context['source_id_insc'] ?? 0) !== $idInsc
+            || (int) ($context['source_idpag'] ?? 0) !== (int) $pricing['idpag']
+            || (string) ($context['reservation_marker'] ?? '') !== $markerUsoc
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: cal recalcular i confirmar el preview USOC abans de continuar.'
+            );
+        }
+
+        $usocClient = new SifInternalUsocClient();
+        $prepareResponse = $usocClient->prepareCourseChange(
+            $actorIdUsoc,
+            $rolesUsoc,
+            $idInsc,
+            (int) $pricing['idpag'],
+            $requestIdUsoc,
+            $pricing['target']
+        );
+        $prepareStatus = (int) ($prepareResponse['_http_status'] ?? 0);
+        unset($prepareResponse['_http_status']);
+        if (
+            $prepareStatus < 200
+            || $prepareStatus >= 300
+            || ($prepareResponse['ok'] ?? false) !== true
+            || !is_array($prepareResponse['preparation'] ?? null)
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: el checkpoint USOC ja no és executable; torna a revisar el canvi.'
+            );
+        }
+
+        $preparation = $prepareResponse['preparation'];
+        $preview = $preparation['preview'] ?? null;
+        $target = is_array($preview) ? ($preview['target'] ?? null) : null;
+        if (!is_array($target)) {
+            http_response_code(409);
+            throw new RuntimeException('Error: checkpoint USOC incomplet.');
+        }
+
+        $targetStudentTotal = normalizeUc013CourseChangeMoney(
+            $target['target_student_total'] ?? null,
+            'total alumne destí'
+        );
+        if (
+            normalizeUc013CourseChangeMoney(
+                $context['target_student_total'] ?? null,
+                'total congelat destí'
+            ) !== $targetStudentTotal
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: l’import destí ha canviat després de preparar el checkpoint USOC.'
+            );
+        }
+
+        $targetRow = findLegacyUsocCourseChangeTargetByMarker($markerUsoc);
+        if ($targetRow === null) {
+            $studentCourseAmount = normalizeUc013CourseChangeMoney(
+                $target['target_student_course_amount'] ?? null,
+                'part alumne del curs'
+            );
+            $managementFee = normalizeUc013CourseChangeMoney(
+                $target['management_fee'] ?? '0',
+                'despeses de gestió'
+            );
+
+            $obsUsoc = trim($obsCanvi . ' [' . $markerUsoc . ']');
+
+            ob_start();
+            try {
+                $targetEnrollmentId = $_SESSION['intranet']->realitzarCanviCurs_modalCanviCurs(
+                    $idInsc,
+                    $anyC,
+                    $mesC,
+                    $cursC,
+                    $numeroCanvi,
+                    $studentCourseAmount,
+                    '0.00',
+                    $targetStudentTotal,
+                    $managementFee,
+                    $obsUsoc,
+                    $motiuCanvi,
+                    'true',
+                    '4',
+                    '1',
+                    true
+                );
+            } finally {
+                ob_end_clean();
+            }
+
+            if (!is_int($targetEnrollmentId) && !ctype_digit((string) $targetEnrollmentId)) {
+                http_response_code(409);
+                throw new RuntimeException(
+                    'Error: l’adaptador acadèmic USOC no ha retornat la matrícula destí.'
+                );
+            }
+
+            $targetRow = findLegacyUsocCourseChangeTargetByMarker($markerUsoc);
+            if (
+                $targetRow === null
+                || (int) $targetRow['id'] !== (int) $targetEnrollmentId
+            ) {
+                http_response_code(409);
+                throw new RuntimeException(
+                    'Error: no s’ha pogut recuperar durablement la matrícula destí USOC.'
+                );
+            }
+        }
+
+        if (
+            (int) $targetRow['idpag'] <= 0
+            || (int) $targetRow['idpag'] === (int) $pricing['idpag']
+            || (string) $targetRow['year'] !== (string) ($pricing['target']['year'] ?? '')
+            || (string) $targetRow['month'] !== (string) ($pricing['target']['month'] ?? '')
+            || (string) $targetRow['course'] !== (string) ($pricing['target']['course'] ?? '')
+            || (string) $targetRow['amount'] !== $targetStudentTotal
+            || (string) $targetRow['paid'] !== '0.00'
+            || (int) $targetRow['discount_type'] !== 4
+            || (int) $targetRow['discount_status'] !== 1
+            || !str_contains((string) $targetRow['obs'], '[' . $markerUsoc . ']')
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la matrícula destí USOC no coincideix amb el checkpoint congelat.'
+            );
+        }
+
+        $bindingResponse = $usocClient->bindCourseChangeDestination(
+            $actorIdUsoc,
+            $rolesUsoc,
+            $requestIdUsoc,
+            $idInsc,
+            (int) $pricing['idpag'],
+            (int) $targetRow['id'],
+            (int) $targetRow['idpag'],
+            $markerUsoc,
+            $targetStudentTotal
+        );
+        $bindingStatus = (int) ($bindingResponse['_http_status'] ?? 0);
+        unset($bindingResponse['_http_status']);
+        if (
+            $bindingStatus < 200
+            || $bindingStatus >= 300
+            || ($bindingResponse['ok'] ?? false) !== true
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: no s’ha pogut vincular la matrícula destí al checkpoint USOC.'
+            );
+        }
+
+        $context['destination_id_insc'] = (int) $targetRow['id'];
+        $context['destination_idpag'] = (int) $targetRow['idpag'];
+        $_SESSION['sif_usoc_course_change'] = $context;
+
+        $handoffResponse = $usocClient->confirmCourseChangeLegacyHandoff(
+            $actorIdUsoc,
+            $rolesUsoc,
+            $requestIdUsoc
+        );
+        $handoffStatus = (int) ($handoffResponse['_http_status'] ?? 0);
+        unset($handoffResponse['_http_status']);
+        $handoff = $handoffResponse['handoff'] ?? null;
+        if (
+            $handoffStatus < 200
+            || $handoffStatus >= 300
+            || ($handoffResponse['ok'] ?? false) !== true
+            || !is_array($handoff)
+            || ($handoff['completed'] ?? false) !== true
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la BD legacy no confirma durablement el canvi de curs USOC.'
+            );
+        }
+
+        $context['legacy_completed'] = true;
+        $_SESSION['sif_usoc_course_change'] = $context;
+
+        $effectiveAt = trim((string) ($context['effective_at'] ?? ''));
+        if ($effectiveAt === '') {
+            $effectiveAt = trim((string) ($preparation['created_at'] ?? ''));
+        }
+        if ($effectiveAt === '') {
+            http_response_code(409);
+            throw new RuntimeException('Error: falta la data estable del checkpoint USOC.');
+        }
+
+        $executionResponse = $usocClient->executeCourseChange(
+            $actorIdUsoc,
+            $rolesUsoc,
+            $requestIdUsoc,
+            $idInsc,
+            (int) $pricing['idpag'],
+            (int) $targetRow['id'],
+            ['effective_at' => $effectiveAt]
+        );
+        $executionStatus = (int) ($executionResponse['_http_status'] ?? 0);
+        unset($executionResponse['_http_status']);
+        $execution = $executionResponse['execution'] ?? null;
+        if (
+            $executionStatus < 200
+            || $executionStatus >= 300
+            || ($executionResponse['ok'] ?? false) !== true
+            || !is_array($execution)
+            || (string) ($execution['state'] ?? '') !== 'COMPLETED'
+        ) {
+            $error = trim((string) ($executionResponse['error'] ?? ''));
+            http_response_code(
+                $executionStatus >= 400 && $executionStatus <= 599
+                    ? $executionStatus
+                    : 503
+            );
+            throw new RuntimeException(
+                $error !== ''
+                    ? 'Error: ' . $error
+                    : 'Error: el SIF no ha pogut finalitzar el canvi de curs USOC.'
+            );
+        }
+
+        unset($_SESSION['sif_usoc_course_change']);
+        echo 'OK|UC013_SIF_COMPLETED|TARGET_INSC:' . (int) $targetRow['id'];
+        return;
+    }
+
+    (new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
+        $_SESSION['usuari'],
+        $idInsc,
+        'course_change'
+    );
 
     $proposedTargetAmount = normalizeLegacyCourseChangeMoney($apagarC, 'preu final destí');
 
