@@ -140,9 +140,14 @@ final class GroupParticipantRemovalCanonicalBridge
                 'UC-016B participant funds distributed among multiple approved destinations';
         }
         if ($economicAction === 'NO_RETURN' && $decision['economic_reason'] === '') {
-            throw SifException::validation(
-                'Non-return group cancellation requires an explicit economic reason'
-            );
+            if ($available === 0) {
+                $decision['economic_reason'] =
+                    'Sense fons atribuïts disponibles segons el ledger SIF';
+            } else {
+                throw SifException::validation(
+                    'Non-return group cancellation requires an explicit economic reason'
+                );
+            }
         }
 
         return $decision;
