@@ -254,6 +254,8 @@ Execucions observades sobre aquest head:
 
 Conclusió: **NO EXECUTAT PER INFRAESTRUCTURA DE RUNNER**. No hi ha evidència d'un test PHP/MySQL fallit en aquesta branca, però tampoc hi ha evidència verda nova. El PR ha de continuar draft.
 
+**Reintent manual 08/10:** s'ha ordenat reexecutar el job UC-014 del run `37776571126`. GitHub ha acceptat el rerun i ha creat el job `113310094437`, que ha tornat a finalitzar `failure` amb `steps=[]` i sense logs de test. Això confirma que el segon intent tampoc ha arribat a executar el runner/test suite.
+
 ## 8. Pendent abans de fusionar aquesta branca
 
 1. Executar realment `php sif/tests/run-uc014-tests.php` o el workflow equivalent amb runner funcional.
