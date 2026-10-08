@@ -50,7 +50,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - `run-aeat-worker.php` el deriva del mode seleccionat: TEST → `preproduction`, PROD → `production`;
 - prova de regressió: un worker configurat com `production` ha de persistir `aeat_submission_attempt.ENVIRONMENT='production'`.
 
-**Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
+**Estat:** TANCAT EN CODI · CI HEAD NO EXECUTAT.
 
 **Compatibilitat BD:** la taula existent defineix `ENVIRONMENT VARCHAR(20) NOT NULL`; `preproduction` i `production` hi caben i no cal una migració addicional.
 
@@ -60,7 +60,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Correcció:** s'incorpora al runner focalitzat.
 
-**Estat:** TANCAT EN CODI · PENDENT CI DEL HEAD.
+**Estat:** TANCAT EN CODI · CI HEAD NO EXECUTAT.
 
 ### GAP09-31 — variable de mode inconsistent a la documentació
 
@@ -91,7 +91,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - production fixa l'endpoint PROD canònic i conserva el release gate;
 - `AeatWorkerPreflightScriptTest` comprova aquests contractes.
 
-**Estat:** TANCAT DOC + TEST · PENDENT EXECUCIÓ CI.
+**Estat:** TANCAT DOC + TEST · CI HEAD NO EXECUTAT.
 ### GAP09-33 — workflow UC-009 no cobria tota la frontera runtime
 
 **Correcció:**
@@ -99,7 +99,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - lint explícit de `AeatReleaseGate`, `SerialWorker`, `AeatPreflight`, scripts worker/preflight;
 - runner focalitzat amb release gate.
 
-**Estat:** TANCAT EN CONFIGURACIÓ CI · PENDENT EXECUCIÓ.
+**Estat:** TANCAT EN CONFIGURACIÓ CI · CI HEAD NO EXECUTAT.
 
 ### GAP09-35 — conciliació d'evidència no vinculava entorn i endpoint
 
