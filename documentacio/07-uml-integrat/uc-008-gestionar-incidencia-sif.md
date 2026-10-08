@@ -396,7 +396,7 @@ D --> E[Retornar JSON]
 
 ~~~mermaid
 flowchart TD
-A[pay.prisma.cat/sif/incidencies] --> B[Autenticar sessió]
+A[Panell SIF del mateix entorn] --> B[Autenticar sessió]
 B --> C[API list]
 C --> D[Taula per prioritat/estat/origen]
 D --> E[Filtres]
@@ -639,7 +639,7 @@ E --> F[Resolució només al SIF]
 - [Runbook acceptació operativa preproducció · 03/10/2026](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md)
 
 **Estat de tancament documental:** classes, seqüències i activitats ACTUAL/FINAL actualitzades.  
-**Estat de tancament tècnic (revalidat 03/10):** `AUDIT_CLOSED + CODE_COMPLETE + DOC_RECONCILED + UC008_REGRESSION_PASS + GLOBAL_CI_RED_920_5 + ENVIRONMENT_ACCEPTANCE_PENDING`. El baseline de tancament del 02/10 continua acreditat amb **844/0** (run `36943995075`, 74 PASS UC-008/incidències). Després del hardening, els runs `37153699701` i `37153699719` donen **920/5**; les cinc fallades són PACK/UC-015 i les proves específiques UC-008 passen. Pendents només d'acceptació real de preproducció: configuració de `pay-pre` / `intranet-pre`, menú de BD si encara no existeix i generació de les evidències reals.
+**Estat de tancament tècnic (revalidat 08/10):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim run global realment executable i verd és `37240661111` amb **1343/0** (04/10). El PR #214 conté els guards i tests addicionals, però els seus jobs no arriben a runner (`runner_id=0`, `steps=[]`), així que no s'afirma encara que el hardening nou estigui verificat per CI. Resten reexecució efectiva del SHA final i acceptació real de `pay-pre` / `intranet-pre`, menú i quatre evidències JSON.
 
 
 [Evidència E2E gestor](08-evidencia-gestor-uc-008.md)
