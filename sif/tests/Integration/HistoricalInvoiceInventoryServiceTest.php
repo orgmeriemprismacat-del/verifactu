@@ -442,6 +442,11 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
         Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier', $source);
         Assert::stringContainsString('--material-evidence-file=', $source);
+        Assert::stringContainsString('--evidence-file=', $source);
+        Assert::stringContainsString('sif-historical-invoice-reconciliation-evidence/v1', $source);
+        Assert::stringContainsString('writePrivateInventoryEvidenceFile', $source);
+        Assert::stringContainsString('Historical reconciliation evidence target already exists', $source);
+        Assert::stringContainsString("$result['checked_at']", $source);
         Assert::stringContainsString("'read_only' => true", $source);
         Assert::stringContainsString("\$result['production_authorized'] = false;", $source);
 
