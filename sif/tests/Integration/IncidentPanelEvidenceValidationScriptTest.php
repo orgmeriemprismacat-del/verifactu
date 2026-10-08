@@ -57,6 +57,10 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(true, $json['checks']['menu_environment_valid']);
             Assert::same(true, $json['checks']['menu_unique_target']);
             Assert::same(true, $json['checks']['menu_already_present']);
+            Assert::same(true, $json['checks']['menu_bridge_ok']);
+            Assert::same(true, $json['checks']['menu_bridge_internal_client_contract']);
+            Assert::same(true, $json['checks']['menu_bridge_panel_launch_contract']);
+            Assert::same(true, $json['checks']['menu_bridge_same_origin_surface_contract']);
             Assert::same(true, $json['checks']['preproduction_no_secrets']);
             Assert::same(true, $json['checks']['menu_no_secrets']);
         } finally {
@@ -302,6 +306,54 @@ final class IncidentPanelEvidenceValidationScriptTest
         }
     }
 
+    public function testMenuEvidenceWithoutGreenBridgeCannotCloseEnvironmentGate(): void
+    {
+        [$preproduction, $menu, $manager] = $this->evidenceFiles(
+            [
+                'ok' => true,
+                'scope' => 'uc-008-preproduction-verification',
+                'environment' => 'preproduction',
+                'production_authorized' => false,
+                'checks' => ['preflight_ok' => true, 'e2e_ok' => true],
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-menu-discovery',
+                'read_only' => true,
+                'target_url' => '/sif-verifactu.php',
+                'existing_target_count' => 1,
+                'status' => 'ALREADY_PRESENT',
+                'bridge' => [
+                    'ok' => false,
+                    'scope' => 'uc-008-intranet-bridge-contract',
+                    'read_only' => true,
+                    'production_authorized' => false,
+                    'checks' => $this->validBridgeChecks([
+                        'internal_client_contract' => false,
+                    ]),
+                ],
+            ]
+        );
+
+        try {
+            $result = ScriptRunner::run(
+                'scripts/validate-uc008-evidence.php',
+                [],
+                [$preproduction, $menu, $manager]
+            );
+
+            Assert::same(1, $result['exit_code']);
+            $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(false, $json['ok']);
+            Assert::same(false, $json['checks']['menu_bridge_ok']);
+            Assert::same(false, $json['checks']['menu_bridge_internal_client_contract']);
+        } finally {
+            @unlink($preproduction);
+            @unlink($menu);
+            @unlink($manager);
+        }
+    }
+
     public function testManagerEvidenceFromTestEnvironmentCannotCloseGate(): void
     {
         [$preproduction, $menu, $manager] = $this->evidenceFiles(
@@ -369,6 +421,10 @@ final class IncidentPanelEvidenceValidationScriptTest
         Assert::stringContainsString('menu_scope_valid', $source);
         Assert::stringContainsString('menu_environment_valid', $source);
         Assert::stringContainsString('menu_already_present', $source);
+        Assert::stringContainsString('menu_bridge_ok', $source);
+        Assert::stringContainsString('menu_bridge_internal_client_contract', $source);
+        Assert::stringContainsString('menu_bridge_panel_launch_contract', $source);
+        Assert::stringContainsString('menu_bridge_same_origin_surface_contract', $source);
         Assert::stringContainsString("'production_authorized' => false", $source);
 
         foreach ([
@@ -389,7 +445,16 @@ final class IncidentPanelEvidenceValidationScriptTest
         array $menu,
         ?array $manager = null
     ): array {
-        $menu += ['environment' => 'preproduction'];
+        $menu += [
+            'environment' => 'preproduction',
+            'bridge' => [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-bridge-contract',
+                'read_only' => true,
+                'production_authorized' => false,
+                'checks' => $this->validBridgeChecks(),
+            ],
+        ];
 
         $manager ??= [
             'ok' => true,
@@ -422,6 +487,24 @@ final class IncidentPanelEvidenceValidationScriptTest
         );
 
         return [$preproductionPath, $menuPath, $managerPath];
+    }
+
+    private function validBridgeChecks(array $overrides = []): array
+    {
+        return array_replace([
+            'environment_not_production' => true,
+            'internal_url_configured' => true,
+            'internal_signed_path_exact' => true,
+            'internal_key_id_configured' => true,
+            'internal_credential_strength' => true,
+            'panel_url_configured' => true,
+            'panel_path_exact' => true,
+            'panel_key_id_configured' => true,
+            'panel_credential_strength' => true,
+            'internal_client_contract' => true,
+            'panel_launch_contract' => true,
+            'same_origin_surface_contract' => true,
+        ], $overrides);
     }
 
     private function validManagerChecks(): array
