@@ -22,10 +22,10 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 | Invariants monetaris i saldo pendent | IMPLEMENTAT EN CODI |
 | Bloqueig rectificatives aïllades | IMPLEMENTAT EN CODI |
 | TPV com a conciliació, no writer | IMPLEMENTAT EN CODI |
-| Ledger per `ID_INSC` | INSTALLMENT IMPLEMENTAT EN BRANCA; MULTIINSCRIPCIÓ GENÈRICA PARCIAL |
-| Draft server-side per tots els orígens | PARCIAL |
-| UC-104/105 complets | PENDENT EN CASOS RELACIONATS |
-| Família fiscal consolidada | PENDENT |
+| Ledger per `ID_INSC` | IMPLEMENTAT PER CASOS DETERMINISTES; AMBIGUS DERIVATS |
+| Draft quan no existeix factura | FORA D’ABAST UC-002 → UC-001/origen |
+| UC-104/105 complets | HANDOFF IMPLEMENTAT; TANCAMENT ALS UCs PROPIS |
+| Família fiscal consolidada | HANDOFF UC-005; FORA D’ABAST UC-002 |
 | Contracte JSON final únic | IMPLEMENTAT EN BRANCA (`outcome`) |
 | CI/MySQL verd | NO ACREDITAT |
 | E2E/preproducció | NO ACREDITAT |
@@ -54,17 +54,17 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 ### B-01 · Evidència runtime
 Bloquejant. Falta suite MySQL/CI verda i E2E de preproducció. L’existència de tests no equival a execució satisfactòria.
 
-### B-02 · Ledger per inscripció — PARCIALMENT TANCAT
-`INSTALLMENT_PAYMENT` amb `inscription_id` inequívoca ja escriu `enrollment_fund_movement` dins la mateixa transacció, tant al gateway UC-023 com al `payments/register.php` utilitzat per `/alumnes/pagaments/`. Es valida que el mateix `UUID_PAYMENT` no es reatribueixi a una altra inscripció i que la línia fiscal no quedi sobreassignada. Continua pendent només el repartiment genèric multiinscripció quan no hi ha instrucció explícita; no s’inventa cap repartiment.
+### B-02 · Ledger per inscripció — TANCAT PER L’ABAST UC-002
+`INSTALLMENT_PAYMENT` amb `inscription_id` inequívoca escriu `enrollment_fund_movement` dins la mateixa transacció. Per un cobrament inicial complet, `SifPaymentWorkspace` deriva un pla només quan totes les línies fiscals són `INSCRIPCIO`, úniques i sumen exactament el moviment; `PaymentEnrollmentFundAllocationService` el valida i persisteix. Qualsevol parcial, factura mixta o repartiment ambigu queda sense mutació i deriva a UC-23/UC-105.
 
-### B-03 · Orígens sense factura
-Queden productors server-side de draft per completar segons l’origen abans de poder executar `issueInvoice(payment)` de forma segura en tots els casos.
+### B-03 · Orígens sense factura — EXCLOU UC-002
+La precondició d’UC-002 és una factura SIF existent. Si la cerca retorna `NO_SIF_INVOICE`, no s’executa UC-002: el draft/emissió correspon a UC-001 o al cas d’origen. El consumidor `ISSUE_AND_PAY` pot rebre un draft server-side preparat externament, però el productor no és criteri de tancament d’UC-002.
 
-### B-04 · UC-104 / UC-105
+### B-04 · UC-104 / UC-105 — HANDOFF TANCAT A UC-002
 UC-002 ja detecta i bloqueja correctament excés/reassignació; els orquestradors append-only complets pertanyen als seus casos específics.
 
-### B-05 · Família fiscal
-El codi és fail-closed davant original rectificada/factura R*. Falta una vista econòmica consolidada si negoci ha de permetre cobrament sobre la família fiscal.
+### B-05 · Família fiscal — HANDOFF UC-005
+El codi és fail-closed davant original rectificada/factura R*. UC-002 no cobra una família fiscal sense resolució; la consolidació i decisió pertanyen a UC-005.
 
 ### B-06 · Contracte de resultat — TANCAT EN BRANCA
 El codi usa HTTP + `ok`, `idempotency_reused`, `resolution`, `route`; alguns documents històrics exigeixen l’enum `CREATED/REUSED/CONFLICT/PENDING_RETRY/ERROR`. Cal unificar documentació i/o codi.
@@ -104,3 +104,9 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - HMAC invàlid/no autenticat: cap escriptura al ledger funcional per evitar que trànsit no autenticat generi events de negoci.
 - PR de validació: `#215` en esborrany.
 - GitHub Actions del PR continuen fallant abans d’exposar cap `step`, igual que `main`; no hi ha evidència de test UC-002 executat ni fallit.
+
+## 10. Estat de lliurament després del tancament d’abast
+
+**CODI UC-002:** IMPLEMENTAT EN BRANCA.  
+**DOCUMENTACIÓ:** ALINEADA AMB EL CODI.  
+**BLOQUEIG RESTANT:** exclusivament verificació runtime: CI/MySQL útil, E2E/preproducció i comprovació efectiva de configuració HMAC/rols/endpoints. Els UCs relacionats no bloquegen UC-002 si el handoff fail-closed queda conservat.
