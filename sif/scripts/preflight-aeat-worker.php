@@ -18,7 +18,7 @@ $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
 $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
 $result = [
     'ok' => false,
-    'ready_to_send' => $preflight['ready'],
+    'ready_to_send' => false,
     'checks' => $preflight['checks'],
     'required_checks' => $preflight['required_checks'] ?? [],
     'environment' => $config['env'] ?? 'local',
@@ -85,6 +85,7 @@ try {
     }
 
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
+    $result['ready_to_send'] = $result['ok'];
 } catch (\Throwable $exception) {
     $result['database_error'] = $exception->getMessage();
 }
