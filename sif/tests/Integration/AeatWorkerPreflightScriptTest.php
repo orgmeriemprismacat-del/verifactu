@@ -25,6 +25,7 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('production_release_gate_ready', $source);
         Assert::stringContainsString("'required_checks'", $source);
         Assert::stringContainsString("['schema_ready']", $source);
+        Assert::stringContainsString("['declared_invoice_scope_valid']", $source);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
