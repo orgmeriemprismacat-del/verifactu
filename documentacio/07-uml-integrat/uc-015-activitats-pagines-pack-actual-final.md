@@ -247,7 +247,7 @@ Abans de consumir `confirmationToken`, `groupedPaymentToken` o `paymentToken`, l
 ```mermaid
 flowchart TD
 A[POST token] --> B[BrowserTokenExchangeAuthorization]
-B --> C{POST + origen autoritzat / same-site?}
+B --> C{Origin/Referer autoritzat o fallback same-origin?}
 C -- no --> D[403/405 abans de llegir token]
 C -- sí --> E[Validar format token]
 E --> F[Set-Cookie Secure HttpOnly Strict]
@@ -260,13 +260,14 @@ F --> G[303 URL neta]
 ```mermaid
 flowchart TD
 A[IDPAG pack] --> B[PagamentGrupAutomatic TIPUS_INSC=P]
-B --> C[PackPaymentGate rellegeix BD]
-C --> D[Valida snapshot/import/receptor/ordinal]
-D --> E{Document introduït = document BD?}
-E -- no --> F[PACK_PAYMENT_IDENTITY_MISMATCH]
-E -- sí --> G[SifPaymentIntentClient]
-E --> F[Intenció SOURCE_TYPE=PACK]
-F --> G[TPV Redsys amb callback SIF]
+B --> C[Form PACK sense hidden DNI/email autoritatius]
+C --> D[Usuari introdueix document]
+D --> E[PackPaymentGate rellegeix BD i valida snapshot/import/receptor/ordinal]
+E --> F{Document introduït = document BD?}
+F -- no --> G[PACK_PAYMENT_IDENTITY_MISMATCH]
+F -- sí --> H[SifPaymentIntentClient]
+H --> I[Intenció SOURCE_TYPE=PACK]
+I --> J[TPV Redsys amb callback SIF]
 ```
 
 ### FINAL
