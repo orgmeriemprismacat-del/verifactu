@@ -76,6 +76,7 @@ Han de ser `true` com a mínim:
 - Dompdf;
 - `invoice_before_payment_circuit_present`;
 - `invoice_before_payment_cross_channel_audit_present`;
+- qualsevol `MULTI_BILLING_ORIGIN_REVIEW` és bloquejant per automatització: conservar els `billing_nif`, UUID, imports i canals i resoldre manualment si és split payer legítim o doble facturació;
 - per cada `REDSYS_COURSE_FRACTION_CANDIDATE`, revisar l'auditoria contra el límit legacy: `legacy_a_pagar_upper_bound`, `allocated_invoice_total`, `delta_vs_legacy_a_pagar`, `invoice_idpag_matches_legacy` i qualsevol `OVER_LEGACY_A_PAGAR`. Un `BELOW_LEGACY_A_PAGAR` **no** prova capacitat restant: pot reflectir fracció o descompte/promoció;
 - `invoice_before_payment_document_runtime_verifier_present`;
 - `invoice_before_payment_concurrency_evidence_present`;
