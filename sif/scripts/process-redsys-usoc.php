@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
@@ -33,15 +34,39 @@ if (($config['env'] ?? 'local') === 'production') {
     exit(1);
 }
 
-[$dsOrder, $usocAmount, $inscriptionId] = parseRedsysUsocArgs(array_slice($argv, 1));
-if ($dsOrder === '' || $usocAmount === null || $inscriptionId === null) {
+[$dsOrder, $expectedUsocAmount, $expectedInscriptionId] = parseRedsysUsocArgs(array_slice($argv, 1));
+if ($dsOrder === '') {
     usage('process');
 }
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
+    $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+    if (!is_array($intent)
+        || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'USOC_ALUMNE'
+    ) {
+        throw SifException::validation('USOC_ALUMNE Redsys intent not found');
+    }
+    $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+    if (!is_array($snapshot)) {
+        throw SifException::validation('Invalid USOC_ALUMNE Redsys intent snapshot');
+    }
+
+    $snapshotEntityAmount = amount(
+        $snapshot['usoc']['entity_amount'] ?? null
+    );
+    $snapshotInscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
+    if ($snapshotInscriptionId <= 0) {
+        throw SifException::validation('Invalid USOC inscription ID in frozen snapshot');
+    }
+    if ($expectedUsocAmount !== null && $expectedUsocAmount !== $snapshotEntityAmount) {
+        throw SifException::conflict('USOC entity amount does not match frozen intent snapshot');
+    }
+    if ($expectedInscriptionId !== null && $expectedInscriptionId !== $snapshotInscriptionId) {
+        throw SifException::conflict('USOC inscription does not match frozen intent snapshot');
+    }
+
     $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
@@ -61,11 +86,12 @@ try {
         $invoiceService
     );
 
-    $result = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId);
+    $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
     $result['entity_invoice_pending'] = $result['entity_invoice_pending'] ?? [
         'source_type' => 'USOC_ENTITAT',
         'requires_explicit_billing' => true,
-        'entity_amount' => $usocAmount,
+        'entity_amount' => $snapshotEntityAmount,
+        'id_insc' => $snapshotInscriptionId,
     ];
     $result['legacy_sync_executed'] = false;
     unset($result['legacy_sync']);
@@ -134,7 +160,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-redsys-usoc.php DS_ORDER --usoc-amount=AMOUNT --id-insc=ID_INSC\n"
+        "Usage: php sif/scripts/{$script}-redsys-usoc.php DS_ORDER [--usoc-amount=AMOUNT] [--id-insc=ID_INSC]\n"
     );
     exit(1);
 }
