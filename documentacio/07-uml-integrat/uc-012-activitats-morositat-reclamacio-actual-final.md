@@ -1,6 +1,6 @@
 # UC-012 — activitats ACTUAL/FINAL per morositat, reclamacions i cobrament
 
-**Revisió:** 08/10/2026. **ACTUAL** = comportament observable al codi de `main` auditat; **FINAL** = contracte objectiu per separar reclamació, cobrament, estat acadèmic i notificacions. Els diagrames FINAL no s'han d'interpretar com a serveis ja desplegats.
+**Revisió:** 08/10/2026. **ACTUAL** = baseline legacy observable al codi auditat; **FINAL** = contracte objectiu. La branca `fix/uc-012-entrega-2026-10-08` ja implementa bona part del FINAL darrere de `SIF_DEBT_CLAIM_LIFECYCLE_ENABLED`, però no es considera desplegat ni `VERIFIED` sense CI/MySQL i E2E/preproducció.
 
 [Fitxa funcional](../06-fitxes-funcionals/uc-012.md) · [UML integrat](uc-012-morositat-reclamacio.md) · [UC-024 cobrament](uc-024-registrar-cobrament-reclamacio.md) · [UC-095 estat acadèmic](../06-fitxes-funcionals/uc-095.md) · [UC-096 pròrroga](../06-fitxes-funcionals/uc-096.md)
 
@@ -358,21 +358,21 @@ stop
 
 ## Cobertura i estat
 
-| Pas | ACTUAL acreditat | FINAL pendent |
-| --- | --- | --- |
-| P01 | Primera reclamació, actualització legacy i SMTP directe | Expedient + outbox + política SIF |
-| P02 | Recordatori final, destinatari individual/grup/entitat | Revalidació i outbox idempotent |
-| P03 | Reclamació final acoblada a certificat/baixa/Moodle | Separació de dimensions i casos d'ús |
-| P04 | Morositat d'entitat amb regla de 30 dies | Pagador canònic + expedient |
-| P05 | Morós aprovat sense certificat | Regla acadèmica separada |
-| P06 | Morós amb certificat/deute antic | Preservació estat històric + política versionada |
-| P07 | Cobrament SIF complet, segur i auditat | Tancament/reprogramació automàtica de claim case |
-| P08 | Sync SIF→legacy amb error recuperable | Orquestració/retry operatiu complet |
+| Pas | Baseline legacy | Implementat a la branca | Evidència executada pendent |
+| --- | --- | --- | --- |
+| P01 | Primera reclamació + SMTP directe | FIRST policy + case/event + outbox + request ID | CI/MySQL/E2E |
+| P02 | Recordatori final | COURSE_END policy + duplicate guard + outbox | CI/MySQL/E2E |
+| P03 | Final acoblat a baixa/Moodle | FINAL policy + writer econòmic neutral sense efectes acadèmics | E2E no-mutació |
+| P04 | Morositat entitat + 30 dies | DEFAULTER + pagador entitat + outbox | E2E |
+| P05 | Morós sense certificat | DEFAULTER + branca sense certificat | E2E |
+| P06 | Morós amb certificat | DEFAULTER + branca amb certificat | E2E |
+| P07 | Cobrament SIF | Pagament → case; saldo zero tanca, parcial conserva | CI/MySQL/preproducció |
+| P08 | Sync legacy | Reconciliació sense segon CHARGE; delivery ambigu sense reenvio | E2E de fallades |
 
 ## Bloquejants d'entrega associats
 
-1. Implementar model/servei d'expedient de reclamació i outbox, o declarar formalment una fase transitòria amb els writers legacy.
-2. Mantenir el guard compartit POST/same-origin/CSRF/permisos ja implementat i completar idempotència funcional dels writers legacy.
-3. Separar baixa, certificat i Moodle del simple acte de reclamar.
-4. Executar suite SIF en verd i conservar evidència de preproducció/E2E.
-5. Validar els escenaris MR-12-01..MR-12-06 de l'UML integrat.
+1. Executar la suite SIF/MySQL sobre el commit de la branca; els workflows auditats no han arribat a executar passos.
+2. Executar `preflight-debt-claim.php` a preproducció i conservar la sortida.
+3. Validar flags, rols, URL/signatura interna, migracions i `extension_guard_mode`.
+4. Executar E2E de doble clic/retry, timeout SMTP, pagament abans d'enviar, parcial/total, sync fallit i FINAL sense Moodle/baixa/certificat.
+5. Només després d'aquesta evidència es pot passar d'`IMPLEMENTAT_NO_VERIFICAT` a `VERIFIED`.
