@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
@@ -51,8 +52,19 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = $syncLegacy ? ConnectionFactory::makeLegacy($config) : null;
     $notifications = new RedsysNotificationRepository();
+    $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+    if (!is_array($intent)
+        || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'GRUP'
+    ) {
+        throw new RuntimeException('GRUP Redsys intent not found');
+    }
+    $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+    if (!is_array($snapshot)) {
+        throw new RuntimeException('Invalid GRUP Redsys intent snapshot');
+    }
+
     $beforePaymentCoverage = new InvoiceBeforePaymentCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
@@ -72,10 +84,19 @@ try {
         $invoiceService
     );
 
-    $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder);
-    $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
+    $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
+    $basePayload = (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
+    $validatedPayload = (new RedsysInvoicePayloadBuilder($notifications))
+        ->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+    $legacySync = [
+        'relations' => $validatedPayload['relations'] ?? [],
+        'estat_cobrament' => isset($validatedPayload['payment']) ? 'PAID' : 'PENDING',
+    ];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
+        if (!$legacyDb instanceof \PDO) {
+            throw new \RuntimeException('Legacy DB is required only with --sync-legacy');
+        }
         (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
