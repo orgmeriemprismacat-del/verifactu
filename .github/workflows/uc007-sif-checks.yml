@@ -29,6 +29,8 @@ on:
       - "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php"
       - "sif/tests/Unit/InternalInvoiceScopeResolverTest.php"
       - "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/IntranetProva.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
       - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "codi-drive/intranet-actual/alumnes-mostrar-alumne.php"
@@ -44,6 +46,12 @@ on:
       - "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php"
       - "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php"
       - "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php"
+      - "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-007.md"
       - "documentacio/07-uml-integrat/*uc-007*"
       - ".github/workflows/uc007-sif-checks.yml"
@@ -98,11 +106,18 @@ jobs:
 
       - name: Lint PHP UC-007 i UC-080
         run: |
+          php -l codi-drive/intranet-actual/Intranet.php
+          php -l codi-drive/intranet-actual/IntranetProva.php
           php -l codi-drive/intranet-actual/alumnes-factura.php
           php -l codi-drive/intranet-actual/alumnes-mostrar-alumne.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifFactures.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifDocument.php
           php -l codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
           php -l codi-drive/intranet-actual/SifInternalDocumentClient.php
           php -l codi-drive/intranet-actual/SifAuthenticatedActor.php
