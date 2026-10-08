@@ -105,3 +105,16 @@ El UC-009 només passa a **VERIFICAT HEAD** si:
 ## 6. Relació amb evidència històrica
 
 Els SUCCESS del #133/#184/#192 continuen sent evidència vàlida del codi que contenien. No s'han d'extrapolar al HEAD #213, però tampoc s'han d'invalidar per un job que no arriba a executar-se.
+
+
+## 7. Persistència del bloqueig després del hardening final
+
+El patró continua després de les correccions GAP09-48…52:
+
+| Commit / canvi | Run UC-009 | Resultat | Passos |
+| --- | ---: | --- | --- |
+| `a9c4adac...` · gate F3 al preflight web | 37794243059 | FAILURE | `null` |
+| `da661276...` · redacció d'errors API | 37795254665 | FAILURE | `null` |
+| `9a8c5eb3...` · seqüències actualitzades | 37795455758 | FAILURE | `null` |
+
+Això confirma que fins i tot commits només documentals que activen el workflow reprodueixen el mateix patró pre-runner. No hi ha evidència que el codi PHP/JS arribi a executar-se.
