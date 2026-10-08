@@ -153,9 +153,17 @@ final class IncidentActionRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    private function findByIdempotencyKey(\PDO $db, string $key): ?array
-    {
-        $stmt = $db->prepare('SELECT * FROM sif_incident_action WHERE IDEMPOTENCY_KEY = ? LIMIT 1');
+    private function findByIdempotencyKey(
+        \PDO $db,
+        string $key,
+        bool $currentRead = false
+    ): ?array {
+        $sql = 'SELECT * FROM sif_incident_action WHERE IDEMPOTENCY_KEY = ? LIMIT 1';
+        if ($currentRead) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
