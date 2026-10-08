@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
@@ -247,6 +248,81 @@ final class RedsysCallbackWorkerTest
 
         Assert::same(5, (int) $job['ATTEMPTS']);
         Assert::same('INCIDENT', $job['STATUS']);
+    }
+
+    public function testTargetedWorkerNeverClaimsAnotherDsOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $a = $this->queuedJob($db, '910000000041');
+        $b = $this->queuedJob($db, '910000000042');
+
+        $worker = new RedsysCallbackWorker(
+            new RedsysCallbackQueueRepository(new UuidGenerator()),
+            new RecordingRedsysJobProcessor(),
+            new IncidentRepository(),
+            5
+        );
+        $now = new \DateTimeImmutable('2030-06-19 10:00:00');
+        $result = $worker->runOneForDsOrder($db, '910000000042', 'target-worker', $now);
+        Assert::same($b['UUID_JOB'], $result['uuid_job']);
+
+        $stmt = $db->prepare('SELECT STATUS, ATTEMPTS FROM redsys_callback_queue WHERE UUID_JOB = ?');
+        $stmt->execute([$a['UUID_JOB']]);
+        $other = $stmt->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('QUEUED', $other['STATUS']);
+        Assert::same(0, (int) $other['ATTEMPTS']);
+        $stmt->execute([$b['UUID_JOB']]);
+        $target = $stmt->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PROCESSED', $target['STATUS']);
+        Assert::same(1, (int) $target['ATTEMPTS']);
+    }
+
+    public function testOldWorkerCannotCompleteOrRetryClaimReacquiredByAnotherWorker(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, '910000000043');
+        $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
+        $now = new \DateTimeImmutable('2030-06-19 10:00:00');
+        $original = $queue->claimByDsOrder(
+            $db, '910000000043', 'worker-old', $now->modify('-1 hour')
+        );
+        Assert::same(1, (int) $original['ATTEMPTS']);
+
+        $recovered = $queue->recoverStaleLockByDsOrder($db, '910000000043', $now);
+        Assert::same(1, $recovered);
+        $current = $queue->claimByDsOrder($db, '910000000043', 'worker-new', $now);
+        Assert::same(2, (int) $current['ATTEMPTS']);
+
+        Assert::throws(StaleRedsysJobClaimException::class, function () use ($db, $queue, $original, $now): void {
+            $queue->markProcessed(
+                $db, (int) $original['ID'], ['ok' => true], $now,
+                'worker-old', (int) $original['ATTEMPTS']
+            );
+        });
+        Assert::throws(StaleRedsysJobClaimException::class, function () use ($db, $queue, $original, $now): void {
+            $queue->markRetry(
+                $db, (int) $original['ID'], $now->modify('+1 minute'), 'stale',
+                'worker-old', (int) $original['ATTEMPTS']
+            );
+        });
+        Assert::throws(StaleRedsysJobClaimException::class, function () use ($db, $queue, $original): void {
+            $queue->markIncident(
+                $db, (int) $original['ID'], 'stale',
+                'worker-old', (int) $original['ATTEMPTS']
+            );
+        });
+
+        $state = $queue->findByNotificationId($db, (int) $current['NOTIFICATION_ID']);
+        Assert::same('PROCESSING', $state['STATUS']);
+        Assert::same('worker-new', $state['LOCKED_BY']);
+        Assert::same(2, (int) $state['ATTEMPTS']);
+
+        $queue->markProcessed(
+            $db, (int) $current['ID'], ['ok' => true], $now,
+            'worker-new', (int) $current['ATTEMPTS']
+        );
+        $completed = $queue->findByNotificationId($db, (int) $current['NOTIFICATION_ID']);
+        Assert::same('PROCESSED', $completed['STATUS']);
     }
 
     private function queuedJob(\PDO $db, string $dsOrder): array
