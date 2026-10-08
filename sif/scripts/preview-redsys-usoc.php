@@ -4,8 +4,8 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 
@@ -21,19 +21,45 @@ if (($config['env'] ?? 'local') === 'production') {
     exit(1);
 }
 
-[$dsOrder, $usocAmount, $inscriptionId] = parseRedsysUsocArgs(array_slice($argv, 1));
-if ($dsOrder === '' || $usocAmount === null || $inscriptionId === null) {
+[$dsOrder, $expectedUsocAmount, $expectedInscriptionId] = parseRedsysUsocArgs(array_slice($argv, 1));
+if ($dsOrder === '') {
     usage('preview');
 }
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
-    $notification = validatedNotification($notifications, $sifDb, $dsOrder);
-    $idpag = idpag($notification);
-    $studentAmount = amount($notification, 'Invalid Redsys USOC student amount');
-    $snapshot = (new LegacyUsocSnapshotRepository())->loadByIdpag($legacyDb, $idpag, $studentAmount, $usocAmount, $inscriptionId);
+    validatedNotification($notifications, $sifDb, $dsOrder);
+
+    $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+    if (!is_array($intent)
+        || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'USOC_ALUMNE'
+    ) {
+        throw SifException::validation('USOC_ALUMNE Redsys intent not found');
+    }
+    $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+    if (!is_array($snapshot)) {
+        throw SifException::validation('Invalid USOC_ALUMNE Redsys intent snapshot');
+    }
+
+    $snapshotEntityAmount = amount(
+        $snapshot['usoc']['entity_amount'] ?? null,
+        'Invalid USOC entity amount in frozen snapshot'
+    );
+    $snapshotInscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
+    if ($snapshotInscriptionId <= 0) {
+        throw SifException::validation('Invalid USOC inscription ID in frozen snapshot');
+    }
+    if ($expectedUsocAmount !== null && $expectedUsocAmount !== $snapshotEntityAmount) {
+        throw SifException::conflict('USOC entity amount does not match frozen intent snapshot');
+    }
+    if ($expectedInscriptionId !== null && $expectedInscriptionId !== $snapshotInscriptionId) {
+        throw SifException::conflict('USOC inscription does not match frozen intent snapshot');
+    }
+    $idpag = (int) ($intent['IDPAG'] ?? 0);
+    if ($idpag <= 0) {
+        throw SifException::validation('Invalid USOC IDPAG in Redsys intent');
+    }
     $basePayload = (new LegacyUsocInvoicePayloadBuilder())->buildStudentPayload($snapshot);
     $payload = (new RedsysInvoicePayloadBuilder($notifications))
         ->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
@@ -42,14 +68,14 @@ try {
         'ok' => true,
         'dry_run' => true,
         'ds_order' => $dsOrder,
-        'usoc_amount' => $usocAmount,
+        'usoc_amount' => $snapshotEntityAmount,
         'entity_invoice_pending' => [
             'source_type' => 'USOC_ENTITAT',
             'requires_explicit_billing' => true,
-            'entity_amount' => $snapshot['usoc']['entity_amount'] ?? $usocAmount,
+            'entity_amount' => $snapshotEntityAmount,
             'student_invoice_uuid' => null,
             'idpag' => $idpag,
-            'id_insc' => $inscriptionId,
+            'id_insc' => $snapshotInscriptionId,
         ],
         'payload' => $payload,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
@@ -113,20 +139,6 @@ function validatedNotification(RedsysNotificationRepository $notifications, \PDO
     return $notification;
 }
 
-function idpag(array $notification): int
-{
-    if (!array_key_exists('IDPAG', $notification) || $notification['IDPAG'] === null || $notification['IDPAG'] === '') {
-        throw SifException::validation('Validated Redsys USOC notification requires IDPAG');
-    }
-
-    $idpag = (int) $notification['IDPAG'];
-    if ($idpag <= 0) {
-        throw SifException::validation('Invalid Redsys USOC IDPAG');
-    }
-
-    return $idpag;
-}
-
 function amount(mixed $value, string $message): string
 {
     if ($value === null || $value === '' || !is_numeric($value)) {
@@ -145,7 +157,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-redsys-usoc.php DS_ORDER --usoc-amount=AMOUNT --id-insc=ID_INSC\n"
+        "Usage: php sif/scripts/{$script}-redsys-usoc.php DS_ORDER [--usoc-amount=AMOUNT] [--id-insc=ID_INSC]\n"
     );
     exit(1);
 }
