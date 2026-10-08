@@ -122,6 +122,13 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('GroupInvoiceCommercialStager.php', $source);
         Assert::stringContainsString('RedsysGroupPaymentIntentService.php', $source);
         Assert::stringContainsString('public/api/redsys/group-intent.php', $source);
+        Assert::stringContainsString('redsys_group_cutover_enabled', $source);
+        Assert::stringContainsString('redsys_group_legacy_drain_confirmed', $source);
+        Assert::stringContainsString('redsys_group_cutover_and_drain_consistent', $source);
+        Assert::stringContainsString('redsys_group_pay_legacy_callback_retired', $source);
+        Assert::stringContainsString('groupLegacyCallbackRetired', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
