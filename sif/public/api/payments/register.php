@@ -214,6 +214,11 @@ try {
             $paymentFunds,
             $installmentFunds
         ): array {
+            $paymentFunds->assertAttributionContract(
+                $payload,
+                $txDb
+            );
+
             $paymentResult = $service->registerPaymentInTransaction(
                 $txDb,
                 $payload
