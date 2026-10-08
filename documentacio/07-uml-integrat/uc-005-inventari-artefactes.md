@@ -31,6 +31,8 @@
 - `sif/src/Service/FiscalCorrectionDecisionResolver.php`
 - `sif/src/Service/FiscalCorrectionSourceFingerprint.php`
 - `sif/src/Service/FiscalCorrectionSourceGuard.php`
+- `sif/src/Service/FiscalRectificationTypeCompatibility.php`
+- `sif/src/Service/RectificationSourceAeatSendGuard.php`
 - `sif/src/Service/RectificationDecisionFingerprint.php`
 - `sif/src/Service/InternalRectificationScopeResolver.php`
 - `sif/src/Service/InternalFiscalCorrectionScopeResolver.php`
@@ -114,7 +116,8 @@ Existeixen:
 - `sif/src/Aeat/SerialWorker.php`
 - transport SOAP amb certificat;
 - evidence store;
-- retry/dead-letter/review.
+- retry/dead-letter/review;
+- `RectificationSourceAeatSendGuard`: abans del transport d'una R UC-005 exigeix original AEAT acceptada/coherent i `source_fingerprint` encara vigent.
 
 El pendent UC-005 és l'evidència E2E d'una R en TEST/preproducció.
 
@@ -141,7 +144,10 @@ Suite dedicada:
 - `SifRectificationInputTest`
 - `InternalRectificationScopeResolverTest`
 - `AeatRectificationProtocolTest`
-- `VerifactuFiscalDocumentRendererTest` — afegit PR #218.
+- `VerifactuFiscalDocumentRendererTest` — afegit PR #218;
+- `FiscalRectificationTypeCompatibilityTest`;
+- `RectificationSourceAeatSendGuardTest`;
+- `FiscalQueueProcessorTest` dins la suite UC-005 per validar el hold `REVIEW` abans de transportar una R incompatible amb la font.
 
 ### Evidència
 
