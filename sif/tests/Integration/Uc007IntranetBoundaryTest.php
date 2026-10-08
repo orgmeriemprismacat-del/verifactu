@@ -11,7 +11,7 @@ final class Uc007IntranetBoundaryTest
         $page = $this->readIntranet('alumnes-factura.php');
         $js = $this->readIntranet('js/alumnes-factura.js');
 
-        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.7', $page);
+        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.8', $page);
         if (str_contains($page, 'SIF_INVOICE_QUERY_UI_ENABLED')) {
             Assert::fail('Obsolete no-op UC-007 UI flag must not remain in the page template.');
         }
@@ -75,6 +75,31 @@ final class Uc007IntranetBoundaryTest
             if (str_contains($js, $deadEditor)) {
                 Assert::fail('UC-007 canonical invoice JS must not retain dead legacy editor helper: ' . $deadEditor);
             }
+        }
+    }
+
+    public function testSifQueryCallsDeclareAjaxHeaderExplicitly(): void
+    {
+        foreach ([
+            'js/alumnes-factura.js' => 2,
+            'js/alumnes-mostrar-alumne.js' => 3,
+        ] as $file => $expectedCalls) {
+            $source = $this->readIntranet($file);
+            $needle = 'url: path + "alumnes/sifFactures.php"';
+            $offset = 0;
+            $seen = 0;
+
+            while (($position = strpos($source, $needle, $offset)) !== false) {
+                $seen++;
+                $fragment = substr($source, $position, 420);
+                Assert::stringContainsString(
+                    '"X-Requested-With": "XMLHttpRequest"',
+                    $fragment
+                );
+                $offset = $position + strlen($needle);
+            }
+
+            Assert::same($expectedCalls, $seen);
         }
     }
 
@@ -407,7 +432,7 @@ final class Uc007IntranetBoundaryTest
         $page = $this->readIntranet('alumnes-mostrar-alumne.php');
         $js = $this->readIntranet('js/alumnes-mostrar-alumne.js');
 
-        Assert::stringContainsString('/js/alumnes-mostrar-alumne.js?ver=2.1', $page);
+        Assert::stringContainsString('/js/alumnes-mostrar-alumne.js?ver=2.2', $page);
         if (str_contains($page, 'SIF_INVOICE_QUERY_UI_ENABLED')) {
             Assert::fail('Obsolete no-op UC-007 UI flag must not remain in the student page template.');
         }
