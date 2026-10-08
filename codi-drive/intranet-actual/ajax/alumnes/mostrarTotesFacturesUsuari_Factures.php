@@ -27,7 +27,7 @@ try {
         throw new InvalidArgumentException('Paràmetre de consulta massa llarg', 422);
     }
 
-    echo $intranet->mostrarTotesFacturesUsuari_Factures($dni, $cercaPer);
+    echo $intranet->mostrarTotesFacturesUsuari_Factures($dni, $cercaPer, true);
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
     http_response_code($code >= 400 && $code <= 599 ? $code : 500);
