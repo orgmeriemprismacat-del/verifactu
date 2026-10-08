@@ -4,21 +4,36 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\CreditBalanceRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseChangeCommandService;
+use Prisma\Sif\Service\CourseChangeEconomicExecutionService;
 use Prisma\Sif\Service\CourseChangeEconomicPlanner;
 use Prisma\Sif\Service\CourseChangeImpactClassifier;
 use Prisma\Sif\Service\CourseChangePreviewService;
+use Prisma\Sif\Service\CreditBalancePayloadBuilder;
+use Prisma\Sif\Service\CreditBalanceService;
+use Prisma\Sif\Service\ManualRefundPayloadBuilder;
+use Prisma\Sif\Service\ManualRefundService;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CourseChangeCommandServiceTest
 {
-    public function testUnmaterializedCollectedFundsBlockAcademicPhase(): void
+    public function testCollectedFundsWaitForEconomicExecutionBeforeAcademic(): void
     {
         $db = TestDatabase::fresh();
         $service = $this->service($db);
@@ -35,8 +50,8 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi sol·licitat',
         ]));
 
-        Assert::same('FAILED_REQUIRES_REVIEW', $confirmed['status']);
-        Assert::same('REVIEW', $confirmed['next_phase']);
+        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        Assert::same('ECONOMIC', $confirmed['next_phase']);
         Assert::same(
             ['CONFIRMATION', 'EVENT', 'ECONOMIC', 'FISCAL'],
             array_column($confirmed['phases'], 'PHASE')
@@ -46,7 +61,7 @@ final class CourseChangeCommandServiceTest
             (string) $confirmed['phases'][2]['RESULT']
         );
         Assert::same(
-            'BLOCKED_ECONOMIC',
+            'NO_EFFECT',
             (string) $confirmed['phases'][3]['RESULT']
         );
         Assert::same(
@@ -80,7 +95,68 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi sol·licitat',
         ]));
         Assert::same(true, $reused['idempotency_reused']);
-        Assert::same('FAILED_REQUIRES_REVIEW', $reused['status']);
+        Assert::same('ECONOMIC_PENDING', $reused['status']);
+    }
+
+    public function testEconomicCompleteReallocatesFundsBeforeAcademic(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '40.00');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
+
+        $preview = $service->preview($actor, $input);
+        Assert::same('NONE', $preview['invoice_resolution']);
+
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-TEST-ECONOMIC-COMPLETE',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi amb fons llegats atribuïts',
+        ]));
+        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same('0.00', $economic['remaining_source_funds']);
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
+        Assert::same('40.00', $funds->availableAmountForInscription($db, 99));
+
+        $movementStatuses = [];
+        foreach ($economic['movements'] as $movement) {
+            $movementStatuses[(string) $movement['MOVEMENT_TYPE']] =
+                (string) $movement['STATUS'];
+        }
+        Assert::same(
+            'COMMITTED',
+            $movementStatuses['REALLOCATE_COLLECTED_FUNDS']
+        );
+        Assert::same('COMMITTED', $movementStatuses['RECEIVABLE']);
+
+        $retry = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+        Assert::same(true, $retry['idempotency_reused']);
+        Assert::same('ACADEMIC_PENDING', $retry['status']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 100,
+                ]);
+            },
+            409
+        );
     }
 
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
@@ -121,7 +197,7 @@ final class CourseChangeCommandServiceTest
             'expected_preview_fingerprint' => $firstPreview['preview_fingerprint'],
             'reason' => 'Primer canvi pendent',
         ]));
-        Assert::same('FAILED_REQUIRES_REVIEW', $first['status']);
+        Assert::same('ECONOMIC_PENDING', $first['status']);
 
         $secondInput = $this->input(61, 'A', 'C', '100.00', '130.00', '40.00');
         $secondPreview = $service->preview($actor, $secondInput);
@@ -217,6 +293,37 @@ final class CourseChangeCommandServiceTest
 
     private function service(\PDO $db): CourseChangeCommandService
     {
+        $events = new CourseChangeRepository(new UuidGenerator());
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $transactions = new TransactionRunner($db);
+        $payments = new PaymentService(
+            $transactions,
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+        $refunds = new ManualRefundService(
+            new ManualPaymentInvoiceRepository(),
+            new ManualRefundPayloadBuilder(),
+            $payments,
+            $funds
+        );
+        $credits = new CreditBalanceService(
+            $transactions,
+            new CreditBalanceRepository(new UuidGenerator()),
+            new ManualPaymentInvoiceRepository(),
+            new CreditBalancePayloadBuilder(),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            ),
+            new PayloadIdempotencyValidator(),
+            $funds
+        );
+
         return new CourseChangeCommandService(
             $db,
             new CourseChangePreviewService(
@@ -225,9 +332,16 @@ final class CourseChangeCommandServiceTest
                 new CourseChangeImpactClassifier()
             ),
             new CourseChangeEconomicPlanner(),
-            new CourseChangeRepository(new UuidGenerator()),
+            $events,
             new NotificationOutboxRepository(new UuidGenerator()),
-            ['GESTIO']
+            ['GESTIO'],
+            new CourseChangeEconomicExecutionService(
+                $db,
+                $events,
+                $funds,
+                $refunds,
+                $credits
+            )
         );
     }
 
@@ -255,6 +369,79 @@ final class CourseChangeCommandServiceTest
             'management_fee' => '0.00',
             'discounts' => [],
         ];
+    }
+
+    private function seedLegacyEnrollmentFunds(
+        \PDO $db,
+        int $idInsc,
+        string $amount
+    ): void {
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'UC071-LEGACY-FUNDS-INVOICE',
+            'totals' => [
+                'import_base' => $amount,
+                'discount' => '0.00',
+                'taxable_base' => $amount,
+                'iva_regim' => 'EXEMPT',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => $amount,
+            ],
+            'lines' => [[
+                'concept' => 'Fons llegats',
+                'detail' => 'Atribució econòmica prèvia al canvi',
+                'quantity' => '1.00',
+                'unit_price' => $amount,
+                'base' => $amount,
+                'import_base' => $amount,
+                'discount_amount' => '0.00',
+                'taxable_base' => $amount,
+                'iva_regim' => 'EXEMPT',
+                'iva_pct' => '0.00',
+                'iva_import' => '0.00',
+                'total' => $amount,
+                'source_type' => 'LEGACY_FUNDS',
+                'source_id' => 9001,
+            ]],
+            'relations' => [[
+                'source_type' => 'LEGACY_FUNDS',
+                'source_id' => 9001,
+                'factura_relacionada' => 9001,
+                'visible_alumne' => 0,
+            ]],
+            'payment' => [
+                'idempotency_key' => 'UC071-LEGACY-FUNDS-PAYMENT',
+                'movement_type' => 'CHARGE',
+                'method' => 'TRANSFERENCIA',
+                'source_channel' => 'TEST',
+                'amount' => $amount,
+                'movement_date' => '2026-10-08 08:00:00',
+            ],
+        ]);
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
+        $lineId = (int) $db->query(
+            "SELECT ID FROM factura_linia
+             WHERE UUID_FACTURA = " . $db->quote(
+                (string) $issued['uuid_factura']
+            ) . " LIMIT 1"
+        )->fetchColumn();
+
+        (new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->insertOrReuseExternalAllocation(
+                $db,
+                [
+                    'idempotency_key' =>
+                        'UC071|LEGACY-FUNDS|INSC:' . $idInsc,
+                    'order' => 1,
+                    'uuid_payment' => (string) $issued['uuid_payment'],
+                    'uuid_factura' => (string) $issued['uuid_factura'],
+                    'invoice_line_id' => $lineId,
+                    'id_insc' => $idInsc,
+                    'amount' => $amount,
+                    'correlation_id' =>
+                        'UC071|LEGACY-FUNDS|' . $idInsc,
+                ]
+            );
     }
 
     private function insertInvoice(\PDO $db, int $idInsc): void
