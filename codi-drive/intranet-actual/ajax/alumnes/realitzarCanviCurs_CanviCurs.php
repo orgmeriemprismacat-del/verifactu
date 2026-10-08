@@ -315,6 +315,7 @@ $actorId = '';
 $roles = [];
 $idInsc = 0;
 $uuidEvent = '';
+$courseChangeCorrelationId = '';
 $targetEnrollmentId = 0;
 $economicCommitted = false;
 
@@ -515,6 +516,9 @@ try {
     unset($confirmed['_http_status']);
 
     $uuidEvent = (string) ($confirmed['uuid_event'] ?? '');
+    $courseChangeCorrelationId = trim((string) (
+        $confirmed['correlation_id'] ?? ''
+    ));
     $status = strtoupper((string) ($confirmed['status'] ?? ''));
 
     if ($status === 'COMPLETED') {
@@ -690,6 +694,11 @@ try {
         }
 
         unset($economic['_http_status']);
+        if (trim((string) ($economic['correlation_id'] ?? '')) !== '') {
+            $courseChangeCorrelationId = trim((string) (
+                $economic['correlation_id']
+            ));
+        }
         if ($economicCourseStatus === 'COMPLETED') {
             echo 'OK|SIF_EVENT:' . $uuidEvent
                 . '|TARGET_INSC:' . $targetEnrollmentId
@@ -787,7 +796,9 @@ try {
                     'idempotency_key' =>
                         'UC071|LEGACY_DIVERGENCE|' . $uuidEvent,
                     'correlation_id' =>
-                        'UC071|COURSE_CHANGE|' . $uuidEvent,
+                        $courseChangeCorrelationId !== ''
+                            ? $courseChangeCorrelationId
+                            : 'UC071|COURSE_CHANGE|' . $uuidEvent,
                     'resource_type' => 'COURSE_CHANGE_EVENT',
                     'resource_id' => $uuidEvent,
                     'source_type' => 'INTRANET',
