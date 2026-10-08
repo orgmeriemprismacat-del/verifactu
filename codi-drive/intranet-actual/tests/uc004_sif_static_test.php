@@ -165,6 +165,7 @@ foreach ([
 
 foreach ([
     "fr.SOURCE_TYPE = 'INSCRIPCIO'",
+    "fr.RELATION_TYPE = 'ORIGIN'",
     'JOIN factura',
     'IDEMPOTENCY_KEY',
     'SOURCE_CHANNEL',
