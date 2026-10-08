@@ -315,12 +315,14 @@ $checks = [
             true
         ),
     'redsys_usoc_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/UsocCommercialStager.php',
         'src/Service/RedsysUsocInvoiceService.php',
         'scripts/preflight-redsys-usoc.php',
         'scripts/preview-redsys-usoc.php',
         'scripts/process-redsys-usoc.php',
     ]),
     'usoc_entity_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/UsocCommercialStager.php',
         'src/Service/UsocEntityInvoiceService.php',
         'scripts/preflight-usoc-entity.php',
         'scripts/preview-usoc-entity.php',
