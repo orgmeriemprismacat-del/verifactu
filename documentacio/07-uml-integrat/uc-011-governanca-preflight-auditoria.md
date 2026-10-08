@@ -134,8 +134,11 @@ El fingerprint `sif_material_hash` és canònic i cobreix la informació materia
 
 No depèn dels IDs autoincrementals.
 
+En paral·lel, `legacy_material_hash` canònic cobreix la fila `web.factures` revisada i invalida l'evidència si la font cambia després de l'aprovació.
+
 Quan `web.factures` no permet demostrar tota la fiscalitat o semàntica històrica, cal un artefacte privat `sif-historical-invoice-material-evidence/v1` aprovat. L'evidència només és vàlida si:
 
+- coincideix el `legacy_material_hash` recalculat sobre la fila llegada revisada;
 - coincideix el `sif_material_hash` recalculat;
 - coincideix UUID/número/legacy_id;
 - l'original PDF/XML custodiat passa SHA-256;
