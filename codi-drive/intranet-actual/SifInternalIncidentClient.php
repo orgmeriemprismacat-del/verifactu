@@ -26,6 +26,9 @@ final class SifInternalIncidentClient
         if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
             throw new RuntimeException('SIF incident internal API is not configured');
         }
+        if (strlen($this->secret) < 32) {
+            throw new RuntimeException('SIF incident internal API secret is too weak');
+        }
 
         $this->assertSecureUrl($this->url);
     }
