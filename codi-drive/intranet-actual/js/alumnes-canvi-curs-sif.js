@@ -237,6 +237,7 @@
 
     function renderPreview(result) {
         var impact = result.impact || {};
+        var sourceFunds = result.source_funds || {};
         var status = $('#uc071-preview-status');
         status.empty().removeClass('text-muted text-danger').addClass('text-success');
 
@@ -253,7 +254,14 @@
             $('<div>').text('Total previst: ' + (impact.target_total || '—') + ' €'),
             $('<div>').text('Situació de preu: ' + priceRelationLabel(impact.price_relation)),
             $('<div>', {'class': 'mt-2 fw-bold'}).text('Tractament fiscal proposat: ' + fiscalLabel(impact.fiscal_decision)),
-            $('<div>').text('Impacte econòmic: ' + economicLabel(impact))
+            $('<div>').text('Impacte econòmic: ' + economicLabel(impact)),
+            $('<div>', {'class': 'mt-2'}).text(
+                'Fons origen esperats: '
+                + (sourceFunds.expected_source_funds || impact.paid_amount || '0.00')
+                + ' € · ledger: '
+                + (sourceFunds.ledger_available || '0.00')
+                + ' €'
+            )
         );
 
         var invoices = Array.isArray(result.invoices) ? result.invoices : [];
@@ -396,6 +404,23 @@
             list.append(
                 $('<div>', {'class': 'text-danger fw-bold mt-2'})
                     .text('Hi ha més d’una factura SIF relacionada. No es permet confirmar automàticament.')
+            );
+        }
+
+        if (sourceFunds.provenance === 'LEDGER_PAYMENT_MISMATCH') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('El ledger SIF de la inscripció no coincideix amb l’import pagat confirmat. Cal reconciliar els fons abans de fer el canvi.')
+            );
+        } else if (sourceFunds.provenance === 'SIF_INVOICE_ATTRIBUTION_REVIEW') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('La factura SIF no permet atribuir inequívocament els cobraments a aquesta inscripció. Cal revisar o completar el ledger abans de confirmar.')
+            );
+        } else if (sourceFunds.provenance === 'REVIEW_REQUIRED') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('L’import pagat no té una procedència SIF/ledger suficientment acreditada per executar el canvi.')
             );
         }
 
