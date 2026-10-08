@@ -13,9 +13,22 @@ final class InvoiceQueryService
         private \PDO $db,
         private InvoiceReadRepository $invoices,
         private InvoiceVisibilityPolicyInterface $visibility,
-        private ?InvoiceQueryCriteriaValidator $criteriaValidator = null
+        private ?InvoiceQueryCriteriaValidator $criteriaValidator = null,
+        private ?string $expectedFiscalPolicyVersion = null,
+        private ?string $expectedSourceEnvironment = null
     ) {
         $this->criteriaValidator ??= new InvoiceQueryCriteriaValidator();
+
+        if ($this->expectedFiscalPolicyVersion !== null) {
+            $this->expectedFiscalPolicyVersion = trim(
+                $this->expectedFiscalPolicyVersion
+            );
+        }
+        if ($this->expectedSourceEnvironment !== null) {
+            $this->expectedSourceEnvironment = strtoupper(trim(
+                $this->expectedSourceEnvironment
+            ));
+        }
     }
 
     public function view(array $actor, string $uuidFactura): array
@@ -186,6 +199,24 @@ final class InvoiceQueryService
                 (new RectificationDecisionFingerprint())->calculate($correction)
             );
 
+        $policyVersion = trim((string) ($classification['policy_version'] ?? ''));
+        $policyVersionValid = $this->expectedFiscalPolicyVersion === null
+            || (
+                $this->expectedFiscalPolicyVersion !== ''
+                && hash_equals($this->expectedFiscalPolicyVersion, $policyVersion)
+            );
+        $decisionEnvironment = strtoupper(trim((string) (
+            $event['SOURCE_ENVIRONMENT'] ?? ''
+        )));
+        $sourceEnvironmentValid = $this->expectedSourceEnvironment === null
+            || (
+                $this->expectedSourceEnvironment !== ''
+                && hash_equals(
+                    $this->expectedSourceEnvironment,
+                    $decisionEnvironment
+                )
+            );
+
         $sourceFingerprintValid = false;
         if (preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1
             && is_array($sourceFiscalRecord)
@@ -208,9 +239,13 @@ final class InvoiceQueryService
             'eligible_for_uc005' => $eligible,
             'correction_fingerprint_valid' => $projectedFingerprintValid,
             'source_fingerprint_valid' => $sourceFingerprintValid,
+            'policy_version_valid' => $policyVersionValid,
+            'source_environment_valid' => $sourceEnvironmentValid,
             'ready_for_uc005_ui' => $eligible
                 && $projectedFingerprintValid
-                && $sourceFingerprintValid,
+                && $sourceFingerprintValid
+                && $policyVersionValid
+                && $sourceEnvironmentValid,
             'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
             'correction_fingerprint' => $fingerprint,
             'correction' => $correction,
@@ -218,7 +253,7 @@ final class InvoiceQueryService
                 'decision' => $decision,
                 'source_uc' => $sourceUc,
                 'reason_code' => strtoupper(trim((string) ($classification['reason_code'] ?? ''))),
-                'policy_version' => trim((string) ($classification['policy_version'] ?? '')),
+                'policy_version' => $policyVersion,
                 'invoice_type' => $invoiceType,
                 'rectification_mode' => $mode,
             ],
