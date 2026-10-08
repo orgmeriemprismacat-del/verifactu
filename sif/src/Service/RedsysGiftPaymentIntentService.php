@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -9,14 +10,18 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 final class RedsysGiftPaymentIntentService
 {
     private RedsysPaymentIntentRepository $intentRepository;
+    private GiftPurchaseCommercialStager $commercialStager;
 
     public function __construct(
         private LegacyGiftSnapshotRepository $legacySnapshots,
         private RedsysPaymentIntentService $intents,
         private RedsysDsOrderGenerator $orders,
-        ?RedsysPaymentIntentRepository $intentRepository = null
+        ?RedsysPaymentIntentRepository $intentRepository = null,
+        ?GiftPurchaseCommercialStager $commercialStager = null
     ) {
         $this->intentRepository = $intentRepository ?? new RedsysPaymentIntentRepository();
+        $this->commercialStager = $commercialStager
+            ?? new GiftPurchaseCommercialStager(new UuidGenerator());
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -52,94 +57,148 @@ final class RedsysGiftPaymentIntentService
                 throw SifException::conflict('Gift purchase is already invoiced');
             }
 
-            if ($this->intentRepository->hasValidatedNotificationForSource(
-                $sifDb,
-                'REGAL',
-                (string) $giftId
-            )) {
-                throw SifException::conflict(
-                    'Gift purchase already has a validated Redsys payment and must not be charged again'
-                );
+            $ownsTransaction = !$sifDb->inTransaction();
+            if ($ownsTransaction) {
+                $sifDb->beginTransaction();
             }
 
-            $pending = $this->intentRepository->findUnnotifiedBySource(
-                $sifDb,
-                'REGAL',
-                (string) $giftId
-            );
-            if (count($pending) > 1) {
-                throw SifException::conflict(
-                    'Gift purchase has multiple pending Redsys intents and requires reconciliation'
+            try {
+                $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
+                $staged = $this->commercialStager->stage(
+                    $sifDb,
+                    $gift,
+                    $createdBy
                 );
-            }
 
-            $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
-            $expiresAt = null;
-            if ($pending !== []) {
-                $pendingStatus = strtoupper(trim((string) ($pending[0]['STATUS'] ?? '')));
-                if ($pendingStatus !== 'PENDING') {
+                if ($this->intentRepository->hasValidatedNotificationForSource(
+                    $sifDb,
+                    'REGAL',
+                    (string) $giftId
+                )) {
                     throw SifException::conflict(
-                        'Gift purchase has an unnotified non-pending Redsys intent and requires reconciliation'
+                        'Gift purchase already has a validated Redsys payment and must not be charged again'
                     );
                 }
 
-                $existingExpiry = trim((string) ($pending[0]['EXPIRES_AT'] ?? ''));
-                if ($existingExpiry !== '') {
-                    $expiry = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
-                    if (!$expiry instanceof DateTimeImmutable) {
-                        throw SifException::conflict(
-                            'Pending gift payment intent has an invalid expiry and requires reconciliation'
-                        );
-                    }
-                    $now = new DateTimeImmutable('now');
-                    if ($expiry <= $now) {
-                        throw SifException::conflict(
-                            'Pending gift payment intent expired and requires reconciliation before a new charge'
-                        );
-                    }
-                    $expiresAt = $existingExpiry;
-                }
-
-                $existingOrder = trim((string) ($pending[0]['DS_ORDER'] ?? ''));
-                if ($existingOrder === '') {
-                    throw SifException::conflict('Pending gift payment intent has no DS_ORDER');
-                }
-                if ($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder)) {
+                $pending = $this->intentRepository->findUnnotifiedBySource(
+                    $sifDb,
+                    'REGAL',
+                    (string) $giftId
+                );
+                if (count($pending) > 1) {
                     throw SifException::conflict(
-                        'Gift purchase already has another pending Redsys intent'
+                        'Gift purchase has multiple pending Redsys intents and requires reconciliation'
                     );
                 }
-                $dsOrder = $existingOrder;
-            } else {
-                $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
-                $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
-            }
 
-            if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
-                throw SifException::validation(
-                    'Redsys gift DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
+                $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+                $expiresAt = null;
+                if ($pending !== []) {
+                    if ($staged['uuid_intent'] === null) {
+                        throw SifException::conflict(
+                            'Pending gift intent predates commercial staging and requires reconciliation'
+                        );
+                    }
+                    if ((string) $staged['uuid_intent']
+                        !== (string) ($pending[0]['UUID_INTENT'] ?? '')
+                    ) {
+                        throw SifException::conflict(
+                            'Gift commercial operation points to another Redsys intent'
+                        );
+                    }
+
+                    $pendingStatus = strtoupper(trim((string) ($pending[0]['STATUS'] ?? '')));
+                    if ($pendingStatus !== 'PENDING') {
+                        throw SifException::conflict(
+                            'Gift purchase has an unnotified non-pending Redsys intent and requires reconciliation'
+                        );
+                    }
+
+                    $existingExpiry = trim((string) ($pending[0]['EXPIRES_AT'] ?? ''));
+                    if ($existingExpiry !== '') {
+                        $expiry = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
+                        if (!$expiry instanceof DateTimeImmutable) {
+                            throw SifException::conflict(
+                                'Pending gift payment intent has an invalid expiry and requires reconciliation'
+                            );
+                        }
+                        $now = new DateTimeImmutable('now');
+                        if ($expiry <= $now) {
+                            throw SifException::conflict(
+                                'Pending gift payment intent expired and requires reconciliation before a new charge'
+                            );
+                        }
+                        $expiresAt = $existingExpiry;
+                    }
+
+                    $existingOrder = trim((string) ($pending[0]['DS_ORDER'] ?? ''));
+                    if ($existingOrder === '') {
+                        throw SifException::conflict('Pending gift payment intent has no DS_ORDER');
+                    }
+                    if ($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder)) {
+                        throw SifException::conflict(
+                            'Gift purchase already has another pending Redsys intent'
+                        );
+                    }
+                    $dsOrder = $existingOrder;
+                } else {
+                    if ($staged['uuid_intent'] !== null) {
+                        throw SifException::conflict(
+                            'Gift commercial operation has a stale Redsys intent and requires reconciliation'
+                        );
+                    }
+                    $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
+                    $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
+                }
+
+                if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
+                    throw SifException::validation(
+                        'Redsys gift DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
+                    );
+                }
+
+                $snapshot['operation'] = [
+                    'uuid' => (string) $staged['uuid_operation'],
+                    'line_uuid' => (string) $staged['uuid_operation_line'],
+                ];
+
+                $result = $this->intents->create($sifDb, [
+                    'ds_order' => $dsOrder,
+                    'idpag' => null,
+                    'source_type' => 'REGAL',
+                    'source_id' => (string) $giftId,
+                    'expected_amount' => $amount,
+                    'currency' => 'EUR',
+                    'terminal' => $terminal,
+                    'snapshot' => $snapshot,
+                    'created_by' => $createdBy,
+                    'expires_at' => $expiresAt,
+                ]);
+
+                $this->commercialStager->attachIntent(
+                    $sifDb,
+                    (string) $staged['uuid_operation'],
+                    (string) $result['uuid_intent']
                 );
+
+                if ($ownsTransaction) {
+                    $sifDb->commit();
+                }
+
+                return $result + [
+                    'uuid_operation' => (string) $staged['uuid_operation'],
+                    'uuid_operation_line' => (string) $staged['uuid_operation_line'],
+                    'gift_id' => $giftId,
+                    'amount' => $amount,
+                    'currency' => 'EUR',
+                    'terminal' => $terminal,
+                ];
+            } catch (\Throwable $exception) {
+                if ($ownsTransaction && $sifDb->inTransaction()) {
+                    $sifDb->rollBack();
+                }
+                throw $exception;
             }
-
-            $result = $this->intents->create($sifDb, [
-                'ds_order' => $dsOrder,
-                'idpag' => null,
-                'source_type' => 'REGAL',
-                'source_id' => (string) $giftId,
-                'expected_amount' => $amount,
-                'currency' => 'EUR',
-                'terminal' => $terminal,
-                'snapshot' => $snapshot,
-                'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
-                'expires_at' => $expiresAt,
-            ]);
-
-            return $result + [
-                'gift_id' => $giftId,
-                'amount' => $amount,
-                'currency' => 'EUR',
-                'terminal' => $terminal,
-            ];
         } finally {
             $this->releaseLock($sifDb, $lockName);
         }
