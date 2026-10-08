@@ -563,6 +563,8 @@ final class HistoricalInvoiceInventoryService
         foreach ($documents as $document) {
             if (($document['verification'] ?? '') !== 'VERIFIED'
                 || !in_array(($document['type'] ?? ''), ['PDF', 'XML'], true)
+                || ($document['private_storage'] ?? false) !== true
+                || ($document['status'] ?? '') !== 'ARCHIVED'
             ) {
                 continue;
             }
