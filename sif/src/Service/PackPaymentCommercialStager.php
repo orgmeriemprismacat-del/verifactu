@@ -71,6 +71,7 @@ final class PackPaymentCommercialStager
         foreach ($items as $item) {
             $inscription = $this->requiredArray($item, 'inscription');
             $course = $this->requiredArray($item, 'course');
+            $this->assertBillingMatchesInscription($party, $inscription);
             $ordinal = $this->positiveInt($item['ordinal'] ?? null, 'PACK item ordinal');
             $inscriptionId = $this->positiveInt(
                 $inscription['ID'] ?? $inscription['id'] ?? null,
@@ -417,6 +418,11 @@ final class PackPaymentCommercialStager
         if ($items === []) {
             throw SifException::validation('Missing PACK items');
         }
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                throw SifException::validation('Invalid PACK item');
+            }
+        }
 
         usort($items, static fn (array $left, array $right): int =>
             (int) ($left['ordinal'] ?? 0) <=> (int) ($right['ordinal'] ?? 0)
@@ -434,6 +440,25 @@ final class PackPaymentCommercialStager
         }
 
         return $items;
+    }
+
+    private function assertBillingMatchesInscription(array $party, array $inscription): void
+    {
+        $name = trim(
+            (string) ($inscription['NOM'] ?? '')
+            . ' '
+            . (string) ($inscription['COGNOMS'] ?? '')
+        );
+        $nif = trim((string) ($inscription['DNI'] ?? $inscription['NIF'] ?? ''));
+        if ($name === ''
+            || $nif === ''
+            || $name !== $party['name']
+            || $this->canonicalNif($nif) !== $this->canonicalNif($party['nif'])
+        ) {
+            throw SifException::conflict(
+                'PACK billing does not match inscription fiscal receiver'
+            );
+        }
     }
 
     private function billingParty(array $billing): array
