@@ -224,7 +224,7 @@ No és un motor jurídic automàtic que dedueixi totes les vies fiscals.
 `ManualRectificationPayloadBuilder`:
 
 - sèrie R;
-- R1–R4 per originals F1/F3; R5 només quan l'original és F2;
+- R1–R4 per originals F1 dins el flux acreditat; F2/R5 queden bloquejats fins cobertura funcional específica; F3 és fora d'abast;
 - originals ja rectificatives R1–R5 queden bloquejades fins a política específica;
 - DIFERENCIES / SUBSTITUCIO;
 - receptor original per defecte;
