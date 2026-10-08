@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 
@@ -19,7 +20,9 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         private ?NovicePromotionCodePreparationService $noviceCodes = null,
         private string $noviceWrappingKeyHex = '',
         private string $noviceKeyVersion = 'v1',
-        private ?CourseEnrollmentFundAllocationService $fundAllocations = null
+        private ?CourseEnrollmentFundAllocationService $fundAllocations = null,
+        private ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
+        private ?PaymentService $payments = null
     ) {
     }
 
@@ -33,7 +36,7 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
-        $invoice = $this->invoices->issueInvoice($payload);
+        $invoice = $this->issueInvoiceOrRegisterCoveredPayment($sifDb, $payload);
 
         return $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $invoice);
     }
@@ -56,7 +59,7 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
 
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->issueInvoiceOrRegisterCoveredPayment($sifDb, $payload);
         $result = $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $result);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
@@ -64,6 +67,61 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function issueInvoiceOrRegisterCoveredPayment(
+        \PDO $sifDb,
+        array $payload
+    ): array {
+        if ($this->beforePaymentCoverage === null && $this->payments === null) {
+            return $this->invoices->issueInvoice($payload);
+        }
+        if ($this->beforePaymentCoverage === null || $this->payments === null) {
+            throw new \RuntimeException(
+                'Course invoice-before-payment payment dependencies are incomplete'
+            );
+        }
+
+        $covered = $this->beforePaymentCoverage->findCoveredInvoice(
+            $sifDb,
+            (array) ($payload['relations'] ?? [])
+        );
+        if ($covered === null) {
+            return $this->invoices->issueInvoice($payload);
+        }
+
+        $payment = $payload['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::conflict(
+                'Covered course invoice requires a Redsys payment block'
+            );
+        }
+
+        $uuidFactura = trim((string) ($covered['UUID_FACTURA'] ?? ''));
+        $numVisible = trim((string) ($covered['NUM_VISIBLE'] ?? ''));
+        $amount = trim((string) ($payment['amount'] ?? ''));
+        if ($uuidFactura === '' || $numVisible === '' || $amount === '') {
+            throw SifException::conflict(
+                'Covered course invoice is missing payment identity'
+            );
+        }
+
+        $payment['allocations'] = [[
+            'uuid_factura' => $uuidFactura,
+            'amount' => $amount,
+            'allocation_type' => 'INVOICE_PAYMENT',
+        ]];
+
+        $registered = $this->payments->registerPayment($payment);
+
+        return [
+            'ok' => true,
+            'idempotency_reused' => (bool) ($registered['idempotency_reused'] ?? false),
+            'uuid_factura' => $uuidFactura,
+            'num_visible' => $numVisible,
+            'uuid_payment' => (string) ($registered['uuid_payment'] ?? ''),
+            'invoice_before_payment_reused' => true,
+        ];
     }
 
     /**
