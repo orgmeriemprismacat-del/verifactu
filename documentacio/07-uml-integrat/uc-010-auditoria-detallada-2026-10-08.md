@@ -325,3 +325,12 @@ Aquests controls porten a BD els invariants que ja imposava el servei i eviten q
 | UC010-AUD-47 | Crítica | el mode mutador controlava `SIF_ENV`, `--execute` i feature flag, però no la identitat física de la BD; un entorn mal etiquetat podia apuntar a una BD no prevista | `SIF_UC010_E2E_EXPECTED_DB` obligatori + `SELECT DATABASE()` + coincidència exacta abans de qualsevol mutació |
 
 Aquests guards converteixen el mode mutador en **quàdruple gate**: entorn admès + `--execute` + feature flag + identitat exacta de BD.
+
+
+## 20. Continuació 2026-10-08 · estat canònic de declaració
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-48 | Alta | la taula històrica `sif_declaration` tenia `STATUS DEFAULT 'ACTIVE'`, però el repositori/preflight UC-010 només reconeix `APPROVED`; una fila antiga podia quedar invisible al contracte actual | migració `2026_10_08_000003_normalize_uc010_declaration_status.sql`: desactiva temporalment triggers, normalitza `ACTIVE→APPROVED`, fixa default `APPROVED`, afegeix `CHECK (STATUS='APPROVED')` i restaura immutabilitat |
+
+La regressió intenta inserir directament una nova fila `ACTIVE` i exigeix error SQL.
