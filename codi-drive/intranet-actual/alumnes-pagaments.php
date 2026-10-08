@@ -2,6 +2,16 @@
 
 include("inc/comprovarSessio.php");
 
+if ($configOk) {
+	if (!isset($_SESSION['csrf_alumnes_pagaments'])
+		|| !is_string($_SESSION['csrf_alumnes_pagaments'])
+		|| strlen($_SESSION['csrf_alumnes_pagaments']) !== 64
+	) {
+		$_SESSION['csrf_alumnes_pagaments'] = bin2hex(random_bytes(32));
+	}
+	$csrfAlumnesPagaments = $_SESSION['csrf_alumnes_pagaments'];
+}
+
 if (!$configOk) {
 	?>
 	<script>window.location.href = "https://intranet.prisma.cat/"</script>
@@ -15,6 +25,7 @@ else {
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="csrf-token-alumnes-pagaments" content="<?php echo htmlspecialchars($csrfAlumnesPagaments, ENT_QUOTES, 'UTF-8'); ?>">
 
 		<title>Pagaments | Intranet</title>
 
