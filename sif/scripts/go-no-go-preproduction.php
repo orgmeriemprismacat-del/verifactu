@@ -93,6 +93,9 @@ $checks = [
     'fiscal_queue_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'invoice_before_payment_coverage_table' => false,
+    'invoice_origin_guard_table' => false,
+    'enrollment_fund_movement_table' => false,
     'redsys_notifications_table' => false,
     'redsys_payment_intent_table' => false,
     'redsys_callback_queue_table' => false,
@@ -120,6 +123,14 @@ $checks = [
         'scripts/preflight-redsys-callback-queue.php',
         'scripts/process-redsys-callback-queue.php',
     ]),
+    'redsys_async_operational_artifacts_present' => allFilesPresent($baseDir, [
+        'scripts/verify-redsys-callback-queue-health.php',
+        'deploy/systemd/prisma-redsys-callback-worker.service.example',
+        'deploy/systemd/prisma-redsys-callback-worker.timer.example',
+    ]),
+    'redsys_course_candidate_js_present' => is_file(
+        $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js'
+    ),
     'manual_payment_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/ManualPaymentInvoiceRepository.php',
         'src/Service/ManualPaymentService.php',
@@ -328,6 +339,9 @@ try {
         'fiscal_queue',
         'payment_transaction',
         'payment_allocation',
+        'invoice_before_payment_coverage',
+        'invoice_origin_guard',
+        'enrollment_fund_movement',
         'redsys_notifications',
         'redsys_payment_intent',
         'redsys_callback_queue',
