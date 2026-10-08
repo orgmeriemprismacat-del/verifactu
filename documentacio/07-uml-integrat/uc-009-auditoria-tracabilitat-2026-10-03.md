@@ -302,6 +302,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-37 | `release_id` PROD només quedava al bundle privat, sense àncora DB independent | auditoria/release | columna `RELEASE_ID`, propagació worker i coincidència exacta DB↔bundle en reconcile | TANCAT CODI+MIGRACIÓ+TEST · CI HEAD NO EXECUTAT |
 | GAP09-38 | worker/preflight no comprovaven ledger de migracions abans de processar | desplegament/fail-closed | `MigrationRunner::inspect()` al preflight i al worker; alerta `SIF_SCHEMA_NOT_READY` | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-39 | panell/read model no mostrava `ENVIRONMENT` + `RELEASE_ID` de l'intent | auditoria operativa TEST/PROD | afegir camps a projecció, UI i contract tests sense exposar gate file/XML | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-40 | preflight web podia marcar ready amb schema incomplet | coherència operativa | executar `MigrationRunner::inspect()` també a l'API i combinar `aeat_ready && schema_ready` | TANCAT EN CODI+TEST · CI HEAD NO EXECUTAT |
 
 ### 11.2. Evidència CI
 
