@@ -25,12 +25,23 @@ final class DebtClaimInternalApiContractTest
         Assert::stringContainsString('DebtClaimLifecycleService', $api);
         Assert::stringContainsString('prepare_notice', $api);
         Assert::stringContainsString('complete_notice', $api);
+        Assert::stringContainsString('claim_delivery', $api);
+        Assert::stringContainsString('complete_delivery', $api);
         Assert::stringContainsString('view_open', $api);
+        Assert::stringContainsString('NotificationOutboxRepository', $api);
+        Assert::stringContainsString(
+            'NotificationOutboxDeliveryService',
+            $api
+        );
         Assert::stringContainsString('debt_claim_signed_path', $config);
         Assert::stringContainsString('SIF_DEBT_CLAIM_MANAGE_ROLES', $config);
         Assert::stringContainsString('SIF_DEBT_CLAIM_POLICY_VERSION', $config);
         Assert::stringContainsString(
             'SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS',
+            $config
+        );
+        Assert::stringContainsString(
+            'SIF_DEBT_CLAIM_LIFECYCLE_ENABLED',
             $config
         );
     }
@@ -65,5 +76,9 @@ final class DebtClaimInternalApiContractTest
             'UC012|LEGACY|',
             $lifecycle
         );
+        Assert::stringContainsString('claimDelivery', $lifecycle);
+        Assert::stringContainsString('completeDelivery', $lifecycle);
     }
 }
+
+
