@@ -2,7 +2,7 @@
 
 **Àmbit:** detectar, obrir, consultar i gestionar una incidència fiscal, econòmica, documental o de sincronització. **Una incidència no autoritza per si sola a modificar una factura emesa, repetir un cobrament o alterar la cadena fiscal.** La reparació material correspon sempre al cas d'ús específic.
 
-**Estat revalidat (08/10/2026): AUDITORIA REVALIDADA / NUCLI UC-008 COMPLET / FRONTERA D'ENTORN HARDENED / ACCEPTACIÓ PREPRODUCCIÓ PENDENT.** El PR #214 corregeix els buits detectats després del tancament anterior: endpoints intranet same-origin, API interna i handoff vinculats a `SIF_ENV`, absència de fallback implícit a producció, retorns/deep-links via `SIF_INTRANET_BASE_URL` i feedback d'errors de lifecycle. L'últim baseline **realment executable i globalment verd** és el run `37240661111` del 04/10/2026 amb **1343 passed / 0 failed**. Els workflows del PR #214 i els recents de `main` fallen abans d'executar cap step; el re-run de SIF mostra `runner_id=0`, `runner_name=""` i `steps=[]`, de manera que l'estat correcte és **CI_INFRA_BLOCKED**, no regressió UC-008. Continuen pendents l'acceptació real de `pay-pre`/`intranet-pre`, el menú i les quatre evidències d'entorn.
+**Estat revalidat (08/10/2026): AUDITORIA REVALIDADA / NUCLI UC-008 COMPLET / FRONTERA D'ENTORN HARDENED / ACCEPTACIÓ PREPRODUCCIÓ PENDENT.** El PR #236 corregeix els buits detectats després del tancament anterior: endpoints intranet same-origin, API interna i handoff vinculats a `SIF_ENV`, absència de fallback implícit a producció, retorns/deep-links via `SIF_INTRANET_BASE_URL` i feedback d'errors de lifecycle. L'últim baseline **realment executable i globalment verd** és el run `37240661111` del 04/10/2026 amb **1343 passed / 0 failed**. Els workflows del PR #236 i els recents de `main` fallen abans d'executar cap step; el re-run de SIF mostra `runner_id=0`, `runner_name=""` i `steps=[]`, de manera que l'estat correcte és **CI_INFRA_BLOCKED**, no regressió UC-008. Continuen pendents l'acceptació real de `pay-pre`/`intranet-pre`, el menú i les quatre evidències d'entorn.
 
 **Auditoria vigent:** [04b · auditoria detallada UC-008 · 2026-09-30](04b-auditoria-detallada-uc-008-2026-09-30.md) · [tancament d'auditoria · 2026-10-02](09-tancament-auditoria-uc-008-2026-10-02.md) · [revalidació contra `main` · 2026-10-03](uc-008-revalidacio-main-2026-10-03.md) · **[revalidació i hardening · 2026-10-08](uc-008-revalidacio-main-2026-10-08.md)**.
 
@@ -28,7 +28,7 @@
 | Incidència AEAT integritat | Sí | Sí | N/A | verificat CI |
 | Incidència AEAT retries esgotats | Sí | deduplicada per queue | N/A | verificat CI |
 | Reparació automàtica genèrica | No convé | No | No | — |
-| Panell oficial | Sí | sessió + lifecycle + CSRF | **implementat + hardening d'entorn PR #214** | baseline executable PASS; CI del PR pendent per infraestructura; E2E real preprod pendent |
+| Panell oficial | Sí | sessió + lifecycle + CSRF | **implementat + hardening d'entorn PR #236** | baseline executable PASS; CI del PR pendent per infraestructura; E2E real preprod pendent |
 | Resum intranet VERI*FACTU | Sí | read-only + fallback + API interna env-bound | **implementat + same-origin** | baseline executable PASS; CI del PR pendent per infraestructura; desplegament preprod pendent |
 
 ## 2. Contracte de persistència
@@ -603,11 +603,11 @@ E --> F[Resolució només al SIF]
 - `RedsysCallbackWorkerTest::testFifthTechnicalFailureBecomesIncident`.
 - `PayloadIdempotencyFlowTest` per `FISCAL_PAYLOAD_CONFLICT`.
 
-**Verificació CI:** baseline UC-008 **677/0** (`36664788129`), regressió transversal **740/0** (`36732555122`), closure gate **837/0** (`36942641296`), tancament **844/0** (`36943995075`) i, posteriorment, run global executable **1343/0** (`37240661111`, 04/10/2026). Aquest és l'últim baseline verd que executa realment la suite i inclou les proves UC-008 principals. Els runs del PR #214 no han executat cap step (`runner_id=0`, `steps=[]`) i es classifiquen com a **bloqueig d'infraestructura de CI**. Les proves noves del hardening 08/10 queden escrites però pendents d'execució efectiva. Preproducció real continua pendent.
+**Verificació CI:** baseline UC-008 **677/0** (`36664788129`), regressió transversal **740/0** (`36732555122`), closure gate **837/0** (`36942641296`), tancament **844/0** (`36943995075`) i, posteriorment, run global executable **1343/0** (`37240661111`, 04/10/2026). Aquest és l'últim baseline verd que executa realment la suite i inclou les proves UC-008 principals. Els runs del PR #236 no han executat cap step (`runner_id=0`, `steps=[]`) i es classifiquen com a **bloqueig d'infraestructura de CI**. Les proves noves del hardening 08/10 queden escrites però pendents d'execució efectiva. Preproducció real continua pendent.
 
 ## 12. Gaps pendents
 
-1. **CI executable del SHA final:** reexecutar SIF + Intranet AO quan GitHub torni a assignar runner i exigir que les proves noves del PR #214 passin.
+1. **CI executable del SHA final:** reexecutar SIF + Intranet AO quan GitHub torni a assignar runner i exigir que les proves noves del PR #236 passin.
 2. **Desplegament real:** carregar secrets/rols de preproducció, `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat` i executar `preflight-incidents-panel.php`.
 3. **E2E real:** executar `e2e-incidents-panel.php` contra `pay-pre`, comprovar handoff/retorns/deep-links del mateix entorn i conservar la sortida JSON.
 4. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals si falta.
@@ -638,7 +638,7 @@ E --> F[Resolució només al SIF]
 - [Runbook acceptació operativa preproducció · 03/10/2026](10-acceptacio-operativa-uc-008-preproduccio-2026-10-03.md)
 
 **Estat de tancament documental:** classes, seqüències i activitats ACTUAL/FINAL actualitzades.  
-**Estat de tancament tècnic (revalidat 08/10):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim run global realment executable i verd és `37240661111` amb **1343/0** (04/10). El PR #214 conté els guards i tests addicionals, però els seus jobs no arriben a runner (`runner_id=0`, `steps=[]`), així que no s'afirma encara que el hardening nou estigui verificat per CI. Resten reexecució efectiva del SHA final i acceptació real de `pay-pre` / `intranet-pre`, menú i quatre evidències JSON.
+**Estat de tancament tècnic (revalidat 08/10):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim run global realment executable i verd és `37240661111` amb **1343/0** (04/10). El PR #236 conté els guards i tests addicionals, però els seus jobs no arriben a runner (`runner_id=0`, `steps=[]`), així que no s'afirma encara que el hardening nou estigui verificat per CI. Resten reexecució efectiva del SHA final i acceptació real de `pay-pre` / `intranet-pre`, menú i quatre evidències JSON.
 
 
 [Evidència E2E gestor](08-evidencia-gestor-uc-008.md)
@@ -655,7 +655,7 @@ Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduc
 
 ## 14. Addenda de revalidació · 08/10/2026
 
-El PR #214 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; i les mutacions mostren els errors de backend a l'operador.
+El PR #236 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; i les mutacions mostren els errors de backend a l'operador.
 
 Aquesta addenda **no** declara `ENVIRONMENT_CLOSED`. Cal encara una execució CI efectiva del SHA final i les quatre evidències reals de preproducció definides al runbook.
 
