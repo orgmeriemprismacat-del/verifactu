@@ -109,6 +109,34 @@ try {
     $auditedActor = $actor;
     $auditedActor['effective_role'] = $authorizedRoles[0];
 
+    $method = strtoupper(trim((string) ($payload['method'] ?? '')));
+    $sourceChannel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
+    if ($method === 'REDSYS'
+        || in_array(
+            $sourceChannel,
+            ['TPV', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'],
+            true
+        )
+    ) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_RECONCILIATION_ROUTE_REQUIRED'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_RECONCILIATION_ROUTE_REQUIRED',
+        ]));
+
+        throw SifException::conflict(
+            'TPV and Redsys payments must use the dedicated reconciliation flow'
+        );
+    }
+
     $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
     if ($movementType !== '' && $movementType !== 'CHARGE') {
         $rejection = $auditFactory->build(
