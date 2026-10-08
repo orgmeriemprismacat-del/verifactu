@@ -58,7 +58,8 @@
 | Metadata document | sí | sí | integration | implementat |
 | Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests nous | CI/sif_pre pendent |
 | Inventari complet lot | sí | sí read-only + tancament material amb evidència | inventory tests + material evidence tests | evidència/execució real del lot pendents |
-| Multiemissor | sí | no | UNIQUE globals | bloquejant |
+| Política emissor UC-011 | sí | sí, `single` fail-closed | factory/config/tests | implementat; altres emissors bloquejats |
+| Multiemissor transversal | sí | no | UNIQUE globals sense emissor | fora d'abast d'UC-011; només necessari si es volen múltiples emissors |
 | Canal productiu | sí | sí, HMAC anti-replay + rol + evidència preproduction + gate privat batch/payload/evidence | gate/verifier tests + contracte process script | configuració/gate/execució real pendents |
 | Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
 | Cut-over llegat | sí | sí, guard existent + tests | 409/503 + ordre endpoints | prova sif_pre pendent |
