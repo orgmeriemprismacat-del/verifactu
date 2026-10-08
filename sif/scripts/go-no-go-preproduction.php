@@ -225,6 +225,7 @@ $checks = [
         'scripts/preflight-redsys-group.php',
         'scripts/preview-redsys-group.php',
         'scripts/process-redsys-group.php',
+        'scripts/verify-redsys-group-preproduction.php',
     ]),
     'manual_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
