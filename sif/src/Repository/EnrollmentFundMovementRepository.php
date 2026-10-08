@@ -1226,7 +1226,8 @@ final class EnrollmentFundMovementRepository
             && (int) $existing['ORDRE'] === $movement['order']
             && $existing['UUID_PAYMENT'] === null
             && $existing['UUID_CREDIT'] === null
-            && $existing['UUID_FACTURA'] === null
+            && (string) ($existing['UUID_FACTURA'] ?? '')
+                === (string) ($movement['uuid_factura'] ?? '')
             && $existing['ID_FACTURA_LINIA'] === null
             && (int) $existing['ID_INSC_ORIGEN'] === $movement['id_insc_origin']
             && (int) $existing['ID_INSC_DESTI'] === $movement['id_insc_destination']
