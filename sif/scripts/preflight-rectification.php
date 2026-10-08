@@ -119,6 +119,9 @@ $checks = [
     'rectification_type_compatibility_available' => class_exists(
         \Prisma\Sif\Service\FiscalRectificationTypeCompatibility::class
     ),
+    'rectification_source_aeat_send_guard_available' => class_exists(
+        \Prisma\Sif\Service\RectificationSourceAeatSendGuard::class
+    ),
     'uc074_source_fingerprint_available' => class_exists(
         \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint::class
     ),
