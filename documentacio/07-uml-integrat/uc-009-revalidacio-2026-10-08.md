@@ -237,3 +237,9 @@ Només després de l'evidència real de preproducció.
 ### Producció
 
 Continua **NO-GO** fins que existeixi qualificació explícita, certificat/configuració reals, preflight verd, release gate autoritzat i evidència operativa conservada.
+
+
+## 8. Manifest d'entrega
+
+Índex consolidat de lliurables i estat final d'aquest tall:
+`documentacio/09-evidencies/UC-009/03-manifest-entrega-uc-009-2026-10-08.md`.
