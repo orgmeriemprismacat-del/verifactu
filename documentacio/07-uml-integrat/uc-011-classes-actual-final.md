@@ -53,6 +53,7 @@ class InvoiceBeforePaymentCoverageRepository {
  +findClaims(db,relations) array
 }
 class HistoricalInvoiceInventoryService
+class HistoricalInvoiceMaterialEvidenceVerifier
 class HistoricalInvoiceDocumentCustodyService
 class PrivateDocumentStore
 class HistoricalInvoiceCandidatePreflightService
