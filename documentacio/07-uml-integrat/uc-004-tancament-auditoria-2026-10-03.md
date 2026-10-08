@@ -149,7 +149,7 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 - retirar dependències llegades de PDF temporal quan s'acrediti que no tenen altres consumidors;
 - completar read-models/projeccions no fiscals si alguna pantalla llegada encara necessita estat SIF;
 - documentar configuració de secrets, root documental i worker;
-- conservar evidències d'operació i runbook.
+- conservar evidències d'operació seguint `uc-004-runbook-preproduccio.md`.
 
 ## 8. Criteri final
 
@@ -174,6 +174,6 @@ Aquest addendum actualitza l'acta històrica del 03–04/10 sense reescriure'n e
 - el contracte de pricing UC-004 actual rellegeix `A_PAGAR` i construeix línies/total autoritatius amb `discount=0`, `EXEMPT` i `E1`; això no equival a un classificador comercial/fiscal transversal de tots els descomptes i canals;
 - el circuit “ACTUAL” dels UML s'ha de llegir com **ACTUAL HISTÒRIC**: el mutador llegat retorna `410 Gone`;
 - hi ha evidència CI verda en commits UC-004 previs; els checks del PR #221 s'han relançat sobre el HEAD actual i són l'evidència que s'ha de conservar per al SHA d'entrega;
-- continuen oberts com a P0 operatius: matriu d'excepcions + claim/lock transversal compartit, E2E pantalla→SIF→document, E2E cobrament posterior sobre el mateix UUID, concurrència real, migracions/preflight/backfill i validació visual/normativa del document.
+- continuen oberts com a P0 operatius: claim/lock transversal compartit (la matriu ja està documentada), E2E pantalla→SIF→document, E2E cobrament posterior sobre el mateix UUID, concurrència real, migracions/preflight/backfill i validació visual/normativa del document. L'ordre i les evidències exigides consten a `uc-004-runbook-preproduccio.md`.
 
 **Estat reconciliat:** `DOCUMENTAT + IMPLEMENTAT AL CODI`; `VERIFICACIÓ OPERATIVA/PREPRODUCCIÓ PENDENT`.
