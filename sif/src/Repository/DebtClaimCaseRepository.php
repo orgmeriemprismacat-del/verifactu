@@ -315,6 +315,132 @@ final class DebtClaimCaseRepository
         return is_array($row) ? $row : null;
     }
 
+    public function recordPaymentLink(
+        \PDO $db,
+        string $uuidCase,
+        string $uuidPayment,
+        string $uuidFactura,
+        string $requestId,
+        string $actorId,
+        ?string $actorRole,
+        string $sourceChannel,
+        string $outstandingAfter,
+        ?string $nextActionAt,
+        string $occurredAt
+    ): array {
+        $uuidCase = $this->uuid($uuidCase, 'case UUID');
+        $uuidPayment = $this->uuid($uuidPayment, 'payment UUID');
+        $uuidFactura = $this->uuid($uuidFactura, 'invoice UUID');
+        $requestId = $this->token($requestId, 120, 'request id');
+        $actorId = $this->token($actorId, 120, 'actor id');
+        $actorRole = $this->optionalToken($actorRole, 100, 'actor role');
+        $sourceChannel = $this->token($sourceChannel, 30, 'source channel');
+        $occurredAt = $this->datetime($occurredAt, 'occurred at');
+        if ($nextActionAt !== null) {
+            $nextActionAt = $this->datetime($nextActionAt, 'next action at');
+        }
+
+        $outstandingCents = $this->amountCents(
+            $outstandingAfter,
+            'outstanding balance'
+        );
+        $idempotencyKey = 'UC012|PAYMENT|' . $uuidPayment;
+        $payload = [
+            'uuid_payment' => $uuidPayment,
+            'uuid_factura' => $uuidFactura,
+            'outstanding_after' => $this->amount($outstandingCents),
+        ];
+        $payloadHash = $this->payloads->calculateHash($payload);
+
+        $existing = $this->findEventByIdempotencyKey(
+            $db,
+            $idempotencyKey,
+            true
+        );
+        if ($existing !== null) {
+            if ((string) $existing['EVENT_TYPE'] !== 'PAYMENT_LINK'
+                || (string) $existing['PAYLOAD_HASH'] !== $payloadHash
+            ) {
+                throw SifException::conflict(
+                    'Debt claim payment link already exists with different payload'
+                );
+            }
+            $existing['_reused'] = true;
+            return $existing;
+        }
+
+        $case = $this->findByUuid($db, $uuidCase, true);
+        if ($case === null) {
+            throw SifException::notFound('Debt claim case not found');
+        }
+        if ((string) $case['STATE'] === 'CLOSED') {
+            throw SifException::conflict(
+                'Closed debt claim case cannot accept a new payment link'
+            );
+        }
+
+        $uuidEvent = $this->uuids->generate();
+        $db->prepare(
+            "INSERT INTO debt_claim_event (
+                UUID_EVENT, UUID_CASE, IDEMPOTENCY_KEY, REQUEST_ID,
+                EVENT_TYPE, STAGE, RESULT, PAYLOAD_HASH, PAYLOAD_JSON,
+                RESULT_JSON, ACTOR_ID, ACTOR_ROLE, SOURCE_CHANNEL,
+                CORRELATION_ID, OCCURRED_AT, COMPLETED_AT
+            ) VALUES (?, ?, ?, ?, 'PAYMENT_LINK', ?, 'APPLIED', ?, ?, ?,
+                      ?, ?, ?, ?, ?, ?)"
+        )->execute([
+            $uuidEvent,
+            $uuidCase,
+            $idempotencyKey,
+            $requestId,
+            (string) $case['CURRENT_STAGE'],
+            $payloadHash,
+            $this->json($payload),
+            $this->json([
+                'case_closed' => $outstandingCents <= 0,
+                'outstanding_after' => $this->amount($outstandingCents),
+            ]),
+            $actorId,
+            $actorRole !== null ? strtoupper($actorRole) : null,
+            strtoupper($sourceChannel),
+            (string) $case['CORRELATION_ID'],
+            $occurredAt,
+            $occurredAt,
+        ]);
+
+        if ($outstandingCents <= 0) {
+            $db->prepare(
+                "UPDATE debt_claim_case
+                 SET STATE = 'CLOSED',
+                     OPEN_CASE_KEY = NULL,
+                     NEXT_ACTION_AT = NULL,
+                     CLOSED_AT = COALESCE(CLOSED_AT, ?),
+                     LOCK_VERSION = LOCK_VERSION + 1
+                 WHERE UUID_CASE = ?"
+            )->execute([$occurredAt, $uuidCase]);
+        } else {
+            $db->prepare(
+                "UPDATE debt_claim_case
+                 SET NEXT_ACTION_AT = CASE
+                        WHEN STATE = 'OPEN' THEN ?
+                        ELSE NEXT_ACTION_AT
+                     END,
+                     LOCK_VERSION = LOCK_VERSION + 1
+                 WHERE UUID_CASE = ?"
+            )->execute([$nextActionAt, $uuidCase]);
+        }
+
+        $created = $this->findEventByIdempotencyKey(
+            $db,
+            $idempotencyKey,
+            true
+        ) ?? throw new \RuntimeException(
+            'Debt claim payment link event could not be reloaded'
+        );
+        $created['_reused'] = false;
+        return $created;
+    }
+
     public function findOpenBySource(
         \PDO $db,
         string $sourceType,
@@ -374,7 +500,7 @@ final class DebtClaimCaseRepository
         return is_array($row) ? $row : null;
     }
 
-    private function findEventByIdempotencyKey(
+    public function findEventByIdempotencyKey(
         \PDO $db,
         string $idempotencyKey,
         bool $forUpdate
@@ -423,6 +549,36 @@ final class DebtClaimCaseRepository
                 'Debt claim idempotency key already exists with different payload'
             );
         }
+    }
+
+    private function amountCents(string $value, string $label): int
+    {
+        $value = str_replace(',', '.', trim($value));
+        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation('Invalid debt claim ' . $label);
+        }
+
+        $negative = str_starts_with($value, '-');
+        if ($negative) {
+            $value = substr($value, 1);
+        }
+
+        [$whole, $decimal] = array_pad(explode('.', $value, 2), 2, '0');
+        $cents = ((int) $whole * 100)
+            + (int) substr(str_pad($decimal, 2, '0'), 0, 2);
+
+        return $negative ? -$cents : $cents;
+    }
+
+    private function amount(int $cents): string
+    {
+        $negative = $cents < 0;
+        $cents = abs($cents);
+        $value = intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+
+        return $negative ? '-' . $value : $value;
     }
 
     private function stage(string $value): string
