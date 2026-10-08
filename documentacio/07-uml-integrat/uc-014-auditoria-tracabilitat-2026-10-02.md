@@ -219,7 +219,7 @@ S'ha eliminat el risc de perdre callbacks d'una sessió TPV oberta abans del can
 
 - `cutover=1, drain=0`: cap nou checkout; callbacks legacy preexistents continuen autoritzats;
 - `cutover=1, drain=1`: callback SIF actiu i checkout/callback legacy retirats;
-- el preflight exigeix `legacy_drain_confirmed_if_cutover` abans de donar verd al tall final.
+- **Nota de revalidació 08/10:** aquesta regla queda superada. `cutover=1, drain=0` és la fase DRAIN vàlida; només `cutover=0, drain=1` és `INVALID` i falla tancat. Vegeu la reauditoria 08/10.
 
 
 ### Minimització de dades — segona passada 02/10
