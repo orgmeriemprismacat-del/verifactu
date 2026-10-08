@@ -71,6 +71,11 @@ final class ManualCourseInvoiceService
             'INTRANET',
             true
         );
+        if (trim((string) ($staged['uuid_intent'] ?? '')) !== '') {
+            throw SifException::conflict(
+                'Course payment already has a Redsys intent; reconcile it before manual invoicing'
+            );
+        }
         $payload['uuid_operation'] = (string) $staged['uuid_operation'];
         $payload['lines'][0]['uuid_operation_line'] =
             (string) $staged['uuid_operation_line'];
