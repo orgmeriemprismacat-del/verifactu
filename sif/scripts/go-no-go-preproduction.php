@@ -226,33 +226,25 @@ $checks = [
     'redsys_group_legacy_drain_confirmed' => $groupLegacyDrainConfirmed,
     'redsys_group_cutover_and_drain_consistent' =>
         $groupCutoverEnabled && $groupLegacyDrainConfirmed,
+    'redsys_group_pay_legacy_callback_retired' =>
+        groupLegacyCallbackRetired(
+            $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php'
+        )
+        && groupLegacyCallbackRetired(
+            $repoRoot . '/codi-drive/web-actual/realitzaPagamentGrupAutomatic.php'
+        ),
     'redsys_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
-        'src/Service/GroupPaymentCommercialStager.php',
+        'src/Service/GroupInvoiceCommercialStager.php',
         'src/Service/RedsysGroupPaymentIntentService.php',
         'src/Service/RedsysGroupInvoiceService.php',
-        'src/Service/GroupLegacyPaymentSyncService.php',
-        'public/api/redsys/intents/create.php',
+        'public/api/redsys/group-intent.php',
         'scripts/preflight-redsys-group.php',
         'scripts/preview-redsys-group.php',
         'scripts/process-redsys-group.php',
+        'scripts/verify-redsys-group-preproduction.php',
     ]),
-    'redsys_group_checkout_present' => allFilesPresent($repoRoot, [
-        'codi-drive/web-actual/inc/GroupPaymentGate.php',
-        'codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php',
-        'codi-drive/web-actual/inc/SifPaymentIntentClient.php',
-        'codi-drive/pay-prisma-cat-canvis-verifactu/inc/SifPaymentIntentClient.php',
-        'codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php',
-        'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php',
-    ]),
-    'redsys_group_legacy_callback_guard_present' =>
-        groupLegacyCallbackHasCutoverGuard(
-            $repoRoot . '/codi-drive/web-actual/realitzaPagamentGrupAutomatic.php'
-        )
-        && groupLegacyCallbackHasCutoverGuard(
-            $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php'
-        ),
     'manual_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
@@ -480,7 +472,7 @@ function giftPayCallbackIsRetired(string $path): bool
         && !str_contains($source, 'RedsysAPI');
 }
 
-function groupLegacyCallbackHasCutoverGuard(string $path): bool
+function groupLegacyCallbackRetired(string $path): bool
 {
     $source = @file_get_contents($path);
 
