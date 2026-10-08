@@ -206,3 +206,11 @@ L'asset `/js/alumnes-factura.js` passa a `?ver=1.7`.
 ### UC007-CLOSE-13 · Solapament de rols FULL/MINIMAL podia elevar privilegi
 
 **Tancat.** Un solapament de configuració ara falla tancat al resolver. El preflight també exigeix conjunts disjunts.
+
+### UC007-CLOSE-14 · El read-only legacy depenia de retirar controls amb JavaScript
+
+**Tancat.** `Intranet::mostrarTotesFacturesUsuari_Factures()` i `modalConsultaInformacio_Factures()` admeten ara `readOnly=false` per compatibilitat, i els wrappers UC-007 passen `true`. En aquest mode el servidor no emet ni icona/modal d'anul·lació ni llapis d'edició. El JS continua retirant controls com a defensa addicional, però ja no és la frontera primària.
+
+### UC007-CLOSE-15 · Wrappers legacy acceptaven GET amb PII
+
+**Tancat.** `consultaUsuarisFacturaRelacionada.php`, `mostrarTaulaUsuaris2.php` i `mostrarTotesFacturesUsuari_Factures.php` són ara POST-only, exigeixen same-origin i llegeixen únicament `$_POST`. `Uc007IntranetBoundaryTest` impedeix reintroduir `$_GET` o compatibilitat GET/POST.
