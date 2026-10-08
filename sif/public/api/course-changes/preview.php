@@ -7,6 +7,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
@@ -64,7 +65,12 @@ try {
 
     $service = new CourseChangeCommandService(
         $db,
-        new CourseChangePreviewService($db, new InvoiceReadRepository(), new CourseChangeImpactClassifier()),
+        new CourseChangePreviewService(
+            $db,
+            new InvoiceReadRepository(),
+            new CourseChangeImpactClassifier(),
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        ),
         new CourseChangeEconomicPlanner(),
         new CourseChangeRepository(new UuidGenerator()),
         new NotificationOutboxRepository(new UuidGenerator()),
