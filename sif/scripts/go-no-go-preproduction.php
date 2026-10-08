@@ -199,6 +199,8 @@ $checks = [
     'redsys_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
+        'src/Service/GroupPaymentCommercialStager.php',
+        'src/Service/RedsysGroupPaymentIntentService.php',
         'src/Service/RedsysGroupInvoiceService.php',
         'scripts/preflight-redsys-group.php',
         'scripts/preview-redsys-group.php',
