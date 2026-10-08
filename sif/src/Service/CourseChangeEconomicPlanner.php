@@ -19,6 +19,11 @@ final class CourseChangeEconomicPlanner
         $compensation = $this->cents($selection['compensation_amount'] ?? '0.00');
 
         if ($compensation > 0) {
+            if (($preview['invoice_resolution'] ?? 'NONE') !== 'ONE') {
+                throw SifException::conflict(
+                    'Course-change credit compensation requires one SIF invoice context'
+                );
+            }
             if ($due <= 0 || $compensation > $due || $compensation > $balance) {
                 throw SifException::validation(
                     'Invalid course-change credit compensation amount'
