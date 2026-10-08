@@ -184,6 +184,15 @@ final class GroupPaymentGate
                 throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
             }
 
+            $relatedInvoice = $row['FACTURA_RELACIONADA'] ?? null;
+            if ($relatedInvoice !== null
+                && trim((string) $relatedInvoice) !== ''
+                && is_numeric($relatedInvoice)
+                && (int) $relatedInvoice > 0
+            ) {
+                throw new RuntimeException('GROUP_REQUIRES_RECONCILIATION');
+            }
+
             $amountCents = self::cents((string) ($row['A_PAGAR'] ?? ''));
             $rowPaidCents = self::cents((string) ($row['PAGAMENT'] ?? '0.00'));
             if ($amountCents <= 0 || $rowPaidCents < 0 || $rowPaidCents > $amountCents) {
