@@ -34,6 +34,21 @@ final class FiscalRectificationTypeCompatibilityTest
         }
     }
 
+    public function testRejectsInconsistentOrdinarySeriesAndType(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                [
+                    'TIPUS_FACTURA' => 'F1',
+                    'TIPUS_SERIE' => 'R',
+                ],
+                'R4'
+            ),
+            409
+        );
+    }
+
     public function testAlreadyRectificativeSourceFailsClosed(): void
     {
         foreach (['R1', 'R2', 'R3', 'R4', 'R5'] as $sourceType) {
