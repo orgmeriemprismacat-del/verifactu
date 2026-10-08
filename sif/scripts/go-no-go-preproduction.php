@@ -101,6 +101,7 @@ $checks = [
     'sif_incident_action_table' => false,
     'internal_api_request_table' => false,
     'fact_rels_table' => false,
+    'invoice_before_payment_coverage_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -120,6 +121,34 @@ $checks = [
         'scripts/preflight-redsys-callback-queue.php',
         'scripts/process-redsys-callback-queue.php',
     ]),
+    'invoice_before_payment_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/InvoiceBeforePaymentService.php',
+        'src/Service/InvoiceBeforePaymentPayloadBuilder.php',
+        'src/Service/InvoiceBeforePaymentCommandService.php',
+        'src/Service/InvoiceBeforePaymentLegacyPreparationService.php',
+        'src/Service/InvoiceBeforePaymentServerPayloadAssembler.php',
+        'src/Repository/InvoiceBeforePaymentCoverageRepository.php',
+        'src/Repository/CrossChannelCoverageRepository.php',
+        'src/Service/CrossChannelCoverageClassifier.php',
+        'public/api/factures/before-payment.php',
+        'public/api/factures/before-payment-document.php',
+        'scripts/preflight-invoice-before-payment.php',
+        'scripts/preflight-invoice-before-payment-from-legacy.php',
+        'scripts/preview-invoice-before-payment-from-legacy.php',
+        'scripts/process-invoice-before-payment-from-legacy.php',
+    ]),
+    'invoice_before_payment_document_runtime_verifier_present' => allFilesPresent($baseDir, [
+        'src/Service/VerifactuFiscalPdfRenderer.php',
+        'src/Service/VerifactuDocumentRuntimeVerifier.php',
+        'scripts/verify-verifactu-document-runtime.php',
+    ]),
+    'invoice_before_payment_concurrency_evidence_present' => allFilesPresent($baseDir, [
+        'tests/Integration/InvoiceBeforePaymentConcurrencyTest.php',
+        'tests/Support/ConcurrentInvoiceBeforePaymentWorker.php',
+    ]),
+    'invoice_before_payment_payment_workspace_evidence_present' => is_file(
+        $baseDir . '/tests/Integration/InvoiceBeforePaymentPaymentWorkspaceFlowTest.php'
+    ),
     'manual_payment_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/ManualPaymentInvoiceRepository.php',
         'src/Service/ManualPaymentService.php',
@@ -336,6 +365,7 @@ try {
         'sif_incident_action',
         'internal_api_request',
         'fact_rels',
+        'invoice_before_payment_coverage',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
     }
