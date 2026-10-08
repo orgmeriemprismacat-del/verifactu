@@ -387,3 +387,12 @@ Això elimina la dependència de la timezone del procés PHP per reconstruir la 
 | UC010-AUD-61 | Alta | una validació de seed feta només al final de `migrate()` podia detectar tampering després d'aplicar DDL pendent | si el ledger ja existeix, es valida abans de qualsevol migració pendent; `seed()` també valida sempre abans d'executar |
 
 Amb això, els recursos fiscals locals i els seeds que afecten l'estat funcional formen part tant de l'artefacte físic com de l'evidència de BD.
+
+
+## 26. Continuació 2026-10-08 · release parcial bloquejat
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-62 | Crítica | builder i verifier ignoraven silenciosament un root governat absent; era possible construir/acreditar un release parcial sense `resources`, `database/seeds`, scripts o una altra superfície governada | els 7 roots governats passen a ser obligatoris; builder falla amb `Required SIF release root is missing`, verifier retorna `MISSING_ROOT`; regressions específiques builder/verifier |
+
+Els directoris `tests/` i `tools/` queden fora perquè no formen part del runtime productiu; `database/permissions/` continua com plantilla administrativa manual i s'ha d'evidenciar per grants reals d'entorn, no via `ARTIFACT_HASH`.
