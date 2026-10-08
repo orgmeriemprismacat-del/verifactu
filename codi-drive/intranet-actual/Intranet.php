@@ -9132,12 +9132,19 @@ class Intranet
 
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
+		$transactionStarted = false;
 
 		try {
+			$conWeb->connexio->begin_transaction();
+			$transactionStarted = true;
+
 			if ( $stmt=$conWeb->prepare(
 				"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,
 				        pag_observacions
-				 FROM inscripcions WHERE ID = ? LIMIT 1"
+				 FROM inscripcions
+				 WHERE ID = ?
+				 LIMIT 1
+				 FOR UPDATE"
 			) ) {
 				$stmt->bind_param("i", $targetEnrollmentId);
 				$stmt->execute();
@@ -9200,6 +9207,8 @@ class Intranet
 						409
 					);
 				}
+				$conWeb->connexio->commit();
+				$transactionStarted = false;
 				return $targetEnrollmentId;
 			}
 
@@ -9240,7 +9249,16 @@ class Intranet
 				);
 			}
 
+			$conWeb->connexio->commit();
+			$transactionStarted = false;
 			return $targetEnrollmentId;
+		}
+		catch (Throwable $exception) {
+			if ( $transactionStarted ) {
+				$conWeb->connexio->rollback();
+				$transactionStarted = false;
+			}
+			throw $exception;
 		}
 		finally {
 			$conWeb->desconectarBD();
