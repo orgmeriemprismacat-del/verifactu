@@ -16,6 +16,15 @@ $checks = [
     'pdo_mysql_extension' => extension_loaded('pdo_mysql'),
     'redsys_key_configured' => (string) ($config['redsys']['merchant_key'] ?? '') !== '',
     'worker_script_present' => is_file($baseDir . '/scripts/process-redsys-callback-queue.php'),
+    'queue_health_verifier_present' => is_file(
+        $baseDir . '/scripts/verify-redsys-callback-queue-health.php'
+    ),
+    'systemd_service_template_present' => is_file(
+        $baseDir . '/deploy/systemd/prisma-redsys-callback-worker.service.example'
+    ),
+    'systemd_timer_template_present' => is_file(
+        $baseDir . '/deploy/systemd/prisma-redsys-callback-worker.timer.example'
+    ),
     'legacy_db_configured' => (string) ($config['legacy_db']['dsn'] ?? '') !== '',
     'database_connectivity' => false,
     'legacy_database_connectivity' => false,
