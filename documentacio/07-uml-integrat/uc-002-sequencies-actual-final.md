@@ -36,10 +36,14 @@ alt REGISTER_PAYMENT
   API->>H: authenticate + replay guard
   H-->>API: actor autoritzat
   API->>API: allowlist SIF_PAYMENT_WRITE_ROLES
+  API->>API: CHARGE-only + handoffs especials + rebut extern
   API->>Audit: REQUESTED + operació
-  Audit->>P: registerPaymentInTransaction()
+  Audit->>API: transacció oberta
+  API->>API: assertAttributionContract()
+  API->>P: registerPaymentInTransaction()
   P->>R: idempotència / referència externa / create
   R->>DB: payment_transaction + payment_allocation + estat
+  API->>DB: enrollment_fund_movement si aplica
   P-->>Audit: UUID_PAYMENT + reused?
   Audit->>DB: payment_action_event terminal
   Audit-->>API: resultat
@@ -100,17 +104,20 @@ B -- sí --> X[Fail closed: família fiscal / ruta específica]
 B -- no --> C{Operació REALLOCATE/SPLIT/UNALLOCATE?}
 C -- sí --> Y[UC-105; no crear segon CHARGE]
 C -- no --> D{TPV/Redsys?}
-D -- sí --> Z[UC-25 conciliació; CSV no crea diners]
-D -- no --> E{Import > pendent?}
-E -- sí --> U[UC-104; no persistir cobrament normal]
-E -- no --> F[REGISTER_PAYMENT o APPLY_CREDIT]
+D -- sí --> Z[UC-25 conciliació; workspace i API genèrica no creen diners]
+D -- no --> E{Reclamació o compensació?}
+E -- reclamació --> V[UC-24 dedicat]
+E -- compensació --> W[UC-06 dedicat]
+E -- no --> F{Import > pendent?}
+F -- sí --> U[UC-104; no persistir cobrament normal]
+F -- no --> G[REGISTER_PAYMENT UC-002]
 ```
 
 ## 4. ACTUAL — fraccionament
 
 Per `INSTALLMENT_PAYMENT`, `PaymentRepository` exigeix `inscription_id`, comprova que la inscripció estigui relacionada amb la factura via `fact_rels` i impedeix superar el pendent. La UI obliga a seleccionar inscripció quan n’hi ha més d’una.
 
-**Actualització 2026-10-08:** `INSTALLMENT_PAYMENT` ja persisteix una `EXTERNAL_ALLOCATION` a `enrollment_fund_movement` dins la mateixa transacció, i un reintent reutilitza la mateixa atribució.
+**Actualització 2026-10-08:** `INSTALLMENT_PAYMENT` ja persisteix una `EXTERNAL_ALLOCATION` a `enrollment_fund_movement` dins la mateixa transacció, i un reintent reutilitza la mateixa atribució. La `inscription_id` es valida com enter positiu estricte abans dels casts de la UI/builders.
 
 ## 5. ACTUAL — atribució determinista per inscripció
 
@@ -125,6 +132,7 @@ participant Funds as PaymentEnrollmentFundAllocationService
 participant DB as SIF
 Op->>UI: registrar cobrament
 UI->>API: comanda signada/idempotent
+API->>API: exigir contracte d’atribució si la factura cobreix INSCRIPCIO
 API->>P: registrar/reutilitzar
 P->>DB: payment + allocation
 alt fracció explícita
