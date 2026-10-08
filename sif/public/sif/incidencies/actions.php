@@ -60,7 +60,7 @@ try {
         if (!is_array($filters)) {
             throw SifException::validation('Invalid incident filters');
         }
-        $configuredMax = max(1, min(200, (int) ($incidentConfig['max_results'] ?? 100)));
+        $configuredMax = max(1, min(100, (int) ($incidentConfig['max_results'] ?? 100)));
         $requested = (int) ($payload['limit'] ?? $configuredMax);
         JsonResponse::send($service->list($actor, $filters, max(1, min($configuredMax, $requested))));
         return;
