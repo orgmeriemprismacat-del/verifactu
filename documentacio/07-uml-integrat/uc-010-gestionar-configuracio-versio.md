@@ -182,7 +182,7 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 | Config | `RuntimeConfigFingerprint` |
 | DB | `MigrationRunner::inspect()` + guards UC-010 |
 | Declaració | fila APPROVED + hash físic |
-| Backup | UC-85, si obligatori |
+| Backup | UC-85, si obligatori: env + status/integrity + SHA-256 + scope + RPO/RTO + finished |
 | Coherència ACTIVE | singleton + files ACTIVE |
 | Concurrència | `sif_version_state FOR UPDATE` |
 | Replay | idempotency keys + payload hashes |
@@ -222,7 +222,7 @@ UC-010 no:
 - **UC-46:** ha de consumir el gate UC-010, no crear un segon writer.
 - **UC-60:** consumeix estat read-only.
 - **UC-83:** ha de reutilitzar `SifVersionService`.
-- **UC-85:** produeix l'evidència de backup/restauració; continua dependència oberta.
+- **UC-85:** produeix l'evidència de backup/restauració; UC-010 valida una estructura mínima i congela `BACKUP_HASH`, però la recuperabilitat real continua depenent d'UC-85.
 
 ## 13. Estat
 
