@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseChangeCommandService;
 use Prisma\Sif\Service\CourseChangeEconomicExecutionService;
@@ -124,6 +125,21 @@ final class CourseChangeCommandServiceTest
 
         Assert::same('ACADEMIC_PENDING', $economic['status']);
         Assert::same('0.00', $economic['remaining_source_funds']);
+        Assert::matchesRegularExpression(
+            '/^[0-9a-f-]{36}$/',
+            (string) $economic['uuid_operational_event']
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'COURSE_CHANGE_ECONOMIC_EXECUTION'
+                   AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND SOURCE_ID = '42'
+                   AND STATUS = 'COMPLETED'
+                   AND REASON_CODE = 'UC006_COURSE_CHANGE'"
+            )->fetchColumn()
+        );
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
         Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
@@ -146,6 +162,13 @@ final class CourseChangeCommandServiceTest
         ]);
         Assert::same(true, $retry['idempotency_reused']);
         Assert::same('ACADEMIC_PENDING', $retry['status']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'COURSE_CHANGE_ECONOMIC_EXECUTION'"
+            )->fetchColumn()
+        );
 
         Assert::throws(
             SifException::class,
@@ -353,7 +376,8 @@ final class CourseChangeCommandServiceTest
                 $events,
                 $funds,
                 $refunds,
-                $credits
+                $credits,
+                new OperationalEventRepository(new UuidGenerator())
             )
         );
     }
