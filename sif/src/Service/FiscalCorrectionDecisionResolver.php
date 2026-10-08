@@ -10,9 +10,18 @@ final class FiscalCorrectionDecisionResolver
     public function __construct(
         private FiscalCorrectionDecisionRepository $decisions,
         private FiscalCorrectionDecisionGuard $guard,
-        private ?RectificationDecisionFingerprint $correctionFingerprints = null
+        private ?RectificationDecisionFingerprint $correctionFingerprints = null,
+        private ?string $expectedPolicyVersion = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
+        if ($this->expectedPolicyVersion !== null) {
+            $this->expectedPolicyVersion = trim($this->expectedPolicyVersion);
+            if ($this->expectedPolicyVersion === '') {
+                throw new \RuntimeException(
+                    'UC-74 expected policy version must not be empty'
+                );
+            }
+        }
     }
 
     public function resolve(
@@ -72,6 +81,18 @@ final class FiscalCorrectionDecisionResolver
         }
 
         $resolved = $this->guard->assertRectification($classification, $input);
+
+        if ($this->expectedPolicyVersion !== null
+            && !hash_equals(
+                $this->expectedPolicyVersion,
+                trim((string) ($resolved['policy_version'] ?? ''))
+            )
+        ) {
+            throw SifException::conflict(
+                'UC-74 classification was approved under a stale fiscal policy version'
+            );
+        }
+
         $resolved['correction_fingerprint'] = $expectedCorrectionFingerprint;
 
         $eventReason = strtoupper(trim((string) ($event['REASON_CODE'] ?? '')));
