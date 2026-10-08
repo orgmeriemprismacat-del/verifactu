@@ -219,7 +219,7 @@ Per marcar UC-008 com PROVAT conservar:
 - Branca `audit/uc-008-revalidacio-2026-10-03`: corregida l'expectativa `payload_hash` de `RedsysSignatureValidatorTest` al valor real `b585ea0d53cc71fc58e366ccde647457220e9e7732734c0b904a014f589813ff`. Les cinc fallades PACK restants són externes a UC-008.
 - Run **37128124387** · PR #123 després del fix Redsys: **918 passed / 5 failed**. `RedsysSignatureValidatorTest` passa complet; les cinc fallades restants són PACK/UC-015.
 - Run **37240661111** · 04/10/2026: **1343 passed / 0 failed**. És l'últim baseline global realment executable i verd localitzat abans del hardening del 08/10.
-- PR **#236** · 08/10/2026: workflows SIF/Intranet/altres UC fallen abans de cap step. El re-run SIF mostra `runner_id=0`, `runner_name=""`, `steps=[]`; no s'interpreta com a regressió funcional UC-008.
+- PR **#236** · 08/10/2026: workflows SIF/Intranet/altres UC fallen abans de cap step. El run final observat `37746294071` (`SIF PHP MySQL tests`, job `113208462556`) retorna `runner_id=0`, `runner_name=""`, `steps=[]`. El re-run SIF mostra `runner_id=0`, `runner_name=""`, `steps=[]`; no s'interpreta com a regressió funcional UC-008.
 ## 14. CI automatitzada
 
 S'ha afegit `.github/workflows/sif-tests.yml` per executar `php sif/tests/run-tests.php` amb PHP 8.4 i MySQL 8.4 en pull requests, canvis a `main` que afectin `sif/**` i execució manual (`workflow_dispatch`).
