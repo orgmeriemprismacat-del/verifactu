@@ -11,6 +11,7 @@ class HistoricalInvoiceMigrationRepository
 class TransactionRunner
 class UuidGenerator
 
+HistoricalInvoicePayloadBuilderFactory --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> TransactionRunner
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
@@ -19,6 +20,10 @@ HistoricalInvoiceInventoryService --> PrivateDocumentStore
 HistoricalInvoiceDocumentCustodyService --> PrivateDocumentStore
 HistoricalInvoiceDocumentCustodyService --> OperationalEventRepository
 HistoricalInvoiceDocumentCustodyService --> SifAuditEventRepository
+HistoricalInvoiceCandidatePreflightService --> HistoricalInvoicePayloadBuilder
+HistoricalInvoiceCandidatePreflightService --> HistoricalInvoiceMigrationPreflight
+HistoricalInvoiceProductionGate ..> HistoricalInvoicePayloadBuilderFactory : emissor configurat
+InternalApiAuthenticator --> InternalApiRequestRepository : anti-replay
 ~~~
 
 **Limitacions de l'ACTUAL original:** reús per clau sense contrast material, data original amb default, visibilitat permissiva, sense preflight i sense auditoria operativa.
@@ -31,6 +36,9 @@ direction LR
 class HistoricalInvoiceMigrationService {
  +importHistoricalInvoice(input) array
  -appendAudit(db,payload,result) array
+}
+class HistoricalInvoicePayloadBuilderFactory {
+ +fromConfig(config) HistoricalInvoicePayloadBuilder
 }
 class HistoricalInvoicePayloadBuilder {
  +build(input) array
@@ -56,6 +64,10 @@ class InvoiceBeforePaymentCoverageRepository {
 class HistoricalInvoiceInventoryService
 class HistoricalInvoiceDocumentCustodyService
 class PrivateDocumentStore
+class HistoricalInvoiceCandidatePreflightService
+class HistoricalInvoiceProductionGate
+class InternalApiAuthenticator
+class InternalApiRequestRepository
 class PayloadIdempotencyValidator {
  +calculateHash(payload) string
  +assertMatches(payload,storedHash) void
@@ -104,12 +116,13 @@ Aquesta superfície no executa UC-011; només consulta i governa el cut-over.
 
 ## 4. FINAL productiu encara pendent
 
-Components encara no implementats com a bloc productiu:
+El canal productiu UC-011 ja disposa de boundary tècnic fail-closed (HMAC + anti-replay + rol + production gate privat), però continua deshabilitat fins a evidència real.
 
-- model multiemissor;
-- canal productiu autenticat/autoritzat;
-- decisió transversal de model multiemissor;
-- execució/evidència real d'inventari, custòdia i cut-over a `sif_pre`.
+Continuen fora de tancament:
+- suport multiemissor transversal (UC-011 adopta single issuer);
+- configuració i gate real de producció;
+- execució/evidència real d'inventari, custòdia i cut-over a `sif_pre`;
+- reconciliació material completa del lot.
 
 ## 5. Estat
 
