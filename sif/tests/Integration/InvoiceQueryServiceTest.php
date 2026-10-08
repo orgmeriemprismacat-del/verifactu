@@ -439,6 +439,15 @@ final class InvoiceQueryServiceTest
         Assert::same('RECTIFIED_ORIGIN', $resolvedEnrollment[0]['RELATION_RESOLUTION']);
         Assert::same($original['uuid_factura'], $resolvedEnrollment[0]['UUID_FACTURA']);
         Assert::same($second['uuid_factura'], $resolvedEnrollment[0]['RESOLVED_FOR_UUID']);
+        Assert::same(2, count($view['rectifications']));
+        Assert::same(
+            [$first['uuid_factura'], $second['uuid_factura']],
+            array_column($view['rectifications'], 'UUID_FACTURA_RECTIFICATIVA')
+        );
+        Assert::same(
+            [$original['uuid_factura'], $first['uuid_factura']],
+            array_column($view['rectifications'], 'UUID_FACTURA_RECTIFICADA')
+        );
         Assert::same(
             true,
             in_array($second['uuid_factura'], array_column($byEnrollment['results'], 'uuid_factura'), true)
