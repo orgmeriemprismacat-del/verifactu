@@ -135,6 +135,33 @@ final class PaymentPayloadValidatorTest
         Assert::same('Invalid payment field idempotency_key', $exception->getMessage());
     }
 
+    public function testRejectsUnknownPaymentSourceChannel(): void
+    {
+        $payload = $this->validPayload();
+        $payload['source_channel'] = 'UNKNOWN_CHANNEL';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'Invalid payment field source_channel',
+            $exception->getMessage()
+        );
+    }
+
+    public function testNormalizesKnownPaymentSourceChannelToUppercase(): void
+    {
+        $payload = $this->validPayload();
+        $payload['source_channel'] = 'intranet';
+
+        $validated = (new PaymentPayloadValidator())->validate($payload);
+
+        Assert::same('INTRANET', $validated['source_channel']);
+    }
+
     public function testRejectsSourceChannelLongerThanStorageContract(): void
     {
         $payload = $this->validPayload();
