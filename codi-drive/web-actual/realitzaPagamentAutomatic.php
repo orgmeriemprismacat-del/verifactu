@@ -138,9 +138,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 				$connexio->closeStmt();
 				$connexio->releaseNamedLock($legacyCallbackLockName);
 				$legacyCallbackLockName = null;
-				$connexio->releaseNamedLock($legacyCallbackLockName);
-			$legacyCallbackLockName = null;
-			$connexio->desconectarBD();
+				$connexio->desconectarBD();
 				http_response_code(200);
 				exit;
 			}
@@ -670,6 +668,8 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 													$subject, $missatge);
 			}
 
+			$connexio->releaseNamedLock($legacyCallbackLockName);
+			$legacyCallbackLockName = null;
 			$connexio->desconectarBD();
 		}
 	   else {
