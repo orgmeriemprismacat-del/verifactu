@@ -6,8 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyGiftInvoicePayloadBuilder
 {
-    public function __construct(private ?GiftAeatInvoicePayloadEnricher $aeatEnricher = null)
-    {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(
+        private ?GiftAeatInvoicePayloadEnricher $aeatEnricher = null,
+        ?FiscalYearResolver $fiscalYears = null
+    ) {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
     }
 
     public function build(array $snapshot): array
@@ -25,7 +30,7 @@ final class LegacyGiftInvoicePayloadBuilder
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',
-            'year' => (int) ($gift['ANY'] ?? date('Y')),
+            'year' => $this->fiscalYears->currentIssueYear(),
             'type' => 'F1',
             'source_type' => 'REGAL',
             'source_channel' => 'REDSYS',

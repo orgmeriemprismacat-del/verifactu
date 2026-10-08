@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
@@ -150,6 +151,89 @@ final class IssueInvoiceTest
                 }
             }
         }
+    }
+
+    public function testRejectsFiscalYearDifferentFromServerIssueYearBeforeMutation(): void
+    {
+        $db = TestDatabase::fresh();
+        $resolver = new FiscalYearResolver(
+            new \DateTimeImmutable('2027-01-10T12:00:00+01:00')
+        );
+        $service = self::serviceFor($db, $resolver);
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $service->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|FISCAL-YEAR|MISMATCH',
+                'source_channel' => 'INTRANET',
+                'year' => 2026,
+            ])),
+            422
+        );
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_sequence')->fetchColumn());
+    }
+
+    public function testCrossYearReplayUsesOriginalFiscalYearWithoutRenumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|FISCAL-YEAR|REPLAY-AFTER-NEW-YEAR',
+            'source_channel' => 'INTRANET',
+        ]);
+        $first = self::serviceFor($db)->issueInvoice($payload);
+        Assert::same(true, $first['ok']);
+
+        // Simulate retry processing in the next fiscal year. The request
+        // refers to the same immutable invoice, not a new issue.
+        $nextYearResolver = new FiscalYearResolver(
+            new \DateTimeImmutable('2027-01-01T00:05:00+01:00')
+        );
+        $replay = self::serviceFor($db, $nextYearResolver)->issueInvoice($payload);
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $replay['uuid_factura']);
+        Assert::same($first['num_visible'], $replay['num_visible']);
+
+        // Also support replay of originally omitted, server-assigned year.
+        $withoutYear = $payload;
+        unset($withoutYear['year']);
+        $replayWithoutYear = self::serviceFor($db, $nextYearResolver)
+            ->issueInvoice($withoutYear);
+        Assert::same(true, $replayWithoutYear['idempotency_reused']);
+
+        // Normal production builders send the current fiscal year on every
+        // attempt. A next-year retry with the same immutable economic payload
+        // must return the original invoice.
+        $newYearBuilderPayload = $payload;
+        $newYearBuilderPayload['year'] = 2027;
+        $replayWithBuilderYear = self::serviceFor($db, $nextYearResolver)
+            ->issueInvoice($newYearBuilderPayload);
+        Assert::same(true, $replayWithBuilderYear['idempotency_reused']);
+        Assert::same($first['uuid_factura'], $replayWithBuilderYear['uuid_factura']);
+
+        // A changed year that is neither the original nor the server year
+        // remains invalid for this idempotency key.
+        $unexpectedYear = $payload;
+        $unexpectedYear['year'] = 2028;
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($unexpectedYear),
+            409
+        );
+
+        // Even a new-year replay hint cannot disguise a changed amount.
+        $changedAmount = $newYearBuilderPayload;
+        $changedAmount['billing']['name'] = 'Another legal payer';
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($changedAmount),
+            409
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
     }
 
     public function testIssueInvoiceCreatesFiscalRecordAndQueue(): void
@@ -698,7 +782,7 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
     }
 
-    public static function serviceFor(\PDO $db): InvoiceService
+    public static function serviceFor(\PDO $db, ?FiscalYearResolver $fiscalYears = null): InvoiceService
     {
         return new InvoiceService(
             new TransactionRunner($db),
@@ -709,7 +793,11 @@ final class IssueInvoiceTest
             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
             null,
             new InvoiceBeforePaymentCoverageRepository(),
-            new OperationalEventRepository(new UuidGenerator())
+            new OperationalEventRepository(new UuidGenerator()),
+            null,
+            null,
+            null,
+            $fiscalYears
         );
     }
 
