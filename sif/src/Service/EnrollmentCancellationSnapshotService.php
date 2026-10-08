@@ -56,8 +56,12 @@ final class EnrollmentCancellationSnapshotService
                 $attributionReviewRequired = true;
             }
 
+            $groupRelation = $this->groupRelation($uuid);
+
             $summary = [
                 'uuid_factura' => $uuid,
+                'is_group_invoice' => $groupRelation !== null,
+                'group_idpag' => $groupRelation['idpag'] ?? null,
                 'num_visible' => (string) ($invoice['NUM_VISIBLE'] ?? ''),
                 'total' => $this->money(
                     $this->cents($invoice['TOTAL'] ?? '0.00')
@@ -301,6 +305,39 @@ final class EnrollmentCancellationSnapshotService
         }
 
         return max(0, $cents);
+    }
+
+    private function groupRelation(string $uuidFactura): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT SOURCE_ID, IDPAG
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'GRUP'
+             ORDER BY ID"
+        );
+        $stmt->execute([$uuidFactura]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        if ($rows === []) {
+            return null;
+        }
+        if (count($rows) !== 1) {
+            throw SifException::conflict(
+                'Expected at most one GRUP relation for cancellation invoice'
+            );
+        }
+
+        $idpag = $rows[0]['IDPAG'] ?? $rows[0]['SOURCE_ID'] ?? null;
+        if (!is_numeric($idpag) || (int) $idpag <= 0) {
+            throw SifException::conflict(
+                'Invalid GRUP relation IDPAG for cancellation invoice'
+            );
+        }
+
+        return [
+            'idpag' => (int) $idpag,
+        ];
     }
 
     private function isExclusiveEnrollmentInvoice(
