@@ -269,6 +269,9 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
         Assert::stringContainsString('InternalApiAuthenticator', $source);
         Assert::stringContainsString('InternalApiRequestRepository', $source);
         Assert::stringContainsString('custody_roles', $source);
+        Assert::stringContainsString('is_link($sourceFile)', $source);
+        Assert::stringContainsString("['documents']['max_bytes']", $source);
+        Assert::stringContainsString('strlen($rawDocument)', $source);
         Assert::stringContainsString("'production_authorized' => false", $source);
         Assert::same(false, str_contains($source, 'InvoiceService'));
         Assert::same(false, str_contains($source, 'fiscal_queue'));
