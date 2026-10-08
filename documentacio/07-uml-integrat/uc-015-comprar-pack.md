@@ -2,7 +2,7 @@
 
 **Objectiu:** facturar i cobrar una **operació de pack** amb múltiples inscripcions, cadascuna amb curs, edició, import i descompte que li correspon. Un pagament del pack no és N cobraments bancaris independents, i la factura global no significa que es pugui perdre el detall de quantitat atribuïda a cada inscripció.
 
-**Estat (reauditat 2026-10-08):** nucli funcional/fiscal UC-015 implementat. L'alta pública és POST-only, idempotent i server-authoritative; l'ordre comercial v1 i el snapshot estan congelats i el callback fiscal legacy productiu està retirat. PR #171 acredita SEC-015-01 amb **121/0 selectiu i 1305/0 global**. La reauditoria detecta **SEC-015-02** al canal persistent `/pagaments/...`; PR #216 implementa token `gp2`, fragment→POST→cookie HttpOnly i URL neta. Resten CI executable del HEAD actual, cutover time-boxed dels enllaços legacy ja emesos, acceptació Redsys/preproducció i delivery UC-58.
+**Estat (reauditat 2026-10-08):** nucli funcional/fiscal UC-015 implementat. L'alta pública és POST-only, idempotent i server-authoritative; l'ordre comercial v1 i el snapshot estan congelats i el callback fiscal legacy productiu està retirat. PR #171 acredita SEC-015-01 amb **121/0 selectiu i 1305/0 global**. La reauditoria detecta **SEC-015-02/03/04/05** a les fronteres de pagament: token persistent, autorització token→cookie, identitat/PII PACK i scope de cookies. PR #216 implementa els hardenings. Resten CI executable (#235), cutover inventariat dels enllaços legacy ja emesos, acceptació Redsys/preproducció i delivery UC-58.
 
 **Codi consultat:** `PublicWebMutationAuthorization`, `enviarInscripcioPack.php`, `PackPaymentGate`, `SifPaymentIntentClient`, `RedsysPaymentIntentService`, `RedsysPackInvoiceService`, `LegacyPackInvoicePayloadBuilder`, `RedsysInvoicePayloadBuilder`, `InvoiceService`, ledger/outbox i infraestructura UC-63/03. El builder exigeix almenys dues línies i associa `PACK` i cada `INSCRIPCIO` a la factura. La composició, imports, receptor, ordinal i disponibilitat ja es validen al canal; el pendent és acreditar-ho en l'entorn real de preproducció.
 
@@ -279,8 +279,9 @@ La reauditoria del 08/10 detecta que el canal separat enviat per correu continua
 - `send_page_view=false`, `no-store`, `no-referrer`, `noindex`;
 - consumidor AJAX **sense token a query en cap mode**;
 - fallback legacy només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1` + `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD` vigent;
-- el primer GET de `/pagaments/<legacy-token>` el converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path restringit i fa 303 a `/pagaments/` abans d'analytics/scripts;
-- `gp2` i legacy esborren mútuament la cookie de l'altre mode per evitar reutilitzar un IDPAG anterior.
+- el primer GET de `/pagaments/<legacy-token>` només és admès amb flag + cutoff + SHA-256 exacte allowlisted, es converteix en cookie `Secure/HttpOnly/SameSite=Strict` de path exacte i fa 303 abans d'analytics/scripts;
+- l'AJAX revalida l'allowlist, valida la MAC històrica i actualitza one-way a `gp2`;
+- cookies de confirmació i pagament tenen noms/paths separats; no hi ha bearer de pagament amb `Path=/ajax/`.
 
 ```mermaid
 sequenceDiagram
@@ -404,6 +405,12 @@ Note over G,Fiscal: El flux normal de pagament únic està implementat. La varia
 
 Els scripts Redsys de PACK consumeixen el `SNAPSHOT_JSON` de la intenció `SOURCE_TYPE=PACK`. El preview és read-only. L'acceptació canònica és `verify-redsys-pack-preproduction.php <DS_ORDER> --execute`: preflight PACK + preflight de cua + preview fail-closed, worker productiu dirigit amb `--ds-order=<DS_ORDER>` i verificació persistent automàtica via `RedsysPackEvidenceVerifier`. `--diagnostic-process [--sync-legacy]` conserva el processor manual només per diagnòstic. La sortida es sanititza i no copia secrets ni payload fiscal complet. Continua pendent executar aquest flux contra un `DS_ORDER` real de preproducció.
 
+
+### 3.4. Controls SEC-015-03/04/05
+
+- **SEC-015-03:** token→cookie només via POST amb `Origin`/`Referer` autoritzat; sense aquests headers només `Sec-Fetch-Site=same-origin` és suficient.
+- **SEC-015-04:** `PackPaymentGate` compara server-side el document introduït amb el document de BD; PACK no publica DNI/correu autoritatius en hidden inputs; JS de pagament i confirmació no loga DNI ni fa comparació tautològica.
+- **SEC-015-05:** `uc015_pack_confirmation`, `grouped_confirmation_access`, `grouped_payment_access` i `grouped_payment_legacy_access` tenen scope d'endpoint exacte segons el context.
 
 ## Revalidació 2026-10-02
 
