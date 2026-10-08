@@ -29,6 +29,9 @@ SIF_REDSYS_LEGACY_CALLBACK_URL=https://pay-pre.prisma.cat/doit.php
 SIF_REDSYS_CALLBACK_URL=https://pay-pre.prisma.cat/api/redsys/callback.php
 UC014_COURSE_CHECKOUT_URL=https://pay-pre.prisma.cat/confirmation/
 
+# Segur per defecte: buit. Només si cal migrar links v1 antics, posar una data ISO-8601 curta i retirar-la abans de DRAIN.
+UC014_LEGACY_LINK_V1_COMPAT_UNTIL=
+
 # Omplir només després de contrastar el TPV de proves real.
 SIF_REDSYS_EXPECTED_GATEWAY_HOST=<host-oficial-redsys-preproduccio>
 
@@ -187,6 +190,7 @@ Reexecutar els preflights després del canvi. No utilitzar aquest rollback un co
 - preflight cua = verd;
 - URLs/host corresponen a `pay-pre.prisma.cat`, inclòs `UC014_COURSE_CHECKOUT_URL`;
 - el formulari emet un `checkout_token` curt vinculat a `IDPAG + ID_INSC` i el checkout el valida abans de BD;
+- `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` és buit/inactiu abans de DRAIN/CUTOVER;
 - Redsys gateway correspon a proves i el seu host coincideix amb `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
 - secrets presents i no exposats, inclòs `UC014_COURSE_CHECKOUT_HMAC_SECRET`;
 - DRAIN verificat;
