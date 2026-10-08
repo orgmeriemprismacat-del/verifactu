@@ -54,5 +54,66 @@ final class DocumentsAndIncidentsTest
         Assert::same('PDF_NOT_GENERATED', $row['TIPUS_INCIDENCIA']);
         Assert::same('OPEN', $row['ESTAT']);
         Assert::same('No s ha pogut generar el PDF immutable.', $row['DETAILS']);
+
+        $action = $db->query(
+            "SELECT ACTION_TYPE, PREVIOUS_STATUS, NEW_STATUS, ACTOR_ID, ACTOR_ROLE, REASON_CODE
+             FROM sif_incident_action
+             WHERE INCIDENT_ID = " . (int) $result['incident_id'] . "
+             ORDER BY ID"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same(true, is_array($action));
+        Assert::same('OPEN', $action['ACTION_TYPE']);
+        Assert::same(null, $action['PREVIOUS_STATUS']);
+        Assert::same('OPEN', $action['NEW_STATUS']);
+        Assert::same('sif-system', $action['ACTOR_ID']);
+        Assert::same('SYSTEM', $action['ACTOR_ROLE']);
+        Assert::same('PDF_NOT_GENERATED', $action['REASON_CODE']);
+    }
+
+    public function testJournaledDetailedOpenIsIdempotentWithoutDuplicatingOpenAction(): void
+    {
+        $db = TestDatabase::fresh();
+        $repository = new IncidentRepository();
+
+        $payload = [
+            'resource_type' => 'TEST_CASE',
+            'resource_id' => 'UC008-AUTO-OPEN',
+            'source_type' => 'TEST_WORKER',
+            'source_id' => 'worker-job-1',
+            'type' => 'AUTOMATED_INCIDENT',
+            'message' => 'Automated incident requiring journaled OPEN.',
+            'severity' => 'HIGH',
+            'correlation_id' => 'UC008-AUTO-OPEN:1',
+            'idempotency_key' => 'UC008|AUTO-OPEN|1',
+            'reason_code' => 'AUTOMATED_FAILURE',
+        ];
+
+        $first = $repository->openDetailedWithJournal($db, $payload);
+        $second = $repository->openDetailedWithJournal($db, $payload);
+
+        Assert::same(false, $first['reused']);
+        Assert::same(true, $second['reused']);
+        Assert::same($first['incident_id'], $second['incident_id']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = " . (int) $first['incident_id'] . "
+                   AND ACTION_TYPE = 'OPEN'"
+            )->fetchColumn()
+        );
+
+        $action = $db->query(
+            "SELECT ACTOR_ID, ACTOR_ROLE, CORRELATION_ID
+             FROM sif_incident_action
+             WHERE INCIDENT_ID = " . (int) $first['incident_id'] . "
+               AND ACTION_TYPE = 'OPEN'
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('worker-job-1', $action['ACTOR_ID']);
+        Assert::same('SYSTEM', $action['ACTOR_ROLE']);
+        Assert::same('UC008-AUTO-OPEN:1', $action['CORRELATION_ID']);
     }
 }
