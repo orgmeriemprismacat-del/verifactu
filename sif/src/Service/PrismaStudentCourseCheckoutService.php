@@ -127,8 +127,8 @@ final class PrismaStudentCourseCheckoutService
                         $notificationStatus = strtoupper(
                             trim((string) ($linkedNotification['STATUS'] ?? ''))
                         );
-                        $replaceable = $this->intentExpired($linkedOrder)
-                            || $notificationStatus === 'ERROR';
+                        $replaceable = $notificationStatus === 'ERROR'
+                            || ($linkedNotification === null && $this->intentExpired($linkedOrder));
 
                         if (!$replaceable) {
                             throw SifException::conflict(
