@@ -198,7 +198,7 @@ try {
 
    <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
       <div id='codiCurs' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_code'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='titol' style='display:none'><?php echo htmlspecialchars((string) ($_POST['titol'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+      <div id='titol' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_title'], ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='dni' style='display:none'><?php echo htmlspecialchars((string) ($_POST['dni'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-titular' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-titular'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
       <div id='nom-alumne' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-alumne'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
@@ -216,7 +216,7 @@ try {
 
       $idPag = $validatedCheckout['idpag'];
       $cursPag = $validatedCheckout['course_code'];
-      $titolPag = (string) ($_POST['titol'] ?? '');
+      $titolPag = $validatedCheckout['course_title'];
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
