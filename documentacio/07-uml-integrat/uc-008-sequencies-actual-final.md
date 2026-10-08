@@ -33,6 +33,7 @@ alt conflicte funcional o maxAttempts
     I-->>W: reused + incident_id
   else nou
     I->>DB: INSERT errors_verifactu OPEN
+    I->>DB: INSERT sif_incident_action OPEN
     alt INSERT guanya
       I-->>W: incident_id + uuid_incident
     else duplicate concurrent 1062
@@ -63,7 +64,7 @@ P->>Q: assertImmutablePayload()
 alt integritat incorrecta
   P->>DB: BEGIN
   P->>Q: rejectIntegrity()
-  P->>I: openDetailed(FISCAL_PAYLOAD_CONFLICT)
+  P->>I: openDetailedWithJournal(FISCAL_PAYLOAD_CONFLICT)
   P->>DB: COMMIT
 else integritat correcta
   P->>A: send(payload)
@@ -77,7 +78,7 @@ else integritat correcta
   else error final
     P->>DB: BEGIN
     P->>Q: fail() -> DEAD_LETTER
-    P->>I: openDetailed(AEAT_DEAD_LETTER)
+    P->>I: openDetailedWithJournal(AEAT_DEAD_LETTER)
     P->>DB: COMMIT
   end
 end
@@ -340,3 +341,8 @@ V-->>O: closure-validation ok=true
 ## 11. Addenda de seqüència · hardening 08/10/2026
 
 El transport de P-INC-04 queda explícitament separat per entorn: la intranet usa rutes same-origin per als AJAX UC-008; `SifInternalIncidentClient` valida l'API interna i el path signat; `SifPanelLaunchToken` valida allowlist, path i correspondència `SIF_ENV`/host; el panell rep `SIF_INTRANET_BASE_URL` per construir retorns i deep-links. Un mismatch de producció/preproducció falla abans del handoff.
+
+
+## Addenda 08/10 · OPEN automàtic journalitzat
+
+Els productors Redsys/AEAT/documents ja no creen només la capçalera: la via canònica és `openDetailedWithJournal()`. En una alta nova, `errors_verifactu` i l'acció `OPEN` de `sif_incident_action` formen una mateixa unitat transaccional; un retry idempotent reutilitza la capçalera i no duplica l'acció.
