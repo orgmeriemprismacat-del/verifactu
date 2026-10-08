@@ -95,12 +95,15 @@ final class EnrollmentCancellationSnapshotService
             }
         }
 
-        $stmt = $this->db->prepare(
-            'SELECT COUNT(*) FROM enrollment_fund_movement
-             WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?'
+        $fundScope = $this->fundAttributionScope(
+            $idInsc,
+            array_map(
+                static fn (array $invoice): string =>
+                    strtolower(trim((string) ($invoice['UUID_FACTURA'] ?? ''))),
+                $rows
+            )
         );
-        $stmt->execute([$idInsc, $idInsc]);
-        $movementCount = (int) $stmt->fetchColumn();
+        $movementCount = (int) $fundScope['movement_count'];
 
         if ($movementCount > 0) {
             $available = $this->cents(
@@ -109,7 +112,15 @@ final class EnrollmentCancellationSnapshotService
                     $idInsc
                 )
             );
-            $fundSource = 'ENROLLMENT_FUND_LEDGER';
+            if (($fundScope['safe'] ?? false) === true) {
+                // A canonical enrollment ledger with invoice provenance
+                // resolves the ambiguity of a shared/group invoice.
+                $attributionReviewRequired = false;
+                $fundSource = 'ENROLLMENT_FUND_LEDGER';
+            } else {
+                $attributionReviewRequired = true;
+                $fundSource = 'ENROLLMENT_FUND_LEDGER_REVIEW_REQUIRED';
+            }
         } elseif ($attributionReviewRequired) {
             // payment_allocation is invoice-level. Without an enrollment ledger,
             // a shared/group invoice cannot safely attribute the full payment to
@@ -158,6 +169,9 @@ final class EnrollmentCancellationSnapshotService
             'available_funds' => $this->money($available),
             'fund_source' => $fundSource,
             'fund_attribution_review_required' => $attributionReviewRequired,
+            'fund_attribution_review_reason' => $attributionReviewRequired
+                ? ($fundScope['reason'] ?? 'SHARED_INVOICE_WITHOUT_ENROLLMENT_LEDGER')
+                : null,
             'invoice_before_payment_detected' => $invoiceBeforePayment,
             'fiscal_status' => $rows === []
                 ? 'NO_ISSUED_INVOICE'
@@ -166,6 +180,100 @@ final class EnrollmentCancellationSnapshotService
                     : ($allFiscalRootsRectified
                         ? 'RECTIFICATION_PRESENT'
                         : 'REVIEW_REQUIRED')),
+        ];
+    }
+
+    private function fundAttributionScope(
+        int $idInsc,
+        array $relatedInvoiceUuids
+    ): array {
+        $knownInvoices = array_fill_keys(
+            array_values(array_filter($relatedInvoiceUuids)),
+            true
+        );
+
+        $stmt = $this->db->prepare(
+            "SELECT m.MOVEMENT_TYPE, m.UUID_FACTURA,
+                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI,
+                    reversed.MOVEMENT_TYPE AS REVERSED_TYPE,
+                    reversed.UUID_FACTURA AS REVERSED_UUID_FACTURA,
+                    reversed.ID_INSC_ORIGEN AS REVERSED_ID_INSC_ORIGEN,
+                    reversed.ID_INSC_DESTI AS REVERSED_ID_INSC_DESTI
+             FROM enrollment_fund_movement m
+             LEFT JOIN enrollment_fund_movement reversed
+               ON reversed.UUID_MOVEMENT = m.REVERSES_UUID_MOVEMENT
+             WHERE m.ID_INSC_ORIGEN = ?
+                OR m.ID_INSC_DESTI = ?
+                OR reversed.ID_INSC_ORIGEN = ?
+                OR reversed.ID_INSC_DESTI = ?
+             ORDER BY m.ID"
+        );
+        $stmt->execute([$idInsc, $idInsc, $idInsc, $idInsc]);
+        $movements = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        if ($movements === []) {
+            return [
+                'movement_count' => 0,
+                'safe' => false,
+                'reason' => 'NO_ENROLLMENT_FUND_LEDGER',
+            ];
+        }
+
+        foreach ($movements as $movement) {
+            $type = strtoupper((string) ($movement['MOVEMENT_TYPE'] ?? ''));
+            $invoiceUuid = strtolower(trim((string) (
+                $movement['UUID_FACTURA'] ?? ''
+            )));
+
+            if ($type === 'REVERSAL') {
+                $type = strtoupper((string) (
+                    $movement['REVERSED_TYPE'] ?? ''
+                ));
+                $invoiceUuid = strtolower(trim((string) (
+                    $movement['REVERSED_UUID_FACTURA'] ?? ''
+                )));
+            }
+
+            if ($type === 'INTERNAL_TRANSFER') {
+                return [
+                    'movement_count' => count($movements),
+                    'safe' => false,
+                    'reason' => 'INTERNAL_TRANSFER_WITHOUT_PROVEN_INVOICE_SCOPE',
+                ];
+            }
+
+            if (in_array(
+                $type,
+                [
+                    'EXTERNAL_ALLOCATION',
+                    'COMPENSATION_ALLOCATION',
+                    'REFUND_EXIT',
+                    'CREDIT_CREATE',
+                    'NON_RETURN_EXIT',
+                ],
+                true
+            )) {
+                if ($invoiceUuid === '') {
+                    return [
+                        'movement_count' => count($movements),
+                        'safe' => false,
+                        'reason' => 'FUND_MOVEMENT_WITHOUT_INVOICE_SCOPE',
+                    ];
+                }
+                if (!isset($knownInvoices[$invoiceUuid])) {
+                    return [
+                        'movement_count' => count($movements),
+                        'safe' => false,
+                        'reason' => 'FUND_MOVEMENT_OUTSIDE_RELATED_INVOICES',
+                    ];
+                }
+            }
+        }
+
+        return [
+            'movement_count' => count($movements),
+            'safe' => true,
+            'reason' => null,
         ];
     }
 
