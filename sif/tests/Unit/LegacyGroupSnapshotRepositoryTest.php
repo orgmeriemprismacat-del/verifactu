@@ -79,6 +79,60 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::stringContainsString('descomptes_grup', $db->preparedSql[5]);
     }
 
+    public function testRejectsLegacyGroupWithPreviousPayment(): void
+    {
+        $inscriptions = [
+            $this->inscription(801, 'Anna', 'Participant', '100.00', 9101),
+            $this->inscription(802, 'Biel', 'Participant', '100.00', 9102),
+        ];
+        $inscriptions[0]['PAGAMENT'] = '20.00';
+
+        $db = new LegacyGroupSpyPdo([
+            $inscriptions,
+            [
+                'NOM' => 'Responsable',
+                'COGNOMS' => 'Grup',
+                'DNI' => '44444444G',
+                'CORREU' => 'resp@example.test',
+                'ADRECA' => 'Carrer Grup 4',
+                'Codi_Postal' => '08004',
+                'Poblacio' => 'Barcelona',
+            ],
+            [
+                'NOM_CURS' => 'Comunicacio assertiva',
+                'DATAI' => '2026-06-10',
+                'DATAF' => '2026-06-20',
+                'HORES' => '12',
+                'ID_PREU' => 33,
+            ],
+            [
+                'NOM_CURS' => 'Comunicacio assertiva',
+                'DATAI' => '2026-06-10',
+                'DATAF' => '2026-06-20',
+                'HORES' => '12',
+                'ID_PREU' => 33,
+            ],
+            [[
+                'IMPORT' => '120.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
+            [[
+                'NUM_ALUMN_MIN' => 2,
+                'NUM_ALUMN_MAX' => 5,
+                'PREU' => '100.00',
+                'DATAI' => '2026-01-01 00:00:00',
+                'DATAF' => null,
+            ]],
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '180.00');
+        }, 409);
+
+        Assert::same(6, count($db->preparedSql));
+    }
+
     public function testRejectsInvalidIdpagBeforeQueryingLegacy(): void
     {
         $db = new LegacyGroupSpyPdo([]);
