@@ -59,7 +59,7 @@ Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projec
 {
   "schema": "sif-historical-invoice-material-evidence/v1",
   "approved": true,
-  "environment": "preproduction",
+  "environment": "preproduction | production",
   "approved_by": "<REVISOR>",
   "approved_at": "2026-10-08T10:00:00+02:00",
   "items": [
@@ -86,7 +86,7 @@ Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projec
 - no symlink;
 - `schema` correcte;
 - `approved=true`;
-- `environment=preproduction`;
+- `environment` ha de coincidir amb l'entorn de la factura que es reconcilia (`preproduction` o `production`);
 - aprovador present;
 - `approved_at` vàlid i no futur;
 - un únic item per `legacy_id`;
@@ -128,6 +128,15 @@ php sif/scripts/inventory-historical-invoices.php \
 
 8. Només si totes les dimensions són `MATCH` i els documents estan verificats, `fully_reconciled=true`.
 
+### Regla d'entorn
+
+`HistoricalInvoiceMaterialEvidenceVerifier::load()` rep l'entorn esperat i **no permet reutilitzar evidència entre entorns**:
+
+- a `sif_pre`, l'evidència material ha de declarar `preproduction`;
+- a producció, l'evidència material final ha de declarar `production` i referenciar el UUID/hash material de la factura productiva.
+
+Això evita utilitzar el UUID o el fingerprint d'una còpia de preproducció com a prova d'una factura diferent de producció.
+
 ## 7. Ús al preflight
 
 ~~~bash
@@ -136,7 +145,7 @@ php sif/scripts/preflight-historical-invoices.php \
   --evidence-file=/storage/privat/uc011-preflight-lot.json
 ~~~
 
-Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació material acreditada, no una inferència a partir de camps insuficients.
+Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació material acreditada a **preproducció**, no una inferència a partir de camps insuficients. La preflight evidence usada per autoritzar la promoció continua sent preproduction-only; no substitueix la reconciliació material final de producció.
 
 ## 8. Regla d'auditoria
 
