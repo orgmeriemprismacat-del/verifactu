@@ -225,6 +225,120 @@ final class SifPaymentWorkspaceTest
         Assert::same(20, $payload['inscription_id']);
     }
 
+    public function testFullInitialEnrollmentPaymentBuildsDeterministicFundPlan(): void
+    {
+        $payload = \SifPaymentWorkspace::buildPaymentPayload(
+            $this->context('100.00'),
+            [
+                'operation' => 'PAY',
+                'command_id' => '12121212-1212-4121-8121-121212121212',
+                'amount' => '100.00',
+                'movement_date' => '2026-10-01',
+                'method' => 'TRANSFERENCIA',
+                'bank' => 'CAIXA',
+                'reference' => 'TRF-FULL-ONE',
+            ],
+            'meriem'
+        );
+
+        Assert::same(1, count($payload['enrollment_allocations']));
+        Assert::same(
+            '11111111-1111-4111-8111-111111111111',
+            $payload['enrollment_allocations'][0]['uuid_factura']
+        );
+        Assert::same(10, $payload['enrollment_allocations'][0]['inscription_id']);
+        Assert::same('100.00', $payload['enrollment_allocations'][0]['amount']);
+    }
+
+    public function testFullInitialMultiEnrollmentPaymentUsesFiscalLineAmounts(): void
+    {
+        $context = $this->context('100.00');
+        $context['enrollment_ids'] = [10, 20];
+        $context['lines'] = [
+            [
+                'ORDRE' => 1,
+                'SOURCE_TYPE' => 'INSCRIPCIO',
+                'SOURCE_ID' => 10,
+                'TOTAL' => '60.00',
+            ],
+            [
+                'ORDRE' => 2,
+                'SOURCE_TYPE' => 'INSCRIPCIO',
+                'SOURCE_ID' => 20,
+                'TOTAL' => '40.00',
+            ],
+        ];
+
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '100.00',
+            'method' => 'TRANSFERENCIA',
+        ]);
+
+        Assert::same(true, $decision['mutation_allowed']);
+        Assert::same(2, count($decision['enrollment_allocations']));
+        Assert::same('60.00', $decision['enrollment_allocations'][0]['amount']);
+        Assert::same('40.00', $decision['enrollment_allocations'][1]['amount']);
+    }
+
+    public function testPartialEnrollmentPaymentRequiresExplicitInstallment(): void
+    {
+        $decision = \SifPaymentWorkspace::decide(
+            $this->context('100.00'),
+            [
+                'operation' => 'PAY',
+                'amount' => '40.00',
+                'method' => 'TRANSFERENCIA',
+            ]
+        );
+
+        Assert::same('ROUTE_ENROLLMENT_ALLOCATION', $decision['action']);
+        Assert::same('UC-23', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testPartialMultiEnrollmentPaymentRequiresExplicitSplit(): void
+    {
+        $context = $this->context('100.00');
+        $context['enrollment_ids'] = [10, 20];
+        $context['lines'] = [
+            ['ORDRE' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'TOTAL' => '60.00'],
+            ['ORDRE' => 2, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 20, 'TOTAL' => '40.00'],
+        ];
+
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '40.00',
+            'method' => 'TRANSFERENCIA',
+        ]);
+
+        Assert::same('ROUTE_ENROLLMENT_ALLOCATION', $decision['action']);
+        Assert::same('UC-105', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testMixedInvoiceLinesDoNotInventEnrollmentSplit(): void
+    {
+        $context = $this->context('100.00');
+        $context['lines'][] = [
+            'ORDRE' => 2,
+            'SOURCE_TYPE' => 'ADMIN_FEE',
+            'SOURCE_ID' => 99,
+            'TOTAL' => '5.00',
+        ];
+        $context['lines'][0]['TOTAL'] = '95.00';
+
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '100.00',
+            'method' => 'TRANSFERENCIA',
+        ]);
+
+        Assert::same('ROUTE_ENROLLMENT_ALLOCATION', $decision['action']);
+        Assert::same('UC-105', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
     public function testCompensationUsesSpecificCreditRoute(): void
     {
         $decision = \SifPaymentWorkspace::decide(
@@ -251,7 +365,7 @@ final class SifPaymentWorkspaceTest
                 [
                     'operation' => 'PAY',
                     'command_id' => 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-                    'amount' => '25.00',
+                    'amount' => '100.00',
                     'movement_date' => '2026-10-01',
                     'method' => 'MANUAL',
                 ],
@@ -274,7 +388,7 @@ final class SifPaymentWorkspaceTest
                 [
                     'operation' => 'PAY',
                     'command_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-                    'amount' => '25.00',
+                    'amount' => '100.00',
                     'movement_date' => '2099-01-01',
                     'method' => 'MANUAL',
                     'reference' => 'MANUAL-FUTURE-DATE',
@@ -292,8 +406,16 @@ final class SifPaymentWorkspaceTest
                 'num_visible' => 'F-2026-001',
             ],
             'financial' => [
+                'total' => $outstanding,
+                'paid' => '0.00',
                 'outstanding' => $outstanding,
             ],
+            'lines' => [[
+                'ORDRE' => 1,
+                'SOURCE_TYPE' => 'INSCRIPCIO',
+                'SOURCE_ID' => 10,
+                'TOTAL' => $outstanding,
+            ]],
             'flow_variant' => 'CURS',
             'invoice_before_payment' => false,
             'enrollment_ids' => [10],
