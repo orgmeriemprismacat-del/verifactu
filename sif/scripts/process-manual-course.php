@@ -82,7 +82,8 @@ try {
     $service = new ManualCourseInvoiceService(
         new LegacyCourseSnapshotRepository(),
         new ManualCourseInvoicePayloadBuilder(),
-        $invoiceService
+        $invoiceService,
+        $sifDb
     );
 
     $result = $service->issueFromLegacyCoursePayment($legacyDb, $idpag, $input, $discountSnapshot);
