@@ -236,6 +236,65 @@ final class BankReceiptPaymentServiceTest
         )->fetchColumn());
     }
 
+    public function testHistoricalBankRefClaimAliasStillProtectsSameReceipt(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC105|LEGACY_BANK_REF|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+
+        $first = $service->registerPayment([
+            'idempotency_key' => 'LEGACY|BANK_REF|FIRST',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '25.00',
+            'movement_date' => '2026-10-08 10:22:00',
+            'reference' => 'LEGACY-REF-001',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '25.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        $db->prepare(
+            "UPDATE payment_external_receipt_claim
+             SET RECEIPT_KEY = ?, RECEIPT_TYPE = ?
+             WHERE UUID_PAYMENT = ?"
+        )->execute([
+            'BANK_REF|LEGACY-REF-001',
+            'BANK_REF',
+            $first['uuid_payment'],
+        ]);
+
+        $second = $service->registerPayment([
+            'idempotency_key' => 'NEW|BANK_REFERENCE|SECOND',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
+            'amount' => '25.00',
+            'movement_date' => '2026-10-08 10:22:00',
+            'reference' => 'LEGACY-REF-001',
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '25.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(true, $second['reconciled_existing']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+    }
+
     public function testRejectsAllocationSumDifferentFromBankReceiptAmount(): void
     {
         $db = TestDatabase::fresh();
