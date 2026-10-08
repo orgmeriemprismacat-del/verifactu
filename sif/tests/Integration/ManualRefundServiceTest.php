@@ -146,8 +146,30 @@ final class ManualRefundServiceTest
         Assert::same(null, $exit['ID_INSC_DESTI']);
         Assert::same('40.00', $exit['IMPORT']);
 
-        $available = (new EnrollmentFundMovementRepository(new UuidGenerator()))
-            ->availableAmountForInscription($db, 10);
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $reconciled = $funds->insertOrReuseRefundExit(
+            $db,
+            [
+                'idempotency_key' =>
+                    'RECON|ALT|REFUND|' . $first['uuid_payment'],
+                'order' => 99,
+                'uuid_payment' => $first['uuid_payment'],
+                'uuid_factura' => $invoice['uuid_factura'],
+                'id_insc_origin' => 10,
+                'amount' => '40.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'RECON|ALT|REFUND',
+            ]
+        );
+        Assert::same(true, $reconciled['idempotency_reused']);
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+
+        $available = $funds->availableAmountForInscription($db, 10);
         Assert::same('80.00', $available);
     }
 
