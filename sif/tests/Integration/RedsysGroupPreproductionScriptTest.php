@@ -27,6 +27,9 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('$service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder)', $source);
         Assert::stringContainsString('--sync-legacy', $source);
         Assert::stringContainsString('syncAfterSifSuccess(', $source);
+        Assert::stringContainsString("'GROUP_PAYMENT'", $source);
+        Assert::stringContainsString('syncGroupPaymentProjection(', $source);
+        Assert::stringContainsString("'paid_total'", $source);
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
