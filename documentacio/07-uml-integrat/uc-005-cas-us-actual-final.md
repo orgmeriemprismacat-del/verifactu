@@ -1,68 +1,139 @@
 # UC-005 · Cas d'ús ACTUAL / FINAL — Rectificar factura
 
-## ACTUAL — branca d'auditoria
+**Revalidació:** 2026-10-08  
+**Tall:** branca `audit/uc-005-gaps-2026-10-08` sobre `main`.
+
+## 1. ACTUAL executable
 
 ```mermaid
 flowchart LR
   OP[Operador intranet] --> UI[/alumnes/factura/]
-  UI --> Q[Consulta factura]
-  UI --> E[Editar dades llegades]
-  UI --> A[Anul·lar factura llegada]
-  Q --> SIFQ[Consulta SIF read-only]
-  E --> GUARD[SifLegacyInvoiceMutationGuard]
-  A --> GUARD
-  GUARD --> LEGACY[Intranet.php + BD llegada]
+  UI --> Q[Consulta SIF read-only]
+  Q --> DEC{Decisió UC-074 vigent?}
 
-  API[POST intern /api/factures/rectify.php] --> HMAC[InternalApiAuthenticator + replay guard]
+  DEC -- no --> WAIT[Pendent classificació fiscal]
+  DEC -- sí --> READY{RECTIFICATION executable?}
+  READY -- no --> OTHER[Derivar a altre UC / bloquejar]
+  READY -- sí --> PX[Proxy UC-005 sessió + permís + same-origin + CSRF]
+
+  PX --> API[POST /api/factures/rectify.php]
+  API --> HMAC[InternalApiAuthenticator + replay guard]
   HMAC --> ROLE[InternalRectificationScopeResolver]
-  ROLE --> CMD[RectificationCommandService]
-  CMD --> U74[Guard decisió UC-74]
-  U74 --> PRE[Preview + fingerprint]
-  U74 --> CONF[Confirm + revalidació]
+  ROLE --> RES[FiscalCorrectionDecisionResolver]
+  RES --> CMD[RectificationCommandService]
+  CMD --> PRE[Preview + fingerprint]
+  PRE --> CONF[Confirm + revalidació]
   CONF --> RS[ManualRectificationService]
-  RS --> TX[InvoiceService transaction]
-  TX --> DB[(SIF)]
-  TX --> AUD[sif_audit_event + operational_event]
-
-  UI --> PX[Proxy UC-005 sessió+CSRF]
-  PX --> API
+  RS --> IS[InvoiceService]
+  IS --> FS[FiscalSnapshotFactory]
+  FS --> FM[Aeat/FiscalMapper]
+  FM --> REC[RegistrationSnapshot + RecordFactory]
+  REC --> DB[(SIF)]
+  DB --> LINK[Factura R + relació + original RECTIFIED]
+  LINK --> DOC[document_job PDF/XML/QR]
+  LINK --> AUD[sif_audit_event + operational_event]
 ```
 
-L'ACTUAL de la branca ja disposa de **backend i consumidor intranet UC-005** fail-closed. La consulta SIF continua immutable/read-only, però el detall pot mostrar la decisió UC-74 vigent i executar preview/confirm sobre el snapshot `correction` aprovat; les mutacions llegades protegides continuen sense equivaldre al command UC-005.
+La factura SIF es consulta en mode read-only. UC-005 és una comanda separada i no reutilitza l'edició fiscal directa del llegat.
 
-## FINAL
+## 2. Productor UC-074 per al camí RECTIFICATION
 
 ```mermaid
 flowchart LR
-  CLASS[UC-74 productor fiscal<br/>PENDENT] --> DEC[(sif_audit_event<br/>classification + correction)]
-  OP[Operador autoritzat] --> UI[Factura SIF]
-  UI --> Q[Consulta SIF FULL]
-  Q --> DEC
-  DEC --> READY{Decisió executable<br/>RECTIFICATION?}
-  READY -- no --> BLOCK[Bloqueig / derivar a altre UC]
-  READY -- sí --> PX[Proxy intranet<br/>sessió + permís + CSRF]
-  PX --> API[POST signat UC-005]
-  API --> AUTH[HMAC + replay + role scope]
-  AUTH --> RES[FiscalCorrectionDecisionResolver]
-  RES --> DEC
-  RES --> PRE[Preview + fingerprint]
-  PRE --> CONF[Confirmació usuari]
-  CONF --> CMD[RectificationCommandService]
-  CMD --> RS[ManualRectificationService]
-  CMD --> MAP[AeatRectificationMapper]
-  RS --> IS[InvoiceService]
-  IS --> DB[(SIF)]
-  DB --> LINK[factura R + factura_rectificacio + original RECTIFIED]
-  LINK --> AUD[sif_audit_event + operational_event]
-  LINK --> DOC[PDF/QR/XML]
-  LINK --> OUT[Resposta tipificada + consulta posterior]
+  RF[Responsable fiscal autoritzada] --> IP[Proxy/helper UC-074]
+  IP --> CA[POST /api/factures/classify-correction.php]
+  CA --> AUTH[HMAC + replay + rol UC-074]
+  AUTH --> C[FiscalCorrectionClassifier]
+  C --> LOCK[Factura original FOR UPDATE]
+  LOCK --> B[ManualRectificationPayloadBuilder<br/>validació executabilitat]
+  B --> FP[correction_fingerprint]
+  FP --> EXIST{Decisió equivalent?}
+  EXIST -- sí --> REUSE[REUSED + audit + operational_event]
+  EXIST -- no --> EV[FISCAL_CORRECTION_CLASSIFIED]
+  EV --> DEC[(sif_audit_event)]
+  REUSE --> DEC
 ```
 
-## Regles
+Aquest productor **no és un classificador jurídic automàtic multi-via**. Registra una RECTIFICATION explícitament aprovada per un actor fiscal autoritzat, amb `policy_version` propietat del servidor, R1–R5, mode S/I i correcció executable.
+
+## 3. FINAL UC-005
+
+```mermaid
+flowchart LR
+  C74[FiscalCorrectionClassifier<br/>RECTIFICATION humana] --> DEC[(Decisió immutable UC-074)]
+  DEC --> QUERY[InvoiceQueryService]
+  QUERY --> UI[Panell factura SIF]
+  UI --> PRE[Preview UC-005]
+  PRE --> CONF[Confirm]
+  CONF --> CMD[RectificationCommandService]
+  CMD --> TX[Transacció InvoiceService]
+  TX --> R[Factura sèrie R]
+  TX --> REL[factura_rectificacio]
+  TX --> ORIG[Original RECTIFIED]
+  TX --> FISC[factura_registres + fiscal_queue]
+  TX --> JOBS[PDF/XML/QR jobs]
+  TX --> TRACE[Audit + operational]
+  FISC --> AEAT[Worker AEAT]
+  JOBS --> DW[Worker documents]
+  DW --> DOCS[factura_documents]
+```
+
+### Autoritat fiscal
+
+El mapping executable és:
+
+`FiscalSnapshotFactory -> Aeat\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
+
+`Service\AeatFiscalMapper` i `AeatRectificationMapper` no són l'autoritat activa del FINAL UC-005.
+
+## 4. Regles obligatòries
 
 - Una rectificativa no equival a una devolució monetària.
-- Una baixa o canvi de curs pot provocar UC-005, però també UC-28/29/71/72 segons la decisió econòmica.
-- El FINAL no permet editar in-place una factura emesa.
-- La figura fiscal s'ha de decidir abans d'emetre la sèrie R; el consumidor UC-005 ja exigeix event UC-74 + fingerprint + snapshot executable, però el productor/classificador UC-74 general encara s'ha d'implementar.
-- La protecció web ja està implementada al proxy intranet: sessió, permís d'edició, same-origin, CSRF i posterior HMAC cap al SIF.
-- Un reintent equivalent ha de reutilitzar la mateixa R i quedar auditat com `REUSED`.
+- La factura original és immutable.
+- El navegador no decideix R1–R5, S/I, `policy_version`, any fiscal ni camps AEAT.
+- La decisió UC-074 queda vinculada a la correcció exacta mitjançant SHA-256 canònic.
+- La R no hereta l'any fiscal de l'original; l'any es deriva del timestamp d'emissió en `Europe/Madrid`.
+- R + relació + original `RECTIFIED` + registre fiscal + cua AEAT + jobs documentals + auditoria terminal comparteixen el mateix commit.
+- Un reintent equivalent reutilitza la mateixa R.
+- La concurrència sobre la mateixa correcció ha de produir una sola R.
+- PDF, XML i QR es generen a partir del snapshot immutable de la factura/AEAT.
+- Casos fiscals no acreditats fallen tancat.
+
+## 5. Estat de cobertura
+
+| Element | Estat |
+|---|---|
+| Consumidor UC-074 | **IMPLEMENTAT** |
+| Productor UC-074 RECTIFICATION | **IMPLEMENTAT PR #218** |
+| Classificador UC-074 genèric multi-via | **PENDENT** |
+| Preview/confirm UC-005 | **IMPLEMENTAT** |
+| Atomicitat | **IMPLEMENTADA** |
+| Idempotència | **IMPLEMENTADA** |
+| Concurrència multiprocés | **VERIFICADA baseline 57/57** |
+| Any fiscal server-owned | **IMPLEMENTAT PR #218** |
+| Mapping AEAT central immutable | **IMPLEMENTAT / reconciliat PR #218** |
+| PDF/XML/QR | **IMPLEMENTATS** |
+| Worker documental | **IMPLEMENTAT** |
+| Worker AEAT | **IMPLEMENTAT transversalment** |
+| E2E de servei UC-074 → UC-005 | **IMPLEMENTAT a suite** |
+| Verificador read-only preproducció | **IMPLEMENTAT** |
+| E2E real preproducció/AEAT/storage | **PENDENT** |
+| CI del head final | **PENDENT D'EXECUCIÓ EFECTIVA** |
+
+## 6. Gaps que continuen oberts
+
+1. Validar en preproducció el camí complet amb configuració, storage i certificat reals.
+2. Obtenir una execució CI verda sobre el commit exacte d'entrega.
+3. No habilitar perfils fiscals complexos sense regla/prova específica.
+4. El total zero continua bloquejat fins disposar d'un criteri fiscal aprovat.
+5. El classificador genèric UC-074 multi-via continua fora de l'abast necessari per executar UC-005 amb aprovació humana RECTIFICATION.
+
+## 7. Traçabilitat
+
+- [Fitxa funcional](../06-fitxes-funcionals/uc-005.md)
+- [Classes ACTUAL/FINAL](uc-005-classes-actual-final.md)
+- [Seqüències ACTUAL/FINAL](uc-005-sequencies-actual-final.md)
+- [Activitats per pàgina](uc-005-activitats-pagines-actual-final.md)
+- [Contracte UC-074](uc-005-contracte-uc074.md)
+- [Inventari](uc-005-inventari-artefactes.md)
+- [Tancament i gates](uc-005-tancament-auditoria-2026-10-04.md)
