@@ -16,8 +16,14 @@ final class HistoricalInvoiceMigrationPreproductionScriptTest
 
         Assert::stringContainsString('/src/autoload.php', $source);
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
-        Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString("['prod', 'production']", $source);
+        Assert::stringContainsString('HistoricalInvoiceProductionGate::fromConfig', $source);
+        Assert::stringContainsString('InternalApiAuthenticator', $source);
+        Assert::stringContainsString('InternalApiRequestRepository', $source);
+        Assert::stringContainsString('--batch-id=', $source);
+        Assert::stringContainsString('--auth-signature=', $source);
+        Assert::stringContainsString('production_roles', $source);
+        Assert::stringContainsString("'production_authorized' => false", $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new HistoricalInvoiceMigrationService(', $source);
         Assert::stringContainsString('HistoricalInvoicePayloadBuilderFactory::fromConfig($config)', $source);
