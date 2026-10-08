@@ -49,7 +49,7 @@
 
 Aquest inventari respon la pregunta: **tenim totes les fitxes, diagrames i codi necessaris per considerar UC-006 tancat?**
 
-**Resposta:** la cobertura documental d'auditoria queda completa en aquesta branca; el nucli econòmic té peces executables importants, però la decisió UC-006, la integració amb les pantalles i alguns guards de negoci continuen pendents.
+**Resposta reconciliada 08/10:** la cobertura documental i el nucli executable de baixa/canvi de curs estan integrats a la branca. Els blockers que resten per declarar UC-006 verificat són el productor/classificador UC-074, la validació externa del retorn quan el canal ho exigeixi i l’evidència CI/E2E/preproducció; no la manca d’orquestrador del canvi de curs.
 
 ## 1. Artefactes documentals
 
@@ -134,7 +134,7 @@ Moviments disponibles al model actual de la branca:
 
 El repositori també implementa `availableAmountForInscription()` i impedeix que les sortides `CREDIT_CREATE`/`REFUND_EXIT` superin el dret net atribuït. Les sortides i el moviment econòmic corresponent comparteixen transacció quan el caller identifica la inscripció.
 
-**Límit actual:** la UI/orquestrador encara no obliga aquests identificadors; la titularitat i l'evidència externa de refund continuen pendents.
+**Límit reconciliat:** el canvi de curs ja obliga identificadors, procedència i titularitat en el camí canònic. Per `REFUND_EXCESS`, Redsys queda bloquejat sense evidència autoritativa del proveïdor; transferència/manual exigeixen referència, data i, en transferència, banc. Altres superfícies UC-006 s’han de validar amb el seu propi adaptador.
 
 ## 5. Auditoria funcional i events
 
@@ -243,7 +243,7 @@ La infraestructura no és el problema principal: el buit és la **integració ob
 
 ### Integració funcional
 
-**PENDENT.** No hi ha encara un flux únic que consumeixi aquestes peces i garanteixi una sola decisió econòmica segura.
+**IMPLEMENTADA A BRANCA PER BAIXA I CANVI DE CURS.** La decisió econòmica queda separada de fiscal i acadèmic, amb idempotència, ledger i gates fail-closed. Resta validar E2E/preproducció i completar dependències externes.
 
 ### Verificació
 
