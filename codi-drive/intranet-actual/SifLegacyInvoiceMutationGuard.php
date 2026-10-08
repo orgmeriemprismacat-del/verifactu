@@ -131,8 +131,20 @@ final class SifLegacyInvoiceMutationGuard
             );
         }
 
-        return is_array($response['results'] ?? null)
-            && $response['results'] !== [];
+        // A nominal HTTP 200 without the expected result contract is NOT
+        // proof that the SIF has no invoice for this legacy origin. Fail closed
+        // instead of allowing a legacy mutation on an ambiguous response.
+        if (!array_key_exists('results', $response)
+            || !is_array($response['results'])
+            || !array_is_list($response['results'])
+        ) {
+            throw new RuntimeException(
+                'Resposta de consulta SIF invàlida: cobertura no verificable',
+                503
+            );
+        }
+
+        return $response['results'] !== [];
     }
 
     private function legacyInvoiceRelation(int $invoiceId): ?int
