@@ -88,6 +88,8 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_payment_circuit_present', $source);
         Assert::stringContainsString('manual_installment_circuit_present', $source);
         Assert::stringContainsString('manual_rectification_circuit_present', $source);
+        Assert::stringContainsString('uc005_rectification_circuit_present', $source);
+        Assert::stringContainsString('verify-uc005-preproduction.php', $source);
         Assert::stringContainsString('manual_invoice_circuit_present', $source);
         Assert::stringContainsString('historical_migration_circuit_present', $source);
         Assert::stringContainsString('manual_gift_circuit_present', $source);
