@@ -63,8 +63,7 @@ No convé implementar-lo cegament dins UC-001:
 1. completar el **cutover web USOC** perquè `entity_amount` i la identitat de la pota alumne quedin congelats abans de Redsys;
 2. substituir definitivament l’adaptador legacy de `Passar pagaments` per POST/autorització/CSRF i serveis SIF;
 3. completar la conciliació bancària transversal UC-22/23/56/105;
-4. completar el cutover web USOC;
-5. executar E2E de preproducció i conservar evidències.
+4. executar E2E de preproducció i conservar evidències.
 
 ## Estat d'UC-001
 
