@@ -208,6 +208,14 @@ final class HistoricalInvoiceInventoryService
             ];
         }
 
+        if ($number['series'] === 'R' && $relation === null) {
+            return $base + [
+                'status' => 'INVALID_LEGACY_INVOICE',
+                'reason' => 'Legacy rectifying invoice is missing factura_relacionada lineage.',
+                'documents' => [],
+            ];
+        }
+
         $matches = $this->sifMatches($sifDb, $legacyId);
         if ($matches === []) {
             return $base + [
