@@ -48,6 +48,24 @@ return [
             static fn (string $role): string => strtoupper(trim($role)),
             explode(',', getenv('SIF_HISTORICAL_PRODUCTION_ROLES') ?: '')
         ))),
+        'custody_production_enabled' => filter_var(
+            getenv('SIF_HISTORICAL_CUSTODY_PRODUCTION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+        'custody_gate_file' => trim((string) (
+            getenv('SIF_HISTORICAL_CUSTODY_GATE_FILE') ?: ''
+        )),
+        'custody_signed_path' => getenv('SIF_HISTORICAL_CUSTODY_SIGNED_PATH')
+            ?: '/cli/historical-invoice-document/custody',
+        'custody_roles' => array_values(array_filter(array_map(
+            static fn (string $role): string => strtoupper(trim($role)),
+            explode(
+                ',',
+                getenv('SIF_HISTORICAL_CUSTODY_ROLES')
+                    ?: getenv('SIF_HISTORICAL_PRODUCTION_ROLES')
+                    ?: ''
+            )
+        ))),
     ],
     'invoice_issue' => [
         'write_roles' => array_values(array_filter(array_map(
