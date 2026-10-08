@@ -111,6 +111,38 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            if ($linkedInvoice !== '') {
+                $sifPaidBeforeCents = $this->moneyToCents(
+                    $this->paidTotalForInvoice($sifDb, $linkedInvoice)
+                );
+                if ($sifPaidBeforeCents !== $paidBeforeCents) {
+                    throw SifException::conflict(
+                        'Group legacy payment projection differs from SIF invoice and requires reconciliation'
+                    );
+                }
+
+                $paidBeforeCents = $sifPaidBeforeCents;
+                $pendingBeforeCents = max(0, $totalCents - $paidBeforeCents);
+                if ($pendingBeforeCents <= 0) {
+                    throw SifException::conflict('Group obligation is already fully paid');
+                }
+                if ($requestedCents > $pendingBeforeCents) {
+                    throw SifException::conflict(
+                        'Group payment exceeds current SIF invoice pending balance'
+                    );
+                }
+
+                $snapshot = $this->withCommercialReferences(
+                    $snapshot,
+                    $invoicePayload,
+                    $idpag,
+                    $requestedAmount,
+                    $this->amount($totalCents),
+                    $this->amount($paidBeforeCents),
+                    $this->amount($pendingBeforeCents)
+                );
+            }
+
             $eventSourceId = 'IDPAG:' . $idpag
                 . '|PAID_BEFORE:' . $paidBeforeCents;
 
@@ -352,6 +384,28 @@ final class RedsysGroupPaymentIntentService
                 'email' => trim((string) ($billing['email'] ?? '')),
             ],
         ];
+    }
+
+    private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(
+                CASE
+                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
+                        THEN pa.IMPORT_ASSIGNAT
+                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
+                        THEN -pa.IMPORT_ASSIGNAT
+                    ELSE 0
+                END
+             ), 0)
+             FROM payment_allocation pa
+             INNER JOIN payment_transaction pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$uuidFactura]);
+
+        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
     }
 
     private function positiveInt(mixed $value, string $label): int
