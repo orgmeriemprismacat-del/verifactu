@@ -488,6 +488,7 @@ function uc007MostrarFacturaSif(uuid) {
 		}
 
 		$("#modalConsultaInformacio .modal-body").html(uc007RenderFacturaSif(res));
+		uc074BindClassificationPanel(res);
 		uc005BindRectificationPanel(res);
 		$("#modalConsultaInformacio")
 			.off('click.uc007Document')
@@ -618,6 +619,7 @@ function uc007RenderFacturaSif(res) {
 		html += '</ul>';
 	}
 
+	html += uc074RenderClassificationPanel(res);
 	html += uc005RenderRectificationPanel(res);
 
 	if (Array.isArray(res.documents) && res.documents.length > 0) {
@@ -642,6 +644,120 @@ function uc007RenderFacturaSif(res) {
 
 	html += '</div>';
 	return html;
+}
+
+function uc074RenderClassificationPanel(view) {
+	if (uc074ClassificationConfig.enabled !== true)
+		return '';
+
+	var decision = view.fiscal_correction_decision || null;
+	if (decision && decision.executed === true)
+		return '';
+	if (decision && decision.ready_for_uc005_ui === true)
+		return '';
+
+	var html = '<div class="uc074-classification-panel">';
+	html += '<h5>Classificació fiscal · UC-074</h5>';
+	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas.</div>';
+	if (decision) {
+		html += '<div class="alert alert-warning">La decisió fiscal actual no és executable per UC-005. Una nova aprovació crearà un event UC-074 nou o reutilitzarà l’equivalent.</div>';
+	}
+	html += '<div class="form-row">';
+	html += '<div class="form-group col-md-4"><label>Tipus rectificativa</label><select class="form-control form-control-sm uc074-invoice-type">';
+	['R1','R2','R3','R4','R5'].forEach(function(type) {
+		html += '<option value="' + type + '">' + type + '</option>';
+	});
+	html += '</select></div>';
+	html += '<div class="form-group col-md-4"><label>Mode</label><select class="form-control form-control-sm uc074-mode">';
+	html += '<option value="DIFERENCIES">Diferències</option>';
+	html += '<option value="SUBSTITUCIO">Substitució</option>';
+	html += '</select></div>';
+	html += '<div class="form-group col-md-4"><label>Import rectificació</label><input type="number" step="0.01" class="form-control form-control-sm uc074-amount" autocomplete="off"></div>';
+	html += '</div>';
+	html += '<div class="form-row">';
+	html += '<div class="form-group col-md-6"><label>Codi de motiu fiscal</label><input type="text" maxlength="80" class="form-control form-control-sm uc074-reason-code" placeholder="Ex.: AMOUNT_DECREASE" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-6"><label>Motiu de la correcció</label><input type="text" maxlength="80" class="form-control form-control-sm uc074-reason" placeholder="Ex.: DEVOLUCIO_PARCIAL" autocomplete="off"></div>';
+	html += '</div>';
+	html += '<div class="form-group"><label>Concepte visible de la rectificativa</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-concept" autocomplete="off"></div>';
+	html += '<button type="button" class="btn btn-outline-warning btn-sm uc074-approve-rectification">Aprovar classificació RECTIFICATION</button>';
+	html += '<div class="uc074-classification-result mt-2"></div>';
+	html += '</div>';
+
+	return html;
+}
+
+function uc074BindClassificationPanel(view) {
+	if (uc074ClassificationConfig.enabled !== true)
+		return;
+
+	var invoice = view.invoice || {};
+	var decision = view.fiscal_correction_decision || null;
+	if (decision && (decision.executed === true || decision.ready_for_uc005_ui === true))
+		return;
+
+	var modal = $("#modalConsultaInformacio");
+	modal.off('click.uc074Approve', '.uc074-approve-rectification');
+	modal.on('click.uc074Approve', '.uc074-approve-rectification', function() {
+		var button = $(this);
+		var panel = button.closest('.uc074-classification-panel');
+		var resultBox = panel.find('.uc074-classification-result');
+		var invoiceType = String(panel.find('.uc074-invoice-type').val() || '').toUpperCase();
+		var mode = String(panel.find('.uc074-mode').val() || '').toUpperCase();
+		var amount = String(panel.find('.uc074-amount').val() || '').trim();
+		var reasonCode = String(panel.find('.uc074-reason-code').val() || '').trim().toUpperCase();
+		var reason = String(panel.find('.uc074-reason').val() || '').trim().toUpperCase();
+		var concept = String(panel.find('.uc074-concept').val() || '').trim();
+
+		if (!/^R[1-5]$/.test(invoiceType) ||
+			['DIFERENCIES', 'SUBSTITUCIO'].indexOf(mode) === -1 ||
+			amount === '' || isNaN(Number(amount)) || Math.abs(Number(amount)) < 0.005 ||
+			!/^[A-Z0-9_.:-]{1,80}$/.test(reasonCode) ||
+			reason === '') {
+			resultBox.html('<div class="alert alert-danger">Completa tipus, mode, import diferent de zero, codi fiscal i motiu abans d’aprovar.</div>');
+			return;
+		}
+
+		if (!window.confirm('Confirmes que has revisat el cas i aproves aquesta classificació fiscal RECTIFICATION?')) {
+			return;
+		}
+
+		var correction = {
+			amount: Number(amount).toFixed(2),
+			reason: reason,
+			mode: mode
+		};
+		if (concept !== '')
+			correction.concept = concept;
+
+		button.prop('disabled', true);
+		window.uc074ApproveFiscalRectification({
+			uuid_factura: invoice.uuid_factura,
+			correction: correction,
+			approval: {
+				reason_code: reasonCode,
+				invoice_type: invoiceType,
+				rectification_mode: mode
+			}
+		}).done(function(response) {
+			if (!response || response.ok !== true) {
+				resultBox.html('<div class="alert alert-danger">' +
+					uc007EscapeHtml((response && response.error) || 'No s’ha pogut registrar la classificació fiscal.') +
+					'</div>');
+				return;
+			}
+
+			resultBox.html('<div class="alert alert-success">Classificació UC-074 registrada. Event: ' +
+				uc007EscapeHtml(response.decision_event_uuid || '') +
+				'. Recarregant la factura…</div>');
+			uc007MostrarFacturaSif(String(invoice.uuid_factura || ''));
+		}).fail(function(jqXHR) {
+			resultBox.html('<div class="alert alert-danger">' +
+				uc007EscapeHtml(uc005RectificationError(jqXHR, 'No s’ha pogut registrar la classificació fiscal.')) +
+				'</div>');
+		}).always(function() {
+			button.prop('disabled', false);
+		});
+	});
 }
 
 function uc005RenderRectificationPanel(view) {
