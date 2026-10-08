@@ -234,18 +234,16 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT CONFIG CI · EXECUCIÓ BLOQUEJADA PER GAP09-36.
 
-### GAP09-35 — GitHub Actions no arriba a executar passos
+### GAP09-48 — flag PROD quedava comentat per un `\\n` literal
 
-**Evidència:** el PR #192 encara executa 10 passos del workflow UC-009 i acaba en SUCCESS. El PR #194 és el primer tall observat on el mateix workflow acaba en FAILURE amb `steps=null`; el mateix patró apareix després als PR #196, #197, #201, #202, #203 i #213.
+**Problema:** la plantilla `production.runtime-secrets.example.ini` contenia el text literal `\\n` dins d'una línia iniciada per `;`. En conseqüència, `SIF_AEAT_PRODUCTION_ENABLED="0"` quedava textualment dins del comentari i `parse_ini_file()` no creava la clau.
 
-Al PR #213 el run `37704630888` s'ha reexecutat manualment i l'intent 2 torna a fallar abans de crear passos.
+**Correcció:**
+- substituir el `\\n` literal per un salt de línia real;
+- mantenir `SIF_AEAT_PRODUCTION_ENABLED="0"` com a clau INI efectiva i segura per defecte;
+- canviar el contract test perquè parsegi realment les plantilles amb `parse_ini_file(..., INI_SCANNER_RAW)` i comprovi valors, no simples substrings.
 
-**Conclusió:** bloqueig de CI/runner/admissió no determinat; no és evidència d'una regressió funcional UC-009.
-
-**Estat:** OBERT D'INFRAESTRUCTURA · bloqueja acreditació CI del HEAD, però no converteix el codi en FAIL funcional.
-
-Vegeu `documentacio/09-evidencies/UC-009/01-incidencia-ci-github-actions-2026-10-08.md`.
-
+**Estat:** TANCAT CONFIG + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
@@ -323,7 +321,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29…47 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
+- la traçabilitat GAP09-29…48 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
 
 ### Tancament operatiu
 
