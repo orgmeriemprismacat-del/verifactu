@@ -321,6 +321,10 @@ Una evidència local completa **no és suficient per si sola** per a una mutaci�
 
 `run-aeat-worker.php` repeteix la mateixa inspecció abans de construir `SerialWorker`, de manera que el worker no reclama ni envia registres amb un esquema incomplet.
 
+El worker executa també `InvoiceTypeCoverageAuditService` abans de construir `SerialWorker`. Mentre sigui vigent `DEC-AEAT-F3-2026-10-04`, qualsevol `F3` a la BD autoritativa bloqueja l'enviament abans de xarxa. El CLI i el preflight web publiquen `declared_invoice_scope_valid` com a check requerit.
+
+Al CLI, `ready_to_send=true` només significa **GO final** després de configuració AEAT, connexió BD, schema, abast fiscal i alertes operatives. No s'inicialitza a true abans d'aquests gates.
+
 ## 18. Revalidació runtime TEST/PROD — 2026-10-08
 
 - El PR #213 corregeix `aeat_submission_attempt.ENVIRONMENT`: TEST registra `preproduction` i PROD registra `production`.
