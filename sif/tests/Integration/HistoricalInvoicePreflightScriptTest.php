@@ -23,6 +23,9 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
         Assert::stringContainsString('HistoricalInvoiceCandidatePreflightService', $source);
+        Assert::stringContainsString('HistoricalInvoicePayloadBuilderFactory::fromConfig($config)', $source);
+        Assert::stringContainsString('single_issuer_mode', $source);
+        Assert::stringContainsString('single_issuer_configured', $source);
         Assert::stringContainsString('--payload-file=', $source);
         Assert::stringContainsString('candidate_payloads_complete', $source);
         Assert::stringContainsString('candidate_payloads_valid', $source);
