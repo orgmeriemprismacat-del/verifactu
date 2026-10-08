@@ -69,6 +69,22 @@ final class DebtClaimPolicy
             );
         }
 
+        if (array_key_exists('pending_amount', $context)
+            && $context['pending_amount'] !== null
+        ) {
+            $pendingCents = $this->moneyCents(
+                $context['pending_amount'],
+                'pending amount'
+            );
+            if ($pendingCents <= 0) {
+                return $this->decision(
+                    false,
+                    'NO_OUTSTANDING_DEBT',
+                    null
+                );
+            }
+        }
+
         if (in_array(
             $stage,
             ['FIRST', 'COURSE_END', 'FINAL'],
@@ -94,6 +110,30 @@ final class DebtClaimPolicy
         }
 
         if ($stage === 'FIRST') {
+            $paidAmount = $context['paid_amount'] ?? null;
+            $hasPreviousClaim = $context['has_previous_claim'] ?? null;
+            if ($paidAmount === null || !is_bool($hasPreviousClaim)) {
+                return $this->decision(
+                    false,
+                    'POLICY_CONTEXT_MISSING',
+                    null
+                );
+            }
+            if ($this->moneyCents($paidAmount, 'paid amount') !== 0) {
+                return $this->decision(
+                    false,
+                    'FIRST_REQUIRES_ZERO_PAYMENT',
+                    null
+                );
+            }
+            if ($hasPreviousClaim) {
+                return $this->decision(
+                    false,
+                    'FIRST_ALREADY_CLAIMED',
+                    null
+                );
+            }
+
             $courseStart = $this->contextDate(
                 $context['course_start_at'] ?? null,
                 'course start'
@@ -126,6 +166,22 @@ final class DebtClaimPolicy
         }
 
         if ($stage === 'COURSE_END') {
+            $courseEndClaimed = $context['course_end_claimed'] ?? null;
+            if (!is_bool($courseEndClaimed)) {
+                return $this->decision(
+                    false,
+                    'POLICY_CONTEXT_MISSING',
+                    null
+                );
+            }
+            if ($courseEndClaimed) {
+                return $this->decision(
+                    false,
+                    'COURSE_END_ALREADY_CLAIMED',
+                    null
+                );
+            }
+
             $courseEnd = $this->contextDate(
                 $context['course_end_at'] ?? null,
                 'course end'
@@ -193,10 +249,82 @@ final class DebtClaimPolicy
             );
         }
 
+        $state = strtoupper(trim((string) (
+            $context['enrollment_state'] ?? ''
+        )));
+        if ($state === '') {
+            return $this->decision(
+                false,
+                'POLICY_CONTEXT_MISSING',
+                null
+            );
+        }
+        if ($state !== 'M') {
+            return $this->decision(
+                false,
+                'DEFAULTER_STATE_REQUIRED',
+                null
+            );
+        }
+
+        $reasonCode = strtoupper(trim((string) (
+            $context['reason_code'] ?? ''
+        )));
+        $payerType = strtoupper(trim((string) (
+            $context['payer_type'] ?? ''
+        )));
+        $certificatePresent = $context['certificate_present'] ?? null;
+
+        if ($reasonCode === 'DEFAULTER_ENTITY'
+            && $payerType !== 'ENTITY'
+        ) {
+            return $this->decision(
+                false,
+                'DEFAULTER_ENTITY_REQUIRED',
+                null
+            );
+        }
+
+        if (in_array(
+            $reasonCode,
+            ['DEFAULTER_STUDENT_NO_CERT', 'DEFAULTER_STUDENT_CERT'],
+            true
+        )) {
+            if ($payerType === '' || $payerType === 'ENTITY'
+                || !is_bool($certificatePresent)
+            ) {
+                return $this->decision(
+                    false,
+                    'POLICY_CONTEXT_MISSING',
+                    null
+                );
+            }
+
+            if ($reasonCode === 'DEFAULTER_STUDENT_NO_CERT'
+                && $certificatePresent
+            ) {
+                return $this->decision(
+                    false,
+                    'DEFAULTER_NO_CERT_REQUIRED',
+                    null
+                );
+            }
+
+            if ($reasonCode === 'DEFAULTER_STUDENT_CERT'
+                && !$certificatePresent
+            ) {
+                return $this->decision(
+                    false,
+                    'DEFAULTER_CERT_REQUIRED',
+                    null
+                );
+            }
+        }
+
         if ($lastNoticeAt === null) {
             return $this->decision(
-                true,
-                'NO_PREVIOUS_NOTICE',
+                false,
+                'PREVIOUS_NOTICE_REQUIRED',
                 null
             );
         }
@@ -228,6 +356,33 @@ final class DebtClaimPolicy
                 'Y-m-d H:i:s.u'
             ),
         ];
+    }
+
+    private function moneyCents(
+        mixed $value,
+        string $label
+    ): int {
+        $normalized = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $normalized) !== 1) {
+            throw SifException::validation(
+                'Invalid debt claim ' . $label
+            );
+        }
+
+        $negative = str_starts_with($normalized, '-');
+        if ($negative) {
+            $normalized = substr($normalized, 1);
+        }
+
+        [$whole, $decimal] = array_pad(
+            explode('.', $normalized, 2),
+            2,
+            '0'
+        );
+        $cents = ((int) $whole * 100)
+            + (int) substr(str_pad($decimal, 2, '0'), 0, 2);
+
+        return $negative ? -$cents : $cents;
     }
 
     private function contextDate(
