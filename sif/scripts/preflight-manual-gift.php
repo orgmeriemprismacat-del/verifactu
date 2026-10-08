@@ -21,6 +21,11 @@ $checks = [
     'fact_rels_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
+    'gift_commercial_stager_present' => is_file(dirname(__DIR__) . '/src/Service/GiftPurchaseCommercialStager.php'),
     'fiscal_chain_state_seeded' => false,
     'legacy_regal_table' => false,
 ];
@@ -34,6 +39,10 @@ try {
     $checks['fact_rels_table'] = tableExists($sifDb, 'fact_rels');
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
+    $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
+    $checks['commercial_operation_party_table'] = tableExists($sifDb, 'commercial_operation_party');
+    $checks['commercial_operation_line_table'] = tableExists($sifDb, 'commercial_operation_line');
+    $checks['operation_line_invoice_link_table'] = tableExists($sifDb, 'operation_line_invoice_link');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
