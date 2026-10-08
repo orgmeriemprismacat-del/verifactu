@@ -396,7 +396,8 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 - `SIF_RELEASE_MANIFEST_PATH`: JSON privat de manifest de release, **fora de tot l'arbre del release `sif/`**. Cada entrada conté path relatiu governat i SHA-256 dels bytes desplegats.
 - `SIF_DECLARATION_ROOT`: directori privat que conté els documents de declaració responsable. La UI només referencia un `STORAGE_KEY`; no publica ni serveix el document.
 - `SIF_VERSION_ACTIVATION_ENABLED=1`: gate explícit d'activació. Per defecte és 0.
-- `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat i integritat satisfactoris.
+- `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat/integritat satisfactoris i evidència mínima completa (hash, scope, RPO/RTO i finalització).
+- `SIF_VERSION_REQUIRE_MAKER_CHECKER`: per defecte 0. Si és 1, l'actor que activa no pot coincidir amb `APPROVED_BY` de la declaració vinculada.
 - `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
 - A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa (default `https://pay.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat.
 
