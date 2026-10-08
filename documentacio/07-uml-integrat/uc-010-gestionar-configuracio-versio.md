@@ -221,6 +221,10 @@ UC-010 no:
 - canvia factures/pagaments/registres fiscals;
 - converteix una CI verda en autorització productiva.
 
+### Rellotge autoritatiu
+
+UC-010 usa el rellotge de MySQL (`NOW(6)`) per als timestamps que defineixen la seva història. El verifier exigeix `version.CREATED_AT ≤ declaration.APPROVED_AT ≤ version.ACTIVATED_AT ≤ activation.CREATED_AT` i que els events d'auditoria/operació no siguin anteriors al journal.
+
 ## 12. Relació amb UC-38 / UC-46 / UC-60 / UC-83 / UC-85
 
 - **UC-38:** aporta configuració/certificat/secrets; la seva fitxa continua no tancada.
