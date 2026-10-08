@@ -166,7 +166,15 @@ try {
         $requiredCandidateIds,
         $providedCandidateIds
     ));
+    $unexpectedCandidateIds = array_values(array_diff(
+        $providedCandidateIds,
+        $requiredCandidateIds
+    ));
+    sort($missingCandidateIds);
+    sort($unexpectedCandidateIds);
+
     $candidatePayloadsComplete = $missingCandidateIds === [];
+    $candidatePayloadsScopeExact = $unexpectedCandidateIds === [];
 
     $guardEnabled = filter_var(
         getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS') ?: '0',
@@ -186,6 +194,7 @@ try {
         'existing_imports_unambiguous' => (int) ($summary['ambiguous'] ?? 0) === 0,
         'existing_imports_consistent' => (int) ($summary['mismatch'] ?? 0) === 0,
         'candidate_payloads_complete' => $candidatePayloadsComplete,
+        'candidate_payloads_scope_exact' => $candidatePayloadsScopeExact,
         'candidate_payloads_valid' => $candidatePayloadsValid,
         'document_storage_configured' => $documentStorageReady,
         'legacy_mutation_guard_enabled' => $guardEnabled,
@@ -199,6 +208,7 @@ try {
         && $checks['existing_imports_unambiguous']
         && $checks['existing_imports_consistent']
         && $checks['candidate_payloads_complete']
+        && $checks['candidate_payloads_scope_exact']
         && $checks['candidate_payloads_valid']
         && $checks['document_storage_configured']
         && $checks['legacy_mutation_guard_enabled']
@@ -218,6 +228,7 @@ try {
             'required_count' => count($requiredCandidateIds),
             'provided_count' => count($providedCandidateIds),
             'missing_legacy_ids' => $missingCandidateIds,
+            'unexpected_legacy_ids' => $unexpectedCandidateIds,
             'results' => $candidateResults,
         ],
         'inventory' => [
