@@ -117,7 +117,7 @@ flowchart LR
 classDiagram
 direction LR
 class GroupParticipantRemovalCoordinator {
- <<DISSENY: no implementada>>
+ <<PHP implementat en PR #234; confirm remot bloquejat>>
  +preview(command) result
  +confirm(command) result
 }
@@ -155,10 +155,10 @@ GroupParticipantRemovalCoordinator --> EnrollmentFundMovementRepository : trams 
 sequenceDiagram
 autonumber
 actor O as Operador
-participant UI as Intranet [pendent]
-participant C as GroupParticipantRemovalCoordinator [DISSENY]
+participant UI as Intranet [integració pendent]
+participant C as GroupParticipantRemovalCoordinator [PHP PR #234]
 participant Legacy as Grup i inscripcions llegades
-participant L as Ledger per inscripció [PROPOSTA]
+participant L as Ledger per inscripció [PHP existent]
 participant Ev as OperationalEventRepository [PHP]
 participant F as Classificació fiscal [pendent]
 participant Rect as ManualRectificationService [PHP]
@@ -225,3 +225,39 @@ Note over G,M: L'orquestrador de retirada, la política de reprecificació i el 
 [UC-16b original](../06-fitxes-funcionals/uc-016b.md) · [UC-16 grup](uc-016-facturar-grup.md) · [UC-27 baixa](uc-027-donar-de-baixa.md) · [UC-72 expedient](uc-072-registrar-baixa-decisio-economica.md) · [UC-05 correcció](uc-005-rectificar-factura.md) · [UC-28 retorn](uc-028-registrar-devolucio.md) · [UC-29 saldo](uc-029-crear-saldo.md) · [Revisió fons individual](00-revisio-moviments-inscripcions.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
 
 **No s'han executat proves PHP ni s'ha acreditat la classificació fiscal d'aquest cas a un entorn real.**
+
+
+## 6. Estat reconciliat — PR #234 (2026-10-08)
+
+### Implementat al SIF
+
+- `GroupParticipantRemovalPreviewService`.
+- `GroupParticipantRemovalDecisionService`.
+- `GroupParticipantRemovalCoordinator` amb journal durable per step.
+- rectificativa via `ManualRectificationService`;
+- refund real via `ManualRefundService` + `REFUND_EXIT`;
+- saldo via `CreditBalanceService` + `CREDIT_CREATE`;
+- no-retornable via `NON_RETURN_EXIT`, amb motiu obligatori i `UUID_FACTURA`;
+- API signada de `preview_remove` i `plan_remove`;
+- proves de replay, disposició completa i disposició parcial.
+
+### Evidència acadèmica real
+
+El codi llegat actual ja conté `Intranet::aplicaBaixaAcademicaSif()`, una operació separada que:
+
+- dona de baixa només la inscripció;
+- revoca Moodle nou/antic quan correspon;
+- no crea factura;
+- no decideix diners;
+- no registra devolucions;
+- no envia correus dins la fase acadèmica.
+
+`confirmacioBaixaSif_DonarBaixa.php` ja imposa que la fase econòmica/fiscal estigui resolta abans d'aplicar aquesta mutació. Aquesta és la integració que s'ha de reutilitzar per UC-016B.
+
+### Pendent per habilitar confirmació
+
+1. connectar la saga UC-016B amb `aplicaBaixaAcademicaSif()` des de la intranet;
+2. reportar l'estat acadèmic al journal;
+3. política versionada de repricing dels membres restants;
+4. comunicacions post-commit;
+5. UI/intranet.
