@@ -64,6 +64,8 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 24. imports UC-002 estan limitats al contracte `DECIMAL(12,2)`; els sumatoris d’estat de cobrament ja no fan conversió intermèdia a `float`.
 25. `correlation_id`, `causation_id`, actor/rol/reason/error i altres camps d’auditoria es validen per tipus i longitud abans de MySQL; el workspace rebutja `bank/reference` JSON que no siguin strings.
 26. `command_id` és la correlació canònica del cobrament intranet, compartida entre auditoria i ledger per inscripció.
+27. el camí `registerPaymentInTransaction()` protegeix `createPayment()` amb un SAVEPOINT: si una cursa concurrent col·lisiona a `payment_external_receipt_claim` després d’haver inserit el row de pagament, l’intent parcial es desfà abans de buscar/reutilitzar el guanyador.
+28. el callback `afterPersist` (ledger/auditoria terminal) queda fora del catch de duplicat del create, de manera que un `1062` d’una altra taula no es reinterpreta erròniament com una col·lisió d’identitat del cobrament.
 
 ## 5. Mancances obertes reals
 
