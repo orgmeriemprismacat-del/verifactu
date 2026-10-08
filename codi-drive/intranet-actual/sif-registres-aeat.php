@@ -150,6 +150,8 @@ $csrf = htmlspecialchars($_SESSION['sif_aeat_csrf'], ENT_QUOTES, 'UTF-8');
                                 <th>Intent</th>
                                 <th>Núm.</th>
                                 <th>Estat</th>
+                                <th>Entorn AEAT</th>
+                                <th>Release</th>
                                 <th>CSV</th>
                                 <th>Inici</th>
                                 <th>Fi</th>
