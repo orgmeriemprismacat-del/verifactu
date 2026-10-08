@@ -254,6 +254,23 @@ E --> F[Set-Cookie Secure HttpOnly Strict]
 F --> G[303 URL neta]
 ```
 
+### SEC-015-05 · scope de cookies
+
+```mermaid
+flowchart LR
+A[Confirmació PACK] --> B[uc015_pack_confirmation]
+C[Confirmació GRUP] --> D[grouped_confirmation_access]
+E[Pagament gp2] --> F[grouped_payment_access]
+G[Legacy allowlisted] --> H[grouped_payment_legacy_access]
+B --> I[AJAX confirmació exacte]
+D --> I
+F --> J[AJAX pagament exacte]
+H --> J
+```
+
+No existeix cap `grouped_payment_access` amb `Path=/ajax/` al FINAL.
+
+
 ## PK-A05 · Intenció de pagament
 
 ### ACTUAL
