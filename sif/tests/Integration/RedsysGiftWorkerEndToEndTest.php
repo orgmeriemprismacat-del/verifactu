@@ -12,7 +12,9 @@ use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackService;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysGiftInvoiceService;
+use Prisma\Sif\Service\RedsysGiftPaymentIntentService;
 use Prisma\Sif\Service\RedsysGiftPaymentStatusService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
@@ -26,20 +28,36 @@ final class RedsysGiftWorkerEndToEndTest
         $db = TestDatabase::fresh();
         $dsOrder = '770000000101';
 
-        $intent = (new RedsysPaymentIntentService(
-            new RedsysPaymentIntentRepository(),
-            new UuidGenerator()
-        ))->create($db, [
-            'ds_order' => $dsOrder,
-            'idpag' => null,
-            'source_type' => 'REGAL',
-            'source_id' => '77',
-            'expected_amount' => '120.00',
-            'currency' => 'EUR',
-            'terminal' => '1',
-            'snapshot' => $this->snapshot(),
-            'created_by' => 'pay-prisma-cat',
-        ]);
+        $intent = (new RedsysGiftPaymentIntentService(
+            new LegacyGiftSnapshotRepository(),
+            new RedsysPaymentIntentService(
+                new RedsysPaymentIntentRepository(),
+                new UuidGenerator()
+            ),
+            new RedsysDsOrderGenerator()
+        ))->create(
+            $db,
+            new RedsysGiftWorkerLegacyPdo($this->snapshot()['gift']),
+            [
+                'gift_id' => 77,
+                'terminal' => '1',
+                'ds_order' => $dsOrder,
+                'created_by' => 'pay-prisma-cat',
+            ]
+        );
+
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE OPERATION_TYPE='GIFT_PURCHASE'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM commercial_operation_line'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM commercial_operation_party'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM operation_line_invoice_link'
+        )->fetchColumn());
 
         $notifications = new RedsysNotificationRepository();
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
@@ -102,6 +120,28 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='ISSUE'"
         )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM operation_line_invoice_link'
+        )->fetchColumn());
+
+        $operation = $db->query(
+            "SELECT UUID_OPERATION, UUID_INTENT, UUID_FACTURA, UUID_PAYMENT, STATUS
+             FROM commercial_operation
+             WHERE OPERATION_TYPE='GIFT_PURCHASE'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($intent['uuid_operation'], $operation['UUID_OPERATION']);
+        Assert::same($intent['uuid_intent'], $operation['UUID_INTENT']);
+        Assert::same($first['uuid_factura'], $operation['UUID_FACTURA']);
+        Assert::same($first['uuid_payment'], $operation['UUID_PAYMENT']);
+        Assert::same('PAID', $operation['STATUS']);
+        Assert::same(
+            $operation['UUID_OPERATION'],
+            (string) $db->query(
+                "SELECT ORIGIN_UUID_OPERATION
+                 FROM commercial_entitlement
+                 WHERE ENTITLEMENT_TYPE='GIFT'"
+            )->fetchColumn()
+        );
 
         $status = (new RedsysGiftPaymentStatusService(
             new RedsysPaymentIntentRepository(),
@@ -198,5 +238,43 @@ final class RedsysGiftWorkerEndToEndTest
             'signature_version' => 'HMAC_SHA512_V2',
             'payload_hash' => hash('sha256', $dsOrder),
         ];
+    }
+}
+
+
+final class RedsysGiftWorkerLegacyPdo extends \PDO
+{
+    public function __construct(private array $row)
+    {
+    }
+
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        return new RedsysGiftWorkerLegacyStatement($this);
+    }
+
+    public function row(): array
+    {
+        return $this->row;
+    }
+}
+
+final class RedsysGiftWorkerLegacyStatement extends \PDOStatement
+{
+    public function __construct(private RedsysGiftWorkerLegacyPdo $db)
+    {
+    }
+
+    public function execute(?array $params = null): bool
+    {
+        return true;
+    }
+
+    public function fetch(
+        int $mode = \PDO::FETCH_DEFAULT,
+        int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0
+    ): mixed {
+        return $this->db->row();
     }
 }
