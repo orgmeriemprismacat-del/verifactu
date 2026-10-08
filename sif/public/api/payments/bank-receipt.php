@@ -88,11 +88,16 @@ try {
         $paymentService
     );
 
+    $auditKey = 'BANK_RECEIPT|AUDIT:'
+        . trim((string) ($payload['external_receipt_type'] ?? ''))
+        . ':'
+        . trim((string) ($payload['external_receipt_id'] ?? $payload['receipt_id'] ?? ''));
+    if (mb_strlen($auditKey, 'UTF-8') > 120) {
+        $auditKey = 'BANK_RECEIPT|AUDIT_HASH:' . hash('sha256', $auditKey);
+    }
+
     $auditPayload = [
-        'idempotency_key' => 'BANK_RECEIPT|AUDIT:'
-            . trim((string) ($payload['external_receipt_type'] ?? ''))
-            . ':'
-            . trim((string) ($payload['external_receipt_id'] ?? $payload['receipt_id'] ?? '')),
+        'idempotency_key' => $auditKey,
         'source_channel' => 'INTRANET',
         'movement_type' => 'CHARGE',
         'method' => 'TRANSFERENCIA',
