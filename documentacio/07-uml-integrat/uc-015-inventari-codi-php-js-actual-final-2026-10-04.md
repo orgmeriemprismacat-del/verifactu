@@ -231,6 +231,15 @@ Controls:
 
 **Estat:** DOCUMENTAT / IMPLEMENTAT / VERIFICAT PER PROVES; REDSYS REAL PENDENT.
 
+## 6b. SEC-015-07 · Contracte de resposta d'intenció
+
+- `RedsysPaymentIntentRepository::insert()` retorna els camps normalitzats del contracte;
+- `RedsysPaymentIntentService` retorna els mateixos camps en replay idempotent;
+- checkout PACK compara UUID/DS_ORDER/IDPAG/SOURCE_TYPE/SOURCE_ID/import/moneda/terminal/status abans de Redsys;
+- divergència → `PACK_INTENT_CONTRACT_MISMATCH`.
+
+**Proves:** `RedsysPaymentIntentTest` + `PackCheckoutBoundaryTest`.
+
 ## 7. PK-A06 · Callback, cua i worker
 
 ### ACTUAL
