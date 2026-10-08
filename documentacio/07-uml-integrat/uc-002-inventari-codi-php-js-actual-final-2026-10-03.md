@@ -76,9 +76,12 @@ Al HEAD `8beb42d...`, el run `37494913793` (`SIF PHP MySQL tests`, 2026-10-06) c
 
 **Pendent:** obtenir un run útil/verd sobre MySQL i conservar evidència.
 
-## 7. FINAL encara necessari
+## 7. Pendent per declarar UC-002 verificat
 
-1. productors server-side de draft per tots els orígens que arriben sense factura;
-2. orquestradors UC-104 i UC-105 complets fora del bloqueig/derivació;
-3. situació econòmica consolidada de família fiscal;
-4. CI/MySQL i E2E/preproducció.
+No queda desenvolupament intern obligatori identificat. Els casos sense factura, rectificacions, excés i reassignació tenen handoff a UC-001/origen, UC-005, UC-104 i UC-105.
+
+Resta:
+
+1. CI/MySQL amb runner que executi steps;
+2. E2E/preproducció;
+3. verificació efectiva de secrets HMAC, signed path, rols, URLs i migracions.
