@@ -110,7 +110,7 @@ Les associacions discontínues amb AEAT indiquen funcionalitat prevista, no disp
 | UC-08 | Gestionar incidència | `[PARCIAL]` | `IncidentRepository`; workflow de panell pendent |
 | UC-09 | Remetre registre a AEAT | `[DISSENY]` | `fiscal_queue` existent; client/certificat/respostes pendents |
 | UC-10 | Gestionar configuració i versió | `[IMPLEMENTAT EN BRANCA · CI/E2E PENDENT]` | governança executable, panell, manifest/config/BD, declaració, preflight i journal d'activació; producció no autoritzada |
-| UC-11 | Importar factura històrica | `[IMPLEMENTAT NO-PROD · PREPROD/PRODUCCIÓ PENDENT]` | importador idempotent, preflight de numeració, claim únic `legacy_id`, inventari, custòdia i cut-over; multiemissor/canal productiu/evidència `sif_pre` pendents |
+| UC-11 | Importar factura històrica | `[IMPLEMENTAT · ACTIVACIÓ/EVIDÈNCIA PENDENT]` | importador idempotent, claim únic `legacy_id`, preflight per candidat, single-issuer, inventari/custòdia/cut-over i canal productiu HMAC+gate vinculat a evidència `sif_pre`; execució real/reconciliació material pendents |
 | UC-12 | Gestionar el cicle de morositat i reclamació | `[PARCIAL]` | pantalles legacy i decisió funcional; correus/outbox pendents |
 | UC-13 | Orquestrar la doble facturació USOC | `[PARCIAL]` | `RedsysUsocInvoiceService` i `UsocEntityInvoiceService`; dades fiscals reals pendents |
 
