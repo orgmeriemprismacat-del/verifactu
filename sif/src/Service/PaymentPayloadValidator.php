@@ -76,6 +76,10 @@ final class PaymentPayloadValidator
             throw SifException::validation('Invalid payment method');
         }
 
+        $payload['movement_date'] = $this->movementDate(
+            $payload['movement_date']
+        );
+
         foreach ([
             'provider_ref' => 80,
             'ds_order' => 40,
@@ -178,6 +182,55 @@ final class PaymentPayloadValidator
         }
 
         return $payload;
+    }
+
+    private function movementDate(mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid payment field movement_date');
+        }
+
+        $raw = trim($value);
+        $timezoneName = trim((string) (
+            getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'
+        ));
+
+        try {
+            $timezone = new \DateTimeZone($timezoneName);
+        } catch (\Throwable) {
+            throw new \RuntimeException('Invalid SIF business timezone');
+        }
+
+        foreach (['Y-m-d H:i:s', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat(
+                '!' . $format,
+                $raw,
+                $timezone
+            );
+            if (!$date instanceof \DateTimeImmutable
+                || $date->format($format) !== $raw
+            ) {
+                continue;
+            }
+
+            $normalized = $format === 'Y-m-d'
+                ? $date->format('Y-m-d 00:00:00')
+                : $date->format('Y-m-d H:i:s');
+
+            $movement = new \DateTimeImmutable($normalized, $timezone);
+            $todayEnd = (new \DateTimeImmutable('today', $timezone))
+                ->setTime(23, 59, 59);
+
+            if ($movement > $todayEnd) {
+                throw SifException::validation(
+                    'Payment movement date cannot be in the future'
+                );
+            }
+
+            return $normalized;
+        }
+
+        throw SifException::validation('Invalid payment field movement_date');
     }
 
     private function positiveInteger(mixed $value, string $message): int
