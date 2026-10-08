@@ -22,6 +22,7 @@ $result = [
     'scope' => 'uc-008-intranet-menu-discovery',
     'read_only' => true,
     'environment' => $environment,
+    'checked_at' => (new DateTimeImmutable('now'))->format(DATE_ATOM),
     'target_url' => '/sif-verifactu.php',
     'existing_target' => [],
     'candidates' => [],
