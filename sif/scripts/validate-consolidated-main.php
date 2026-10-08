@@ -36,7 +36,8 @@ $git = static function (array $args) use ($repoRoot): ?string {
 $sha = $git(['rev-parse', 'HEAD']);
 if ($sha !== null && preg_match('/^[a-f0-9]{40}$/D', $sha)) {
     $gitRevision = $sha;
-    $gitDirty = ($git(['status', '--porcelain']) !== '');
+    $gitStatus = $git(['status', '--porcelain']);
+    $gitDirty = $gitStatus === null ? null : $gitStatus !== '';
 }
 $report = [
     'scope' => 'SIF integrated UC-014, UC-015, UC-016, UC-017, UC-019',
@@ -250,17 +251,59 @@ if ($runTests) {
 // after the manifest was captured, even if the test subprocess returned 0.
 $afterHashes = $hashSources($trackedFiles);
 $changedSources = [];
-foreach ($afterHashes as $file => $sha) {
-    if ($sha !== $report['source_hashes_sha256'][$file]) {
+foreach ($afterHashes as $file => $afterHash) {
+    if ($afterHash !== $report['source_hashes_sha256'][$file]) {
         $changedSources[] = $file;
     }
 }
 $report['source_hashes_changed_during_validation'] = $changedSources;
+
+// A PHP file added during the suite would not be in the initial lint list.
+// Treat the source inventory as a snapshot and reject unreviewed additions.
+$postPhpFiles = [];
+$postIterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($sifRoot, FilesystemIterator::SKIP_DOTS)
+);
+foreach ($postIterator as $entry) {
+    $candidate = $entry->getPathname();
+    if ($entry->isFile() && str_ends_with($candidate, '.php')
+        && !str_contains(str_replace('\\', '/', $candidate), '/sif/var/')) {
+        $postPhpFiles[] = $candidate;
+    }
+}
+foreach (['web-actual', 'pay-prisma-cat-canvis-verifactu'] as $surface) {
+    foreach (['pagina_efectuar_pagament_grup_automatic.php',
+              'realitzaPagamentGrupAutomatic.php'] as $basename) {
+        $candidate = $repoRoot . '/codi-drive/' . $surface . '/' . $basename;
+        if (is_file($candidate)) {
+            $postPhpFiles[] = $candidate;
+        }
+    }
+}
+sort($postPhpFiles);
+$report['php_sources_added_during_validation'] = array_values(
+    array_map(
+        static fn (string $file): string => str_replace(
+            '\\', '/', substr($file, strlen($repoRoot) + 1)
+        ),
+        array_diff($postPhpFiles, $phpFiles)
+    )
+);
+$report['php_sources_removed_during_validation'] = array_values(
+    array_map(
+        static fn (string $file): string => str_replace(
+            '\\', '/', substr($file, strlen($repoRoot) + 1)
+        ),
+        array_diff($phpFiles, $postPhpFiles)
+    )
+);
+$report['checks']['php_source_inventory_unchanged'] = $postPhpFiles === $phpFiles;
 $report['checks']['sources_unchanged_during_validation'] = $changedSources === [];
 $report['checks']['git_commit_unchanged_during_validation'] =
     $gitRevision === 'unavailable' || $git(['rev-parse', 'HEAD']) === $gitRevision;
 $staticOk = $staticOk
     && $report['checks']['sources_unchanged_during_validation']
+    && $report['checks']['php_source_inventory_unchanged']
     && $report['checks']['git_commit_unchanged_during_validation'];
 if (!$staticOk && ($report['suite']['status'] ?? '') === 'PASSED') {
     $report['suite']['status'] = 'INVALIDATED_SOURCE_CHANGE';
