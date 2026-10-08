@@ -98,6 +98,12 @@ Web->>Web: gate BD + contrast token/inscripció
 Web->>IC: create(IDPAG, import sol·licitat, terminal)
 IC->>Intent: POST HMAC /api/redsys/course-intent.php
 Intent->>Intent: rellegeix inscripció i saldo pendent
+Intent->>Intent: lock CURS+ID_INSC i cerca intenció encara no notificada
+alt existeix una intenció compatible
+  Intent->>Intent: reutilitza el mateix DS_ORDER
+else no existeix
+  Intent->>Intent: genera/persisteix DS_ORDER nou
+end
 Intent-->>IC: DS_ORDER + import autoritatiu
 IC-->>Web: intenció creada/reutilitzada
 Web->>R: formulari TPV amb DS_ORDER de la intenció
