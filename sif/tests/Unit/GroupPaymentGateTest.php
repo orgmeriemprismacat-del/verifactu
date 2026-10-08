@@ -85,6 +85,21 @@ final class GroupPaymentGateTest
         });
     }
 
+    public function testRejectsExistingLegacyInvoiceRelation(): void
+    {
+        $rows = $this->rows();
+        $rows[0]['FACTURA_RELACIONADA'] = 99123;
+
+        Assert::throws(\RuntimeException::class, function () use ($rows): void {
+            \GroupPaymentGate::authorizeRows(
+                $rows,
+                $this->responsible(),
+                ['importPagare' => '200.00'],
+                950
+            );
+        });
+    }
+
     public function testRejectsResponsibleWithoutFiscalIdentity(): void
     {
         $responsible = $this->responsible();
