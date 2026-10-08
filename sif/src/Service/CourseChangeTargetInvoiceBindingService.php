@@ -39,6 +39,13 @@ final class CourseChangeTargetInvoiceBindingService
         }
 
         $invoice = $this->invoice($uuidFactura);
+        if (strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')))
+            !== 'ISSUED'
+        ) {
+            throw SifException::conflict(
+                'Course-change target invoice must be an issued immutable invoice'
+            );
+        }
         if (!$this->sameMoney(
             $expectedTotal,
             (string) $invoice['TOTAL']
@@ -72,9 +79,14 @@ final class CourseChangeTargetInvoiceBindingService
         }
         if (count($existing) === 1) {
             $lineId = (int) ($existing[0]['ID_FACTURA_LINIA'] ?? 0);
-            if ($lineId <= 0) {
+            if ($lineId <= 0
+                || !$this->sameMoney(
+                    $expectedTotal,
+                    (string) ($existing[0]['LINE_TOTAL'] ?? '')
+                )
+            ) {
                 throw SifException::conflict(
-                    'Course-change target relation has no invoice line'
+                    'Course-change target relation does not match the confirmed target total'
                 );
             }
 
@@ -98,6 +110,15 @@ final class CourseChangeTargetInvoiceBindingService
             );
         }
         if (count($direct) === 1) {
+            if (!$this->sameMoney(
+                $expectedTotal,
+                (string) ($direct[0]['TOTAL'] ?? '')
+            )) {
+                throw SifException::conflict(
+                    'Direct target invoice line does not match the confirmed target total'
+                );
+            }
+
             return [
                 'ok' => true,
                 'idempotency_reused' => true,
@@ -220,12 +241,16 @@ final class CourseChangeTargetInvoiceBindingService
         int $targetEnrollmentId
     ): array {
         $stmt = $this->db->prepare(
-            "SELECT ID, ID_FACTURA_LINIA, RELATION_TYPE
-             FROM fact_rels
-             WHERE UUID_FACTURA = ?
-               AND SOURCE_TYPE = 'INSCRIPCIO'
-               AND SOURCE_ID = ?
-             ORDER BY ID
+            "SELECT fr.ID, fr.ID_FACTURA_LINIA, fr.RELATION_TYPE,
+                    fl.TOTAL AS LINE_TOTAL
+             FROM fact_rels fr
+             JOIN factura_linia fl
+               ON fl.ID = fr.ID_FACTURA_LINIA
+              AND fl.UUID_FACTURA = fr.UUID_FACTURA
+             WHERE fr.UUID_FACTURA = ?
+               AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fr.SOURCE_ID = ?
+             ORDER BY fr.ID
              FOR UPDATE"
         );
         $stmt->execute([$uuidFactura, $targetEnrollmentId]);
