@@ -35,8 +35,9 @@ final class CrossChannelOriginCoverageAuditScriptTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('REDSYS_COURSE_FRACTION_CANDIDATE', $source);
         Assert::stringContainsString('A_PAGAR', $source);
-        Assert::stringContainsString('OVER_ALLOCATED', $source);
-        Assert::stringContainsString('capacity_not_exceeded', $source);
+        Assert::stringContainsString('OVER_LEGACY_A_PAGAR', $source);
+        Assert::stringContainsString('does_not_exceed_legacy_a_pagar', $source);
+        Assert::stringContainsString('capacity_interpretation', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
 
         $this->assertReadOnly($source);
