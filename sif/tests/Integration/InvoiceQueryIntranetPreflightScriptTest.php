@@ -78,7 +78,7 @@ final class InvoiceQueryIntranetPreflightScriptTest
             'expectedIntranetHost',
             'originsMatchEnvironment',
             'invoice_page_asset_1_8',
-            'student_page_asset_2_2',
+            'student_page_asset_2_3',
             'obsolete_invoice_override_absent',
             'obsolete_student_override_absent',
             'invoice_js_uses_current_origin',
