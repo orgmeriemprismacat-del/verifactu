@@ -58,9 +58,9 @@ final class GroupedPaymentAccessTokenBoundaryTest
         }
 
         Assert::stringContainsString("\$_POST['paymentToken']", $page);
-        Assert::stringContainsString("'grouped_confirmation_access'", $page);
+        Assert::stringContainsString("'grouped_payment_access'", $page);
         Assert::stringContainsString(
-            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'",
+            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
             $page
         );
         Assert::stringContainsString("'secure' => true", $page);
@@ -254,9 +254,9 @@ final class GroupedPaymentAccessTokenBoundaryTest
         );
 
         Assert::stringContainsString("\$_POST['groupedPaymentToken']", $page);
-        Assert::stringContainsString("'grouped_payment_access'", $page);
+        Assert::stringContainsString("'grouped_confirmation_access'", $page);
         Assert::stringContainsString(
-            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_pagament_grup_automatic.php'",
+            "\$groupedPaymentCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php'",
             $page
         );
         Assert::stringContainsString("'secure' => true", $page);
