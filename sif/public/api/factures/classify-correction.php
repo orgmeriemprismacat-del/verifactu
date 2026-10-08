@@ -14,7 +14,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\FiscalCorrectionClassifier;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\InternalApiAuthenticator;
-use Prisma\Sif\Service\InternalRectificationScopeResolver;
+use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\RectificationDecisionFingerprint;
 
@@ -60,7 +60,7 @@ try {
         )
     );
 
-    $actor = (new InternalRectificationScopeResolver(
+    $actor = (new InternalFiscalCorrectionScopeResolver(
         (array) ($classificationConfig['write_roles'] ?? [])
     ))->resolve($actor);
 
