@@ -79,7 +79,7 @@ No cal crear fitxers buits addicionals. El paquet documental objectiu queda cobe
 | Consulta/Anul·la factura | `alumnes-factura.php` + `js/alumnes-factura.js` | UI A TORNAR/data devolució | EXISTEIX |
 | Modal anul·lació | `mostrarModalAnulaFactura_Factures.php` | lectura + guard | EXISTEIX |
 | Anul·lació | `anularFactura_Factures.php` | POST autoritzat llegat | EXISTEIX |
-| Pantalla UC-006 final | — | decisió REFUND/CREDIT/REVIEW | NO LOCALITZADA |
+| UI UC-006 contextual | `js/alumnes-baixa-sif.js` + `js/alumnes-canvi-curs-sif.js` | RETURN/CREDIT/COMPENSATE/PENDING, saldo, evidència refund i efecte fiscal separat | **IMPLEMENTADA A BRANCA** |
 
 ## 3. Codi SIF econòmic localitzat
 
