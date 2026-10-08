@@ -302,3 +302,17 @@ Evidència mínima a conservar al dossier d'entrega:
 - abans/després de `generada` per fallback legacy;
 - resultat A/R1/R2 i FULL/MINIMAL;
 - incidències obertes si algun gate no és verd.
+
+
+### 12.13. Retenció del ledger anti-replay
+
+- [x] `SIF_INTERNAL_API_REPLAY_RETENTION_SECONDS` té default 86400.
+- [x] El preflight exigeix retenció >= `max(3600, 4 × clock-skew)`.
+- [x] Existeix `sif/scripts/cleanup-internal-api-requests.php`.
+- [x] El cleanup és dry-run per defecte.
+- [x] El `DELETE` només s'executa amb `--apply`.
+- [x] `InternalApiReplayRetentionScriptTest` protegeix el contracte.
+- [ ] Preproducció: executar dry-run i conservar JSON.
+- [ ] Preproducció: inserir/identificar files prou antigues en un entorn controlat, executar `--apply` i verificar que només s'eliminen les anteriors al cutoff.
+- [ ] Programar execució periòdica (recomanat: diària) i conservar la configuració operativa.
+- [ ] Verificar que una petició dins la finestra HMAC continua protegida contra replay després del cleanup.
