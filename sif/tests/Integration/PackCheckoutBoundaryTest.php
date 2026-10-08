@@ -76,10 +76,35 @@ final class PackCheckoutBoundaryTest
                 "if (\$dniTitularPag === '' || trim(\$nomTitularPag) === '' || trim(\$email) === '')",
                 $source
             );
+            Assert::stringContainsString(
+                "\$canonicalPackOrder = trim((string) (\$intent['ds_order'] ?? ''))",
+                $source
+            );
+            Assert::stringContainsString(
+                "\$packOrder = \$canonicalPackOrder",
+                $source
+            );
 
             if (str_contains($source, "echo \$_POST['dni']") || str_contains($source, "echo \$_POST['email']")) {
                 Assert::fail('PACK checkout must not echo raw POST holder values.');
             }
         }
+    }
+
+    public function testPackIntentEndpointUsesCommercialStagingService(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/public/api/redsys/intents/create.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read Redsys intent endpoint');
+        }
+
+        Assert::stringContainsString('RedsysPackPaymentIntentService', $source);
+        Assert::stringContainsString("\$sourceType === 'PACK'", $source);
+        Assert::stringContainsString(
+            '(new RedsysPackPaymentIntentService($service))->create($db, $payload)',
+            $source
+        );
     }
 }
