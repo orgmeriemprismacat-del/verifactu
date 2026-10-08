@@ -59,6 +59,69 @@ final class InternalApiAuthenticatorTest
         }, 409);
     }
 
+    public function testAuthenticatesTheSameCanonicalProtocolFromPrecomputedBodyHash(): void
+    {
+        $db = TestDatabase::fresh();
+        $secret = 'synthetic-body-hash-auth-secret-for-tests';
+        $keyId = 'custody-test';
+        $body = '%PDF-1.4 historical test bytes';
+        $timestamp = (string) time();
+        $requestId = '123e4567-e89b-42d3-a456-426614174010';
+        $actorId = 'migration-test';
+        $roles = 'MIGRATION_OPERATOR';
+        $path = '/cli/historical-invoice-document/custody';
+
+        $server = $this->signedServer(
+            $keyId,
+            $secret,
+            $timestamp,
+            $requestId,
+            $actorId,
+            $roles,
+            'POST',
+            $path,
+            $body
+        );
+
+        $authenticator = new InternalApiAuthenticator(
+            $db,
+            new InternalApiRequestRepository(),
+            $keyId,
+            $secret,
+            300
+        );
+
+        $actor = $authenticator->authenticateBodyHash(
+            $server,
+            hash('sha256', $body),
+            'POST',
+            $path
+        );
+
+        Assert::same($actorId, $actor['actor_id']);
+        Assert::same(['MIGRATION_OPERATOR'], $actor['roles']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM internal_api_request'
+        )->fetchColumn());
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => $authenticator->authenticateBodyHash(
+                array_replace($server, [
+                    'HTTP_X_SIF_REQUEST_ID' =>
+                        '123e4567-e89b-42d3-a456-426614174011',
+                ]),
+                'invalid-hash',
+                'POST',
+                $path
+            ),
+            401
+        );
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM internal_api_request'
+        )->fetchColumn());
+    }
+
     public function testRejectsInvalidSignatureWithoutClaimingRequest(): void
     {
         $db = TestDatabase::fresh();
