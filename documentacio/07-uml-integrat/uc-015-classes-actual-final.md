@@ -329,10 +329,17 @@ class PaginaPagamentPersistent {
   +303 URL neta
   +send_page_view=false
 }
+class GroupedPaymentLegacyCompatibility {
+  <<PR216>>
+  +isAllowed(now)
+  +isTokenAllowed(token,now)
+  +flag + cutoff + SHA256 allowlist
+}
 class MostrarPaginaPagamentAjax {
   <<PR216>>
   +cookie gp2 primer
-  +legacy cookie HttpOnly opt-in/time-boxed
+  +legacy cookie exactament allowlisted
+  +upgrade legacy -> gp2
 }
 class PagamentGrupAutomatic {
   +mostrar()
@@ -348,8 +355,10 @@ class SifPaymentIntentClient {
 
 EnviarInscripcioPack --> GroupedPaymentAccessToken : token persistent
 GroupedPaymentAccessToken --> PaginaPagamentPersistent : /pagaments/#gp2
+PaginaPagamentPersistent --> GroupedPaymentLegacyCompatibility : legacy path exact allowlist
 PaginaPagamentPersistent --> MostrarPaginaPagamentAjax : cookie restringida
-MostrarPaginaPagamentAjax --> GroupedPaymentAccessToken : decode abans de mostrar
+MostrarPaginaPagamentAjax --> GroupedPaymentLegacyCompatibility : revalida legacy
+MostrarPaginaPagamentAjax --> GroupedPaymentAccessToken : decode gp2 / upgrade legacy
 MostrarPaginaPagamentAjax --> PagamentGrupAutomatic
 PagamentGrupAutomatic --> PackPaymentGate
 PackPaymentGate --> SifPaymentIntentClient
