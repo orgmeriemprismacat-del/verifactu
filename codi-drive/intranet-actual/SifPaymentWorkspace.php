@@ -9,6 +9,16 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('Resposta SIF sense factura');
         }
 
+        $totals = $invoice['totals'] ?? null;
+        if (!is_array($totals)
+            || !array_key_exists('total', $totals)
+        ) {
+            throw new RuntimeException(
+                'La pantalla de cobraments requereix projecció econòmica FULL del SIF',
+                403
+            );
+        }
+
         $payments = is_array($view['payments'] ?? null) ? $view['payments'] : [];
         $relations = is_array($view['relations'] ?? null) ? $view['relations'] : [];
         $resolvedRelations = is_array($view['resolved_relations'] ?? null)
