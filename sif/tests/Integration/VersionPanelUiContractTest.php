@@ -106,6 +106,9 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("'action' => 'list'", $script);
         Assert::stringContainsString("['action' => 'logout']", $script);
         Assert::stringContainsString('session_invalid_after_logout', $script);
+        Assert::stringContainsString('panel_expected_host_configured', $script);
+        Assert::stringContainsString('panel_host_matches_expected', $script);
+        Assert::stringContainsString('panel_host_not_production', $script);
 
         foreach (['register_current', 'attach_declaration', "'action' => 'activate'"] as $forbidden) {
             if (str_contains($script, $forbidden)) {
@@ -122,6 +125,9 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("['test', 'preproduction']", $script);
         Assert::stringContainsString("in_array('--execute', $args, true)", $script);
         Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
+        Assert::stringContainsString('SIF_UC010_E2E_EXPECTED_DB', $script);
+        Assert::stringContainsString('SELECT DATABASE()', $script);
+        Assert::stringContainsString('database_matches_expected', $script);
         Assert::stringContainsString("'production_authorized' => false", $script);
         Assert::stringContainsString("'dry-run'", $script);
         Assert::stringContainsString('activation_replay_reused', $script);
