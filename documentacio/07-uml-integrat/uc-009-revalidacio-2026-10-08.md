@@ -244,6 +244,33 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - canviar el contract test perquè parsegi realment les plantilles amb `parse_ini_file(..., INI_SCANNER_RAW)` i comprovi valors, no simples substrings.
 
 **Estat:** TANCAT CONFIG + TEST · CI HEAD NO EXECUTAT.
+### GAP09-49 — `ready_to_send` no representava el GO final
+
+**Problema:** `preflight-aeat-worker.php` inicialitzava `ready_to_send` amb el resultat de `AeatPreflight` abans de comprovar BD, schema, F3 i alertes operatives. Podia existir una sortida contradictòria `ready_to_send=true` amb `ok=false`.
+
+**Correcció:** `ready_to_send` comença en `false` i només s'iguala a `ok` després de tots els gates. Si la BD falla o qualsevol gate bloqueja, continua `false`.
+
+**Estat:** TANCAT CODI + TEST · CI HEAD NO EXECUTAT.
+
+### GAP09-50 — l'abast F3 no bloquejava el worker real ni el preflight web
+
+**Problema:** el CLI de preflight detectava `F3_OUT_OF_DECLARED_SCOPE`, però `run-aeat-worker.php` només comprovava configuració i schema. Per tant, un operador podia invocar directament el worker i saltar-se el guard F3. El preflight web tampoc incorporava aquest gate.
+
+**Correcció:**
+- `run-aeat-worker.php` executa `InvoiceTypeCoverageAuditService` després del schema gate i bloqueja abans de crear `SerialWorker` si `f3_absent !== true`;
+- `/api/aeat/operations.php?action=preflight` afegeix el check segur `declared_invoice_scope_valid` i el tracta com a requerit;
+- el workflow UC-009 incorpora `InvoiceTypeCoverageAuditService.php` als paths i al lint;
+- contract tests exigeixen el gate al worker i a l'API.
+
+**Estat:** TANCAT CODI + TEST + CI CONFIG · CI HEAD NO EXECUTAT.
+
+### GAP09-51 — contract test UC-009 no era executable amb l'estat actual
+
+**Problema:** `AeatIntranetUiContractTest` tenia una referència a `$page` sense inicialitzar al test de separació d'estats, i l'assert del preflight encara esperava l'expressió antiga sense el gate F3. Durant la correcció manual es va detectar i eliminar també una signatura de mètode duplicada.
+
+**Correcció:** carregar explícitament la pàgina al segon test, adaptar els asserts a `schema_ready + declared_invoice_scope_valid`, i deixar una única declaració del mètode.
+
+**Estat:** TANCAT TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
@@ -321,7 +348,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29…48 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
+- la traçabilitat GAP09-29…51 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
 
 ### Tancament operatiu
 
