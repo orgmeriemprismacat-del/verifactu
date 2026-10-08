@@ -161,7 +161,15 @@ start
 :Congelar/protegir llegat;
 :Custodiar originals físics;
 :Importar unitats autoritzades;
-:Reexecutar inventari/reconciliació;
+if (entorn=production?) then (sí)
+  :Aprovar custody gate per UUID + hash original;
+  :Custodiar original amb HMAC + anti-replay;
+  :Generar/aprovar evidència material production;
+else (no)
+  :Custodiar original a sif_pre;
+  :Generar/aprovar evidència material preproduction;
+endif
+:Reexecutar inventari/reconciliació amb evidència del mateix entorn;
 :Revisar identity/recipient/economic/relations/governance/documents/fiscal/source_material;
 if (fully_reconciled?) then (sí)
   :Conservar evidències i tancar lot;
