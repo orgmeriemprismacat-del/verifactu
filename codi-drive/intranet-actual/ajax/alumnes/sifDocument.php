@@ -36,7 +36,7 @@ $intranetObject = null;
 
 try {
     [$usuariObject, $intranetObject] = LegacyInvoiceReadContext::open();
-    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertSameOrigin(true);
     [$actorId, $roles] = SifAuthenticatedActor::fromUser($usuariObject);
 
     $rawBody = file_get_contents('php://input');
