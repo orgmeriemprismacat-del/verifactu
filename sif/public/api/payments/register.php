@@ -94,7 +94,7 @@ try {
             $actor,
             $payload,
             'ACCESS_DENIED',
-            null,
+            'SIF_API',
             'UC002_ACCESS_DENIED'
         );
         $auditEvents->append($db, array_merge($rejection, [
@@ -116,7 +116,7 @@ try {
             $auditedActor,
             $payload,
             'VALIDATION_REJECTED',
-            null,
+            'SIF_API',
             'UC002_MOVEMENT_ROUTE_REQUIRED'
         );
         $auditEvents->append($db, array_merge($rejection, [
@@ -147,7 +147,7 @@ try {
             $auditedActor,
             $payload,
             'VALIDATION_REJECTED',
-            null,
+            'SIF_API',
             'UC002_CLAIM_ROUTE_REQUIRED'
         );
         $auditEvents->append($db, array_merge($rejection, [
