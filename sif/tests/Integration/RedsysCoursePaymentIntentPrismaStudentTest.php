@@ -101,6 +101,109 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         );
     }
 
+    public function testPrismaStudentDoubleSubmitReusesActiveIntent(): void
+    {
+        $db = $this->fixture(false);
+        $service = $this->service();
+
+        $first = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000011',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+        $second = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000012',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+
+        Assert::same('720000000011', $first['ds_order']);
+        Assert::same('720000000011', $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testPrismaStudentDeniedIntentCanBeReplaced(): void
+    {
+        $db = $this->fixture(false);
+        $service = $this->service();
+
+        $first = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000021',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db,
+            '720000000021',
+            900,
+            '90.00',
+            '0101',
+            true,
+            ['source' => 'uc014-prisma-denied'],
+            'ERROR'
+        );
+
+        $second = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000022',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+
+        Assert::same('720000000021', $first['ds_order']);
+        Assert::same('720000000022', $second['ds_order']);
+        Assert::same(false, $second['idempotency_reused']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(
+            $second['uuid_intent'],
+            (string) $db->query('SELECT UUID_INTENT FROM commercial_operation LIMIT 1')->fetchColumn()
+        );
+    }
+
+    public function testPrismaStudentExpiredUnnotifiedIntentCanBeReplaced(): void
+    {
+        $db = $this->fixture(false);
+        $service = $this->service();
+
+        $first = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000031',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+        $db->exec(
+            "UPDATE redsys_payment_intent
+             SET EXPIRES_AT = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE)
+             WHERE DS_ORDER = '720000000031'"
+        );
+
+        $second = $service->create($db, $db, [
+            'idpag' => 900,
+            'requested_amount' => '90.00',
+            'terminal' => '1',
+            'ds_order' => '720000000032',
+            'created_by' => 'pay-prisma-cat',
+        ]);
+
+        Assert::same('720000000031', $first['ds_order']);
+        Assert::same('720000000032', $second['ds_order']);
+        Assert::same(false, $second['idempotency_reused']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(
+            $second['uuid_intent'],
+            (string) $db->query('SELECT UUID_INTENT FROM commercial_operation LIMIT 1')->fetchColumn()
+        );
+    }
+
     public function testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance(): void
     {
         $db = $this->fixture(false);
