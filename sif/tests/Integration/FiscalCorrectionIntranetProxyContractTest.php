@@ -93,6 +93,10 @@ final class FiscalCorrectionIntranetProxyContractTest
         Assert::stringContainsString("iva_regim || '').toUpperCase() === 'EXEMPT'", $javascript);
         Assert::stringContainsString('perfil simple exempt suportat', $javascript);
         Assert::stringContainsString('desglossament explícit', $javascript);
+        Assert::stringContainsString('uc074NormalizeExactDecimal', $javascript);
+        if (str_contains($javascript, 'Number(amount).toFixed(2)')) {
+            Assert::fail('UC-074 UI must not round fiscal amounts through JavaScript float');
+        }
 
         $uc005Start = strpos($javascript, 'function uc005RenderRectificationPanel');
         $uc005End = strpos($javascript, 'function uc005BindRectificationPanel');
