@@ -154,3 +154,22 @@ Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació mate
 **L'evidència no substitueix l'original.**
 
 L'evidència material només és vàlida mentre l'original segueixi custodiat (`ARCHIVED` + `STORAGE_REF`), passi SHA-256, el `legacy_material_hash` actual continuï sent el revisat i el `sif_material_hash` actual sigui el mateix. Un canvi posterior a la font llegada, fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
+
+## Evidència final de reconciliació
+
+`inventory-historical-invoices.php` admet `--evidence-file=<path>` i publica un artefacte privat, no sobreescrivible i fora de l'arbre SIF amb schema `sif-historical-invoice-reconciliation-evidence/v1`.
+
+L'artefacte incorpora `checked_at`, entorn, resum, grups, items, `material_evidence_hash` i els tres estats `operationally_reconciled`, `materially_reconciled` i `fully_reconciled`.
+
+`HistoricalInvoiceReconciliationEvidenceVerifier` només l'accepta com a prova de tancament si:
+
+- l'entorn coincideix;
+- és read-only i no autoritza producció;
+- `fully_reconciled=true`;
+- hi ha material evidence vàlida;
+- no hi ha blocking, omissions, mismatches, ambigüitats ni legacy invàlid;
+- no queden documents sense verificar;
+- tots els items són `IMPORTED_MATCH` i materialment reconciliats;
+- totes les dimensions exigides són `MATCH` (o `COVERED` quan aplica).
+
+El verificador retorna també `evidence_hash=SHA256(bytes_artefacte)` per poder conservar la petjada de la prova final.
