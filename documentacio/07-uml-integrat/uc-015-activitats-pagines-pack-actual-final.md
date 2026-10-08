@@ -254,6 +254,17 @@ E --> F[Set-Cookie Secure HttpOnly Strict]
 F --> G[303 URL neta]
 ```
 
+### SEC-015-06 · resolució de la identitat de confirmació
+
+```mermaid
+flowchart TD
+A[Cookie PackConfirmationToken] --> B[decode ID_INSC]
+B --> C[Buscar IDPAG per ID i TIPUS_INSC=P]
+C --> D{exactament una fila i IDPAG > 0?}
+D -- no --> E[400 / 1501]
+D -- sí --> F[PagamentGrupAutomatic IDPAG]
+```
+
 ### SEC-015-05 · scope de cookies
 
 ```mermaid
