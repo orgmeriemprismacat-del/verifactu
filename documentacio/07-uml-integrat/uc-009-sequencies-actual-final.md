@@ -356,8 +356,9 @@ S->>S: exigir STATUS=UNCERTAIN + EVIDENCE_ID
 S->>EV: readVerifiedPair(privateDir,evidenceId)
 EV->>FS: verificar hashes + no symlinks + mida
 FS-->>EV: request.xml + response.xml
-EV-->>S: parella íntegra + response hash/HTTP
-S->>DB: llegir EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
+EV-->>S: parella íntegra + hash/HTTP + metadata transport
+S->>DB: llegir ENVIRONMENT + EVIDENCE_RESPONSE_SHA256 + EVIDENCE_HTTP_STATUS
+S->>S: exigir environment/mode/endpoint/release coherents amb ledger
 S->>S: exigir HTTP 200 i hash bundle == hash BD
 S->>S: regenerar request XML des snapshot immutable
 S->>S: request evidència == request immutable + REQUEST_HASH
@@ -375,7 +376,7 @@ Note over S,Q: cap AeatTransport / SoapTransport és invocat
 
 ### Bloqueig explícit
 
-Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de resposta, l'evidència és incompleta/alterada, l'HTTP no és 200, el hash del bundle no coincideix amb l'àncora, la metadata no correspon al mateix attempt/factura/ordre, el request no coincideix o la resposta no valida per aquella factura, la seqüència acaba en conflicte i el job continua `REVIEW`. En el worker normal, un stale `STARTED` es converteix primer a `UNCERTAIN` mantenint l'ID preassignat.
+Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de resposta, l'evidència és incompleta/alterada, l'HTTP no és 200, el hash del bundle no coincideix amb l'àncora, la metadata no correspon al mateix attempt/factura/ordre **o al mateix entorn/mode/endpoint AEAT**, el `release_id` és incoherent, el request no coincideix o la resposta no valida per aquella factura, la seqüència acaba en conflicte i el job continua `REVIEW`. En el worker normal, un stale `STARTED` es converteix primer a `UNCERTAIN` mantenint l'ID preassignat.
 
 ## 9. Matriu de verificació
 
@@ -391,7 +392,7 @@ Si l'intent no és `UNCERTAIN`, no té `EVIDENCE_ID`, no té una àncora DB de r
 | SQ09-07b | sí | `AeatWorkflowTest::testInvalidRemoteFlowWaitKeepsTerminalResultAndRequiresReviewWithoutResend` | resultat terminal preservat |
 | SQ09-08 | sí | `IncidentPanelUiContractTest` | contracte UI UC-009 |
 | SQ09-09 | sí | tests stale de `FiscalQueueProcessorTest` i `AeatWorkflowTest` | `PROCESSING → REVIEW`, cap transport |
-| SQ09-10 | implementat a branca | `AeatEvidenceReconciliationServiceTest` | evidència íntegra + mismatch fail-closed |
+| SQ09-10 | implementat | `AeatEvidenceReconciliationServiceTest` | evidència íntegra + mismatch request/attempt/entorn/endpoint fail-closed |
 
 ## 10. Estat
 
