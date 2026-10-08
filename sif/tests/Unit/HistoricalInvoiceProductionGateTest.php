@@ -52,6 +52,7 @@ final class HistoricalInvoiceProductionGateTest
             $gate->assertProductionAllowed(
                 'uc011-batch-20261008',
                 $payloadHash,
+                $evidenceHash,
                 'G12345678',
                 'MIGRATION_OPERATOR'
             );
