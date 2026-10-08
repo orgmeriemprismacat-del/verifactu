@@ -450,7 +450,7 @@ final class PaymentRepository
                  WHERE UUID_FACTURA = ?
                    AND SOURCE_TYPE = 'INSCRIPCIO'
                    AND SOURCE_ID = ?
-                   AND (RELATION_TYPE IS NULL OR RELATION_TYPE = 'ORIGIN')
+                   AND RELATION_TYPE = 'ORIGIN'
                  LIMIT 1"
             );
             $coverageStmt->execute([$uuidFactura, $inscriptionId]);
