@@ -116,17 +116,19 @@ sequenceDiagram
     loop moviments planificats
         C->>R: appendEconomicMovement()
     end
-    Note over C,R: PENDENT UC-006: aquí encara no s'executen totes les primitives REFUND/CREDIT/LEDGER reals
     alt efecte fiscal pendent
         C-->>UI: FISCAL_PENDING
-    else preparat acadèmicament
+    else economia pendent
+        C-->>UI: ECONOMIC_PENDING
+        UI->>API: economic_complete(target_id, evidència)
+        API->>C: executor UC-006 + ledger + binding target
         C-->>UI: ACADEMIC_PENDING
-        UI->>L: projecció acadèmica/Moodle
+        UI->>L: finalització acadèmica/Moodle
         UI->>API: academic_complete
     end
 ```
 
-Aquest gap és **bloquejant per considerar UC-006 tancat en canvi de curs**.
+Aquest gap d'execució econòmica del canvi de curs queda **resolt a la branca 08/10**. Els blockers residuals són el productor UC-074, la proveniència per tram en transfers agregats i l'evidència CI/E2E.
 
 
 **Cas d'ús:** UC-006 — Registrar devolució, saldo o compensació  
