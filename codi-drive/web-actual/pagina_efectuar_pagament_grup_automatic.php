@@ -78,9 +78,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'snapshot' => $validatedPackCheckout['snapshot'],
                 ]);
 
-                if ((string) ($intent['ds_order'] ?? '') !== $packOrder) {
+                $canonicalPackOrder = trim((string) ($intent['ds_order'] ?? ''));
+                if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $canonicalPackOrder) !== 1) {
                     throw new RuntimeException('PACK_INTENT_ORDER_MISMATCH');
                 }
+                $packOrder = $canonicalPackOrder;
 
                 $packCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
                 $callbackParts = parse_url($packCallbackUrl);
