@@ -1,7 +1,7 @@
 # UC-005 · Contracte de consum de decisió UC-74
 
 **Data:** 2026-10-04  
-**Estat:** contracte consumidor implementat; productor/classificador UC-74 pendent.
+**Estat:** contracte consumidor implementat; productor RECTIFICATION d’aprovació humana implementat; classificador genèric multi-via pendent.
 
 ## 1. Objectiu
 
@@ -98,16 +98,17 @@ Per tant:
 - un canvi posterior al preview obliga a repetir preview/decisió quan correspongui;
 - un retry idempotent de la mateixa correcció pot reutilitzar la mateixa evidència.
 
-## 6. Pendent del UC-74 productor
+## 6. Estat del productor UC-74
 
-Aquest document defineix el contracte que UC-005 ja consumeix. Encara falta implementar el component que:
+Des del 2026-10-08 existeix `FiscalCorrectionClassifier::approveRectification()`, que implementa el productor necessari per a UC-005 quan una responsable fiscal autoritzada aprova explícitament una RECTIFICATION. El component:
 
-1. recull els fets de negoci/fiscals;
-2. aplica la política aprovada;
-3. determina RECTIFICATION/SUBSANATION/CANCELLATION;
-4. determina R1–R5 i S/I quan és rectificativa;
+1. rep una correcció i una aprovació fiscal explícita d’un actor autoritzat;
+2. aplica la `policy_version` configurada al servidor;
+3. valida R1–R5 i `DIFERENCIES|SUBSTITUCIO`;
+4. comprova que el builder UC-005 pot executar el snapshot aprovat;
 5. calcula `RectificationDecisionFingerprint`;
-6. persisteix l'event `FISCAL_CORRECTION_CLASSIFIED`;
-7. retorna el seu UUID al canal intern autoritzat.
+6. persisteix l’event `FISCAL_CORRECTION_CLASSIFIED`;
+7. reutilitza l’event equivalent en reintents;
+8. retorna el UUID al canal intern/intranet protegit.
 
-Fins que aquest productor no existeixi, la UI UC-005 no ha d'oferir cap selector manual de tipus fiscal.
+Continua pendent el **classificador genèric multi-via** que dedueixi automàticament RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària. El panell UC-005 continua sense selector manual R1–R5; l’aprovació fiscal és una frontera UC-074 separada.
