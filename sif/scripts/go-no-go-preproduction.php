@@ -125,6 +125,7 @@ $checks = [
     ]),
     'redsys_async_operational_artifacts_present' => allFilesPresent($baseDir, [
         'scripts/verify-redsys-callback-queue-health.php',
+        'scripts/verify-redsys-callback-evidence.php',
         'deploy/systemd/prisma-redsys-callback-worker.service.example',
         'deploy/systemd/prisma-redsys-callback-worker.timer.example',
     ]),
