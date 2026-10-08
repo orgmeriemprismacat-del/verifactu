@@ -375,3 +375,15 @@ No s'han afegit triggers globals a les taules transversals perquè són comparti
 | UC010-AUD-57 | Alta | no es verificava formalment l'ordre temporal versió→declaració→activació→journal→events | `SifVersionEvidenceVerifier` incorpora `temporal_chain_coherent`, `audit_not_before_activation` i `operational_not_before_activation`; regressió amb sessió MySQL `+00:00` |
 
 Això elimina la dependència de la timezone del procés PHP per reconstruir la cronologia UC-010.
+
+
+## 25. Continuació 2026-10-08 · artefacte fiscal complet i seeds versionats
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-58 | Crítica | `ARTIFACT_HASH` no incloïa `sif/resources/`; els XSD/WSDL AEAT carregats per `XmlCodec` podien canviar sense drift UC-010 | `resources` s'afegeix als roots governats; regressió modifica `resources/aeat/SuministroLR.xsd` i exigeix `HASH_MISMATCH` |
+| UC010-AUD-59 | Alta | `database/seeds` és executable per `MigrationRunner`, però no formava part del manifest de release | `database/seeds` entra als roots governats i té regressió de drift |
+| UC010-AUD-60 | Crítica | els seeds s'executaven sense ledger persistent; UC-010 podia acreditar migracions correctes sense demostrar quina versió del seed s'havia aplicat | migració `000008` crea `sif_seed_migration`; `MigrationRunner` registra SHA-256, `inspect()` l'integra a `schema_verified` i rebutja seed canviat/desaparegut |
+| UC010-AUD-61 | Alta | una validació de seed feta només al final de `migrate()` podia detectar tampering després d'aplicar DDL pendent | si el ledger ja existeix, es valida abans de qualsevol migració pendent; `seed()` també valida sempre abans d'executar |
+
+Amb això, els recursos fiscals locals i els seeds que afecten l'estat funcional formen part tant de l'artefacte físic com de l'evidència de BD.
