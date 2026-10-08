@@ -628,7 +628,7 @@ final class HistoricalInvoiceInventoryService
         }
 
         $lineStmt = $db->prepare(
-            'SELECT * FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID'
+            'SELECT * FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE, ID'
         );
         $lineStmt->execute([$uuidFactura]);
         $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -657,7 +657,7 @@ final class HistoricalInvoiceInventoryService
             'ESTAT_COBRAMENT', 'ESTAT_AEAT', 'SOURCE_CHANNEL',
         ];
         $lineFields = [
-            'CONCEPTE', 'DETALL', 'QUANTITAT', 'PREU_UNITARI',
+            'ORDRE', 'CONCEPTE', 'DETALL', 'QUANTITAT', 'PREU_UNITARI',
             'IMPORT_BASE', 'DESC_PCT', 'DESC_IMPORT',
             'BASE_IMPOSABLE', 'IVA_REGIM', 'IVA_PCT', 'IVA_IMPORT',
             'INVERSIO_SUBJECTE_PASSIU', 'CAUSA_EXEMPCIO_NO_SUBJECTA',
@@ -679,6 +679,26 @@ final class HistoricalInvoiceInventoryService
                 is_array($relations) ? $relations : []
             ),
         ];
+
+        usort(
+            $snapshot['relations'],
+            static fn (array $left, array $right): int => strcmp(
+                json_encode(
+                    $left,
+                    JSON_UNESCAPED_UNICODE
+                    | JSON_UNESCAPED_SLASHES
+                    | JSON_PRESERVE_ZERO_FRACTION
+                    | JSON_THROW_ON_ERROR
+                ),
+                json_encode(
+                    $right,
+                    JSON_UNESCAPED_UNICODE
+                    | JSON_UNESCAPED_SLASHES
+                    | JSON_PRESERVE_ZERO_FRACTION
+                    | JSON_THROW_ON_ERROR
+                )
+            )
+        );
 
         return hash(
             'sha256',
