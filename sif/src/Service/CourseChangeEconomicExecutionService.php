@@ -338,7 +338,6 @@ final class CourseChangeEconomicExecutionService
                 'idempotency_key' =>
                     'UC071|' . $uuidEvent . '|CREDIT_EXCESS',
                 'correlation_id' => $correlationId,
-                'uuid_operation' => $uuidEvent,
             ]
         );
     }
@@ -394,7 +393,6 @@ final class CourseChangeEconomicExecutionService
                 'idempotency_key' =>
                     'UC071|' . $uuidEvent . '|REFUND_EXCESS',
                 'correlation_id' => $correlationId,
-                'uuid_operation' => $uuidEvent,
             ]
         );
     }
