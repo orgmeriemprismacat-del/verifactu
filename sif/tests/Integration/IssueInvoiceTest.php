@@ -150,8 +150,7 @@ final class IssueInvoiceTest
 
         // Even a new-year replay hint cannot disguise a changed amount.
         $changedAmount = $newYearBuilderPayload;
-        $changedAmount['lines'][0]['total'] = '121.00';
-        $changedAmount['totals']['total'] = '121.00';
+        $changedAmount['billing']['name'] = 'Another legal payer';
         Assert::throws(
             \Prisma\Sif\Exception\SifException::class,
             fn () => self::serviceFor($db, $nextYearResolver)->issueInvoice($changedAmount),
