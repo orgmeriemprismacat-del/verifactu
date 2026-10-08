@@ -156,7 +156,7 @@ flowchart TD
   H --> O[USOC financing case]
 ```
 
-**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents. A nivell fiscal, PACK/GRUP/USOC ja invoquen `issueInvoiceRespectingBeforePaymentCoverage()` i fallen tancat si una relació `INSCRIPCIO` està coberta per UC-004; REGAL queda fora perquè el seu origen és `REGAL`.
+**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents. A nivell de factura prèvia, CURS/PACK/GRUP/USOC comparteixen `RedsysCoveredInvoicePaymentService`: només reutilitza quan totes les `INSCRIPCIO` apunten al mateix UC-004 i receptor/total/línies coincideixen; en cas contrari 409. REGAL queda fora perquè el seu origen és `REGAL`.
 
 ## P-RED-03-08 — operació del worker
 
@@ -186,7 +186,7 @@ flowchart TD
 | Callback | script llegat monolític | endpoint curt + servei | implementat |
 | Signatura | RedsysAPI llegat endurit | `RedsysSignatureValidator` | implementat |
 | Dedupe | no autoritat central | notification + queue unique/reuse | implementat |
-| Factura | INSERT llegat | CURS reutilitza UC-004; PACK/GRUP/USOC bloquegen solapament; REGAL origen propi | implementat a branca / CI pendent |
+| Factura | INSERT llegat | CURS/PACK/GRUP/USOC reutilitzen UC-004 compatible; incompatibilitat → 409; REGAL origen propi | implementat / CI pendent |
 | Cobrament | camps acumulatius | payment_transaction/allocation | implementat |
 | Concurrència | no modelada | claim + LOCKED_BY + stale recovery | implementat; fencing reforçat |
 | Retry | no homogeni | 1/5/15/60 min | implementat |
@@ -200,4 +200,4 @@ flowchart TD
 **DOCUMENTAT:** 8 superfícies ACTUAL/FINAL.  
 **IMPLEMENTAT:** nucli FINAL i pont de cutover al repositori.  
 **VERIFICAT:** hi ha evidència històrica del PR #156. El PR actual continua sense evidència CI executable perquè Actions finalitza abans d'executar steps; no es declara verd.  
-**PENDENT:** CI executable, preproducció Redsys real, instal·lació/evidència del timer/worker, drain/cutover i decisió de reutilització UC-004 per PACK/GRUP/USOC. El JS candidat ja no és una mancança.
+**PENDENT:** CI executable, preproducció Redsys real, instal·lació/evidència del timer/worker i drain/cutover. La reutilització UC-004 multiorigen ja queda implementada i pendent només d'evidència executable.
