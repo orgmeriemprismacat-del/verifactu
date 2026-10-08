@@ -19,7 +19,10 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $panelConfig = $config['panel'] ?? [];
-    $session = new IncidentPanelSession((string) ($panelConfig['session_name'] ?? 'SIFPANELSESSID'));
+    $session = new IncidentPanelSession(
+    (string) ($panelConfig['session_name'] ?? 'SIFPANELSESSID'),
+    (int) ($panelConfig['incident_session_ttl_seconds'] ?? 1800)
+);
     $session->start();
     $actor = $session->actor();
     $session->assertCsrf((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
