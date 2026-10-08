@@ -158,7 +158,12 @@
             manual_price_reason: String($('#uc071-motiu-preu-manual').val() || '').trim(),
             excess_resolution: String($('#uc071-excess-resolution').val() || '').trim(),
             compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
-            uuid_credit: String($('#uc071-credit-uuid').val() || '').trim()
+            uuid_credit: String($('#uc071-credit-uuid').val() || '').trim(),
+            refund_confirmed: $('#uc071-refund-confirmed').is(':checked'),
+            refund_method: String($('#uc071-refund-method').val() || '').trim(),
+            refund_reference: String($('#uc071-refund-reference').val() || '').trim(),
+            refund_movement_date: String($('#uc071-refund-date').val() || '').trim(),
+            refund_bank: String($('#uc071-refund-bank').val() || '').trim()
         };
     }
 
@@ -180,6 +185,14 @@
         }
         if (data.proposed_target_amount !== data.standard_target_amount && !data.manual_price_reason) {
             return 'Has modificat el preu calculat. Cal indicar el motiu del preu manual.';
+        }
+        if (data.excess_resolution === 'REFUND') {
+            if (data.refund_confirmed !== true) {
+                return 'Per registrar una devolució cal confirmar que el retorn extern ja s’ha executat.';
+            }
+            if (!data.refund_method || !data.refund_reference || !data.refund_movement_date) {
+                return 'La devolució requereix mètode, referència externa i data del moviment.';
+            }
         }
         return null;
     }
@@ -288,6 +301,39 @@
                     $('<option>', {value: ''}).text('Cal decidir…'),
                     $('<option>', {value: 'REFUND'}).text('Devolució'),
                     $('<option>', {value: 'CREDIT'}).text('Crear saldo')
+                ),
+                $('<div>', {id: 'uc071-refund-evidence', 'class': 'mt-2'}).append(
+                    $('<div>', {'class': 'small fw-bold mb-1'})
+                        .text('Evidència del retorn extern (obligatòria si esculls Devolució)'),
+                    $('<select>', {id: 'uc071-refund-method', 'class': 'form-select mb-2'}).append(
+                        $('<option>', {value: ''}).text('Mètode del retorn…'),
+                        $('<option>', {value: 'REDSYS'}).text('Redsys'),
+                        $('<option>', {value: 'TRANSFERENCIA'}).text('Transferència'),
+                        $('<option>', {value: 'MANUAL'}).text('Manual')
+                    ),
+                    $('<input>', {
+                        id: 'uc071-refund-reference',
+                        type: 'text',
+                        maxlength: 180,
+                        placeholder: 'Referència externa / operació',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<input>', {
+                        id: 'uc071-refund-date',
+                        type: 'date',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<input>', {
+                        id: 'uc071-refund-bank',
+                        type: 'text',
+                        maxlength: 180,
+                        placeholder: 'Banc (opcional)',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<label>', {'class': 'd-flex align-items-center gap-2'}).append(
+                        $('<input>', {id: 'uc071-refund-confirmed', type: 'checkbox'}),
+                        $('<span>').text('Confirmo que el retorn extern ja s’ha executat')
+                    )
                 )
             );
         }
@@ -378,6 +424,11 @@
             if ($('#uc071-compensation-amount').length) {
                 $('#uc071-compensation-amount').val(data.compensation_amount || '0.00');
             }
+            $('#uc071-refund-method').val(data.refund_method || '');
+            $('#uc071-refund-reference').val(data.refund_reference || '');
+            $('#uc071-refund-date').val(data.refund_movement_date || '');
+            $('#uc071-refund-bank').val(data.refund_bank || '');
+            $('#uc071-refund-confirmed').prop('checked', data.refund_confirmed === true);
             state.preview = result;
             state.previewFingerprint = fingerprint(payload());
             state.serverPreviewFingerprint = result.preview_fingerprint || null;
@@ -530,7 +581,12 @@
             sif_preview_fingerprint: state.serverPreviewFingerprint || '',
             sif_excess_resolution: String($('#uc071-excess-resolution').val() || ''),
             sif_compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
-            sif_uuid_credit: String($('#uc071-credit-uuid').val() || '')
+            sif_uuid_credit: String($('#uc071-credit-uuid').val() || ''),
+            sif_refund_confirmed: $('#uc071-refund-confirmed').is(':checked') ? '1' : '0',
+            sif_refund_method: String($('#uc071-refund-method').val() || ''),
+            sif_refund_reference: String($('#uc071-refund-reference').val() || ''),
+            sif_refund_movement_date: String($('#uc071-refund-date').val() || ''),
+            sif_refund_bank: String($('#uc071-refund-bank').val() || '')
         };
 
         options.type = 'POST';
