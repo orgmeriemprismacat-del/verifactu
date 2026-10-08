@@ -70,6 +70,51 @@ final class DebtClaimLifecycleService
         $payerKeyHash = $this->optionalString(
             $input['payer_key_hash'] ?? null
         );
+        $enrollmentAt = $this->optionalString(
+            $input['enrollment_at'] ?? null
+        );
+        $courseStartAt = $this->optionalString(
+            $input['course_start_at'] ?? null
+        );
+        $courseEndAt = $this->optionalString(
+            $input['course_end_at'] ?? null
+        );
+        $enrollmentState = $this->optionalString(
+            $input['enrollment_state'] ?? null
+        );
+        $pendingAmount = $this->optionalString(
+            $input['pending_amount'] ?? null
+        );
+
+        $policyContext = [
+            'enrollment_at' => $enrollmentAt,
+            'course_start_at' => $courseStartAt,
+            'course_end_at' => $courseEndAt,
+            'enrollment_state' => $enrollmentState,
+            'pending_amount' => $pendingAmount,
+        ];
+
+        $eventPayload = [
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'stage' => $stage,
+            'reason_code' => $reasonCode,
+            'legacy_last_notice_at' => $legacyLastNoticeAt?->format(
+                'Y-m-d H:i:s.u'
+            ),
+            'extension_active' => $extensionActive,
+            'uuid_factura' => $uuidFactura,
+            'payer_type' => $payerType !== null
+                ? strtoupper($payerType)
+                : null,
+            'payer_key_hash' => $payerKeyHash,
+            'pending_amount' => $pendingAmount,
+            'enrollment_at' => $enrollmentAt,
+            'course_start_at' => $courseStartAt,
+            'course_end_at' => $courseEndAt,
+            'enrollment_state' => $enrollmentState,
+            'policy_version' => $this->policy->version(),
+        ];
 
         $now = new \DateTimeImmutable(
             'now',
@@ -124,15 +169,50 @@ final class DebtClaimLifecycleService
                     (string) $pending['IDEMPOTENCY_KEY'],
                     $idempotencyKey
                 );
-                if ($this->notifications !== null && $sameRequest) {
-                    $notification = $this->notifications->enqueue(
+                if ($sameRequest) {
+                    // Re-enter the repository with the current canonical
+                    // payload so the stored hash/stage is verified before a
+                    // pending delivery can ever be resumed.
+                    $pending = $this->cases->prepareNotice(
                         $this->db,
-                        $case,
-                        $pending
+                        (string) $case['UUID_CASE'],
+                        $idempotencyKey,
+                        (string) ($actor['request_id'] ?? $idempotencyKey),
+                        $stage,
+                        $eventPayload,
+                        (string) $actor['actor_id'],
+                        $this->primaryRole($actor),
+                        (string) (
+                            $actor['source_channel'] ?? 'INTERNAL_API'
+                        ),
+                        $now->format('Y-m-d H:i:s.u')
                     );
-                    $canResume = strtoupper((string) (
-                        $notification['status'] ?? ''
-                    )) === 'PENDING';
+
+                    $resumePolicy = $this->policy->evaluate(
+                        $stage,
+                        $this->latest(
+                            $this->optionalDate(
+                                $case['LAST_NOTICE_AT'] ?? null
+                            ),
+                            $legacyLastNoticeAt
+                        ),
+                        $extensionActive,
+                        $now,
+                        $policyContext
+                    );
+
+                    if (($resumePolicy['allowed'] ?? false) === true
+                        && $this->notifications !== null
+                    ) {
+                        $notification = $this->notifications->enqueue(
+                            $this->db,
+                            $case,
+                            $pending
+                        );
+                        $canResume = strtoupper((string) (
+                            $notification['status'] ?? ''
+                        )) === 'PENDING';
+                    }
                 }
 
                 if ($ownsTransaction) {
@@ -188,7 +268,8 @@ final class DebtClaimLifecycleService
                 $stage,
                 $effectiveLastNotice,
                 $extensionActive,
-                $now
+                $now,
+                $policyContext
             );
 
             if (($policy['allowed'] ?? false) !== true) {
@@ -205,23 +286,6 @@ final class DebtClaimLifecycleService
                     'case' => $this->caseResult($case),
                 ];
             }
-
-            $eventPayload = [
-                'source_type' => $sourceType,
-                'source_id' => $sourceId,
-                'stage' => $stage,
-                'reason_code' => $reasonCode,
-                'legacy_last_notice_at' => $legacyLastNoticeAt?->format(
-                    'Y-m-d H:i:s.u'
-                ),
-                'extension_active' => $extensionActive,
-                'uuid_factura' => $uuidFactura,
-                'payer_type' => $payerType !== null
-                    ? strtoupper($payerType)
-                    : null,
-                'payer_key_hash' => $payerKeyHash,
-                'policy_version' => $this->policy->version(),
-            ];
 
             $event = $this->cases->prepareNotice(
                 $this->db,
@@ -325,9 +389,11 @@ final class DebtClaimLifecycleService
             }
 
             $nextActionAt = null;
-            if ((bool) $input['accepted']) {
+            if ((bool) $input['accepted']
+                && strtoupper((string) $before['STAGE']) === 'DEFAULTER'
+            ) {
                 $nextPolicy = $this->policy->evaluate(
-                    (string) $before['STAGE'],
+                    'DEFAULTER',
                     $completedAt,
                     false,
                     $completedAt
@@ -520,9 +586,10 @@ final class DebtClaimLifecycleService
             $nextActionAt = null;
             if ($outstandingCents > 0
                 && (string) $case['STATE'] === 'OPEN'
+                && strtoupper((string) $case['CURRENT_STAGE']) === 'DEFAULTER'
             ) {
                 $policy = $this->policy->evaluate(
-                    (string) $case['CURRENT_STAGE'],
+                    'DEFAULTER',
                     $this->optionalDate($case['LAST_NOTICE_AT'] ?? null),
                     false,
                     $now
