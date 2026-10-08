@@ -44,16 +44,48 @@ final class LegacyPaymentTokenTest
         }, 400);
     }
 
-    public function testAlreadyIssuedLegacyV1TokenRemainsReadable(): void
+    public function testLegacyV1IsRejectedByDefault(): void
     {
+        putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=');
         $key = 'uc014-test-key';
         $token = $this->encodeLegacyV1('12345', $key);
 
-        Assert::same(12345, \LegacyPaymentToken::decode($token, $key, 'payment'));
+        Assert::throws(\RuntimeException::class, static function () use ($token, $key): void {
+            \LegacyPaymentToken::decode($token, $key, 'payment');
+        }, 400);
+    }
+
+    public function testAlreadyIssuedLegacyV1TokenRemainsReadableOnlyInsideExplicitCompatibilityWindow(): void
+    {
+        putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=2099-12-31T23:59:59+00:00');
+        $key = 'uc014-test-key';
+        $token = $this->encodeLegacyV1('12345', $key);
+
+        try {
+            Assert::same(12345, \LegacyPaymentToken::decode($token, $key, 'payment'));
+        } finally {
+            putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=');
+        }
+    }
+
+    public function testExpiredLegacyCompatibilityWindowIsRejected(): void
+    {
+        putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=2020-01-01T00:00:00+00:00');
+        $key = 'uc014-test-key';
+        $token = $this->encodeLegacyV1('12345', $key);
+
+        try {
+            Assert::throws(\RuntimeException::class, static function () use ($token, $key): void {
+                \LegacyPaymentToken::decode($token, $key, 'payment');
+            }, 400);
+        } finally {
+            putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=');
+        }
     }
 
     public function testTamperedLegacyV1CiphertextIsRejected(): void
     {
+        putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=2099-12-31T23:59:59+00:00');
         $key = 'uc014-test-key';
         $token = $this->encodeLegacyV1('12345', $key);
         $raw = base64_decode($token, true);
@@ -65,9 +97,13 @@ final class LegacyPaymentTokenTest
         $raw[$last] = chr(ord($raw[$last]) ^ 1);
         $tampered = base64_encode($raw);
 
-        Assert::throws(\RuntimeException::class, static function () use ($tampered, $key): void {
-            \LegacyPaymentToken::decode($tampered, $key, 'payment');
-        }, 400);
+        try {
+            Assert::throws(\RuntimeException::class, static function () use ($tampered, $key): void {
+                \LegacyPaymentToken::decode($tampered, $key, 'payment');
+            }, 400);
+        } finally {
+            putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=');
+        }
     }
 
     public function testMalformedOrNonPositiveLegacyPayloadIsRejected(): void
@@ -76,10 +112,15 @@ final class LegacyPaymentTokenTest
             \LegacyPaymentToken::decode('not-base64-@@', 'key', 'payment');
         }, 400);
 
+        putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=2099-12-31T23:59:59+00:00');
         $token = $this->encodeLegacyV1('0', 'key');
-        Assert::throws(\RuntimeException::class, static function () use ($token): void {
-            \LegacyPaymentToken::decode($token, 'key', 'payment');
-        }, 400);
+        try {
+            Assert::throws(\RuntimeException::class, static function () use ($token): void {
+                \LegacyPaymentToken::decode($token, 'key', 'payment');
+            }, 400);
+        } finally {
+            putenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL=');
+        }
     }
 
     public function testEndpointsBindTokenToExpectedPurposeAndJsEncodesToken(): void
