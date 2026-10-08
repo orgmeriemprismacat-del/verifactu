@@ -205,6 +205,37 @@ final class RedsysCallbackTest
         Assert::same('0.10', number_format((float) $stored, 2, '.', ''));
     }
 
+    public function testFirstAuthorizedCallbackForExpiredCourseIntentRequiresReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent(
+            $db,
+            'EXPIRED00001',
+            'CURS',
+            '80.00',
+            '2000-01-01 00:00:00'
+        );
+        $service = $this->callbackService();
+        $payload = [
+            'ds_order' => 'EXPIRED00001',
+            'amount' => '80.00',
+            'response_code' => '0000',
+            'currency' => 'EUR',
+            'currency_code' => '978',
+            'terminal' => '1',
+            'signature_version' => 'HMAC_SHA512_V2',
+            'payload_hash' => str_repeat('6', 64),
+        ];
+
+        Assert::throws(SifException::class, static function () use ($db, $service, $payload): void {
+            $service->receiveCallback($db, $payload, true);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+    }
+
     public function testDuplicateDsOrderDoesNotCreateSecondNotification(): void
     {
         $db = TestDatabase::fresh();
@@ -328,7 +359,13 @@ final class RedsysCallbackTest
         Assert::same(1, (int) $row['SIGNATURE_VALID']);
     }
 
-    private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount): array
+    private function createIntent(
+        \PDO $db,
+        string $dsOrder,
+        string $sourceType,
+        string $amount,
+        ?string $expiresAt = null
+    ): array
     {
         return (new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
@@ -341,6 +378,7 @@ final class RedsysCallbackTest
             'expected_amount' => $amount,
             'currency' => 'EUR',
             'terminal' => '1',
+            'expires_at' => $expiresAt,
             'snapshot' => $sourceType === 'CURS'
                 ? [
                     'inscription' => [
