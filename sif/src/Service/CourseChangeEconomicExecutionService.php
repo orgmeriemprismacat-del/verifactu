@@ -415,13 +415,30 @@ final class CourseChangeEconomicExecutionService
         $reference = trim((string) ($refund['reference'] ?? ''));
         $movementDate = trim((string) ($refund['movement_date'] ?? ''));
         $method = strtoupper(trim((string) ($refund['method'] ?? '')));
-        if ($reference === '' || $movementDate === '' || $method === '') {
+        $bank = trim((string) ($refund['bank'] ?? ''));
+
+        if ($method === 'REDSYS') {
+            throw SifException::conflict(
+                'Course-change Redsys refund requires authoritative provider evidence; this flow cannot create it from operator confirmation'
+            );
+        }
+        if (!in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)) {
+            throw SifException::validation(
+                'Unsupported course-change refund method'
+            );
+        }
+        if ($reference === '' || $movementDate === '') {
             throw SifException::validation(
                 'Course-change refund evidence is incomplete'
             );
         }
+        if ($method === 'TRANSFERENCIA' && $bank === '') {
+            throw SifException::validation(
+                'Course-change bank transfer refund requires bank identity'
+            );
+        }
 
-        return $this->refunds->registerByUuid(
+        $result = $this->refunds->registerByUuid(
             $this->db,
             $invoiceUuid,
             [
@@ -429,15 +446,27 @@ final class CourseChangeEconomicExecutionService
                 'movement_date' => $movementDate,
                 'method' => $method,
                 'reference' => $reference,
-                'bank' => $refund['bank'] ?? null,
+                'bank' => $bank !== '' ? $bank : null,
                 'notes' =>
-                    'UC-006/071 course-change excess refund confirmed externally',
+                    'UC-006/071 course-change excess refund with operator evidence',
                 'source_enrollment_id' => $sourceEnrollmentId,
                 'idempotency_key' =>
                     'UC071|' . $uuidEvent . '|REFUND_EXCESS',
                 'correlation_id' => $correlationId,
             ]
         );
+        $result['refund_evidence'] = [
+            'verification_mode' => $method === 'TRANSFERENCIA'
+                ? 'BANK_REFERENCE_OPERATOR_CONFIRMED'
+                : 'MANUAL_OPERATOR_CONFIRMED',
+            'method' => $method,
+            'reference' => $reference,
+            'movement_date' => $movementDate,
+            'bank' => $bank !== '' ? $bank : null,
+            'provider_verified' => false,
+        ];
+
+        return $result;
     }
 
     private function executeCreditCompensation(
