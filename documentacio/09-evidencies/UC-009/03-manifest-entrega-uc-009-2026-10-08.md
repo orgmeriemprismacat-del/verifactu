@@ -205,7 +205,8 @@ La traçabilitat completa és al document d'auditoria. El bloc post-runtime incl
 - GAP09-35 — evidence metadata no vinculada al ledger;
 - GAP09-36 — Actions no inicia passos;
 - GAP09-37 — release id sense àncora MySQL;
-- GAP09-38 — manca de schema gate abans del worker.
+- GAP09-38 — manca de schema gate abans del worker;
+- GAP09-39 — visibilitat operativa `ENVIRONMENT`/`RELEASE_ID` al panell.
 
 Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obert com a bloqueig d'infraestructura/compte.
 
