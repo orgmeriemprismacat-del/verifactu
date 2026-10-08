@@ -1,25 +1,26 @@
-# UC-016 / UC-001 · F-118 · staging comercial fiscal de GRUP — 2026-10-08
+# UC-016 / UC-001 · F-118 · staging comercial i cutover Redsys de GRUP — 2026-10-08
 
 **Branca:** `fix/uc-016-group-commercial-staging-2026-10-08`  
 **Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`
 
 ## 1. Problema
 
-El circuit Redsys de GRUP podia arribar a `InvoiceService` amb una nova
-`idempotency_key` per cada `DS_ORDER`, però sense `uuid_operation`.
+GRUP tenia dues mancances diferents:
 
-Això permetia que dos ordres Redsys diferents sobre el mateix `IDPAG`
-intentessin emetre dues factures fiscals del mateix grup.
+1. el payload fiscal arribava a `InvoiceService` sense una identitat
+   `commercial_operation` autoritativa;
+2. el checkout web continuava creant Redsys pel circuit legacy i enviava el
+   callback a `realitzaPagamentGrupAutomatic.php`.
 
-## 2. Semàntica fiscal
+A més, el grup pot pagar-se en diverses fraccions. Aplicar el patró de CURS
+“una operació per pagament” hauria estat incorrecte perquè
+`LegacyGroupInvoicePayloadBuilder` factura **tota l'obligació del grup**.
 
-El builder actual de GRUP emet la **factura completa de l'obligació del grup**:
+## 2. Semàntica correcta
 
-- una línia per participant/inscripció;
-- total = suma de totes les línies;
-- receptor = responsable del grup.
+### Obligació fiscal
 
-Per tant, la identitat fiscal no és cada cobrament/fracció, sinó:
+Una sola obligació/factura:
 
 ```text
 GRUP_INVOICE + IDPAG
@@ -33,113 +34,286 @@ SOURCE_ID   = IDPAG:950
 IDEMPOTENCY = UC016|GROUP_INVOICE|IDPAG:950
 ```
 
-Si hi ha cobraments posteriors/fraccionats, han d'anar contra la factura
-existent mitjançant el circuit de cobrament (UC-002), no crear una factura nova.
+La factura conté una línia per participant i el receptor és el responsable del
+grup.
 
-## 3. `GroupInvoiceCommercialStager`
+### Esdeveniments de cobrament
 
-Després de reconstruir el snapshot legacy i abans de `InvoiceService`:
+Cada estat pendent pot generar una intenció Redsys:
 
-1. valida responsable, items i cardinalitat de línies;
-2. crea/reutilitza una `commercial_operation` única per IDPAG;
-3. crea/revalida el responsable com a `PAYER`;
-4. crea/revalida cada participant com a `PARTICIPANT`;
-5. crea una línia comercial per línia fiscal;
-6. comprova base, descompte i net;
-7. retorna el payload enriquit amb:
+```text
+GRUP + IDPAG + PAID_BEFORE
+```
+
+Exemple:
+
+```text
+SOURCE_TYPE = GRUP
+SOURCE_ID   = IDPAG:950|PAID_BEFORE:8000
+```
+
+Conseqüències:
+
+- mateix estat + mateix import -> mateixa intenció;
+- mateix estat + import diferent -> 409;
+- callback validat però legacy encara no avançat -> 409;
+- quan el legacy reflecteix el cobrament anterior, un nou `PAID_BEFORE`
+  permet la següent fracció;
+- totes les fraccions apunten a la mateixa factura.
+
+## 3. Staging comercial de la factura
+
+`GroupInvoiceCommercialStager`:
+
+1. valida responsable, participants, imports i cardinalitat;
+2. crea/reutilitza una `commercial_operation` per IDPAG;
+3. crea el responsable com a `PAYER`;
+4. crea cada alumne com a `PARTICIPANT`;
+5. crea una `commercial_operation_line` per participant;
+6. resol cada línia per `ID_INSCRIPCIO`, no per confiança cega en l'ordre
+   d'entrada;
+7. injecta:
    - `uuid_operation`;
    - `lines[n].uuid_operation_line`.
 
-No es fa matching per posició d'entrada: cada línia fiscal es resol per
-`source_id = ID_INSCRIPCIO` i exigeix una coincidència única al snapshot.
+El legacy de GRUP guarda principalment el preu final `A_PAGAR`. Quan no
+existeix un snapshot explícit de preu base/descompte, el SIF **no inventa**
+un descompte separat: factura l'import autoritatiu disponible.
 
-## 4. Transaccionalitat
+## 4. Checkout server-side
 
-El staging comercial s'executa en una transacció pròpia abans de l'emissió.
+S'afegeix `RedsysGroupPaymentIntentService`.
 
-Si el staging falla, no queda graph comercial parcial.
+El navegador només pot enviar:
 
-Si l'emissió fiscal falla després, l'operació queda preparada i pot ser
-reutilitzada en un retry.
+- `IDPAG`;
+- import que vol cobrar ara;
+- terminal.
 
-Això és intencionat: la identitat comercial existeix abans de reservar número
-fiscal.
+El SIF:
 
-## 5. Reintents i doble ordre
+1. recarrega responsable, participants, cursos i imports des de la BD legacy;
+2. construeix el payload complet de factura;
+3. stageja operació/parties/línies;
+4. calcula:
+   - total de l'obligació;
+   - `paid_before`;
+   - pendent;
+5. rebutja import > pendent o grup ja pagat;
+6. crea/reutilitza la intenció per `IDPAG + PAID_BEFORE`;
+7. congela al snapshot:
+   - `operation.uuid`;
+   - `items[n].operation_line_uuid`;
+   - total/paid/pending;
+8. retorna també el responsable fiscal autoritatiu.
 
-### Mateix DS_ORDER
+Per tant nom, NIF, email, total i estat pagat ja no depenen del POST del
+browser quan el cutover GRUP és actiu.
 
-El mateix payload fiscal conserva la mateixa K Redsys i reutilitza la factura.
+## 5. Frontera HMAC
 
-L'operació comercial ja vinculada a la mateixa factura no impedeix el retry.
+Nou endpoint:
 
-### DS_ORDER diferent, mateix IDPAG
+`POST /api/redsys/group-intent.php`
 
-La K fiscal canvia, però `uuid_operation` continua sent la mateixa.
+Garanties:
 
-- amb F-114 integrat: 409 **abans de numerar**;
-- sense F-114, `linkInvoice()` detecta el conflicte dins la transacció fiscal
-  i el segon graph fa rollback.
+- `InternalApiAuthenticator`;
+- anti-replay via `internal_api_request`;
+- rol `PAYMENT_CHANNEL`;
+- connexió SIF + legacy al servidor;
+- el caller **no pot aportar snapshot ni billing**.
 
-En tots dos casos no queda una segona factura.
+Nou path de configuració:
 
-## 6. Línies i participants
+`redsys_group_intent_signed_path`.
 
-Per cada participant:
+Clients HMAC:
 
-- party key: `legacy-inscription:<ID>`;
-- producte: CURS;
-- edició: `ANY/MES`;
-- import net = total de línia fiscal;
-- `commercial_operation_line` materialitzada explícitament a
-  `factura_linia`.
+- `pay-prisma-cat-canvis-verifactu/inc/SifRedsysGroupIntentClient.php`;
+- `web-actual/inc/SifRedsysGroupIntentClient.php`.
 
-El responsable del grup es conserva com a payer independent dels participants.
+## 6. Cutover web
 
-## 7. Proves
+Les dues superfícies
+`pagina_efectuar_pagament_grup_automatic.php`:
 
-S'ha ampliat `RedsysGroupInvoiceServiceTest` per demostrar:
+- detecten `TIPUS_INSC=G`;
+- amb `SIF_REDSYS_GROUP_CUTOVER_ENABLED=1` creen la intenció SIF;
+- utilitzen:
+  - DS_ORDER retornat pel SIF;
+  - import retornat pel SIF;
+  - responsable retornat pel SIF;
+  - merchant code/terminal configurats;
+  - `SIF_REDSYS_PAYMENT_URL`;
+  - `SIF_REDSYS_CALLBACK_URL`;
+- deixen d'enviar els **nous** cobraments GRUP a
+  `realitzaPagamentGrupAutomatic.php`.
 
-- 1 operació comercial;
-- 1 responsable + 2 participants;
-- 2 línies comercials;
-- 2 `operation_line_invoice_link`;
-- replay del mateix ordre idempotent;
-- segon DS_ORDER sobre el mateix IDPAG -> 409;
-- després del conflicte:
-  - 1 factura;
-  - 1 registre fiscal;
-  - 1 job fiscal;
-  - `LAST_NUM=1`.
+Amb el flag a 0 es conserva el circuit legacy per rollback operatiu.
 
-També s'ha creat `RedsysGroupPreflightScriptTest`.
+## 7. Drain del callback antic
 
-## 8. Gates
+No és segur retirar el callback legacy en el mateix instant que s'activa el
+nou checkout: poden existir ordres Redsys antics en vol.
+
+Flags:
+
+```text
+SIF_REDSYS_GROUP_CUTOVER_ENABLED
+SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED
+```
+
+Seqüència:
+
+1. desplegar SIF + worker + endpoint;
+2. activar `CUTOVER_ENABLED=1`: nous cobraments -> SIF;
+3. mantenir `LEGACY_DRAIN_CONFIRMED=0`: callbacks antics encara poden acabar;
+4. reconciliar/drenar ordres antigues;
+5. activar `LEGACY_DRAIN_CONFIRMED=1`;
+6. `realitzaPagamentGrupAutomatic.php` passa a respondre **410 Gone**.
+
+El go/no-go només és verd quan cutover i drain estan confirmats.
+
+## 8. Una factura, múltiples pagaments
+
+`RedsysGroupInvoiceService` diferencia dos casos.
+
+### Primer callback
+
+Si `commercial_operation.UUID_FACTURA` és buit:
+
+1. construeix payload fiscal;
+2. `InvoiceService` emet la factura completa;
+3. el cobrament del callback queda com a payment inicial;
+4. si és inferior al total:
+   - factura = ISSUED;
+   - cobrament = PARTIAL.
+
+### Callbacks posteriors
+
+Si l'operació ja té factura:
+
+- **no** torna a cridar `issueInvoice()`;
+- crea/reutilitza un cobrament UC-002 amb:
+  - K = `PAYMENT|REDSYS|ORDER:<DS_ORDER>`;
+  - allocation a la factura existent;
+- recalcula l'estat:
+  - PARTIAL;
+  - PAID;
+  - o el que correspongui.
+
+Resultat fiscal:
+
+- 1 factura;
+- 1 número;
+- 1 registre fiscal;
+- N payment transactions.
+
+## 9. Projecció legacy idempotent
+
+No se suma “l'últim pagament” al legacy.
+
+Després de cada callback el SIF calcula el **total net acumulat** assignat a la
+factura i envia:
+
+`paid_total`.
+
+`LegacySyncService::syncGroupPaymentProjection()`:
+
+1. bloqueja cada inscripció;
+2. distribueix el total acumulat en ordre estable d'ID;
+3. actualitza només si el target és superior al `PAGAMENT` actual;
+4. si el legacy està per davant del SIF -> 409/fail closed;
+5. posa `DATA PAG` quan una inscripció queda totalment cobrada;
+6. passa `INSC CURS=M -> 1` només quan tot el grup està completament pagat.
+
+Un retry del worker amb el mateix `paid_total` no torna a sumar diners.
+
+## 10. Gates
 
 `preflight-redsys-group.php` exigeix:
 
-- `commercial_operation`;
-- `commercial_operation_party`;
-- `commercial_operation_line`;
-- `operation_line_invoice_link`;
-- `GroupInvoiceCommercialStager.php`.
+- factura/línies/relacions/pagaments;
+- `redsys_notifications`;
+- `redsys_payment_intent`;
+- `redsys_callback_queue`;
+- taules comercials + links;
+- `GroupInvoiceCommercialStager`;
+- `RedsysGroupPaymentIntentService`;
+- `group-intent.php`;
+- BD legacy i `respGrups`;
+- cutover actiu;
+- drain confirmat;
+- guard 410 del callback antic.
 
-El go/no-go global inclou el stager dins `redsys_group_circuit_present`.
+El go/no-go global exigeix el mateix circuit i els flags de cutover/drain.
 
-## 9. Límit important: checkout GRUP
+## 11. Proves
 
-Aquest tall **no afirma que el checkout web de GRUP ja estigui migrat al SIF**.
+### Comercial/fiscal
 
-Les superfícies legacy encara utilitzen el callback Redsys antic i no creen
-una intenció SIF autoritativa abans de sortir cap a Redsys.
+- una operació;
+- responsable + participants;
+- una línia comercial per participant;
+- links `operation_line_invoice_link`;
+- doble DS_ORDER no pot crear segona factura.
 
-Per tant:
+### Intents
 
-- **risc fiscal de doble factura:** cobert pel staging + F-114;
-- **risc de doble cobrament/cutover del checkout GRUP:** pendent del UC del canal.
+- retry del mateix estat pendent -> mateixa intenció/DS_ORDER;
+- import diferent sobre mateix estat -> 409;
+- callback validat sense avanç legacy -> 409;
+- snapshot guarda operació/línies;
+- billing de resposta és server-side.
 
-Aquesta distinció s'ha de mantenir a la documentació i al go/no-go.
+### Fraccionament
 
-## 10. Estat
+Escenari de referència:
 
-**CODI IMPLEMENTAT EN BRANCA / CI REAL PENDENT / CUTOVER WEB GRUP PENDENT.**
+1. grup total 200 €;
+2. primer cobrament 80 €;
+3. factura única -> PARTIAL;
+4. legacy avança a 80 €;
+5. segon intent 120 €;
+6. segon callback -> **mateixa factura**;
+7. 2 payment transactions;
+8. factura -> PAID;
+9. `fiscal_sequence.LAST_NUM = 1`.
+
+### Legacy
+
+- projecció 80 €;
+- retry de projecció 80 € -> cap doble suma;
+- projecció 200 € -> membres cobrats i morosos activats;
+- legacy per davant del SIF -> rollback/fail closed.
+
+### Web
+
+- client HMAC;
+- només IDPAG/import/terminal;
+- ordre canònic SIF;
+- callback SIF;
+- responsable i totals server-side;
+- retirement 410 controlat per drain.
+
+## 12. Dependència amb UC-001
+
+Amb F-114 (#225 / candidata #229):
+
+```text
+checkout GRUP
+ -> commercial_operation GRUP_INVOICE
+ -> intent GRUP per paid_before
+ -> callback/worker
+ -> primer pagament: InvoiceService + coverage lock
+ -> següents: PaymentService sobre mateixa factura
+```
+
+Això tanca la doble factura i separa correctament **obligació fiscal** de
+**cobrament fraccionat**.
+
+## 13. Estat
+
+**CODI IMPLEMENTAT EN BRANCA / CUTOVER I GATES IMPLEMENTATS / CI REAL PENDENT /
+E2E PREPRODUCCIÓ PENDENT.**
