@@ -26,6 +26,15 @@ final class IncidentPanelIntranetMenuPreflightContractTest
         Assert::stringContainsString("'read_only' => true", $source);
         Assert::stringContainsString("'environment' => \$environment", $source);
         Assert::stringContainsString("getenv('SIF_ENV')", $source);
+        Assert::stringContainsString('SifInternalIncidentClient.php', $source);
+        Assert::stringContainsString('SifPanelLaunchToken.php', $source);
+        Assert::stringContainsString("'bridge' => bridgeEvidence", $source);
+        Assert::stringContainsString('uc-008-intranet-bridge-contract', $source);
+        Assert::stringContainsString('internal_client_contract', $source);
+        Assert::stringContainsString('panel_launch_contract', $source);
+        Assert::stringContainsString('same_origin_surface_contract', $source);
+        Assert::stringContainsString('internal_credential_strength', $source);
+        Assert::stringContainsString('panel_credential_strength', $source);
 
         foreach ([
             'INSERT INTO apartats',
