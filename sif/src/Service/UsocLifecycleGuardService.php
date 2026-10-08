@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 
@@ -64,7 +65,7 @@ final class UsocLifecycleGuardService
                     'invoice_uuid' => null,
                     'invoice_status' => 'NOT_ISSUED',
                     'payment_status' => 'PENDING',
-                    'total' => number_format((float) ($case['ENTITY_AMOUNT'] ?? 0), 2, '.', ''),
+                    'total' => $this->money($case['ENTITY_AMOUNT'] ?? '0.00'),
                     'charged' => '0.00',
                     'refunded' => '0.00',
                     'net_paid' => '0.00',
@@ -107,16 +108,19 @@ final class UsocLifecycleGuardService
         $payments->execute([$uuidInvoice]);
         $money = $payments->fetch(\PDO::FETCH_ASSOC) ?: [];
 
-        $charged = number_format((float) ($money['CHARGED'] ?? 0), 2, '.', '');
-        $refunded = number_format((float) ($money['REFUNDED'] ?? 0), 2, '.', '');
-        $netPaid = number_format(max(0, (float) $charged - (float) $refunded), 2, '.', '');
+        $charged = $this->money($money['CHARGED'] ?? '0.00');
+        $refunded = $this->money($money['REFUNDED'] ?? '0.00');
+        $netPaid = DecimalAmount::format(max(
+            0,
+            DecimalAmount::cents($charged) - DecimalAmount::cents($refunded)
+        ));
 
         return [
             'role' => $role,
             'invoice_uuid' => (string) $invoice['UUID_FACTURA'],
             'invoice_status' => strtoupper(trim((string) $invoice['ESTAT_FACTURA'])),
             'payment_status' => strtoupper(trim((string) $invoice['ESTAT_COBRAMENT'])),
-            'total' => number_format((float) $invoice['TOTAL'], 2, '.', ''),
+            'total' => $this->money($invoice['TOTAL'] ?? '0.00'),
             'charged' => $charged,
             'refunded' => $refunded,
             'net_paid' => $netPaid,
@@ -145,5 +149,14 @@ final class UsocLifecycleGuardService
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    private function money(mixed $value): string
+    {
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::conflict('Invalid stored USOC lifecycle monetary value');
+        }
+    }
+
     }
 }
