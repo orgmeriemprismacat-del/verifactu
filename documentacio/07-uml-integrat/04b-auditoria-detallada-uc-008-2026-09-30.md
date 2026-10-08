@@ -1,5 +1,8 @@
 # Auditoria detallada UC-008 · Gestionar incidència SIF · 2026-09-30
 
+
+> **VIGÈNCIA:** auditoria històrica del 30/09/2026. Les conclusions del tall es conserven com a evidència, però l'estat vigent del UC-008 és el document [revalidació + hardening 08/10](uc-008-revalidacio-main-2026-10-08.md).
+
 **Repositori auditat:** `orgmeriemprismacat-del/verifactu`  
 **Branca de referència:** `main`  
 **Objectiu:** reconciliar fitxa funcional, implementació PHP/JS, UML ACTUAL/FINAL, proves, traçabilitat i pendents reals del UC-008.
