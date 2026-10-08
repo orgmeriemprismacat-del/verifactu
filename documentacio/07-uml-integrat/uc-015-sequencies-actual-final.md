@@ -281,6 +281,23 @@ Note over CA,PA: cap capability cookie amb Path=/ajax/
 ```
 
 
+## 1.7. Verificació de resposta de la intenció — SEC-015-07
+
+```mermaid
+sequenceDiagram
+participant C as Checkout PACK
+participant S as SIF intent API
+participant R as Redsys
+C->>S: create(DS_ORDER,IDPAG,PACK,SOURCE_ID,amount,EUR,terminal,snapshot)
+S-->>C: uuid + contracte normalitzat + PENDING
+C->>C: comparar tots els camps amb PackPaymentGate
+alt qualsevol divergència
+ C-->>C: PACK_INTENT_CONTRACT_MISMATCH
+else contracte exacte
+ C->>R: construir TPV
+end
+```
+
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
 Les dues còpies productives de `realitzaPagamentPackAutomatic.php` han estat **eliminades físicament** el 02/10. No existeix ja una seqüència ACTUAL de cobrament PACK al callback legacy.
@@ -416,7 +433,7 @@ end
 - Checkout → intenció SIF: implementat.
 - Ledger per inscripció: implementat i cablejat al worker.
 - Outbox: implementat i cablejat al worker.
-- Codi/doc intern UC-015: reconciliat, incloses les fronteres SEC-015-01/02/03/04/05/06. PR #171 acredita SEC-015-01 amb **121/0** selectiu i **1305/0** global. PR #216 incorpora SEC-015-02 i l'acceptació dirigida `claimByDsOrder/runOneForDsOrder`; resta CI executada, cutover dels enllaços legacy ja emesos i acceptació navegador/Redsys amb `DS_ORDER` real. Després cal acreditar també el transport/cutover real de l'outbox PACK.
+- Codi/doc intern UC-015: reconciliat, incloses les fronteres SEC-015-01/02/03/04/05/06/07. PR #171 acredita SEC-015-01 amb **121/0** selectiu i **1305/0** global. PR #216 incorpora SEC-015-02 i l'acceptació dirigida `claimByDsOrder/runOneForDsOrder`; resta CI executada, cutover dels enllaços legacy ja emesos i acceptació navegador/Redsys amb `DS_ORDER` real. Després cal acreditar també el transport/cutover real de l'outbox PACK.
 
 
 ## 7. Reconciliació 2026-10-04
