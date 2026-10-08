@@ -389,6 +389,42 @@ final class SifPaymentWorkspaceTest
         Assert::same(false, $decision['mutation_allowed']);
     }
 
+    public function testExplicitClaimPaymentIsRoutedToDedicatedUc024WithoutMutation(): void
+    {
+        $decision = \SifPaymentWorkspace::decide(
+            $this->context('100.00'),
+            [
+                'operation' => 'PAY',
+                'amount' => '100.00',
+                'method' => 'TRANSFERENCIA',
+                'is_claim' => true,
+            ]
+        );
+
+        Assert::same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+        Assert::same('UC-24', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testClaimInvoiceVariantCannotUseGenericUc002Writer(): void
+    {
+        $context = $this->context('100.00');
+        $context['flow_variant'] = 'RECLAMACIO';
+
+        $decision = \SifPaymentWorkspace::decide(
+            $context,
+            [
+                'operation' => 'PAY',
+                'amount' => '100.00',
+                'method' => 'TRANSFERENCIA',
+            ]
+        );
+
+        Assert::same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+        Assert::same('UC-24', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
     public function testCompensationUsesSpecificCreditRoute(): void
     {
         $decision = \SifPaymentWorkspace::decide(
