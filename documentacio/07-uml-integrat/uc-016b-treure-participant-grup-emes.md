@@ -310,3 +310,22 @@ Això evita que UC-016B mantingui una segona lògica productiva de refund/saldo
 paral·lela a UC-027/072. Els coordinadors de la PR #234 resten útils per
 proves de saga i classificació, però la via productiva prevista és la baixa
 canònica existent.
+
+
+### Reconciliació de seguretat — DIRECT_COORDINATOR_NON_EXECUTOR
+
+El `GroupParticipantRemovalCoordinator` ja no injecta ni pot invocar serveis
+de rectificació, refund, saldo, ledger exit o mutació acadèmica.
+
+La seva única responsabilitat és:
+
+1. revalidar fingerprint i decisió;
+2. congelar el pla al journal idempotent;
+3. exigir `execution_mode=CANONICAL_CANCELLATION`;
+4. deixar l'execució en `WAITING_EXTERNAL / CANONICAL_CANCELLATION`.
+
+Els efectes productius passen exclusivament per UC-027/072. Això elimina un
+camí alternatiu que podria haver executat la baixa acadèmica abans d'acabar la
+fase econòmica/fiscal.
+
+`DIRECT_COORDINATOR_NON_EXECUTOR`
