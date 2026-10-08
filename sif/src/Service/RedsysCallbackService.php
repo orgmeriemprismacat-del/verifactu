@@ -173,7 +173,7 @@ final class RedsysCallbackService
                 'message' => $message === false ? $reasonCode : $message,
                 'severity' => 'HIGH',
                 'correlation_id' => 'REDSYS_CALLBACK_REVIEW:' . $dsOrder,
-                'idempotency_key' => 'INCIDENT|REDSYS_CALLBACK_REVIEW|ORDER:' . $dsOrder,
+                'idempotency_key' => 'INCIDENT|REDSYS_CALLBACK_REVIEW|ORDER:' . $dsOrder . '|REASON:' . $reasonCode,
                 'reason_code' => $reasonCode,
             ]);
 
