@@ -19,6 +19,7 @@ $qualifiedEnvironment = in_array(
 
 $internalApi = $config['internal_api'] ?? [];
 $rectification = $config['rectification'] ?? [];
+$fiscalCorrection = $config['fiscal_correction'] ?? [];
 $issuer = $config['issuer'] ?? [];
 $aeat = $config['aeat'] ?? [];
 $documents = $config['documents'] ?? [];
@@ -29,6 +30,17 @@ $roles = array_values(array_filter(
         (array) ($rectification['write_roles'] ?? [])
     ),
     static fn (string $role): bool => $role !== ''
+));
+
+$classificationRoles = array_values(array_filter(
+    array_map(
+        static fn (mixed $role): string => trim((string) $role),
+        (array) ($fiscalCorrection['write_roles'] ?? [])
+    ),
+    static fn (string $role): bool => $role !== ''
+));
+$classificationPolicyVersion = trim((string) (
+    $fiscalCorrection['policy_version'] ?? ''
 ));
 
 $issuerNif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
@@ -46,10 +58,17 @@ $dompdfAvailable = class_exists('Dompdf\\Dompdf')
 $checks = [
     'uc005_feature_enabled' => ($rectification['enabled'] ?? false) === true,
     'uc005_write_roles_configured' => $roles !== [],
+    'uc074_feature_enabled' => ($fiscalCorrection['enabled'] ?? false) === true,
+    'uc074_write_roles_configured' => $classificationRoles !== [],
+    'uc074_policy_version_configured' => $classificationPolicyVersion !== ''
+        && mb_strlen($classificationPolicyVersion, 'UTF-8') <= 40,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
     'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
     'rectification_signed_path_configured' => trim((string) (
         $internalApi['rectification_signed_path'] ?? ''
+    )) !== '',
+    'fiscal_correction_signed_path_configured' => trim((string) (
+        $internalApi['fiscal_correction_signed_path'] ?? ''
     )) !== '',
     'issuer_nif_configured' => $issuerNif !== '' && $issuerNif !== 'G00000000',
     'issuer_name_configured' => $issuerName !== '',
@@ -76,6 +95,9 @@ $checks = [
     ),
     'document_dispatcher_available' => class_exists(
         \Prisma\Sif\Service\VerifactuFiscalDocumentRenderer::class
+    ),
+    'uc074_classifier_available' => class_exists(
+        \Prisma\Sif\Service\FiscalCorrectionClassifier::class
     ),
     'aeat_system_name_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['system_name'] ?? '')) !== '',
