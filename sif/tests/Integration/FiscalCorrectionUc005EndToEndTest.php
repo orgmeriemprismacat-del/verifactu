@@ -255,6 +255,65 @@ final class FiscalCorrectionUc005EndToEndTest
         );
     }
 
+    public function testUc005RejectsDecisionWhenAeatBecomesRejectedAfterApproval(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|UC005|AEAT-REJECTED-AFTER-APPROVAL',
+            ])
+        );
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $decision = $this->classifier($db)->approveRectification(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5'),
+            $original['uuid_factura'],
+            $correction,
+            [
+                'reason_code' => 'AMOUNT_DECREASE',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+            ]
+        );
+
+        $db->prepare(
+            "UPDATE factura SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?"
+        )->execute([$original['uuid_factura']]);
+        $db->prepare(
+            "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED'
+             WHERE UUID_FACTURA = ?"
+        )->execute([$original['uuid_factura']]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalCorrectionDecisionResolver(
+                new FiscalCorrectionDecisionRepository(),
+                new FiscalCorrectionDecisionGuard(),
+                null,
+                'DEC-AEAT-CORR-2026-10-04',
+                'TEST',
+                true
+            ))->resolve(
+                $db,
+                $decision['decision_event_uuid'],
+                $original['uuid_factura'],
+                $correction
+            ),
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R'"
+            )->fetchColumn()
+        );
+    }
+
     private function classifier(\PDO $db): FiscalCorrectionClassifier
     {
         return new FiscalCorrectionClassifier(
