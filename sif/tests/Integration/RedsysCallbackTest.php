@@ -87,6 +87,12 @@ final class RedsysCallbackTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM redsys_payment_intent WHERE DS_ORDER='ORDERQUEUECONFLICT'"
+            )->fetchColumn()
+        );
     }
 
     public function testUnknownOrderIsRejectedBeforeNotificationAndJob(): void
@@ -136,6 +142,13 @@ final class RedsysCallbackTest
 
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM redsys_payment_intent WHERE DS_ORDER='ORDERQUEUE4'"
+            )->fetchColumn()
+        );
     }
 
     public function testCallbackIgnoresExternalIdpagAndUsesIntent(): void
@@ -239,6 +252,12 @@ final class RedsysCallbackTest
             'REVIEW',
             (string) $db->query(
                 "SELECT STATUS FROM redsys_notifications WHERE DS_ORDER='EXPIRED00001'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM redsys_payment_intent WHERE DS_ORDER='EXPIRED00001'"
             )->fetchColumn()
         );
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
