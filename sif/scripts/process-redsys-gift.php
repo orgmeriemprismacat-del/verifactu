@@ -9,10 +9,10 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
-use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\GiftAeatInvoicePayloadEnricher;
 use Prisma\Sif\Service\GiftPaymentNotificationService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
@@ -42,8 +42,19 @@ if ($dsOrder === '' || $selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
+    $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+    if (!is_array($intent)
+        || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'REGAL'
+    ) {
+        throw new RuntimeException('REGAL Redsys intent not found');
+    }
+    $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+    if (!is_array($snapshot)) {
+        throw new RuntimeException('Invalid REGAL Redsys intent snapshot');
+    }
+    assertGiftSelectorMatchesSnapshot($snapshot, $selector);
+
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
         new InvoicePayloadValidator(),
@@ -54,7 +65,7 @@ try {
     );
     $service = new RedsysGiftInvoiceService(
         $notifications,
-        new LegacyGiftSnapshotRepository(),
+        new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository(),
         new LegacyGiftInvoicePayloadBuilder(
                 new GiftAeatInvoicePayloadEnricher(
                     (array) ($config['issuer'] ?? []),
@@ -69,21 +80,7 @@ try {
         )
     );
 
-    if (($selector['type'] ?? '') === 'id') {
-        $result = $service->issueByGiftIdFromValidatedNotification(
-            $sifDb,
-            $legacyDb,
-            $dsOrder,
-            (int) ($selector['value'] ?? 0)
-        );
-    } else {
-        $result = $service->issueByGiftCodeFromValidatedNotification(
-            $sifDb,
-            $legacyDb,
-            $dsOrder,
-            (string) ($selector['value'] ?? '')
-        );
-    }
+    $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
 
     $result['legacy_sync_executed'] = false;
     unset($result['legacy_sync']);
@@ -122,4 +119,29 @@ function parseGiftArgs(array $args): array
     }
 
     return [$dsOrder, $selector];
+}
+
+
+function assertGiftSelectorMatchesSnapshot(array $snapshot, array $selector): void
+{
+    $gift = $snapshot['gift'] ?? null;
+    if (!is_array($gift)) {
+        throw new RuntimeException('Missing gift block in frozen Redsys snapshot');
+    }
+
+    if (($selector['type'] ?? '') === 'id') {
+        $expected = (int) ($selector['value'] ?? 0);
+        $actual = (int) ($gift['ID'] ?? $gift['id'] ?? 0);
+        if ($expected <= 0 || $actual <= 0 || $expected !== $actual) {
+            throw new RuntimeException('Gift ID does not match frozen Redsys snapshot');
+        }
+
+        return;
+    }
+
+    $expected = trim((string) ($selector['value'] ?? ''));
+    $actual = trim((string) ($gift['CODI'] ?? $gift['code'] ?? $gift['codi'] ?? ''));
+    if ($expected === '' || $actual === '' || !hash_equals($actual, $expected)) {
+        throw new RuntimeException('Gift code does not match frozen Redsys snapshot');
+    }
 }
