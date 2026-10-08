@@ -114,6 +114,19 @@ final class GroupParticipantRemovalCoordinator
         }
 
         $uuidExecution = (string) $execution['UUID_EXECUTION'];
+
+        if (($plan['execution_mode'] ?? '') === 'CANONICAL_CANCELLATION') {
+            return $this->waitExternal(
+                $sifDb,
+                $uuidExecution,
+                'CANONICAL_CANCELLATION',
+                $actualFingerprint,
+                $plan,
+                [],
+                'UC-016B must execute through the canonical UC-027/072 cancellation engine before any academic mutation'
+            );
+        }
+
         $idpag = isset($execution['IDPAG']) ? (int) $execution['IDPAG'] : null;
         $results = [];
         $order = 1;
