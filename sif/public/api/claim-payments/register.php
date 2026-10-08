@@ -82,9 +82,9 @@ try {
         $payload['source_inscription_id'] ?? null,
         'Invalid claim payment inscription ID'
     );
-    $claimCaseId = claimPaymentIdentifier(
+    $claimCaseId = claimPaymentCaseReference(
         $payload['claim_case_id'] ?? null,
-        'claim case id'
+        $sourceInscriptionId
     );
     $externalReceiptType = claimPaymentExternalReceiptType(
         $payload['external_receipt_type'] ?? null
@@ -326,6 +326,13 @@ try {
 
     if ($debtClaimResolution !== null) {
         $result['debt_claim_resolution'] = $debtClaimResolution;
+        if (($debtClaimResolution['case_found'] ?? false) === true
+            && is_array($debtClaimResolution['case'] ?? null)
+        ) {
+            $result['canonical_claim_case_uuid'] = (string) (
+                $debtClaimResolution['case']['uuid_case'] ?? ''
+            );
+        }
     }
 
     $legacyAuditBase = [
@@ -456,6 +463,32 @@ function claimPaymentAuditEnvironment(string $environment): string
         'migration' => 'MIGRATION',
         default => 'DEVELOPMENT',
     };
+}
+
+
+function claimPaymentCaseReference(
+    mixed $value,
+    int $sourceInscriptionId
+): string {
+    $identifier = claimPaymentIdentifier($value, 'claim case id');
+
+    if (preg_match(
+        '/^LEGACY-INSC:(\d+):(FIRST|COURSE_END|FINAL|DEFAULTER)$/D',
+        $identifier,
+        $matches
+    ) !== 1) {
+        throw SifException::validation(
+            'Invalid claim case reference'
+        );
+    }
+
+    if ((int) $matches[1] !== $sourceInscriptionId) {
+        throw SifException::conflict(
+            'Claim case reference does not match source inscription'
+        );
+    }
+
+    return $identifier;
 }
 
 
