@@ -88,7 +88,7 @@ Camps proposats:
 | `ALLOCATION_KIND` | `FULL`, `PARTIAL`, `REFERENCE` |
 | `COVERED_CENTS` | import cobert si és parcial |
 | `BILLING_NIF_CIF` | receptor/pagador fiscal |
-| `STATUS` | `ACTIVE`, `SUPERSEDED`, `RELEASED` · `SUPERSEDED` conserva genealogia i no equival a origin lliure |
+| `STATUS` | `ACTIVE`, `SUPERSEDED`, `REVIEW` · no hi ha `RELEASED` automàtic: una cobertura fiscal rectificada/cancel·lada conserva genealogia i no converteix l'origen en lliure |
 | `REASON_CODE` | justificació de l'excepció |
 | `CREATED_BY` | actor |
 | `CORRELATION_ID` | traça |
@@ -212,7 +212,7 @@ Cal resposta explícita per:
 4. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
 5. **packs:** resolt per al flux actual: cada component és `INSCRIPCIO/ORIGIN`; la relació `PACK` és agregadora i no reemplaça el claim dels components.
 6. **canvi de curs:** resolt per al flux `RECTIFY_AND_REISSUE`: l'origin original conserva genealogia i la factura reemesa ha de reclamar la nova inscripció destí.
-7. **cancel·lació:** una cancel·lació funcional no allibera per si sola el claim fiscal; només una política fiscal explícita pot marcar-lo `SUPERSEDED`/substituït.
+7. **cancel·lació — RESOLT:** una cancel·lació funcional, un refund o la baixa acadèmica **no alliberen** el claim fiscal. Si hi ha factura, `EnrollmentCancellationExecutionService` exigeix resolució fiscal abans de completar la cancel·lació; una rectificativa pot marcar la cobertura com `SUPERSEDED`, però l'origen continua amb genealogia fiscal i no torna a estat lliure.
 8. **migracions històriques:** quines s'han de tractar com a cobertura activa?
 
 Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes o, pitjor, permetre duplicació fiscal amb una excepció massa ampla.
@@ -236,7 +236,7 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; split payer genèric queda explícitament **NO SUPORTAT / NEEDS_REVIEW** fins definir contracte, i resta concretar release/supersession d'alguns cancel·lats històrics;
+- regles de negoci d'excepcions: **PRÀCTICAMENT TANCADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys, canvi de curs/reemissió i lifecycle de cancel·lació ja tenen semàntica executable; split payer genèric queda explícitament **NO SUPORTAT / NEEDS_REVIEW** fins definir contracte;
 - `coverage_context` Redsys curs: **IMPLEMENTAT COM A METADADA SEPARADA + TESTS**, sense modificar el payload fiscal ni el seu hash;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA** fins validar en preproducció la capacitat exacta dels casos `ALLOCATED/REVIEW_REQUIRED` i resoldre split payer genèric;
 - concurrència intercanal real: **PENDENT**.
