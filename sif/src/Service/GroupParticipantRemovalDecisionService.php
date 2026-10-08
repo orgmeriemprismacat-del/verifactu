@@ -174,6 +174,7 @@ final class GroupParticipantRemovalDecisionService
 
         return [
             'executable' => true,
+            'execution_mode' => 'CANONICAL_CANCELLATION',
             'participant_id' => $idInsc,
             'repricing_policy' => $repricingPolicy,
             'fiscal_action' => $fiscalAction,
