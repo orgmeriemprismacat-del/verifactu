@@ -335,15 +335,15 @@ final class Uc007IntranetBoundaryTest
             $authorization
         );
         Assert::stringContainsString(
-            "if ($strict && ($configuredRaw === false || trim((string) $configuredRaw) === ''))",
+            "if (\$strict && (\$configuredRaw === false || trim((string) \$configuredRaw) === ''))",
             $authorization
         );
         Assert::stringContainsString(
-            "if ($strict && $origin === '' && $referer === '')",
+            "if (\$strict && \$origin === '' && \$referer === '')",
             $authorization
         );
         Assert::stringContainsString(
-            "if ($requestedWith !== 'xmlhttprequest')",
+            "if (\$requestedWith !== 'xmlhttprequest')",
             $authorization
         );
 
