@@ -24,6 +24,8 @@ use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\RedsysCoveredInvoicePaymentService;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysPackInvoiceService;
 
@@ -69,6 +71,17 @@ try {
         null,
         $beforePaymentCoverage
     );
+    $coveredInvoicePayments = new RedsysCoveredInvoicePaymentService(
+        $beforePaymentCoverage,
+        new PaymentService(
+            new TransactionRunner($sifDb),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        )
+    );
     $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
     if (!is_array($intent) || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'PACK') {
         throw new RuntimeException('PACK Redsys intent not found');
@@ -89,7 +102,8 @@ try {
         ),
         new PackEnrollmentFundAllocationService(
             new EnrollmentFundMovementRepository(new UuidGenerator())
-        )
+        ),
+        $coveredInvoicePayments
     );
 
     $result = $service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
