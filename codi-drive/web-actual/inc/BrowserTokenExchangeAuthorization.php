@@ -10,20 +10,21 @@ final class BrowserTokenExchangeAuthorization
         }
 
         $allowedOrigins = self::allowedOrigins();
-        $origin = self::canonicalOrigin(
-            trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''))
-        );
-        $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-        $refererOrigin = $referer === '' ? null : self::canonicalOrigin($referer);
+        $originRaw = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $origin = self::canonicalOrigin($originRaw);
+        $refererRaw = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+        $refererOrigin = self::canonicalOrigin($refererRaw);
         $fetchSite = strtolower(trim((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '')));
 
-        if ($origin !== null) {
-            if (!in_array($origin, $allowedOrigins, true)) {
+        if ($originRaw !== '') {
+            if ($origin === null || !in_array($origin, $allowedOrigins, true)) {
                 throw new RuntimeException('Origen de petició no autoritzat', 403);
             }
         }
-        elseif ($refererOrigin !== null) {
-            if (!in_array($refererOrigin, $allowedOrigins, true)) {
+        elseif ($refererRaw !== '') {
+            if ($refererOrigin === null
+                || !in_array($refererOrigin, $allowedOrigins, true)
+            ) {
                 throw new RuntimeException('Origen de petició no autoritzat', 403);
             }
         }
