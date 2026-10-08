@@ -116,6 +116,9 @@ $checks = [
     'uc074_scope_resolver_available' => class_exists(
         \Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver::class
     ),
+    'rectification_type_compatibility_available' => class_exists(
+        \Prisma\Sif\Service\FiscalRectificationTypeCompatibility::class
+    ),
     'uc074_source_fingerprint_available' => class_exists(
         \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint::class
     ),
