@@ -36,7 +36,8 @@ final class FiscalCorrectionClassifier
         private string $policyVersion,
         private ?OperationalEventRepository $operationalEvents = null,
         private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null,
-        private ?FiscalCorrectionSourceGuard $sourceGuard = null
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null,
+        private ?FiscalRectificationTypeCompatibility $typeCompatibility = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         $this->policyVersion = trim($this->policyVersion);
@@ -51,6 +52,7 @@ final class FiscalCorrectionClassifier
         }
         $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
         $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
+        $this->typeCompatibility ??= new FiscalRectificationTypeCompatibility();
     }
 
     public function approveRectification(
@@ -89,6 +91,10 @@ final class FiscalCorrectionClassifier
                 true
             );
             $this->sourceGuard->assertUsable($invoice, $originalFiscalRecord);
+            $this->typeCompatibility->assertCompatible(
+                $invoice,
+                $classification['invoice_type']
+            );
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice,
