@@ -106,6 +106,8 @@ final class IncidentPanelUiContractTest
         Assert::stringContainsString('data-intranet-base=', $index);
         Assert::stringContainsString('intranet_base_url', $index);
         Assert::stringContainsString('SIF_INTRANET_BASE_URL', $config);
+        Assert::stringContainsString('SIF_PANEL_SESSION_MAX_AGE', $config);
+        Assert::stringContainsString('incident_session_ttl_seconds', $index);
         Assert::stringContainsString("'preproduction' => 'https://intranet-pre.prisma.cat'", $config);
         Assert::stringContainsString("'preproduction' => 'intranet-pre.prisma.cat'", $index);
         Assert::stringContainsString("'test' => 'intranet-test.prisma.cat'", $index);
