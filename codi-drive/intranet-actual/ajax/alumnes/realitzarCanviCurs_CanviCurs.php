@@ -309,6 +309,22 @@ try {
         'compensació'
     );
     $uuidCredit = trim((string) ($_POST['sif_uuid_credit'] ?? ''));
+    $refundConfirmed = filter_var(
+        $_POST['sif_refund_confirmed'] ?? false,
+        FILTER_VALIDATE_BOOL
+    );
+    $refundMethod = strtoupper(trim((string) (
+        $_POST['sif_refund_method'] ?? ''
+    )));
+    $refundReference = trim((string) (
+        $_POST['sif_refund_reference'] ?? ''
+    ));
+    $refundMovementDate = trim((string) (
+        $_POST['sif_refund_movement_date'] ?? ''
+    ));
+    $refundBank = trim((string) (
+        $_POST['sif_refund_bank'] ?? ''
+    ));
 
     if ($cursC === '' || $motiuCanvi === '') {
         http_response_code(422);
@@ -429,10 +445,10 @@ try {
         );
     }
 
-    if ($status !== 'ACADEMIC_PENDING') {
+    if (!in_array($status, ['ECONOMIC_PENDING', 'ACADEMIC_PENDING'], true)) {
         http_response_code(409);
         throw new RuntimeException(
-            'Error: el canvi SIF no està preparat per a la fase acadèmica. Event: ' . $uuidEvent
+            'Error: el canvi SIF no està preparat per continuar. Event: ' . $uuidEvent
         );
     }
 
@@ -463,11 +479,14 @@ try {
     );
 
     $existingProjection = findLegacyCourseChangeTargetByEvent($uuidEvent);
-    if ($existingProjection !== null && !$existingProjection['completed']) {
+    if ($status === 'ECONOMIC_PENDING'
+        && $existingProjection !== null
+        && $existingProjection['completed']
+    ) {
         http_response_code(409);
         throw new RuntimeException(
-            'Error: existeix una execució acadèmica parcial o ambigua per aquest event SIF. '
-            . 'No es repetirà automàticament. Cal reconciliació manual. Event: ' . $uuidEvent
+            'Error: la projecció acadèmica consta completada abans de l\'economia SIF. '
+            . 'Cal reconciliació manual. Event: ' . $uuidEvent
         );
     }
 
@@ -491,19 +510,82 @@ try {
                 'true',
                 $tipusDesc,
                 $validDesc,
+                true,
                 true
             );
         } finally {
             ob_end_clean();
         }
 
-        if (!is_int($targetEnrollmentId) && !ctype_digit((string) $targetEnrollmentId)) {
+        if (!is_int($targetEnrollmentId)
+            && !ctype_digit((string) $targetEnrollmentId)
+        ) {
             throw new RuntimeException(
-                'Error: l\'adapter acadèmic no ha retornat la inscripció destí.'
+                'Error: l\'adapter acadèmic no ha reservat la inscripció destí.'
             );
         }
         $targetEnrollmentId = (int) $targetEnrollmentId;
-        markLegacyCourseChangeAcademicComplete($targetEnrollmentId, $uuidEvent);
+        $existingProjection = [
+            'id' => $targetEnrollmentId,
+            'completed' => false,
+        ];
+    }
+
+    if ($status === 'ECONOMIC_PENDING') {
+        $economic = $client->completeCourseChangeEconomic(
+            $actorId,
+            $roles,
+            [
+                'uuid_event' => $uuidEvent,
+                'target_enrollment_id' => $targetEnrollmentId,
+                'refund' => [
+                    'confirmed' => $refundConfirmed,
+                    'method' => $refundMethod,
+                    'reference' => $refundReference,
+                    'movement_date' => $refundMovementDate,
+                    'bank' => $refundBank !== '' ? $refundBank : null,
+                ],
+            ]
+        );
+
+        if (!sifCourseChangeResponseOk($economic)
+            || strtoupper((string) ($economic['status'] ?? ''))
+                !== 'ACADEMIC_PENDING'
+        ) {
+            $economicStatus = (int) ($economic['_http_status'] ?? 409);
+            http_response_code(
+                $economicStatus >= 400 && $economicStatus <= 599
+                    ? $economicStatus
+                    : 409
+            );
+            throw new RuntimeException(
+                'Error: no s\'ha pogut completar l\'economia UC-006 del canvi. '
+                . 'La projecció destí queda reservada però no s\'ha modificat Moodle. '
+                . 'Event: ' . $uuidEvent
+            );
+        }
+
+        unset($economic['_http_status']);
+        $confirmed = $economic;
+        $status = 'ACADEMIC_PENDING';
+    }
+
+    if (!$existingProjection['completed']) {
+        ob_start();
+        try {
+            $_SESSION['intranet']->finalitzarCanviCursSif_modalCanviCurs(
+                $idInsc,
+                $targetEnrollmentId,
+                $motiuCanvi,
+                $uuidEvent
+            );
+        } finally {
+            ob_end_clean();
+        }
+        markLegacyCourseChangeAcademicComplete(
+            $targetEnrollmentId,
+            $uuidEvent
+        );
     }
 
     $completed = $client->completeCourseChangeAcademic($actorId, $roles, [
