@@ -147,7 +147,7 @@ if (Autoritzat?) then (Sí)
         job, worker, PDF/QR, storage privat i download.
         Status/download UC-004 ja implementats.
         Pendent validació E2E/normativa
-        i sync llegada post-COMMIT si encara cal.
+        No cal sync fiscal llegada; només projecció no fiscal opcional.
       end note
     endif
   else (No)
@@ -471,7 +471,7 @@ end note
   note right
     Després del COMMIT s'encola document_job.
     Worker/render PDF+QR/storage/download existeixen.
-    Status/download UC-004 ja implementats; pendent E2E/normativa i sync llegada si cal.
+    Status/download UC-004 ja implementats; pendent E2E/normativa. No cal sync fiscal llegada.
   end note
 stop
 @enduml
@@ -551,6 +551,6 @@ stop
 ## 10. Estat
 
 - **ACTUAL HISTÒRIC:** reconstruït estàticament des del circuit llegat substituït; el mutador fiscal ja no és executable i retorna 410.
-- **FINAL:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, fingerprint, claim UC-004, `operational_event`, `sif_audit_event` i pipeline **document_job → worker → PDF/QR → storage privat → polling READY → download UC-004** estan implementats al codi. Continuen pendents la matriu d'excepcions/claim compartit del classificador transversal, la validació E2E/normativa i sync llegada post-COMMIT si s'ha de conservar.
+- **FINAL:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, fingerprint, claim UC-004, `operational_event`, `sif_audit_event` i pipeline **document_job → worker → PDF/QR → storage privat → polling READY → download UC-004** estan implementats al codi. La matriu transversal coneguda també està implementada/testejada; continuen pendents el claim intercanal compartit i la validació E2E/normativa. No cal sync fiscal llegada.
 - **Execució de proves:** el PR #111 tenia els quatre checks verds abans del darrer cutover; cal conservar el rerun de la punta actual com a evidència final.
 - **Integració pantalla UC-004 → SIF:** **IMPLEMENTADA AL CODI**; pendent E2E/preproducció.
