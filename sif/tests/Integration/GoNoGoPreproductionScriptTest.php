@@ -121,6 +121,11 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('redsys_group_circuit_present', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
+        Assert::stringContainsString('bank_receipt_reconciliation_circuit_present', $source);
+        Assert::stringContainsString('BankReceiptPaymentService.php', $source);
+        Assert::stringContainsString('public/api/payments/bank-receipt.php', $source);
+        Assert::stringContainsString('preflight-bank-receipt.php', $source);
+        Assert::stringContainsString('payment_external_receipt_claim', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
         Assert::stringContainsString('redsys_payment_intent_table', $source);
         Assert::stringContainsString('redsys_callback_queue_table', $source);
