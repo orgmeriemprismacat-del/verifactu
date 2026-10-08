@@ -116,12 +116,14 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
             $numVisible = trim((string) ($item['num_visible'] ?? ''));
             $uuidFactura = strtolower(trim((string) ($item['uuid_factura'] ?? '')));
             $sourceDocumentHash = strtolower(trim((string) ($item['source_document_hash'] ?? '')));
+            $legacyMaterialHash = strtolower(trim((string) ($item['legacy_material_hash'] ?? '')));
             $sifMaterialHash = strtolower(trim((string) ($item['sif_material_hash'] ?? '')));
             $reviewReference = trim((string) ($item['review_reference'] ?? ''));
 
             if ($numVisible === ''
                 || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuidFactura) !== 1
                 || preg_match('/^[0-9a-f]{64}$/D', $sourceDocumentHash) !== 1
+                || preg_match('/^[0-9a-f]{64}$/D', $legacyMaterialHash) !== 1
                 || preg_match('/^[0-9a-f]{64}$/D', $sifMaterialHash) !== 1
                 || $reviewReference === ''
                 || strtoupper(trim((string) ($item['fiscal_review'] ?? ''))) !== 'MATCH'
@@ -137,6 +139,7 @@ final class HistoricalInvoiceMaterialEvidenceVerifier
                 'num_visible' => $numVisible,
                 'uuid_factura' => $uuidFactura,
                 'source_document_hash' => $sourceDocumentHash,
+                'legacy_material_hash' => $legacyMaterialHash,
                 'sif_material_hash' => $sifMaterialHash,
                 'fiscal_review' => 'MATCH',
                 'source_material_review' => 'MATCH',
