@@ -229,3 +229,11 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] Amb bloqueig explícit però query UC-007 desactivada, el guard falla tancat amb 503.
 - [x] Amb tots dos flags desactivats es conserva la compatibilitat legacy.
 - [x] `LegacyInvoiceMutationGuardTest` fixa aquest contracte.
+
+### 12.9. Cerca autoritzada i rols
+
+- [x] El `limit` s'aplica després del filtratge de visibilitat, no sobre candidats crus.
+- [x] `has_more` continua sent correcte quan hi ha factures no autoritzades entre dues autoritzades.
+- [x] `InvoiceReadRepository::search()` suporta `OFFSET` enter controlat.
+- [x] FULL/MINIMAL solapats fallen tancat.
+- [x] El preflight detecta rols FULL/MINIMAL no disjunts.
