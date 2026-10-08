@@ -108,6 +108,51 @@ final class DebtClaimLifecycleService
                 ];
             }
 
+            $pending = $this->cases->findRequestedNoticeForCase(
+                $this->db,
+                (string) $case['UUID_CASE'],
+                true
+            );
+            if ($pending !== null) {
+                $pending['_reused'] = true;
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+
+                return [
+                    'ok' => true,
+                    'allowed' => true,
+                    'should_execute' => false,
+                    'reason' => 'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+                    'case' => $this->caseResult($case),
+                    'event' => $this->eventResult($pending),
+                ];
+            }
+
+            if ($stage !== 'DEFAULTER') {
+                $applied = $this->cases->findAppliedNoticeForStage(
+                    $this->db,
+                    (string) $case['UUID_CASE'],
+                    $stage,
+                    true
+                );
+                if ($applied !== null) {
+                    $applied['_reused'] = true;
+                    if ($ownsTransaction) {
+                        $this->db->commit();
+                    }
+
+                    return [
+                        'ok' => true,
+                        'allowed' => true,
+                        'should_execute' => false,
+                        'reason' => 'ALREADY_STAGE_APPLIED',
+                        'case' => $this->caseResult($case),
+                        'event' => $this->eventResult($applied),
+                    ];
+                }
+            }
+
             $caseLastNoticeAt = $this->optionalDate(
                 $case['LAST_NOTICE_AT'] ?? null
             );
