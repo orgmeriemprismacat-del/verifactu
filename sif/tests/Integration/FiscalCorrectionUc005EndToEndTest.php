@@ -211,7 +211,7 @@ final class FiscalCorrectionUc005EndToEndTest
         );
 
         $correction = [
-            'amount' => '-40.00',
+            'amount' => '120.00',
             'reason' => 'CANVI_RECEPTOR',
             'mode' => 'SUBSTITUCIO',
             'concept' => 'Rectificacio amb receptor corregit',
@@ -324,6 +324,7 @@ final class FiscalCorrectionUc005EndToEndTest
 
         Assert::same('R4', $aeatRecord['TipoFactura']);
         Assert::same('S', $aeatRecord['TipoRectificativa']);
+        Assert::same('120.00', $aeatRecord['ImporteTotal']);
         Assert::same('120.00', $aeatRecord['ImporteRectificacion']['BaseRectificada']);
         Assert::same('0.00', $aeatRecord['ImporteRectificacion']['CuotaRectificada']);
     }
