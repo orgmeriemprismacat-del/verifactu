@@ -223,13 +223,17 @@ C --> D[Git/artifact/config/DB matches]
 D --> E[schema verified]
 E --> F[ACTIVE state coherent]
 F --> G[declaració física]
-G --> H{backup obligatori?}
-H -->|Sí| I[same env + status + integrity]
-H -->|No| J[acceptable]
-I --> K{tots true?}
+G --> H{maker-checker obligatori?}
+H -->|Sí| I[APPROVED_BY != actor activador]
+H -->|No| J[separació no exigida]
+I --> K{backup obligatori?}
 J --> K
-K -->|Sí| L[GO tècnic]
-K -->|No| M[NO-GO + failed]
+K -->|Sí| L[env + status/integrity + SHA-256 + scope + RPO/RTO + finished]
+K -->|No| M[acceptable]
+L --> N{tots true?}
+M --> N
+N -->|Sí| O[GO tècnic]
+N -->|No| P[NO-GO + failed]
 ```
 
 ### FINAL · activació
