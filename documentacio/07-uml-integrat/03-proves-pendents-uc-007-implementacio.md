@@ -97,7 +97,7 @@ Aquests checks són **estàtics**. La marca `[x]` no acredita navegador, BD, sto
 - [ ] AL-17 llegat: 2+ pàgines, fletxes esquerra/dreta funcionals.
 - [ ] AL-18 llegat: download POST inicia un únic PDF sense `ReferenceError`.
 - [ ] Confirmar que no es carrega cap `alumnes-*-sif.js` duplicat a Network/DevTools.
-- [ ] Confirmar cache-busting dels assets 1.7/2.1 en preproducció.
+- [ ] Confirmar cache-busting dels assets 1.8/2.2 en preproducció.
 
 ### Evidència CI del PR #135
 
@@ -136,11 +136,11 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 ## 9. Aïllament dev/pre/prod — 2026-10-04
 
 - [x] JS UC-007 usa `window.location.origin + "/ajax/"`.
-- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.7`.
-- [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.1`.
+- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.8`.
+- [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.2`.
 - [x] Boundary test impedeix hardcode de `https://intranet.prisma.cat/ajax/`.
 - [ ] A `intranet-pre.prisma.cat`, Network ha de mostrar totes les crides UC-007 contra `intranet-pre.prisma.cat`, mai contra producció.
-- [ ] Confirmar que els assets 1.7/2.1 existeixen realment al document root de preproducció abans d'activar flags.
+- [ ] Confirmar que els assets 1.8/2.2 existeixen realment al document root de preproducció abans d'activar flags.
 
 ## 10. F02 · comodins de cerca llegada — 2026-10-04
 
@@ -167,7 +167,7 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 - [x] `invoice_scope_role` queda resolt i provat a `InternalInvoiceScopeResolverTest` i utilitzat per UC-080.
 - [x] La UI econòmica UC-042 no intercepta `.cns-factura`; `StudentEconomicMostrarAlumneBoundaryTest` protegeix la frontera.
 - [x] `js/alumnes-factura-sif.js` ha estat retirat; `/alumnes/factura/` carrega només el mòdul canònic.
-- [x] Assets executables actuals: `alumnes-factura.js?ver=1.7` i `alumnes-mostrar-alumne.js?ver=2.1`.
+- [x] Assets executables actuals: `alumnes-factura.js?ver=1.8` i `alumnes-mostrar-alumne.js?ver=2.2`.
 
 ### 12.2. CI específic introduït per al tancament
 
