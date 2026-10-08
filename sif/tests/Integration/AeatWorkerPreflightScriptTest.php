@@ -22,6 +22,7 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('DUE_QUEUE_THRESHOLD', $source);
         Assert::stringContainsString('STALE_WORKER_LOCK', $source);
         Assert::stringContainsString('production_release_gate_ready', $source);
+        Assert::stringContainsString("'required_checks'", $source);
         Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
