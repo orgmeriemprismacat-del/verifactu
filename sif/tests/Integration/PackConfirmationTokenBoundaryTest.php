@@ -54,6 +54,54 @@ final class PackConfirmationTokenBoundaryTest
         Assert::same(false, str_contains($source, 'openssl_decrypt('));
         Assert::same(false, str_contains($source, 'hash_hmac('));
         Assert::same(false, str_contains($source, 'substr(explode('));
+
+        Assert::stringContainsString(
+            "WHERE ID=? AND TIPUS_INSC='P'",
+            $source
+        );
+        Assert::stringContainsString(
+            '$stmt->num_rows() !== 1',
+            $source
+        );
+        Assert::stringContainsString(
+            'new PagamentGrupAutomatic((int) $packIdPag)',
+            $source
+        );
+        Assert::same(
+            false,
+            str_contains(
+                $source,
+                'new PagamentGrupAutomatic($original_idInsc)'
+            )
+        );
+
+        $decode = strpos(
+            $source,
+            'PackConfirmationToken::decode($encr, $keyEncr)'
+        );
+        $lookup = strpos($source, "WHERE ID=? AND TIPUS_INSC='P'");
+        $construct = strpos(
+            $source,
+            'new PagamentGrupAutomatic((int) $packIdPag)'
+        );
+        Assert::same(true, $decode !== false && $lookup !== false && $construct !== false);
+        Assert::same(true, $decode < $lookup);
+        Assert::same(true, $lookup < $construct);
+    }
+
+    public function testSharedPaymentModelUsesRealExceptionCodesInsteadOfPlaceholders(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 3) . '/codi-drive/web-actual/PagamentGrupAutomatic.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read PagamentGrupAutomatic.php');
+        }
+
+        Assert::same(false, preg_match('/throw new Exception\(\'\',\s*x+x?\s*\)/', $source) === 1);
+        Assert::stringContainsString("throw new Exception('',1509)", $source);
+        Assert::stringContainsString("throw new Exception('',1514)", $source);
+        Assert::stringContainsString("throw new Exception('',1515)", $source);
     }
 
     public function testTokenHelperAuthenticatesIvAndCiphertextBeforeDecrypting(): void
