@@ -45,13 +45,17 @@ try {
     }
 
     $blockingCount = $multiBilling + $uc004Duplicates + $genericMulti + array_sum($unknown);
-    $claimModelReady = $blockingCount === 0;
+    $semanticModelReady = $blockingCount === 0;
+    $capacityReviewRequired = $fractionCandidates > 0;
+    $claimImplementationReady = $semanticModelReady && !$capacityReviewRequired;
 
     $result = [
         'ok' => true,
         'environment' => $env,
         'scope' => 'FISCAL_ORIGIN_CLAIM_READINESS',
-        'claim_model_ready' => $claimModelReady,
+        'semantic_model_ready' => $semanticModelReady,
+        'capacity_review_required' => $capacityReviewRequired,
+        'claim_model_ready' => $claimImplementationReady,
         'production_authorized' => false,
         'origin_count' => (int) ($audit['origin_count'] ?? 0),
         'multi_invoice_origin_count' => (int) ($audit['multi_invoice_origin_count'] ?? 0),
@@ -72,9 +76,9 @@ try {
         ],
     ];
 
-    if (!$claimModelReady) {
+    if (!$semanticModelReady) {
         $result['decision'] = 'NOT_READY_FOR_SHARED_CLAIM';
-    } elseif ($fractionCandidates > 0) {
+    } elseif ($capacityReviewRequired) {
         $result['decision'] = 'READY_AFTER_FRACTION_CAPACITY_REVIEW';
     } else {
         $result['decision'] = 'READY_FOR_EXCLUSIVE_SHARED_CLAIM_BASELINE';
@@ -85,7 +89,7 @@ try {
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     ), PHP_EOL;
 
-    exit($claimModelReady ? 0 : 2);
+    exit($claimImplementationReady ? 0 : 2);
 } catch (Throwable $exception) {
     echo json_encode([
         'ok' => false,
