@@ -108,5 +108,16 @@ try {
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     echo $bytes;
 } catch (\Throwable $exception) {
+    $code = (int) $exception->getCode();
+    $status = $code >= 400 && $code <= 599 ? $code : 500;
+
+    if ($status >= 500) {
+        JsonResponse::send([
+            'ok' => false,
+            'error' => 'SIF document service failed',
+        ], $status);
+        return;
+    }
+
     JsonResponse::fromThrowable($exception);
 }
