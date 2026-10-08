@@ -100,6 +100,35 @@ La superfície `sif-verifactu.php` i els seus AJAX/assets han de treballar amb *
 
 El handoff del panell està vinculat a l'entorn: amb `SIF_ENV=preproduction`, `SifPanelLaunchToken` només admet `pay-pre.prisma.cat`; amb `SIF_ENV=production`, només `pay.prisma.cat`. Un mismatch és un **STOP**.
 
+## 3 bis. Preflight del bridge intranet-pre
+
+Abans de consultar o modificar el menú, validar **sense fer cap HTTP ni cap mutació** que la intranet-pre està vinculada al SIF correcte:
+
+```bash
+cd codi-drive/intranet-actual
+export SIF_ENV=preproduction
+
+php preflight-sif-verifactu-bridge.php \
+  | tee uc-008-intranet-bridge-preflight.json
+```
+
+Criteri:
+
+```text
+ok=true
+scope=uc-008-intranet-bridge-preflight
+environment=preproduction
+read_only=true
+production_authorized=false
+checks.internal_client_contract=true
+checks.panel_launch_contract=true
+checks.same_origin_surface_contract=true
+```
+
+El preflight falla si l'API interna o el launch apunten a producció, si el path real no coincideix amb el path HMAC signat, si els secrets són febles o si es reintrodueixen endpoints/assets UC-008 absoluts de producció.
+
+Aquest JSON és **evidència recomanada**, però no afegeix un cinquè input al gate final: les quatre evidències obligatòries de tancament es mantenen sense canvis.
+
 ## 4. Evidència del menú a intranet-pre
 
 Des de l'arrel del codi de la intranet-pre:
@@ -280,6 +309,7 @@ El validador exigeix explícitament:
 | `uc-008-preflight.json` | recomanat | pay-pre |
 | `uc-008-e2e-read-only.json` | recomanat | pay-pre |
 | `uc-008-preproduction-evidence.json` | **sí** | pay-pre |
+| `uc-008-intranet-bridge-preflight.json` | recomanat | intranet-pre |
 | `uc-008-menu-evidence.json` | **sí** | intranet-pre |
 | `uc-008-manager-e2e-prepare.json` | recomanat | pay-pre |
 | `uc-008-manager-e2e-evidence.json` | **sí** | pay-pre |
