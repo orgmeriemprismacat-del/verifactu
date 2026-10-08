@@ -243,7 +243,8 @@ Continuen pendents **d'execució/evidència real**:
 8. generar/aprovar gate real;
 9. provar el canal productiu d'importació amb secrets/rol/release reals;
 10. aprovar/provar custody gates i custodiar els originals de producció;
-11. generar evidència material `production` i executar la reconciliació final;
-12. conservar totes les evidències.
+11. generar evidència material `production` i executar l'inventari final amb `--evidence-file`;
+12. validar l'artefacte amb `HistoricalInvoiceReconciliationEvidenceVerifier` fins a `fully_reconciled=true`;
+13. conservar totes les evidències i hashes.
 
 El suport multiemissor transversal continua fora de l'abast d'UC-011.
