@@ -54,6 +54,21 @@ final class InternalInvoiceScopeResolverTest
         );
     }
 
+    public function testOverlongConfiguredRoleFailsClosed(): void
+    {
+        $role = str_repeat('R', 81);
+        $resolver = new InternalInvoiceScopeResolver([$role], []);
+
+        Assert::throws(
+            SifException::class,
+            static fn () => $resolver->resolve([
+                'actor_id' => 'operator-long-role',
+                'roles' => [$role],
+            ]),
+            403
+        );
+    }
+
     public function testUnknownRoleAndMissingActorFailClosed(): void
     {
         $resolver = new InternalInvoiceScopeResolver(['FACTURACIO'], ['SUPORT']);
