@@ -26,6 +26,12 @@ final class RedsysUsocPreflightScriptTest
         Assert::stringContainsString('payment_transaction_table', $source);
         Assert::stringContainsString('payment_allocation_table', $source);
         Assert::stringContainsString('redsys_notifications_table', $source);
+        Assert::stringContainsString('commercial_operation_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
+        Assert::stringContainsString('usoc_commercial_stager_present', $source);
+        Assert::stringContainsString('UsocCommercialStager.php', $source);
         Assert::stringContainsString('legacy_inscripcions_table', $source);
         Assert::stringContainsString('legacy_curs_table', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
