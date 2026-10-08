@@ -1,5 +1,8 @@
 # Auditoria detallada UC-011 · Importar factura històrica
 
+> **DOCUMENT HISTÒRIC · NO USAR COM A ESTAT D'ENTREGA ACTUAL.** Aquest tall del 03/10/2026 queda superat per la [fitxa UC-011 vigent](../06-fitxes-funcionals/uc-011.md), la [traçabilitat 08/10](uc-011-tracabilitat-implementacio.md), els [UML ACTUAL/FINAL](uc-011-classes-actual-final.md) i els runbooks d'[evidència material](uc-011-evidencia-material-reconciliacio.md) i [canal productiu](uc-011-canal-productiu-gate.md). Es conserva només com a evidència de l'evolució de l'auditoria.
+
+
 **Data inicial:** 03/10/2026  
 **Reconciliació i continuació:** 04/10/2026  
 **Repositori:** orgmeriemprismacat-del/verifactu  
