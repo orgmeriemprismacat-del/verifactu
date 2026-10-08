@@ -17,7 +17,7 @@
 | UUID és identitat canònica | validator/repository/query service + deep link | S1-S3, F02 | `InvoiceQueryServiceTest` + `Uc007IntranetBoundaryTest` | IMPLEMENTAT · PASS CI INICIAL |
 | Consulta SIF no muta fiscal/econòmic | `InvoiceReadRepository` + `InvoiceQueryService` | S2 | test de zero mutació | IMPLEMENTAT · PASS CI INICIAL |
 | Descàrrega llegada UC-007 no muta `generada` | `generaFactura(...,$marcaGenerada)` + `descarregaFactura.php` | S8, F07 | `testLegacyDownloadDoesNotMutateGeneratedMarker` | CORREGIT · CI HEAD FINAL PENDENT |
-| Criteris whitelist/exactes | `InvoiceQueryCriteriaValidator` | S1/F02 | query tests + source type/id errors | IMPLEMENTAT · PASS BASE + AMPLIACIÓ CI PENDENT |
+| Criteris whitelist/exactes | `InvoiceQueryCriteriaValidator` | S1/F02 | query tests + source type/id errors | IMPLEMENTAT · TEST DE REGRESSIÓ PRESENT |
 | Cerca per inscripció pot retornar múltiples UUID | repository/query service | S3/F02 | test múltiple `SOURCE_TYPE=INSCRIPCIO` | IMPLEMENTAT · CI HEAD FINAL PENDENT |
 | Actor/rol no ve del navegador | sessió refrescada + `SifAuthenticatedActor` + HMAC | classes/S1 | `InternalApiAuthenticatorTest` + boundary | IMPLEMENTAT · PASS CI INICIAL |
 | Rol intern resol FULL/MINIMAL fail-closed | `InternalInvoiceScopeResolver` | classes/S1 | `InternalInvoiceScopeResolverTest` | IMPLEMENTAT · CI HEAD FINAL PENDENT |
