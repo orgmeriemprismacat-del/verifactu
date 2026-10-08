@@ -101,6 +101,8 @@ $checks = [
     'sif_incident_action_table' => false,
     'internal_api_request_table' => false,
     'fact_rels_table' => false,
+    'historical_invoice_legacy_coverage_table' => false,
+    'invoice_before_payment_coverage_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -351,6 +353,8 @@ try {
         'sif_incident_action',
         'internal_api_request',
         'fact_rels',
+        'historical_invoice_legacy_coverage',
+        'invoice_before_payment_coverage',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
     }
