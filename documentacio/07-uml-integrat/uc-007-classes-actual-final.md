@@ -286,6 +286,7 @@ InvoiceQueryGateway --> InternalInvoiceScopeResolver
 InvoiceQueryGateway --> InvoiceQueryService
 InvoiceQueryService --> ResolvedInvoiceVisibilityPolicy
 InvoiceQueryService --> InvoiceReadRepository : direct + resolved relations
+InvoiceReadRepository --> InvoiceReadRepository : rectifiedAncestorUuids()
 BrowserInvoicePage --> InvoiceQueryGateway : via intranet/HMAC adapters
 BrowserStudentPage --> InvoiceQueryGateway : view_by_enrollment
 BrowserInvoicePage --> InvoiceDocumentAccessService : via UC-080 adapters
@@ -301,7 +302,7 @@ StudentEconomicUiUc042 ..> BrowserStudentPage : does not intercept .cns-factura
 `InvoiceReadRepository::findResolvedRelations()` retorna:
 
 - relacions directes amb `RELATION_RESOLUTION=DIRECT`;
-- relacions heretades d'una factura original quan la factura consultada és rectificativa, amb `RELATION_RESOLUTION=RECTIFIED_ORIGIN`.
+- relacions heretades de **tots els ancestres rectificats** quan la factura consultada és rectificativa, amb `RELATION_RESOLUTION=RECTIFIED_ORIGIN`; la resolució recorre `factura_rectificacio` fins a l'original arrel i talla cicles amb un conjunt de UUID ja visitats.
 
 La resolució és de **lectura**. No duplica físicament `fact_rels` ni converteix `VISIBLE_ALUMNE` en autorització.
 
@@ -339,6 +340,6 @@ La presència de metadata/acció UC-005 a la UI no canvia la responsabilitat del
 ### 6.5. Estat documental
 
 **DOCUMENTAT:** sí.  
-**IMPLEMENTAT:** sí al `main` actual.  
+**IMPLEMENTAT:** sí a la branca de tancament del **PR #219**; pendent de merge a `main`.  
 **VERIFICAT:** estàticament i amb tests específics de query/boundary.  
 **PENDENT:** E2E/preproducció i CI del head d'entrega.
