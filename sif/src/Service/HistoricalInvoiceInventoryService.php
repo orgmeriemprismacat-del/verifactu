@@ -56,14 +56,6 @@ final class HistoricalInvoiceInventoryService
         ];
 
         foreach ($items as $item) {
-            if (($item['materially_reconciled'] ?? false) !== true) {
-                $group['materially_reconciled'] = false;
-            }
-
-            if (($item['materially_reconciled'] ?? false) !== true) {
-                $group['materially_reconciled'] = false;
-            }
-
             $status = (string) ($item['status'] ?? '');
             if ($status === 'IMPORTED_MATCH') {
                 $summary['imported_match']++;
@@ -531,6 +523,10 @@ final class HistoricalInvoiceInventoryService
                     $group['last_seq'] = $seq;
                     $group['last_num_visible'] = $item['num_visible'] ?? null;
                 }
+            }
+
+            if (($item['materially_reconciled'] ?? false) !== true) {
+                $group['materially_reconciled'] = false;
             }
 
             $status = (string) ($item['status'] ?? '');
