@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilderFactory;
+use Prisma\Sif\Service\HistoricalInvoicePreflightEvidenceVerifier;
 use Prisma\Sif\Service\HistoricalInvoiceProductionGate;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 
@@ -77,11 +78,21 @@ try {
 
         $issuerNif = strtoupper(trim((string) ($migrationConfig['issuer_nif'] ?? '')));
         $payloadHash = hash('sha256', $rawPayload);
+        $preflightEvidenceFile = trim((string) ($options['preflight_evidence_file'] ?? ''));
+        if ($preflightEvidenceFile === '') {
+            throw SifException::validation(
+                'Production historical migration requires --preflight-evidence-file'
+            );
+        }
+
+        $preflightEvidence = (new HistoricalInvoicePreflightEvidenceVerifier())
+            ->verify($preflightEvidenceFile, $payloadHash);
 
         HistoricalInvoiceProductionGate::fromConfig($config, 'production')
             ->assertProductionAllowed(
                 $batchId,
                 $payloadHash,
+                (string) $preflightEvidence['evidence_hash'],
                 $issuerNif,
                 $actorRole
             );
@@ -102,6 +113,7 @@ try {
         $productionContext = [
             'batch_id' => $batchId,
             'payload_hash' => $payloadHash,
+            'preflight_evidence_hash' => (string) $preflightEvidence['evidence_hash'],
             'actor_id' => (string) $actor['actor_id'],
             'actor_role' => $actorRole,
             'request_id' => (string) $actor['request_id'],
@@ -149,6 +161,7 @@ function migrationOptions(array $args): array
         'auth_actor_id' => null,
         'auth_roles' => null,
         'auth_signature' => null,
+        'preflight_evidence_file' => null,
     ];
 
     foreach ($args as $arg) {
@@ -162,6 +175,7 @@ function migrationOptions(array $args): array
             '--auth-actor-id=' => 'auth_actor_id',
             '--auth-roles=' => 'auth_roles',
             '--auth-signature=' => 'auth_signature',
+            '--preflight-evidence-file=' => 'preflight_evidence_file',
         ];
 
         $matched = false;
@@ -223,7 +237,7 @@ function usage(): never
     fwrite(
         STDERR,
         "Usage: php sif/scripts/process-historical-invoice-migration.php "
-        . "--payload-file=payload.json [--batch-id=...] "
+        . "--payload-file=payload.json [--batch-id=...] [--preflight-evidence-file=preflight.json] "
         . "[--auth-key-id=... --auth-timestamp=... --auth-request-id=... "
         . "--auth-actor-id=... --auth-roles=... --auth-signature=...]\n"
     );
