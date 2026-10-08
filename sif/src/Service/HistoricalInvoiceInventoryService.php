@@ -56,6 +56,10 @@ final class HistoricalInvoiceInventoryService
         ];
 
         foreach ($items as $item) {
+            if (($item['materially_reconciled'] ?? false) !== true) {
+                $group['materially_reconciled'] = false;
+            }
+
             $status = (string) ($item['status'] ?? '');
             if ($status === 'IMPORTED_MATCH') {
                 $summary['imported_match']++;
@@ -505,6 +509,7 @@ final class HistoricalInvoiceInventoryService
                     'mismatch' => 0,
                     'ambiguous' => 0,
                     'invalid_legacy' => 0,
+                    'materially_reconciled' => true,
                 ];
             }
 
@@ -548,10 +553,12 @@ final class HistoricalInvoiceInventoryService
                 ''
             );
             unset($group['legacy_total_cents']);
-            $group['reconciled'] = $group['not_imported'] === 0
+            $group['operationally_reconciled'] = $group['not_imported'] === 0
                 && $group['mismatch'] === 0
                 && $group['ambiguous'] === 0
                 && $group['invalid_legacy'] === 0;
+            $group['reconciled'] = $group['operationally_reconciled']
+                && $group['materially_reconciled'];
             $result[] = $group;
         }
 
