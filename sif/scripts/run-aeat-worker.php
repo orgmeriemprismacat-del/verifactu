@@ -11,7 +11,7 @@ use Prisma\Sif\Aeat\{
     SoapTransport
 };
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
-use Prisma\Sif\Service\AeatPreflight;
+use Prisma\Sif\Service\{AeatPreflight, InvoiceTypeCoverageAuditService};
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $aeat = $config['aeat'] ?? [];
@@ -86,6 +86,11 @@ try {
     $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
     if (in_array(false, $schemaChecks, true)) {
         throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
+    }
+
+    $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
+    if (($invoiceTypeScope['f3_absent'] ?? false) !== true) {
+        throw new \RuntimeException('SIF invoice type scope is not ready for AEAT worker.');
     }
 
     $worker = new SerialWorker(
