@@ -215,6 +215,30 @@ final class PanelLaunchSecurityTest
         }
     }
 
+    public function testExplicitRemoteLaunchIsRejectedWhenEnvironmentIsUnknown(): void
+    {
+        $previousSif = getenv('SIF_ENV');
+        $previousPrisma = getenv('PRISMA_ENV');
+
+        try {
+            putenv('SIF_ENV=local');
+            putenv('PRISMA_ENV');
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    'https://pay-test.prisma.cat/sif/incidencies/',
+                    '/sif/incidencies/',
+                    'panel-test-key',
+                    str_repeat('u', 40)
+                )
+            );
+        } finally {
+            $previousSif === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previousSif);
+            $previousPrisma === false ? putenv('PRISMA_ENV') : putenv('PRISMA_ENV=' . $previousPrisma);
+        }
+    }
+
     public function testLaunchTokenRejectsWeakSecret(): void
     {
         Assert::throws(
