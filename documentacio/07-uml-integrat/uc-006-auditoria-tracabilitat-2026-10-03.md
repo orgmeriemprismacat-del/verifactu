@@ -81,8 +81,8 @@ No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/
 | `js/alumnes-mostrar-alumne.min.js` | baixa i canvi de curs reals | IMPLEMENTAT |
 | `mostraModalDonarBaixa.php` | consulta modal baixa | IMPLEMENTAT |
 | `confirmacioBaixa_DonarBaixa.php` | mutació baixa amb POST/CSRF/permís | IMPLEMENTAT |
-| `realitzarCanviCurs_CanviCurs.php` | mutació canvi; preview SIF opcional | IMPLEMENTAT PARCIAL |
-| Adaptador devolució/saldo després de baixa/canvi | execució UC-006 | **NO LOCALITZAT** |
+| `realitzarCanviCurs_CanviCurs.php` | canvi staged amb preview/confirm SIF, `economic_complete`, projecció i `academic_complete` | **IMPLEMENTAT A BRANCA** |
+| Adaptador devolució/saldo després de baixa/canvi | execució UC-006 | **IMPLEMENTAT A BRANCA** via `EnrollmentCancellationExecutionService` i `CourseChangeEconomicExecutionService` |
 
 **Nota important:** la pàgina executa `alumnes-mostrar-alumne.min.js?ver=1.6`; el fitxer minificat és evidència de runtime i no s’ha substituït per inferències del source no minificat.
 
@@ -167,7 +167,7 @@ L'auditoria ampliada ha localitzat una base que redueix el gap de traçabilitat:
 
 La fitxa antiga deia que existien abans del commit. Els builders/serveis UC-006 examinats no exigeixen `request_id` ni `correlation_id`.
 
-**Resultat d’auditoria:** **DISSENY / PENDENT D’INTEGRACIÓ**, no “confirmat”.
+**Resultat reconciliat 08/10:** `request_id` no és universal a totes les primitives, però el canvi de curs conserva actor, rol i `correlation_id` a l’event/operational audit; la manca d’un `payment_action_event` universal és una millora de governança, no absència d’orquestració UC-006.
 
 ### 5.2 payment_action_event
 
@@ -408,22 +408,20 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 | Element | Documentat | Implementat | Verificat | Pendent |
 | --- | :---: | :---: | :---: | --- |
-| Decisió mare UC-006 | Sí | No | No | orquestrador/autorització |
-| Devolució base | Sí | Sí + `REFUND_EXIT` opcional | contrast estàtic + tests afegits | evidència externa/titular/E2E |
-| Saldo base | Sí | Sí + K/hash + `CREDIT_CREATE` | contrast estàtic + tests afegits | titular/orquestrador/E2E |
-| Compensació base | Sí | Sí + ledger destí | contrast estàtic + tests afegits | titular/identitat d'ordre/E2E |
-| Dret disponible per inscripció | Sí | `availableAmountForInscription()` | contrast estàtic + tests afegits | concurrència real/preprod |
-| Reversió transfer A→B | Sí | `reverseTransfer()` + `REVERSAL` | tests afegits; CI pendent | wiring event/actor/chain |
-| Baixa actual | Sí | Sí | contrast PHP/JS | derivació econòmica |
-| Canvi actual | Sí | Sí parcial + primitiva `INTERNAL_TRANSFER` | contrast PHP/JS + tests afegits | executar `EXCESS_TO_RESOLVE` des del coordinator |
-| Anul·lació factura actual | Sí | Sí | contrast PHP/JS | separar retorn real |
-| Classes A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Seqüències A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Activitats per pàgina A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Audit gateway UC-006 | Sí objectiu | **PARCIAL** · transfer/reversal auditats | tests afegits; CI pendent | refund/saldo/compensació/controller |
+| Decisió mare UC-006 | Sí | **Sí en baixa/canvi de curs** | contrast estàtic + tests | CI/E2E; altres superfícies per UC propi |
+| Devolució base | Sí | Sí + `REFUND_EXIT` + referència externa | contrast estàtic + tests | verificació autoritativa proveïdor/E2E |
+| Saldo base | Sí | Sí + K/hash + `CREDIT_CREATE` | contrast estàtic + tests | CI/E2E |
+| Compensació base | Sí | Sí + titularitat + ledger destí + binding target | contrast estàtic + tests | CI/E2E |
+| Dret disponible per inscripció | Sí | `availableAmountForInscription()` + proveniència | contrast estàtic + tests | prova real multi-sessió/preprod |
+| Reversió transfer A→B | Sí | `reverseTransfer()` + `REVERSAL` | tests afegits; CI pendent | política funcional fora del canvi |
+| Baixa actual | Sí | **Sí** | contrast PHP/JS + tests | E2E/preprod |
+| Canvi actual | Sí | **Sí: fiscal gate → economia → acadèmic** | contrast PHP/JS + tests | productor UC-074 + E2E/preprod |
+| Anul·lació factura actual | Sí | Sí legacy amb guards | contrast PHP/JS | separar retorn real segons UC corresponent |
+| Classes A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Seqüències A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Activitats per pàgina A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Audit gateway UC-006 | Sí objectiu | `operational_event` al canvi + action wrappers en primitives | contrast estàtic + tests | unificació transversal opcional |
 | Preproducció | Sí criteris/CLI | scripts preparats | No executat | executar i conservar evidència |
-
-## 11. Mancances prioritzades
 
 ### P0 — bloquejants residuals abans de donar UC-006 per tancat
 
@@ -514,9 +512,9 @@ No s'ha implementat per inferència la **titularitat**, l'autorització UC-006, 
 
 ## 15. Criteri de tancament de l’auditoria
 
-**Documentació:** paquet principal complet i en procés de reconciliació final amb el codi implementat.  
-**Primitives econòmiques UC-006:** **PARCIALMENT IMPLEMENTADES**: refund→exit, enrollment→credit i credit→enrollment ja tenen camins transaccionals opcionals.  
-**Orquestració UC-006:** **NO tancada**.  
+**Documentació:** reconciliada amb el codi de la branca 08/10.  
+**Primitives econòmiques UC-006:** **IMPLEMENTADES** per refund→exit, enrollment→credit, credit→enrollment i transfer intern amb proveniència.  
+**Orquestració UC-006:** **IMPLEMENTADA A BRANCA** per baixa i canvi de curs; el canvi usa `FISCAL_PENDING → ECONOMIC_PENDING → ACADEMIC_PENDING`.  
 **Acceptació operativa:** **NO tancada**.
 
-**Motiu:** falten titularitat, evidència externa genèrica, identitat cross-channel, wiring del transfer al coordinator, endpoint/UI autoritzat, auditoria transversal i evidència executada de CI/preproducció.
+**Blockers residuals reals:** productor/classificador UC-074; verificació externa autoritativa del refund quan el canal ho requereixi; prova multi-sessió i evidència CI/E2E/preproducció. Els workflows observats fallen abans d’executar steps i no validen ni invaliden funcionalment la branca.
