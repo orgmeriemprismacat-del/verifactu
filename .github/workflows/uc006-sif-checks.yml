@@ -107,6 +107,7 @@ jobs:
           php -l sif/src/Service/EnrollmentCancellationExecutionService.php
           php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
           php -l sif/tests/Integration/CourseChangeCommandServiceTest.php
+          php -l sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php
           php -l sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php
           php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
