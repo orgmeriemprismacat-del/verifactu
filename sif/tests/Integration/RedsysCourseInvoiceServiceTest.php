@@ -102,6 +102,84 @@ final class RedsysCourseInvoiceServiceTest
         Assert::same(400, (int) $payment['IDPAG']);
     }
 
+    public function testAllowsTwoFractionalInvoicesForSameInscriptionWithDifferentOrders(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $service = $this->service($notifications, $sifDb);
+
+        $firstInscription = $this->legacyInscription();
+        $firstInscription['A_PAGAR'] = '120.00';
+        $firstInscription['FRACCIO'] = 1;
+
+        $secondInscription = $firstInscription;
+        $secondInscription['PAGAMENT'] = '40.00';
+
+        $notifications->recordReceived(
+            $sifDb,
+            'ORDERFRACTION400A',
+            400,
+            '40.00',
+            '0000',
+            true,
+            ['source' => 'fraction-test-a'],
+            'VALIDATED'
+        );
+        $notifications->recordReceived(
+            $sifDb,
+            'ORDERFRACTION400B',
+            400,
+            '80.00',
+            '0000',
+            true,
+            ['source' => 'fraction-test-b'],
+            'VALIDATED'
+        );
+
+        $first = $service->issueFromIntentSnapshot(
+            $sifDb,
+            'ORDERFRACTION400A',
+            [
+                'inscription' => $firstInscription,
+                'course' => $this->legacyCourse(),
+                'payment' => ['idpag' => 400, 'amount' => '40.00'],
+            ]
+        );
+        $second = $service->issueFromIntentSnapshot(
+            $sifDb,
+            'ORDERFRACTION400B',
+            [
+                'inscription' => $secondInscription,
+                'course' => $this->legacyCourse(),
+                'payment' => ['idpag' => 400, 'amount' => '80.00'],
+            ]
+        );
+
+        Assert::same(true, $first['ok']);
+        Assert::same(true, $second['ok']);
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(false, $second['idempotency_reused']);
+        Assert::true($first['uuid_factura'] !== $second['uuid_factura']);
+
+        Assert::same(
+            2,
+            (int) $sifDb->query(
+                "SELECT COUNT(*)
+                 FROM fact_rels
+                 WHERE SOURCE_TYPE = 'INSCRIPCIO'
+                   AND SOURCE_ID = 410
+                   AND RELATION_TYPE = 'ORIGIN'"
+            )->fetchColumn()
+        );
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+
+        $totals = $sifDb->query('SELECT TOTAL FROM factura ORDER BY ID ASC')
+            ->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(['40.00', '80.00'], $totals);
+    }
+
     public function testValidatedNotificationKeepsSmallAmountExact(): void
     {
         $sifDb = TestDatabase::fresh();
