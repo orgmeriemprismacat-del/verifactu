@@ -9,6 +9,7 @@ on:
       - "sif/src/Service/AeatEvidenceReconciliationService.php"
       - "sif/src/Service/AeatPreflight.php"
       - "sif/src/Service/FiscalQueueProcessor.php"
+      - "sif/src/Service/InvoiceTypeCoverageAuditService.php"
       - "sif/src/Database/MigrationRunner.php"
       - "sif/src/Repository/AeatOperationsReadRepository.php"
       - "sif/src/Repository/AeatSubmissionAttemptRepository.php"
@@ -102,6 +103,7 @@ jobs:
           php -l sif/src/Aeat/AeatReleaseGate.php
           php -l sif/src/Aeat/SerialWorker.php
           php -l sif/src/Service/AeatPreflight.php
+          php -l sif/src/Service/InvoiceTypeCoverageAuditService.php
           php -l sif/src/Repository/AeatSubmissionAttemptRepository.php
           php -l sif/scripts/run-aeat-worker.php
           php -l sif/scripts/preflight-aeat-worker.php
