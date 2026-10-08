@@ -102,7 +102,7 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114:
 
 **Implementació combinada:** preparada en aquesta branca.
 
-**CI:** no es pot considerar verificat encara. El 07/10 i inici del 08/10 GitHub Actions ha mostrat fallades immediates sense steps/logs en múltiples branques no relacionades. El criteri continua sent: no confondre `failure` d'infraestructura amb regressió funcional, però tampoc marcar PASS sense execució.
+**CI:** no es pot considerar verificat encara. Al head integrat `f588ce0…`, `SIF checks` i `SIF PHP MySQL tests` acaben en `failure`, però els jobs `php-and-sif-tests` i `sif-tests` retornen `steps=null`; és el mateix patró d'infraestructura observat en branques no relacionades. Classificació: **CI_BLOCKED / NO TEST EXECUTION EVIDENCE**. No és prova de regressió funcional, però tampoc permet marcar PASS.
 
 ## 8. Pendent real després d'aquesta candidata
 
