@@ -154,7 +154,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $source
         );
         Assert::stringContainsString(
-            "setcookie('grouped_payment_access', $upgradedToken",
+            "setcookie('grouped_payment_access', \$upgradedToken",
             $source
         );
         Assert::stringContainsString(
