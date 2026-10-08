@@ -429,7 +429,10 @@ final class FiscalCorrectionClassifierTest
             'actor_id' => 'responsable-fiscal',
             'request_id' => $requestId,
             'source_channel' => 'INTERNAL_API',
-            'rectification_role' => 'FACTURACIO',
+            'fiscal_correction_role' => 'FACTURACIO',
+            'fiscal_correction_scope' => [
+                'approve_rectification' => true,
+            ],
         ];
     }
 }
