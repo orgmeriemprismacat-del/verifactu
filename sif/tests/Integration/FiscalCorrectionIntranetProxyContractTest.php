@@ -113,6 +113,11 @@ final class FiscalCorrectionIntranetProxyContractTest
         Assert::stringContainsString('estat_aeat_divergent', $javascript);
         Assert::stringContainsString('NO_VERIFACTU', $javascript);
         Assert::stringContainsString('tractament històric corresponent', $javascript);
+        Assert::stringContainsString('invoice.is_rectificative === true', $javascript);
+        Assert::stringContainsString(
+            'política fiscal específica per rectificar una rectificativa',
+            $javascript
+        );
         Assert::stringContainsString('Cal reconciliar-los abans de classificar', $javascript);
         Assert::stringContainsString("estat_aeat || '').toUpperCase() === 'REJECTED'", $javascript);
         Assert::stringContainsString('uc074NormalizeExactDecimal', $javascript);
