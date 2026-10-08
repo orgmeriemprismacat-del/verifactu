@@ -135,8 +135,9 @@ class PaymentService {
  +registerPayment(payload) array
 }
 class EnrollmentFundMovementRepository {
- <<PROPOSTA: no implementada>>
- +append(db,movement) string
+ <<PHP existent>>
+ +insertOrReuseExternalAllocation(db,movement) array
+ +availableAmountForInscription(db,idInsc) string
 }
 GroupParticipantAdditionCoordinator --> OperationalEventRepository : traça prevista
 GroupParticipantAdditionCoordinator --> InvoiceService : si nova factura classificada
@@ -182,7 +183,7 @@ else Nou pagament extern confirmat
  C->>L: append(EXTERNAL→B, import cobrat, UUID_PAYMENT)
  C-->>UI: Estat de fases i fons de B
 end
-Note over C,G: Orquestració i registre de fons NO implementats, no modificar factura F original.
+Note over C,G: El ledger existeix, però l'alta acadèmica postemissió no està auditada. No modificar factura F original ni crear CHARGE fictici.
 ```
 
 ## 5. Traçabilitat
@@ -216,3 +217,19 @@ No s'ha localitzat una operació llegada específica i separada d'alta/vinculaci
 3. política versionada de `descomptes_grup`;
 4. conciliació de qualsevol intent/pagament individual pendent;
 5. integració d'intranet.
+
+
+### 6.1. Evidència llegada addicional revisada
+
+`codi-drive/web-actual/DescompteGrup.php::enviarDades()` confirma el model de
+**creació inicial** del grup: genera un `IDPAG` comú, crea `respGrups` i
+insereix cada participant a `inscripcions` amb `TIPUS_INSC='G'` i
+`A_PAGAR` calculat segons el tram vigent de `descomptes_grup`.
+
+Aquesta evidència **no autoritza** a reutilitzar el mateix INSERT per UC-016A:
+el cas postemissió parteix d'una factura immutable i d'una
+`ID_INSC_NOVA` ja identificada. Falta definir si l'operació académica és
+crear una inscripció nova, vincular-ne una d'existent, canviar `IDPAG`,
+actualitzar `TIPUS_INSC`, o una combinació d'aquestes accions, i quins
+efectes té sobre Moodle/aforament. Fins que aquest contracte no estigui
+versionat i provat, `confirm` continua deliberadament no exposat.
