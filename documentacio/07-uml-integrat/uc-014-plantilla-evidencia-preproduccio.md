@@ -27,6 +27,8 @@ Configuració de referència: [pay-pre.prisma.cat](uc-014-config-preproduccio-pa
 - SIF_REDSYS_RETURN_BASE_URL configurada amb HTTPS i del mateix entorn: SÍ / NO
 - SIF_REDSYS_EXPECTED_PAY_HOST configurat i coincideix amb callback SIF, API interna, retorns, checkout i callback legacy quan aplica: SÍ / NO
 - UC014_COURSE_CHECKOUT_URL configurada amb HTTPS i host esperat: SÍ / NO
+- UC014_COURSE_LINK_TTL_SECONDS configurada, dins 300..31536000 i política acceptada: SÍ / NO
+- UC014_LEGACY_LINK_V1_COMPAT_UNTIL buit abans de DRAIN/CUTOVER: SÍ / NO
 - UC014_COURSE_CHECKOUT_HMAC_SECRET configurat als hosts que emeten/verifiquen el token: SÍ / NO (no copiar el valor)
 - SIF_REDSYS_EXPECTED_GATEWAY_HOST configurat: SÍ / NO
 - REDSYS_GATEWAY_URL configurada amb HTTPS, host coincident i corresponent a l'entorn: SÍ / NO
@@ -109,6 +111,13 @@ Comprovar:
 
 ## 7. Escenaris obligatoris
 
+### Frontera link/checkout
+- link v2 `payment` vàlid dins TTL: PASS / FAIL
+- link v2 caducat: REBUTJAT / NO
+- token `confirmation` reutilitzat com `payment`: REBUTJAT / NO
+- POST final sense `checkout_token`: REBUTJAT / NO
+- POST amb `IDPAG` o `ID_INSC` divergent del token: REBUTJAT / NO
+
 ### Pagament complet
 - resultat:
 - factura única:
@@ -160,6 +169,9 @@ Adjuntar només evidència sense secrets:
 - [ ] `SIF_REDSYS_RETURN_BASE_URL` configurada amb HTTPS i amb retorns OK/KO del mateix entorn
 - [ ] `SIF_REDSYS_EXPECTED_PAY_HOST` configurat i coincideix amb callback SIF, `SIF_INTERNAL_API_BASE_URL`, retorns, checkout i, abans del cutover, callback legacy
 - [ ] `UC014_COURSE_CHECKOUT_URL` configurada amb HTTPS i mateix host esperat
+- [ ] `UC014_COURSE_LINK_TTL_SECONDS` configurada dins el rang admès i política de caducitat acceptada
+- [ ] `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` buit abans d'entrar a DRAIN/CUTOVER
+- [ ] link v2 caducat i cross-purpose rebutjats en la prova de frontera
 - [ ] `UC014_COURSE_CHECKOUT_HMAC_SECRET` configurat i no exposat
 - [ ] `SIF_REDSYS_EXPECTED_GATEWAY_HOST` configurat
 - [ ] `REDSYS_GATEWAY_URL` configurada amb HTTPS, host coincident i sense endpoint hardcoded al codi
@@ -178,6 +190,8 @@ Adjuntar només evidència sense secrets:
 - [ ] `EXTERNAL_ALLOCATION` present, idempotent i coherent amb factura/CHARGE/inscripció
 - [ ] reintent validat
 - [ ] sync llegada idempotent
+- [ ] callback legacy de transició: persistència COMMIT abans dels correus i `RELEASE_LOCK` abans d'executar SMTP
+- [ ] una fallada SMTP post-COMMIT no desfà factura/cobrament i queda registrada
 - [ ] outbox CURS creada/reutilitzada idempotentment
 - [ ] `PAYLOAD_JSON` de notificació sense PII directa
 - [ ] estat del lliurament UC-58 documentat (no marcar enviat si només és `PENDING`)
