@@ -21,8 +21,8 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 | `PaymentActionGateway` | IMPLEMENTAT EN CODI |
 | Invariants monetaris i saldo pendent | IMPLEMENTAT EN CODI |
 | Bloqueig rectificatives aïllades | IMPLEMENTAT EN CODI |
-| TPV com a conciliació, no writer | IMPLEMENTAT EN CODI |
-| Ledger per `ID_INSC` | IMPLEMENTAT PER CASOS DETERMINISTES; AMBIGUS DERIVATS |
+| TPV com a conciliació, no writer | IMPLEMENTAT EN CODI + BLOQUEIG SERVER-SIDE |
+| Ledger per `ID_INSC` | IMPLEMENTAT; ATRIBUCIÓ OBLIGATÒRIA EN FACTURES D’INSCRIPCIÓ, AMBIGUS DERIVATS |
 | Draft quan no existeix factura | FORA D’ABAST UC-002 → UC-001/origen |
 | UC-104/105 complets | HANDOFF IMPLEMENTAT; TANCAMENT ALS UCs PROPIS |
 | Família fiscal consolidada | HANDOFF UC-005; FORA D’ABAST UC-002 |
@@ -55,6 +55,15 @@ El refactor del 2026-10-04 va canviar materialment l’UC-002. La documentació 
 15. si un fet extern porta `DS_ORDER` i referència bancària, tots dos identificadors es reclamen pel mateix `UUID_PAYMENT`; no poden apuntar a pagaments diferents ni reinterpretar l’`allocation_type`.
 16. `movement_date`, `source_channel` i IDs d’inscripció tenen validació estricta al nucli; la validació no reescriu el payload i preserva el fingerprint d’idempotència.
 17. deadlock, lock timeout i pèrdua transitòria de connexió PDO es classifiquen com `PENDING_RETRY`/503.
+18. `/api/payments/register.php` queda restringit a `CHARGE`; devolucions i compensacions no poden entrar disfressades pel writer genèric.
+19. TPV/Redsys queda bloquejat també a la frontera SIF (`method=REDSYS` o canal TPV/REDSYS*), no només al workspace; el destí és conciliació UC-025.
+20. compensacions queden bloquejades al writer genèric tant per `method=COMPENSACIO` com per `allocation_type=CREDIT_COMPENSATION`; el destí és UC-006.
+21. per `source_channel=INTRANET`, `TRANSFERENCIA`/ `MANUAL` exigeixen referència externa estable i la transferència exigeix banc també a la frontera SIF.
+22. una factura amb cobertura `INSCRIPCIO` no pot crear el `payment_transaction` genèric sense fracció explícita o `enrollment_allocations`; el guard s’executa dins la transacció i abans de l’INSERT.
+23. el finançament net de `factura_linia` resta `REFUND_EXIT` de la mateixa factura+inscripció, de manera que una devolució reobre capacitat per a un recobrament posterior sense sobreassignar el ledger.
+24. imports UC-002 estan limitats al contracte `DECIMAL(12,2)`; els sumatoris d’estat de cobrament ja no fan conversió intermèdia a `float`.
+25. `correlation_id`, `causation_id`, actor/rol/reason/error i altres camps d’auditoria es validen per tipus i longitud abans de MySQL; el workspace rebutja `bank/reference` JSON que no siguin strings.
+26. `command_id` és la correlació canònica del cobrament intranet, compartida entre auditoria i ledger per inscripció.
 
 ## 5. Mancances obertes reals
 
@@ -125,6 +134,12 @@ UC-002 es podrà marcar `VERIFIED / READY FOR DELIVERY` quan:
 - `PaymentAuditContextFactory` rep `effective_role`; el registre guarda el rol que realment ha autoritzat el cobrament i valida que formi part dels rols autenticats.
 - font legacy revalidada via blob: `Intranet.php` no és buit; conté permisos i writer històric. El writer queda físicament present però exclòs de la frontera UC-002.
 - reclamacions: `SifPaymentWorkspace` retorna `ROUTE_CLAIM_PAYMENT / UC-24` sense mutació, i l’API genèrica rebutja `CLAIM_PAYMENT` amb `UC002_CLAIM_ROUTE_REQUIRED`.
+- TPV/Redsys: el workspace i l’API genèrica rebutgen la mutació directa; `UC002_RECONCILIATION_ROUTE_REQUIRED` conserva el handoff a conciliació.
+- compensacions: el workspace deriva a UC-006 i l’API genèrica rebutja `COMPENSACIO/CREDIT_COMPENSATION` amb `UC002_COMPENSATION_ROUTE_REQUIRED`.
+- cobrament intranet: referència externa estable obligatòria; `TRANSFERENCIA` exigeix també banc a UI i API.
+- factures cobertes per inscripcions: `assertAttributionContract()` s’executa abans de crear `payment_transaction`.
+- recobrament després de devolució: `REFUND_EXIT` redueix el finançament net de línia i permet tornar a atribuir només la capacitat realment reoberta.
+- precisió: imports limitats a `DECIMAL(12,2)` i sumatoris de cobrament sense `float`.
 - proves noves: `PaymentPayloadValidatorTest`, `PaymentEnrollmentFundAllocationServiceTest`, `PaymentAuditContextFactoryTest` i reforç de `Uc002LegacyPaymentBoundaryTest`.
 - PR de validació: `#215` en esborrany.
 - GitHub Actions del PR continuen fallant abans d’exposar cap `step`, inclòs un workflow sense MySQL; no hi ha evidència de test UC-002 executat ni fallit. El runbook + preflight + verificador deixen preparada l’evidència controlada alternativa.
