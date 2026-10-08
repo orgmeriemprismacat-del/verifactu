@@ -17,12 +17,24 @@ final class FiscalCorrectionSourceGuard
             );
         }
 
+        $invoiceStatus = strtoupper(trim((string) (
+            $invoice['ESTAT_FACTURA'] ?? ''
+        )));
         $invoiceAeat = strtoupper(trim((string) (
             $invoice['ESTAT_AEAT'] ?? ''
         )));
         $recordAeat = strtoupper(trim((string) (
             $fiscalRecord['ESTAT_AEAT'] ?? ''
         )));
+
+        if ($invoiceStatus === 'HISTORICAL'
+            || $invoiceAeat === 'NO_VERIFACTU'
+            || $recordAeat === 'NO_VERIFACTU'
+        ) {
+            throw SifException::conflict(
+                'Historical NO_VERIFACTU invoice is outside UC-005 rectification'
+            );
+        }
 
         if ($invoiceAeat === 'REJECTED' || $recordAeat === 'REJECTED') {
             throw SifException::conflict(
