@@ -43,6 +43,26 @@ final class CrossChannelOriginCoverageAuditScriptTest
         $this->assertReadOnly($source);
     }
 
+    public function testFiscalOriginClaimReadinessPreflightIsReadOnlyAndFailClosed(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/scripts/preflight-fiscal-origin-claim.php'
+        );
+        if ($source === false) {
+            Assert::fail('Could not read fiscal-origin claim readiness preflight');
+        }
+
+        Assert::stringContainsString('CrossChannelOriginCoverageAuditService', $source);
+        Assert::stringContainsString('NOT_READY_FOR_SHARED_CLAIM', $source);
+        Assert::stringContainsString('READY_AFTER_FRACTION_CAPACITY_REVIEW', $source);
+        Assert::stringContainsString('READY_FOR_EXCLUSIVE_SHARED_CLAIM_BASELINE', $source);
+        Assert::stringContainsString('MULTI_BILLING_ORIGIN_REVIEW', $source);
+        Assert::stringContainsString('UC004_DUPLICATE_OR_HISTORICAL_REVIEW', $source);
+        Assert::stringContainsString('SIF_ENV=production', $source);
+
+        $this->assertReadOnly($source);
+    }
+
     private function assertReadOnly(string $source): void
     {
         foreach ([
