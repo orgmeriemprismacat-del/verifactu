@@ -70,6 +70,12 @@ Han de ser `true` com a mínim:
 - `coverage_audit.orphaned_claims=0`;
 - `coverage_audit.idempotency_mismatches=0`;
 - `fiscal_chain_state_seeded`;
+- `internal_api_key_id_configured=true`;
+- `internal_api_secret_strong=true`;
+- `internal_api_clock_skew_bounded=true`;
+- `uc004_signed_path_exact=true`;
+- `uc004_document_signed_path_exact=true`;
+- `uc004_write_roles_configured=true`;
 - identitat i domicili fiscal de l'emissor;
 - document root;
 - generator version;
