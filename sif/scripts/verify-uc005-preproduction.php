@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
 use Prisma\Sif\Service\RectificationDecisionFingerprint;
 
 if (PHP_SAPI !== 'cli') {
@@ -197,6 +198,30 @@ try {
         && trim((string) ($classification['policy_version'] ?? '')) !== '';
     $result['checks']['uc074_correction_fingerprint_valid'] =
         preg_match('/^[a-f0-9]{64}$/D', $correctionFingerprint) === 1;
+
+    $sourceFingerprint = is_array($decisionChangeset)
+        ? strtolower(trim((string) ($decisionChangeset['source_fingerprint'] ?? '')))
+        : '';
+    $originalSourceFiscalRecord = one($db,
+        'SELECT *
+         FROM factura_registres
+         WHERE UUID_FACTURA = ?
+         ORDER BY FISCAL_ORDER DESC
+         LIMIT 1',
+        [$originalUuid]
+    );
+    $result['checks']['uc074_source_fingerprint_valid'] =
+        preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1;
+    $recomputedSourceFingerprint = is_array($originalSourceFiscalRecord)
+        ? (new FiscalCorrectionSourceFingerprint())->calculate(
+            $original,
+            $originalSourceFiscalRecord
+        )
+        : '';
+    $result['checks']['uc074_source_fingerprint_recomputed'] =
+        preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1
+        && preg_match('/^[a-f0-9]{64}$/D', $recomputedSourceFingerprint) === 1
+        && hash_equals($sourceFingerprint, $recomputedSourceFingerprint);
 
     $storedCorrection = is_array($decisionChangeset)
         ? ($decisionChangeset['correction'] ?? null)
@@ -477,8 +502,7 @@ finish($result);
 function invoice(PDO $db, string $uuid): ?array
 {
     return one($db,
-        'SELECT UUID_FACTURA, NUM_VISIBLE, TIPUS_SERIE, TIPUS_FACTURA,
-                ANY_FACT, DATA_EMISSIO, ESTAT_FACTURA, ESTAT_AEAT
+        'SELECT *
          FROM factura
          WHERE UUID_FACTURA = ?
          LIMIT 1',
