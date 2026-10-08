@@ -104,7 +104,7 @@ L'inventari només accepta l'evidència com a materialment vàlida si coincideix
 2. `NUM_VISIBLE`;
 3. `UUID_FACTURA`;
 4. `sif_material_hash` recalculat en el moment de l'inventari;
-5. `source_document_hash` d'un original que `PrivateDocumentStore` acaba de verificar físicament;
+5. `source_document_hash` d'un PDF/XML `ARCHIVED`, amb `STORAGE_REF` privat, que `PrivateDocumentStore` acaba de verificar físicament;
 6. revisions fiscal i source-material marcades `MATCH`.
 
 Si falla qualsevol punt, `materially_reconciled=false` i `fully_reconciled=false`, encara que la capa operativa sigui correcta.
@@ -141,4 +141,4 @@ Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació mate
 
 **L'evidència no substitueix l'original.**
 
-L'evidència material només és vàlida mentre l'original passi SHA-256 i el `sif_material_hash` actual sigui el mateix que es va revisar. Un canvi posterior de fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
+L'evidència material només és vàlida mentre l'original segueixi custodiat (`ARCHIVED` + `STORAGE_REF`), passi SHA-256 i el `sif_material_hash` actual sigui el mateix que es va revisar. Un canvi posterior de fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
