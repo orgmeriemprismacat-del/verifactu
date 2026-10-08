@@ -47,10 +47,16 @@ final class UsocCourseChangeExecutionServiceTest
         $input = [
             'effective_at' => '2026-10-02 18:00:00',
             'entity_billing' => $this->entityBilling(),
-            'notification_recipients' => [[
-                'recipient_type' => 'STUDENT',
-                'recipient_hash' => hash('sha256', 'alumne@example.test'),
-            ]],
+            'notification_recipients' => [
+                [
+                    'recipient_type' => 'STUDENT',
+                    'recipient_hash' => hash('sha256', 'alumne@example.test'),
+                ],
+                [
+                    'recipient_type' => 'STUDENT',
+                    'recipient_hash' => hash('sha256', 'alumne@example.test'),
+                ],
+            ],
         ];
 
         $first = $service->execute(
@@ -150,6 +156,72 @@ final class UsocCourseChangeExecutionServiceTest
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM notification_outbox"
         )->fetchColumn());
+    }
+
+    public function testInvalidNotificationRecipientFailsBeforeFiscalEffects(): void
+    {
+        [$db, $cases] = $this->sourceCase();
+        $requestId = 'uc013-course-change-891-invalid-notification';
+        $target = $this->target('100.00', '75.00', '0.00');
+
+        $this->preparation($cases)->prepare(
+            $db, 891, 991, $requestId, 'secretaria-test', ['ADMIN'], $target
+        );
+        $this->bind($db, $requestId, 891, 991, 899, 1998, '75.00', 'g');
+        $this->confirmLegacyCheckpoint($db, $requestId);
+
+        $service = $this->executor($db, $cases);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $db, $requestId): void {
+                $service->execute(
+                    $db,
+                    891,
+                    991,
+                    $requestId,
+                    'secretaria-test',
+                    ['ADMIN'],
+                    899,
+                    [
+                        'effective_at' => '2026-10-02 18:11:00',
+                        'entity_billing' => [
+                            'name' => 'USOC Test',
+                            'nif' => 'G12345678',
+                        ],
+                        'notification_recipients' => [[
+                            'recipient_type' => 'STUDENT',
+                            'recipient_hash' => 'not-a-sha256',
+                        ]],
+                    ]
+                );
+            },
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn()
+        );
+        Assert::same(
+            'REQUESTED',
+            (string) $db->query(
+                'SELECT STATE FROM usoc_lifecycle_execution WHERE REQUEST_ID = '
+                . $db->quote($requestId)
+            )->fetchColumn()
+        );
     }
 
     public function testAeatConfigurationFailureHappensBeforeSourceRectification(): void
