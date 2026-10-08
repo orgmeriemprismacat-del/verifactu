@@ -15,7 +15,19 @@ final class FiscalRectificationTypeCompatibility
             throw SifException::validation('Invalid rectification invoice type');
         }
 
-        $sourceIsSimplified = in_array($sourceType, ['F2', 'R5'], true);
+        if (str_starts_with($sourceType, 'R')) {
+            throw SifException::conflict(
+                'Rectifying an already rectificative invoice requires an explicit fiscal policy'
+            );
+        }
+
+        if (!in_array($sourceType, ['F1', 'F2', 'F3'], true)) {
+            throw SifException::conflict(
+                'Unsupported source invoice type for UC-005 rectification'
+            );
+        }
+
+        $sourceIsSimplified = $sourceType === 'F2';
 
         if ($sourceIsSimplified && $rectificationType !== 'R5') {
             throw SifException::conflict(
