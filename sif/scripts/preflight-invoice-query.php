@@ -31,6 +31,8 @@ $resolvedDocumentRoot = $documentRoot !== '' ? realpath($documentRoot) : false;
 $publicRoot = realpath(dirname(__DIR__) . '/public');
 $maxResults = (int) ($invoiceQuery['max_results'] ?? 0);
 $maxClockSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
+$replayRetention = (int) ($internalApi['replay_retention_seconds'] ?? 0);
+$minimumReplayRetention = max(3600, max(30, min(900, $maxClockSkew)) * 4);
 $checks = [
     'environment_declared' => $environmentDeclared,
     'environment_supported' => supportedEnvironment($environment),
@@ -45,6 +47,7 @@ $checks = [
     'internal_api_secret_configured' => configuredValue((string) ($internalApi['secret'] ?? '')),
     'internal_api_secret_strong' => strlen((string) ($internalApi['secret'] ?? '')) >= 32,
     'internal_api_clock_skew_valid' => $maxClockSkew >= 30 && $maxClockSkew <= 900,
+    'internal_api_replay_retention_valid' => $replayRetention >= $minimumReplayRetention,
     'invoice_query_signed_path_configured' => trim((string) ($internalApi['signed_path'] ?? '')) !== '',
     'document_signed_path_configured' => trim((string) ($internalApi['document_signed_path'] ?? '')) !== '',
     'document_root_configured' => !$qualifiedEnvironment || $documentRoot !== '',
