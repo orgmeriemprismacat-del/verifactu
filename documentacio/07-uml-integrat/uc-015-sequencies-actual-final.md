@@ -203,6 +203,30 @@ P->>Gate: continuar checkout PACK autoritatiu
 
 **Compatibilitat legacy:** només amb flag + data límit vigent. Un `/pagaments/<legacy-token>` és capturat per la pàgina **abans d'analytics/scripts**, convertit en `grouped_payment_legacy_access` HttpOnly i redirigit 303 a URL neta; l'AJAX no rep `keyEncr` per query. `gp2` i legacy netegen mútuament la cookie alternativa. Aquesta branca no forma part del FINAL i s'ha de retirar després del cutover dels enllaços antics ja emesos.
 
+## 1.3. Autorització de l'intercanvi token→cookie — SEC-015-03
+
+```mermaid
+sequenceDiagram
+autonumber
+participant B as Browser
+participant Page as Pàgina token→cookie
+participant Auth as BrowserTokenExchangeAuthorization
+participant Cookie as Cookie segura
+
+B->>Page: POST token
+Page->>Auth: assertAllowedFormPost()
+Auth->>Auth: POST + Origin/Referer allowlist + Sec-Fetch-Site
+alt cross-site / origen no autoritzat / sense evidència
+ Auth-->>Page: 403/405
+ Page-->>B: rebutjar abans de llegir token
+else origen autoritzat
+ Auth-->>Page: OK
+ Page->>Page: validar format token
+ Page->>Cookie: Secure + HttpOnly + SameSite=Strict
+ Page-->>B: 303 URL neta
+end
+```
+
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
 Les dues còpies productives de `realitzaPagamentPackAutomatic.php` han estat **eliminades físicament** el 02/10. No existeix ja una seqüència ACTUAL de cobrament PACK al callback legacy.
