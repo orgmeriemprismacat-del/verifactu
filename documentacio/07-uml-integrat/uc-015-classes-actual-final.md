@@ -336,9 +336,11 @@ class MostrarPaginaPagamentAjax {
 }
 class PagamentGrupAutomatic {
   +mostrar()
+  +PACK sense hidden DNI/email autoritatius
 }
 class PackPaymentGate {
   +assertCanPrepare()
+  +valida document POST contra document BD
 }
 class SifPaymentIntentClient {
   +create()
@@ -353,4 +355,12 @@ PagamentGrupAutomatic --> PackPaymentGate
 PackPaymentGate --> SifPaymentIntentClient
 ```
 
-**Legacy:** el format antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda només darrere `GroupedPaymentLegacyCompatibility`, que exigeix flag + data límit vigent. L'enllaç antic es captura a la pàgina, es converteix en cookie HttpOnly restringida i es neteja la URL abans de l'AJAX; el JS no transporta `keyEncr`. El format continua sense autenticar l'IV i no forma part del FINAL. Els productors actius PACK i GRUP ja són `gp2`; resta el cutover dels enllaços ja emesos. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
+**Legacy:** el format antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda només darrere `GroupedPaymentLegacyCompatibility`, que exigeix flag + data límit + SHA-256 exacte allowlisted. L'allowlist autentica el token complet, inclòs l'IV; l'enllaç antic es captura, passa a cookie HttpOnly, URL neta i, després d'un ús vàlid, s'actualitza one-way a `gp2`. Els productors actius PACK i GRUP ja són `gp2`; resta el cutover dels enllaços ja emesos. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
+
+
+### SEC-015-04 · responsabilitats de privacitat/identitat
+
+- `PagamentGrupAutomatic`: per PACK no exporta al DOM el DNI/correu autoritatius en hidden inputs;
+- `mostrarPagamentGrupAutomatic.min.js`: validació de format/UX; no és l'autoritat d'identitat PACK;
+- `PackPaymentGate`: autoritat server-side; normalitza i compara document introduït amb document de BD abans de crear intenció.
+
