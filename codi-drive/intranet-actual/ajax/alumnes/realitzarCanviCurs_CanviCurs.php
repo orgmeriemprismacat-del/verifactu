@@ -599,6 +599,7 @@ try {
             || (string) $targetRow['paid'] !== '0.00'
             || (int) $targetRow['discount_type'] !== 4
             || (int) $targetRow['discount_status'] !== 1
+            || (string) $targetRow['status'] !== '0'
             || !str_contains((string) $targetRow['obs'], '[' . $markerUsoc . ']')
         ) {
             http_response_code(409);
