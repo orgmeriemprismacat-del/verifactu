@@ -8,7 +8,7 @@
 | Capa | PHP | JS | Auditoria |
 | --- | --- | --- | --- |
 | Web ACTUAL | localitzat | localitzat | complet per la superfície principal de curs |
-| Pay candidat | localitzat | **referenciat però no present al snapshot** | parcial |
+| Pay candidat | localitzat | `js/mostrarEfectuarPagament.js` versionat | complet a nivell de repositori; desplegament pendent d'evidència |
 | Callback llegat | localitzat | n/a | localitzat; encara muta llegat si fallback actiu |
 | Callback SIF FINAL | localitzat | n/a | complet a nivell estàtic |
 | Worker/cua FINAL | localitzat | n/a | complet a nivell estàtic |
@@ -70,9 +70,7 @@ El PHP candidat carrega:
 
 `https://pay.prisma.cat/js/mostrarEfectuarPagament.js?ver=2.0`
 
-Però **no s'ha localitzat** `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` ni una còpia equivalent dins del snapshot candidat.
-
-**Classificació:** `PENDENT D'EVIDÈNCIA`. No es pot assegurar que el JS desplegat sigui el mateix que el previst pel PHP candidat.
+**Tancat 08/10:** `codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagament.js` queda versionat com a asset candidat. `RedsysCourseCandidateAssetTest` comprova que la pàgina apunta a aquest fitxer i que l'asset no conté claus/signatures ni autoritat de servidor. Encara cal acreditar que el desplegament real correspon al commit auditat.
 
 ## 4. Endpoint SIF FINAL
 
@@ -176,7 +174,7 @@ Serveis d'atribució localitzats:
   - límit 1..100;
   - construeix handlers i executa `runOne()`.
 
-**No acreditat en aquesta lectura estàtica:** cron/supervisor desplegat, periodicitat, alertes, variables reals, secrets, connectivitat i MerchantURL real.
+Artefactes operatius afegits 08/10: `verify-redsys-callback-queue-health.php`, plantilla `prisma-redsys-callback-worker.service.example`, timer d'un minut i `uc-003-runbook-preproduccio-worker-cutover.md`. **No acreditat:** que estiguin instal·lats/actius al servidor, alertes, variables reals, secrets, connectivitat i MerchantURL real.
 
 ## 10. Proves de codi localitzades
 
@@ -225,12 +223,21 @@ La ruta CURS ja no depèn exclusivament de la clau d'emissió Redsys. `RedsysCou
 
 El guard és un paràmetre de control fora del payload fiscal, de manera que no altera `IDEMPOTENCY_PAYLOAD_HASH` ni trenca reintents d'ordres Redsys creades abans del canvi. La mutual exclusion es materialitza a `invoice_origin_guard` i ja té prova de dues connexions amb `READ COMMITTED`; per tant, la protecció no depèn de next-key/gap locks implícits de `fact_rels`.
 
-**Pendent de tancament:** resultat CI del head i preproducció real de CURS; decidir si PACK/GRUP/REGAL/USOC necessiten una regla equivalent segons el seu contracte propi.
+**Pendent de tancament:** resultat CI del head i preproducció real. PACK/GRUP/USOC ja apliquen guard fail-closed contra cobertura UC-004; només resta decidir si el negoci exigeix reutilització funcional d'una factura multiorigen. REGAL no comparteix origen `INSCRIPCIO`.
 
 ## 12. Conclusió de l'inventari
 
 **PHP FINAL necessari per UC-003:** localitzat.  
 **JS FINAL del callback:** no aplica per disseny.  
 **JS del canal ACTUAL:** localitzat.  
-**JS del pont candidat:** no present al snapshot.  
+**JS del pont candidat:** versionat al repositori; desplegament real pendent d'evidència.  
 **Codi llegat fiscal directe:** encara existeix i només queda neutralitzat quan el cutover/drain s'executa realment.
+
+
+## 13. Revalidació transversal 08/10/2026
+
+- **Snapshot immutable:** CURS, PACK, GRUP, REGAL i USOC_ALUMNE processen el worker des de `redsys_payment_intent.SNAPSHOT_JSON`. Els previews/processadors directes de CURS, GRUP, REGAL i USOC s'han alineat amb aquest mateix origen; PACK ja ho feia.
+- **UC-004:** CURS reutilitza una factura coberta i registra el CHARGE sobre el mateix UUID. PACK, GRUP i USOC_ALUMNE no reutilitzen encara una factura multiorigen, però invoquen `issueInvoiceRespectingBeforePaymentCoverage()` i fallen tancat abans de doble emissió. REGAL no és solapable perquè les seves relacions són `REGAL`.
+- **Operació:** worker CLI + preflight + health read-only + plantilles systemd + runbook estan versionats.
+- **JS candidat:** asset de curs incorporat i protegit per contract-test.
+- **Verificació:** pendent una execució CI real del SHA actual i evidència de preproducció/servidor.
