@@ -372,11 +372,10 @@ final class RedsysCoveredInvoicePaymentService
         $expected = $this->expectedInscriptionLines($invoicePayload);
 
         $stmt = $db->prepare(
-            "SELECT SOURCE_ID, TOTAL
+            "SELECT SOURCE_TYPE, SOURCE_ID, TOTAL
              FROM factura_linia
              WHERE UUID_FACTURA = ?
-               AND SOURCE_TYPE = 'INSCRIPCIO'
-             ORDER BY SOURCE_ID, ID
+             ORDER BY SOURCE_TYPE, SOURCE_ID, ID
              FOR UPDATE"
         );
         $stmt->execute([$uuidFactura]);
@@ -389,6 +388,14 @@ final class RedsysCoveredInvoicePaymentService
 
         $actual = [];
         foreach ($rows as $row) {
+            if (strtoupper(trim((string) ($row['SOURCE_TYPE'] ?? '')))
+                !== 'INSCRIPCIO'
+            ) {
+                throw SifException::conflict(
+                    'Covered invoice contains a non-inscription line'
+                );
+            }
+
             $sourceId = (int) ($row['SOURCE_ID'] ?? 0);
             if ($sourceId <= 0 || isset($actual[$sourceId])) {
                 throw SifException::conflict(
