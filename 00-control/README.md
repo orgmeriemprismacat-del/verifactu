@@ -9,7 +9,7 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 - `estat-projecte.md`: resum viu de situació, avenços, riscos i pendents.
 - [`01-governanca/registre-decisions.md`](01-governanca/registre-decisions.md): decisions preses, alternatives i motiu.
 - `checklist-completitud.md`: control transversal de completitud.
-- `inventari-fonts-pla-2026-09-15.md`: inventari de fonts que continua sent útil per rastrejar l'origen documental.
+- [`inventari-fonts-pla-2026-09-15.md`](03-inventaris/inventari-fonts-pla-2026-09-15.md): inventari històric de fonts útil per rastrejar l'origen documental.
 - `trello/`: regles de taxonomia, propietat i reconciliació amb els taulers en directe.
 
 ## Planificació
@@ -76,3 +76,7 @@ Les carpetes noves amb només README no indiquen encara que els documents estigu
 S'han reubicat els primers documents històrics i de planificació. Els documents complets es conserven al nou lloc; a les rutes antigues hi ha ponts d'enllaç. Vegeu [l'informe d'integritat del lot](03-inventaris/migracio-pilot-control-2026-10-08.md).
 
 La [migració de governança i planificació](03-inventaris/migracio-governanca-planificacio-2026-10-08.md) documenta tres ubicacions canòniques addicionals, amb integritat per SHA i ponts d'enllaç.
+
+## Lot de preservació històrica
+
+Els fitxers de recuperació del xat antic, la checklist datada de setembre i l'inventari històric de fonts s'han reubicat mantenint un pont d'enllaç a les rutes originals. [Registre de migració i hashes](03-inventaris/migracio-historic-i-fonts-2026-10-08.md).
