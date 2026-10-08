@@ -106,8 +106,6 @@ final class AeatIntranetUiContractTest
 
     public function testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload(): void
     {
-public function testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload(): void
-    {
         $root = dirname(__DIR__, 3);
         $page = $this->read($root . '/codi-drive/intranet-actual/sif-registres-aeat.php');
         $js = $this->read($root . '/codi-drive/intranet-actual/js/sif-registres-aeat.js');
