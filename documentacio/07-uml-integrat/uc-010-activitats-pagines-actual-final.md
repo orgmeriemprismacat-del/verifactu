@@ -14,6 +14,7 @@
 | `build-release-manifest.php` | no existia | builder fail-closed |
 | `preflight-version-governance.php` | no existia | gate tècnic read-only |
 | `verify-version-governance-evidence.php` | no existia | evidència postactivació read-only |
+| `verify-version-governance-preproduction.php` | no existia | agrega preflight + evidència en test/preproducció |
 | Guards SQL UC-010 | STATUS sense exclusió física | singleton + unique guard + CHECKs + triggers |
 
 ## 2. Intranet · `sif-verifactu.php`
@@ -270,18 +271,21 @@ No existia; posteriorment la primera versió podia ignorar symlinks i només pro
 
 ```mermaid
 flowchart TD
-A[CLI] --> B[ReleaseManifestBuilder]
-B --> C{destination fora de tot sif/?}
-C -->|No| X[exit 1]
-C -->|Sí| D[roots compartits amb verifier]
-D --> E{symlink?}
-E -->|Sí| X
-E -->|No| F[SHA-256 de cada fitxer]
-F --> G[ordenar mapa path→hash]
-G --> H[artifact_hash]
-H --> I[write temp]
-I --> J[rename atòmic + chmod 0640]
-J --> K[JSON resum]
+A[CLI] --> B[Llegir SIF_RUNTIME_GIT_REVISION]
+B --> C[ReleaseManifestBuilder]
+C --> D{SHA Git 40 hex?}
+D -->|No| X[exit 1]
+D -->|Sí| E{destination fora de tot sif/?}
+E -->|No| X
+E -->|Sí| F[roots compartits amb verifier]
+F --> G{symlink?}
+G -->|Sí| X
+G -->|No| H[SHA-256 de cada fitxer]
+H --> I[ordenar mapa path→hash]
+I --> J[manifest: git_revision + artifact_hash]
+J --> K[write temp]
+K --> L[rename atòmic + chmod 0640]
+L --> M[JSON resum]
 ```
 
 ## 10. CLI · `preflight-version-governance.php`
@@ -376,3 +380,30 @@ K --> M[trigger no DELETE]
 | Activació | múltiples ACTIVE/pointer incoherent | 409 |
 | Activació | canvi d'evidència sota lock | rollback / 409 |
 | Evidence CLI | incoherència postactivació | ok=false + failed[] |
+
+
+## 14. CLI · `verify-version-governance-preproduction.php`
+
+### ACTUAL
+
+No existia un únic artefacte read-only que agregués el GO tècnic i la verificació postactivació.
+
+### FINAL PR #212
+
+```mermaid
+flowchart TD
+A[UUID_VERSION] --> B{env test/preproduction?}
+B -->|No| X[exit 1]
+B -->|Sí| C{UUID vàlida?}
+C -->|No| X
+C -->|Sí| D[executar preflight-version-governance.php]
+D --> E[executar verify-version-governance-evidence.php UUID]
+E --> F[validar exit/ok/UUID/environment]
+F --> G{tots els checks true?}
+G -->|No| H[ok=false + failed]
+G -->|Sí| I[ok=true]
+H --> J[production_authorized=false]
+I --> J
+```
+
+És estrictament read-only: no crea candidata, no vincula declaració i no activa cap versió.
