@@ -318,7 +318,7 @@ final class RedsysCourseCutoverBoundaryTest
         }
     }
 
-    public function testLegacyAuthorizedCallbacksSerializeAndDeduplicateBeforeSideEffects(): void
+    public function testLegacyAuthorizedCallbacksSerializeDeduplicateAndDeferMailUntilAfterCommit(): void
     {
         foreach ([
             'codi-drive/web-actual/realitzaPagamentAutomatic.php',
@@ -340,19 +340,23 @@ final class RedsysCourseCutoverBoundaryTest
             Assert::stringContainsString('commitTransaction()', $source);
             Assert::stringContainsString('rollbackTransaction()', $source);
             Assert::stringContainsString('releaseNamedLock($legacyCallbackLockName)', $source);
+            Assert::stringContainsString('$legacyPostCommitActions[] = static function', $source);
+            Assert::stringContainsString('foreach ($legacyPostCommitActions as $legacyPostCommitAction)', $source);
 
             $lock = strpos($source, 'reserveNamedLock($legacyCallbackLockName, 30)');
             $dedupe = strpos($source, 'SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1');
             $begin = strpos($source, 'beginTransaction()');
-            $firstMail = strpos($source, 'new Mail');
             $invoice = strpos($source, 'INSERT INTO factures');
             $commit = strpos($source, 'commitTransaction()');
+            $release = strpos($source, 'releaseNamedLock($legacyCallbackLockName)', $commit === false ? 0 : $commit);
+            $postCommitMail = strpos($source, 'foreach ($legacyPostCommitActions as $legacyPostCommitAction)');
 
             Assert::same(true, $lock !== false && $dedupe !== false && $lock < $dedupe);
             Assert::same(true, $begin !== false && $dedupe < $begin);
-            Assert::same(true, $firstMail === false || $begin < $firstMail);
             Assert::same(true, $invoice !== false && $begin < $invoice);
             Assert::same(true, $commit !== false && $invoice < $commit);
+            Assert::same(true, $release !== false && $commit < $release);
+            Assert::same(true, $postCommitMail !== false && $release < $postCommitMail);
         }
 
         $candidateConnection = $this->read(
