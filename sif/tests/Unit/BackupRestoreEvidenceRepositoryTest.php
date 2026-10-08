@@ -15,6 +15,35 @@ final class BackupRestoreEvidenceRepositoryTest
         );
     }
 
+    public function testAuditSummaryFreezesSensitiveEvidenceByHash(): void
+    {
+        $repository = new BackupRestoreEvidenceRepository();
+        $evidence = $this->validEvidence() + [
+            'UUID_EVIDENCE' => '11111111-2222-4333-8444-555555555555',
+            'EXECUTED_BY' => 'operator@example.test',
+            'EVIDENCE_JSON' => '{"restore_probe":"ok"}',
+        ];
+
+        $summary = $repository->auditSummary($evidence);
+
+        Assert::same($evidence['BACKUP_HASH'], $summary['BACKUP_HASH']);
+        Assert::same(false, array_key_exists('BACKUP_REFERENCE', $summary));
+        Assert::same(false, array_key_exists('SCOPE_JSON', $summary));
+        Assert::same(false, array_key_exists('EXECUTED_BY', $summary));
+        Assert::same(false, array_key_exists('EVIDENCE_JSON', $summary));
+        Assert::same(64, strlen((string) $summary['BACKUP_REFERENCE_HASH']));
+        Assert::same(64, strlen((string) $summary['SCOPE_HASH']));
+        Assert::same(64, strlen((string) $summary['EXECUTED_BY_HASH']));
+        Assert::same(64, strlen((string) $summary['EVIDENCE_HASH']));
+
+        $changed = $evidence;
+        $changed['BACKUP_REFERENCE'] = '/private/backups/other.sql';
+        Assert::notSame(
+            $summary['BACKUP_REFERENCE_HASH'],
+            $repository->auditSummary($changed)['BACKUP_REFERENCE_HASH']
+        );
+    }
+
     public function testIncompleteOrContradictoryEvidenceFailsClosed(): void
     {
         $repository = new BackupRestoreEvidenceRepository();
