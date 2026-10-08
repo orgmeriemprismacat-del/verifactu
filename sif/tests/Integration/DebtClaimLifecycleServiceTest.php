@@ -487,6 +487,68 @@ final class DebtClaimLifecycleServiceTest
         );
     }
 
+    public function testFullPaymentBeforeDeliveryCancelsPendingClaimNotification(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->serviceWithOutbox($db);
+        $actor = $this->actor();
+        $recipientHash = hash('sha256', 'INSC|49');
+
+        $prepared = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '49',
+            'stage' => 'FIRST',
+            'idempotency_key' => 'UC012-NOTICE-49-FIRST-001',
+            'reason_code' => 'FIRST_PAYMENT_CLAIM',
+            'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
+            'payer_type' => 'INDIVIDUAL',
+            'payer_key_hash' => $recipientHash,
+        ]);
+
+        $uuidNotification = $prepared['notification']['uuid_notification'];
+
+        $payment = $service->resolveAfterPayment($actor, [
+            'source_id' => '49',
+            'uuid_payment' =>
+                '55555555-5555-4555-8555-555555555555',
+            'uuid_factura' =>
+                '66666666-6666-4666-8666-666666666666',
+            'outstanding_after' => '0.00',
+        ]);
+        Assert::same(true, $payment['case_closed']);
+
+        $claim = $service->claimNotificationDelivery(
+            $actor,
+            $uuidNotification
+        );
+        Assert::same(false, $claim['should_send']);
+        Assert::same('CANCELLED', $claim['status']);
+        Assert::same('CASE_CLOSED', $claim['reason']);
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM notification_delivery_attempt
+                 WHERE UUID_NOTIFICATION = '" . $uuidNotification . "'"
+            )->fetchColumn()
+        );
+
+        $row = $db->query(
+            "SELECT STATUS, CANCEL_REASON
+             FROM notification_outbox
+             WHERE UUID_NOTIFICATION = '" . $uuidNotification . "'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('CANCELLED', $row['STATUS']);
+        Assert::same('CASE_CLOSED', $row['CANCEL_REASON']);
+    }
+
     private function service(\PDO $db): DebtClaimLifecycleService
     {
         return new DebtClaimLifecycleService(
