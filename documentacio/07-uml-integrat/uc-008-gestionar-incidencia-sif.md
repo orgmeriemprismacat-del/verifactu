@@ -139,8 +139,8 @@ Si no hi ha rols configurats, el servei falla tancat.
 
 ## 4. Actors i frontera de responsabilitat
 
-- **Worker SIF / AEAT / Redsys:** pot obrir incidències automàtiques correlacionades.
-- **Responsable tècnica / operador autoritzat:** pot consultar i gestionar segons rol servidor.
+- **Worker SIF / AEAT / Redsys o UC origen:** pot obrir/reutilitzar incidències correlacionades quan detecta una incoherència.
+- **Responsable tècnica / operador autoritzat:** pot consultar i gestionar segons rol servidor. El panell UC-008 no necessita una acció genèrica «Crear incidència»; una obertura iniciada per una persona es produeix des del cas d'ús origen o per una crida interna controlada.
 - **Auditor fiscal/read-only:** consulta, però no assigna, resol, reintenta ni modifica.
 - **UC corrector específic:** executa la reparació real. UC-008/081 només governa l'expedient.
 
@@ -151,7 +151,7 @@ No s'ha implementat un `RepairRouter` genèric perquè no és segur convertir �
 ~~~plantuml
 @startuml
 left to right direction
-actor "Worker SIF" as W
+actor "Worker / UC origen" as W
 actor "Responsable tècnica" as T
 actor "Operador autoritzat" as O
 actor "Auditor read-only" as A
@@ -165,7 +165,6 @@ Gestionar lifecycle" as Life
 amb UC específic" as Repair
 }
 W --> Open
-T --> Open
 T --> View
 O --> View
 A --> View
@@ -244,7 +243,7 @@ IncidentLifecycleService --> IncidentActionRepository
 InternalApiAuthenticator ..> IncidentLifecycleService : API manage.php
 RedsysCallbackWorker --> IncidentRepository
 FiscalQueueProcessor --> IncidentRepository
-IncidentPanel ..> IncidentLifecycleService : API interna
+IncidentPanel ..> IncidentLifecycleService : actions.php same-origin + sessió/CSRF
 IncidentLifecycleService ..> RepairRouter : frontera funcional
 ~~~
 
@@ -659,3 +658,8 @@ Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduc
 El PR #214 tanca els buits de codi detectats en la frontera de preproducció: la intranet UC-008 treballa same-origin; `SifInternalIncidentClient` valida HTTPS, allowlist, correspondència `SIF_ENV` i coincidència URL/path HMAC; `SifPanelLaunchToken` aplica el mateix a l'handoff i no cau implícitament a producció; el panell construeix retorns/deep-links amb `SIF_INTRANET_BASE_URL`; i les mutacions mostren els errors de backend a l'operador.
 
 Aquesta addenda **no** declara `ENVIRONMENT_CLOSED`. Cal encara una execució CI efectiva del SHA final i les quatre evidències reals de preproducció definides al runbook.
+
+
+### 14.1. Decisió sobre l'obertura manual
+
+Contrastat amb `04-estat-final/33-casos-us-sif.md` i `04-estat-final/25-panell-sif-pay-prisma.md`: no s'ha d'afegir un formulari genèric d'obertura al panell UC-008. Els detectors/workers i els casos d'ús origen creen o reutilitzen l'expedient; el panell oficial ofereix gestió del lifecycle sobre incidències existents. L'acció `open` de l'API interna es manté com a contracte controlat per integracions, no com a endpoint browser directe.
