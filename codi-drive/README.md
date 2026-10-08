@@ -46,7 +46,7 @@ S'han comparat els 25 PHP de les dues carpetes candidates amb l'homòleg de `int
 - 3 fitxers no tenen homòleg directe amb el mateix camí funcional;
 - no s'ha detectat cap crida a `POST /api/factures/issue`, `POST /api/payments/register` ni `POST /api/redsys/callback`.
 
-Per tant, les carpetes candidates expressen una intenció de canvi, però encara no demostren la substitució completa de les escriptures llegades per adaptadors cap al SIF. El detall és a `documentacio/04-estat-final/37-auditoria-comparativa-codi-drive.md`.
+Per tant, les carpetes candidates expressen una intenció de canvi, però encara no demostren la substitució completa de les escriptures llegades per adaptadors cap al SIF. El detall és a `documentacio-pendent-validacio/04-estat-final/37-auditoria-comparativa-codi-drive.md` (document històric pendent de revalidar).
 
 ## Frontera arquitectònica acordada
 
