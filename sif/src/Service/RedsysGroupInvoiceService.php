@@ -108,7 +108,11 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $result['legacy_sync'] = $this->legacySyncPayload(
             $payload['relations'] ?? [],
             $notification,
-            (string) ($result['status']['payment'] ?? 'PENDING')
+            (string) ($result['status']['payment'] ?? 'PENDING'),
+            $this->paidTotalForInvoice(
+                $sifDb,
+                (string) $result['uuid_factura']
+            )
         );
 
         return $result;
@@ -181,7 +185,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             'legacy_sync' => $this->legacySyncPayload(
                 $basePayload['relations'] ?? [],
                 $notification,
-                (string) $invoice['ESTAT_COBRAMENT']
+                (string) $invoice['ESTAT_COBRAMENT'],
+                $this->paidTotalForInvoice($sifDb, $uuidFactura)
             ),
         ];
     }
@@ -189,7 +194,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
     private function legacySyncPayload(
         array $relations,
         array $notification,
-        string $paymentStatus
+        string $paymentStatus,
+        string $paidTotal
     ): array {
         $movementDate = trim((string) ($notification['CREATED_AT'] ?? ''));
         if ($movementDate === '') {
@@ -204,8 +210,31 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             'estat_cobrament' => $paymentStatus,
             'movement_date' => $movementDate,
             'payment_amount' => $this->amount($notification),
+            'paid_total' => $paidTotal,
             'idpag' => $this->idpag($notification),
         ];
+    }
+
+    private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(
+                CASE
+                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
+                        THEN pa.IMPORT_ASSIGNAT
+                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
+                        THEN -pa.IMPORT_ASSIGNAT
+                    ELSE 0
+                END
+             ), 0)
+             FROM payment_allocation pa
+             INNER JOIN payment_transaction pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$uuidFactura]);
+
+        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
     }
 
     private function stageCommercialPayload(
