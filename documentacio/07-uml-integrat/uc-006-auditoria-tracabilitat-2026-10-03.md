@@ -459,8 +459,8 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 | ID | Prova | Estat/esperat |
 | --- | --- | --- |
-| UC006-T01 | baixa sense dret econòmic | PENDENT orquestrador → NO_CHANGE |
-| UC006-T02 | baixa amb dret però retorn encara no executat | PENDENT evidence layer → RETURN_PENDING |
+| UC006-T01 | baixa sense dret econòmic | `EnrollmentCancellationDecisionValidator::capabilities()` limita a `NO_RETURN/PENDING`; prova unitària existent · CI pendent |
+| UC006-T02 | baixa amb dret però retorn encara no executat | `RETURN` sense `refund_confirmed` és rebutjat i el contracte obliga `PENDING`; prova unitària existent · CI pendent |
 | UC006-T03 | refund confirmat vinculat a inscripció | test de `REFUND_EXIT` afegit; CI pendent |
 | UC006-T04 | reintent mateix refund | mateix UUID_PAYMENT + una sola sortida; test afegit |
 | UC006-T05 | mateixa referència externa amb claus/camins diferents | `payment_external_receipt_claim` + `PaymentService::assertSameEconomicReceipt()` reutilitzen el mateix `UUID_PAYMENT`; test `testSameExternalRefundReferenceReusesAcrossDifferentKeys` afegit · CI pendent |
