@@ -149,9 +149,11 @@ Fins tenir regles executables:
 | altra factura directa sobre origin | NEEDS_REVIEW |
 | rectificativa | REFERENCE, sense nou claim |
 | PARTICIPANT | no claim |
-| split payer | NEEDS_REVIEW |
-| USOC | NEEDS_REVIEW |
-| grup/empresa amb origen ja cobert | NEEDS_REVIEW |
+| pagament fraccionat sobre una factura | no nou claim; múltiples cobraments sobre mateix UUID |
+| split payer amb dues factures parcials | NEEDS_REVIEW fins definir capacitat/import fiscal per origin |
+| USOC alumne | FULL/EXCLUSIVE sobre `INSCRIPCIO/ORIGIN` |
+| USOC entitat | REFERENCE/AUXILIARY via `USOC_ENTITY`, sense segon claim `ORIGIN` |
+| grup/empresa amb participants | FULL/EXCLUSIVE per cada `INSCRIPCIO/ORIGIN` participant |
 | migració/històric directe | NEEDS_REVIEW |
 
 ## 6. Migració des de l'estat actual
@@ -201,9 +203,9 @@ interface FiscalOriginCoverageServiceInterface
 
 Cal resposta explícita per:
 
-1. **split payer:** una mateixa inscripció pot tenir dues factures fiscals parcials? Amb quina suma màxima i qui n'és receptor?
-2. **USOC:** és descompte, pagador tercer, receptor, subvenció o combinació?
-3. **grups/empresa:** una factura d'empresa cobreix íntegrament les inscripcions o pot coexistir amb factura individual parcial?
+1. **split payer amb dues factures fiscals parcials:** es permet? Amb quina suma màxima i quins receptors?
+2. **USOC:** resolt per al flux actual: factura alumne=`ORIGIN`; factura entitat=`USOC_ENTITY` auxiliar i vinculada a la factura alumne.
+3. **grups/empresa:** resolt per al flux actual: cada participant és `INSCRIPCIO/ORIGIN` i la factura de grup cobreix íntegrament aquell origin.
 4. **packs:** cada inscripció és un origin fiscal independent o la unitat fiscal és el pack?
 5. **canvi de curs:** quin origin conserva la cobertura després d'una rectificativa?
 6. **cancel·lació:** quan una cobertura pot considerar-se substituïda i per quin document fiscal?
@@ -230,6 +232,6 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - classificador previ: **IMPLEMENTAT**;
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
-- regles de negoci d'excepcions: **PENDENTS**;
+- regles de negoci d'excepcions: **PARCIALMENT RESOLTES** · USOC, grups i fraccionament d'una sola factura ja tenen semàntica executable; split payer amb múltiples factures i packs continuen pendents;
 - migració i repositori compartit: **NO IMPLEMENTAR ENCARA**;
 - concurrència intercanal real: **PENDENT**.
