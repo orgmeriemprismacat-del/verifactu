@@ -24,8 +24,11 @@ class SifInternalDocumentClient
         $this->secret = (string) $configuredSecret;
         $this->timeout = max(1, min(60, $timeout));
 
-        if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
+        if ($this->url === '' || $this->keyId === '' || strlen($this->keyId) > 128) {
             throw new RuntimeException('SIF internal document API is not configured');
+        }
+        if (strlen($this->secret) < 32) {
+            throw new RuntimeException('SIF internal document API secret must be at least 32 characters');
         }
 
         $this->assertSecureUrl($this->url);
