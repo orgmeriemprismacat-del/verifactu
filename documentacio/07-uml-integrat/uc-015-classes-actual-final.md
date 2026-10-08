@@ -312,7 +312,7 @@ class PaginaPagamentPersistent {
 class MostrarPaginaPagamentAjax {
   <<PR216>>
   +cookie gp2 primer
-  +legacy opt-in
+  +legacy cookie HttpOnly opt-in/time-boxed
 }
 class PagamentGrupAutomatic {
   +mostrar()
@@ -333,4 +333,4 @@ PagamentGrupAutomatic --> PackPaymentGate
 PackPaymentGate --> SifPaymentIntentClient
 ```
 
-**Legacy:** el consumidor antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda darrere `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`; el format no autentica l'IV i no forma part del FINAL. Els productors actius PACK i GRUP queden migrats a `gp2`; resta el cutover dels enllaços antics ja emesos i la retirada del flag legacy. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
+**Legacy:** el format antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda només darrere `GroupedPaymentLegacyCompatibility`, que exigeix flag + data límit vigent. L'enllaç antic es captura a la pàgina, es converteix en cookie HttpOnly restringida i es neteja la URL abans de l'AJAX; el JS no transporta `keyEncr`. El format continua sense autenticar l'IV i no forma part del FINAL. Els productors actius PACK i GRUP ja són `gp2`; resta el cutover dels enllaços ja emesos. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
