@@ -2,7 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
-use Prisma\Sif\Database\{ConnectionFactory, TransactionRunner};
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, TransactionRunner};
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\{
@@ -104,9 +104,18 @@ try {
         return;
     }
     if ($action === 'preflight') {
+        $aeatPreflight = (new AeatPreflight())->check((array) ($config['aeat'] ?? []));
+        $schemaChecks = (new MigrationRunner(dirname(__DIR__, 3) . '/database'))->inspect($db);
+        $schemaReady = !in_array(false, $schemaChecks, true);
+        $checks = (array) ($aeatPreflight['checks'] ?? []);
+        $checks['schema_ready'] = $schemaReady;
+
         JsonResponse::send([
             'ok' => true,
-            'data' => (new AeatPreflight())->check((array) ($config['aeat'] ?? [])),
+            'data' => [
+                'ready' => ($aeatPreflight['ready'] ?? false) === true && $schemaReady,
+                'checks' => $checks,
+            ],
         ]);
         return;
     }
