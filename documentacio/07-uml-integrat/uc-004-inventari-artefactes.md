@@ -65,6 +65,9 @@ No cal crear més diagrames només per duplicar informació. Un nou fitxer nomé
 | Idempotència payload | `sif/src/Service/PayloadIdempotencyValidator.php` | EXISTEIX |
 | Repositori factura | `sif/src/Repository/InvoiceRepository.php` | EXISTEIX |
 | Repositori cobertura UC-004 | `sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php` | EXISTEIX |
+| Auditor consistència coverage UC-004 | `sif/src/Service/InvoiceBeforePaymentCoverageAuditService.php` | **EXISTEIX · missing/orphan/idempotency** |
+| Auditor multi-factura intercanal | `sif/src/Service/CrossChannelOriginCoverageAuditService.php` | **EXISTEIX · inventari read-only per INSCRIPCIO/ORIGIN** |
+| Script inventari intercanal | `sif/scripts/audit-cross-channel-origin-coverage.php` | **EXISTEIX · test/preproduction, no muta** |
 | Loader selecció | `sif/src/Repository/InvoiceBeforePaymentSelectionRepository.php` | EXISTEIX |
 | Resolver receptor | `sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php` | EXISTEIX |
 | Preparació servidor | `sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php` | EXISTEIX |
@@ -142,7 +145,7 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè el repositori confi
 | C-10 | Document PDF/QR per UUID/snapshot i estat READY/PENDING/ERROR | **IMPLEMENTAT BACKEND + UI UC-004** · cua, `FiscalDocumentJobProcessor`, stale recovery/lease, snapshot immutable, `VerifactuFiscalPdfRenderer`, QR AEAT, `PrivateDocumentWriter`, hash, `factura_documents READY`, polling i download amb scope UC-004; pendent E2E/normativa |
 | C-11 | Endpoint HTTP UC-004 segur | **IMPLEMENTAT AL MAIN** · `public/api/factures/before-payment.php` |
 | C-12 | E2E pantalla → SIF → document → cobrament posterior | **FALTA PROVA** |
-| C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **GATE IMPLEMENTAT / EXECUCIÓ PENDENT** · `InvoiceBeforePaymentCoverageAuditService` + preflights detecten claims faltants, orfes i idempotència divergent |
+| C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **GATE IMPLEMENTAT / EXECUCIÓ PENDENT** · `InvoiceBeforePaymentCoverageAuditService` detecta claims faltants/orfes/idempotència divergent i `CrossChannelOriginCoverageAuditService` inventaria origins multi-factura per reconciliació |
 
 ## 6. Contracte HTTP UC-004 existent
 
