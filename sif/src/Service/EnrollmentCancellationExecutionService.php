@@ -249,6 +249,8 @@ final class EnrollmentCancellationExecutionService
                                 (int) $snapshot['enrollment_id'],
                             'id_insc_destination' =>
                                 (int) $decision['target_enrollment_id'],
+                            'uuid_factura' =>
+                                $uuidFactura !== '' ? $uuidFactura : null,
                             'amount' =>
                                 $decision['compensation_amount'],
                             'currency' => 'EUR',
@@ -269,6 +271,8 @@ final class EnrollmentCancellationExecutionService
                             'order' => 1,
                             'id_insc_origin' =>
                                 (int) $snapshot['enrollment_id'],
+                            'uuid_factura' =>
+                                $uuidFactura !== '' ? $uuidFactura : null,
                             'amount' =>
                                 $decision['non_return_amount'],
                             'currency' => 'EUR',
