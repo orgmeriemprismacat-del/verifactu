@@ -139,11 +139,12 @@ try {
     $result['checks']['runtime_complete'] = ($runtime['runtime']['complete'] ?? false) === true;
 
     if (!$execute) {
-        $result['checks']['execute_requested'] = false;
-        $result['checks']['mutation_gate_enabled'] = $mutationEnabled;
-        $result['ok'] = $result['checks']['runtime_complete'];
-        if (!$result['ok']) {
-            $result['failed'] = failedChecks($result['checks']);
+        $result['checks']['dry_run_no_mutation'] = true;
+        $result['mutation_gate_enabled'] = $mutationEnabled;
+        $failed = failedChecks($result['checks']);
+        $result['ok'] = $failed === [];
+        if ($failed !== []) {
+            $result['failed'] = $failed;
         }
         output($result, $result['ok'] ? 0 : 1);
     }
@@ -183,27 +184,42 @@ try {
     $result['checks']['declaration_approved'] =
         (string) ($declaration['declaration']['STATUS'] ?? '') === 'APPROVED';
 
-    $preflight = $service->preflight(
-        $activator,
-        $uuidVersion,
-        $backupUuid === '' ? null : $backupUuid
-    );
-    $result['preflight'] = [
-        'ok' => (bool) ($preflight['preflight']['ok'] ?? false),
-        'checks' => (array) ($preflight['preflight']['checks'] ?? []),
-        'failed' => array_values((array) ($preflight['preflight']['failed'] ?? [])),
-    ];
-    $result['checks']['activation_preflight_ok'] =
-        ($preflight['preflight']['ok'] ?? false) === true;
-
-    if (!$result['checks']['activation_preflight_ok']) {
-        $result['failed'] = failedChecks($result['checks']);
-        output($result, 1);
-    }
-
     $activationInput = operation($runId, 'ACTIVATE', 'APPROVED_RELEASE');
     if ($backupUuid !== '') {
         $activationInput['backup_evidence_uuid'] = $backupUuid;
+    }
+
+    $candidateStatus = (string) ($candidate['version']['STATUS'] ?? '');
+    if ($candidateStatus === 'DRAFT') {
+        $preflight = $service->preflight(
+            $activator,
+            $uuidVersion,
+            $backupUuid === '' ? null : $backupUuid
+        );
+        $result['preflight'] = [
+            'ok' => (bool) ($preflight['preflight']['ok'] ?? false),
+            'checks' => (array) ($preflight['preflight']['checks'] ?? []),
+            'failed' => array_values((array) ($preflight['preflight']['failed'] ?? [])),
+        ];
+        $result['checks']['activation_preflight_ok'] =
+            ($preflight['preflight']['ok'] ?? false) === true;
+
+        if (!$result['checks']['activation_preflight_ok']) {
+            $result['failed'] = failedChecks($result['checks']);
+            output($result, 1);
+        }
+    } elseif ($candidateStatus === 'ACTIVE') {
+        $result['preflight'] = [
+            'ok' => true,
+            'replay_path' => true,
+            'checks' => ['candidate_already_active' => true],
+            'failed' => [],
+        ];
+        $result['checks']['activation_preflight_ok'] = true;
+    } else {
+        $result['checks']['activation_preflight_ok'] = false;
+        $result['failed'] = failedChecks($result['checks']);
+        output($result, 1);
     }
 
     $activation = $service->activate($activator, $uuidVersion, $activationInput);
