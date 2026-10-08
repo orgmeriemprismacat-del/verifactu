@@ -96,6 +96,11 @@ final class InvoiceQueryIntranetPreflightScriptTest
             Assert::stringContainsString($required, $source);
         }
 
+        Assert::stringContainsString(
+            "'intranet_allowed_origins_configured' => \$allowedOrigins !== []",
+            $source
+        );
+
         foreach ([
             'INSERT INTO ',
             'UPDATE ',
