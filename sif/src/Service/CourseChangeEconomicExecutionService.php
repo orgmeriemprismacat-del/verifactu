@@ -15,7 +15,8 @@ final class CourseChangeEconomicExecutionService
         private EnrollmentFundMovementRepository $funds,
         private ManualRefundService $refunds,
         private CreditBalanceService $credits,
-        private OperationalEventRepository $operations
+        private OperationalEventRepository $operations,
+        private CourseChangeFundReconciliationService $reconciliation
     ) {
     }
 
@@ -85,11 +86,13 @@ final class CourseChangeEconomicExecutionService
             $executionResults = [];
             $correlationId = (string) $event['CORRELATION_ID'];
             $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
-            $beforeSourceFunds = $this->funds->availableAmountForInscription(
-                $this->db,
+
+            $reconciliation = $this->reconciliation->reconcile(
                 $sourceEnrollmentId,
-                true
+                (array) ($preview['invoices'] ?? []),
+                $correlationId
             );
+            $beforeSourceFunds = (string) $reconciliation['available_funds'];
 
             foreach ($movements as $movement) {
                 if (strtoupper((string) ($movement['STATUS'] ?? ''))
@@ -216,6 +219,7 @@ final class CourseChangeEconomicExecutionService
                         'source_enrollment_id' => $sourceEnrollmentId,
                         'target_enrollment_id' => $targetEnrollmentId,
                         'source_available_funds' => $beforeSourceFunds,
+                        'reconciliation' => $reconciliation,
                         'movements' => $movements,
                     ],
                     'after_snapshot' => [
@@ -264,6 +268,7 @@ final class CourseChangeEconomicExecutionService
                 'status' => 'ACADEMIC_PENDING',
                 'target_enrollment_id' => $targetEnrollmentId,
                 'remaining_source_funds' => $remaining,
+                'reconciliation' => $reconciliation,
                 'idempotency_reused' => false,
                 'uuid_operational_event' => $operationalEventUuid,
                 'executions' => $executionResults,
