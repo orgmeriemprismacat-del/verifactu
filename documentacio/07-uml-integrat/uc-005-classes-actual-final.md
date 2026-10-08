@@ -164,6 +164,31 @@ FiscalCorrectionDecisionResolver --> RectificationCommandService
 
 UC-005 consumeix una decisió UC-074 immutable vinculada a correcció i font fiscal. El productor `approveRectification()` registra una RECTIFICATION aprovada per actor fiscal, `correction_fingerprint`, `source_fingerprint`, policy version i entorn. El consumidor recomputa la font i revalida l'estat AEAT; REJECTED o divergència factura/registre bloquegen UC-005. Continua pendent el classificador genèric multi-via.
 
+## 5.1. FINAL — guard de dependència abans del transport AEAT
+
+```mermaid
+classDiagram
+direction LR
+class FiscalQueueProcessor { <<IMPLEMENTAT>> +processNext() }
+class FiscalQueueRepository { <<IMPLEMENTAT>> +claimNext() +holdForReview() }
+class RectificationSourceAeatSendGuard { <<IMPLEMENTAT>> +assertSendable(db,uuidR) }
+class ManualPaymentInvoiceRepository { <<IMPLEMENTAT>> +findByUuid() +findLatestFiscalRecordByUuid() }
+class FiscalCorrectionSourceGuard { <<IMPLEMENTAT>> +assertUsable() }
+class FiscalCorrectionSourceFingerprint { <<IMPLEMENTAT>> +calculate() }
+class SifAuditEvent { <<SIF DB>> RECTIFICATION_CONFIRM }
+class AeatTransport { <<TRANSPORT>> +send() }
+
+FiscalQueueProcessor --> FiscalQueueRepository : claim/REVIEW
+FiscalQueueProcessor --> RectificationSourceAeatSendGuard : abans del transport
+RectificationSourceAeatSendGuard --> ManualPaymentInvoiceRepository : original + registre
+RectificationSourceAeatSendGuard --> FiscalCorrectionSourceGuard : estat AEAT coherent
+RectificationSourceAeatSendGuard --> FiscalCorrectionSourceFingerprint : recomputa font
+RectificationSourceAeatSendGuard --> SifAuditEvent : source_fingerprint aprovat
+FiscalQueueProcessor --> AeatTransport : només si guard OK
+```
+
+**Invariant:** una R UC-005 no arriba al transport si l'original deixa d'estar en un estat AEAT admissible o si la font fiscal ja no coincideix amb el `source_fingerprint` congelat al confirm. El job passa a `REVIEW` i atura la cua serial.
+
 ## 6. Estat reconciliat
 
 - **Atomicitat:** IMPLEMENTADA i verificada en la baseline CI de PR #131.
