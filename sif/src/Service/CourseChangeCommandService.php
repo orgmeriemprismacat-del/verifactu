@@ -246,7 +246,53 @@ final class CourseChangeCommandService
             if ($event === null) {
                 throw SifException::notFound('Course change event not found');
             }
-            if (strtoupper((string) $event['STATUS']) !== 'FISCAL_PENDING') {
+            $currentStatus = strtoupper((string) $event['STATUS']);
+            if ($currentStatus !== 'FISCAL_PENDING') {
+                $effect = $this->events->fiscalEffect(
+                    $this->db,
+                    $uuid
+                );
+                if ($effect !== null
+                    && in_array(
+                        $currentStatus,
+                        [
+                            'ECONOMIC_PENDING',
+                            'ACADEMIC_PENDING',
+                            'COMMUNICATION_PENDING',
+                            'COMPLETED',
+                        ],
+                        true
+                    )
+                ) {
+                    $storedReplacement = strtolower(trim((string) (
+                        $effect['UUID_FACTURA_REEMESA'] ?? ''
+                    )));
+                    if (hash_equals(
+                            strtolower((string) (
+                                $effect['CLASSIFICATION_EVENT_UUID'] ?? ''
+                            )),
+                            $classificationEventUuid
+                        )
+                        && hash_equals(
+                            strtolower((string) (
+                                $effect['UUID_FACTURA_RECTIFICATIVA'] ?? ''
+                            )),
+                            $rectificationUuid
+                        )
+                        && hash_equals(
+                            $storedReplacement,
+                            $replacementUuid
+                        )
+                    ) {
+                        $this->db->commit();
+                        return $this->statusResult($uuid, true);
+                    }
+
+                    throw SifException::conflict(
+                        'Course change fiscal evidence is already immutable and differs from the retry'
+                    );
+                }
+
                 throw SifException::conflict(
                     'Course change is not waiting for fiscal completion'
                 );
@@ -395,13 +441,7 @@ final class CourseChangeCommandService
                     UUID_EVENT, CLASSIFICATION_EVENT_UUID,
                     UUID_FACTURA_ORIGINAL, UUID_FACTURA_RECTIFICATIVA,
                     UUID_FACTURA_REEMESA, STATUS
-                 ) VALUES (?, ?, ?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    CLASSIFICATION_EVENT_UUID = VALUES(CLASSIFICATION_EVENT_UUID),
-                    UUID_FACTURA_ORIGINAL = VALUES(UUID_FACTURA_ORIGINAL),
-                    UUID_FACTURA_RECTIFICATIVA = VALUES(UUID_FACTURA_RECTIFICATIVA),
-                    UUID_FACTURA_REEMESA = VALUES(UUID_FACTURA_REEMESA),
-                    STATUS = VALUES(STATUS)'
+                 ) VALUES (?, ?, ?, ?, ?, ?)'
             )->execute([
                 $uuid,
                 $classificationEventUuid,
