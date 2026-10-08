@@ -160,6 +160,27 @@ try {
             $configuredUc074Roles,
             true
         );
+
+    $classificationOperational = one($db,
+        "SELECT UUID_OPERATIONAL_EVENT, FISCAL_IMPACT, ECONOMIC_IMPACT,
+                STATUS, REASON_CODE, UUID_FACTURA, CORRELATION_ID
+         FROM operational_event
+         WHERE OPERATION_TYPE = 'FISCAL_CORRECTION_CLASSIFICATION'
+           AND UUID_FACTURA = ?
+           AND STATUS IN ('APPROVED', 'REUSED')
+         ORDER BY ID DESC
+         LIMIT 1",
+        [$originalUuid]
+    );
+    $result['checks']['uc074_operational_trace_exists'] =
+        is_array($classificationOperational)
+        && strtoupper((string) ($classificationOperational['FISCAL_IMPACT'] ?? ''))
+            === 'RECTIFICATION'
+        && strtoupper((string) ($classificationOperational['ECONOMIC_IMPACT'] ?? ''))
+            === 'NONE'
+        && strtoupper((string) ($classificationOperational['REASON_CODE'] ?? ''))
+            === strtoupper((string) ($decision['REASON_CODE'] ?? ''));
+
     $result['checks']['uc074_classification_executable'] = is_array($classification)
         && strtoupper((string) ($classification['decision'] ?? '')) === 'RECTIFICATION'
         && strtoupper((string) ($classification['source_uc'] ?? '')) === 'UC-74'
