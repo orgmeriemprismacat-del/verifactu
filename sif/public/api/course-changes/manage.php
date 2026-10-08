@@ -20,6 +20,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\CourseChangeCommandService;
 use Prisma\Sif\Service\CourseChangeEconomicExecutionService;
 use Prisma\Sif\Service\CourseChangeEconomicPlanner;
+use Prisma\Sif\Service\CourseChangeFundReconciliationService;
 use Prisma\Sif\Service\CourseChangeImpactClassifier;
 use Prisma\Sif\Service\CourseChangePreviewService;
 use Prisma\Sif\Service\CreditBalancePayloadBuilder;
@@ -117,7 +118,12 @@ try {
             $funds,
             $refunds,
             $credits,
-            new OperationalEventRepository(new UuidGenerator())
+            new OperationalEventRepository(new UuidGenerator()),
+            new CourseChangeFundReconciliationService(
+                $db,
+                new InvoiceReadRepository(),
+                $funds
+            )
         )
     );
 
