@@ -115,6 +115,16 @@ final class RedsysCoursePaymentIntentService
             'contract_total' => $total,
             'fractional' => $fractional,
         ];
+        $snapshot['coverage'] = [
+            'version' => 'COURSE_ORIGIN_V1',
+            'source_type' => 'INSCRIPCIO',
+            'source_id' => (int) $inscription['ID'],
+            'mode' => $fractional ? 'ALLOCATED' : 'EXCLUSIVE',
+            'contract_total' => $total,
+            'paid_before' => $paid,
+            'pending_before' => $pending,
+            'fractional' => $fractional,
+        ];
 
         $result = $this->intents->create($sifDb, [
             'ds_order' => $dsOrder,
