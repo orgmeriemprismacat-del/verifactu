@@ -87,7 +87,7 @@ final class RedsysPackPreproductionBoundaryTest
         Assert::stringContainsString('if ($execute) {', $source);
         Assert::stringContainsString('/scripts/process-redsys-callback-queue.php', $source);
         Assert::stringContainsString("'--limit=1'", $source);
-        Assert::stringContainsString("'--ds-order=' . $dsOrder", $source);
+        Assert::stringContainsString("'--ds-order=' . \$dsOrder", $source);
         Assert::stringContainsString('/scripts/verify-redsys-pack-evidence.php', $source);
 
         foreach ([
