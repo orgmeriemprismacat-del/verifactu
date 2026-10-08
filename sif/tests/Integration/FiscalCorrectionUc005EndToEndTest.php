@@ -115,6 +115,23 @@ final class FiscalCorrectionUc005EndToEndTest
         Assert::same(
             1,
             (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'FISCAL_CORRECTION_CLASSIFICATION'
+                   AND STATUS = 'APPROVED'
+                   AND FISCAL_IMPACT = 'RECTIFICATION'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM operational_event
+                 WHERE OPERATION_TYPE = 'RECTIFICATION'
+                   AND STATUS = 'COMMITTED'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
                 "SELECT COUNT(*) FROM sif_audit_event
                  WHERE ACTION = 'RECTIFICATION_CONFIRM'
                    AND RESULT = 'SUCCEEDED'"
