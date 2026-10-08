@@ -289,4 +289,5 @@ sequenceDiagram
 - **DOCUMENTAT:** completades les seqüències ACTUAL/FINAL separades.
 - **IMPLEMENTAT A MAIN:** sol·licitud, validació durable, doble factura, cobrament, conciliació, UI/API, guard/planner i baixa.
 - **VERIFICAT:** contrast estàtic amb `main`.
-- **PENDENT:** canvi de curs USOC executiu, aritmètica monetària exacta, preflight runtime/cross-host i E2E navegador/preproducció.
+- **IMPLEMENTAT AL PR #223:** canvi de curs USOC executiu, precisió monetària exacta, recovery sobre mateixa matrícula, marcador acadèmic, outbox i preflight runtime/cross-host.
+- **PENDENT:** CI executable i E2E navegador/preproducció.
