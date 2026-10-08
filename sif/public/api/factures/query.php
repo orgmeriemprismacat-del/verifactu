@@ -62,7 +62,10 @@ try {
         new InvoiceQueryService(
             $db,
             new InvoiceReadRepository(),
-            new ResolvedInvoiceVisibilityPolicy()
+            new ResolvedInvoiceVisibilityPolicy(),
+            null,
+            (string) ($config['fiscal_correction']['policy_version'] ?? ''),
+            (string) ($config['env'] ?? '')
         )
     );
 
