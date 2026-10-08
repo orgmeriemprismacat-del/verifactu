@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
+use Prisma\Sif\Service\HistoricalInvoiceMaterialEvidenceVerifier;
 use Prisma\Sif\Service\PrivateDocumentStore;
 
 if (PHP_SAPI !== 'cli') {
@@ -15,8 +16,19 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $legacyId = null;
+$materialEvidenceFile = null;
 
 foreach (array_slice($argv, 1) as $arg) {
+    if (str_starts_with((string) $arg, '--material-evidence-file=')) {
+        $value = trim(substr((string) $arg, strlen('--material-evidence-file=')));
+        if ($value === '') {
+            fwrite(STDERR, "Invalid --material-evidence-file.\n");
+            exit(1);
+        }
+        $materialEvidenceFile = $value;
+        continue;
+    }
+
     if (str_starts_with((string) $arg, '--legacy-id=')) {
         $value = substr((string) $arg, strlen('--legacy-id='));
         if (!ctype_digit($value) || (int) $value <= 0) {
@@ -40,11 +52,18 @@ try {
         );
     }
 
+    $materialEvidence = $materialEvidenceFile === null
+        ? null
+        : (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
+            $materialEvidenceFile
+        );
+
     $result = (new HistoricalInvoiceInventoryService())->inventory(
         $sifDb,
         $legacyDb,
         $legacyId,
-        $store
+        $store,
+        $materialEvidence
     );
     $result['scope'] = 'historical_invoice_inventory';
     $result['environment'] = (string) ($config['env'] ?? 'local');
@@ -59,6 +78,7 @@ try {
     echo json_encode([
         'ok' => false,
         'read_only' => true,
+        'production_authorized' => false,
         'scope' => 'historical_invoice_inventory',
         'error' => $exception->getMessage(),
         'code' => $exception->getCode(),
