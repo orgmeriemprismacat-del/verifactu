@@ -83,6 +83,44 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 6. Mantenir secrets i paths físics fora del repositori i fora del navegador.
 
 
+## UC-005 / UC-074 — classificació i emissió de rectificatives
+
+La classificació fiscal i l'emissió de la rectificativa són dues fronteres d'autorització diferents. Totes dues queden **desactivades per defecte**.
+
+### SIF / pay.prisma.cat
+
+- `SIF_UC074_CLASSIFICATION_ENABLED=1`: habilita el productor de decisions `RECTIFICATION`.
+- `SIF_UC074_CLASSIFICATION_WRITE_ROLES`: rols fiscals autoritzats a aprovar la classificació. **No hi ha fallback** a rols UC-005.
+- `SIF_UC074_POLICY_VERSION`: versió de política fiscal aprovada. És obligatòria; el runtime no en proporciona cap per defecte.
+- `SIF_INTERNAL_UC074_SIGNED_PATH`: path HMAC, default `/api/factures/classify-correction.php`.
+- `SIF_UC005_RECTIFICATION_ENABLED=1`: habilita preview/confirm d'UC-005.
+- `SIF_RECTIFICATION_WRITE_ROLES`: rols d'execució UC-005; no concedeixen permís UC-074.
+- `SIF_INTERNAL_RECTIFICATION_SIGNED_PATH`: path HMAC, default `/api/factures/rectify.php`.
+- `SIF_INTERNAL_API_SECRET`: secret HMAC aleatori de **com a mínim 32 caràcters** per superar el preflight.
+- `SIF_DOCUMENT_GENERATOR_VERSION`, `SIF_DOCUMENT_ROOT`, Dompdf i `qrencode`: obligatoris per considerar el gate documental preparat.
+
+### Intranet
+
+- `SIF_UC074_CLASSIFICATION_UI_ENABLED=1`: mostra el formulari fiscal només quan l'actor compleix els rols configurats.
+- `SIF_UC074_CLASSIFICATION_UI_ROLES`: restricció opcional de presentació; si no s'informa, usa els rols UC-074 de classificació, mai els rols UC-005.
+- `SIF_UC074_CLASSIFICATION_API_URL`: endpoint HTTPS server-to-server UC-074.
+- `SIF_UC005_RECTIFICATION_UI_ENABLED=1`: mostra preview/confirm UC-005.
+- `SIF_RECTIFICATION_API_URL`: endpoint HTTPS server-to-server UC-005.
+- els dos canals comparteixen HMAC server-side; cap secret ni classificació s'accepten del navegador com a autoritat.
+
+### Ordre d'activació
+
+1. Configurar HMAC, rols UC-074, rols UC-005 i `SIF_UC074_POLICY_VERSION`.
+2. Mantenir els flags UC-074/UC-005 i de UI a `0`.
+3. Executar `preflight-rectification.php` al SIF i `preflight-uc005-rectification.php` a la intranet.
+4. Activar UC-074 en TEST/preproducció i obtenir una decisió humana controlada.
+5. Activar UC-005 i executar preview/confirm sobre **aquell mateix event**.
+6. Esperar AEAT TEST i workers documentals.
+7. Executar `verify-uc005-preproduction.php` i conservar la sortida.
+8. Només després valorar l'activació de producció.
+
+`process-manual-rectification.php` no és una via d'entrega: PRE/PROD el rebutgen i en LOCAL/DEVELOPMENT/TEST exigeix `SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED=1`.
+
 ## PDF fiscal + QR VERI*FACTU + custòdia privada
 
 El generador documental fiscal és server-side i treballa exclusivament a partir del snapshot fiscal immutable verificat abans de renderitzar.
