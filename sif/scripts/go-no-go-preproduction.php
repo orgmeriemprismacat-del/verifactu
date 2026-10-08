@@ -162,6 +162,7 @@ $checks = [
         'scripts/run-document-worker.php',
         'scripts/run-aeat-worker.php',
         'scripts/verify-uc005-preproduction.php',
+        '../codi-drive/intranet-actual/preflight-uc005-rectification.php',
     ]),
     'manual_refund_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/ManualRefundPayloadBuilder.php',
