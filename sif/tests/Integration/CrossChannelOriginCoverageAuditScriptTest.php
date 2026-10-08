@@ -56,6 +56,10 @@ final class CrossChannelOriginCoverageAuditScriptTest
         Assert::stringContainsString('NOT_READY_FOR_SHARED_CLAIM', $source);
         Assert::stringContainsString('READY_AFTER_FRACTION_CAPACITY_REVIEW', $source);
         Assert::stringContainsString('READY_FOR_EXCLUSIVE_SHARED_CLAIM_BASELINE', $source);
+        Assert::stringContainsString('semantic_model_ready', $source);
+        Assert::stringContainsString('capacity_review_required', $source);
+        Assert::stringContainsString('claimImplementationReady', $source);
+        Assert::stringContainsString('exit($claimImplementationReady ? 0 : 2)', $source);
         Assert::stringContainsString('MULTI_BILLING_ORIGIN_REVIEW', $source);
         Assert::stringContainsString('UC004_DUPLICATE_OR_HISTORICAL_REVIEW', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
