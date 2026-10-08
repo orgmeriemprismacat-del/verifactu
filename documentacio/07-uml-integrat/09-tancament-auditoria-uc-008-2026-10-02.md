@@ -7,7 +7,7 @@
 **CI aplicable:** run `36943995075` — **844 passed / 0 failed**  
 **Proves relacionades amb incidències/UC-008 dins del run:** **74 PASS**
 
-> **NOTA DE VIGÈNCIA (08/10/2026):** aquest document és l'acta històrica del tall del 02/10. No s'ha d'usar aïlladament per afirmar l'estat del codi actual. La font vigent és [UC-008 · Revalidació i hardening de la frontera d'entorn · 08/10/2026](uc-008-revalidacio-main-2026-10-08.md). El PR #214 introdueix hardening addicional prod/preprod i queda pendent d'una execució CI amb runner real i de l'acceptació de preproducció. `CI_GREEN` en aquesta acta descriu únicament el baseline indicat més amunt.
+> **NOTA DE VIGÈNCIA (08/10/2026):** aquest document és l'acta històrica del tall del 02/10. No s'ha d'usar aïlladament per afirmar l'estat del codi actual. La font vigent és [UC-008 · Revalidació i hardening de la frontera d'entorn · 08/10/2026](uc-008-revalidacio-main-2026-10-08.md). El PR #236 introdueix hardening addicional prod/preprod i queda pendent d'una execució CI amb runner real i de l'acceptació de preproducció. `CI_GREEN` en aquesta acta descriu únicament el baseline indicat més amunt.
 
 ## 1. Estat de tancament
 
@@ -135,9 +135,9 @@ Vegeu [runbook d'acceptació operativa](10-acceptacio-operativa-uc-008-preproduc
 
 ## 10. Addenda de vigència · 08/10/2026
 
-L'auditoria funcional del lifecycle continua tancada, però després del 02/10 s'han detectat i corregit buits de frontera d'entorn al PR #214: endpoints intranet same-origin, `SifInternalIncidentClient` i `SifPanelLaunchToken` lligats a `SIF_ENV`, retorns/deep-links via `SIF_INTRANET_BASE_URL` i feedback d'errors de mutació.
+L'auditoria funcional del lifecycle continua tancada, però després del 02/10 s'han detectat i corregit buits de frontera d'entorn al PR #236: endpoints intranet same-origin, `SifInternalIncidentClient` i `SifPanelLaunchToken` lligats a `SIF_ENV`, retorns/deep-links via `SIF_INTRANET_BASE_URL` i feedback d'errors de mutació.
 
-L'últim baseline global executable i verd localitzat és el run `37240661111` del 04/10 amb **1343 passed / 0 failed**. Els jobs actuals del PR #214 no arriben a executar steps, per tant el hardening nou està **pendent de CI executable**, no marcat com a fallada funcional.
+L'últim baseline global executable i verd localitzat és el run `37240661111` del 04/10 amb **1343 passed / 0 failed**. Els jobs actuals del PR #236 no arriben a executar steps, per tant el hardening nou està **pendent de CI executable**, no marcat com a fallada funcional.
 
 Estat vigent:
 
