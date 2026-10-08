@@ -34,7 +34,8 @@ function loadLegacyCourseChangeSource(int $idInsc): array
 
     try {
         $stmt = $conWeb->prepare(
-            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU
+            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC,
+                    DNI, CORREU, NOM, COGNOMS
              FROM inscripcions WHERE ID = ? LIMIT 1"
         );
         $stmt->bind_param("i", $idInsc);
@@ -44,7 +45,17 @@ function loadLegacyCourseChangeSource(int $idInsc): array
             $conWeb->closeStmt();
             throw new RuntimeException('Error: inscripció origen no trobada o ambigua.', 409);
         }
-        $stmt->bind_result($course, $amount, $paid, $discountType, $discountStatus, $dni, $email);
+        $stmt->bind_result(
+            $course,
+            $amount,
+            $paid,
+            $discountType,
+            $discountStatus,
+            $dni,
+            $email,
+            $name,
+            $surnames
+        );
         $stmt->fetch();
         $conWeb->closeStmt();
 
@@ -56,6 +67,11 @@ function loadLegacyCourseChangeSource(int $idInsc): array
             'discount_status' => (int) $discountStatus,
             'dni' => trim((string) $dni),
             'email' => trim((string) $email),
+            'holder_name' => trim(
+                trim((string) $name)
+                . ' '
+                . trim((string) $surnames)
+            ),
         ];
     } finally {
         $conWeb->desconectarBD();
@@ -403,6 +419,7 @@ try {
         'management_fee' => $despesesC,
         'manual_price_reason' => $manualPriceReason,
         'holder_nif_cif' => $source['dni'],
+        'holder_name' => $source['holder_name'],
         'discounts' => [[
             'scope' => 'SOURCE',
             'type' => $tipusDesc,
