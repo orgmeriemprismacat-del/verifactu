@@ -214,6 +214,8 @@ if ($manager !== null) {
         ($managerChecks['manager_flow_same_actor'] ?? false) === true;
     $result['checks']['manager_e2e_final_resolve_is_last_action'] =
         ($managerChecks['manager_flow_final_resolve_is_last_action'] ?? false) === true;
+    $result['checks']['manager_e2e_panel_origin_contract'] =
+        ($managerChecks['manager_flow_panel_origin_contract'] ?? false) === true;
     $result['checks']['manager_e2e_database_query_ok'] =
         ($managerChecks['database_query_ok'] ?? false) === true;
     $result['checks']['manager_e2e_no_secrets'] = !containsForbiddenKey($manager);
@@ -250,6 +252,7 @@ if ($manager !== null) {
         'manager_e2e_flow_order_valid',
         'manager_e2e_flow_same_actor',
         'manager_e2e_final_resolve_is_last_action',
+        'manager_e2e_panel_origin_contract',
         'manager_e2e_database_query_ok',
         'manager_e2e_no_secrets',
     ] as $check) {
