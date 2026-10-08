@@ -30,7 +30,7 @@ $checks = [
     'incident_manage_roles_configured' => $manageRoles !== [],
     'incident_manage_roles_can_read' => $missingManageReadRoles === [],
     'incident_max_results_valid' => (int) ($incidentConfig['max_results'] ?? 0) >= 1
-        && (int) ($incidentConfig['max_results'] ?? 0) <= 200,
+        && (int) ($incidentConfig['max_results'] ?? 0) <= 100,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
     'internal_api_secret_strong' => strlen((string) ($internalApi['secret'] ?? '')) >= 32,
     'internal_incident_signed_path_exact' => (string) ($internalApi['incident_signed_path'] ?? '') === '/api/incidents/manage.php',
