@@ -1,0 +1,230 @@
+<?php
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\DocumentJobRepository;
+use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\RectificationRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Service\FiscalCorrectionClassifier;
+use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
+use Prisma\Sif\Service\FiscalCorrectionDecisionResolver;
+use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
+use Prisma\Sif\Service\ManualRectificationService;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\RectificationCommandService;
+use Prisma\Sif\Service\RectificationDecisionFingerprint;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+final class FiscalCorrectionUc005EndToEndTest
+{
+    public function testAuthorizedUc74DecisionFeedsUc005PreviewAndAtomicConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|UC005|E2E|ORIGINAL',
+            ])
+        );
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio parcial curs',
+        ];
+        $approval = [
+            'reason_code' => 'AMOUNT_DECREASE',
+            'invoice_type' => 'R1',
+            'rectification_mode' => 'DIFERENCIES',
+        ];
+
+        $decision = $this->classifier($db)->approveRectification(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'),
+            $original['uuid_factura'],
+            $correction,
+            $approval,
+            ['correlation_id' => 'uc074-uc005-e2e']
+        );
+
+        Assert::same(true, $decision['ok']);
+        Assert::same(false, $decision['idempotency_reused']);
+
+        $classification = (new FiscalCorrectionDecisionResolver(
+            new FiscalCorrectionDecisionRepository(),
+            new FiscalCorrectionDecisionGuard()
+        ))->resolve(
+            $db,
+            $decision['decision_event_uuid'],
+            $original['uuid_factura'],
+            $correction
+        );
+
+        Assert::same(
+            $decision['decision_event_uuid'],
+            $classification['decision_event_uuid']
+        );
+        Assert::same('R1', $classification['invoice_type']);
+
+        $commands = $this->commands($db);
+        $preview = $commands->preview(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'),
+            $original['uuid_factura'],
+            $correction,
+            $classification,
+            ['correlation_id' => 'uc074-uc005-e2e']
+        );
+
+        Assert::same(true, $preview['ok']);
+        Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $preview['fingerprint']);
+        Assert::same(
+            $decision['decision_event_uuid'],
+            $preview['classification']['decision_event_uuid']
+        );
+
+        $confirmed = $commands->confirm(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'),
+            $original['uuid_factura'],
+            $correction,
+            $classification,
+            $preview['fingerprint'],
+            ['correlation_id' => 'uc074-uc005-e2e']
+        );
+
+        Assert::same(true, $confirmed['ok']);
+        Assert::same(false, $confirmed['idempotency_reused']);
+        Assert::same(
+            $decision['decision_event_uuid'],
+            $confirmed['classification']['decision_event_uuid']
+        );
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+                   AND RESULT = 'SUCCEEDED'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'RECTIFICATION_CONFIRM'
+                   AND RESULT = 'SUCCEEDED'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')
+                ->fetchColumn()
+        );
+        Assert::same(
+            'RECTIFIED',
+            (string) $db->query(
+                "SELECT ESTAT_FACTURA FROM factura WHERE TIPUS_SERIE = 'A' LIMIT 1"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            3,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM document_job WHERE STATUS = 'PENDING'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            'PDF,QR,XML',
+            (string) $db->query(
+                "SELECT GROUP_CONCAT(DOCUMENT_TYPE ORDER BY DOCUMENT_TYPE SEPARATOR ',')
+                 FROM document_job"
+            )->fetchColumn()
+        );
+
+        $confirmJson = (string) $db->query(
+            "SELECT CHANGESET_JSON
+             FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM'
+               AND RESULT = 'SUCCEEDED'
+             ORDER BY ID DESC
+             LIMIT 1"
+        )->fetchColumn();
+        $confirmChangeset = json_decode(
+            $confirmJson,
+            true,
+            64,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same(
+            $decision['decision_event_uuid'],
+            $confirmChangeset['classification']['decision_event_uuid']
+        );
+    }
+
+    private function classifier(\PDO $db): FiscalCorrectionClassifier
+    {
+        return new FiscalCorrectionClassifier(
+            $db,
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalCorrectionDecisionRepository(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionDecisionGuard(),
+            new ManualRectificationPayloadBuilder(),
+            new RectificationDecisionFingerprint(),
+            'test',
+            'DEC-AEAT-CORR-2026-10-04'
+        );
+    }
+
+    private function commands(\PDO $db): RectificationCommandService
+    {
+        $invoices = new ManualPaymentInvoiceRepository();
+        $builder = new ManualRectificationPayloadBuilder();
+
+        return new RectificationCommandService(
+            $db,
+            $invoices,
+            $builder,
+            new ManualRectificationService(
+                $invoices,
+                new RectificationRepository(),
+                $builder,
+                IssueInvoiceTest::serviceFor($db)
+            ),
+            new FiscalCorrectionDecisionGuard(),
+            new PayloadIdempotencyValidator(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new OperationalEventRepository(new UuidGenerator()),
+            'test',
+            null,
+            new DocumentJobRepository(new UuidGenerator()),
+            'uc005-e2e-documents-v1'
+        );
+    }
+
+    private function actor(string $requestId): array
+    {
+        return [
+            'actor_id' => 'responsable-fiscal',
+            'roles' => ['FACTURACIO'],
+            'request_id' => $requestId,
+            'source_channel' => 'INTERNAL_API',
+            'rectification_role' => 'FACTURACIO',
+            'rectification_scope' => [
+                'preview' => true,
+                'issue' => true,
+            ],
+        ];
+    }
+}
