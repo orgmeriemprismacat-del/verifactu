@@ -76,6 +76,56 @@ final class RedsysPackEvidenceVerifierTest
         );
     }
 
+    public function testRejectsCompensatingCommercialLineAmountErrors(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $lines = $db->query(
+            'SELECT UUID_LINE FROM operation_line_invoice_link ORDER BY UUID_LINE'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(2, count($lines));
+
+        $increase = $db->prepare(
+            'UPDATE operation_line_invoice_link
+             SET LINKED_AMOUNT = LINKED_AMOUNT + 1.00 WHERE UUID_LINE = ?'
+        );
+        $decrease = $db->prepare(
+            'UPDATE operation_line_invoice_link
+             SET LINKED_AMOUNT = LINKED_AMOUNT - 1.00 WHERE UUID_LINE = ?'
+        );
+        $increase->execute([$lines[0]]);
+        $decrease->execute([$lines[1]]);
+
+        // Aggregate total remains correct, but neither commercial line
+        // matches its actual fiscal line. Global-only checks were insufficient.
+        Assert::same(
+            '210.00',
+            number_format(
+                (float) $db->query(
+                    'SELECT SUM(LINKED_AMOUNT) FROM operation_line_invoice_link'
+                )->fetchColumn(),
+                2,
+                '.',
+                ''
+            )
+        );
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+        Assert::same(false, $evidence['ok']);
+        Assert::same(
+            false,
+            $evidence['checks']['commercial_line_amount_matches_invoice']
+        );
+        Assert::same(
+            true,
+            in_array('commercial_line_amount_matches_invoice', $evidence['failed'], true)
+        );
+    }
+
     public function testFailsClosedWhenPackOutboxEvidenceIsMissing(): void
     {
         [$db, $legacy] = $this->completeEvidence();
