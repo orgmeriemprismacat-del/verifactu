@@ -315,15 +315,17 @@ flowchart TD
 
 ### Apartat «Detall d'intent»
 
-Ha de mostrar:
+Ha de mostrar al panell operatiu:
 - `UUID_ATTEMPT`;
-- `FISCAL_QUEUE_ID`;
 - número d'intent;
-- hash de request;
 - estat `STARTED/FAILED/UNCERTAIN/ACCEPTED/ACCEPTED_WITH_ERRORS/REJECTED`;
+- `ENVIRONMENT` de destí AEAT;
+- `RELEASE_ID` quan sigui PROD;
 - timestamps;
-- CSV/codi d'error quan existeixen;
-- referència d'evidència protegida quan estigui disponible.
+- CSV quan existeix;
+- accions de reconciliació només quan la capability servidor ho permet.
+
+El `REQUEST_HASH`, `EVIDENCE_ID`, àncores de resposta i detalls interns continuen disponibles al backend/ledger però no s'han d'exposar per defecte al navegador.
 
 No ha de mostrar:
 - password del certificat;
@@ -338,7 +340,7 @@ No ha de mostrar:
 
 ### ACTUAL — reconciliació terminal + evidència al PR #133
 
-La UI mostra la conciliació terminal només per un job `REVIEW` amb intent terminal remot `ACCEPTED`, `ACCEPTED_WITH_ERRORS` o `REJECTED`. El backend torna a validar el mateix `FISCAL_QUEUE_ID`, bloqueja files amb `FOR UPDATE`, regenera l'XML des del snapshot fiscal immutable i persisteix el resultat original sense cap segon SOAP. Un intent `UNCERTAIN` no entra per aquesta acció; pot usar `reconcile_evidence` només si el bundle privat complet i la metadata coincideixen.
+La UI mostra la conciliació terminal només per un job `REVIEW` amb intent terminal remot `ACCEPTED`, `ACCEPTED_WITH_ERRORS` o `REJECTED`. El backend torna a validar el mateix `FISCAL_QUEUE_ID`, latest attempt, contracte `ENVIRONMENT/RELEASE_ID/ENDPOINT_CODE`, àncora `EVIDENCE_ID + SHA-256 + HTTP 200`, `RESPONSE_JSON`, `REQUEST_HASH`, bloqueja amb `FOR UPDATE`, regenera l'XML des del snapshot fiscal immutable i persisteix el resultat original sense cap segon SOAP. Un intent `UNCERTAIN` no entra per aquesta acció; pot usar `reconcile_evidence` només si el bundle privat complet i la metadata coincideixen.
 
 ### FINAL
 
