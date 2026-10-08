@@ -33,11 +33,13 @@ final class HistoricalInvoiceProductionGate
     public function checks(
         string $batchId,
         string $payloadHash,
+        string $preflightEvidenceHash,
         string $issuerNif,
         string $actorRole
     ): array {
         $batchId = trim($batchId);
         $payloadHash = strtolower(trim($payloadHash));
+        $preflightEvidenceHash = strtolower(trim($preflightEvidenceHash));
         $issuerNif = strtoupper(trim($issuerNif));
         $actorRole = strtoupper(trim($actorRole));
 
@@ -47,6 +49,7 @@ final class HistoricalInvoiceProductionGate
             'release_id_valid' => preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $this->releaseId) === 1,
             'batch_id_valid' => preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $batchId) === 1,
             'payload_hash_valid' => preg_match('/^[0-9a-f]{64}$/D', $payloadHash) === 1,
+            'preflight_evidence_hash_valid' => preg_match('/^[0-9a-f]{64}$/D', $preflightEvidenceHash) === 1,
             'issuer_nif_present' => $issuerNif !== '',
             'actor_role_present' => $actorRole !== '',
             'gate_file_readable' => false,
@@ -60,6 +63,7 @@ final class HistoricalInvoiceProductionGate
             'gate_batch_id_match' => false,
             'gate_issuer_match' => false,
             'gate_payload_authorized' => false,
+            'gate_preflight_evidence_match' => false,
             'gate_actor_role_authorized' => false,
             'gate_approved_by_present' => false,
             'gate_approved_at_valid' => false,
@@ -132,6 +136,11 @@ final class HistoricalInvoiceProductionGate
             )))
             : [];
         $checks['gate_payload_authorized'] = in_array($payloadHash, $payloadHashes, true);
+        $checks['gate_preflight_evidence_match'] = is_string($document['preflight_evidence_hash'] ?? null)
+            && hash_equals(
+                $preflightEvidenceHash,
+                strtolower(trim((string) $document['preflight_evidence_hash']))
+            );
 
         $authorizedRoles = is_array($document['authorized_roles'] ?? null)
             ? array_values(array_unique(array_map(
@@ -155,10 +164,17 @@ final class HistoricalInvoiceProductionGate
     public function assertProductionAllowed(
         string $batchId,
         string $payloadHash,
+        string $preflightEvidenceHash,
         string $issuerNif,
         string $actorRole
     ): void {
-        if (in_array(false, $this->checks($batchId, $payloadHash, $issuerNif, $actorRole), true)) {
+        if (in_array(false, $this->checks(
+            $batchId,
+            $payloadHash,
+            $preflightEvidenceHash,
+            $issuerNif,
+            $actorRole
+        ), true)) {
             throw new \RuntimeException('Historical invoice production release gate is closed.');
         }
     }
