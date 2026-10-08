@@ -171,6 +171,69 @@ end
 
 **Regla d'entrega:** el gate de producció no substitueix el preflight. Autoritza només el mateix SHA-256 de payload que consta en una evidència privada de `sif_pre`, i el gate incorpora també el SHA-256 d'aquesta evidència.
 
-## 5. Evidència encara necessària
+## 5. Seqüència de custòdia productiva · FINAL tècnic
+
+~~~mermaid
+sequenceDiagram
+autonumber
+actor O as Operador autoritzat
+participant CLI as custody-historical-invoice-document.php
+participant AUTH as InternalApiAuthenticator
+participant AR as InternalApiRequestRepository
+participant G as HistoricalInvoiceCustodyProductionGate
+participant C as HistoricalInvoiceDocumentCustodyService
+participant S as PrivateDocumentStore
+participant DB as SIF
+
+O->>CLI: UUID + PDF/XML + batch + HMAC
+CLI->>CLI: llegir bytes + SHA-256
+CLI->>AUTH: authenticate(bytes, POST, custody_signed_path)
+AUTH->>AR: claim request_id
+AR->>DB: INSERT internal_api_request
+alt auth/replay invàlid
+ AUTH--xCLI: 401/409
+else autenticat
+ CLI->>CLI: validar rol de custòdia
+ CLI->>G: assertProductionAllowed(batch,UUID,type,hash,issuer,role)
+ alt gate no coincideix / caducat
+  G--xCLI: fail closed
+ else gate correcte
+  CLI->>C: custody(UUID,type,source,context autenticat)
+  C->>DB: lock factura HISTORICAL/NO_VERIFACTU
+  C->>C: validar EMISSOR_NIF configurat
+  C->>S: copiar + rellegir/verificar SHA-256
+  C->>DB: factura_documents ARCHIVED + STORAGE_REF
+  C->>DB: operational_event + sif_audit_event
+  C-->>CLI: document custodiat
+  CLI-->>O: production_authorized=true + document hash/context
+ end
+end
+~~~
+
+## 6. Reconciliació final de producció
+
+~~~mermaid
+sequenceDiagram
+autonumber
+actor R as Revisor fiscal/material
+participant INV as inventory-historical-invoices.php
+participant EV as MaterialEvidenceVerifier
+participant STORE as PrivateDocumentStore
+participant DB as SIF
+
+R->>INV: inventory + material-evidence production
+INV->>EV: load(evidence, production)
+EV-->>INV: items aprovats + evidence_hash
+INV->>DB: snapshot capçalera/línies/relacions
+INV->>INV: recalcular sif_material_hash
+INV->>STORE: readVerified(original, SHA-256)
+alt UUID/hash material/original/reviews divergeixen
+ INV-->>R: materially_reconciled=false
+else tot coincideix
+ INV-->>R: operationally=true + materially=true + fully=true
+end
+~~~
+
+## 7. Evidència encara necessària
 
 El flux tècnic existeix, però abans d'activar-lo cal executar a `sif_pre` inventari, preflight de tots els candidats, custòdia i cut-over, conservar el JSON d'evidència privat i generar/aprovar el gate real del lot.
