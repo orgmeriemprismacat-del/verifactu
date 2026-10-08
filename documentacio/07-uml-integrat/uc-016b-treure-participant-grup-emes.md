@@ -254,11 +254,22 @@ El codi versionat de la intranet conté el **punt de crida** a
 - envia el resultat acadèmic de nou al SIF;
 - separa la fase acadèmica de la comunicació final.
 
-No obstant això, en el snapshot de codi disponible al repositori,
-`codi-drive/intranet-actual/Intranet.php` i `IntranetProva.php` són fitxers
-buits. Per tant, **la implementació interna d'`aplicaBaixaAcademicaSif()` no
-és auditable des d'aquest repositori** i no es pot afirmar que Moodle, accessos
-o l'estat local concret estiguin verificats només a partir del punt de crida.
+La implementació actual d'`Intranet::aplicaBaixaAcademicaSif()` és auditable
+al repositori (el wrapper `fetch_file` no retornava el contingut perquè
+`Intranet.php` és molt gran, però el recurs GitHub directe sí). El mètode:
+
+- rellegeix la inscripció amb `buscarDadesBaixaInsc`;
+- persisteix la baixa local una sola vegada via
+  `__donarBaixaRegistreInscripcions()`;
+- en reintent pot usar `skipLegacyMutation=true` i no repetir aquesta mutació;
+- revoca Moodle nou o antic per l'edició i, si és perenne, l'aula oberta;
+- converteix una fallada Moodle en `REVIEW_REQUIRED` sense repetir efectes
+  econòmics/fiscals;
+- retorna `legacy_status`, `moodle_status`, estats abans, motiu de revisió i
+  hash del destinatari; no envia correus en aquesta fase.
+
+Això confirma que la fase acadèmica canònica UC-027/072 és reutilitzable per
+UC-016B.
 
 La baixa canònica existent `UC-027/072` ja resol refund, saldo,
 compensació/no-retorn i després habilita la fase acadèmica. UC-016B ha de
@@ -268,14 +279,11 @@ productiva paral·lela.
 
 ### Pendent per habilitar confirmació productiva
 
-1. disposar i auditar el codi real d'`Intranet::aplicaBaixaAcademicaSif()`,
-   o un gateway acadèmic equivalent versionat;
-2. connectar UC-016B amb la baixa canònica UC-027/072 i el seu estat de
-   finalització, evitant duplicar refund/saldo/no-retorn;
-3. definir i versionar la política de repricing dels membres restants;
-4. acreditar la comunicació post-commit i la reconciliació Moodle/accessos;
-5. integrar la UI específica de grup;
-6. executar E2E amb factura de grup PENDING, PAID i amb disposició parcial.
+1. connectar la UI específica UC-016B amb la baixa canònica UC-027/072;
+2. definir i versionar la política de repricing dels membres restants;
+3. executar E2E real de la fase acadèmica amb baixa local i Moodle;
+4. acreditar comunicació post-commit;
+5. executar E2E amb factura de grup PENDING, PAID i amb disposició parcial.
 
 
 ### 6.1. Pont UC-016B → UC-027/072 implementat
