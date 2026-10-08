@@ -175,7 +175,13 @@ if (Dades vàlides i import > 0?) then (No)
   stop
 endif
 :Construir snapshot immutable;
-:Crear/reutilitzar redsys_payment_intent;
+:Serialitzar per CURS + ID_INSC;
+:Buscar intenció encara no notificada del mateix origen;
+if (Existeix una compatible?) then (Sí)
+  :Reutilitzar el mateix DS_ORDER;
+else (No)
+  :Crear redsys_payment_intent nou;
+endif
 if (Mateix DS_ORDER amb payload diferent?) then (Sí)
   :CONFLICT sense efectes;
   stop
