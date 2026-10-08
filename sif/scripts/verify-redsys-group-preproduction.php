@@ -196,17 +196,26 @@ try {
 
         $invoice = $uuidFactura === '' ? null : one(
             $db,
-            'SELECT TOTAL, ESTAT_FACTURA, ESTAT_COBRAMENT, SOURCE_CHANNEL
+            'SELECT TOTAL, ESTAT_FACTURA, ESTAT_COBRAMENT, SOURCE_CHANNEL,
+                    EMESA_ABANS_COBRAMENT
              FROM factura WHERE UUID_FACTURA = ?',
             [$uuidFactura]
         );
         $paymentStatus = strtoupper((string) ($invoice['ESTAT_COBRAMENT'] ?? ''));
+        $invoiceSource = strtoupper(trim((string) ($invoice['SOURCE_CHANNEL'] ?? '')));
+        $invoiceBeforePayment = (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) === 1;
         $result['checks']['invoice_represents_full_group_obligation'] =
             $invoice !== null
             && (string) ($invoice['ESTAT_FACTURA'] ?? '') === 'ISSUED'
             && in_array($paymentStatus, ['PENDING', 'PARTIAL', 'PAID'], true)
-            && (string) ($invoice['SOURCE_CHANNEL'] ?? '') === 'REDSYS'
+            && (
+                $invoiceSource === 'REDSYS'
+                || ($invoiceBeforePayment && $invoiceSource === 'INTRANET')
+            )
             && money($invoice['TOTAL'] ?? null) === $snapshotTotal;
+        $result['checks']['invoice_origin_is_compatible_with_group_flow'] =
+            $invoiceSource === 'REDSYS'
+            || ($invoiceBeforePayment && $invoiceSource === 'INTRANET');
 
         $invoiceLineCount = $uuidFactura === '' ? 0 : scalarInt(
             $db,
