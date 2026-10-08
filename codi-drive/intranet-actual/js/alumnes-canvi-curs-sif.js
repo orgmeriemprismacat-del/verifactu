@@ -294,14 +294,25 @@
         $('#uc071-economic-resolution').remove();
         var resolution = $('<div>', {id: 'uc071-economic-resolution', 'class': 'mt-3'});
         if (impact.economic_decision === 'EXCESS_TO_RESOLVE') {
+            var excessSelect = $('<select>', {
+                id: 'uc071-excess-resolution',
+                'class': 'form-select'
+            }).append(
+                $('<option>', {value: ''}).text('Cal decidir…')
+            );
+            if (result.invoice_resolution === 'ONE') {
+                excessSelect.append(
+                    $('<option>', {value: 'REFUND'}).text('Devolució')
+                );
+            }
+            excessSelect.append(
+                $('<option>', {value: 'CREDIT'}).text('Crear saldo')
+            );
+
             resolution.append(
                 $('<label>', {'for': 'uc071-excess-resolution', 'class': 'form-label fw-bold'})
                     .text('Resolució de l’excés'),
-                $('<select>', {id: 'uc071-excess-resolution', 'class': 'form-select'}).append(
-                    $('<option>', {value: ''}).text('Cal decidir…'),
-                    $('<option>', {value: 'REFUND'}).text('Devolució'),
-                    $('<option>', {value: 'CREDIT'}).text('Crear saldo')
-                ),
+                excessSelect,
                 $('<div>', {id: 'uc071-refund-evidence', 'class': 'mt-2'}).append(
                     $('<div>', {'class': 'small fw-bold mb-1'})
                         .text('Evidència del retorn extern (obligatòria si esculls Devolució)'),
@@ -337,6 +348,14 @@
                 )
             );
         }
+        if (impact.economic_decision === 'EXCESS_TO_RESOLVE'
+            && result.invoice_resolution !== 'ONE') {
+            resolution.append(
+                $('<div>', {'class': 'alert alert-warning mt-2 mb-0'})
+                    .text('Sense una factura SIF única, l’excés es pot convertir en saldo però no registrar com a devolució des d’aquest flux.')
+            );
+        }
+
         var available = Number.parseFloat(balance.available || '0');
         var due = Number.parseFloat(impact.amount_due || '0');
         if (available > 0 && due > 0 && result.invoice_resolution === 'ONE') {
