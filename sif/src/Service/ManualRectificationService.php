@@ -57,6 +57,7 @@ final class ManualRectificationService
             (string) $invoice['UUID_FACTURA']
         );
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
+        $payload = $this->withTraceContext($payload, $input);
         $result = $this->invoiceService->issueInvoice(
             $payload,
             function (\PDO $db, array $issued) use ($invoice, $input, $beforeCommit): void {
@@ -83,6 +84,25 @@ final class ManualRectificationService
         $result['num_visible_rectificada'] = $invoice['NUM_VISIBLE'];
 
         return $result;
+    }
+
+    private function withTraceContext(array $payload, array $input): array
+    {
+        foreach ([
+            'request_id',
+            'correlation_id',
+            'actor_role',
+            'actor_type',
+        ] as $field) {
+            if (array_key_exists($field, $input)
+                && $input[$field] !== null
+                && $input[$field] !== ''
+            ) {
+                $payload[$field] = $input[$field];
+            }
+        }
+
+        return $payload;
     }
 
     private function assertOriginalSnapshotUnchanged(array $before, array $locked): void
