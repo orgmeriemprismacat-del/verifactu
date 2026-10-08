@@ -259,6 +259,10 @@ erDiagram
 - `trg_sif_version_activation_no_update`;
 - `trg_sif_version_activation_no_delete`;
 - `trg_sif_version_state_no_delete`;
+- `trg_sif_version_state_validate_pointer`: pointer NULL només sense ACTIVE i pointer no NULL només cap a una ACTIVE;
+- `trg_sif_version_validate_insert`: una versió nova només pot néixer `DRAFT`;
+- `trg_sif_version_validate_update`: identitat/evidència immutable + transicions `DRAFT→ACTIVE→SUPERSEDED`;
+- `trg_sif_version_no_delete`;
 - `trg_sif_declaration_no_update`;
 - `trg_sif_declaration_no_delete`.
 
