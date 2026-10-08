@@ -693,10 +693,16 @@ function uc074RenderClassificationPanel(view) {
 	}
 	html += '<div class="form-row">';
 	html += '<div class="form-group col-md-4"><label>Tipus rectificativa</label><select class="form-control form-control-sm uc074-invoice-type">';
-	['R1','R2','R3','R4','R5'].forEach(function(type) {
-		html += '<option value="' + type + '">' + type + '</option>';
+	[
+		['R1', 'R1 · error fundat en dret / art. 80.1, 80.2 i 80.6 LIVA'],
+		['R2', 'R2 · concurs de creditors (art. 80.3 LIVA)'],
+		['R3', 'R3 · crèdit incobrable (art. 80.4 LIVA)'],
+		['R4', 'R4 · resta de causes'],
+		['R5', 'R5 · rectificació de factura simplificada']
+	].forEach(function(option) {
+		html += '<option value="' + option[0] + '">' + uc007EscapeHtml(option[1]) + '</option>';
 	});
-	html += '</select></div>';
+	html += '</select><small class="form-text text-muted">El codi l’ha de validar la responsable fiscal; el sistema no el dedueix automàticament.</small></div>';
 	html += '<div class="form-group col-md-4"><label>Mode</label><select class="form-control form-control-sm uc074-mode">';
 	html += '<option value="DIFERENCIES">Diferències</option>';
 	html += '<option value="SUBSTITUCIO">Substitució</option>';
