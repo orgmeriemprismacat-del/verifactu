@@ -177,8 +177,7 @@ Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina
 ## 9. Evidència CI de la branca de tancament
 
 **PR:** #219.  
-**Head de codi revalidat:** `84679ed4de016a92be874305aabcb6ecea839214`.  
-**Workflow UC-007:** run **#118** (`37795924183`), job `113375230075`.
+**Evidència CI canònica:** `09-evidencia-ci-uc-007-pr219-2026-10-08.md`. El run revalidat #138 (`37804928215`, job `113406591220`) va acabar amb `steps=[]`, abans d'executar cap step.
 
 El job UC-007 run #138 (`37804928215`, job `113406591220`) acaba en `failure`, però GitHub retorna `steps=[]` / **0 passos executats**. El mateix head mostra fallades simultànies en múltiples workflows independents (UC-004, UC-005, UC-006, UC-010, UC-014, UC-015, UC-111, SIF PHP MySQL i Intranet AO), sense evidència que el codi UC-007 hagi arribat a executar-se.
 
@@ -200,7 +199,7 @@ Continua pendent executar-lo a preproducció i conservar-ne la sortida JSON com 
 
 **Tancat.** S'ha eliminat físicament `js/alumnes-mostrar-alumne-sif.js`, s'ha retirat `mostrarModalAnulaFactura()` del JS canònic i també els helpers morts d'edició. `Uc007IntranetBoundaryTest` exigeix ara que aquests artefactes/cadenes no tornin.
 
-L'asset `/js/alumnes-factura.js` passa a `?ver=1.7`.
+L'asset `/js/alumnes-factura.js` vigent és `?ver=1.8`.
 
 ### UC007-CLOSE-11 · Guard legacy no s'activava automàticament amb UC-007
 
