@@ -185,6 +185,25 @@ Els tres executen el guard abans de llegir el camp POST. El contracte usa `WEB_A
 
 **Estat:** IMPLEMENTAT EN BRANCA / PROVES ESCRITES / CI #235 + E2E PENDENTS.
 
+## 5g. SEC-015-06 · ID_INSC → IDPAG a confirmació PACK
+
+### ACTUAL auditat abans del fix
+- `PackConfirmationToken` codificava `ID_INSC`;
+- el consumidor passava aquest valor directament a `PagamentGrupAutomatic`, que espera `IDPAG`;
+- un fallback per excepció 2409 intentava resoldre `IDPAG` després;
+- getters del model encara contenien placeholders `xx/xxx`.
+
+### FINAL PR #216
+- decode token → `ID_INSC`;
+- lookup únic `SELECT IDPAG ... WHERE ID=? AND TIPUS_INSC='P'`;
+- només després `PagamentGrupAutomatic((int) $packIdPag)`;
+- placeholders substituïts per 1509/1514/1515;
+- fallback 2409 eliminat.
+
+**Prova:** `PackConfirmationTokenBoundaryTest`.
+
+**Estat:** IMPLEMENTAT EN BRANCA / CI #235 + E2E PK-A04b PENDENTS.
+
 ## 6. PK-A05 · Intenció i TPV Redsys
 
 ### ACTUAL
