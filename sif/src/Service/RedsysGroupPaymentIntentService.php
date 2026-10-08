@@ -2,192 +2,285 @@
 
 namespace Prisma\Sif\Service;
 
-use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysGroupPaymentIntentService
 {
-    private GroupPaymentCommercialStager $stager;
     private RedsysPaymentIntentRepository $intentRecords;
     private RedsysNotificationRepository $notifications;
+    private CommercialOperationRepository $operations;
 
     public function __construct(
+        private LegacyGroupSnapshotRepository $legacySnapshots,
+        private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
+        private GroupInvoiceCommercialStager $commercialStager,
         private RedsysPaymentIntentService $intents,
-        ?GroupPaymentCommercialStager $stager = null,
+        private RedsysDsOrderGenerator $orders,
         ?RedsysPaymentIntentRepository $intentRecords = null,
-        ?RedsysNotificationRepository $notifications = null
+        ?RedsysNotificationRepository $notifications = null,
+        ?CommercialOperationRepository $operations = null
     ) {
-        $this->stager = $stager ?? new GroupPaymentCommercialStager(new UuidGenerator());
         $this->intentRecords = $intentRecords ?? new RedsysPaymentIntentRepository();
         $this->notifications = $notifications ?? new RedsysNotificationRepository();
+        $this->operations = $operations ?? new CommercialOperationRepository();
     }
 
-    public function create(\PDO $db, array $input): array
+    public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
-        if (strtoupper(trim((string) ($input['source_type'] ?? ''))) !== 'GRUP') {
-            throw SifException::validation('Group payment intent requires source_type GRUP');
-        }
-
-        $snapshot = $input['snapshot'] ?? null;
-        if (!is_array($snapshot) || $snapshot === []) {
-            throw SifException::validation('Group payment intent snapshot is required');
-        }
-
-        $expectedAmount = $this->money($input['expected_amount'] ?? null);
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
+        $requestedAmount = $this->positiveMoney(
+            $input['requested_amount'] ?? null,
+            'group requested amount'
+        );
         $terminal = trim((string) ($input['terminal'] ?? ''));
-        if ($terminal === '') {
-            throw SifException::validation('Group payment intent terminal is required');
+        if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+            throw SifException::validation('Invalid group Redsys terminal');
         }
-        $createdBy = trim((string) ($input['created_by'] ?? ''));
+        $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
 
-        $owns = !$db->inTransaction();
-        if ($owns) {
-            $db->beginTransaction();
+        $snapshot = $this->legacySnapshots->loadByIdpag(
+            $legacyDb,
+            $idpag,
+            $requestedAmount
+        );
+        $invoicePayload = $this->legacyPayloads->build($snapshot);
+
+        $totalCents = $this->moneyToCents(
+            (string) ($invoicePayload['totals']['total'] ?? '0.00')
+        );
+        $paidBeforeCents = $this->paidBeforeCents($snapshot);
+        $pendingBeforeCents = max(0, $totalCents - $paidBeforeCents);
+        $requestedCents = $this->moneyToCents($requestedAmount);
+
+        if ($pendingBeforeCents <= 0) {
+            throw SifException::conflict('Group obligation is already fully paid');
+        }
+        if ($requestedCents > $pendingBeforeCents) {
+            throw SifException::conflict(
+                'Group payment exceeds current pending obligation'
+            );
+        }
+
+        $ownsTransaction = !$sifDb->inTransaction();
+        if ($ownsTransaction) {
+            $sifDb->beginTransaction();
         }
 
         try {
-            $staged = $this->stager->stage(
-                $db,
+            $invoicePayload = $this->commercialStager->stageAndEnrich(
+                $sifDb,
                 $snapshot,
-                $expectedAmount,
-                $createdBy
+                $invoicePayload,
+                $idpag
+            );
+            $snapshot = $this->withCommercialReferences(
+                $snapshot,
+                $invoicePayload,
+                $idpag,
+                $requestedAmount,
+                $this->amount($totalCents),
+                $this->amount($paidBeforeCents),
+                $this->amount($pendingBeforeCents)
             );
 
-            $snapshot = $this->withCommercialReferences($snapshot, $staged);
+            $uuidOperation = trim((string) ($invoicePayload['uuid_operation'] ?? ''));
+            if ($uuidOperation === '') {
+                throw SifException::conflict(
+                    'Group commercial operation was not staged'
+                );
+            }
+            $operation = $this->operations->findByUuid(
+                $sifDb,
+                $uuidOperation,
+                true
+            );
+            if ($operation === null) {
+                throw SifException::conflict(
+                    'Group commercial operation disappeared during intent creation'
+                );
+            }
 
-            if ($staged['uuid_intent'] !== null) {
-                $intent = $this->intentRecords->findByUuid(
-                    $db,
-                    (string) $staged['uuid_intent'],
-                    true
+            $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
+            if ($linkedInvoice === '' && $paidBeforeCents > 0) {
+                throw SifException::conflict(
+                    'Group has legacy payments before the first SIF invoice and requires reconciliation'
                 );
-                $result = $this->reuseIntent(
-                    $db,
-                    $intent,
-                    $expectedAmount,
-                    $terminal,
-                    $staged
+            }
+
+            if ($linkedInvoice !== '') {
+                $sifPaidBeforeCents = $this->moneyToCents(
+                    $this->paidTotalForInvoice($sifDb, $linkedInvoice)
                 );
-                if ($owns) {
-                    $db->commit();
+                if ($sifPaidBeforeCents !== $paidBeforeCents) {
+                    throw SifException::conflict(
+                        'Group legacy payment projection differs from SIF invoice and requires reconciliation'
+                    );
                 }
-                return $result;
+
+                $paidBeforeCents = $sifPaidBeforeCents;
+                $pendingBeforeCents = max(0, $totalCents - $paidBeforeCents);
+                if ($pendingBeforeCents <= 0) {
+                    throw SifException::conflict('Group obligation is already fully paid');
+                }
+                if ($requestedCents > $pendingBeforeCents) {
+                    throw SifException::conflict(
+                        'Group payment exceeds current SIF invoice pending balance'
+                    );
+                }
+
+                $snapshot = $this->withCommercialReferences(
+                    $snapshot,
+                    $invoicePayload,
+                    $idpag,
+                    $requestedAmount,
+                    $this->amount($totalCents),
+                    $this->amount($paidBeforeCents),
+                    $this->amount($pendingBeforeCents)
+                );
             }
 
-            $intentInput = $input;
-            $intentInput['idpag'] = (int) $staged['idpag'];
-            $intentInput['source_type'] = 'GRUP';
-            $intentInput['source_id'] = (string) $staged['event_source_id'];
-            $intentInput['expected_amount'] = $expectedAmount;
-            $intentInput['currency'] = 'EUR';
-            $intentInput['terminal'] = $terminal;
-            $intentInput['snapshot'] = $snapshot;
-            $intentInput['created_by'] = $createdBy;
+            $eventSourceId = 'IDPAG:' . $idpag
+                . '|PAID_BEFORE:' . $paidBeforeCents;
 
-            $intent = $this->intents->create($db, $intentInput);
-            $this->stager->attachIntent(
-                $db,
-                (string) $staged['uuid_payment_event'],
-                (string) $intent['uuid_intent']
+            $unnotified = $this->intentRecords->findUnnotifiedBySource(
+                $sifDb,
+                'GRUP',
+                $eventSourceId
             );
+            if (count($unnotified) > 1) {
+                throw SifException::conflict(
+                    'Multiple pending Redsys intents exist for the same group payment state'
+                );
+            }
+            if (count($unnotified) === 1) {
+                $result = $this->reuseIntent(
+                    $unnotified[0],
+                    $idpag,
+                    $eventSourceId,
+                    $requestedAmount,
+                    $terminal,
+                    $snapshot
+                );
+                if ($ownsTransaction) {
+                    $sifDb->commit();
+                }
 
-            if ($owns) {
-                $db->commit();
+                return $result + $this->summary(
+                    $uuidOperation,
+                    $idpag,
+                    $requestedAmount,
+                    $totalCents,
+                    $paidBeforeCents,
+                    $pendingBeforeCents,
+                    (array) ($invoicePayload['billing'] ?? [])
+                );
             }
 
-            return $intent + [
-                'uuid_obligation' => (string) $staged['uuid_obligation'],
-                'uuid_payment_event' => (string) $staged['uuid_payment_event'],
-                'operation_line_uuids' => array_values(
-                    (array) $staged['line_uuids_by_inscription']
-                ),
-                'invoice_uuid' => $staged['invoice_uuid'],
-            ];
+            if ($this->intentRecords->hasValidatedNotificationForSource(
+                $sifDb,
+                'GRUP',
+                $eventSourceId
+            )) {
+                throw SifException::conflict(
+                    'Previous group payment callback is validated but legacy payment state has not advanced'
+                );
+            }
+
+            $linkedIntent = trim((string) ($operation['UUID_INTENT'] ?? ''));
+            if ($linkedInvoice === '' && $linkedIntent !== '') {
+                throw SifException::conflict(
+                    'Group obligation already has a first Redsys intent awaiting invoice reconciliation'
+                );
+            }
+
+            $result = $this->intents->create($sifDb, [
+                'ds_order' => $this->orders->generate(),
+                'idpag' => $idpag,
+                'source_type' => 'GRUP',
+                'source_id' => $eventSourceId,
+                'expected_amount' => $requestedAmount,
+                'currency' => 'EUR',
+                'terminal' => $terminal,
+                'snapshot' => $snapshot,
+                'created_by' => $createdBy,
+                'expires_at' => isset($input['expires_at'])
+                    ? trim((string) $input['expires_at'])
+                    : null,
+            ]);
+
+            if ($linkedIntent === '') {
+                $this->operations->linkIntent(
+                    $sifDb,
+                    $uuidOperation,
+                    (string) $result['uuid_intent']
+                );
+            }
+
+            if ($ownsTransaction) {
+                $sifDb->commit();
+            }
+
+            return $result + $this->summary(
+                $uuidOperation,
+                $idpag,
+                $requestedAmount,
+                $totalCents,
+                $paidBeforeCents,
+                $pendingBeforeCents,
+                (array) ($invoicePayload['billing'] ?? [])
+            );
         } catch (\Throwable $exception) {
-            if ($owns && $db->inTransaction()) {
-                $db->rollBack();
+            if ($ownsTransaction && $sifDb->inTransaction()) {
+                $sifDb->rollBack();
             }
             throw $exception;
         }
     }
 
-    private function reuseIntent(
-        \PDO $db,
-        ?array $intent,
-        string $expectedAmount,
-        string $terminal,
-        array $staged
+    private function withCommercialReferences(
+        array $snapshot,
+        array $invoicePayload,
+        int $idpag,
+        string $amount,
+        string $total,
+        string $paidBefore,
+        string $pendingBefore
     ): array {
-        if ($intent === null) {
-            throw SifException::conflict(
-                'Group payment event references a missing Redsys intent'
-            );
-        }
-
-        if ((string) ($intent['SOURCE_TYPE'] ?? '') !== 'GRUP'
-            || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $staged['event_source_id']
-            || !$this->moneyEquals($intent['EXPECTED_AMOUNT'] ?? null, $expectedAmount)
-            || (string) ($intent['TERMINAL'] ?? '') !== $terminal
-        ) {
-            throw SifException::conflict(
-                'Existing Redsys intent conflicts with group payment event'
-            );
-        }
-
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Group payment intent has no DS_ORDER');
-        }
-
-        if ($this->notifications->findByDsOrder($db, $dsOrder) !== null) {
-            throw SifException::conflict(
-                'Group payment event already has a Redsys callback and requires reconciliation'
-            );
-        }
-
-        if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
-            throw SifException::conflict(
-                'Group payment event has a non-pending intent and requires reconciliation'
-            );
-        }
-
-        return [
-            'uuid_intent' => (string) $intent['UUID_INTENT'],
-            'ds_order' => $dsOrder,
-            'status' => (string) $intent['STATUS'],
-            'idempotency_reused' => true,
-            'uuid_obligation' => (string) $staged['uuid_obligation'],
-            'uuid_payment_event' => (string) $staged['uuid_payment_event'],
-            'operation_line_uuids' => array_values(
-                (array) $staged['line_uuids_by_inscription']
-            ),
-            'invoice_uuid' => $staged['invoice_uuid'],
-        ];
-    }
-
-    private function withCommercialReferences(array $snapshot, array $staged): array
-    {
-        $snapshot['group_obligation'] = [
-            'uuid' => (string) $staged['uuid_obligation'],
-        ];
-        $snapshot['payment_event'] = [
-            'uuid' => (string) $staged['uuid_payment_event'],
-            'paid_before' => (string) $staged['paid_before'],
-            'pending_before' => (string) $staged['pending_before'],
+        $uuidOperation = trim((string) ($invoicePayload['uuid_operation'] ?? ''));
+        $snapshot['operation'] = ['uuid' => $uuidOperation];
+        $snapshot['payment'] = [
+            'idpag' => $idpag,
+            'amount' => $amount,
+            'total' => $total,
+            'paid_before' => $paidBefore,
+            'pending_before' => $pendingBefore,
         ];
 
-        $lineMap = (array) $staged['line_uuids_by_inscription'];
+        $linesByInscription = [];
+        foreach ((array) ($invoicePayload['lines'] ?? []) as $line) {
+            if (!is_array($line)) {
+                continue;
+            }
+            $sourceId = (int) ($line['source_id'] ?? 0);
+            $uuidLine = trim((string) ($line['uuid_operation_line'] ?? ''));
+            if ($sourceId > 0 && $uuidLine !== '') {
+                $linesByInscription[$sourceId] = $uuidLine;
+            }
+        }
+
         foreach ((array) ($snapshot['items'] ?? []) as $index => $item) {
             if (!is_array($item) || !is_array($item['inscription'] ?? null)) {
-                throw SifException::validation('Invalid group snapshot item');
+                throw SifException::validation('Invalid group item snapshot');
             }
-            $id = (int) ($item['inscription']['ID'] ?? 0);
-            $uuidLine = trim((string) ($lineMap[$id] ?? ''));
-            if ($id <= 0 || $uuidLine === '') {
+            $idInsc = (int) ($item['inscription']['ID'] ?? 0);
+            $uuidLine = trim((string) ($linesByInscription[$idInsc] ?? ''));
+            if ($idInsc <= 0 || $uuidLine === '') {
                 throw SifException::conflict(
-                    'Missing group commercial line for inscription'
+                    'Group commercial line could not be mapped to snapshot inscription'
                 );
             }
             $snapshot['items'][$index]['operation_line_uuid'] = $uuidLine;
@@ -196,12 +289,161 @@ final class RedsysGroupPaymentIntentService
         return $snapshot;
     }
 
-    private function money(mixed $value): string
-    {
-        if (!is_numeric($value) || (float) $value <= 0) {
-            throw SifException::validation('Invalid group payment intent amount');
+    private function reuseIntent(
+        array $intent,
+        int $idpag,
+        string $eventSourceId,
+        string $amount,
+        string $terminal,
+        array $snapshot
+    ): array {
+        $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
+            && (string) ($intent['SOURCE_TYPE'] ?? '') === 'GRUP'
+            && (string) ($intent['SOURCE_ID'] ?? '') === $eventSourceId
+            && $this->moneyEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
+            && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
+            && (string) ($intent['TERMINAL'] ?? '') === $terminal
+            && $this->canonicalSnapshot((string) ($intent['SNAPSHOT_JSON'] ?? ''))
+                === $this->canonicalSnapshot($snapshot);
+
+        if (!$matches) {
+            throw SifException::conflict(
+                'Existing group Redsys intent conflicts with current authoritative state'
+            );
         }
-        return number_format((float) $value, 2, '.', '');
+
+        $status = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
+        if ($status !== 'PENDING') {
+            throw SifException::conflict(
+                'Existing group Redsys intent is not pending'
+            );
+        }
+
+        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($expiresAt !== '') {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            if (!$expiry instanceof \DateTimeImmutable
+                || $expiry <= new \DateTimeImmutable('now')
+            ) {
+                throw SifException::conflict(
+                    'Existing group Redsys intent expired and requires reconciliation'
+                );
+            }
+        }
+
+        return [
+            'uuid_intent' => (string) $intent['UUID_INTENT'],
+            'ds_order' => (string) $intent['DS_ORDER'],
+            'status' => (string) $intent['STATUS'],
+            'idempotency_reused' => true,
+        ];
+    }
+
+    private function paidBeforeCents(array $snapshot): int
+    {
+        $sum = 0;
+        foreach ((array) ($snapshot['items'] ?? []) as $item) {
+            if (!is_array($item) || !is_array($item['inscription'] ?? null)) {
+                throw SifException::validation('Invalid group item snapshot');
+            }
+            $sum += $this->moneyToCents(
+                (string) ($item['inscription']['PAGAMENT'] ?? '0.00')
+            );
+        }
+
+        return $sum;
+    }
+
+    private function summary(
+        string $uuidOperation,
+        int $idpag,
+        string $amount,
+        int $totalCents,
+        int $paidBeforeCents,
+        int $pendingBeforeCents,
+        array $billing
+    ): array {
+        $name = trim((string) ($billing['name'] ?? ''));
+        $nif = trim((string) ($billing['nif'] ?? ''));
+        if ($name === '' || $nif === '') {
+            throw SifException::conflict(
+                'Group authoritative billing identity is incomplete'
+            );
+        }
+
+        return [
+            'uuid_operation' => $uuidOperation,
+            'idpag' => $idpag,
+            'amount' => $amount,
+            'total_amount' => $this->amount($totalCents),
+            'paid_before' => $this->amount($paidBeforeCents),
+            'pending_before' => $this->amount($pendingBeforeCents),
+            'billing' => [
+                'name' => $name,
+                'nif' => $nif,
+                'email' => trim((string) ($billing['email'] ?? '')),
+            ],
+        ];
+    }
+
+    private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(
+                CASE
+                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
+                        THEN pa.IMPORT_ASSIGNAT
+                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
+                        THEN -pa.IMPORT_ASSIGNAT
+                    ELSE 0
+                END
+             ), 0)
+             FROM payment_allocation pa
+             INNER JOIN payment_transaction pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$uuidFactura]);
+
+        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+    }
+
+    private function positiveInt(mixed $value, string $label): int
+    {
+        $raw = trim((string) $value);
+        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return (int) $raw;
+    }
+
+    private function positiveMoney(mixed $value, string $label): string
+    {
+        $cents = $this->moneyToCents((string) $value);
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return $this->amount($cents);
+    }
+
+    private function moneyToCents(string $value): int
+    {
+        $raw = trim(str_replace(',', '.', $value));
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
+            throw SifException::validation('Invalid money amount');
+        }
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+
+        return (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+    }
+
+    private function amount(int $cents): string
+    {
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
@@ -210,5 +452,49 @@ final class RedsysGroupPaymentIntentService
             && is_numeric($right)
             && number_format((float) $left, 2, '.', '')
                 === number_format((float) $right, 2, '.', '');
+    }
+
+    private function canonicalSnapshot(string|array $snapshot): string
+    {
+        if (is_string($snapshot)) {
+            $snapshot = json_decode($snapshot, true);
+            if (!is_array($snapshot)) {
+                return '';
+            }
+        }
+
+        $json = json_encode(
+            $this->canonicalize($snapshot),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+        return $json === false ? '' : $json;
+    }
+
+    private function canonicalize(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+        if (!$this->isList($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+
+        return true;
     }
 }
