@@ -100,6 +100,8 @@ final class RuntimeVersionInspector
             'uc010_trigger_version_validate_insert' => false,
             'uc010_trigger_version_validate_update' => false,
             'uc010_trigger_version_no_delete' => false,
+            'uc010_trigger_declaration_validate_insert' => false,
+            'uc010_trigger_activation_validate_insert' => false,
         ];
 
         $index = $db->prepare(
@@ -152,6 +154,8 @@ final class RuntimeVersionInspector
             ['uc010_trigger_version_validate_insert', 'sif_version', 'trg_sif_version_validate_insert', 'INSERT'],
             ['uc010_trigger_version_validate_update', 'sif_version', 'trg_sif_version_validate_update', 'UPDATE'],
             ['uc010_trigger_version_no_delete', 'sif_version', 'trg_sif_version_no_delete', 'DELETE'],
+            ['uc010_trigger_declaration_validate_insert', 'sif_declaration', 'trg_sif_declaration_validate_insert', 'INSERT'],
+            ['uc010_trigger_activation_validate_insert', 'sif_version_activation', 'trg_sif_version_activation_validate_insert', 'INSERT'],
         ] as [$key, $table, $name, $event]) {
             $trigger->execute([$table, $name]);
             $row = $trigger->fetch(\PDO::FETCH_ASSOC);
