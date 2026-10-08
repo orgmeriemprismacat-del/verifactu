@@ -17,11 +17,15 @@ final class LegacyInvoiceMutationAuthorization
         }
     }
 
-    public static function assertSameOrigin(): void
+    public static function assertSameOrigin(bool $strict = false): void
     {
         $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
         $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-        $configured = getenv('INTRANET_ALLOWED_ORIGINS') ?: 'https://intranet.prisma.cat';
+        $configuredRaw = getenv('INTRANET_ALLOWED_ORIGINS');
+        if ($strict && ($configuredRaw === false || trim((string) $configuredRaw) === '')) {
+            throw new RuntimeException('No hi ha orígens de la intranet configurats', 403);
+        }
+        $configured = $configuredRaw ?: 'https://intranet.prisma.cat';
         $allowedOrigins = array_values(array_filter(array_map(
             static fn (string $value): string => rtrim(trim($value), '/'),
             preg_split('/[;,]/', $configured) ?: []
@@ -29,6 +33,10 @@ final class LegacyInvoiceMutationAuthorization
 
         if ($allowedOrigins === []) {
             throw new RuntimeException('No hi ha orígens de la intranet configurats', 403);
+        }
+
+        if ($strict && $origin === '' && $referer === '') {
+            throw new RuntimeException('Origen de petició requerit', 403);
         }
 
         if ($origin !== '' && !in_array(rtrim($origin, '/'), $allowedOrigins, true)) {
