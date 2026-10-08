@@ -53,6 +53,55 @@ final class LegacySyncRepository
         ]);
     }
 
+    public function groupPaymentState(\PDO $legacyDb, int $idInsc): ?array
+    {
+        $stmt = $legacyDb->prepare(
+            "SELECT ID, IDPAG, A_PAGAR, PAGAMENT, `INSC CURS`
+             FROM inscripcions
+             WHERE ID = ? AND TIPUS_INSC = 'G'
+             FOR UPDATE"
+        );
+        $stmt->execute([$idInsc]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    public function syncGroupPaymentTarget(
+        \PDO $legacyDb,
+        int $idInsc,
+        string $targetPaid,
+        string $movementDate
+    ): void {
+        $legacyDb->prepare(
+            "UPDATE inscripcions
+             SET PAGAMENT = ?,
+                 `DATA PAG` = CASE
+                     WHEN CAST(? AS DECIMAL(12,2)) >= CAST(A_PAGAR AS DECIMAL(12,2))
+                       AND (`DATA PAG` IS NULL OR `DATA PAG` = '')
+                     THEN ?
+                     ELSE `DATA PAG`
+                 END
+             WHERE ID = ? AND TIPUS_INSC = 'G'"
+        )->execute([
+            $targetPaid,
+            $targetPaid,
+            $movementDate,
+            $idInsc,
+        ]);
+    }
+
+    public function activatePaidGroupMorosos(\PDO $legacyDb, int $idpag): void
+    {
+        $legacyDb->prepare(
+            "UPDATE inscripcions
+             SET `INSC CURS` = '1'
+             WHERE IDPAG = ?
+               AND TIPUS_INSC = 'G'
+               AND `INSC CURS` = 'M'"
+        )->execute([$idpag]);
+    }
+
     public function syncPackFullPayment(
         \PDO $legacyDb,
         int $idInsc,
