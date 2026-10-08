@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
 use Prisma\Sif\Service\HistoricalInvoiceMaterialEvidenceVerifier;
 use Prisma\Sif\Service\PrivateDocumentStore;
