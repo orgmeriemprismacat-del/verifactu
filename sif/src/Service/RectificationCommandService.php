@@ -20,7 +20,6 @@ final class RectificationCommandService
         private SifAuditEventRepository $auditEvents,
         private OperationalEventRepository $operationalEvents,
         private string $sourceEnvironment,
-        private ?AeatRectificationMapper $aeatMapper = null,
         private ?DocumentJobRepository $documentJobs = null,
         private string $documentGeneratorVersion = 'invoice-documents-v1'
     ) {
