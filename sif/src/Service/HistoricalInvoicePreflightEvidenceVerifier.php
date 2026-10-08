@@ -65,6 +65,7 @@ final class HistoricalInvoicePreflightEvidenceVerifier
         }
 
         if (!is_array($evidence)
+            || ($evidence['ok'] ?? null) !== true
             || ($evidence['scope'] ?? null) !== 'historical_invoice_preflight'
             || ($evidence['read_only'] ?? null) !== true
             || ($evidence['production_authorized'] ?? null) !== false
