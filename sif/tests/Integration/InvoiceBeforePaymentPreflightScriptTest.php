@@ -31,6 +31,15 @@ final class InvoiceBeforePaymentPreflightScriptTest
         Assert::stringContainsString('payment_transaction_table', $source);
         Assert::stringContainsString('payment_allocation_table', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
+        Assert::stringContainsString('internal_api_key_id_configured', $source);
+        Assert::stringContainsString('internal_api_secret_strong', $source);
+        Assert::stringContainsString('internal_api_clock_skew_bounded', $source);
+        Assert::stringContainsString('uc004_signed_path_exact', $source);
+        Assert::stringContainsString('uc004_document_signed_path_exact', $source);
+        Assert::stringContainsString('uc004_write_roles_configured', $source);
+        Assert::stringContainsString('/api/factures/before-payment.php', $source);
+        Assert::stringContainsString('/api/factures/before-payment-document.php', $source);
+        Assert::stringContainsString('strlen($secret) >= 32', $source);
         Assert::stringContainsString('issuer_identity_configured', $source);
         Assert::stringContainsString('issuer_fiscal_domicile_configured', $source);
         Assert::stringContainsString('document_root_writable', $source);
