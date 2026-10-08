@@ -11,12 +11,39 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $env = (string) ($config['env'] ?? 'local');
+$intranetRoot = dirname(__DIR__, 2) . '/codi-drive/intranet-actual';
 $checks = [
     'environment_not_production' => $env !== 'production',
     'sif_database_connectivity' => false,
     'factura_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'workspace_endpoint_secure' => fileContainsAll(
+        $intranetRoot . '/ajax/alumnes/efectuarPagament.php',
+        [
+            "REQUEST_METHOD",
+            "!== 'POST'",
+            'LegacyInvoiceMutationAuthorization::assertSameOrigin()',
+            'LegacyInvoiceMutationAuthorization::assertCanEdit',
+            'HTTP_X_CSRF_TOKEN',
+            'hash_equals($csrfSession, $csrfReceived)',
+            'registerPayment(',
+        ]
+    ),
+    'workspace_csrf_present' => fileContainsAll(
+        $intranetRoot . '/alumnes-pagaments.php',
+        ['csrf_alumnes_pagaments', 'random_bytes(32)', 'csrf-token-alumnes-pagaments']
+    ) && fileContainsAll(
+        $intranetRoot . '/js/alumnes-pagaments.js',
+        ['X-CSRF-Token', 'X-Requested-With', 'sifCsrfToken']
+    ),
+    'old_get_mutations_retired' => fileContainsAll(
+        $intranetRoot . '/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php',
+        ['http_response_code(410)', 'mutation_performed']
+    ) && fileContainsAll(
+        $intranetRoot . '/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php',
+        ['http_response_code(410)', 'mutation_performed']
+    ),
     'fiscal_chain_state_seeded' => false,
 ];
 $errors = [];
@@ -52,6 +79,26 @@ if ($errors !== []) {
 
 echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
 exit(count($failed) === 0 ? 0 : 1);
+
+function fileContainsAll(string $path, array $needles): bool
+{
+    if (!is_file($path)) {
+        return false;
+    }
+
+    $source = file_get_contents($path);
+    if (!is_string($source)) {
+        return false;
+    }
+
+    foreach ($needles as $needle) {
+        if (!str_contains($source, (string) $needle)) {
+            return false;
+        }
+    }
+
+    return true;
+}
 
 function tableExists(\PDO $db, string $table): bool
 {
