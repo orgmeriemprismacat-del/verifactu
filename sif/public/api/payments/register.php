@@ -92,7 +92,7 @@ try {
         $rejection = $auditFactory->build(
             $config,
             $actor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'ACCESS_DENIED',
             'SIF_API',
             'UC002_ACCESS_DENIED'
@@ -109,8 +109,10 @@ try {
     $auditedActor = $actor;
     $auditedActor['effective_role'] = $authorizedRoles[0];
 
-    $method = strtoupper(trim((string) ($payload['method'] ?? '')));
-    $sourceChannel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
+    $method = uc002UpperString($payload['method'] ?? null);
+    $sourceChannel = uc002UpperString(
+        $payload['source_channel'] ?? null
+    );
     if ($method === 'REDSYS'
         || in_array(
             $sourceChannel,
@@ -121,7 +123,7 @@ try {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_RECONCILIATION_ROUTE_REQUIRED'
@@ -139,12 +141,12 @@ try {
 
     if ($sourceChannel === 'INTRANET'
         && $method === 'TRANSFERENCIA'
-        && trim((string) ($payload['bank'] ?? '')) === ''
+        && uc002TrimmedString($payload['bank'] ?? null) === ''
     ) {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_TRANSFER_BANK_REQUIRED'
@@ -162,12 +164,12 @@ try {
 
     if ($sourceChannel === 'INTRANET'
         && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
-        && trim((string) ($payload['reference'] ?? '')) === ''
+        && uc002TrimmedString($payload['reference'] ?? null) === ''
     ) {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_EXTERNAL_RECEIPT_REQUIRED'
@@ -183,12 +185,14 @@ try {
         );
     }
 
-    $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+    $movementType = uc002UpperString(
+        $payload['movement_type'] ?? null
+    );
     if ($movementType !== '' && $movementType !== 'CHARGE') {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_MOVEMENT_ROUTE_REQUIRED'
@@ -219,7 +223,7 @@ try {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_COMPENSATION_ROUTE_REQUIRED'
@@ -250,7 +254,7 @@ try {
         $rejection = $auditFactory->build(
             $config,
             $auditedActor,
-            $payload,
+            uc002SafeAuditPayload($payload),
             'VALIDATION_REJECTED',
             'SIF_API',
             'UC002_CLAIM_ROUTE_REQUIRED'
@@ -298,12 +302,30 @@ try {
         }
     }
 
-    $auditContext = $auditFactory->build(
-        $config,
-        $auditedActor,
-        $payload,
-        'CREATE'
-    );
+    try {
+        $auditContext = $auditFactory->build(
+            $config,
+            $auditedActor,
+            $payload,
+            'CREATE'
+        );
+    } catch (SifException $auditException) {
+        $rejection = $auditFactory->build(
+            $config,
+            $auditedActor,
+            uc002SafeAuditPayload($payload),
+            'VALIDATION_REJECTED',
+            'SIF_API',
+            'UC002_INVALID_AUDIT_METADATA'
+        );
+        $auditEvents->append($db, array_merge($rejection, [
+            'result' => 'REJECTED',
+            'is_terminal' => true,
+            'error_code' => 'UC002_INVALID_AUDIT_METADATA',
+        ]));
+
+        throw $auditException;
+    }
 
     $result = (new PaymentActionGateway(
         $db,
@@ -361,3 +383,38 @@ try {
         'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
+
+function uc002SafeAuditPayload(array $payload): array
+{
+    $safe = [];
+    foreach ([
+        'idempotency_key' => 120,
+        'correlation_id' => 120,
+        'causation_id' => 120,
+    ] as $field => $maxLength) {
+        $value = $payload[$field] ?? null;
+        if (!is_string($value)) {
+            continue;
+        }
+
+        $value = trim($value);
+        if ($value !== '' && mb_strlen($value, 'UTF-8') <= $maxLength) {
+            $safe[$field] = $value;
+        }
+    }
+
+    return $safe;
+}
+
+function uc002UpperString(mixed $value): string
+{
+    return is_string($value)
+        ? strtoupper(trim($value))
+        : '';
+}
+
+function uc002TrimmedString(mixed $value): string
+{
+    return is_string($value) ? trim($value) : '';
+}
+
