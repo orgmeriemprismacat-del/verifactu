@@ -47,12 +47,14 @@ No s'ha d'utilitzar una incidència productiva o funcional real per satisfer aqu
 Amb un usuari inclòs als `SIF_INCIDENT_MANAGE_ROLES` reals de preproducció:
 
 1. anotar l'`incident_id` retornat pel preparador;
-2. obrir el panell mitjançant el handoff de la intranet;
-3. obrir la incidència sintètica;
-4. fer **Assignar / triage**;
-5. afegir una **evidència** identificable de prova;
-6. executar **RESOLVED** amb criteri de tancament, notes i evidència;
-7. comprovar visualment que el timeline mostra les tres accions i que l'estat final és `RESOLVED`.
+2. obrir el panell des de **intranet-pre** mitjançant el handoff;
+3. confirmar visualment que el destí és **pay-pre.prisma.cat** i mai `pay.prisma.cat`;
+4. obrir la incidència sintètica;
+5. comprovar que els deep-links disponibles apunten a **intranet-pre.prisma.cat**;
+6. fer **Assignar / triage**;
+7. afegir una **evidència** identificable de prova;
+8. executar **RESOLVED** amb criteri de tancament, notes i evidència;
+9. comprovar visualment que el timeline mostra les tres accions i que l'estat final és `RESOLVED`.
 
 ## 4. Verificació read-only posterior
 
