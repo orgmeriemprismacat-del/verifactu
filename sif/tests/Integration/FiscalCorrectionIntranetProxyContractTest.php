@@ -46,7 +46,7 @@ final class FiscalCorrectionIntranetProxyContractTest
         }
 
         foreach ([
-            'Unsupported',
+            'Camp d’aprovació UC-074 no permès',
             'normalizeApproval',
             "'R1', 'R2', 'R3', 'R4', 'R5'",
             "'DIFERENCIES', 'SUBSTITUCIO'",
