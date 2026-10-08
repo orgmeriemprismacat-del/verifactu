@@ -83,6 +83,25 @@ final class RedsysPaymentIntentRepository
         return $stmt->fetchColumn() !== false;
     }
 
+    public function hasReviewNotificationForSource(
+        \PDO $db,
+        string $sourceType,
+        string $sourceId
+    ): bool {
+        $stmt = $db->prepare(
+            "SELECT 1
+             FROM redsys_payment_intent i
+             INNER JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = ?
+               AND i.SOURCE_ID = ?
+               AND n.STATUS = 'REVIEW'
+             LIMIT 1"
+        );
+        $stmt->execute([$sourceType, $sourceId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function hasValidatedNotificationForSource(
         \PDO $db,
         string $sourceType,
