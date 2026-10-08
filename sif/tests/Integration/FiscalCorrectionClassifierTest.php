@@ -200,6 +200,74 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testApprovesSimpleTaxedRectificationWithExplicitFiscalBlock(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|TAXED-EXPLICIT',
+            'totals' => [
+                'import_base' => '100.00',
+                'taxable_base' => '100.00',
+                'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
+                'iva_pct' => '21.00',
+                'iva_import' => '21.00',
+                'total' => '121.00',
+            ],
+            'lines' => [[
+                'concept' => 'Servei subjecte',
+                'detail' => 'Servei amb IVA',
+                'quantity' => '1.00',
+                'unit_price' => '100.00',
+                'base' => '100.00',
+                'import_base' => '100.00',
+                'discount_amount' => '0.00',
+                'taxable_base' => '100.00',
+                'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
+                'iva_pct' => '21.00',
+                'iva_import' => '21.00',
+                'total' => '121.00',
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 10,
+            ]],
+        ]));
+
+        $correction = [
+            'amount' => '-60.50',
+            'reason' => 'AJUST_IMPORT',
+            'mode' => 'DIFERENCIES',
+            'fiscal' => [
+                'import_base' => '-50.00',
+                'taxable_base' => '-50.00',
+                'iva_regim' => 'GENERAL',
+                'iva_pct' => '21.00',
+                'iva_import' => '-10.50',
+                'total' => '-60.50',
+            ],
+        ];
+
+        $result = $this->classifier($db)->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a009'),
+            $issued['uuid_factura'],
+            $correction,
+            $this->approval()
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same('-50.00', $result['correction']['fiscal']['taxable_base']);
+        Assert::same('-10.50', $result['correction']['fiscal']['iva_import']);
+        Assert::same('-60.50', $result['correction']['fiscal']['total']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+                   AND RESULT = 'SUCCEEDED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testDoesNotApproveCorrectionThatUc005CannotExecute(): void
     {
         $db = TestDatabase::fresh();
