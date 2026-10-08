@@ -242,7 +242,15 @@ PHP;
             $executor
         );
         Assert::stringContainsString(
-            'LEGACY_DIRECT_SMTP',
+            'OUTBOX_GATED_LEGACY_SMTP',
+            $executor
+        );
+        Assert::stringContainsString(
+            'claimDelivery',
+            $executor
+        );
+        Assert::stringContainsString(
+            'completeDelivery',
             $executor
         );
     }
