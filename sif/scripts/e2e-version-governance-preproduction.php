@@ -47,6 +47,7 @@ $mutationEnabled = filter_var(
     getenv('SIF_UC010_E2E_MUTATION_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
 );
+$expectedDatabase = trim((string) (getenv('SIF_UC010_E2E_EXPECTED_DB') ?: ''));
 
 $result = [
     'ok' => false,
@@ -98,6 +99,10 @@ if ($failed !== []) {
 
 try {
     $db = ConnectionFactory::make($config);
+    $actualDatabase = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
+    $result['database'] = $actualDatabase;
+    $result['checks']['database_selected'] = $actualDatabase !== '';
+
     $runtimeInspector = new RuntimeVersionInspector(
         $baseDir,
         new MigrationRunner($baseDir . '/database')
@@ -151,7 +156,15 @@ try {
 
     $result['checks']['execute_requested'] = true;
     $result['checks']['mutation_gate_enabled'] = $mutationEnabled;
-    if (!$mutationEnabled) {
+    $result['checks']['expected_database_configured'] = $expectedDatabase !== '';
+    $result['checks']['database_matches_expected'] =
+        $expectedDatabase !== ''
+        && $actualDatabase !== ''
+        && hash_equals($expectedDatabase, $actualDatabase);
+    if (!$mutationEnabled
+        || !$result['checks']['expected_database_configured']
+        || !$result['checks']['database_matches_expected']
+    ) {
         $result['failed'] = failedChecks($result['checks']);
         output($result, 1);
     }
