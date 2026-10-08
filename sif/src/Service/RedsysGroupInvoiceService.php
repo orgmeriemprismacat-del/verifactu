@@ -2,22 +2,33 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
+use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
-use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysGroupInvoiceService implements RedsysIntentHandler
 {
+    private GroupInvoiceCommercialStager $commercialStager;
+    private CommercialOperationRepository $commercialOperations;
+
     public function __construct(
         private RedsysNotificationRepository $notifications,
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
-        private ?RedsysPaymentIntentRepository $intents = null
+        ?GroupInvoiceCommercialStager $commercialStager = null,
+        ?CommercialOperationRepository $commercialOperations = null
     ) {
-        $this->intents ??= new RedsysPaymentIntentRepository();
+        $this->commercialStager = $commercialStager
+            ?? new GroupInvoiceCommercialStager(new UuidGenerator());
+        $this->commercialOperations = $commercialOperations
+            ?? new CommercialOperationRepository();
     }
 
     public function sourceType(): string
@@ -27,19 +38,16 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        $notification = $this->validatedNotification($sifDb, $dsOrder);
         $basePayload = $this->legacyPayloads->build($snapshot);
-        $payload = $this->redsysPayloads->buildFromValidatedNotification(
+        $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
+
+        return $this->issueOrRegisterPayment(
             $sifDb,
             $dsOrder,
+            $notification,
             $basePayload
         );
-        $result = $this->invoices->issueInvoice($payload);
-        $result['legacy_sync'] = [
-            'relations' => $payload['relations'] ?? [],
-            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
-        ];
-
-        return $result;
     }
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
@@ -48,42 +56,220 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
 
-        $intent = $this->intents->findByDsOrder($sifDb, $dsOrder);
-        if ($intent !== null) {
-            if (strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'GRUP'
-                || (int) ($intent['IDPAG'] ?? 0) !== $idpag
-                || number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') !== $amount
-            ) {
-                throw SifException::conflict(
-                    'Persisted Redsys intent does not match validated group notification'
-                );
-            }
-
-            $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
-            if (!is_array($snapshot) || $snapshot === []) {
-                throw SifException::conflict(
-                    'Persisted Redsys group intent snapshot is invalid'
-                );
-            }
-
-            return $this->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot);
-        }
-
-        // Legacy-only fallback for notifications created before the group cutover.
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
+        $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
+
+        return $this->issueOrRegisterPayment(
+            $sifDb,
+            $dsOrder,
+            $notification,
+            $basePayload
+        );
+    }
+
+    private function issueOrRegisterPayment(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $notification,
+        array $basePayload
+    ): array {
+        $uuidOperation = trim((string) ($basePayload['uuid_operation'] ?? ''));
+        if ($uuidOperation === '') {
+            throw SifException::conflict('Group invoice payload lacks commercial operation');
+        }
+
+        $operation = $this->commercialOperations->findByUuid(
+            $sifDb,
+            $uuidOperation,
+            false
+        );
+        if ($operation === null) {
+            throw SifException::conflict('Group commercial operation not found');
+        }
+
+        $uuidFactura = trim((string) ($operation['UUID_FACTURA'] ?? ''));
+        if ($uuidFactura !== '') {
+            return $this->registerFollowUpPayment(
+                $sifDb,
+                $dsOrder,
+                $notification,
+                $basePayload,
+                $uuidFactura
+            );
+        }
+
         $payload = $this->redsysPayloads->buildFromValidatedNotification(
             $sifDb,
             $dsOrder,
             $basePayload
         );
         $result = $this->invoices->issueInvoice($payload);
-        $result['legacy_sync'] = [
-            'relations' => $payload['relations'] ?? [],
-            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
-        ];
+        $result['legacy_sync'] = $this->legacySyncPayload(
+            $payload['relations'] ?? [],
+            $notification,
+            (string) ($result['status']['payment'] ?? 'PENDING'),
+            $this->paidTotalForInvoice(
+                $sifDb,
+                (string) $result['uuid_factura']
+            )
+        );
 
         return $result;
+    }
+
+    private function registerFollowUpPayment(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $notification,
+        array $basePayload,
+        string $uuidFactura
+    ): array {
+        $amount = $this->amount($notification);
+        $movementDate = trim((string) ($notification['CREATED_AT'] ?? ''));
+        if ($movementDate === '') {
+            throw SifException::validation(
+                'Validated Redsys group notification requires movement date'
+            );
+        }
+
+        $paymentService = new PaymentService(
+            new TransactionRunner($sifDb),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+        $payment = $paymentService->registerPayment([
+            'idempotency_key' => 'PAYMENT|REDSYS|ORDER:' . $dsOrder,
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => $amount,
+            'movement_date' => $movementDate,
+            'provider_ref' => $dsOrder,
+            'ds_order' => $dsOrder,
+            'idpag' => $this->idpag($notification),
+            'allocations' => [[
+                'uuid_factura' => $uuidFactura,
+                'amount' => $amount,
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        $stmt = $sifDb->prepare(
+            'SELECT NUM_VISIBLE, ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT
+             FROM factura
+             WHERE UUID_FACTURA = ?'
+        );
+        $stmt->execute([$uuidFactura]);
+        $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($invoice === false) {
+            throw SifException::conflict(
+                'Group commercial operation references a missing invoice'
+            );
+        }
+
+        return [
+            'ok' => true,
+            'idempotency_reused' => (bool) ($payment['idempotency_reused'] ?? false),
+            'uuid_factura' => $uuidFactura,
+            'num_visible' => (string) $invoice['NUM_VISIBLE'],
+            'uuid_payment' => (string) $payment['uuid_payment'],
+            'status' => [
+                'invoice' => (string) $invoice['ESTAT_FACTURA'],
+                'payment' => (string) $invoice['ESTAT_COBRAMENT'],
+                'aeat' => (string) $invoice['ESTAT_AEAT'],
+            ],
+            'legacy_sync' => $this->legacySyncPayload(
+                $basePayload['relations'] ?? [],
+                $notification,
+                (string) $invoice['ESTAT_COBRAMENT'],
+                $this->paidTotalForInvoice($sifDb, $uuidFactura)
+            ),
+        ];
+    }
+
+    private function legacySyncPayload(
+        array $relations,
+        array $notification,
+        string $paymentStatus,
+        string $paidTotal
+    ): array {
+        $movementDate = trim((string) ($notification['CREATED_AT'] ?? ''));
+        if ($movementDate === '') {
+            throw SifException::validation(
+                'Validated Redsys group notification requires movement date'
+            );
+        }
+
+        return [
+            'mode' => 'GROUP_PAYMENT',
+            'relations' => $relations,
+            'estat_cobrament' => $paymentStatus,
+            'movement_date' => $movementDate,
+            'payment_amount' => $this->amount($notification),
+            'paid_total' => $paidTotal,
+            'idpag' => $this->idpag($notification),
+        ];
+    }
+
+    private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
+    {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(
+                CASE
+                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
+                        THEN pa.IMPORT_ASSIGNAT
+                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
+                        THEN -pa.IMPORT_ASSIGNAT
+                    ELSE 0
+                END
+             ), 0)
+             FROM payment_allocation pa
+             INNER JOIN payment_transaction pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?"
+        );
+        $stmt->execute([$uuidFactura]);
+
+        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+    }
+
+    private function stageCommercialPayload(
+        \PDO $sifDb,
+        array $snapshot,
+        array $payload
+    ): array {
+        $idpag = (int) ($snapshot['payment']['idpag'] ?? $snapshot['payment']['IDPAG'] ?? 0);
+        if ($idpag <= 0) {
+            throw SifException::validation('Group commercial staging requires IDPAG');
+        }
+
+        $ownsTransaction = !$sifDb->inTransaction();
+        if ($ownsTransaction) {
+            $sifDb->beginTransaction();
+        }
+
+        try {
+            $payload = $this->commercialStager->stageAndEnrich(
+                $sifDb,
+                $snapshot,
+                $payload,
+                $idpag
+            );
+            if ($ownsTransaction) {
+                $sifDb->commit();
+            }
+
+            return $payload;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
