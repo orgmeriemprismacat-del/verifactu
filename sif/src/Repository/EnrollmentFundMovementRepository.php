@@ -478,6 +478,7 @@ final class EnrollmentFundMovementRepository
             'order' => (int) $movement['order'],
             'id_insc_origin' => (int) $movement['id_insc_origin'],
             'id_insc_destination' => (int) $movement['id_insc_destination'],
+            'uuid_factura' => $this->optionalString($movement['uuid_factura'] ?? null),
             'amount' => $this->money($movement['amount']),
             'currency' => strtoupper(trim((string) ($movement['currency'] ?? 'EUR'))),
             'uuid_operation' => $this->optionalString($movement['uuid_operation'] ?? null),
@@ -524,12 +525,13 @@ final class EnrollmentFundMovementRepository
                     UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
                     ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
                     UUID_OPERATION, CORRELATION_ID, NOTES
-                 ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)'
+                 ) VALUES (?, ?, ?, ?, NULL, NULL, ?, NULL, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $normalized['uuid_movement'],
                 $normalized['idempotency_key'],
                 $normalized['movement_type'],
                 $normalized['order'],
+                $normalized['uuid_factura'],
                 $normalized['id_insc_origin'],
                 $normalized['id_insc_destination'],
                 $normalized['amount'],
@@ -1306,7 +1308,8 @@ final class EnrollmentFundMovementRepository
             && (int) $existing['ORDRE'] === $movement['order']
             && $existing['UUID_PAYMENT'] === null
             && $existing['UUID_CREDIT'] === null
-            && $existing['UUID_FACTURA'] === null
+            && (string) ($existing['UUID_FACTURA'] ?? '')
+                === (string) ($movement['uuid_factura'] ?? '')
             && $existing['ID_FACTURA_LINIA'] === null
             && (int) $existing['ID_INSC_ORIGEN'] === $movement['id_insc_origin']
             && $existing['ID_INSC_DESTI'] === null
