@@ -432,6 +432,37 @@ final class EnrollmentFundMovementRepository
         return $this->result($created, false);
     }
 
+    public function allocatedAmountForInvoiceLine(
+        \PDO $db,
+        int $invoiceLineId
+    ): string {
+        if ($invoiceLineId <= 0) {
+            throw SifException::validation('Invalid enrollment fund invoice line ID');
+        }
+
+        $stmt = $db->prepare(
+            "SELECT m.IMPORT
+             FROM enrollment_fund_movement m
+             WHERE m.ID_FACTURA_LINIA = ?
+               AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION')
+               AND NOT EXISTS (
+                    SELECT 1
+                    FROM enrollment_fund_movement r
+                    WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                      AND r.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+               )
+             ORDER BY m.ID"
+        );
+        $stmt->execute([$invoiceLineId]);
+
+        $cents = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $cents += $this->cents($row['IMPORT']);
+        }
+
+        return $this->amount($cents);
+    }
+
     public function availableAmountForInscription(
         \PDO $db,
         int $idInsc,
