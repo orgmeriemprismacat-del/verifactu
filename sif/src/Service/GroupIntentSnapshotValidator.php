@@ -43,6 +43,55 @@ final class GroupIntentSnapshotValidator
             throw SifException::validation('Redsys group snapshot responsible identity is incomplete');
         }
 
+        $pricing = $snapshot['pricing'] ?? null;
+        if (!is_array($pricing)) {
+            throw SifException::validation('Redsys group snapshot requires frozen pricing');
+        }
+
+        $pricingSource = trim((string) ($pricing['source'] ?? ''));
+        $pricingId = (int) ($pricing['id_preu'] ?? 0);
+        $pricingCount = (int) ($pricing['participant_count'] ?? 0);
+        $tierMin = (int) ($pricing['tier_min'] ?? 0);
+        $tierMaxRaw = $pricing['tier_max'] ?? null;
+        $tierMax = ($tierMaxRaw === null || $tierMaxRaw === '') ? null : (int) $tierMaxRaw;
+        $pricingHash = strtolower(trim((string) ($pricing['rule_hash'] ?? '')));
+        $unitBaseCents = $this->cents(
+            $pricing['unit_base_amount'] ?? null,
+            'Invalid Redsys group frozen base price'
+        );
+        $unitGroupCents = $this->cents(
+            $pricing['unit_group_amount'] ?? null,
+            'Invalid Redsys group frozen tier price'
+        );
+
+        if ($pricingSource !== 'descomptes_grup'
+            || $pricingId <= 0
+            || $pricingCount !== count($items)
+            || $tierMin <= 0
+            || $pricingCount < $tierMin
+            || ($tierMax !== null && $pricingCount > $tierMax)
+            || $unitBaseCents <= 0
+            || $unitGroupCents <= 0
+            || $unitGroupCents > $unitBaseCents
+            || preg_match('/^[a-f0-9]{64}$/D', $pricingHash) !== 1
+        ) {
+            throw SifException::validation('Invalid Redsys group frozen pricing');
+        }
+
+        $pricingHashPayload = $pricing;
+        unset($pricingHashPayload['rule_hash']);
+        ksort($pricingHashPayload, SORT_STRING);
+        $expectedPricingHash = hash(
+            'sha256',
+            json_encode(
+                $pricingHashPayload,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            )
+        );
+        if (!hash_equals($expectedPricingHash, $pricingHash)) {
+            throw SifException::conflict('Redsys group frozen pricing hash mismatch');
+        }
+
         $seen = [];
         $sumCents = 0;
 
@@ -82,24 +131,33 @@ final class GroupIntentSnapshotValidator
             if (!is_string($courseTitle) || trim($courseTitle) === '') {
                 throw SifException::validation('Redsys group snapshot course title is required');
             }
+            $courseIdPreu = (int) ($course['ID_PREU'] ?? $course['id_preu'] ?? 0);
+            if ($courseIdPreu !== $pricingId) {
+                throw SifException::conflict('Redsys group snapshot course price source mismatch');
+            }
 
             $total = $inscription['TOTAL'] ?? $inscription['total'] ?? $inscription['A_PAGAR'] ?? $inscription['a_pagar'] ?? null;
             $totalCents = $this->cents($total, 'Invalid Redsys group snapshot line total');
-            if ($totalCents < 0) {
+            if ($totalCents <= 0) {
                 throw SifException::validation('Invalid Redsys group snapshot line total');
+            }
+            if ($totalCents !== $unitGroupCents) {
+                throw SifException::conflict('Redsys group snapshot line total differs from frozen tier');
             }
 
             $base = $inscription['IMPORT_BASE'] ?? $inscription['import_base'] ?? $inscription['BASE'] ?? $inscription['base'] ?? null;
             $discount = $inscription['DESC_IMPORT'] ?? $inscription['discount_amount'] ?? $inscription['DESCOMPTE'] ?? $inscription['descompte'] ?? null;
-            if ($base !== null && $base !== '') {
-                $baseCents = $this->cents($base, 'Invalid Redsys group snapshot line base');
-                $discountCents = ($discount === null || $discount === '')
-                    ? $baseCents - $totalCents
-                    : $this->cents($discount, 'Invalid Redsys group snapshot line discount');
+            if ($base === null || $base === '' || $discount === null || $discount === '') {
+                throw SifException::validation('Redsys group snapshot requires frozen line pricing');
+            }
 
-                if ($discountCents < 0 || $baseCents - $discountCents !== $totalCents) {
-                    throw SifException::conflict('Redsys group snapshot line amounts are inconsistent');
-                }
+            $baseCents = $this->cents($base, 'Invalid Redsys group snapshot line base');
+            $discountCents = $this->cents($discount, 'Invalid Redsys group snapshot line discount');
+            if ($baseCents !== $unitBaseCents
+                || $discountCents < 0
+                || $baseCents - $discountCents !== $totalCents
+            ) {
+                throw SifException::conflict('Redsys group snapshot line amounts are inconsistent');
             }
 
             $sumCents += $totalCents;
