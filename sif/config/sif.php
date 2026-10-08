@@ -27,6 +27,16 @@ return [
         'invoice' => getenv('SIF_SERIES_INVOICE') ?: 'A',
         'rectification' => getenv('SIF_SERIES_RECTIFICATION') ?: 'R',
     ],
+    'historical_invoice_migration' => [
+        'issuer_mode' => strtolower(trim(
+            getenv('SIF_HISTORICAL_ISSUER_MODE') ?: 'single'
+        )),
+        'issuer_nif' => strtoupper(trim(
+            getenv('SIF_HISTORICAL_ISSUER_NIF')
+                ?: getenv('SIF_ISSUER_NIF')
+                ?: ''
+        )),
+    ],
     'invoice_issue' => [
         'write_roles' => array_values(array_filter(array_map(
             'trim',
