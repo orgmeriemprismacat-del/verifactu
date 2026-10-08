@@ -134,7 +134,18 @@ final class CourseChangePreviewService
             $result['fiscal_reason_code'] = 'MULTIPLE_SIF_INVOICES_FOR_ENROLLMENT';
         }
 
-        $balance = $this->balance($input);
+        $balanceInput = $input;
+        if ($invoiceResolution === 'ONE' && is_array($invoiceContext)) {
+            $billingNif = trim((string) (
+                $invoiceContext['billing_nif'] ?? ''
+            ));
+            if ($billingNif !== '') {
+                $balanceInput['holder_nif_cif'] = $billingNif;
+                unset($balanceInput['holder_id']);
+            }
+        }
+
+        $balance = $this->balance($balanceInput);
         $discounts = $this->discounts($input);
         $history = $this->courseChangeHistory($idInsc);
 
@@ -202,7 +213,19 @@ final class CourseChangePreviewService
                     $invoiceFundsDirectlyAttributable,
                 'confirmed' => $sourceFundsConfirmed,
             ],
-            'balance' => $balance,
+            'balance' => array_merge(
+                $balance,
+                [
+                    'holder_source' =>
+                        ($invoiceResolution === 'ONE'
+                            && is_array($invoiceContext)
+                            && trim((string) (
+                                $invoiceContext['billing_nif'] ?? ''
+                            )) !== '')
+                            ? 'SIF_BILLING_PARTY'
+                            : 'LEGACY_HOLDER',
+                ]
+            ),
             'discounts' => $discounts,
             'successive_change' => [
                 'is_successive' => $history !== [],
