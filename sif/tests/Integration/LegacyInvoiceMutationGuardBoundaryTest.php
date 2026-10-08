@@ -122,6 +122,19 @@ final class LegacyInvoiceMutationGuardBoundaryTest
         }
     }
 
+    public function testPreproductionSampleDoesNotEnableLegacyCutoverPrematurely(): void
+    {
+        $sample = file_get_contents(
+            dirname(__DIR__, 2) . '/config/environments/preproduction.runtime-secrets.example.ini'
+        );
+        if (!is_string($sample)) {
+            Assert::fail('Missing preproduction runtime sample');
+        }
+
+        Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS="0"', $sample);
+        Assert::stringContainsString('SIF_UC007_QUERY_ENABLED="0"', $sample);
+    }
+
     public function testDisabledGuardLeavesLegacyPathUnchanged(): void
     {
         $previousGuard = getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
