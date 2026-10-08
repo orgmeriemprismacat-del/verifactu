@@ -11,19 +11,21 @@ final class FiscalCorrectionDecisionRepository
         string $uuidFactura,
         string $reasonCode,
         string $correctionFingerprint,
+        string $sourceEnvironment,
         string $policyVersion,
         string $invoiceType,
         string $rectificationMode
     ): ?array {
         $statement = $db->prepare(
             "SELECT UUID_EVENT, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
-                    REASON_CODE, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+                    REASON_CODE, SOURCE_ENVIRONMENT, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
              FROM sif_audit_event
              WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
                AND RESULT = 'SUCCEEDED'
                AND RESOURCE_TYPE = 'FACTURA'
                AND RESOURCE_ID = ?
                AND REASON_CODE = ?
+               AND SOURCE_ENVIRONMENT = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.correction_fingerprint')) = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.classification.policy_version')) = ?
                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.classification.invoice_type')) = ?
@@ -34,6 +36,7 @@ final class FiscalCorrectionDecisionRepository
         $statement->execute([
             trim($uuidFactura),
             strtoupper(trim($reasonCode)),
+            strtoupper(trim($sourceEnvironment)),
             strtolower(trim($correctionFingerprint)),
             trim($policyVersion),
             strtoupper(trim($invoiceType)),
@@ -54,7 +57,7 @@ final class FiscalCorrectionDecisionRepository
 
         $statement = $db->prepare(
             'SELECT UUID_EVENT, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
-                    REASON_CODE, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+                    REASON_CODE, SOURCE_ENVIRONMENT, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
              FROM sif_audit_event
              WHERE UUID_EVENT = ?
              LIMIT 1'
