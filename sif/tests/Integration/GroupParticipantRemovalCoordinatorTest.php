@@ -114,6 +114,16 @@ final class GroupParticipantRemovalCoordinatorTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_execution')->fetchColumn());
         Assert::same(5, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
+        $steps = $db->query(
+            "SELECT STEP_NAME, ORDRE
+             FROM group_participant_change_step
+             ORDER BY ORDRE"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same('RECTIFICATION', $steps[0]['STEP_NAME']);
+        Assert::same('REFUND', $steps[1]['STEP_NAME']);
+        Assert::same('CREDIT', $steps[2]['STEP_NAME']);
+        Assert::same('NON_RETURN', $steps[3]['STEP_NAME']);
+        Assert::same('ACADEMIC_REMOVAL', $steps[4]['STEP_NAME']);
     }
 
     public function testPartialRefundLeavesRemainingFundsAndExecutionWaiting(): void
@@ -169,9 +179,12 @@ final class GroupParticipantRemovalCoordinatorTest
             $db,
             751
         ));
-        Assert::same(1, $academic->removeCalls);
+        Assert::same(0, $academic->removeCalls);
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM group_participant_change_step'
         )->fetchColumn());
 
         $second = $coordinator->confirm(
@@ -190,9 +203,12 @@ final class GroupParticipantRemovalCoordinatorTest
             $db,
             751
         ));
-        Assert::same(1, $academic->removeCalls);
+        Assert::same(0, $academic->removeCalls);
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM group_participant_change_step'
         )->fetchColumn());
     }
 
