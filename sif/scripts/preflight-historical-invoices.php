@@ -280,6 +280,11 @@ function writePrivateEvidenceFile(string $path, string $contents): void
             'Historical preflight evidence target must not be a symlink'
         );
     }
+    if (file_exists($target)) {
+        throw SifException::conflict(
+            'Historical preflight evidence target already exists'
+        );
+    }
 
     $temporary = $target . '.tmp.' . bin2hex(random_bytes(6));
     try {
