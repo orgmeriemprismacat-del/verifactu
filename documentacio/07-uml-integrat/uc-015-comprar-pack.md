@@ -400,7 +400,7 @@ Note over G,Fiscal: El flux normal de pagament únic està implementat. La varia
 
 ## Preproducció canònica
 
-Els scripts Redsys de PACK consumeixen el `SNAPSHOT_JSON` de la intenció `SOURCE_TYPE=PACK`. El preview és read-only. L'acceptació productiva exigeix callback + `process-redsys-callback-queue.php` i, després, `verify-redsys-pack-preproduction.php <DS_ORDER> --verify-evidence`, que agrega preflight PACK, preflight de cua, preview i `RedsysPackEvidenceVerifier` sobre l'estat persistent. `--execute [--sync-legacy]` continua disponible com a processor manual de diagnòstic, però no substitueix l'evidència del worker/cua. La sortida es sanititza i no copia secrets ni el payload fiscal complet. Continua pendent executar aquest flux contra un `DS_ORDER` real de preproducció.
+Els scripts Redsys de PACK consumeixen el `SNAPSHOT_JSON` de la intenció `SOURCE_TYPE=PACK`. El preview és read-only. L'acceptació canònica és `verify-redsys-pack-preproduction.php <DS_ORDER> --execute`: preflight PACK + preflight de cua + preview fail-closed, worker productiu dirigit amb `--ds-order=<DS_ORDER>` i verificació persistent automàtica via `RedsysPackEvidenceVerifier`. `--diagnostic-process [--sync-legacy]` conserva el processor manual només per diagnòstic. La sortida es sanititza i no copia secrets ni payload fiscal complet. Continua pendent executar aquest flux contra un `DS_ORDER` real de preproducció.
 
 
 ## Revalidació 2026-10-02
@@ -418,7 +418,7 @@ Punts nous incorporats:
 - la seqüència real de postcommit és `RedsysLegacySyncingProcessor → LegacySyncService`;
 - `AcademicEnrollmentSyncService` no forma part del flux executable UC-015;
 - el text intern del descompte fiscal ja no pressuposa una línia/ordinal concreta;
-- el verificador canònic `verify-redsys-pack-preproduction.php` ja suporta `--verify-evidence`; resta executar callback+worker real i aquesta verificació amb un `DS_ORDER` de preproducció;
+- el verificador canònic `verify-redsys-pack-preproduction.php` ja executa el worker real dirigit amb `--execute` i comprova després l'evidència persistent; resta executar-lo amb un `DS_ORDER` real de preproducció;
 - les dues còpies productives del callback legacy estan eliminades físicament; només queda el harness `Prova`, restringit a test/preproduction + flag explícit;
 - el nucli PACK conserva evidència CI històrica; la reconciliació 04/10 afegeix evidència posterior del PR #149 (**971 passed / 0 failed**) i un gate selectiu UC-015 per a regressions futures.
 
