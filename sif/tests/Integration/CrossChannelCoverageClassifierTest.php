@@ -95,6 +95,45 @@ final class CrossChannelCoverageClassifierTest
         );
     }
 
+    public function testIgnoresNonOriginInscriptionRelations(): void
+    {
+        $db = TestDatabase::fresh();
+
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|AUXILIAR|PARTICIPANT:11',
+                'source_channel' => 'INTRANET',
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                    'relation_type' => 'PARTICIPANT',
+                ]],
+                'lines' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 11,
+                ]],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+        );
+
+        Assert::same('CLEAR', $result['status']);
+        Assert::same(false, $result['blocking']);
+        Assert::same([], $result['existing']);
+    }
+
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
     {
         $db = TestDatabase::fresh();
