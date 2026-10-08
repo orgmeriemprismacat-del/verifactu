@@ -1,5 +1,7 @@
 # Auditoria i refactorització SIF de `/alumnes/pagaments/`
 
+> **ESTAT HISTÒRIC — SUPERAT PER LA REVALIDACIÓ 2026-10-08.** Aquest document conserva les troballes del refactor del 04/10. Els “pendents” de draft sense factura, UC-104/105 i família fiscal són ara handoffs explícits fora de l’abast UC-002. El ledger per `ID_INSC`, `outcome` tipificat i auditoria de rebuigs autenticats s’han completat a `audit/uc-002-closeout-2026-10-07`. L’estat autoritatiu és [uc-002-registrar-cobrament-factura.md](uc-002-registrar-cobrament-factura.md) i [uc-002-auditoria-tracabilitat-2026-10-07.md](uc-002-auditoria-tracabilitat-2026-10-07.md).
+
 Data: 2026-10-04  
 Base auditada i resincronitzada: `main` @ `890a6b29eb023d73911c4133008df5f26ace6dd3`
 
