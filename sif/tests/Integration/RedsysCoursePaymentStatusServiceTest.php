@@ -38,6 +38,29 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $result['queue_status']);
     }
 
+    public function testReviewNotificationIsAuthoritative(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, 'STATUSREV001', 712);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db,
+            'STATUSREV001',
+            712,
+            '50.00',
+            '0000',
+            true,
+            $this->rawPayload('STATUSREV001'),
+            'REVIEW'
+        );
+
+        $result = $this->service()->status($db, 'STATUSREV001', 712);
+
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['queue_status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
     public function testRejectedNotificationIsAuthoritative(): void
     {
         $db = TestDatabase::fresh();
