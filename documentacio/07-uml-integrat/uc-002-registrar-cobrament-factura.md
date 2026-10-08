@@ -215,7 +215,7 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 
 - lock `FOR UPDATE` de factura;
 - recàlcul del pendent dins transacció;
-- CHARGE/COMPENSATION no pot superar el pendent;
+- al `PaymentRepository` compartit, CHARGE/COMPENSATION no poden superar el pendent; la frontera `/api/payments/register.php` d’UC-002 només admet CHARGE;
 - `INSTALLMENT_PAYMENT` requereix `inscription_id` coberta per `fact_rels`;
 - una original rectificada o factura rectificativa aïllada queda fail-closed.
 
