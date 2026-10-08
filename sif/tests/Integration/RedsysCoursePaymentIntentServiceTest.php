@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
@@ -65,6 +66,80 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::same('700000000007', $first['ds_order']);
         Assert::same('700000000007', $second['ds_order']);
         Assert::same(true, $second['idempotency_reused']);
+        Assert::same(
+            1,
+            (int) $sifDb->query(
+                "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID='710'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testExpiredUnnotifiedIntentDoesNotBlockFreshOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000017',
+        ]);
+        $sifDb->exec(
+            "UPDATE redsys_payment_intent
+             SET EXPIRES_AT = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE)
+             WHERE DS_ORDER = '700000000017'"
+        );
+
+        $second = $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000018',
+        ]);
+
+        Assert::same('700000000017', $first['ds_order']);
+        Assert::same('700000000018', $second['ds_order']);
+        Assert::same(false, $second['idempotency_reused']);
+        Assert::same(
+            2,
+            (int) $sifDb->query(
+                "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID='710'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testValidatedUnprocessedIntentBlocksAnotherCourseCheckout(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $service->create($sifDb, $this->legacyDb(false), [
+            'idpag' => 700,
+            'requested_amount' => '100.00',
+            'terminal' => '1',
+            'ds_order' => '700000000027',
+        ]);
+        (new RedsysNotificationRepository())->recordReceived(
+            $sifDb,
+            '700000000027',
+            700,
+            '100.00',
+            '0000',
+            true,
+            ['source' => 'uc014-in-flight'],
+            'VALIDATED'
+        );
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(false), [
+                'idpag' => 700,
+                'requested_amount' => '100.00',
+                'terminal' => '1',
+                'ds_order' => '700000000028',
+            ]);
+        }, 409);
+
         Assert::same(
             1,
             (int) $sifDb->query(
