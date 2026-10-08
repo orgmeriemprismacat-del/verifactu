@@ -104,11 +104,23 @@ final class FiscalCorrectionClassifierTest
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same($first['decision_event_uuid'], $second['decision_event_uuid']);
+        Assert::matchesRegularExpression(
+            '/^[0-9a-f-]{36}$/',
+            $second['reuse_audit_event_uuid']
+        );
         Assert::same(
             1,
             (int) $db->query(
                 "SELECT COUNT(*) FROM sif_audit_event
                  WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFICATION_REUSED'
+                   AND RESULT = 'REUSED'"
             )->fetchColumn()
         );
     }
