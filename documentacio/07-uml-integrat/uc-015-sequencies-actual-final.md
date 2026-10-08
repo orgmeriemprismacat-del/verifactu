@@ -201,7 +201,7 @@ Ajax->>P: mostrar()
 P->>Gate: continuar checkout PACK autoritatiu
 ```
 
-**Compatibilitat legacy:** només amb `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=1`; fail-closed per defecte. Aquesta branca no forma part del FINAL i s'ha de retirar després de l'inventari/cutover dels enllaços antics.
+**Compatibilitat legacy:** només amb flag + data límit vigent. Un `/pagaments/<legacy-token>` és capturat per la pàgina **abans d'analytics/scripts**, convertit en `grouped_payment_legacy_access` HttpOnly i redirigit 303 a URL neta; l'AJAX no rep `keyEncr` per query. `gp2` i legacy netegen mútuament la cookie alternativa. Aquesta branca no forma part del FINAL i s'ha de retirar després del cutover dels enllaços antics ja emesos.
 
 ## 2. HISTÒRIC — callback PACK legacy retirat
 
