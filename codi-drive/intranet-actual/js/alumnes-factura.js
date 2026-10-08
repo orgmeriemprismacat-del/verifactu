@@ -985,47 +985,6 @@ function mostrarModalConsultaInformacio( id ) {
 	});
 }
 
-/*Si es clica el botó d'.editar-apartat' a l'apartat idApartat,
-s'habilita l'edició en els inputs de l'apartat,
-s'amaga el botó d'edita i s'afageix el botó de guardar resultat i cancel·lar */
-function editarApartat(idApartat) {
-	$(idApartat + " .apartat .form-group .form-control.editables").each(function() {
-		var id = $(this).attr('id');
-		var text = $(this).html();
-		var parent = $(this).parent();
-		$(this).remove();
-		parent.append("<input type='text' class='form-control edit editables' id='" + id + "' name='" + id + "' value=\"" + text + "\">");
-	});
-	$(idApartat + ' .editar-apartat').html("save");
-	$(idApartat + ' .editar-apartat').addClass("save-result");
-	$(idApartat + ' .editar-apartat').removeClass("editar-apartat");
-	$(idApartat + ' .titol-apartat').append("<i class='material-icons ml-2 cancelar-apartat'>cancel</i>");
-}
-
-/*Si es clica el botó d'.cancelar-apartat' a l'apartat idApartat,
-es deshabilita l'edició en els inputs de l'apartat,
-s'amaga el botó de guardar resultat i cancelar i s'afageix el botó d'edició */
-function cancelEditarApartat(idApartat) {
-	$(idApartat + " .apartat .form-group .form-control.editables").each(function() {
-		var id = $(this).attr('id');
-		var text = $(this).val();
-		var parent = $(this).parent();
-		$(this).remove();
-		parent.append("<div class='form-control no-edit editables' id='" + id + "'>" + text + "</div>");
-	});
-	$(idApartat + ' .save-result').html("edit");
-	$(idApartat + ' .save-result').addClass("editar-apartat");
-	$(idApartat + ' .save-result').removeClass("save-result");
-	$(idApartat + ' .cancelar-apartat').remove();
-}
-
-/* Comprova si valor està buit. Si està buit, retorna true, altrament retorna false */
-function campBuit(valor) {
-	var buit = false;
-	if (valor == '') buit = true;
-	return buit;
-}
-
 function mostrarModalPrevisualitzaFactura( id ) {
 	$('.modal-info').off();
 	let paginaFactura, numPaginesFactura;
