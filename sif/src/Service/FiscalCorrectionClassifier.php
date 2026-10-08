@@ -34,7 +34,8 @@ final class FiscalCorrectionClassifier
         private RectificationDecisionFingerprint $fingerprints,
         private string $sourceEnvironment,
         private string $policyVersion,
-        private ?OperationalEventRepository $operationalEvents = null
+        private ?OperationalEventRepository $operationalEvents = null,
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         $this->policyVersion = trim($this->policyVersion);
@@ -45,6 +46,7 @@ final class FiscalCorrectionClassifier
         if ($this->policyVersion === '' || mb_strlen($this->policyVersion, 'UTF-8') > 40) {
             throw new \RuntimeException('UC-074 policy version is not configured');
         }
+        $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
     }
 
     public function approveRectification(
@@ -77,7 +79,16 @@ final class FiscalCorrectionClassifier
                 throw SifException::validation('SIF invoice was not found for fiscal classification');
             }
 
-            $originalAeat = $this->originalAeatSnapshot($db, $uuidFactura, true);
+            $originalFiscalRecord = $this->originalFiscalRecord(
+                $db,
+                $uuidFactura,
+                true
+            );
+            $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
+            $sourceFingerprint = $this->sourceFingerprints->calculate(
+                $invoice,
+                $originalFiscalRecord
+            );
 
             // A classification can only be exposed to UC-005 when the currently
             // supported rectification builder can execute the approved snapshot.
@@ -115,6 +126,7 @@ final class FiscalCorrectionClassifier
                 $uuidFactura,
                 $classification['reason_code'],
                 $fingerprint,
+                $sourceFingerprint,
                 $this->sourceEnvironment,
                 $classification['policy_version'],
                 $classification['invoice_type'],
@@ -126,6 +138,7 @@ final class FiscalCorrectionClassifier
                     $invoice,
                     $classification,
                     $correction,
+                    $sourceFingerprint,
                     $actor,
                     $correlationId,
                     'REUSED'
@@ -148,6 +161,7 @@ final class FiscalCorrectionClassifier
                     'changeset' => [
                         'classification' => $classification,
                         'correction_fingerprint' => $fingerprint,
+                        'source_fingerprint' => $sourceFingerprint,
                         'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
                     ],
                 ]);
@@ -160,6 +174,7 @@ final class FiscalCorrectionClassifier
                     'idempotency_reused' => true,
                     'classification' => $classification,
                     'correction_fingerprint' => $fingerprint,
+                    'source_fingerprint' => $sourceFingerprint,
                     'correction' => $correction,
                 ];
             }
@@ -169,6 +184,7 @@ final class FiscalCorrectionClassifier
                 $invoice,
                 $classification,
                 $correction,
+                $sourceFingerprint,
                 $actor,
                 $correlationId,
                 'APPROVED'
@@ -207,6 +223,7 @@ final class FiscalCorrectionClassifier
                 'idempotency_reused' => false,
                 'classification' => $classification,
                 'correction_fingerprint' => $fingerprint,
+                'source_fingerprint' => $sourceFingerprint,
                 'correction' => $correction,
             ];
         });
@@ -456,6 +473,7 @@ final class FiscalCorrectionClassifier
         array $invoice,
         array $classification,
         array $correction,
+        string $sourceFingerprint,
         array $actor,
         string $correlationId,
         string $status
@@ -476,6 +494,7 @@ final class FiscalCorrectionClassifier
             'after_snapshot' => [
                 'classification' => $classification,
                 'correction_fingerprint' => $this->fingerprints->calculate($correction),
+                'source_fingerprint' => $sourceFingerprint,
             ],
             'actor_type' => 'HUMAN',
             'actor_id' => $actor['actor_id'],
@@ -489,7 +508,7 @@ final class FiscalCorrectionClassifier
         ]);
     }
 
-    private function originalAeatSnapshot(
+    private function originalFiscalRecord(
         \PDO $db,
         string $uuidFactura,
         bool $forUpdate
@@ -505,6 +524,11 @@ final class FiscalCorrectionClassifier
             );
         }
 
+        return $record;
+    }
+
+    private function aeatSnapshot(array $record): array
+    {
         try {
             $payload = json_decode(
                 (string) ($record['PAYLOAD_JSON'] ?? ''),
