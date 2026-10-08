@@ -186,6 +186,7 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 | Coherència ACTIVE | singleton + files ACTIVE |
 | Concurrència | `sif_version_state FOR UPDATE` |
 | Replay | idempotency keys + payload hashes |
+| Maker-checker opcional | `SIF_VERSION_REQUIRE_MAKER_CHECKER` + `APPROVED_BY` ≠ activator |
 
 ## 10. Pàgines i CLI
 
@@ -223,6 +224,7 @@ UC-010 no:
 - **UC-60:** consumeix estat read-only.
 - **UC-83:** ha de reutilitzar `SifVersionService`.
 - **UC-85:** produeix l'evidència de backup/restauració; UC-010 valida una estructura mínima i congela `BACKUP_HASH`, però la recuperabilitat real continua depenent d'UC-85.
+- **Segregació:** UC-010 ja suporta maker-checker configurable; resta decidir si s'activa a cada entorn.
 
 ## 13. Estat
 
