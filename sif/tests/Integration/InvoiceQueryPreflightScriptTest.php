@@ -50,6 +50,12 @@ final class InvoiceQueryPreflightScriptTest
             'factura_documents_table',
             'fiscal_document_access_table',
             'internal_api_request_table',
+            'internal_api_request_request_id_unique',
+            'factura_documents_hash_column',
+            'factura_documents_storage_ref_column',
+            'fact_rels_visible_alumne_column',
+            'rectification_original_column',
+            'rectification_rectifying_column',
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
