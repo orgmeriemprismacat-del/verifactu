@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CourseChangeRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 
 final class CourseChangeEconomicExecutionService
 {
@@ -13,7 +14,8 @@ final class CourseChangeEconomicExecutionService
         private CourseChangeRepository $events,
         private EnrollmentFundMovementRepository $funds,
         private ManualRefundService $refunds,
-        private CreditBalanceService $credits
+        private CreditBalanceService $credits,
+        private OperationalEventRepository $operations
     ) {
     }
 
@@ -21,6 +23,7 @@ final class CourseChangeEconomicExecutionService
         string $uuidEvent,
         int $targetEnrollmentId,
         string $actorId,
+        ?string $actorRole = null,
         array $input = []
     ): array {
         $uuidEvent = strtolower(trim($uuidEvent));
@@ -82,6 +85,11 @@ final class CourseChangeEconomicExecutionService
             $executionResults = [];
             $correlationId = (string) $event['CORRELATION_ID'];
             $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
+            $beforeSourceFunds = $this->funds->availableAmountForInscription(
+                $this->db,
+                $sourceEnrollmentId,
+                true
+            );
 
             foreach ($movements as $movement) {
                 if (strtoupper((string) ($movement['STATUS'] ?? ''))
@@ -165,6 +173,68 @@ final class CourseChangeEconomicExecutionService
                 );
             }
 
+            $afterMovements = $this->events->movements(
+                $this->db,
+                $uuidEvent
+            );
+            $refundPaymentUuid = null;
+            if (isset($executionResults['REFUND_EXCESS'])
+                && is_array($executionResults['REFUND_EXCESS'])
+            ) {
+                $refundPaymentUuid = trim((string) (
+                    $executionResults['REFUND_EXCESS']['uuid_payment'] ?? ''
+                ));
+            }
+            $invoice = is_array($preview['invoice'] ?? null)
+                ? $preview['invoice']
+                : [];
+            $uuidFactura = trim((string) (
+                $invoice['uuid_factura'] ?? ''
+            ));
+
+            $operationalEventUuid = $this->operations->append(
+                $this->db,
+                [
+                    'operation_type' =>
+                        'COURSE_CHANGE_ECONOMIC_EXECUTION',
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => (string) $sourceEnrollmentId,
+                    'uuid_factura' =>
+                        $uuidFactura !== '' ? $uuidFactura : null,
+                    'uuid_payment' =>
+                        $refundPaymentUuid !== ''
+                            ? $refundPaymentUuid
+                            : null,
+                    'fiscal_impact' =>
+                        (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
+                    'economic_impact' =>
+                        (string) ($event['ECONOMIC_ACTION'] ?? 'NONE'),
+                    'status' => 'COMPLETED',
+                    'reason_code' => 'UC006_COURSE_CHANGE',
+                    'before_snapshot' => [
+                        'event_status' => $status,
+                        'source_enrollment_id' => $sourceEnrollmentId,
+                        'target_enrollment_id' => $targetEnrollmentId,
+                        'source_available_funds' => $beforeSourceFunds,
+                        'movements' => $movements,
+                    ],
+                    'after_snapshot' => [
+                        'event_status' => 'ACADEMIC_PENDING',
+                        'source_enrollment_id' => $sourceEnrollmentId,
+                        'target_enrollment_id' => $targetEnrollmentId,
+                        'source_available_funds' => $remaining,
+                        'movements' => $afterMovements,
+                        'executions' => $executionResults,
+                    ],
+                    'actor_type' => 'INTERNAL_USER',
+                    'actor_id' => $actorId,
+                    'actor_role' => $actorRole,
+                    'source_channel' => 'INTRANET',
+                    'correlation_id' => $correlationId,
+                    'occurred_at' => $this->movementDate(),
+                ]
+            );
+
             $this->events->appendPhase(
                 $this->db,
                 $uuidEvent,
@@ -174,6 +244,7 @@ final class CourseChangeEconomicExecutionService
                     'target_enrollment_id' => $targetEnrollmentId,
                     'remaining_source_funds' => $remaining,
                     'executions' => $executionResults,
+                    'uuid_operational_event' => $operationalEventUuid,
                 ],
                 $actorId
             );
@@ -194,6 +265,7 @@ final class CourseChangeEconomicExecutionService
                 'target_enrollment_id' => $targetEnrollmentId,
                 'remaining_source_funds' => $remaining,
                 'idempotency_reused' => false,
+                'uuid_operational_event' => $operationalEventUuid,
                 'executions' => $executionResults,
                 'movements' => $this->events->movements(
                     $this->db,
