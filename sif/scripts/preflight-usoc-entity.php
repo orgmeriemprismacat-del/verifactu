@@ -20,6 +20,13 @@ $checks = [
     'factura_linia_table' => false,
     'fact_rels_table' => false,
     'usoc_financing_case_table' => false,
+    'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
+    'usoc_commercial_stager_present' => is_file(
+        dirname(__DIR__) . '/src/Service/UsocCommercialStager.php'
+    ),
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -33,6 +40,10 @@ try {
     $checks['factura_linia_table'] = tableExists($sifDb, 'factura_linia');
     $checks['fact_rels_table'] = tableExists($sifDb, 'fact_rels');
     $checks['usoc_financing_case_table'] = tableExists($sifDb, 'usoc_financing_case');
+    $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
+    $checks['commercial_operation_party_table'] = tableExists($sifDb, 'commercial_operation_party');
+    $checks['commercial_operation_line_table'] = tableExists($sifDb, 'commercial_operation_line');
+    $checks['operation_line_invoice_link_table'] = tableExists($sifDb, 'operation_line_invoice_link');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'

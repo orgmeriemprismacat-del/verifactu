@@ -7,6 +7,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysUsocInvoiceService implements RedsysIntentHandler
 {
@@ -16,12 +17,19 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         private LegacyUsocInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
-        ?UsocFinancingCaseRepository $cases = null
+        ?UsocFinancingCaseRepository $cases = null,
+        ?UsocCommercialStager $commercialStager = null,
+        ?RedsysPaymentIntentRepository $intents = null
     ) {
         $this->cases = $cases ?? new UsocFinancingCaseRepository(new UuidGenerator());
+        $this->commercialStager = $commercialStager
+            ?? new UsocCommercialStager(new UuidGenerator());
+        $this->intents = $intents ?? new RedsysPaymentIntentRepository();
     }
 
     private UsocFinancingCaseRepository $cases;
+    private UsocCommercialStager $commercialStager;
+    private RedsysPaymentIntentRepository $intents;
 
     public function sourceType(): string
     {
@@ -36,7 +44,17 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         }
 
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
-        $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        $basePayload = $this->stageStudentPayload(
+            $sifDb,
+            $dsOrder,
+            $snapshot,
+            $basePayload
+        );
+        $payload = $this->redsysPayloads->buildFromValidatedNotification(
+            $sifDb,
+            $dsOrder,
+            $basePayload
+        );
         $result = $this->invoices->issueInvoice($payload);
         $inscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
         $studentAmount = number_format((float) ($payload['payment']['amount'] ?? 0), 2, '.', '');
@@ -74,9 +92,25 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         $idpag = $this->idpag($notification);
         $studentAmount = $this->amount($notification);
 
-        $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $studentAmount, $usocAmount, $inscriptionId);
+        $snapshot = $this->legacySnapshots->loadByIdpag(
+            $legacyDb,
+            $idpag,
+            $studentAmount,
+            $usocAmount,
+            $inscriptionId
+        );
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
-        $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        $basePayload = $this->stageStudentPayload(
+            $sifDb,
+            $dsOrder,
+            $snapshot,
+            $basePayload
+        );
+        $payload = $this->redsysPayloads->buildFromValidatedNotification(
+            $sifDb,
+            $dsOrder,
+            $basePayload
+        );
         $result = $this->invoices->issueInvoice($payload);
         $case = $this->cases->recordStudentInvoice(
             $sifDb,
@@ -102,6 +136,83 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function stageStudentPayload(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $snapshot,
+        array $payload
+    ): array {
+        $ownsTransaction = !$sifDb->inTransaction();
+        if ($ownsTransaction) {
+            $sifDb->beginTransaction();
+        }
+
+        try {
+            $payload = $this->commercialStager->stageStudent(
+                $sifDb,
+                $snapshot,
+                $payload
+            );
+
+            $intent = $this->intents->findByDsOrder($sifDb, $dsOrder, true);
+            if ($intent !== null) {
+                if (strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'USOC_ALUMNE') {
+                    throw SifException::conflict(
+                        'Redsys intent does not belong to the USOC student leg'
+                    );
+                }
+
+                $intentIdpag = $intent['IDPAG'] === null
+                    ? null
+                    : (int) $intent['IDPAG'];
+                $payloadIdpag = (int) (
+                    $snapshot['payment']['idpag']
+                        ?? $snapshot['inscription']['IDPAG']
+                        ?? 0
+                );
+                if ($intentIdpag !== $payloadIdpag) {
+                    throw SifException::conflict(
+                        'Redsys USOC intent IDPAG does not match authoritative snapshot'
+                    );
+                }
+
+                // Binding an unrelated intent would let a validated callback
+                // pay a different fiscal amount while reusing this USOC
+                // commercial obligation. Compare server-derived totals before
+                // linking the intent to the operation.
+                $invoiceAmount = $payload['totals']['total'] ?? null;
+                $expectedAmount = $intent['EXPECTED_AMOUNT'] ?? null;
+                if (!is_numeric($invoiceAmount)
+                    || !is_numeric($expectedAmount)
+                    || number_format((float) $invoiceAmount, 2, '.', '')
+                        !== number_format((float) $expectedAmount, 2, '.', '')
+                    || strtoupper(trim((string) ($intent['CURRENCY'] ?? ''))) !== 'EUR'
+                ) {
+                    throw SifException::conflict(
+                        'Redsys USOC intent amount/currency does not match student invoice'
+                    );
+                }
+
+                $this->commercialStager->attachIntent(
+                    $sifDb,
+                    (string) $payload['uuid_operation'],
+                    (string) $intent['UUID_INTENT']
+                );
+            }
+
+            if ($ownsTransaction) {
+                $sifDb->commit();
+            }
+
+            return $payload;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
