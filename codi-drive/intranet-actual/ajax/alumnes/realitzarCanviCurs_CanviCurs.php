@@ -470,15 +470,13 @@ try {
             'observations' => trim($obsCanvi),
             'suppress_email' => $suppressEmailUsoc,
         ];
-        $semanticJson = json_encode(
-            $semantic,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-        );
-        $requestIdUsoc = 'uc013-course-change-' . $idInsc . '-'
-            . substr(hash('sha256', $semanticJson), 0, 32);
-        $markerUsoc = 'SIF-USOC-CC:' . substr(hash('sha256', $requestIdUsoc), 0, 32);
-
         $context = $_SESSION['sif_usoc_course_change'] ?? null;
+        $requestIdUsoc = is_array($context)
+            ? trim((string) ($context['request_id'] ?? ''))
+            : '';
+        $markerUsoc = $requestIdUsoc !== ''
+            ? 'SIF-USOC-CC:' . substr(hash('sha256', $requestIdUsoc), 0, 32)
+            : '';
         if (
             !is_array($context)
             || (string) ($context['request_id'] ?? '') !== $requestIdUsoc
