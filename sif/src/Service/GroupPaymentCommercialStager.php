@@ -83,6 +83,19 @@ final class GroupPaymentCommercialStager
                 );
             }
 
+            $relatedInvoice = $inscription['FACTURA_RELACIONADA']
+                ?? $inscription['factura_relacionada']
+                ?? null;
+            if ($relatedInvoice !== null
+                && trim((string) $relatedInvoice) !== ''
+                && is_numeric($relatedInvoice)
+                && (int) $relatedInvoice > 0
+            ) {
+                throw SifException::conflict(
+                    'Group inscription already has legacy invoice relation'
+                );
+            }
+
             $inscriptionId = $this->positiveInt(
                 $inscription['ID'] ?? $inscription['id'] ?? null,
                 'group inscription.ID'
@@ -101,10 +114,9 @@ final class GroupPaymentCommercialStager
             }
 
             $participant = $this->participantParty($inscription);
-            $participantKey = 'legacy-nif-sha256:' . hash(
-                'sha256',
-                $this->canonicalNif($participant['nif'])
-            );
+            $participantKey = 'legacy-inscription:' . $inscriptionId
+                . ':nif-sha256:'
+                . hash('sha256', $this->canonicalNif($participant['nif']));
             $amounts = $this->lineAmounts($inscription);
 
             $grossCents += $amounts['gross_cents'];
