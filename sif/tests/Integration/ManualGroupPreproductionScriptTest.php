@@ -22,9 +22,12 @@ final class ManualGroupPreproductionScriptTest
         Assert::stringContainsString('new ManualGroupInvoiceService(', $source);
         Assert::stringContainsString('new LegacyGroupSnapshotRepository()', $source);
         Assert::stringContainsString('new ManualGroupInvoicePayloadBuilder()', $source);
-        Assert::stringContainsString('$service->issueFromLegacyGroupPayment($legacyDb, $idpag, $input)', $source);
+        Assert::stringContainsString('new GroupEnrollmentFundAllocationService(', $source);
+        Assert::stringContainsString('new EnrollmentFundMovementRepository(', $source);
+        Assert::stringContainsString('issueFromLegacyGroupPayment(', $source);
         Assert::stringContainsString('--sync-legacy', $source);
         Assert::stringContainsString('syncAfterSifSuccess(', $source);
+        Assert::stringContainsString('syncGroupFullPayment(', $source);
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
     }
