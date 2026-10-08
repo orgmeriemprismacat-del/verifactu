@@ -28,7 +28,7 @@ final class BrowserTokenExchangeAuthorization
                 throw new RuntimeException('Origen de petició no autoritzat', 403);
             }
         }
-        elseif (!in_array($fetchSite, ['same-origin', 'same-site'], true)) {
+        elseif ($fetchSite !== 'same-origin') {
             throw new RuntimeException('No es pot acreditar l’origen de la petició', 403);
         }
 
