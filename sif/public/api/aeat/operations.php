@@ -16,7 +16,8 @@ use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatPreflight,
     AeatReviewReconciliationService,
-    InternalApiAuthenticator
+    InternalApiAuthenticator,
+    InvoiceTypeCoverageAuditService
 };
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
@@ -107,17 +108,26 @@ try {
         $aeatPreflight = (new AeatPreflight())->check((array) ($config['aeat'] ?? []));
         $schemaChecks = (new MigrationRunner(dirname(__DIR__, 3) . '/database'))->inspect($db);
         $schemaReady = !in_array(false, $schemaChecks, true);
+        $scopeReady = false;
+        if ($schemaReady) {
+            $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
+            $scopeReady = ($invoiceTypeScope['f3_absent'] ?? false) === true;
+        }
+
         $checks = (array) ($aeatPreflight['checks'] ?? []);
         $checks['schema_ready'] = $schemaReady;
+        $checks['declared_invoice_scope_valid'] = $scopeReady;
         $requiredChecks = array_values(array_unique(array_merge(
             (array) ($aeatPreflight['required_checks'] ?? []),
-            ['schema_ready']
+            ['schema_ready', 'declared_invoice_scope_valid']
         )));
 
         JsonResponse::send([
             'ok' => true,
             'data' => [
-                'ready' => ($aeatPreflight['ready'] ?? false) === true && $schemaReady,
+                'ready' => ($aeatPreflight['ready'] ?? false) === true
+                    && $schemaReady
+                    && $scopeReady,
                 'checks' => $checks,
                 'required_checks' => $requiredChecks,
             ],
