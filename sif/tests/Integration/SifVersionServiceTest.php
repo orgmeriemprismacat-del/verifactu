@@ -96,6 +96,7 @@ final class SifVersionServiceTest
             Assert::same(true, $preflight['preflight']['checks']['active_version_state_coherent']);
             foreach ([
                 'uc010_single_active_unique_index',
+                'uc010_single_activation_per_version_index',
                 'uc010_version_status_check',
                 'uc010_activation_status_check',
                 'uc010_state_singleton_check',
@@ -275,6 +276,31 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "DELETE FROM sif_version_activation WHERE UUID_ACTIVATION = ?"
                 )->execute([$activationUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_version_activation (
+                        UUID_ACTIVATION, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH,
+                        UUID_VERSION, PREVIOUS_UUID_VERSION, UUID_DECLARATION, UUID_BACKUP_EVIDENCE,
+                        ACTOR_ID, ACTOR_ROLE, REASON_CODE, CORRELATION_ID, ENVIRONMENT,
+                        RUNTIME_GIT_REVISION, RUNTIME_ARTIFACT_HASH, RUNTIME_CONFIG_HASH,
+                        RUNTIME_DATABASE_VERSION, RUNTIME_EVIDENCE_JSON, STATUS, CREATED_AT
+                     )
+                     SELECT
+                        ?, ?, IDEMPOTENCY_PAYLOAD_HASH,
+                        UUID_VERSION, PREVIOUS_UUID_VERSION, UUID_DECLARATION, UUID_BACKUP_EVIDENCE,
+                        ACTOR_ID, ACTOR_ROLE, REASON_CODE, CORRELATION_ID, ENVIRONMENT,
+                        RUNTIME_GIT_REVISION, RUNTIME_ARTIFACT_HASH, RUNTIME_CONFIG_HASH,
+                        RUNTIME_DATABASE_VERSION, RUNTIME_EVIDENCE_JSON, STATUS, NOW(6)
+                     FROM sif_version_activation
+                     WHERE UUID_ACTIVATION = ?"
+                )->execute([
+                    '99999999-9999-4999-8999-999999999999',
+                    'IDEMP-UC010-DUPLICATE-ACTIVATION',
+                    $activationUuid,
+                ])
             );
 
             Assert::throws(
