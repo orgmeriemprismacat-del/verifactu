@@ -11,10 +11,28 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 $env = (string) ($config['env'] ?? 'local');
+$groupCutoverEnabled = filter_var(
+    getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$groupLegacyDrainConfirmed = filter_var(
+    getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$repoRoot = dirname(dirname(__DIR__));
 $checks = [
     'environment_not_production' => $env !== 'production',
     'redsys_merchant_key_configured' => (string) ($config['redsys']['merchant_key'] ?? '') !== '',
     'legacy_db_configured' => (string) ($config['legacy_db']['dsn'] ?? '') !== '',
+    'group_cutover_enabled' => $groupCutoverEnabled,
+    'group_legacy_drain_confirmed' => $groupLegacyDrainConfirmed,
+    'group_cutover_and_drain_consistent' =>
+        $groupCutoverEnabled && $groupLegacyDrainConfirmed,
+    'group_legacy_callback_retired' => groupLegacyCallbackRetired(
+        $repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php'
+    ) && groupLegacyCallbackRetired(
+        $repoRoot . '/codi-drive/web-actual/realitzaPagamentGrupAutomatic.php'
+    ),
     'sif_database_connectivity' => false,
     'legacy_database_connectivity' => false,
     'factura_table' => false,
@@ -95,6 +113,16 @@ if ($errors !== []) {
 
 echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
 exit(count($failed) === 0 ? 0 : 1);
+
+function groupLegacyCallbackRetired(string $path): bool
+{
+    $source = @file_get_contents($path);
+
+    return is_string($source)
+        && str_contains($source, 'SIF_REDSYS_GROUP_CUTOVER_ENABLED')
+        && str_contains($source, 'SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED')
+        && str_contains($source, 'http_response_code(410)');
+}
 
 function tableExists(\PDO $db, string $table): bool
 {
