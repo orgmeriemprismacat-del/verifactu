@@ -341,10 +341,22 @@ flowchart TD
     Q --> R[Rectificar / refund / diferir per pagador]
     R --> S[COMPLETED + handoff sessió]
     S --> T[Verificar checkpoint i executar baixa legacy]
-    N -- Canvi curs --> U[PR #223: prepare + marcador/IDPAG destí + binding + handoff + executor per pagador]
+    N -- Canvi curs --> U[PR #223: preview + prepare durable]
+    U --> U1[Semàntica congelada + una sola execució activa]
+    U1 --> U2[Crear o recuperar mateixa matrícula destí + IDPAG separat]
+    U2 --> U3[Binding destí ↔ checkpoint]
+    U3 --> U4{Origen encara obert?}
+    U4 -- Sí --> U5[Reprendre mateix destí sense segon INSERT]
+    U4 -- No --> U6[Continuar verificació]
+    U5 --> U6
+    U6 --> U7[Moodle fail-closed]
+    U7 --> U8[Marcador acadèmic final]
+    U8 --> U9[LEGACY_COMPLETED]
+    U9 --> U10[Rectificar/reemetre + compensar per pagador]
+    U10 --> U11[Outbox comunicació + reconciliació]
 ```
 
-**Abast:** el guard evita una modificació silenciosa d'un expedient USOC fiscalitzat. `UsocLifecyclePlanService` genera un pla separat per pagador i limita el màxim retornable al `net_paid` real de cada factura. **Baixa:** `UsocCancellationExecutionService` ja executa rectificatives/refunds o decisions `DEFER_*` per pagador i només entrega el handoff legacy després de `COMPLETED`. **Canvi de curs:** a `main` continua fail-closed; al PR #223 queda implementat el flux específic amb pricing server-side, checkpoint, materialització marcada recuperable, IDPAG destí separat, binding, `LEGACY_COMPLETED`, rectificació/reemissió i compensació traçable.
+**Abast:** el guard evita una modificació silenciosa d'un expedient USOC fiscalitzat. `UsocLifecyclePlanService` genera un pla separat per pagador i limita el màxim retornable al `net_paid` real de cada factura. **Baixa:** `UsocCancellationExecutionService` ja executa rectificatives/refunds o decisions `DEFER_*` per pagador i només entrega el handoff legacy després de `COMPLETED`. **Canvi de curs:** a `main` continua fail-closed; al PR #223 queda implementat el flux específic amb pricing server-side, checkpoint únic actiu, semàntica congelada, matrícula destí recuperable, `IDPAG` separat, represa sense duplicar, Moodle fail-closed, marcador acadèmic final, binding, `LEGACY_COMPLETED`, rectificació/reemissió, compensació traçable i comunicació via outbox.
 
 ### FINAL obligatori
 
@@ -375,7 +387,7 @@ flowchart TD
 | Factura entitat | Sí | Sí | Servei + pantalla autònoma + panell contextual implementats; desplegament/configuració pendent |
 | Cobrament entitat | Sí, dues UI + servei + script | Sí | UI autònoma + panell contextual implementats; menú fail-closed implementat; desplegament/configuració pendent |
 | Conciliació | Sí, servei/script | Sí | Implementada a la ruta específica USOC; script manual disponible |
-| Canvi/baixa | Sí | Parcial avançat | **Baixa:** guard + planner + modal de decisió + `UsocCancellationExecutionService` + checkpoint de sessió abans del legacy; servei PROVAT i handoff contract PASS; runs `36943292835` (**839/839**) i `36943206570` (**838/838**). **Canvi de curs:** `main` guard + planner; PR #223 implementa executor/handoff complet, pendent CI/preproducció |
+| Canvi/baixa | Sí | Sí al PR #223 | **Baixa:** guard + planner + modal de decisió + `UsocCancellationExecutionService` + checkpoint de sessió abans del legacy; servei PROVAT i handoff contract PASS; runs `36943292835` (**839/839**) i `36943206570` (**838/838**). **Canvi de curs:** `main` guard + planner; PR #223 implementa flux complet amb recovery, marcador acadèmic, Moodle fail-closed, outbox i executor per pagador; pendent CI/preproducció |
 
 ## 15. Pendents de codi derivats dels diagrames
 
@@ -396,6 +408,7 @@ A la branca `audit/uc-013-tancament-2026-10-08` s'han aplicat sense donar per ta
 - menú i pantalla autònoma fail-closed per feature flag + rol;
 - assets de les superfícies auditades passats a same-origin per evitar barrejar producció i preproducció;
 - `DecimalAmount` i comparacions/càlculs UC-013 en cèntims enters al nucli de facturació/checkpoint/reconciliació;
-- preflight runtime d'intranet i comparador cross-host.
+- preflight runtime d'intranet i comparador cross-host;
+- canvi de curs USOC complet en codi al PR #223 amb recovery/idempotència/outbox.
 
 **Pendent d'aquest bloc:** CI del SHA de la branca i execució real dels preflights/E2E a preproducció.
