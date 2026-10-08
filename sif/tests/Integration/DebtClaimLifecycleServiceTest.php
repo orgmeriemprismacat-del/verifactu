@@ -343,6 +343,28 @@ final class DebtClaimLifecycleServiceTest
             $safeRetry['notification']['uuid_notification']
         );
 
+        $differentIntentWhilePending = $service->prepareNotice(
+            $actor,
+            [
+                'source_type' => 'LEGACY_INSCRIPTION',
+                'source_id' => '48',
+                'stage' => 'FIRST',
+                'idempotency_key' => 'UC012-NOTICE-48-FIRST-002',
+                'reason_code' => 'FIRST_PAYMENT_CLAIM',
+                'extension_active' => false,
+                'payer_type' => 'INDIVIDUAL',
+                'payer_key_hash' => $recipientHash,
+            ]
+        );
+        Assert::same(
+            false,
+            $differentIntentWhilePending['should_execute']
+        );
+        Assert::same(
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+            $differentIntentWhilePending['reason']
+        );
+
         $claim = $service->claimNotificationDelivery(
             $actor,
             $uuidNotification
