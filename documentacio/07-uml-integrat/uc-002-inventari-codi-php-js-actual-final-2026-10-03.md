@@ -39,6 +39,10 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 | `PayloadIdempotencyValidator.php` | hash v1/v2 | IMPLEMENTAT |
 | `PaymentRepository.php` | moviment, assignació, claim extern, saldo | IMPLEMENTAT |
 | `PaymentStatusCalculator.php` | estat cobrament | IMPLEMENTAT |
+| `InstallmentEnrollmentFundAllocationService.php` | atribució fracció → `ID_INSC` | IMPLEMENTAT EN BRANCA |
+| `PaymentEnrollmentFundAllocationService.php` | pla determinista multiinscripció | IMPLEMENTAT EN BRANCA |
+| `EnrollmentFundMovementRepository.php` | ledger per inscripció | IMPLEMENTAT |
+| `PaymentOutcomeMapper.php` | `CREATED/REUSED/CONFLICT/PENDING_RETRY/ERROR` | IMPLEMENTAT EN BRANCA |
 
 ## 3. Invariants verificats estàticament
 
@@ -62,6 +66,9 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 - `Integration/RegisterPaymentTest.php`
 - `Integration/Uc002LegacyPaymentBoundaryTest.php`
 - `Integration/Uc002PaymentApiBoundaryTest.php`
+- `Integration/PaymentEnrollmentFundAllocationServiceTest.php`
+- `Integration/Uc002PaymentPreflightScriptTest.php`
+- `Integration/Uc002PaymentEvidenceScriptTest.php`
 - `Integration/ManualPaymentServiceTest.php`
 - `Integration/ManualInstallmentPaymentServiceTest.php`
 - `Integration/InternalInstallmentPaymentGatewayTest.php`
@@ -70,18 +77,25 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 - `Unit/PaymentActionEventRepositoryTest.php`
 - proves de `PaymentPayloadValidator`, `PaymentStatusCalculator` i idempotència.
 
-## 6. CI
+## 6. CI i evidència controlada
 
-Al HEAD `8beb42d...`, el run `37494913793` (`SIF PHP MySQL tests`, 2026-10-06) consta `failure`, però el job consultat no exposa passos executats. No s’interpreta com una regressió UC-002 concreta ni com una verificació satisfactòria.
+Al PR #215, els runs del 2026-10-08 (`SIF PHP MySQL tests`, `SIF checks`, `Intranet AO batch checks` i altres) finalitzen en pocs segons amb `failure`, sense cap step exposat i sense log de job recuperable. El mateix patró afecta workflows sense MySQL, de manera que no és evidència d’una regressió UC-002; és un bloqueig pre-step de GitHub Actions/runner.
 
-**Pendent:** obtenir un run útil/verd sobre MySQL i conservar evidència.
+Artefactes preparats per no perdre la validació funcional:
+
+- `sif/scripts/preflight-uc002-payment.php`;
+- `sif/scripts/verify-uc002-payment-evidence.php`;
+- `documentacio/07-uml-integrat/uc-002-runbook-preproduccio.md`.
+
+**Pendent:** executar-los sobre el mateix commit en `sif_test*`/preproducció i conservar-ne el JSON/evidència.
 
 ## 7. Pendent per declarar UC-002 verificat
 
 No queda desenvolupament intern obligatori identificat. Els casos sense factura, rectificacions, excés i reassignació tenen handoff a UC-001/origen, UC-005, UC-104 i UC-105.
 
-Resta:
+Resta exclusivament verificació runtime:
 
-1. CI/MySQL amb runner que executi steps;
-2. E2E/preproducció;
-3. verificació efectiva de secrets HMAC, signed path, rols, URLs i migracions.
+1. preflight UC-002 `ok=true` en entorn de validació;
+2. E2E del runbook amb evidència read-only;
+3. verificació efectiva d’HMAC, signed path, rols, URLs i migracions;
+4. CI amb runner funcional o evidència controlada equivalent del mateix commit mentre la incidència pre-step continuï.
