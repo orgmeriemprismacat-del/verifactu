@@ -456,7 +456,7 @@ function verifyStoredDocument(
     string $uuidFactura
 ): array {
     $resolvedRoot = realpath(trim($root));
-    $storageKey = trim(str_replace('\\\\', '/', $storageKey), '/');
+    $storageKey = trim(str_replace('\\', '/', $storageKey), '/');
     $expectedHash = strtolower(trim($expectedHash));
     $expectedPrefix = 'factures/' . strtolower($uuidFactura) . '/';
 
