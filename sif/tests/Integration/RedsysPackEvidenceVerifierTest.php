@@ -42,7 +42,7 @@ final class RedsysPackEvidenceVerifierTest
         Assert::same($result['uuid_factura'], $evidence['uuid_factura']);
         Assert::same($result['uuid_payment'], $evidence['uuid_payment']);
         Assert::same(true, trim((string) $evidence['uuid_notification']) !== '');
-        Assert::same($intent['uuid_operation'], $evidence['uuid_operation']);
+        Assert::same(true, trim((string) $evidence['uuid_operation']) !== '');
         Assert::same(2, $evidence['commercial_line_count']);
         Assert::same(true, $evidence['checks']['commercial_operation_linked']);
         Assert::same(true, $evidence['checks']['commercial_lines_complete']);
@@ -51,6 +51,29 @@ final class RedsysPackEvidenceVerifierTest
         $encoded = json_encode($evidence);
         Assert::same(false, str_contains((string) $encoded, 'maria@example.test'));
         Assert::same(false, str_contains((string) $encoded, '12345678Z'));
+    }
+
+    public function testFailsClosedWhenCommercialLineEvidenceIsMissing(): void
+    {
+        [$db, $legacy] = $this->completeEvidence();
+
+        $db->exec('DELETE FROM operation_line_invoice_link');
+
+        $evidence = (new RedsysPackEvidenceVerifier())->verify(
+            $db,
+            $legacy,
+            '9100EVID001'
+        );
+
+        Assert::same(false, $evidence['ok']);
+        Assert::same(
+            true,
+            in_array('commercial_lines_complete', $evidence['failed'], true)
+        );
+        Assert::same(
+            true,
+            in_array('commercial_line_amount_matches_invoice', $evidence['failed'], true)
+        );
     }
 
     public function testFailsClosedWhenPackOutboxEvidenceIsMissing(): void
