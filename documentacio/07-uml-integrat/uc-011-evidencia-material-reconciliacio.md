@@ -28,6 +28,7 @@ Per això l'inventari no pot declarar reconciliació material completa només pe
 - receptor;
 - descripció d'operació;
 - imports/descompte;
+- procedència del descompte (`DESC_ORIGEN`, mode, id/codi, percentatge/import, text visible i motiu intern);
 - base, règim IVA, percentatge i quota;
 - inversió del subjecte passiu;
 - exempció/no-subjecció;
@@ -48,9 +49,9 @@ Per això l'inventari no pot declarar reconciliació material completa només pe
 
 ### Relacions
 
-- `SOURCE_TYPE`, `SOURCE_ID`, `RELATION_TYPE`, factura relacionada, `IDPAG` i visibilitat.
+- `SOURCE_TYPE`, `SOURCE_ID`, `RELATION_TYPE`, factura relacionada, `IDPAG`, `DS_ORDER` i visibilitat.
 
-Qualsevol canvi material posterior modifica el hash i invalida l'evidència anterior.
+Les línies es canonicitzen per `ORDRE` i les relacions pel seu contingut projectat; els IDs autoincrementals no formen part del fingerprint. Qualsevol canvi material posterior modifica el hash i invalida l'evidència anterior.
 
 ## 3. Evidència requerida
 
