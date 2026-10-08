@@ -83,9 +83,12 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString("'reconcile' => $canReconcile", $api);
         Assert::stringContainsString('AeatPreflight', $api);
         Assert::stringContainsString('MigrationRunner', $api);
+        Assert::stringContainsString('InvoiceTypeCoverageAuditService', $api);
         Assert::stringContainsString("'schema_ready'", $api);
+        Assert::stringContainsString("'declared_invoice_scope_valid'", $api);
         Assert::stringContainsString("'required_checks' => \$requiredChecks", $api);
-        Assert::stringContainsString("'ready' => (\$aeatPreflight['ready'] ?? false) === true && \$schemaReady", $api);
+        Assert::stringContainsString("&& \$schemaReady", $api);
+        Assert::stringContainsString("&& \$scopeReady", $api);
         Assert::stringContainsString('requiredChecks.has(key)', $js);
         Assert::stringContainsString("'N/A'", $js);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
@@ -103,7 +106,10 @@ final class AeatIntranetUiContractTest
 
     public function testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload(): void
     {
+public function testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload(): void
+    {
         $root = dirname(__DIR__, 3);
+        $page = $this->read($root . '/codi-drive/intranet-actual/sif-registres-aeat.php');
         $js = $this->read($root . '/codi-drive/intranet-actual/js/sif-registres-aeat.js');
         $repository = $this->read($root . '/sif/src/Repository/AeatOperationsReadRepository.php');
 
