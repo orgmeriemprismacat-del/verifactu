@@ -6,15 +6,19 @@ use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\UuidGenerator;
-use Prisma\Sif\Repository\{FiscalQueueRepository, IncidentRepository, OperationalEventRepository};
+use Prisma\Sif\Repository\{FiscalQueueRepository, IncidentActionRepository, IncidentRepository, OperationalEventRepository};
 
 final class AeatReviewReconciliationService
 {
+    private IncidentActionRepository $incidentActions;
+
     public function __construct(
         private TransactionRunner $transactions,
         private FiscalQueueRepository $queue,
-        private IncidentRepository $incidents
+        private IncidentRepository $incidents,
+        ?IncidentActionRepository $incidentActions = null
     ) {
+        $this->incidentActions = $incidentActions ?? new IncidentActionRepository();
     }
 
     public function reconcile(
@@ -102,7 +106,54 @@ final class AeatReviewReconciliationService
                 $requestXml
             );
 
-            $this->incidents->resolveAeatQueueReview($db, (string) $item['UUID_FACTURA'], $queueId);
+            $reviewIncidents = $this->incidents->aeatQueueReviewIncidentsForUpdate(
+                $db,
+                (string) $item['UUID_FACTURA'],
+                $queueId
+            );
+            foreach ($reviewIncidents as $incident) {
+                $incidentId = (int) ($incident['ID'] ?? 0);
+                if ($incidentId < 1) {
+                    continue;
+                }
+
+                $correlationId = 'AEAT-RECONCILE:' . $queueId . ':' . $attemptUuid;
+                $action = $this->incidentActions->append($db, [
+                    'incident_id' => $incidentId,
+                    'action_type' => 'RESOLVE',
+                    'previous_status' => (string) ($incident['ESTAT'] ?? 'OPEN'),
+                    'new_status' => 'RESOLVED',
+                    'severity' => (string) ($incident['SEVERITY'] ?? 'HIGH'),
+                    'assignee_id' => $incident['ASSIGNED_TO'] ?? null,
+                    'actor_id' => $actorId,
+                    'actor_role' => $actorRole,
+                    'reason_code' => 'AEAT_RECONCILED',
+                    'details' => 'AEAT queue reconciled without resend',
+                    'evidence' => [
+                        'queue_id' => $queueId,
+                        'attempt_uuid' => $attemptUuid,
+                        'remote_status' => $remoteStatus,
+                    ],
+                    'correlation_id' => $correlationId,
+                    'idempotency_key' => 'AEAT|RECONCILE|INCIDENT:' . $incidentId
+                        . '|ATTEMPT:' . $attemptUuid,
+                ]);
+
+                if (!$action['reused']) {
+                    $this->incidents->updateLifecycle(
+                        $db,
+                        $incidentId,
+                        'RESOLVED',
+                        (string) ($incident['SEVERITY'] ?? 'HIGH'),
+                        $incident['ASSIGNED_TO'] ?? null,
+                        (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+                            ->format('Y-m-d H:i:s.u'),
+                        'AEAT queue reconciled without resend',
+                        'Persisted terminal AEAT result reconciled against immutable request hash'
+                    );
+                }
+            }
+
             (new OperationalEventRepository(new UuidGenerator()))->append($db, [
                 'operation_type' => 'AEAT_RECONCILE',
                 'source_type' => 'FISCAL_QUEUE',
@@ -137,6 +188,7 @@ final class AeatReviewReconciliationService
                 'queue_status' => 'SENT',
                 'aeat_status' => $remoteStatus,
                 'reconciled_without_resend' => true,
+                'resolved_incidents' => count($reviewIncidents),
             ];
         });
     }
