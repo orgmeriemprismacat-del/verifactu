@@ -217,7 +217,7 @@ Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obe
 | P-AEAT-02 | resum | JS/API | implementat |
 | P-AEAT-03 | cua/filtres | JS/API | implementat |
 | P-AEAT-04 | detall registre | JS/API | implementat |
-| P-AEAT-05 | intents | read model | implementat |
+| P-AEAT-05 | intents | read model + UI amb `ENVIRONMENT`/`RELEASE_ID` | implementat |
 | P-AEAT-06 | reconcile | API/service | implementat |
 | P-AEAT-07 | preflight | UI/CLI | implementat |
 | P-AEAT-08 | bridge AJAX | PHP | implementat |
