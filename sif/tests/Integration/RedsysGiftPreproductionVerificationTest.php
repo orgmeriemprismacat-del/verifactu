@@ -17,9 +17,13 @@ final class RedsysGiftPreproductionVerificationTest
         Assert::stringContainsString('gift_intent_present', $source);
         Assert::stringContainsString('validated_notification_present', $source);
         Assert::stringContainsString('worker_processed', $source);
+        Assert::stringContainsString('gift_snapshot_commercial_references_present', $source);
         Assert::stringContainsString('gift_purchase_operation_present', $source);
         Assert::stringContainsString('gift_entitlement_present', $source);
         Assert::stringContainsString('gift_purchase_links_invoice_payment', $source);
+        Assert::stringContainsString('gift_commercial_line_materialised', $source);
+        Assert::stringContainsString('UUID_INTENT', $source);
+        Assert::stringContainsString('operation_line_invoice_link', $source);
 
         foreach ([
             'issueInvoice(',

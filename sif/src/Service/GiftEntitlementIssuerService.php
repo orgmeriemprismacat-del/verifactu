@@ -128,6 +128,14 @@ final class GiftEntitlementIssuerService
                     'UUID_PAYMENT' => $uuidPayment,
                 ];
             } else {
+                $operation = $this->finalizeStagedOperation(
+                    $db,
+                    $operation,
+                    $giftId,
+                    $amount,
+                    $uuidInvoice,
+                    $uuidPayment
+                );
                 $this->assertExistingOperation(
                     $operation,
                     $giftId,
@@ -225,6 +233,69 @@ final class GiftEntitlementIssuerService
             }
             throw $exception;
         }
+    }
+
+    private function finalizeStagedOperation(
+        \PDO $db,
+        array $operation,
+        int $giftId,
+        string $amount,
+        string $uuidInvoice,
+        string $uuidPayment
+    ): array {
+        $status = strtoupper(trim((string) ($operation['STATUS'] ?? '')));
+        $currentInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
+        $currentPayment = trim((string) ($operation['UUID_PAYMENT'] ?? ''));
+
+        if (in_array($status, ['PAID', 'INVOICED', 'COMPLETED'], true)
+            && $currentInvoice === $uuidInvoice
+            && $currentPayment === $uuidPayment
+        ) {
+            return $operation;
+        }
+
+        if (!in_array($status, ['READY_FOR_PAYMENT', 'INTENT_CREATED', 'INVOICED'], true)
+            || strtoupper((string) ($operation['SOURCE_TYPE'] ?? '')) !== 'REGAL'
+            || (string) ($operation['SOURCE_ID'] ?? '') !== (string) $giftId
+            || strtoupper((string) ($operation['CURRENCY'] ?? '')) !== 'EUR'
+            || $this->money($operation['NET_AMOUNT'] ?? null, 'operation.NET_AMOUNT') !== $amount
+            || $currentInvoice !== $uuidInvoice
+            || ($currentPayment !== '' && $currentPayment !== $uuidPayment)
+        ) {
+            throw SifException::conflict(
+                'Staged gift purchase does not match the confirmed invoice/payment.'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "UPDATE commercial_operation
+             SET UUID_PAYMENT = ?, STATUS = 'PAID', UPDATED_AT = CURRENT_TIMESTAMP
+             WHERE UUID_OPERATION = ?
+               AND UUID_FACTURA = ?
+               AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT = ?)"
+        );
+        $stmt->execute([
+            $uuidPayment,
+            (string) $operation['UUID_OPERATION'],
+            $uuidInvoice,
+            $uuidPayment,
+        ]);
+
+        $latest = $this->one(
+            $db,
+            'SELECT * FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE',
+            [(string) $operation['UUID_OPERATION']]
+        );
+        if ($latest === null
+            || trim((string) ($latest['UUID_PAYMENT'] ?? '')) !== $uuidPayment
+            || strtoupper((string) ($latest['STATUS'] ?? '')) !== 'PAID'
+        ) {
+            throw SifException::conflict(
+                'Gift purchase operation could not be finalised after payment.'
+            );
+        }
+
+        return $latest;
     }
 
     private function assertExistingOperation(
