@@ -20,6 +20,7 @@ final class ManualInstallmentPaymentPreviewScriptTest
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new ManualPaymentInvoiceRepository()', $source);
         Assert::stringContainsString('new ManualInstallmentPaymentPayloadBuilder()', $source);
+        Assert::stringContainsString('new PaymentPayloadValidator()', $source);
         Assert::stringContainsString('--uuid-factura=', $source);
         Assert::stringContainsString('--num-visible=', $source);
         Assert::stringContainsString('--id-insc=', $source);
