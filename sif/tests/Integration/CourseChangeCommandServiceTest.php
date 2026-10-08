@@ -75,6 +75,58 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testFingerprintCoversHolderAndSourceFunds(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '40.00', 'BASE');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
+
+        $first = $service->preview($actor, $input);
+
+        $holderChanged = $service->preview(
+            $actor,
+            array_merge($input, ['holder_name' => 'Titular Diferent'])
+        );
+        Assert::same(
+            false,
+            hash_equals(
+                $first['preview_fingerprint'],
+                $holderChanged['preview_fingerprint']
+            )
+        );
+
+        $this->seedLegacyEnrollmentFunds($db, 42, '10.00', 'DRIFT');
+        $fundsChanged = $service->preview($actor, $input);
+        Assert::same(
+            false,
+            hash_equals(
+                $first['preview_fingerprint'],
+                $fundsChanged['preview_fingerprint']
+            )
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $input, $first): void {
+                $service->confirm($actor, array_merge($input, [
+                    'idempotency_key' => 'UC071-FINGERPRINT-FUNDS',
+                    'expected_preview_fingerprint' =>
+                        $first['preview_fingerprint'],
+                    'reason' => 'Confirmació amb preview obsolet',
+                ]));
+            },
+            409
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM course_change_event')
+                ->fetchColumn()
+        );
+    }
+
     public function testLedgerPaidMismatchBlocksBeforeCourseChangeEvent(): void
     {
         $db = TestDatabase::fresh();
