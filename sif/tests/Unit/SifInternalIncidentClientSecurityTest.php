@@ -41,6 +41,45 @@ final class SifInternalIncidentClientSecurityTest
         }
     }
 
+    public function testTestAndDevelopmentInternalClientsUseTheirExactHosts(): void
+    {
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=test');
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://pay-dev.prisma.cat/api/incidents/manage.php',
+                    '/api/incidents/manage.php',
+                    'test-key',
+                    str_repeat('t', 40)
+                )
+            );
+
+            putenv('SIF_ENV=development');
+            $client = new \SifInternalIncidentClient(
+                'https://pay-dev.prisma.cat/api/incidents/manage.php',
+                '/api/incidents/manage.php',
+                'test-key',
+                str_repeat('d', 40)
+            );
+            Assert::same(\SifInternalIncidentClient::class, $client::class);
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'https://pay-test.prisma.cat/api/incidents/manage.php',
+                    '/api/incidents/manage.php',
+                    'test-key',
+                    str_repeat('d', 40)
+                )
+            );
+        } finally {
+            $previous === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previous);
+        }
+    }
+
     public function testProductionRejectsPayPre(): void
     {
         $previous = getenv('SIF_ENV');
