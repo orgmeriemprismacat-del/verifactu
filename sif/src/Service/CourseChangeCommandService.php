@@ -659,6 +659,7 @@ final class CourseChangeCommandService
             'source_enrollment_id' => (int) $row['SOURCE_ENROLLMENT_ID'],
             'target_enrollment_id' => $row['TARGET_ENROLLMENT_ID'] === null ? null : (int) $row['TARGET_ENROLLMENT_ID'],
             'parent_uuid_event' => $row['PARENT_UUID_EVENT'] === null ? null : (string) $row['PARENT_UUID_EVENT'],
+            'correlation_id' => (string) $row['CORRELATION_ID'],
             'movements' => $this->events->movements($this->db, $uuid),
             'phases' => $this->events->phases($this->db, $uuid),
         ];
