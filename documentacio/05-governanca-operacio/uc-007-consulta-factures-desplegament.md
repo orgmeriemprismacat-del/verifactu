@@ -121,8 +121,9 @@ Valida, sense mutar dades:
 - `SIF_ENV` o `PRISMA_ENV` declarat explícitament i reconegut;
 - flags UC-007/080 declarats;
 - URLs server-to-server configurades i HTTPS en preprod/prod;
+- host `pay-*` coherent amb l'entorn declarat;
 - key id/secret, signed paths i coherència entre path signat i URL efectiva;
-- `INTRANET_ALLOWED_ORIGINS` explícit i HTTPS;
+- `INTRANET_ALLOWED_ORIGINS` explícit, HTTPS i coherent amb l'host d'intranet de l'entorn;
 - assets 1.8 / 2.2 i, si aplica, econòmica 1.2;
 - absència dels overrides SIF obsolets;
 - `window.location.origin` i bridges UC-007/080.
@@ -210,12 +211,10 @@ Abans de qualsevol activació a preproducció o producció executar:
 php sif/scripts/preflight-invoice-query.php
 ```
 
-El procés ha de sortir amb codi `0` i JSON `"ready": true`. El gate comprova, com a mínim:
+El procés SIF ha de sortir amb codi `0` i JSON `"ready": true`. Aquest gate comprova exclusivament responsabilitats del host SIF, com a mínim:
 
 - secret HMAC i key id presents i no trivials;
 - paths signats de query i document;
-- URLs server-to-server configurades i HTTPS en entorns qualificats;
-- `INTRANET_ALLOWED_ORIGINS` configurat i HTTPS en entorns qualificats;
 - almenys un rol de lectura i conjunts FULL/MINIMAL **disjunts**;
 - `SIF_DOCUMENT_ROOT` existent, llegible, escrivible i fora del document root públic;
 - taules requerides;
@@ -223,6 +222,8 @@ El procés ha de sortir amb codi `0` i JSON `"ready": true`. El gate comprova, c
 - `factura_documents.HASH_FITXER` i `STORAGE_REF`;
 - `fact_rels.VISIBLE_ALUMNE`;
 - `factura_rectificacio.UUID_FACTURA_RECTIFICADA` i `UUID_FACTURA_RECTIFICATIVA`.
+
+El gate d'intranet és qui valida les URLs server-to-server, HTTPS, host `pay-*` esperat, `INTRANET_ALLOWED_ORIGINS`, host d'intranet esperat, flags, assets i bridges. No duplicar aquestes comprovacions al host SIF.
 
 Si qualsevol check falla, **no activar** UC-007/UC-080.
 
