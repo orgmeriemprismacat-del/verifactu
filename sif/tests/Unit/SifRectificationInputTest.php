@@ -61,6 +61,40 @@ final class SifRectificationInputTest
         Assert::same('facturacio@example.test', $correction['billing']['email']);
     }
 
+    public function testRejectsInvalidCorrectedBillingNifBeforeProxy(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => \SifRectificationInput::normalizeCorrection([
+                'amount' => '-40.00',
+                'reason' => 'CANVI_RECEPTOR',
+                'mode' => 'SUBSTITUCIO',
+                'billing' => [
+                    'name' => 'Empresa Corregida, SL',
+                    'nif' => 'INVALID-NIF',
+                ],
+            ]),
+            422
+        );
+    }
+
+    public function testRejectsCorrectedBillingNameBeyondAeatLimit(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => \SifRectificationInput::normalizeCorrection([
+                'amount' => '-40.00',
+                'reason' => 'CANVI_RECEPTOR',
+                'mode' => 'SUBSTITUCIO',
+                'billing' => [
+                    'name' => str_repeat('A', 121),
+                    'nif' => 'B12345678',
+                ],
+            ]),
+            422
+        );
+    }
+
     public function testRejectsCorrectedBillingInDifferencesMode(): void
     {
         Assert::throws(
