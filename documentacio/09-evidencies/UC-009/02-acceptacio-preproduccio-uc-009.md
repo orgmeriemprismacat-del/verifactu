@@ -128,6 +128,7 @@ Preparar un cas controlat amb:
 Validacions:
 - [ ] mismatch attempt/factura/ordre → 409;
 - [ ] mismatch ENVIRONMENT → 409;
+- [ ] `ENDPOINT_CODE != AEAT_WORKER` → 409;
 - [ ] mismatch endpoint/mode → 409;
 - [ ] TEST amb release id no nul → 409;
 - [ ] hash resposta bundle ≠ DB → 409;
