@@ -17,6 +17,13 @@ final class InternalFiscalCorrectionScopeResolver
                 'Fiscal correction classification write roles are not configured'
             );
         }
+        foreach ($this->writeRoles as $role) {
+            if (mb_strlen($role, 'UTF-8') > 80) {
+                throw new \RuntimeException(
+                    'Fiscal correction classification role exceeds audit storage limit'
+                );
+            }
+        }
     }
 
     public function resolve(array $authenticatedActor): array
