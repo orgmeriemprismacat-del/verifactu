@@ -237,3 +237,12 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] `InvoiceReadRepository::search()` suporta `OFFSET` enter controlat.
 - [x] FULL/MINIMAL solapats fallen tancat.
 - [x] El preflight detecta rols FULL/MINIMAL no disjunts.
+
+### 12.10. Read-only server-side i PII
+
+- [x] Llistat legacy UC-007 renderitzat amb `readOnly=true`.
+- [x] Detall legacy UC-007 renderitzat amb `readOnly=true`.
+- [x] El servidor no emet anul·lació ni edició al circuit UC-007.
+- [x] Els wrappers de cerca legacy són POST-only.
+- [x] `$_GET` queda fora dels tres wrappers amb DNI/correu/selector.
+- [x] Same-origin és obligatori per totes aquestes consultes.
