@@ -102,6 +102,16 @@ final class HistoricalInvoicePayloadBuilder
         $payload['relations'] = $this->relations($input);
         $payload['legacy_id'] = $this->historicalLegacyId($payload['relations']);
 
+        $declaredLegacyId = $this->optionalPositiveInt(
+            $input,
+            ['legacy_id', 'source_id', 'id_factura_web']
+        );
+        if ($declaredLegacyId !== null && $declaredLegacyId !== $payload['legacy_id']) {
+            throw SifException::validation(
+                'Conflicting historical invoice legacy source aliases'
+            );
+        }
+
         if (array_key_exists('document', $input) && $input['document'] !== null) {
             if (!is_array($input['document'])) {
                 throw SifException::validation('Invalid historical invoice document');
@@ -474,21 +484,21 @@ final class HistoricalInvoicePayloadBuilder
                     throw SifException::validation("Invalid historical invoice relation {$index}");
                 }
 
-                $sourceType = $this->requiredString(
+                $sourceType = strtoupper($this->requiredString(
                     $relation,
                     ['source_type'],
                     "historical invoice relation {$index} source type"
-                );
+                ));
                 $this->assertMaxLength(
                     $sourceType,
                     30,
                     "historical invoice relation {$index} source type"
                 );
-                $relationType = $this->optionalString(
+                $relationType = strtoupper($this->optionalString(
                     $relation,
                     ['relation_type'],
                     'HISTORIC_LINK'
-                );
+                ));
                 $this->assertMaxLength(
                     $relationType,
                     30,
@@ -499,11 +509,21 @@ final class HistoricalInvoicePayloadBuilder
                     throw SifException::validation("Invalid historical invoice relation {$index} visibility");
                 }
 
+                $dsOrder = $this->optionalString($relation, ['ds_order']);
+                if ($dsOrder !== null) {
+                    $this->assertMaxLength(
+                        $dsOrder,
+                        40,
+                        "historical invoice relation {$index} ds_order"
+                    );
+                }
+
                 $relations[$index]['source_type'] = $sourceType;
                 $relations[$index]['relation_type'] = $relationType;
                 $relations[$index]['source_id'] = $this->optionalPositiveInt($relation, ['source_id']);
                 $relations[$index]['factura_relacionada'] = $this->optionalPositiveInt($relation, ['factura_relacionada']);
                 $relations[$index]['idpag'] = $this->optionalPositiveInt($relation, ['idpag']);
+                $relations[$index]['ds_order'] = $dsOrder;
                 $relations[$index]['visible_alumne'] = $visible;
             }
 
@@ -643,6 +663,11 @@ final class HistoricalInvoicePayloadBuilder
             $input,
             ['legacy_e_fact', 'e_fact', 'E_FACT'],
             'historical invoice E_FACT'
+        );
+        $this->assertIntegerAliasesConsistent(
+            $input,
+            ['legacy_id', 'source_id', 'id_factura_web'],
+            'historical invoice legacy source ID'
         );
         $this->assertStringAliasesConsistent(
             $input,
