@@ -237,10 +237,10 @@ final class InvoiceService
     }
 
     /**
-     * For an existing invoice, only the original fiscal year is eligible.
-     * An omitted year is restored from the persisted immutable record; a
-     * different supplied year remains unchanged so the idempotency payload
-     * comparison rejects altered retries rather than silently accepting them.
+     * Replays after a year rollover may be rebuilt by a legacy builder using
+     * the NEW server year. Restore the original fiscal year ONLY for this
+     * expected case (or for an omitted/same year) and let the persisted full
+     * idempotency hash reject any other changes to the original command.
      */
     private function withOriginalInvoiceFiscalYear(array $payload, array $existing): array
     {
@@ -251,9 +251,14 @@ final class InvoiceService
 
         $requestedYear = $payload['year'] ?? null;
         if ($requestedYear === null || $requestedYear === ''
-            || (is_int($requestedYear) && $requestedYear === $recordedYear)
-            || (is_string($requestedYear)
-                && trim($requestedYear) === (string) $recordedYear)
+            || (is_int($requestedYear) && (
+                $requestedYear === $recordedYear
+                || $requestedYear === $this->fiscalYears->currentIssueYear()
+            ))
+            || (is_string($requestedYear) && (
+                trim($requestedYear) === (string) $recordedYear
+                || trim($requestedYear) === (string) $this->fiscalYears->currentIssueYear()
+            ))
         ) {
             $payload['year'] = $recordedYear;
         }
