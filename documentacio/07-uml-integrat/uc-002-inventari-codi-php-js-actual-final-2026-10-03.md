@@ -1,7 +1,8 @@
 # UC-002 · Inventari de codi PHP/JS ACTUAL / FINAL
 
-**Revalidació:** 2026-10-07  
-**Tall auditat:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Revalidació:** 2026-10-08  
+**Tall base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Implementació de tancament:** PR #215 (`audit/uc-002-closeout-2026-10-07`)  
 **Nota:** el nom del fitxer conserva `2026-10-03` per compatibilitat d’enllaços; el contingut és l’inventari revalidat.
 
 ## 1. Frontera intranet
