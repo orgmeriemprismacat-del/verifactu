@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysGroupInvoiceService implements RedsysIntentHandler
 {
@@ -13,8 +14,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private LegacyGroupInvoicePayloadBuilder $legacyPayloads,
         private RedsysInvoicePayloadBuilder $redsysPayloads,
-        private InvoiceService $invoices
+        private InvoiceService $invoices,
+        private ?RedsysPaymentIntentRepository $intents = null
     ) {
+        $this->intents ??= new RedsysPaymentIntentRepository();
     }
 
     public function sourceType(): string
@@ -37,6 +40,12 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        $snapshot = $this->withPersistedCommercialReferences(
+            $sifDb,
+            $dsOrder,
+            $idpag,
+            $snapshot
+        );
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $result = $this->invoices->issueInvoice($payload);
@@ -46,6 +55,110 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         ];
 
         return $result;
+    }
+
+    private function withPersistedCommercialReferences(
+        \PDO $db,
+        string $dsOrder,
+        int $idpag,
+        array $legacySnapshot
+    ): array {
+        $intent = $this->intents->findByDsOrder($db, $dsOrder);
+        if ($intent === null) {
+            return $legacySnapshot;
+        }
+
+        if (strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'GRUP'
+            || (int) ($intent['IDPAG'] ?? 0) !== $idpag
+            || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $idpag
+        ) {
+            throw SifException::conflict(
+                'Persisted Redsys intent does not match GRUP notification'
+            );
+        }
+
+        $persisted = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($persisted)) {
+            throw SifException::conflict('Persisted GRUP intent snapshot is invalid');
+        }
+
+        $operation = $persisted['operation'] ?? null;
+        if (!is_array($operation)) {
+            return $legacySnapshot;
+        }
+        $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
+        if ($uuidOperation === '') {
+            throw SifException::conflict(
+                'Persisted GRUP commercial operation reference is invalid'
+            );
+        }
+
+        $persistedItems = $persisted['items'] ?? null;
+        if (!is_array($persistedItems) || $persistedItems === []) {
+            throw SifException::conflict(
+                'Persisted GRUP commercial line references are missing'
+            );
+        }
+
+        $lineByInscription = [];
+        foreach ($persistedItems as $item) {
+            if (!is_array($item)
+                || !isset($item['inscription'])
+                || !is_array($item['inscription'])
+            ) {
+                throw SifException::conflict('Persisted GRUP item is invalid');
+            }
+
+            $rawId = trim((string) ($item['inscription']['ID'] ?? ''));
+            $uuidLine = trim((string) ($item['operation_line_uuid'] ?? ''));
+            if ($rawId === '' || !ctype_digit($rawId) || (int) $rawId <= 0
+                || $uuidLine === ''
+            ) {
+                throw SifException::conflict(
+                    'Persisted GRUP item lacks commercial line identity'
+                );
+            }
+            if (isset($lineByInscription[(int) $rawId])) {
+                throw SifException::conflict(
+                    'Persisted GRUP snapshot duplicates an inscription'
+                );
+            }
+            $lineByInscription[(int) $rawId] = $uuidLine;
+        }
+
+        $legacyItems = $legacySnapshot['items'] ?? null;
+        if (!is_array($legacyItems) || count($legacyItems) !== count($lineByInscription)) {
+            throw SifException::conflict(
+                'Current GRUP participants differ from the staged commercial snapshot'
+            );
+        }
+
+        foreach ($legacyItems as $index => $item) {
+            if (!is_array($item)
+                || !isset($item['inscription'])
+                || !is_array($item['inscription'])
+            ) {
+                throw SifException::conflict('Current GRUP item is invalid');
+            }
+            $rawId = trim((string) ($item['inscription']['ID'] ?? ''));
+            if ($rawId === '' || !ctype_digit($rawId)) {
+                throw SifException::conflict(
+                    'Current GRUP item lacks inscription identity'
+                );
+            }
+            $inscriptionId = (int) $rawId;
+            if (!isset($lineByInscription[$inscriptionId])) {
+                throw SifException::conflict(
+                    'Current GRUP participant was not staged commercially'
+                );
+            }
+            $legacySnapshot['items'][$index]['operation_line_uuid'] =
+                $lineByInscription[$inscriptionId];
+        }
+
+        $legacySnapshot['operation'] = ['uuid' => $uuidOperation];
+
+        return $legacySnapshot;
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
