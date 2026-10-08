@@ -369,6 +369,16 @@ final class CourseChangeCommandService
                 );
             }
 
+            $rectificationExecution =
+                $this->assertUc005RectificationExecutionEvidence(
+                    $rectificationUuid,
+                    $classificationEventUuid,
+                    $classificationReason,
+                    (string) $classificationPayload[
+                        'correction_fingerprint'
+                    ]
+                );
+
             $fiscalAction = strtoupper((string) $event['FISCAL_ACTION']);
             if ($fiscalAction === 'RECTIFY_AND_REISSUE') {
                 if ($replacementUuid === '') {
@@ -430,6 +440,12 @@ final class CourseChangeCommandService
 
             $evidence = [
                 'classification_event_uuid' => $classificationEventUuid,
+                'rectification_audit_event_uuid' =>
+                    $rectificationExecution['audit_event_uuid'],
+                'rectification_operational_event_uuid' =>
+                    $rectificationExecution['operational_event_uuid'],
+                'correction_fingerprint' =>
+                    $classificationPayload['correction_fingerprint'],
                 'original_invoice_uuid' => $originalUuid,
                 'rectification_invoice_uuid' => $rectificationUuid,
                 'replacement_invoice_uuid' => $replacementUuid !== '' ? $replacementUuid : null,
@@ -439,12 +455,16 @@ final class CourseChangeCommandService
             $this->db->prepare(
                 'INSERT INTO course_change_fiscal_effect (
                     UUID_EVENT, CLASSIFICATION_EVENT_UUID,
+                    RECTIFICATION_AUDIT_EVENT_UUID,
+                    RECTIFICATION_OPERATIONAL_EVENT_UUID,
                     UUID_FACTURA_ORIGINAL, UUID_FACTURA_RECTIFICATIVA,
                     UUID_FACTURA_REEMESA, STATUS
-                 ) VALUES (?, ?, ?, ?, ?, ?)'
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $uuid,
                 $classificationEventUuid,
+                $rectificationExecution['audit_event_uuid'],
+                $rectificationExecution['operational_event_uuid'],
                 $originalUuid,
                 $rectificationUuid,
                 $replacementUuid !== '' ? $replacementUuid : null,
@@ -700,6 +720,111 @@ final class CourseChangeCommandService
         ));
     }
 
+    private function assertUc005RectificationExecutionEvidence(
+        string $rectificationUuid,
+        string $classificationEventUuid,
+        string $classificationReason,
+        string $correctionFingerprint
+    ): array {
+        $stmt = $this->db->prepare(
+            "SELECT UUID_EVENT, RESULT, REASON_CODE, CHANGESET_JSON
+             FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM'
+               AND RESOURCE_TYPE = 'FACTURA'
+               AND RESOURCE_ID = ?
+               AND RESULT IN ('SUCCEEDED', 'REUSED')
+             ORDER BY ID"
+        );
+        $stmt->execute([$rectificationUuid]);
+        $auditRows = $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+
+        $auditEventUuid = '';
+        foreach ($auditRows as $audit) {
+            $reason = strtoupper(trim((string) (
+                $audit['REASON_CODE'] ?? ''
+            )));
+            if ($reason === ''
+                || !hash_equals($classificationReason, $reason)
+            ) {
+                continue;
+            }
+
+            try {
+                $changeset = json_decode(
+                    (string) ($audit['CHANGESET_JSON'] ?? ''),
+                    true,
+                    64,
+                    JSON_THROW_ON_ERROR
+                );
+            } catch (\JsonException) {
+                continue;
+            }
+            if (!is_array($changeset)
+                || !is_array($changeset['classification'] ?? null)
+            ) {
+                continue;
+            }
+
+            $terminalClassification = $changeset['classification'];
+            $terminalDecisionEvent = strtolower(trim((string) (
+                $terminalClassification['decision_event_uuid'] ?? ''
+            )));
+            $terminalCorrectionFingerprint = strtolower(trim((string) (
+                $terminalClassification['correction_fingerprint'] ?? ''
+            )));
+
+            if (!hash_equals(
+                    strtolower($classificationEventUuid),
+                    $terminalDecisionEvent
+                )
+                || !hash_equals(
+                    strtolower($correctionFingerprint),
+                    $terminalCorrectionFingerprint
+                )
+            ) {
+                continue;
+            }
+
+            $auditEventUuid = strtolower(trim((string) (
+                $audit['UUID_EVENT'] ?? ''
+            )));
+            if ($auditEventUuid !== '') {
+                break;
+            }
+        }
+
+        if ($auditEventUuid === '') {
+            throw SifException::conflict(
+                'Fiscal completion requires terminal UC-005 audit evidence linked to the approved UC-74 decision'
+            );
+        }
+
+        $operational = $this->one(
+            "SELECT UUID_OPERATIONAL_EVENT
+             FROM operational_event
+             WHERE OPERATION_TYPE = 'RECTIFICATION'
+               AND UUID_FACTURA = ?
+               AND STATUS IN ('COMMITTED', 'REUSED')
+               AND REASON_CODE = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$rectificationUuid, $classificationReason]
+        );
+        $operationalEventUuid = strtolower(trim((string) (
+            $operational['UUID_OPERATIONAL_EVENT'] ?? ''
+        )));
+        if ($operationalEventUuid === '') {
+            throw SifException::conflict(
+                'Fiscal completion requires terminal UC-005 operational evidence'
+            );
+        }
+
+        return [
+            'audit_event_uuid' => $auditEventUuid,
+            'operational_event_uuid' => $operationalEventUuid,
+        ];
+    }
+
     private function decodeClassificationEvidence(mixed $value): array
     {
         if (!is_string($value) || trim($value) === '') {
@@ -720,6 +845,18 @@ final class CourseChangeCommandService
                 'UC-74 classification evidence has no immutable classification payload'
             );
         }
+
+        $fingerprint = strtolower(trim((string) (
+            $decoded['correction_fingerprint']
+            ?? $classification['correction_fingerprint']
+            ?? ''
+        )));
+        if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+            throw SifException::conflict(
+                'UC-74 classification evidence has no valid correction fingerprint'
+            );
+        }
+        $classification['correction_fingerprint'] = $fingerprint;
 
         return $classification;
     }
