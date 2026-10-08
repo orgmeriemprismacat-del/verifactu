@@ -104,7 +104,7 @@ Valida, sense mutar dades:
 - connexió BD;
 - taules i columnes UC-007/080;
 - índex únic de `internal_api_request.REQUEST_ID`;
-- storage privat, lectura i mida màxima.
+- storage privat existent, llegible, escrivible, fora de `sif/public` i mida màxima.
 
 ### Servidor intranet
 
@@ -130,7 +130,7 @@ Els JSON dels dos scripts formen part de l'evidència de desplegament.
 5. Publicar/verificar els assets UC-007 1.7 / 2.1 i, si UC-042 està actiu, econòmica 1.2; confirmar que els overrides duplicats són absents.
 6. Executar al servidor SIF: `php sif/scripts/preflight-invoice-query.php` i conservar el JSON.
 7. Executar al servidor intranet: `php preflight-uc007-invoice-query.php` des de l'arrel de la intranet i conservar el JSON.
-8. Confirmar que els rols FULL/MINIMAL són disjunts i que els dos preflights són `ok=true`.
+8. Confirmar que els rols FULL/MINIMAL són disjunts i que els dos preflights són `ok=true` i `ready=true`.
 9. Activar `SIF_UC007_QUERY_ENABLED=1`. Aquesta activació ja posa en marxa el guard de mutacions legacy; `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` queda com a bloqueig explícit addicional.
 10. Verificar manualment que les factures SIF es mostren com **SIF · només lectura** i que AL-16/AL-17 resolen UUID.
 11. Quan storage/hash estiguin preparats, activar `SIF_UC080_DOCUMENT_ENABLED=1` i repetir el preflight intranet.
