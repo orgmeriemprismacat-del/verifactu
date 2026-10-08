@@ -74,7 +74,7 @@ final class ReleaseManifestVerifier
 
         foreach ($files as $relative => $expectedHash) {
             $rawPath = $baseDir . '/' . $relative;
-            if (is_link($rawPath)) {
+            if ($this->pathContainsSymlink($baseDir, $relative)) {
                 $mismatches[$relative] = 'SYMLINK_NOT_ALLOWED';
                 continue;
             }
@@ -136,6 +136,10 @@ final class ReleaseManifestVerifier
 
         foreach (self::GOVERNED_ROOTS as $root) {
             $absolute = $baseDir . '/' . $root;
+            if (is_link($absolute)) {
+                $inventory[$root] = 'symlink';
+                continue;
+            }
             if (!is_dir($absolute)) {
                 continue;
             }
@@ -160,5 +164,21 @@ final class ReleaseManifestVerifier
 
         ksort($inventory, SORT_STRING);
         return $inventory;
+    }
+
+    private function pathContainsSymlink(string $baseDir, string $relative): bool
+    {
+        $current = rtrim($baseDir, DIRECTORY_SEPARATOR);
+        foreach (explode('/', $relative) as $segment) {
+            if ($segment === '') {
+                continue;
+            }
+            $current .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
