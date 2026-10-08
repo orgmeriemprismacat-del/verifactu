@@ -23,8 +23,25 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 
-if (($config['env'] ?? 'local') === 'production') {
-    fwrite(STDERR, "Refusing to process manual rectifications with SIF_ENV=production.\n");
+$environment = strtolower(trim((string) ($config['env'] ?? 'local')));
+if (!in_array($environment, ['local', 'development', 'test'], true)) {
+    fwrite(
+        STDERR,
+        "Refusing direct manual rectification outside LOCAL/DEVELOPMENT/TEST; "
+        . "preproduction and production must use UC-074 -> UC-005.\n"
+    );
+    exit(1);
+}
+if (!filter_var(
+    getenv('SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+)) {
+    fwrite(
+        STDERR,
+        "Direct manual rectification CLI is disabled. "
+        . "Set SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED=1 only in an isolated "
+        . "LOCAL/DEVELOPMENT/TEST environment.\n"
+    );
     exit(1);
 }
 
@@ -129,16 +146,26 @@ function amount(mixed $value): string
         usage('process');
     }
 
-    if (!is_numeric($value)) {
+    $text = str_replace(',', '.', trim((string) $value));
+    if (preg_match('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $text) !== 1) {
         throw SifException::validation('Invalid rectification amount');
     }
 
-    $amount = (float) $value;
-    if (abs($amount) < 0.005) {
+    $negative = str_starts_with($text, '-');
+    if ($negative) {
+        $text = substr($text, 1);
+    }
+    [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
+    $whole = ltrim($whole, '0');
+    if ($whole === '') {
+        $whole = '0';
+    }
+    $normalized = $whole . '.' . str_pad($decimals, 2, '0');
+    if ($normalized === '0.00') {
         throw SifException::validation('Invalid rectification amount');
     }
 
-    return number_format($amount, 2, '.', '');
+    return ($negative ? '-' : '') . $normalized;
 }
 
 function optionValue(array $args, array $prefixes): ?string
