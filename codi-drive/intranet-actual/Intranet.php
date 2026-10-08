@@ -8521,11 +8521,38 @@ class Intranet
 	public function realitzarCanviCurs_modalCanviCurs($idInsc, $anyC, $mesC,
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
 	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false,
-	$sifSeparateTargetIdPag = false) {
+	$sifSeparateTargetIdPag = false, $sifExistingTargetId = null,
+	$sifCourseChangeMarker = null) {
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
+
+		$sifExistingTargetId = $sifManaged && $sifExistingTargetId !== null
+			? (int) $sifExistingTargetId
+			: 0;
+		$sifCourseChangeMarker = $sifManaged
+			? trim((string) $sifCourseChangeMarker)
+			: '';
+		$sifCourseChangeMarkerHash = null;
+		if ( $sifCourseChangeMarker !== '' ) {
+			if (
+				preg_match(
+					'/^SIF-USOC-CC:([a-f0-9]{32})$/D',
+					$sifCourseChangeMarker,
+					$sifMarkerMatch
+				) !== 1
+			) {
+				throw new RuntimeException('Marcador SIF de canvi de curs no vàlid.', 409);
+			}
+			$sifCourseChangeMarkerHash = $sifMarkerMatch[1];
+		}
+		if ( $sifExistingTargetId > 0 && $sifCourseChangeMarkerHash === null ) {
+			throw new RuntimeException(
+				'La recuperació SIF del canvi de curs requereix marcador durable.',
+				409
+			);
+		}
 
 		$sendCoreu = 0;
 		if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;
@@ -8646,7 +8673,65 @@ class Intranet
 
 		/* ######################## Generem el nou IDPAG ######################## */
 		$idPagLockReserved = false;
-		if ( $sifManaged && $sifSeparateTargetIdPag ) {
+		if ( $sifManaged && $sifExistingTargetId > 0 ) {
+			$stmt = $conWeb->prepare(
+				"SELECT IDPAG, `ANY`, MES, CURS, TIPUS_DESC, VALID_DESC,
+				        `INSC CURS`, OBSERVACIONS
+				 FROM inscripcions
+				 WHERE ID = ?
+				 LIMIT 2"
+			);
+			if ( !$stmt ) {
+				throw new RuntimeException(
+					'No s’ha pogut preparar la recuperació del destí SIF.',
+					409
+				);
+			}
+			$stmt->bind_param("i", $sifExistingTargetId);
+			$stmt->execute();
+			$stmt->store_result();
+			if ( $stmt->num_rows() !== 1 ) {
+				$conWeb->closeStmt();
+				throw new RuntimeException(
+					'La matrícula destí SIF no existeix o és ambigua.',
+					409
+				);
+			}
+			$stmt->bind_result(
+				$sifRecoveredIdPag,
+				$sifRecoveredYear,
+				$sifRecoveredMonth,
+				$sifRecoveredCourse,
+				$sifRecoveredDiscountType,
+				$sifRecoveredDiscountStatus,
+				$sifRecoveredStatus,
+				$sifRecoveredObservations
+			);
+			$stmt->fetch();
+			$conWeb->closeStmt();
+
+			if (
+				(int) $sifRecoveredIdPag <= 0
+				|| (int) $sifRecoveredIdPag === (int) $idpag
+				|| (string) $sifRecoveredYear !== (string) $anyC
+				|| (string) $sifRecoveredMonth !== (string) $mesC
+				|| (string) $sifRecoveredCourse !== (string) $cursC
+				|| (int) $sifRecoveredDiscountType !== 4
+				|| (int) $sifRecoveredDiscountStatus !== 1
+				|| (string) $sifRecoveredStatus !== '0'
+				|| strpos(
+					(string) $sifRecoveredObservations,
+					'[' . $sifCourseChangeMarker . ']'
+				) === false
+			) {
+				throw new RuntimeException(
+					'La matrícula destí SIF no coincideix amb el checkpoint.',
+					409
+				);
+			}
+			$idPagBD = (int) $sifRecoveredIdPag;
+		}
+		else if ( $sifManaged && $sifSeparateTargetIdPag ) {
 			$idPagBD = $conWeb->reserveIdPag();
 			$idPagLockReserved = true;
 		}
@@ -8768,8 +8853,12 @@ class Intranet
 		".$pagatC."<br>".$dataPag."<br>".$factRel."<br>".$inscritNouReg."<br>".$textObsBD."<br>
 		".$comentaris."<br>".$obsPag."<br>".$faccionatBD."<br>".$usuari."<br>".$inscMailing."<br>
 		".$conegut."<br>".$idPagBD."<br />".$tipusDesc."<br>".$validDesc."<br />";
-		/* ######## Inserim el nou registre a la taula d'inscrpcions ######## */
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertRegInscCanvi"] ) ) {
+		/* ######## Inserim o recuperem el registre destí ######## */
+		if ( $sifManaged && $sifExistingTargetId > 0 ) {
+			$idInserit = $sifExistingTargetId;
+			$apagarC2 = $apagarC + $despesesC;
+		}
+		else if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertRegInscCanvi"] ) ) {
 			$stmt->bind_param("dssssssssssssddsdsdsssssddssddd", $anyC, $mesC, $cursC,
 			$dataInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio,
 			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatC, $dataPag,
@@ -9077,6 +9166,33 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+		}
+
+		if ( $sifManaged && $sifCourseChangeMarkerHash !== null ) {
+			$sifAcademicMarker =
+				' [SIF_USOC_CC_ACADEMIC_COMPLETE:' . $sifCourseChangeMarkerHash . ']';
+			$sifAcademicNeedle =
+				'%[SIF_USOC_CC_ACADEMIC_COMPLETE:' . $sifCourseChangeMarkerHash . ']%';
+			$stmt = $conWeb->prepare(
+				"UPDATE inscripcions
+				 SET OBSERVACIONS = CONCAT(COALESCE(OBSERVACIONS, ''), ?)
+				 WHERE ID = ?
+				   AND OBSERVACIONS NOT LIKE ?"
+			);
+			if ( !$stmt ) {
+				throw new RuntimeException(
+					'No s’ha pogut preparar el marcador acadèmic SIF.',
+					409
+				);
+			}
+			$stmt->bind_param(
+				"sis",
+				$sifAcademicMarker,
+				$idInserit,
+				$sifAcademicNeedle
+			);
+			$stmt->execute();
+			$conWeb->closeStmt();
 		}
 
 		$conIntra->desconectarBD();
