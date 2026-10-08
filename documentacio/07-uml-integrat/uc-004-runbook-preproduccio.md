@@ -76,7 +76,7 @@ Han de ser `true` com a mínim:
 - Dompdf;
 - `invoice_before_payment_circuit_present`;
 - `invoice_before_payment_cross_channel_audit_present`;
-- per cada `REDSYS_COURSE_FRACTION_CANDIDATE`, revisar l'auditoria de capacitat: `legacy_a_pagar`, `allocated_invoice_total`, `remaining_capacity`, `invoice_idpag_matches_legacy` i qualsevol `OVER_ALLOCATED`;
+- per cada `REDSYS_COURSE_FRACTION_CANDIDATE`, revisar l'auditoria contra el límit legacy: `legacy_a_pagar_upper_bound`, `allocated_invoice_total`, `delta_vs_legacy_a_pagar`, `invoice_idpag_matches_legacy` i qualsevol `OVER_LEGACY_A_PAGAR`. Un `BELOW_LEGACY_A_PAGAR` **no** prova capacitat restant: pot reflectir fracció o descompte/promoció;
 - `invoice_before_payment_document_runtime_verifier_present`;
 - `invoice_before_payment_concurrency_evidence_present`;
 - `invoice_before_payment_payment_workspace_evidence_present`.
