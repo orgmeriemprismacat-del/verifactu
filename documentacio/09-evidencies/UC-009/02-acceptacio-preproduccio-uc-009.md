@@ -87,6 +87,9 @@ Validar a PRE:
 - [ ] list amb STATUS;
 - [ ] detail;
 - [ ] intents;
+- [ ] cada intent mostra `ENVIRONMENT`;
+- [ ] en TEST, `ENVIRONMENT=preproduction` i `RELEASE_ID` buit;
+- [ ] el panell no exposa `RELEASE_GATE_FILE`, XML ni àncores privades;
 - [ ] incidències;
 - [ ] preflight;
 - [ ] cap `PAYLOAD_JSON`, XML fiscal, secret HMAC o path privat al browser;
