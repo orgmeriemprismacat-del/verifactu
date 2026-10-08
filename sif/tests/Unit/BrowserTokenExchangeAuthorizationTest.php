@@ -42,7 +42,9 @@ final class BrowserTokenExchangeAuthorizationTest
         ], null, function (): void {
             Assert::throws(
                 \RuntimeException::class,
-                fn (): null => \BrowserTokenExchangeAuthorization::assertAllowedFormPost()
+                function (): void {
+                    \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+                }
             );
         });
     }
@@ -65,7 +67,9 @@ final class BrowserTokenExchangeAuthorizationTest
         ], null, function (): void {
             Assert::throws(
                 \RuntimeException::class,
-                fn (): null => \BrowserTokenExchangeAuthorization::assertAllowedFormPost()
+                function (): void {
+                    \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+                }
             );
         });
     }
@@ -79,7 +83,9 @@ final class BrowserTokenExchangeAuthorizationTest
         ], null, function (): void {
             Assert::throws(
                 \RuntimeException::class,
-                fn (): null => \BrowserTokenExchangeAuthorization::assertAllowedFormPost()
+                function (): void {
+                    \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+                }
             );
         });
     }
