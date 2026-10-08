@@ -14,6 +14,7 @@ final class CrossChannelOriginCoverageAuditService
                     f.IDEMPOTENCY_KEY,
                     f.SOURCE_CHANNEL,
                     f.TOTAL,
+                    f.BILLING_NIF_CIF,
                     f.ESTAT_FACTURA,
                     f.ESTAT_COBRAMENT,
                     f.EMESA_ABANS_COBRAMENT,
@@ -46,6 +47,7 @@ final class CrossChannelOriginCoverageAuditService
                 'source_channel' => strtoupper(trim((string) ($row['SOURCE_CHANNEL'] ?? ''))),
                 'idpag' => $row['IDPAG'] === null ? null : (int) $row['IDPAG'],
                 'total' => $this->money($row['TOTAL'] ?? 0),
+                'billing_nif' => strtoupper(trim((string) ($row['BILLING_NIF_CIF'] ?? ''))),
                 'invoice_status' => strtoupper(trim((string) ($row['ESTAT_FACTURA'] ?? ''))),
                 'payment_status' => strtoupper(trim((string) ($row['ESTAT_COBRAMENT'] ?? ''))),
                 'before_payment' => (int) ($row['EMESA_ABANS_COBRAMENT'] ?? 0) === 1,
@@ -88,6 +90,13 @@ final class CrossChannelOriginCoverageAuditService
 
     private function classifyMultiple(array $invoices): array
     {
+        if ($this->hasMultipleBillingNifs($invoices)) {
+            return [
+                'classification' => 'MULTI_BILLING_ORIGIN_REVIEW',
+                'reason_code' => 'MULTIPLE_BILLING_NIFS_SAME_INSCRIPTION_ORIGIN',
+            ];
+        }
+
         if ($this->isRedsysCourseFractionCandidate($invoices)) {
             return [
                 'classification' => 'REDSYS_COURSE_FRACTION_CANDIDATE',
@@ -106,6 +115,21 @@ final class CrossChannelOriginCoverageAuditService
             'classification' => 'MULTI_INVOICE_ORIGIN_REVIEW',
             'reason_code' => 'MULTIPLE_FISCAL_INVOICES_SAME_INSCRIPTION_ORIGIN',
         ];
+    }
+
+    private function hasMultipleBillingNifs(array $invoices): bool
+    {
+        $nifs = [];
+
+        foreach ($invoices as $invoice) {
+            $nif = strtoupper(trim((string) ($invoice['billing_nif'] ?? '')));
+            if ($nif === '') {
+                continue;
+            }
+            $nifs[$nif] = true;
+        }
+
+        return count($nifs) > 1;
     }
 
     private function isRedsysCourseFractionCandidate(array $invoices): bool
