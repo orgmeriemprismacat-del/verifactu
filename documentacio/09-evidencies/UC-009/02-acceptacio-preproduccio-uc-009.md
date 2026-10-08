@@ -93,6 +93,7 @@ Validar a PRE:
 - [ ] incidències;
 - [ ] preflight;
 - [ ] preflight mostra `schema_ready=true`;
+- [ ] checks no aplicables a TEST es mostren com `N/A`, no com `REJECTED`;
 - [ ] cap `PAYLOAD_JSON`, XML fiscal, secret HMAC o path privat al browser;
 - [ ] SENT i ESTAT_AEAT es mostren separadament;
 - [ ] assets/AJAX same-origin;
