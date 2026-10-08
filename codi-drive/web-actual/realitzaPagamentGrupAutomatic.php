@@ -1,5 +1,5 @@
 <?php
-	$groupSifCutover = filter_var(
+	$groupCutoverEnabled = filter_var(
 		getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
 		FILTER_VALIDATE_BOOLEAN
 	);
@@ -7,12 +7,10 @@
 		getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') ?: '0',
 		FILTER_VALIDATE_BOOLEAN
 	);
-	if ($groupSifCutover
-		&& $groupLegacyDrainConfirmed
-		&& strtoupper(trim((string) ($_GET['tipusInsc'] ?? ''))) === 'G'
-	) {
+	if ($groupCutoverEnabled && $groupLegacyDrainConfirmed) {
 		http_response_code(410);
-		exit('El callback legacy de grup està retirat.');
+		header('Content-Type: text/plain; charset=UTF-8');
+		exit('Callback legacy de grup retirat.');
 	}
 	include("./ConnexioBBDD_PreparedStatment.php");
 	include("./inc/apiRedsys.php");
