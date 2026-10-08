@@ -29,8 +29,11 @@
 - `sif/src/Service/ManualRectificationPayloadBuilder.php`
 - `sif/src/Service/FiscalCorrectionDecisionGuard.php`
 - `sif/src/Service/FiscalCorrectionDecisionResolver.php`
+- `sif/src/Service/FiscalCorrectionSourceFingerprint.php`
+- `sif/src/Service/FiscalCorrectionSourceGuard.php`
 - `sif/src/Service/RectificationDecisionFingerprint.php`
 - `sif/src/Service/InternalRectificationScopeResolver.php`
+- `sif/src/Service/InternalFiscalCorrectionScopeResolver.php`
 
 ### Persistència
 
@@ -131,8 +134,11 @@ Suite dedicada:
 - `RectificationIntranetProxyContractTest`
 - `RectificationDecisionReadModelTest`
 - `FiscalCorrectionDecisionResolverTest`
+- `FiscalCorrectionUc005EndToEndTest`
 - `ManualRectificationPayloadBuilderTest`
 - `FiscalCorrectionDecisionGuardTest`
+- `InternalFiscalCorrectionScopeResolverTest`
+- `SifRectificationInputTest`
 - `InternalRectificationScopeResolverTest`
 - `AeatRectificationProtocolTest`
 - `VerifactuFiscalDocumentRendererTest` — afegit PR #218.
