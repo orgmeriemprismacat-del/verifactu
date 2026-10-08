@@ -666,6 +666,22 @@ try {
             throw new RuntimeException('Error: falta la data estable del checkpoint USOC.');
         }
 
+        $notificationRecipients = [];
+        $userSuppressedMail = in_array(
+            strtolower(trim($noEnviarCoreu)),
+            ['1', 'true', 'on', 'yes'],
+            true
+        );
+        if (!$userSuppressedMail && trim((string) ($source['email'] ?? '')) !== '') {
+            $notificationRecipients[] = [
+                'recipient_type' => 'STUDENT',
+                'recipient_hash' => hash(
+                    'sha256',
+                    mb_strtolower(trim((string) $source['email']), 'UTF-8')
+                ),
+            ];
+        }
+
         $executionResponse = $usocClient->executeCourseChange(
             $actorIdUsoc,
             $rolesUsoc,
@@ -673,7 +689,10 @@ try {
             $idInsc,
             (int) $pricing['idpag'],
             (int) $targetRow['id'],
-            ['effective_at' => $effectiveAt]
+            [
+                'effective_at' => $effectiveAt,
+                'notification_recipients' => $notificationRecipients,
+            ]
         );
         $executionStatus = (int) ($executionResponse['_http_status'] ?? 0);
         unset($executionResponse['_http_status']);
