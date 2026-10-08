@@ -62,7 +62,7 @@ final class PanelLaunchSecurityTest
         );
 
         $token = new \SifPanelLaunchToken(
-            'https://pay-dev.prisma.cat/sif/versions/',
+            'https://pay-test.prisma.cat/sif/versions/',
             $path,
             $keyId,
             $secret
@@ -82,6 +82,45 @@ final class PanelLaunchSecurityTest
             fn () => $authenticator->authenticate($wrongPath['fields'], '/sif/incidencies/'),
             401
         );
+    }
+
+    public function testTestAndDevelopmentLaunchesUseTheirExactHosts(): void
+    {
+        $previous = getenv('SIF_ENV');
+
+        try {
+            putenv('SIF_ENV=test');
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    'https://pay-dev.prisma.cat/sif/incidencies/',
+                    '/sif/incidencies/',
+                    'panel-test-key',
+                    str_repeat('t', 48)
+                )
+            );
+
+            putenv('SIF_ENV=development');
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifPanelLaunchToken(
+                    'https://pay-test.prisma.cat/sif/incidencies/',
+                    '/sif/incidencies/',
+                    'panel-test-key',
+                    str_repeat('d', 48)
+                )
+            );
+
+            $launch = (new \SifPanelLaunchToken(
+                'https://pay-dev.prisma.cat/sif/incidencies/',
+                '/sif/incidencies/',
+                'panel-test-key',
+                str_repeat('d', 48)
+            ))->create('meriem', ['SIF_ADMIN']);
+            Assert::same('https://pay-dev.prisma.cat/sif/incidencies/', $launch['url']);
+        } finally {
+            $previous === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previous);
+        }
     }
 
     public function testPreproductionLaunchDefaultsToPreproductionAndRejectsProductionHost(): void
