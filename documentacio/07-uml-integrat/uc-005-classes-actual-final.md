@@ -37,6 +37,8 @@ class InternalApiAuthenticator { <<IMPLEMENTAT>> +authenticate() }
 class InternalRectificationScopeResolver { <<IMPLEMENTAT>> +resolve() }
 class FiscalCorrectionDecisionResolver { <<IMPLEMENTAT>> +resolve() }
 class FiscalCorrectionDecisionGuard { <<IMPLEMENTAT>> +assertRectification() }
+class FiscalCorrectionSourceFingerprint { <<IMPLEMENTAT>> +calculate(invoice,record) }
+class FiscalCorrectionSourceGuard { <<IMPLEMENTAT>> +assertUsable(invoice,record) }
 class RectificationCommandService { <<IMPLEMENTAT>> +preview() +confirm() }
 class ManualRectificationService { <<IMPLEMENTAT>> +issueByUuid() +issueByNumVisible() }
 class ManualRectificationPayloadBuilder { <<IMPLEMENTAT>> +forOriginalInvoice() }
@@ -147,12 +149,16 @@ class FiscalCorrectionDecisionResolver { <<IMPLEMENTAT>> +resolve() }
 class SifAuditEvent { <<SIF DB>> }
 class RectificationCommandService { <<IMPLEMENTAT>> }
 
+FiscalCorrectionClassifier --> FiscalCorrectionSourceGuard : valida estat AEAT/font
+FiscalCorrectionClassifier --> FiscalCorrectionSourceFingerprint : source_fingerprint
 FiscalCorrectionClassifier --> SifAuditEvent : FISCAL_CORRECTION_CLASSIFIED
 SifAuditEvent --> FiscalCorrectionDecisionResolver
+FiscalCorrectionDecisionResolver --> FiscalCorrectionSourceGuard : revalida estat mutable
+FiscalCorrectionDecisionResolver --> FiscalCorrectionSourceFingerprint : recomputa font
 FiscalCorrectionDecisionResolver --> RectificationCommandService
 ```
 
-UC-005 consumeix una decisió UC-074 immutable. El productor `approveRectification()` ja registra una RECTIFICATION aprovada per un actor fiscal i valida R1-R5/S-I sense que UC-005 els inventi. Continua pendent el classificador genèric que dedueixi automàticament RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària.
+UC-005 consumeix una decisió UC-074 immutable vinculada a correcció i font fiscal. El productor `approveRectification()` registra una RECTIFICATION aprovada per actor fiscal, `correction_fingerprint`, `source_fingerprint`, policy version i entorn. El consumidor recomputa la font i revalida l'estat AEAT; REJECTED o divergència factura/registre bloquegen UC-005. Continua pendent el classificador genèric multi-via.
 
 ## 6. Estat reconciliat
 
