@@ -188,7 +188,7 @@ function acquireLegacyCourseChangeProjectionLock(string $uuidEvent): ConnexioWeb
 
     $conWeb = new ConnexioWeb();
     $conWeb->connectarBD();
-    $lockName = 'SIF_COURSE_CHANGE_PROJECTION:' . $uuidEvent;
+    $lockName = 'SIF_CC_PROJ:' . $uuidEvent;
 
     try {
         $stmt = $conWeb->prepare('SELECT GET_LOCK(?, 10)');
@@ -222,7 +222,7 @@ function releaseLegacyCourseChangeProjectionLock(
     ConnexioWeb $conWeb,
     string $uuidEvent
 ): void {
-    $lockName = 'SIF_COURSE_CHANGE_PROJECTION:'
+    $lockName = 'SIF_CC_PROJ:'
         . strtolower(trim($uuidEvent));
 
     try {
