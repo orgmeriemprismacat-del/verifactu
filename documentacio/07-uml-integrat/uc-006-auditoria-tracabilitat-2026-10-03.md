@@ -477,7 +477,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 | UC006-T13 | rectificativa sense retorn | cap REFUND automàtic |
 | UC006-T14 | SIF completa economia però falla projecció/finalització legacy | staging + `ACADEMIC_PENDING` + reintent idempotent + locks de projecció implementats; `LegacyPrismaStudentCourseChangeBoundaryTest` cobreix ordre i recuperació · CI/E2E pendent |
 | UC006-T15 | saldo consumeix 80 de 120 i després refund demana 50 | refund rollback; test creuat afegit |
-| UC006-T15b | concurrència simultània refund vs saldo | PENDENT prova multi-sessió |
+| UC006-T15b | concurrència simultània refund vs saldo | guard implementat amb locking read `availableAmountForInscription(..., true)` dins transacció per `CREDIT_CREATE` i `REFUND_EXIT`; pendent només prova real multi-sessió/CI |
 | UC006-T16 | permís denegat | `CourseChangeCommandService` retorna 403 per actor sense `write_roles`; test `testConfirmRejectsAuthenticatedActorWithoutWriteRole` afegit · CI pendent |
 | UC006-T17 | target enrollment vàlid en compensació | ledger credit→inscripció + reús; test afegit |
 | UC006-T18 | E2E baixa/canvi → decisió → moviment | PENDENT UI/preproducció |
