@@ -196,7 +196,7 @@ La branca d'auditoria 02/10 afegeix una protecció temporal del fallback mentre 
 - cap correu de depuració pre-validació;
 - `RedsysCourseLegacyFallbackBoundaryTest`.
 
-Aquesta protecció **no substitueix el cutover SIF**. El hardening queda consolidat al tancament fusionat del PR #118 i al gate canònic incorporat pel PR #153. En la segona passada del 02/10, el pont candidat deixa també d'hardcodejar el gateway Redsys, el path HMAC de `course-intent` queda declarat explícitament i `preflight-redsys-course.php` exigeix entorn test/preproduction, callback/gateway HTTPS, clau/secret de l'API interna i paths signats coherents amb els clients del pont.
+Aquesta protecció **no substitueix el cutover SIF**. El fallback deduplica el mateix `DS_ORDER` sota lock, però no ofereix la garantia SIF d'una única intenció pendent per `ID_INSC`; per tant NORMAL és una finestra transitòria, no l'estat final segur. El hardening queda consolidat al tancament fusionat del PR #118 i al gate canònic incorporat pel PR #153. En la segona passada del 02/10, el pont candidat deixa també d'hardcodejar el gateway Redsys, el path HMAC de `course-intent` queda declarat explícitament i `preflight-redsys-course.php` exigeix entorn test/preproduction, callback/gateway HTTPS, clau/secret de l'API interna i paths signats coherents amb els clients del pont.
 
 
 ## Tall en dues fases i drenatge de sessions legacy
