@@ -381,7 +381,7 @@ participant DB as MySQL SIF
 O->>E2E: args en dry-run
 E2E->>E2E: env test/preproduction + args + runtime
 E2E-->>O: pla/checks, cap mutació
-O->>E2E: mateix RUN_ID + --execute + MUTATION_ENABLED=1
+O->>E2E: mateix RUN_ID + --execute + MUTATION_ENABLED=1 + EXPECTED_DB
 E2E->>S: registerCurrentRuntime
 S->>DB: DRAFT o replay
 E2E->>S: attachDeclaration
@@ -397,4 +397,4 @@ EV-->>E2E: evidència coherent
 E2E-->>O: JSON + production_authorized=false
 ```
 
-El mode mutador requereix simultàniament entorn `test/preproduction`, `--execute` i `SIF_UC010_E2E_MUTATION_ENABLED=1`.
+El mode mutador requereix simultàniament entorn `test/preproduction`, `--execute`, `SIF_UC010_E2E_MUTATION_ENABLED=1` i coincidència exacta `SIF_UC010_E2E_EXPECTED_DB = SELECT DATABASE()`.
