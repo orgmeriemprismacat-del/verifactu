@@ -217,21 +217,21 @@ participant Inc as Reconciliació
 
 W->>H: job autoritzat
 H->>F: registerIfCovered(order,snapshot,payload)
-F->>Cov: findClaims(INSCRIPCIO)
+F->>Cov: lockOriginInvoiceRelations()
+Cov->>Guard: UPSERT/lock (INSCRIPCIO,SOURCE_ID)
+F->>Cov: findClaims(..., FOR UPDATE)
 alt factura UC-004 existent i compatible
   Cov-->>F: UUID_FACTURA
-  F->>Pay: registerPaymentWithPrecondition(CHARGE → UUID_FACTURA)
-  Pay->>Cov: findClaims(..., FOR UPDATE)
-  Cov-->>Pay: cobertura única/estable
-  Pay->>F: assertReceivable(): lock factura + línia + saldo pendent
+  F->>F: assertReceivable(): lock factura + línia + saldo pendent
+  F->>Pay: registerPaymentInTransaction(CHARGE → UUID_FACTURA)
   Pay-->>F: UUID_PAYMENT creat/reutilitzat
   F-->>H: UUID_FACTURA existent + UUID_PAYMENT
 else no hi ha cobertura UC-004
   Cov-->>F: none
-  H->>Inv: issueInvoice(payload, respectBeforePaymentCoverage=true)
+  H->>Inv: issueInvoiceRespectingBeforePaymentCoverage(payload)
   Inv->>Cov: lockOriginInvoiceRelations()
   Cov->>Guard: UPSERT/lock (INSCRIPCIO,SOURCE_ID)
-  Inv->>Cov: recheck coverage/fact_rels abans d'emetre
+  Inv->>Cov: recheck coverage abans d'emetre
 else cobertura/invoice/import incompatible
   F-->>H: 409
   H->>Inc: worker deriva a incidència
@@ -244,5 +244,5 @@ end
 
 **DOCUMENTAT:** recorregut ACTUAL, candidat, recepció FINAL, worker, duplicat, errors, fencing i cas de factura prèvia.  
 **IMPLEMENTAT:** seqüències 3–8 al codi SIF per CURS/UC-004, inclosos hardening del worker, cobrament sobre factura prèvia, parcials, binding estricte d'identitat Redsys i mutex durable d'origen.  
-**VERIFICAT:** el PR #156 aporta evidència històrica del hardening i de la contenció MySQL. La reconciliació 07/10 requereix una execució nova efectiva; els jobs actuals acaben abans de qualsevol step.  
+**VERIFICAT:** el PR #156 aporta evidència històrica del hardening i de la contenció MySQL. La reconciliació 08/10 requereix una execució nova efectiva; els jobs actuals acaben abans de qualsevol step.  
 **PENDENT:** verificar la seqüència 8 al CI i a preproducció; PACK/GRUP/USOC ja fallen tancat davant solapament UC-004 i només resta decidir si necessiten reutilització funcional multiorigen; REGAL no comparteix origen `INSCRIPCIO`; cutover i evidència operativa real del worker continuen pendents.
