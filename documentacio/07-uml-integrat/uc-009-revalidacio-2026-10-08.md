@@ -203,6 +203,21 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 **Correcció:** la conciliació terminal exigeix identificador d'evidència estructurat, hash ancorat, HTTP 200 i coincidència exacta amb `RESPONSE_JSON`. Una fila terminal manual/corrupta sense aquesta àncora continua `REVIEW`.
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+### GAP09-44 — CLI `required_checks` no incloïa el schema gate
+
+**Problema:** el CLI ja bloquejava per schema mitjançant `SIF_SCHEMA_NOT_READY`, però la nova llista `required_checks` no incloïa `schema_ready`, de manera que la projecció de checks bloquejants era incompleta.
+
+**Correcció:** `preflight-aeat-worker.php` afegeix `checks.schema_ready` i `schema_ready` a `required_checks` després de `MigrationRunner::inspect()`.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+
+### GAP09-45 — plantilla PROD prearmada
+
+**Problema:** l'exemple `production.runtime-secrets.example.ini` portava `SIF_AEAT_PRODUCTION_ENABLED=1`. Encara que el release gate continués fail-closed, copiar la plantilla deixava el flag d'habilitació ja activat.
+
+**Correcció:** la plantilla es distribueix amb `SIF_AEAT_PRODUCTION_ENABLED=0`. El valor `1` només s'estableix com a pas final d'una release productiva formalment aprovada, amb release id, gate file, certificat i preflight vàlids.
+
+**Estat:** TANCAT SEGURETAT + TEST.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
