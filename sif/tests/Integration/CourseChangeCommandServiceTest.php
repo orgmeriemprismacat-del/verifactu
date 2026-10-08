@@ -307,6 +307,30 @@ final class CourseChangeCommandServiceTest
 
         Assert::same('ACADEMIC_PENDING', $economic['status']);
         Assert::same('0.00', $economic['remaining_source_funds']);
+        Assert::same(
+            1,
+            count(
+                $economic['executions']
+                    ['REALLOCATE_COLLECTED_FUNDS']['provenance']
+            )
+        );
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $economic['executions']
+                ['REALLOCATE_COLLECTED_FUNDS']['provenance'][0]
+                ['SOURCE_MOVEMENT_TYPE']
+        );
+        Assert::same(
+            '40.00',
+            (string) $economic['executions']
+                ['REALLOCATE_COLLECTED_FUNDS']['provenance'][0]['IMPORT']
+        );
+        Assert::same(
+            true,
+            trim((string) $economic['executions']
+                ['REALLOCATE_COLLECTED_FUNDS']['provenance'][0]
+                ['SOURCE_UUID_PAYMENT']) !== ''
+        );
         Assert::matchesRegularExpression(
             '/^[0-9a-f-]{36}$/',
             (string) $economic['uuid_operational_event']
