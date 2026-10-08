@@ -183,3 +183,12 @@ Suite dedicada:
 - **Documents PDF/XML/QR:** implementats en codi a PR #218; E2E pendent.
 - **Worker AEAT:** EXISTEIX; prova R real pendent.
 - **Producció:** NO-GO fins CI executable + preproducció/E2E + validació dels perfils fiscals activats.
+
+
+## 10. Scripts manuals i frontera d'entorn
+
+- `sif/scripts/preview-manual-rectification.php`: diagnòstic read-only; no emet factura.
+- `sif/scripts/process-manual-rectification.php`: **NO és una via de preproducció/producció**. Només es pot habilitar explícitament en LOCAL/DEVELOPMENT/TEST amb `SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED=1`.
+- PRE/PROD han d'usar exclusivament la cadena UC-074 → endpoint UC-005 → command transaccional.
+
+Aquesta frontera està coberta per `ManualRectificationPreviewScriptTest` i `ManualRectificationPreproductionScriptTest`, incorporats a la suite UC-005.
