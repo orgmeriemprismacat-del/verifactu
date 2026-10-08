@@ -5,6 +5,34 @@ let uc007SearchGeneration = 0;
 let uc007SifSearchRequest = null;
 let uc007LegacySearchRequest = null;
 let uc005RectificationConfig = window.sifUc005RectificationConfig || { enabled: false, csrf: '' };
+let uc074ClassificationConfig = window.sifUc074ClassificationConfig || { enabled: false, csrf: '' };
+
+window.uc074ApproveFiscalRectification = function(request) {
+	if (uc074ClassificationConfig.enabled !== true ||
+		!/^[a-f0-9]{64}$/i.test(String(uc074ClassificationConfig.csrf || ''))) {
+		return $.Deferred().reject({
+			status: 403,
+			responseJSON: { error: 'El flux UC-074 no està habilitat en aquesta pantalla.' }
+		}).promise();
+	}
+
+	return $.ajax({
+		url: path + "alumnes/sifClassificarCorreccioFiscal.php",
+		method: "POST",
+		contentType: "application/json; charset=utf-8",
+		dataType: "json",
+		headers: {
+			"X-CSRF-Token": uc074ClassificationConfig.csrf,
+			"X-Requested-With": "XMLHttpRequest"
+		},
+		data: JSON.stringify({
+			action: "approve_rectification",
+			uuid_factura: String((request || {}).uuid_factura || ''),
+			correction: (request || {}).correction || {},
+			approval: (request || {}).approval || {}
+		})
+	});
+};
 
 window.uc005SifRectificationPreview = function(request) {
 	return uc005RectificationRequest('preview', request || {});
