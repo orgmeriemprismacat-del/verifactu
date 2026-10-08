@@ -386,7 +386,9 @@ final class IncidentRepository
             ]);
 
             if ($action['reused']) {
-                continue;
+                throw SifException::conflict(
+                    'Legacy AEAT reconciliation action belongs to a previous incident lifecycle cycle'
+                );
             }
 
             $this->updateLifecycle(
