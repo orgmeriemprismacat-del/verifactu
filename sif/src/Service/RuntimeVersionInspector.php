@@ -104,6 +104,10 @@ final class RuntimeVersionInspector
             'uc010_trigger_declaration_validate_insert' => false,
             'uc010_trigger_activation_validate_insert' => false,
             'uc010_trigger_activation_validate_chain' => false,
+            'uc010_trigger_audit_trace_no_update' => false,
+            'uc010_trigger_audit_trace_no_delete' => false,
+            'uc010_trigger_operational_trace_no_update' => false,
+            'uc010_trigger_operational_trace_no_delete' => false,
         ];
 
         $index = $db->prepare(
@@ -195,6 +199,10 @@ final class RuntimeVersionInspector
             ['uc010_trigger_declaration_validate_insert', 'sif_declaration', 'trg_sif_declaration_validate_insert', 'INSERT', ['DRAFT', 'APPROVED', 'NEW.APPROVED_AT', 'NOW(6)', 'DOCUMENT_HASH']],
             ['uc010_trigger_activation_validate_insert', 'sif_version_activation', 'trg_sif_version_activation_validate_insert', 'INSERT', ['ACTIVE_UUID_VERSION', 'NEW.UUID_VERSION', 'APPROVED', 'SUPERSEDED', 'UUID_BACKUP_EVIDENCE', 'NOW(6)']],
             ['uc010_trigger_activation_validate_chain', 'sif_version_activation', 'trg_sif_version_activation_validate_chain', 'INSERT', ['LOCK_VERSION', 'PREVIOUS_UUID_VERSION', 'SUPERSEDED', 'ACTIVATED_AT', 'EXPECTED_PREVIOUS']],
+            ['uc010_trigger_audit_trace_no_update', 'sif_audit_event', 'trg_sif_audit_event_uc010_no_update', 'UPDATE', ['VERSION_ACTIVATED', 'SIF_VERSION', 'IMMUTABLE']],
+            ['uc010_trigger_audit_trace_no_delete', 'sif_audit_event', 'trg_sif_audit_event_uc010_no_delete', 'DELETE', ['VERSION_ACTIVATED', 'SIF_VERSION', 'IMMUTABLE']],
+            ['uc010_trigger_operational_trace_no_update', 'operational_event', 'trg_operational_event_uc010_no_update', 'UPDATE', ['VERSION_ACTIVATED', 'SIF_VERSION', 'IMMUTABLE']],
+            ['uc010_trigger_operational_trace_no_delete', 'operational_event', 'trg_operational_event_uc010_no_delete', 'DELETE', ['VERSION_ACTIVATED', 'SIF_VERSION', 'IMMUTABLE']],
         ] as [$key, $table, $name, $event, $tokens]) {
             $trigger->execute([$table, $name]);
             $row = $trigger->fetch(\PDO::FETCH_ASSOC);
