@@ -8,7 +8,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalInvoiceCandidatePreflightService;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
-use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePayloadBuilderFactory;
 use Prisma\Sif\Service\PrivateDocumentStore;
 
 if (PHP_SAPI !== 'cli') {
@@ -89,7 +89,7 @@ try {
     sort($requiredCandidateIds);
 
     $candidateService = new HistoricalInvoiceCandidatePreflightService(
-        new HistoricalInvoicePayloadBuilder()
+        HistoricalInvoicePayloadBuilderFactory::fromConfig($config)
     );
     $candidateResults = [];
     $providedCandidateIds = [];
@@ -143,6 +143,8 @@ try {
         'sif_connection' => true,
         'legacy_connection' => true,
         'source_rows_valid' => (int) ($summary['invalid_legacy'] ?? 0) === 0,
+        'single_issuer_mode' => strtolower((string) ($config['historical_invoice_migration']['issuer_mode'] ?? '')) === 'single',
+        'single_issuer_configured' => trim((string) ($config['historical_invoice_migration']['issuer_nif'] ?? '')) !== '',
         'existing_imports_unambiguous' => (int) ($summary['ambiguous'] ?? 0) === 0,
         'existing_imports_consistent' => (int) ($summary['mismatch'] ?? 0) === 0,
         'candidate_payloads_complete' => $candidatePayloadsComplete,
@@ -154,6 +156,8 @@ try {
     ];
 
     $readyForMigration = $checks['source_rows_valid']
+        && $checks['single_issuer_mode']
+        && $checks['single_issuer_configured']
         && $checks['existing_imports_unambiguous']
         && $checks['existing_imports_consistent']
         && $checks['candidate_payloads_complete']
