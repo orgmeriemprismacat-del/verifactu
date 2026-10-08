@@ -117,9 +117,9 @@ else {
         && strlen($requestPath) > strlen($legacyPrefix)
     ) {
         $legacyToken = rawurldecode(substr($requestPath, strlen($legacyPrefix)));
-        if (GroupedPaymentLegacyCompatibility::isAllowed()
-            && strlen($legacyToken) <= 2048
+        if (strlen($legacyToken) <= 2048
             && preg_match('#^[A-Za-z0-9+/=]+$#D', $legacyToken) === 1
+            && GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)
         ) {
             $setGroupedLegacyPaymentCookie($legacyToken);
         }
