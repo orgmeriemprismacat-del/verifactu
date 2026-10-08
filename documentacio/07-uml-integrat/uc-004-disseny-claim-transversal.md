@@ -123,7 +123,7 @@ Dins la mateixa transacció fiscal:
 
 1. lock `FOR UPDATE`;
 2. exigir `COVERAGE_MODE=ALLOCATED`;
-3. congelar/validar `CAPACITY_CENTS` des d'un context de coverage autoritatiu. `A_PAGAR` queda ara obligatòriament congelat als nous intents Redsys i funciona com a **límit superior legacy**, però no és necessàriament la capacitat fiscal exacta quan hi ha descomptes/promocions. `LegacyCourseInvoicePayloadBuilder` converteix el pagament actual en `totals.total` i no incorpora aquest context al payload fiscal immutable; abans d'integrar el claim a `InvoiceService` cal definir/versionar un `coverage_context` separat que resolgui fracció + descompte sense alterar hashes idempotents històrics;
+3. congelar/validar `CAPACITY_CENTS` des d'un context de coverage autoritatiu. `CourseFiscalOriginCoverageContextResolver` ja crea `COURSE_ORIGIN_COVERAGE_V1` **fora del payload fiscal** amb `source_id`, `IDPAG`, `DS_ORDER`, import cobert, `A_PAGAR` com a límit legacy, senyals de fraccionament i mode `EXCLUSIVE/ALLOCATED/REVIEW_REQUIRED`. Això evita alterar hashes idempotents històrics. `A_PAGAR` continua sent un **límit superior legacy**, no necessàriament la capacitat fiscal exacta quan hi ha descomptes/promocions;
 4. calcular suma `COVERED_CENTS` activa; mentre el claim compartit no existeixi, `CrossChannelCoverageClassifier.existing_total` serveix només com a diagnòstic de les factures ja detectades, no com a capacitat autoritzada;
 5. exigir `sum + new <= CAPACITY_CENTS`;
 6. persistir allocation parcial amb `COVERED_CENTS = factura.TOTAL`;
@@ -237,5 +237,6 @@ Sense aquestes respostes, una UNIQUE global podria impedir operacions legítimes
 - matriu fail-closed: **DOCUMENTADA + TESTEJADA PARCIALMENT**;
 - model de lock/allocation: **DISSENYAT EN AQUEST DOCUMENT**;
 - regles de negoci d'excepcions: **MOLT AVANÇADES** · USOC, grups, packs, quotes manuals, fraccionament fiscal Redsys i canvi de curs/reemissió ja tenen semàntica executable; queda pendent principalment el split payer genèric amb receptors/pagadors diferents i la política exacta de release/supersession per alguns cancel·lats històrics;
-- migració i repositori compartit: **NO IMPLEMENTAR ENCARA** fins definir el contracte de `coverage_context`/snapshot de capacitat per al curs fraccionat sense modificar retroactivament el payload fiscal idempotent;
+- `coverage_context` Redsys curs: **IMPLEMENTAT COM A METADADA SEPARADA + TESTS**, sense modificar el payload fiscal ni el seu hash;
+- migració i repositori compartit: **NO IMPLEMENTAR ENCARA** fins validar en preproducció la capacitat exacta dels casos `ALLOCATED/REVIEW_REQUIRED` i resoldre split payer genèric;
 - concurrència intercanal real: **PENDENT**.
