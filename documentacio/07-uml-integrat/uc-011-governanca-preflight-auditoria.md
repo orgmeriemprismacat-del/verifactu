@@ -170,6 +170,20 @@ El gate vincula exactament:
 
 En producció, actor/request/correlation/created_by no es confien al payload: es projecten des del context autenticat.
 
+## 10.1. Custòdia productiva governada
+
+La importació productiva no és el final del cicle. Després de conèixer el UUID productiu, la custòdia dels bytes originals utilitza un boundary separat:
+
+- `HistoricalInvoiceCustodyProductionGate`;
+- HMAC sobre els bytes exactes del PDF/XML;
+- request UUID + anti-replay a `internal_api_request`;
+- rol de custòdia autoritzat;
+- gate privat que vincula release, batch, UUID, tipus, SHA-256, emissor i rol;
+- verificació de `EMISSOR_NIF` sobre la factura bloquejada;
+- `SIF_HISTORICAL_CUSTODY_PRODUCTION_ENABLED=0` per defecte.
+
+La reconciliació material posterior utilitza evidència del **mateix entorn** que la factura. La preflight evidence de promoció continua obligatòriament `preproduction`; l'evidència material final d'una factura productiva ha de ser `production`.
+
 ## 11. Auditoria
 
 Cada import/reuse reeixit escriu dins la transacció:
@@ -224,7 +238,9 @@ Continuen pendents **d'execució/evidència real**:
 6. completar revisió fiscal/material del lot;
 7. provar cut-over real del llegat;
 8. generar/aprovar gate real;
-9. provar el canal productiu amb secrets/rol/release reals;
-10. conservar evidències i reconciliació final.
+9. provar el canal productiu d'importació amb secrets/rol/release reals;
+10. aprovar/provar custody gates i custodiar els originals de producció;
+11. generar evidència material `production` i executar la reconciliació final;
+12. conservar totes les evidències.
 
 El suport multiemissor transversal continua fora de l'abast d'UC-011.
