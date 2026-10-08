@@ -363,27 +363,62 @@ function parseSelector(array $args): ?array
 
 function loadPayment(\PDO $db, array $selector): ?array
 {
-    $columns = [
-        'uuid_payment' => 'UUID_PAYMENT',
-        'reference' => 'REFERENCIA_BANCARIA',
-        'ds_order' => 'DS_ORDER',
-    ];
-
     $type = (string) ($selector['type'] ?? '');
-    $value = (string) ($selector['value'] ?? '');
-    if (!isset($columns[$type])) {
+    $value = trim((string) ($selector['value'] ?? ''));
+    if ($value === '') {
         return null;
+    }
+
+    if ($type === 'uuid_payment') {
+        $stmt = $db->prepare(
+            'SELECT *
+             FROM payment_transaction
+             WHERE UUID_PAYMENT = ?
+             ORDER BY ID'
+        );
+        $stmt->execute([$value]);
+
+        return uniquePaymentRows($stmt->fetchAll(\PDO::FETCH_ASSOC));
+    }
+
+    $receiptTypes = [
+        'reference' => ['BANK_REF', 'REFERENCIA_BANCARIA'],
+        'ds_order' => ['DS_ORDER', 'DS_ORDER'],
+    ];
+    if (!isset($receiptTypes[$type])) {
+        return null;
+    }
+
+    [$receiptType, $legacyColumn] = $receiptTypes[$type];
+
+    $stmt = $db->prepare(
+        'SELECT pt.*
+         FROM payment_external_receipt_claim c
+         INNER JOIN payment_transaction pt
+                 ON pt.UUID_PAYMENT = c.UUID_PAYMENT
+         WHERE c.RECEIPT_TYPE = ?
+           AND c.RECEIPT_VALUE = ?
+         ORDER BY pt.ID'
+    );
+    $stmt->execute([$receiptType, $value]);
+    $claimed = uniquePaymentRows($stmt->fetchAll(\PDO::FETCH_ASSOC));
+    if ($claimed !== null) {
+        return $claimed;
     }
 
     $stmt = $db->prepare(
         'SELECT *
          FROM payment_transaction
-         WHERE ' . $columns[$type] . ' = ?
+         WHERE ' . $legacyColumn . ' = ?
          ORDER BY ID'
     );
     $stmt->execute([$value]);
-    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
+    return uniquePaymentRows($stmt->fetchAll(\PDO::FETCH_ASSOC));
+}
+
+function uniquePaymentRows(array $rows): ?array
+{
     if (count($rows) > 1) {
         throw SifException::conflict(
             'UC-002 evidence selector matches more than one payment'
