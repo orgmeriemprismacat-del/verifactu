@@ -1,0 +1,434 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+
+final class CourseChangeEconomicExecutionService
+{
+    public function __construct(
+        private \PDO $db,
+        private CourseChangeRepository $events,
+        private EnrollmentFundMovementRepository $funds,
+        private ManualRefundService $refunds,
+        private CreditBalanceService $credits
+    ) {
+    }
+
+    public function execute(
+        string $uuidEvent,
+        int $targetEnrollmentId,
+        string $actorId,
+        array $input = []
+    ): array {
+        $uuidEvent = strtolower(trim($uuidEvent));
+        $actorId = trim($actorId);
+        if ($uuidEvent === '' || $targetEnrollmentId <= 0 || $actorId === '') {
+            throw SifException::validation(
+                'Invalid course-change economic execution context'
+            );
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $event = $this->events->findByUuid($this->db, $uuidEvent, true);
+            if ($event === null) {
+                throw SifException::notFound('Course change event not found');
+            }
+
+            $status = strtoupper((string) $event['STATUS']);
+            $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
+            if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {
+                throw SifException::conflict(
+                    'Course change economic execution target changed'
+                );
+            }
+
+            if (in_array($status, [
+                'ACADEMIC_PENDING',
+                'COMMUNICATION_PENDING',
+                'COMPLETED',
+            ], true)) {
+                $this->db->commit();
+
+                return [
+                    'ok' => true,
+                    'uuid_event' => $uuidEvent,
+                    'status' => $status,
+                    'target_enrollment_id' => $storedTarget > 0
+                        ? $storedTarget
+                        : $targetEnrollmentId,
+                    'idempotency_reused' => true,
+                    'movements' => $this->events->movements(
+                        $this->db,
+                        $uuidEvent
+                    ),
+                ];
+            }
+
+            if ($status !== 'ECONOMIC_PENDING') {
+                throw SifException::conflict(
+                    'Course change is not waiting for economic execution'
+                );
+            }
+
+            $preview = $this->decode(
+                (string) ($event['PREVIEW_JSON'] ?? ''),
+                'Course change preview snapshot is malformed'
+            );
+            $movements = $this->events->movements($this->db, $uuidEvent);
+            $executionResults = [];
+            $correlationId = (string) $event['CORRELATION_ID'];
+            $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
+
+            foreach ($movements as $movement) {
+                if (strtoupper((string) ($movement['STATUS'] ?? ''))
+                    !== 'PLANNED'
+                ) {
+                    continue;
+                }
+
+                $type = strtoupper((string) $movement['MOVEMENT_TYPE']);
+                $amount = $this->money((string) $movement['AMOUNT']);
+                $details = $this->decode(
+                    (string) ($movement['DETAILS_JSON'] ?? '{}'),
+                    'Course change economic movement details are malformed'
+                );
+                $result = match ($type) {
+                    'REALLOCATE_COLLECTED_FUNDS' =>
+                        $this->executeTransfer(
+                            $uuidEvent,
+                            $sourceEnrollmentId,
+                            $targetEnrollmentId,
+                            $amount,
+                            $correlationId
+                        ),
+                    'CREATE_CREDIT_EXCESS' =>
+                        $this->executeCredit(
+                            $uuidEvent,
+                            $sourceEnrollmentId,
+                            $amount,
+                            $correlationId,
+                            $preview
+                        ),
+                    'REFUND_EXCESS' =>
+                        $this->executeRefund(
+                            $uuidEvent,
+                            $sourceEnrollmentId,
+                            $amount,
+                            $correlationId,
+                            $preview,
+                            (array) ($input['refund'] ?? [])
+                        ),
+                    'APPLY_CREDIT' =>
+                        $this->executeCreditCompensation(
+                            $uuidEvent,
+                            $targetEnrollmentId,
+                            $amount,
+                            $correlationId,
+                            $details,
+                            $input
+                        ),
+                    default => throw SifException::conflict(
+                        'Unsupported planned course-change economic movement: '
+                        . $type
+                    ),
+                };
+
+                $this->events->markEconomicMovementCommitted(
+                    $this->db,
+                    (string) $movement['UUID_MOVEMENT'],
+                    $result
+                );
+                $executionResults[$type] = $result;
+            }
+
+            if ($this->events->hasPendingEconomicMovements(
+                $this->db,
+                $uuidEvent
+            )) {
+                throw SifException::conflict(
+                    'Course change still has pending economic movements'
+                );
+            }
+
+            $remaining = $this->funds->availableAmountForInscription(
+                $this->db,
+                $sourceEnrollmentId,
+                true
+            );
+            if ($this->cents($remaining) !== 0) {
+                throw SifException::conflict(
+                    'Course change economic execution did not fully resolve source enrollment funds'
+                );
+            }
+
+            $this->events->appendPhase(
+                $this->db,
+                $uuidEvent,
+                'ECONOMIC',
+                'COMPLETED',
+                [
+                    'target_enrollment_id' => $targetEnrollmentId,
+                    'remaining_source_funds' => $remaining,
+                    'executions' => $executionResults,
+                ],
+                $actorId
+            );
+            $this->events->transition(
+                $this->db,
+                $uuidEvent,
+                ['ECONOMIC_PENDING'],
+                'ACADEMIC_PENDING',
+                $targetEnrollmentId
+            );
+
+            $this->db->commit();
+
+            return [
+                'ok' => true,
+                'uuid_event' => $uuidEvent,
+                'status' => 'ACADEMIC_PENDING',
+                'target_enrollment_id' => $targetEnrollmentId,
+                'remaining_source_funds' => $remaining,
+                'idempotency_reused' => false,
+                'executions' => $executionResults,
+                'movements' => $this->events->movements(
+                    $this->db,
+                    $uuidEvent
+                ),
+            ];
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function executeTransfer(
+        string $uuidEvent,
+        int $sourceEnrollmentId,
+        int $targetEnrollmentId,
+        string $amount,
+        string $correlationId
+    ): array {
+        return $this->funds->insertOrReuseInternalTransfer(
+            $this->db,
+            [
+                'idempotency_key' =>
+                    'UC071|' . $uuidEvent . '|REALLOCATE',
+                'order' => 1,
+                'id_insc_origin' => $sourceEnrollmentId,
+                'id_insc_destination' => $targetEnrollmentId,
+                'amount' => $amount,
+                'currency' => 'EUR',
+                'uuid_operation' => $uuidEvent,
+                'correlation_id' => $correlationId,
+                'notes' =>
+                    'UC-006/071 canonical course-change fund reallocation',
+            ]
+        );
+    }
+
+    private function executeCredit(
+        string $uuidEvent,
+        int $sourceEnrollmentId,
+        string $amount,
+        string $correlationId,
+        array $preview
+    ): array {
+        $invoice = is_array($preview['invoice'] ?? null)
+            ? $preview['invoice']
+            : [];
+        $holderName = trim((string) ($invoice['billing_name'] ?? ''));
+        $holderNif = trim((string) ($invoice['billing_nif'] ?? ''));
+        $invoiceUuid = trim((string) ($invoice['uuid_factura'] ?? ''));
+
+        if ($holderName === '' || $invoiceUuid === '') {
+            throw SifException::conflict(
+                'Course-change credit requires one billed SIF invoice'
+            );
+        }
+
+        return $this->credits->createCreditInTransaction(
+            $this->db,
+            [
+                'holder_type' => 'BILLING_PARTY',
+                'holder_name' => $holderName,
+                'holder_nif_cif' => $holderNif,
+                'amount' => $amount,
+                'source_type' => 'COURSE_CHANGE',
+                'source_id' => $sourceEnrollmentId,
+                'source_enrollment_id' => $sourceEnrollmentId,
+                'uuid_factura_origen' => $invoiceUuid,
+                'idempotency_key' =>
+                    'UC071|' . $uuidEvent . '|CREDIT_EXCESS',
+                'correlation_id' => $correlationId,
+                'uuid_operation' => $uuidEvent,
+            ]
+        );
+    }
+
+    private function executeRefund(
+        string $uuidEvent,
+        int $sourceEnrollmentId,
+        string $amount,
+        string $correlationId,
+        array $preview,
+        array $refund
+    ): array {
+        if (filter_var(
+            $refund['confirmed'] ?? false,
+            FILTER_VALIDATE_BOOL
+        ) !== true) {
+            throw SifException::conflict(
+                'Course-change refund requires confirmed external evidence'
+            );
+        }
+
+        $invoice = is_array($preview['invoice'] ?? null)
+            ? $preview['invoice']
+            : [];
+        $invoiceUuid = trim((string) ($invoice['uuid_factura'] ?? ''));
+        if ($invoiceUuid === '') {
+            throw SifException::conflict(
+                'Course-change refund requires one SIF invoice'
+            );
+        }
+
+        $reference = trim((string) ($refund['reference'] ?? ''));
+        $movementDate = trim((string) ($refund['movement_date'] ?? ''));
+        $method = strtoupper(trim((string) ($refund['method'] ?? '')));
+        if ($reference === '' || $movementDate === '' || $method === '') {
+            throw SifException::validation(
+                'Course-change refund evidence is incomplete'
+            );
+        }
+
+        return $this->refunds->registerByUuid(
+            $this->db,
+            $invoiceUuid,
+            [
+                'amount' => $amount,
+                'movement_date' => $movementDate,
+                'method' => $method,
+                'reference' => $reference,
+                'bank' => $refund['bank'] ?? null,
+                'notes' =>
+                    'UC-006/071 course-change excess refund confirmed externally',
+                'source_enrollment_id' => $sourceEnrollmentId,
+                'idempotency_key' =>
+                    'UC071|' . $uuidEvent . '|REFUND_EXCESS',
+                'correlation_id' => $correlationId,
+                'uuid_operation' => $uuidEvent,
+            ]
+        );
+    }
+
+    private function executeCreditCompensation(
+        string $uuidEvent,
+        int $targetEnrollmentId,
+        string $amount,
+        string $correlationId,
+        array $details,
+        array $input
+    ): array {
+        $uuidCredit = strtolower(trim((string) (
+            $details['uuid_credit'] ?? ''
+        )));
+        if ($uuidCredit === '') {
+            throw SifException::conflict(
+                'Course-change credit compensation has no selected credit'
+            );
+        }
+
+        $targetInvoiceUuid = strtolower(trim((string) (
+            $input['target_invoice_uuid'] ?? ''
+        )));
+        if ($targetInvoiceUuid === '') {
+            $fiscal = $this->events->fiscalEffect(
+                $this->db,
+                $uuidEvent
+            );
+            $targetInvoiceUuid = strtolower(trim((string) (
+                $fiscal['UUID_FACTURA_REEMESA'] ?? ''
+            )));
+        }
+        if ($targetInvoiceUuid === '') {
+            throw SifException::conflict(
+                'Course-change credit compensation requires a target SIF invoice'
+            );
+        }
+
+        return $this->credits->applyCreditByUuidInTransaction(
+            $this->db,
+            $uuidCredit,
+            $targetInvoiceUuid,
+            [
+                'amount' => $amount,
+                'movement_date' => $this->movementDate(),
+                'target_enrollment_id' => $targetEnrollmentId,
+                'idempotency_key' =>
+                    'UC071|' . $uuidEvent . '|APPLY_CREDIT|' . $uuidCredit,
+                'correlation_id' => $correlationId,
+                'uuid_operation' => $uuidEvent,
+                'notes' =>
+                    'UC-006/071 course-change credit compensation',
+            ]
+        );
+    }
+
+    private function movementDate(): string
+    {
+        $timezone = new \DateTimeZone(
+            trim((string) (
+                getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'
+            ))
+        );
+
+        return (new \DateTimeImmutable('now', $timezone))
+            ->format('Y-m-d H:i:s');
+    }
+
+    private function decode(string $json, string $message): array
+    {
+        try {
+            $decoded = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict($message);
+        }
+
+        if (!is_array($decoded)) {
+            throw SifException::conflict($message);
+        }
+
+        return $decoded;
+    }
+
+    private function money(string $value): string
+    {
+        $value = str_replace(',', '.', trim($value));
+        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $value) !== 1) {
+            throw SifException::conflict(
+                'Invalid stored course-change monetary value'
+            );
+        }
+
+        return number_format((float) $value, 2, '.', '');
+    }
+
+    private function cents(string $value): int
+    {
+        [$whole, $decimals] = array_pad(
+            explode('.', $this->money($value), 2),
+            2,
+            '00'
+        );
+
+        return ((int) $whole * 100)
+            + (int) substr(str_pad($decimals, 2, '0'), 0, 2);
+    }
+}
