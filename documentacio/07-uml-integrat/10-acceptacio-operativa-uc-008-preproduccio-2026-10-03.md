@@ -152,6 +152,13 @@ read_only=true
 target_url=/sif-verifactu.php
 existing_target_count=1
 status=ALREADY_PRESENT
+bridge.ok=true
+bridge.scope=uc-008-intranet-bridge-contract
+bridge.read_only=true
+bridge.production_authorized=false
+bridge.checks.internal_client_contract=true
+bridge.checks.panel_launch_contract=true
+bridge.checks.same_origin_surface_contract=true
 ```
 
 ### Si retorna CONFIRM_PARENT_ROLES_ORDER_BEFORE_INSERT
@@ -298,6 +305,7 @@ El validador exigeix explícitament:
 - menu evidence de `environment=preproduction`;
 - manager evidence de `environment=preproduction`;
 - menú únic i `ALREADY_PRESENT`;
+- el mateix `uc-008-menu-evidence.json` acredita també el bridge intranet amb `bridge.ok=true`, client intern vàlid, launch vàlid i superfície same-origin;
 - flux gestor complet;
 - absència de secrets;
 - SHA-256 dels tres inputs.
@@ -309,8 +317,8 @@ El validador exigeix explícitament:
 | `uc-008-preflight.json` | recomanat | pay-pre |
 | `uc-008-e2e-read-only.json` | recomanat | pay-pre |
 | `uc-008-preproduction-evidence.json` | **sí** | pay-pre |
-| `uc-008-intranet-bridge-preflight.json` | recomanat | intranet-pre |
-| `uc-008-menu-evidence.json` | **sí** | intranet-pre |
+| `uc-008-intranet-bridge-preflight.json` | recomanat · diagnòstic previ | intranet-pre |
+| `uc-008-menu-evidence.json` | **sí · inclou bridge contract** | intranet-pre |
 | `uc-008-manager-e2e-prepare.json` | recomanat | pay-pre |
 | `uc-008-manager-e2e-evidence.json` | **sí** | pay-pre |
 | `uc-008-closure-validation.json` | **sí** | pay-pre |
