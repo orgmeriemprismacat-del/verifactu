@@ -77,6 +77,9 @@ final class FiscalCorrectionIntranetProxyContractTest
         );
 
         Assert::stringContainsString('SIF_UC074_CLASSIFICATION_UI_ENABLED', $page);
+        Assert::stringContainsString('SIF_UC074_CLASSIFICATION_UI_ROLES', $page);
+        Assert::stringContainsString('SifAuthenticatedActor::fromUser', $page);
+        Assert::stringContainsString('array_intersect', $page);
         Assert::stringContainsString('window.sifUc074ClassificationConfig', $page);
         Assert::stringContainsString('uc074ApproveFiscalRectification', $javascript);
         Assert::stringContainsString('sifClassificarCorreccioFiscal.php', $javascript);
