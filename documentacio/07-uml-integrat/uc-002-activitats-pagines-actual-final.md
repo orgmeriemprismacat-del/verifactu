@@ -112,8 +112,8 @@ Amb HMAC vàlida, JSON invàlid i rol denegat queden a `payment_action_event` co
 ### ACTUAL
 `analitzarFitxerTPV.php` rep CSV, calcula SHA-256, parseja les files, deriva a `reconcileTpvFile()` i retorna explícitament `creates_payments=false` i `creates_invoices=false`.
 
-### FINAL PENDENT
-Validar capçalera, variants i devolucions amb CSV productiu real.
+### ACCEPTACIÓ RUNTIME PENDENT
+Validar capçalera, variants i devolucions amb una mostra representativa i sanititzada en test/preproducció. No és necessari ni desitjable usar dades productives reals per tancar UC-002; l’invariant a demostrar és que el CSV només concilia i no crea `payment_transaction` ni factures.
 
 ## P-PAG-09 · Confirmació legacy
 
