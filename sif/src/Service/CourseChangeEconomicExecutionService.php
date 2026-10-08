@@ -87,11 +87,17 @@ final class CourseChangeEconomicExecutionService
             $correlationId = (string) $event['CORRELATION_ID'];
             $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
 
+            $fundProvenance = strtoupper((string) (
+                $preview['source_funds']['provenance'] ?? ''
+            ));
             $reconciliation = $this->reconciliation->reconcile(
                 $sourceEnrollmentId,
-                (array) ($preview['invoices'] ?? []),
+                $fundProvenance === 'SIF_INVOICE_RECONCILABLE'
+                    ? (array) ($preview['invoices'] ?? [])
+                    : [],
                 $correlationId
             );
+            $reconciliation['provenance'] = $fundProvenance;
             $beforeSourceFunds = (string) $reconciliation['available_funds'];
 
             foreach ($movements as $movement) {
