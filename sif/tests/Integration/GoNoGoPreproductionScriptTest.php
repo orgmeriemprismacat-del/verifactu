@@ -121,6 +121,9 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('redsys_group_circuit_present', $source);
         Assert::stringContainsString('GroupPaymentCommercialStager.php', $source);
         Assert::stringContainsString('RedsysGroupPaymentIntentService.php', $source);
+        Assert::stringContainsString('RedsysGroupEvidenceVerifier.php', $source);
+        Assert::stringContainsString('verify-redsys-group-evidence.php', $source);
+        Assert::stringContainsString('GroupPaymentGate.php', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
