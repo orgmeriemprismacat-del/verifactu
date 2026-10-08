@@ -108,6 +108,9 @@ final class IncidentPanelUiContractTest
         Assert::stringContainsString('SIF_INTRANET_BASE_URL', $config);
         Assert::stringContainsString("'preproduction' => 'https://intranet-pre.prisma.cat'", $config);
         Assert::stringContainsString("'preproduction' => 'intranet-pre.prisma.cat'", $index);
+        Assert::stringContainsString("'test' => 'intranet-test.prisma.cat'", $index);
+        Assert::stringContainsString("'development', 'dev' => 'intranet-dev.prisma.cat'", $index);
+        Assert::stringContainsString("'preproduction' => 'intranet-pre.prisma.cat'", $index);
         Assert::stringContainsString('intranetUrl(\'/alumnes-factura.php?uuid_factura=\'', $app);
         Assert::stringContainsString('intranetUrl(\'/sif-registres-aeat.php?queue_id=\'', $app);
         Assert::stringContainsString("intranetUrl('/sif-verifactu.php')", $app);
