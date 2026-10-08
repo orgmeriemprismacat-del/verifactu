@@ -149,9 +149,7 @@
 				$connexio->closeStmt();
 				$connexio->releaseNamedLock($legacyCallbackLockName);
 				$legacyCallbackLockName = null;
-				$connexio->releaseNamedLock($legacyCallbackLockName);
-			$legacyCallbackLockName = null;
-			$connexio->desconectarBD();
+				$connexio->desconectarBD();
 				http_response_code(200);
 				exit;
 			}
@@ -700,6 +698,8 @@
 													$subject, $missatge);
 			}
 
+			$connexio->releaseNamedLock($legacyCallbackLockName);
+			$legacyCallbackLockName = null;
 			$connexio->desconectarBD();
 		}
 	   else {
