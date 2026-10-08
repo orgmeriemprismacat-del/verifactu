@@ -1,6 +1,6 @@
 <?php
-// UC-015: prepare PACK checkouts from server-side data and create the SIF intent
-// before building any Redsys merchant parameters.
+// Prepare server-authoritative PACK/GRUP checkouts and create/reuse the SIF
+// payment intent before building any Redsys merchant parameters.
 $validatedPackCheckout = null;
 $packOrder = null;
 $packCallbackUrl = null;
