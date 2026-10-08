@@ -448,10 +448,10 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 ### P2 — UX i operació
 
-12. pantalla UC-006 final amb context complet;
-13. indicadors RETURN_PENDING/CONFIRMED;
-14. consulta del saldo i historial del ledger;
-15. explicació separada de l’efecte fiscal.
+12. **RESOLT per UI contextual:** baixa (`alumnes-baixa-sif.js`) i canvi de curs (`alumnes-canvi-curs-sif.js`) mostren la decisió UC-006 dins el flux on neix el fet; una pantalla global única és opcional, no blocker.
+13. **IMPLEMENTAT funcionalment:** l’estat `PENDING` impedeix convertir un retorn no acreditat en `REFUND`; els formularis mostren i exigeixen l’evidència quan es tria retorn. Resta E2E.
+14. **PARCIAL:** el canvi de curs mostra saldo disponible i crèdits aplicables; la consulta d’historial complet/proveniència del ledger encara no és una vista operativa completa.
+15. **IMPLEMENTAT:** baixa i canvi de curs mostren l’efecte fiscal separat de la decisió econòmica i avisen que fiscal/economia pendents bloquegen la mutació acadèmica.
 
 ## 12. Proves d’acceptació requerides
 
