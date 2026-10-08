@@ -106,6 +106,27 @@ final class SifVersionEvidenceVerifier
             [$uuidVersion]
         );
 
+        $auditEvent = $this->one(
+            $db,
+            "SELECT * FROM sif_audit_event
+             WHERE ACTION = 'VERSION_ACTIVATED'
+               AND RESOURCE_TYPE = 'SIF_VERSION'
+               AND RESOURCE_ID = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$uuidVersion]
+        );
+        $operationalEvent = $this->one(
+            $db,
+            "SELECT * FROM operational_event
+             WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+               AND SOURCE_TYPE = 'SIF_VERSION'
+               AND SOURCE_ID = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$uuidVersion]
+        );
+
         $auditMatchCount = is_array($activation)
             ? $this->count(
                 $db,
@@ -202,6 +223,23 @@ final class SifVersionEvidenceVerifier
             $snapshot = is_array($decoded) ? $decoded : [];
         }
 
+        $expectedBefore = $activationPreviousUuid === ''
+            ? null
+            : ['active_uuid_version' => $activationPreviousUuid];
+        $expectedAfter = is_array($activation) ? [
+            'active_uuid_version' => $uuidVersion,
+            'uuid_declaration' => $activation['UUID_DECLARATION'] ?? null,
+            'declaration_document_hash' => $snapshot['declaration']['document_hash'] ?? null,
+            'uuid_backup_evidence' => $activation['UUID_BACKUP_EVIDENCE'] ?? null,
+            'backup_evidence' => $snapshot['backup'] ?? null,
+            'runtime_git_revision' => $activation['RUNTIME_GIT_REVISION'] ?? null,
+            'runtime_artifact_hash' => $activation['RUNTIME_ARTIFACT_HASH'] ?? null,
+            'runtime_config_hash' => $activation['RUNTIME_CONFIG_HASH'] ?? null,
+            'runtime_database_version' => $activation['RUNTIME_DATABASE_VERSION'] ?? null,
+        ] : null;
+        $expectedBeforeHash = $this->snapshotHash($expectedBefore);
+        $expectedAfterHash = is_array($expectedAfter) ? $this->snapshotHash($expectedAfter) : null;
+
         $backupRequired = (bool) ($this->config['version_governance']['require_backup_evidence'] ?? true);
         $backupAcceptable = $backupUuid === ''
             ? !$backupRequired
@@ -256,9 +294,23 @@ final class SifVersionEvidenceVerifier
             'audit_activation_present' => $auditCount > 0,
             'audit_activation_single' => $auditCount === 1,
             'audit_activation_matches_journal' => $auditMatchCount === 1,
+            'audit_snapshot_hashes_match_activation' => is_array($auditEvent)
+                && $this->nullableSame($auditEvent['BEFORE_HASH'] ?? null, $expectedBeforeHash)
+                && $this->nullableSame($auditEvent['AFTER_HASH'] ?? null, $expectedAfterHash),
+            'audit_changeset_matches_activation' => is_array($auditEvent)
+                && $this->jsonMatches(
+                    $auditEvent['CHANGESET_JSON'] ?? null,
+                    ['before' => $expectedBefore, 'after' => $expectedAfter]
+                ),
             'operational_activation_present' => $operationalCount > 0,
             'operational_activation_single' => $operationalCount === 1,
             'operational_activation_matches_journal' => $operationalMatchCount === 1,
+            'operational_snapshot_hashes_match_activation' => is_array($operationalEvent)
+                && $this->nullableSame($operationalEvent['BEFORE_HASH'] ?? null, $expectedBeforeHash)
+                && $this->nullableSame($operationalEvent['AFTER_HASH'] ?? null, $expectedAfterHash),
+            'operational_snapshots_match_activation' => is_array($operationalEvent)
+                && $this->jsonMatches($operationalEvent['BEFORE_SNAPSHOT_JSON'] ?? null, $expectedBefore)
+                && $this->jsonMatches($operationalEvent['AFTER_SNAPSHOT_JSON'] ?? null, $expectedAfter),
         ];
 
         $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
@@ -320,6 +372,60 @@ final class SifVersionEvidenceVerifier
             ],
             'production_authorized' => false,
         ];
+    }
+
+    private function snapshotHash(?array $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return hash(
+            'sha256',
+            json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+        );
+    }
+
+    private function nullableSame(mixed $actual, ?string $expected): bool
+    {
+        $actual = $actual === null ? null : strtolower(trim((string) $actual));
+        $expected = $expected === null ? null : strtolower(trim($expected));
+        if ($actual === null || $expected === null) {
+            return $actual === $expected;
+        }
+
+        return hash_equals($expected, $actual);
+    }
+
+    private function jsonMatches(mixed $json, mixed $expected): bool
+    {
+        if ($json === null || trim((string) $json) === '') {
+            return $expected === null;
+        }
+
+        try {
+            $decoded = json_decode((string) $json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+
+        return $this->canonicalize($decoded) === $this->canonicalize($expected);
+    }
+
+    private function canonicalize(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        if (array_is_list($value)) {
+            return array_map(fn (mixed $item): mixed => $this->canonicalize($item), $value);
+        }
+
+        ksort($value, SORT_STRING);
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalize($item);
+        }
+        return $value;
     }
 
     private function snapshotMatches(mixed $snapshot, array $current): bool
