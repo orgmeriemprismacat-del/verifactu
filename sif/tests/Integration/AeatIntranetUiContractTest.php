@@ -108,8 +108,13 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('ESTAT_AEAT', $js);
         Assert::stringContainsString('FISCAL_ORDER', $js);
         Assert::stringContainsString('UUID_ATTEMPT', $js);
+        Assert::stringContainsString('ENVIRONMENT', $js);
+        Assert::stringContainsString('RELEASE_ID', $js);
+        Assert::stringContainsString('Entorn AEAT', $page);
+        Assert::stringContainsString('Release', $page);
+        Assert::stringContainsString('RELEASE_ID', $repository);
 
-        foreach (['XML_PAYLOAD', 'PAYLOAD_JSON', 'request.xml', 'response.xml'] as $protected) {
+        foreach (['XML_PAYLOAD', 'PAYLOAD_JSON', 'request.xml', 'response.xml', 'RELEASE_GATE_FILE'] as $protected) {
             if (str_contains($repository, "SELECT {$protected}") || str_contains($js, $protected)) {
                 Assert::fail('AEAT operational panel must not expose protected fiscal payload: ' . $protected);
             }
