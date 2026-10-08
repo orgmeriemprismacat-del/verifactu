@@ -124,6 +124,9 @@ final class CourseChangePreviewService
         $requiredReallocation = $this->toCents(
             (string) ($result['funds_to_reallocate'] ?? '0.00')
         );
+        $expectedSourceFunds = $this->toCents(
+            (string) ($result['paid_amount'] ?? '0.00')
+        );
         $ledgerAvailable = $this->funds !== null
             ? $this->funds->availableAmountForInscription(
                 $this->db,
@@ -134,19 +137,28 @@ final class CourseChangePreviewService
 
         $fundProvenance = 'NO_FUNDS_REQUIRED';
         $sourceFundsConfirmed = true;
-        if ($requiredReallocation > 0) {
-            if ($ledgerAvailableCents >= $requiredReallocation) {
-                $fundProvenance = 'ENROLLMENT_LEDGER';
-            } elseif ($invoiceResolution === 'ONE'
-                && $invoiceFundsDirectlyAttributable
-            ) {
-                $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
-            } else {
-                $fundProvenance = $invoiceResolution === 'ONE'
-                    ? 'SIF_INVOICE_ATTRIBUTION_REVIEW'
-                    : 'REVIEW_REQUIRED';
+
+        if ($expectedSourceFunds === 0) {
+            if ($ledgerAvailableCents !== 0) {
+                $fundProvenance = 'LEDGER_PAYMENT_MISMATCH';
                 $sourceFundsConfirmed = false;
             }
+        } elseif ($ledgerAvailableCents === $expectedSourceFunds) {
+            $fundProvenance = 'ENROLLMENT_LEDGER';
+        } elseif ($ledgerAvailableCents === 0
+            && $invoiceResolution === 'ONE'
+            && $invoiceFundsDirectlyAttributable
+        ) {
+            $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
+        } else {
+            if ($ledgerAvailableCents !== 0) {
+                $fundProvenance = 'LEDGER_PAYMENT_MISMATCH';
+            } elseif ($invoiceResolution === 'ONE') {
+                $fundProvenance = 'SIF_INVOICE_ATTRIBUTION_REVIEW';
+            } else {
+                $fundProvenance = 'REVIEW_REQUIRED';
+            }
+            $sourceFundsConfirmed = false;
         }
 
         return [
@@ -168,6 +180,9 @@ final class CourseChangePreviewService
             'source_funds' => [
                 'required_reallocation' => $this->fromCents(
                     $requiredReallocation
+                ),
+                'expected_source_funds' => $this->fromCents(
+                    $expectedSourceFunds
                 ),
                 'ledger_available' => $ledgerAvailable,
                 'provenance' => $fundProvenance,
