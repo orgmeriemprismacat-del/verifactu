@@ -18,18 +18,24 @@ final class RedsysUsocPreviewScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('new RedsysNotificationRepository()', $source);
-        Assert::stringContainsString('new LegacyUsocSnapshotRepository()', $source);
+        Assert::stringContainsString('new RedsysPaymentIntentRepository()', $source);
+        Assert::stringContainsString('findByDsOrder($sifDb, $dsOrder)', $source);
+        Assert::stringContainsString('SNAPSHOT_JSON', $source);
         Assert::stringContainsString('new LegacyUsocInvoicePayloadBuilder()', $source);
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
-        Assert::stringContainsString('loadByIdpag($legacyDb, $idpag, $studentAmount, $usocAmount, $inscriptionId)', $source);
         Assert::stringContainsString('buildStudentPayload($snapshot)', $source);
         Assert::stringContainsString('buildFromValidatedNotification($sifDb, $dsOrder, $basePayload)', $source);
         Assert::stringContainsString('entity_invoice_pending', $source);
-        Assert::stringContainsString('--id-insc=', $source);
+        Assert::stringContainsString('[--id-insc=ID_INSC]', $source);
         Assert::stringContainsString('requires_explicit_billing', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+
+        if (str_contains($source, 'ConnectionFactory::makeLegacy($config)')
+            || str_contains($source, 'LegacyUsocSnapshotRepository')
+        ) {
+            Assert::fail('USOC preview must use the frozen intent snapshot.');
+        }
 
         if (str_contains($source, 'new InvoiceService(')) {
             Assert::fail('USOC preview must not build InvoiceService.');
