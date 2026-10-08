@@ -39544,6 +39544,19 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 				$comFraccio, $factura, $datarec, $reclamat, $usuari);
 			$stmt->fetch();
 			$conWeb->closeStmt();
+
+			$datai = null;
+			$dataf = null;
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
+				$stmt->bind_param("dss", $any, $mes, $curs);
+				$stmt->execute();
+				$stmt->store_result();
+				if ($stmt->num_rows() > 0) {
+					$stmt->bind_result($nomCursClaim, $datai, $dataf, $horesClaim, $idPreuClaim);
+					$stmt->fetch();
+				}
+				$conWeb->closeStmt();
+			}
 		}
 		finally {
 			$conWeb->desconectarBD();
@@ -39562,6 +39575,16 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		}
 
 		return [
+			'enrollment_at' => ($datainsc !== null && trim((string) $datainsc) !== '')
+				? (string) $datainsc
+				: null,
+			'course_start_at' => ($datai !== null && trim((string) $datai) !== '')
+				? (string) $datai
+				: null,
+			'course_end_at' => ($dataf !== null && trim((string) $dataf) !== '')
+				? (string) $dataf
+				: null,
+			'enrollment_state' => strtoupper(trim((string) $inscrit)),
 			'last_notice_at' => ($datarec !== null && trim((string) $datarec) !== '')
 				? (string) $datarec
 				: null,
