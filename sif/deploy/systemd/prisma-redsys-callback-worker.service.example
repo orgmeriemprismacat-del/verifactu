@@ -1,0 +1,22 @@
+# Reference template. Do not install verbatim without replacing <...>.
+# Install as /etc/systemd/system/prisma-redsys-callback-worker.service.
+
+[Unit]
+Description=PrisMa SIF Redsys callback queue worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=<sif-runtime-user>
+Group=<sif-runtime-group>
+WorkingDirectory=<absolute-repository-root>
+EnvironmentFile=<absolute-private-runtime-environment-file>
+ExecStart=/usr/bin/php sif/scripts/process-redsys-callback-queue.php --limit=100 --worker-id=systemd-%H
+TimeoutStartSec=55
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=<absolute-sif-private-runtime-path>
