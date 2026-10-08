@@ -104,6 +104,17 @@ final class EnrollmentFundMovementRepository
             return $this->result($existing, true);
         }
 
+        $equivalent = $this->findEquivalentExternalAllocation(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            return $this->result($equivalent, true);
+        }
+
+        $this->assertExternalAllocationCapacity($db, $normalized);
+
         try {
             $db->prepare(
                 'INSERT INTO enrollment_fund_movement (
@@ -1352,6 +1363,78 @@ final class EnrollmentFundMovementRepository
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
+    private function findEquivalentExternalAllocation(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND UUID_PAYMENT = ?
+               AND UUID_FACTURA = ?
+               AND ID_FACTURA_LINIA = ?
+               AND ID_INSC_DESTI = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_factura'],
+            $movement['invoice_line_id'],
+            $movement['id_insc'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function assertExternalAllocationCapacity(
+        \PDO $db,
+        array $movement
+    ): void {
+        $payment = $this->lockPayment(
+            $db,
+            (string) $movement['uuid_payment']
+        );
+        if (strtoupper((string) $payment['ESTAT']) !== 'CONFIRMED'
+            || strtoupper((string) $payment['TIPUS_MOVIMENT']) !== 'CHARGE'
+        ) {
+            throw SifException::conflict(
+                'External enrollment allocation requires a confirmed charge'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(m.IMPORT), 0)
+             FROM enrollment_fund_movement m
+             WHERE m.UUID_PAYMENT = ?
+               AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        );
+        $stmt->execute([$movement['uuid_payment']]);
+        $allocated = $this->cents($stmt->fetchColumn() ?: '0.00');
+        $requested = $this->cents($movement['amount']);
+        $paymentAmount = $this->cents($payment['IMPORT']);
+
+        if ($allocated + $requested > $paymentAmount) {
+            throw SifException::conflict(
+                'Enrollment fund allocations exceed confirmed charge amount'
+            );
+        }
     }
 
     private function assertMatches(array $existing, array $movement): void
