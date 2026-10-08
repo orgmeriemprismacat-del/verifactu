@@ -1,0 +1,23 @@
+{
+  "result": "PASS",
+  "checkedLinks": 999,
+  "screenEntries": 239,
+  "canonicalCases": 142,
+  "newFamilies": 18,
+  "expansionGroups": 10,
+  "formalizations": 2,
+  "publicRoutesToVerify": 3,
+  "hashVerifiedSources": 351,
+  "verifiedUCDocuments": 393,
+  "checks": [
+    "Tots els fitxers de pantalla seleccionats tenen classificació",
+    "IDs UC i GAP/AMP/FOR vàlids",
+    "Sense duplicats de fitxer+línia",
+    "Enllaços locals existents",
+    "Enllaços de GitHub al commit fixat i camins existents",
+    "Línies dels enllaços dins les fonts llegides",
+    "Recomptes coherents",
+    "Cada família pendent vinculada a una pantalla i fonts llegides"
+  ],
+  "limit": "Validació de l’informe i la seva traçabilitat; no són proves funcionals de les aplicacions."
+}

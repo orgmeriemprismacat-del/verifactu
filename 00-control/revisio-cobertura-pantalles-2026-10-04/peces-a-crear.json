@@ -1,0 +1,589 @@
+{
+  "gaps": [
+    {
+      "id": "GAP-01",
+      "title": "Consultar i filtrar el catàleg públic",
+      "actor": "Visitant",
+      "trigger": "Cerca cursos, edicions, packs o formació CDD",
+      "result": "Troba una oferta disponible i accedeix a la fitxa o inscripció",
+      "reason": "UC-114 tracta canvis de producte; no descriu completament la descoberta pública, filtres, paginació i resultats buits.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/web-actual/pagina_cursos.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina_cursos.php#L1"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_packs.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina_packs.php#L1"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_cdd.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina_cdd.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-02",
+      "title": "Enviar i tramitar consultes, queixes i suggeriments",
+      "actor": "Visitant, alumne, col·laborador i suport",
+      "trigger": "Envia una petició de contacte o suport",
+      "result": "Petició registrada/enviada amb destinatari, tipus i seguiment definits",
+      "reason": "UC-08/81 se centren en incidències del SIF. Els formularis de suport acadèmic i general necessiten abast propi; el seguiment final s’ha de definir, no es dona per implementat.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/web-actual/pagina_contacte.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina_contacte.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-alumne-actual/js/contacte.js",
+          "line": 64,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-alumne-actual/js/contacte.js#L64"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/consultes/js/contacte-prisma.js",
+          "line": 46,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/consultes/js/contacte-prisma.js#L46"
+        }
+      ]
+    },
+    {
+      "id": "GAP-03",
+      "title": "Consultar trobades i demanar-ne l’avís",
+      "actor": "Visitant i administració",
+      "trigger": "Consulta una trobada o demana recordatori; gestió prepara l’avís previ",
+      "result": "Subscripció i enviament vinculats a la trobada, amb consentiment separat",
+      "reason": "UC-14b de compra de jornada no substitueix aquest circuit. Reutilitzar UC-43/58/125 per notificació i consentiment.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/web-actual/pagina_trobada.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina_trobada.php#L1"
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/afegeix_usuari_mailing_trobada.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/ajax/afegeix_usuari_mailing_trobada.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/web-trobades-linia-avis-pre-trobada.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/web-trobades-linia-avis-pre-trobada.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-04",
+      "title": "Proposar, assignar i confirmar una tutorització",
+      "actor": "Administració i tutor",
+      "trigger": "Cal cobrir una edició amb tutor",
+      "result": "Assignació i confirmació traçables, amb refusos/reassignacions definits",
+      "reason": "UC-65/66 són honoraris i UC-99 és el perímetre d’accés. Falta el procés acadèmic d’assignació.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-proposta-tutoritzacio.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-previ-inici-cursos-proposta-tutoritzacio.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/tutors-confirmacio-tutoritzacio.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/tutors-confirmacio-tutoritzacio.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-05",
+      "title": "Registrar el resultat acadèmic i comunicar-lo",
+      "actor": "Gestió acadèmica/tutor",
+      "trigger": "Finalitza el curs o es revisa una qualificació",
+      "result": "Superat/no superat coherent amb l’edició, alumne i notificacions",
+      "reason": "UC-95/124 tracten la relació acadèmica amb deute/baixa; no cobreixen tota l’avaluació pedagògica i rectificació de resultats.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat-curs-aula.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat-curs-aula.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-curs-superat.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-ultimes-tasques-curs-superat.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-06",
+      "title": "Executar el tancament operatiu del curs al campus",
+      "actor": "Gestió acadèmica",
+      "trigger": "Arriba el final del curs",
+      "result": "Bloqueig i canvi de fòrums aplicats al curs correcte, amb recuperació d’errors",
+      "reason": "UC-127/129 són dependències d’estat i reconciliació. Cal descriure les ordres específiques de bloqueig i canvi de tipus de fòrum.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-bloquejar-cursos.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-ultimes-tasques-bloquejar-cursos.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/cursos-fi-cursos-canviar-forums-debat-simple.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-fi-cursos-canviar-forums-debat-simple.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-07",
+      "title": "Gestionar certificació i preparació GTAF",
+      "actor": "Administració acadèmica",
+      "trigger": "Hi ha alumnes certificables",
+      "result": "Certificació preparada i estat actualitzat amb traça de lliurament/confirmació",
+      "reason": "El codi llegit actualitza dades de certificat; el nom «pujar GTAF» no prova una tramesa automàtica a GTAF. UC-124 només cobreix la conciliació amb deute/baixa.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/cursos-fi-cursos-pujar-gtaf.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-fi-cursos-pujar-gtaf.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/cursos-fi-cursos-pujar-gtaf.js",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/js/cursos-fi-cursos-pujar-gtaf.js#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-08",
+      "title": "Preparar i confirmar informes d’Educació i FISS",
+      "actor": "Administració acadèmica",
+      "trigger": "Tanca un curs que requereix informe",
+      "result": "Fitxer i data de generació/confirmació associats a l’edició",
+      "reason": "UC-37 és exportació fiscal. Cal un cas acadèmic amb variants Educació i FISS i evidència de què significa marcar «generat».",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-educacio.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-educacio.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-fiss.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-fiss.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-09",
+      "title": "Emplenar i presentar l’informe pedagògic del tutor",
+      "actor": "Tutor",
+      "trigger": "Finalitza la seva tutorització",
+      "result": "Informe validat i presentat per curs, amb correccions i permisos",
+      "reason": "UC-99 limita l’accés, però no defineix l’elaboració de l’informe. Agrupar plantilles de cursos sota un cas i documentar-ne les variants.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-collaboradors/informes/informes.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/informes.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/informes/jasom.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/jasom.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/consultes/consulta-informes.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/consultes/consulta-informes.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-10",
+      "title": "Revisar continguts i presentar la revisió d’un curs",
+      "actor": "Revisor/col·laborador",
+      "trigger": "Rep un curs o material per revisar",
+      "result": "Apartats desats i revisió presentada, amb errors i versió del material",
+      "reason": "Les pantalles per hores/curs tenen desament i enviament propis; no queden descrites per UC-65/66/99.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-collaboradors/revisions/30_hores.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/revisions/30_hores.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/revisions/js/revisions.js",
+          "line": 133,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/revisions/js/revisions.js#L133"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/consultes/consulta-revisions.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/consultes/consulta-revisions.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-11",
+      "title": "Fer una consulta acadèmica al tutor",
+      "actor": "Alumne i tutor",
+      "trigger": "L’alumne selecciona tutor i envia una consulta",
+      "result": "Consulta enviada al tutor correcte, amb permisos i resposta/seguiment definits",
+      "reason": "Separar l’objectiu docent de la incidència fiscal i del contacte administratiu general.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-collaboradors/alumnes/tutories.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/alumnes/tutories.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/alumnes/js/tutoria.js",
+          "line": 119,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/alumnes/js/tutoria.js#L119"
+        }
+      ]
+    },
+    {
+      "id": "GAP-12",
+      "title": "Gestionar l’agenda acadèmica",
+      "actor": "Tutor/col·laborador",
+      "trigger": "Consulta, crea o modifica un esdeveniment",
+      "result": "Agenda del curs actualitzada amb permisos, dates i errors controlats",
+      "reason": "Hi ha formularis/calendari específics. Cal resoldre quina de les rutes alternatives és la vigent.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-collaboradors/agendes/agenda.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/agendes/agenda.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/agendes/afegir_calendari.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/agendes/afegir_calendari.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-collaboradors/tutors/calendari/agenda.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/tutors/calendari/agenda.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-13",
+      "title": "Planificar tasques i comunicacions en calendaris interns",
+      "actor": "Equip intern",
+      "trigger": "Programa una tasca, mailing o publicació",
+      "result": "Planificació desada amb responsable, data i estat",
+      "reason": "UC-43/58/125 cobreixen avisos i consentiment, però no la planificació de màrqueting, xarxes, desenvolupament i publicacions mensuals. No s’ha acreditat publicació automàtica a xarxes.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/calendar.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/calendar.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/mailing-calendar.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/mailing-calendar.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/marqueting-calendar.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/marqueting-calendar.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/devolper-calendar.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/devolper-calendar.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/xarxes-mensual.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/xarxes-mensual.php#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-14",
+      "title": "Consultar estadístiques d’alumnes",
+      "actor": "Equip intern",
+      "trigger": "Selecciona un període o criteri de recompte",
+      "result": "Obté un nombre d’alumnes amb definició i filtres explícits",
+      "reason": "UC-34 és el dashboard SIF. Falta definir el recompte acadèmic, duplicats i inclusió/exclusió d’inscripcions.",
+      "priority": "P2",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/dades-nombre-alumnes.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/dades-nombre-alumnes.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/dades-nombre-alumnes.js",
+          "line": 84,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/js/dades-nombre-alumnes.js#L84"
+        }
+      ]
+    },
+    {
+      "id": "GAP-15",
+      "title": "Sol·licitar accés individual a una aula oberta",
+      "actor": "Alumne",
+      "trigger": "Des de «Els meus cursos» demana accés a AO",
+      "result": "Sol·licitud registrada i comunicada; accés final confirmat quan pertoqui",
+      "reason": "El flux existeix al portal i modifica PERENNE; cal distingir petició i alta efectiva. No ampliar el cas acordat del CSV massiu AO per incloure la pujada posterior al campus.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-alumne-actual/js/meus-cursos.js",
+          "line": 371,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-alumne-actual/js/meus-cursos.js#L371"
+        },
+        {
+          "path": "codi-drive/intranet-alumne-actual/IntranetAlumne.php",
+          "line": 1919,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-alumne-actual/IntranetAlumne.php#L1919"
+        }
+      ]
+    },
+    {
+      "id": "GAP-16",
+      "title": "Accedir a la intranet i gestionar credencials del perfil",
+      "actor": "Personal intern; variants alumne/tutor delegades al campus",
+      "trigger": "Inicia/tanca sessió o canvia contrasenya",
+      "result": "Sessió i canvi de credencials amb permisos i errors definits",
+      "reason": "UC-99/102 són límits de permisos. Cal completar el flux de sessió/perfil; no inventar un registre autònom d’alumnes perquè depenen de Moodle.",
+      "priority": "P1",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/pagina.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/pagina.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/perfil-info.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/perfil-info.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/perfil-info.js",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/js/perfil-info.js#L1"
+        }
+      ]
+    },
+    {
+      "id": "GAP-17",
+      "title": "Comprovar recursos gràfics del catàleg",
+      "actor": "Equip de continguts",
+      "trigger": "Prepara o revisa les imatges d’un curs",
+      "result": "Detecta imatges disponibles o pendents i sap quina acció cal fer",
+      "reason": "El recorregut llegit consulta/prepara imatges. No acredita un CMS complet de pujada/edició ni els sliders esborrany.",
+      "priority": "P2",
+      "evidence": [
+        {
+          "path": "codi-drive/intranet-actual/web-creacio-curs-imatges.php",
+          "line": 1,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/web-creacio-curs-imatges.php#L1"
+        },
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "line": 31368,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-actual/Intranet.php#L31368"
+        }
+      ]
+    },
+    {
+      "id": "GAP-18",
+      "title": "Gestionar preferències de galetes i analítica",
+      "actor": "Visitant",
+      "trigger": "Accepta o modifica preferències del navegador",
+      "result": "Preferència i càrrega de serveis coherents, amb revisió posterior definida",
+      "reason": "UC-125 tracta comunicacions comercials. Cal cobertura de preferències del navegador diferenciada; això és una proposta funcional, no una auditoria legal.",
+      "priority": "P2",
+      "evidence": [
+        {
+          "path": "codi-drive/web-actual/index.php",
+          "line": 7,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/index.php#L7"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina.php",
+          "line": 7,
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/web-actual/pagina.php#L7"
+        }
+      ]
+    }
+  ],
+  "expansions": [
+    {
+      "id": "AMP-01",
+      "title": "Manteniment inicial de cursos i edicions",
+      "uc": [
+        "UC-114",
+        "UC-127"
+      ],
+      "work": "Afegir alta inicial, importació d’edicions, ordre, dades d’aula i errors de fitxer. UC-114 cobreix especialment el canvi amb operacions obertes."
+    },
+    {
+      "id": "AMP-02",
+      "title": "Avisos acadèmics i comprovacions abans de començar",
+      "uc": [
+        "UC-43",
+        "UC-58",
+        "UC-126",
+        "UC-129"
+      ],
+      "work": "Traçar avisos d’inici, secretaria, suport, IA, tancament, foto i correus divergents. Definir destinataris, reenviaments i què queda registrat."
+    },
+    {
+      "id": "AMP-03",
+      "title": "Honoraris i situació laboral del col·laborador",
+      "uc": [
+        "UC-65",
+        "UC-66",
+        "UC-99"
+      ],
+      "work": "Vincular estat laboral, consulta i gestió de cobraments; contrastar les pantalles noves amb el circuit procedimental antic. Els cossos buits no acrediten gestió acabada."
+    },
+    {
+      "id": "AMP-04",
+      "title": "Consulta d’alumnes per un tutor",
+      "uc": [
+        "UC-42",
+        "UC-99",
+        "UC-102"
+      ],
+      "work": "Afegir visibilitat restringida a cursos/alumnes assignats, camps permesos i enllaç al campus."
+    },
+    {
+      "id": "AMP-05",
+      "title": "Els meus cursos: consulta i pagament",
+      "uc": [
+        "UC-61",
+        "UC-102",
+        "UC-124",
+        "UC-129"
+      ],
+      "work": "Traçar cada botó: informació de curs, accés al campus, estat, pagament i compartir enllaç. L’accés individual AO queda a GAP-15."
+    },
+    {
+      "id": "AMP-06",
+      "title": "CDD i variants del catàleg comercial",
+      "uc": [
+        "UC-14",
+        "UC-14a",
+        "UC-14b",
+        "UC-15",
+        "UC-106",
+        "UC-109",
+        "UC-114",
+        "UC-115",
+        "UC-122"
+      ],
+      "work": "Explicitar CDD, estiu i subvencionats en els casos aplicables; la descoberta pública queda a GAP-01."
+    },
+    {
+      "id": "AMP-07",
+      "title": "Consentiment a totes les entrades",
+      "uc": [
+        "UC-125"
+      ],
+      "work": "Reconciliar peu de web, subscripcions dels portals, formularis i trobades amb consentiment/revocació i evidència. No duplicar automàticament la subscripció del tastet."
+    },
+    {
+      "id": "AMP-08",
+      "title": "Accions de la fitxa d’alumne i pagaments",
+      "uc": [
+        "UC-01",
+        "UC-02",
+        "UC-04",
+        "UC-07",
+        "UC-21",
+        "UC-22",
+        "UC-23",
+        "UC-25",
+        "UC-26",
+        "UC-27",
+        "UC-28",
+        "UC-29",
+        "UC-42",
+        "UC-62",
+        "UC-70",
+        "UC-71",
+        "UC-72",
+        "UC-90",
+        "UC-94",
+        "UC-120"
+      ],
+      "work": "Conservar traça separada per cada acció/modal i variant de pagador, factura, canvi, baixa i descompte. El fet d’assignar diversos UC a la pantalla no la tanca."
+    },
+    {
+      "id": "AMP-09",
+      "title": "Retorns i rutes del cobrament web",
+      "uc": [
+        "UC-03",
+        "UC-14",
+        "UC-17",
+        "UC-50",
+        "UC-51",
+        "UC-61",
+        "UC-63",
+        "UC-68"
+      ],
+      "work": "Confirmar homòlegs web/pay, retorn OK/KO, origen autoritatiu i ruta efectiva desplegada."
+    },
+    {
+      "id": "AMP-10",
+      "title": "Certificat i avisos de certificació",
+      "uc": [
+        "UC-43",
+        "UC-95",
+        "UC-124",
+        "UC-129"
+      ],
+      "work": "Enllaçar el nou procés de certificació amb les condicions econòmiques i les rutes virtuals d’avís."
+    }
+  ],
+  "formalizations": [
+    {
+      "id": "FOR-01",
+      "title": "Preparar CSV d’alumnes per a Moodle",
+      "relatedUC": [
+        "UC-113",
+        "UC-129"
+      ],
+      "work": "Registrar al catàleg, assignar ID i completar traça; conservar les fitxes i activitats existents. Distingir la generació del CSV de l’execució al campus.",
+      "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/07-uml-integrat/uc-moodle-pujada-alumnes-fitxa-activitats.md"
+    },
+    {
+      "id": "FOR-02",
+      "title": "Preparar CSV massiu d’aules obertes",
+      "relatedUC": [
+        "UC-124",
+        "UC-129"
+      ],
+      "work": "Registrar al catàleg i vincular la fitxa funcional. Respectar l’abast acordat: el cas del CSV no inclou la pujada posterior al campus.",
+      "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/documentacio/07-uml-integrat/uc-moodle-aules-obertes-fitxa-activitats.md"
+    }
+  ]
+}

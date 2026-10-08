@@ -1,0 +1,2112 @@
+{
+  "sha": "d3fcc829c319b27ec97d8e02d1cf800ec953739b",
+  "files": [
+    {
+      "path": "documentacio/07-uml-integrat/00-matriu-25-pantalles-per-validar.md",
+      "sha": "bad47e7cb5a8df62d8fa2bda9807f7b20337734b",
+      "lines": 159,
+      "verification": "utf8"
+    },
+    {
+      "path": "documentacio/03-canvis-pendents/12-matriu-pantalles-abans-despres.md",
+      "sha": "2f6d1ae7608c4ebbd6dc3933c95751bb05ca0d54",
+      "lines": 241,
+      "verification": "utf8"
+    },
+    {
+      "path": "documentacio/03-canvis-pendents/13-fitxes-ui-pantalles-internes.md",
+      "sha": "5aaca43596b4238df7180099997117b3b0874c2d",
+      "lines": 210,
+      "verification": "utf8"
+    },
+    {
+      "path": "documentacio/03-canvis-pendents/07-pantalles-intranet.md",
+      "sha": "ee30bb54480ad324c91a6377e06ffaf0856c8425",
+      "lines": 1378,
+      "verification": "utf8"
+    },
+    {
+      "path": "documentacio/04-estat-final/16-estat-final-pantalles.md",
+      "sha": "f7b195c888b8faac6442a156e0ad9a4a00ac82ae",
+      "lines": 823,
+      "verification": "utf8"
+    },
+    {
+      "path": "documentacio/00-index-i-pla/42-registre-mestre-cobertura-funcional-implementacio-documentacio.md",
+      "sha": "ed574aeeb075ece5e1b8c9102b1fc20638bba0e2",
+      "lines": 390,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/pagina.php",
+      "sha": "825dad13c04fd8826cea5126f9ea1f3f58dfd311",
+      "lines": 47,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/index.php",
+      "sha": "a1106c38852da4da25fd880d2909a2cec232494d",
+      "lines": 60,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Template.php",
+      "sha": "381fbd3dbe87a3c1e7d4668691b756b53abb24d5",
+      "lines": 389,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+      "sha": "30608ac6bade61f2192743ebb5ffaa575b951300",
+      "lines": 187,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/sif-verifactu.php",
+      "sha": "41c45daf9cbc3d1eb0dd69f17c94687b7b5f2ebb",
+      "lines": 94,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php",
+      "sha": "30c16a1595796bdbe3cf11d9415f9c022bb7c6ee",
+      "lines": 312,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+      "sha": "d1c3c3ab6f72f0c1266afb5d4e464fce541c8503",
+      "lines": 400,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_regal_automatic.php",
+      "sha": "90e0d56bc67dab49a9c16a0af6d290acce0313ae",
+      "lines": 152,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_taller_automatic.php",
+      "sha": "60f5607c5ffbb67ef08e85a7fc2d3ce05ce5df4f",
+      "lines": 213,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaKoPagamentAutomatic.php",
+      "sha": "5e09cc60b1e4a774fb5d498ff7204e2a53453682",
+      "lines": 25,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentAutomatic.php",
+      "sha": "237cfb477a7f474595111d7b8057dba76a44daf4",
+      "lines": 25,
+      "verification": "utf8"
+    },
+    {
+      "path": "sif/public/README.md",
+      "sha": "52c3de449aef646f57351dd73c5854d16c0d2a72",
+      "lines": 31,
+      "verification": "utf8"
+    },
+    {
+      "path": "sif/public/sif/incidencies/actions.php",
+      "sha": "a3b3d80685a3ce9562b38441fe6f266640d201f7",
+      "lines": 100,
+      "verification": "utf8"
+    },
+    {
+      "path": "sif/public/sif/incidencies/app.js",
+      "sha": "fbc5a23ef80e5dfee913f16beeb5091ce6820e9f",
+      "lines": 292,
+      "verification": "utf8"
+    },
+    {
+      "path": "sif/public/sif/incidencies/index.php",
+      "sha": "c85255ee5df1937e11043533c868e9b387939c6b",
+      "lines": 180,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-factura.php",
+      "sha": "e5d5beca3f75826ee3309c6234049ee25d541db9",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-genera-entitat.php",
+      "sha": "b41274e471cc8532b3d0bcee196081502578490e",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-genera-factura-abans-pagar.php",
+      "sha": "e3cc579fab0baaa30196362c03fa769c3b404320",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+      "sha": "ce6f42fa427ff46376c16dbb45370161f905c988",
+      "lines": 71,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-pagaments.php",
+      "sha": "eb7aba2cbb4b284a1b33be7efc5c33d70ed15f20",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+      "sha": "b1cf6107734848c28af18a950ca3023dffa2ab44",
+      "lines": 165,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-validar-descomptes.php",
+      "sha": "7921d95529e2bf1cd03368aeb8366b3abfc9e086",
+      "lines": 56,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/calendar.php",
+      "sha": "669ea3555f9f2ec45b788475dce9cfc6030e108f",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-a-punt-comencar.php",
+      "sha": "453afe019506e2a83c864923731827f998205ff9",
+      "lines": 54,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-aules-obertes.php",
+      "sha": "be403f7eb27cd66a29786474513892e5375e3487",
+      "lines": 53,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-ia.php",
+      "sha": "011ed3d4137d711405bd5dd6c57d340dd9fe383a",
+      "lines": 54,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-presentacio-secretaria.php",
+      "sha": "4f69d93b2a1022def5705c4b854b29426bcec6ca",
+      "lines": 54,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-servei-atencio.php",
+      "sha": "1c57543452080594d95e8c0744215e282a67cb77",
+      "lines": 53,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/comunicat-tancament-curs.php",
+      "sha": "d72d896b6f067c778b0895e965233917558b5c2a",
+      "lines": 53,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/curs-alta-modificar.php",
+      "sha": "81f0badb465d75610a2fc9ba520b53458fc79b6f",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/curs-mostrar-curs.php",
+      "sha": "ba540e5fbc5203b9a7913611543f3a3e7d46bbe2",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-afegir-edicions.php",
+      "sha": "e32203091be359120139bd9d8191d736bc1120d4",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-afegir-modificar-edicions.php",
+      "sha": "e32203091be359120139bd9d8191d736bc1120d4",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-consulta-curs-campus.php",
+      "sha": "fa77070acd6fe4c9cdefa17821ec1fa707840019",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-consultar-cursos-mes.php",
+      "sha": "ea8ae100f1cdefc3c05d37a2867ddbb01c934896",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-consultar-edicions-curs.php",
+      "sha": "3a8d2e5af6847d6006ecf859dceecc0bd61f95bf",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-cursos-oberts.php",
+      "sha": "6cd4fedb87835ffdf2ac45fe1aa42bcb747032e8",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-fi-cursos-canviar-forums-debat-simple.php",
+      "sha": "32c4fd1fc40514cdbd9e8437062ae5dac905c951",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat-curs-aula.php",
+      "sha": "1d58d598c6c3ad4e472efca90b3a01bc833f83e1",
+      "lines": 49,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-fi-cursos-curs-superat-no-superat.php",
+      "sha": "7d5121ce33e3fa4c871daa164bae5f5efe37ee45",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-fi-cursos-pujar-aules-obertes.php",
+      "sha": "bf316f77d29656b99ebc7bf190a5f07a45649c59",
+      "lines": 54,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-fi-cursos-pujar-gtaf.php",
+      "sha": "657a70516c2cf0baf85340f8893306e21643ce92",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-inici-cursos-comprovar-correus-diferents.php",
+      "sha": "605e612df9905ba544fe8a89e83e933907de2efd",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-inici-cursos-foto-perfil.php",
+      "sha": "c1d141b3b18e0fc7fec2b80bcbfd86b2fc5a6ff4",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-inici-cursos-pujar-alumnes.php",
+      "sha": "2070edda6a6142c0716905418b8cd2b0c64aafb5",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-nous.php",
+      "sha": "82cd6bbf08b94d002b8d18522d7d3277d53fd0dd",
+      "lines": 57,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php",
+      "sha": "5f3c74ecd54e7341a475cbc586c392c94ceccb96",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php",
+      "sha": "93fb93ef7c56a0ea1df1a1716bf79a6e399c20c3",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-duplicats.php",
+      "sha": "22830400d4f223cfb08a8a52826bd5571bfcaa64",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-estat-cursos.php",
+      "sha": "3da23241ae9a02abbd78c7274466dcdfca281bf6",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-previ-inici-cursos-proposta-tutoritzacio.php",
+      "sha": "1946e218cd50d27cf76bffdfef0be10214f41fa9",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-bloquejar-cursos.php",
+      "sha": "0e1363ad5e87211a0165e1ee5304df44124d74f7",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-curs-superat.php",
+      "sha": "08746bc57019fd002ce809d42330a086611b94c4",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-educacio.php",
+      "sha": "9cadd14412be784bc5854de3ceb3a4a024d9591a",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-fiss.php",
+      "sha": "3b9fa6fa1bdefc73863b6e3cffd5c3218ae1a0f5",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/dades-nombre-alumnes.php",
+      "sha": "3fa6a8e4a2419da816ab410a104876c3b34fed23",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-baixes-segona-setmana.php",
+      "sha": "7451edf8461e55fe5a10fd5dba4688e5a12efc0e",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-comprovar-idpags.php",
+      "sha": "9a0a9f18b64cb6b74755f69ece102f19aa5a06a9",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+      "sha": "b009b0715a4f48a9f4a9e04e1abec24c3fd92b0f",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+      "sha": "49a2ad6d88364efd669caa4216f991e49c5df3df",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+      "sha": "a471927b06a295e352380edeeb61f698c4554834",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+      "sha": "e8cfa8fdb870b7bd16288842268c3e8e4988da91",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/inici.php",
+      "sha": "c1bea25b8b820929953f3f8a4c108e3b47bfda74",
+      "lines": 53,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/mailing-calendar.php",
+      "sha": "c35840865857207254155be65d4c5f405960d048",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/marqueting-calendar.php",
+      "sha": "eb7ced8c750b46e843084173531e58787071592f",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/perfil-info.php",
+      "sha": "c24ed2b1cbd0c85b35eaef915c23f8dfc7e1d375",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/tutors-confirmacio-tutoritzacio.php",
+      "sha": "dabde5db1f589fbba4016270dae190939c1c000c",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/tutors-dades.php",
+      "sha": "cf735bbcf58459210ba43ea8051adcafdeb09792",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/tutors-proposta-tutoritzacio.php",
+      "sha": "76371a9f586cfc4dbb2ee6e39ee9adf73ddf5068",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-creacio-curs-imatges.php",
+      "sha": "1fa0cb8abe3ccc8653faecdb8ded6ea16717b4d9",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-creacio-curs-nou-curs.php",
+      "sha": "f2450a4fa9c9a6c81f712a4c71b094ff68fb61db",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-cursos-disponibles-imatges.php",
+      "sha": "c070f1638f9b250b529d5ced8c5a0da362711144",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-cursos-disponibles-informacio.php",
+      "sha": "ad831839d37641ad80c7eb1486a52ae2f6d9a671",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-sliders-imatges.php",
+      "sha": "d40e3c3747235a70ccac2b700a937ecb6c26fbfc",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-sliders-informacio.php",
+      "sha": "7663934938d608676c84e2204fc38dacd8ec4efb",
+      "lines": 51,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-trobades-linia-avis-pre-trobada.php",
+      "sha": "c405dab7b46e5d432a6c91f46809cce74449135a",
+      "lines": 47,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-trobades-linia-resum.php",
+      "sha": "48159cf57e93a371eb99b0aece9a4ef9f40e5f33",
+      "lines": 47,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/web-trobades-linia.php",
+      "sha": "978786c44c1c4515734ac1384bb6b9ac6cdd20f4",
+      "lines": 47,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/xarxes-calendar.php",
+      "sha": "4411a29b025095c23f4caeec01939c2fca62cb36",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/xarxes-mensual.php",
+      "sha": "810b097c37d24c11dda3c4269f7d3fd2867b7250",
+      "lines": 54,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/contacte.php",
+      "sha": "e105b0f46420f24b22d6498a8e3aa713bf800c26",
+      "lines": 57,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/cursos-no-he-realitzat.php",
+      "sha": "50701bea4c9d24506cff7d81e3cd1bb03d17dd3c",
+      "lines": 55,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/dades-personals.php",
+      "sha": "1f409f56b75b589c6509f64396477b9f18056632",
+      "lines": 58,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/index.php",
+      "sha": "c95165331c97f4439dfa1da2193099152c5c435f",
+      "lines": 31,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/inici.php",
+      "sha": "1e32a880dd7443f2de0d7d54a8b0cb97233bc34e",
+      "lines": 55,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/meus-cursos.php",
+      "sha": "f409d45f582c9b51a36d82caff2bc9448054084a",
+      "lines": 59,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_autors.php",
+      "sha": "a4ec999fc56f03b39a8677d9502de13291b2c7ef",
+      "lines": 89,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_bescanvia.php",
+      "sha": "96adbf7dece7f46e4710e09e0b9a4db37587781c",
+      "lines": 93,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cdd.php",
+      "sha": "f2a7d728125f722e6dda4375a02cbefdc80e3460",
+      "lines": 93,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_bescanvia.php",
+      "sha": "f261fd1e0ef2115322a1c2a2d23829e63ab95a1c",
+      "lines": 91,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+      "sha": "22a054e7f8e2b8e172ef44f356d8854b6acf4961",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+      "sha": "d126d442318e5f0dc5d1eb98fc229886cb2a7465",
+      "lines": 93,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_inscripcio.php",
+      "sha": "d7def8ce257aab1463aebc9bed222db5b28872dd",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_inscripcio_automatic.php",
+      "sha": "63dd6b3dba3c8ed887990d58cb54125cde05fa4c",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_regal.php",
+      "sha": "19eff8cb39725fd55b50783461636b734b5d6d65",
+      "lines": 95,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_regal_automatic.php",
+      "sha": "6105d54c140908aec60cd0a6946d864239da9965",
+      "lines": 93,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_taller_automatic.php",
+      "sha": "f3ad2afdb07fb4135384156c98e30f49314316bf",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_confirmacio_tastets_automatic.php",
+      "sha": "8156857f8400e683bcacc73539ccf7548f7f03f7",
+      "lines": 41,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_contacte.php",
+      "sha": "e9799451160211f2e9f496616f75d16cbe38c9b2",
+      "lines": 95,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_curs.php",
+      "sha": "9ba1788cec2ee125d5c6255f2cb9cfeda4b08acd",
+      "lines": 116,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_curs_cdd.php",
+      "sha": "b92d29e819b12b24aa95283b2a0012d276eb4d6d",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_curs_subvencionat.php",
+      "sha": "4ac6afe11c33966b2a611455e290600ac69b5a04",
+      "lines": 111,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos.php",
+      "sha": "cb63207aecc486f5d9f14caeda05755bb6456813",
+      "lines": 132,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos_escola_estiu.php",
+      "sha": "674070f944ddea3739c79480256bca46fd3d9154",
+      "lines": 134,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos_estiu.php",
+      "sha": "d45f04c2ab505276c5b7cc6fbab05a3ef89e0452",
+      "lines": 133,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos_nomes_edicions_estiu.php",
+      "sha": "dd0afaefa5f26e7940c996e2eefa1c6630243858",
+      "lines": 133,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos_sense_edicions_estiu.php",
+      "sha": "d46c63d00ca077c464431ff197d2f27fe20f8c68",
+      "lines": 133,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_cursos_subvencionats.php",
+      "sha": "8833b643f0c502dbe36f71aed35db4250e593e32",
+      "lines": 101,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_descompte_amic.php",
+      "sha": "057e6a148a60d17ac84b559ffd46e375768fe859",
+      "lines": 97,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_descompte_grup.php",
+      "sha": "9312b06c1de0823a34d8713f2d1c18636efb1725",
+      "lines": 101,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_descomptes.php",
+      "sha": "5c9380663efbc26f2f74f9717437376bd4f04ca9",
+      "lines": 97,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_descomptes_usoc.php",
+      "sha": "0622b5cc0750049cdc5cf7af7f03cdb5c28fc9ed",
+      "lines": 98,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_docents.php",
+      "sha": "2f274c8423873231c61e3cfc00d667a879bcbc19",
+      "lines": 93,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament.php",
+      "sha": "f9f2de13d1077958865fe65152e0529a24a6f912",
+      "lines": 191,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament_automatic.php",
+      "sha": "9b291ea049abafcb4764ed295bb214669ff202b4",
+      "lines": 277,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+      "sha": "7927f38060a457d6834197e012cf0209501666b4",
+      "lines": 393,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament_regal.php",
+      "sha": "16af337d4b5037819b95364815b09e5dfe9bd30a",
+      "lines": 187,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament_regal_automatic.php",
+      "sha": "6f7c9e6cc0193df28dddd506c1cface9194781ef",
+      "lines": 143,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_efectuar_pagament_taller_automatic.php",
+      "sha": "5b1b8068e055516da24807623e3a7aec24ab31f2",
+      "lines": 206,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_info_cdd.php",
+      "sha": "4f147a06df4d3b3aafda1633cc667723f92cf161",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_inscripcio_afiliats.php",
+      "sha": "187ee8bdf0a9641f7167846bb6b739570fd441ad",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+      "sha": "1faf90c6bd6c7c194ebd24e105d92636f075eb03",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_inscripcio_taller.php",
+      "sha": "79015b2591211513dceb8a0efd4d1c6d44ac0224",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_inscripcions.php",
+      "sha": "73ed63519d737145d24f42560e7a58f580d631d4",
+      "lines": 91,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_inscripcions_tastets.php",
+      "sha": "55f346ec90f6d3e88124a4c55596e5e61cf8e852",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_jornada.php",
+      "sha": "63f9bf85dbeb5db1c7d592f42f305d8c07f32680",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_jornades.php",
+      "sha": "c1fd3bb28865cba1fbcdda8065f15dcf12a06761",
+      "lines": 103,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_nofollow.php",
+      "sha": "2038150ff654ffe3f7dde6f0466c6296c87ffffc",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pack.php",
+      "sha": "5d39cccf65503a9c2c4e444130f394b87bfa796c",
+      "lines": 116,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_packs.php",
+      "sha": "2dee9e13c164c1d7061a444e72837709f1ec1605",
+      "lines": 133,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pagament.php",
+      "sha": "6c9351a83cf5135991f931dd5e8d7ccaca7a4510",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pagament_automatic.php",
+      "sha": "d1a08e754ca2e19fc78b8040d3b75206e1b050ac",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pagament_grup_automatic.php",
+      "sha": "586cb764163e95a24ac9ce78201c7d0a09ecd2fc",
+      "lines": 87,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pagament_regal.php",
+      "sha": "8d41a5c8c8d501e389da561470008e6fad1293b6",
+      "lines": 94,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_pagament_regal_automatic.php",
+      "sha": "5520827888f185f7ae8926b8a70b82beca2218ed",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_perfil.php",
+      "sha": "7eca50a8dbe0f35195e787515958ec5f8db4aae9",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_perfils.php",
+      "sha": "afb6338d297166bf65e6051423fe5e7f0c08fa4e",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_regal.php",
+      "sha": "59d3deb55eacbec74bbb13019f12840cac94d2ec",
+      "lines": 102,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_sortejos.php",
+      "sha": "3f5152fc50e69bb051aa8b98b6184a04dd17823a",
+      "lines": 100,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_taller.php",
+      "sha": "af2e12d24fc32f8794a21b8b0784b3211ce349bd",
+      "lines": 111,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_tastet.php",
+      "sha": "788125a9d1a7f45a669b02bd3b127ec7e55b1f5f",
+      "lines": 101,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_tastets.php",
+      "sha": "656d94b8d73cb11d28b693dc1db33a942716b622",
+      "lines": 103,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_trobada.php",
+      "sha": "a7cf41b00d07aac7aeee1315c8b00da94fd89d43",
+      "lines": 100,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_trobades.php",
+      "sha": "20d44e433fc66539f7b1998640a6af0edfd3220b",
+      "lines": 103,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina_tutor.php",
+      "sha": "5e87584faa2eaccac6a4fd83f91d8f640dfe64df",
+      "lines": 106,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/agendes/afegir_calendari.php",
+      "sha": "8b089f9701a05c758e596b69035cb784a7d2415e",
+      "lines": 166,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/agendes/agenda.php",
+      "sha": "1035a1e667cc225243e3b8a5983149dc194614c7",
+      "lines": 236,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/agendes/calendari.php",
+      "sha": "783bf00fe9d4315b97c22621e4924d2a407ea5a0",
+      "lines": 254,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/alumnes/tutories.php",
+      "sha": "cea27b5445608c7a04963970f2bcc115df0310af",
+      "lines": 78,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/consulta-cobraments.php",
+      "sha": "c9ec5f5108ae250ea36e9709e6da7b014ebb8216",
+      "lines": 70,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/estat-laboral.php",
+      "sha": "865842e25dcc530f3393ba526c9355ee69741bfe",
+      "lines": 213,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/gestio-cobraments.php",
+      "sha": "3ab541e22db7f34b6aea0854e75e93f781ed5548",
+      "lines": 2446,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/consulta-alumnes.php",
+      "sha": "f17bf43b51335b827755af7a57cd3ca17b1b87c6",
+      "lines": 62,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/consulta-informes.php",
+      "sha": "8ff656ca48f2af255beb530740fcbbdc7cffce93",
+      "lines": 59,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/consulta-revisions.php",
+      "sha": "9103ac13fd7a862a60c89eb3f31af5e82651d944",
+      "lines": 59,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/contacte-prisma.php",
+      "sha": "322d03364f7a160f17fb07b772809151ba332dde",
+      "lines": 63,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/inici.php",
+      "sha": "64a32c1234067275f3f67313103d1905408d00e0",
+      "lines": 57,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/informes.php",
+      "sha": "04ff08d0295c4cf78a505b9c6e9535fd11881ee4",
+      "lines": 115,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/jasom.php",
+      "sha": "d883119fd6ed30cb35ebc9bb435bee3f090a8e75",
+      "lines": 2647,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/100_hores.php",
+      "sha": "82a39aeec451a722fbf0797258097d28577410cc",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/30_hores.php",
+      "sha": "64b2a4e2ca5c5c9f4f849123be17d71913c6bcf4",
+      "lines": 111,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/40_hores.php",
+      "sha": "42a17b905fb236c69f7da07be7802219632d8dbc",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/50_hores.php",
+      "sha": "a7810b85f391c9b8f25b0cefb8500bd8aa6def6e",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/60_hores.php",
+      "sha": "286ab2b6f1d8063826a7a6425bd48b0cbe5397cb",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/album.php",
+      "sha": "154decc4a404bb8975231be8679e69392a75b4f5",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/canva.php",
+      "sha": "61279b02c2b693a716b17ff8e325c1119f4eb182",
+      "lines": 111,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/cat.php",
+      "sha": "86e0c7931d348303808b898abb9aeb61d9897df1",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/dfd.php",
+      "sha": "5698088ba97d5b4001947ee770ad6758b660861f",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/eines.php",
+      "sha": "5bb9777b6887340509dd1f2d5a277f43e64d72cc",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/ged.php",
+      "sha": "2ada05922201d55cea86288f1336dd7084ef54d5",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/gust.php",
+      "sha": "f352ad23d55595172d3b5fec479eb17e48923540",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/htp.php",
+      "sha": "b8360260a413db97ca4044b667ca544f336ac903",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/ia.php",
+      "sha": "a586eb7f8f2d7d3e0cee14bcc2b56ae78808b035",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/sda.php",
+      "sha": "17d325605c10a96d85990f618691124f9bd886a5",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/sui.php",
+      "sha": "cfa2ca72abe67d27723e071ef8ef9364deeb71a9",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/tic.php",
+      "sha": "22ed3298cca77b94adc2d477b8274103b2998b38",
+      "lines": 113,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/README.md",
+      "sha": "d2b47cba4a7eb77b1b15633bc9935ff0ce9eb02e",
+      "lines": 91,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/.htaccess",
+      "sha": "b81ed24f7276215c81d82785c17fdcdf0de9994d",
+      "lines": 221,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/index.php",
+      "sha": "b35a3e9edc9d3cda58df78fda70a908ef2b3ab55",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/pagina.php",
+      "sha": "bf86117ab78d6900ead94f07a6127122c50ac944",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/ajax/mostrarSideBarMenu.php",
+      "sha": "c7c6c3254e47ab0441ef572f0486c19b19a388f4",
+      "lines": 189,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/ajax/mostrarSideBarMenu.php",
+      "sha": "08546469a4a3b86aac7f91e7a11c00f62cdf9768",
+      "lines": 283,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/calendar.min.js",
+      "sha": "1a2b1067f2bb3d5f3c2814ef2388452a8d36a9d3",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-a-punt-comencar.min.js",
+      "sha": "47e1b9339ac7f2ceb1f5324ad49fd3af835c23c2",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-aules-obertes.min.js",
+      "sha": "28eb0cafff2cf1bc6c698caf0111b3f530831fcc",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-ia.min.js",
+      "sha": "b41fc7da2b36da19a9074c817d8ee71702423f4f",
+      "lines": 2,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-presentacio-secretaria.min.js",
+      "sha": "b4614e076f54c4d3544121e12e0f5c5ea7e2b665",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-servei-atencio.min.js",
+      "sha": "e68d870de45e36792ab293b302984ffe84ba9554",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/comunicat-tancament-curs.min.js",
+      "sha": "b3a78193ac9eb2d91e70a9efa221769a6ee8c59c",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/curs-alta-modificar.js",
+      "sha": "4f746a73e6060f9f9bf0e82cc965b1792e72ccab",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/curs-mostrar-curs.js",
+      "sha": "43c12621465545534e638f204e0a7ab93ef9f9c6",
+      "lines": 795,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-afegir-modificar-edicions.js",
+      "sha": "4a27a02007bac6f3c6805c92feb0bcf58f19bdac",
+      "lines": 348,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-consulta-curs-campus.js",
+      "sha": "4f746a73e6060f9f9bf0e82cc965b1792e72ccab",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-consultar-cursos-mes.js",
+      "sha": "4f746a73e6060f9f9bf0e82cc965b1792e72ccab",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-consultar-edicions-curs.js",
+      "sha": "4f746a73e6060f9f9bf0e82cc965b1792e72ccab",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-cursos-oberts.js",
+      "sha": "92e8245572e9590c8cd409be2ab663ac71f611f3",
+      "lines": 160,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-fi-cursos-canviar-forums-debat-simple.js",
+      "sha": "684da7dd858a1368a514f66ee9787297a9325c32",
+      "lines": 120,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-fi-cursos-curs-superat-no-superat-curs-aula.js",
+      "sha": "3a9ed8f25b42811a856a21bfafe8ea8d75d626b7",
+      "lines": 835,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-fi-cursos-curs-superat-no-superat.js",
+      "sha": "3085a45e7afae3a42b0ea37f15716860bc4a27f9",
+      "lines": 596,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-fi-cursos-pujar-gtaf.js",
+      "sha": "2230e13e5439e447f2e0416db758e882ce8c434d",
+      "lines": 130,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-inici-cursos-comprovar-correus-diferents.js",
+      "sha": "7fc2cc18e519a8b080af31371e429912d1708ed5",
+      "lines": 212,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-inici-cursos-foto-perfil.js",
+      "sha": "85cd7b8e0dbd0525733a65d9f81bb13f02a4dff5",
+      "lines": 210,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-nous.js",
+      "sha": "f5563fa6a6759b4f0faed30eea62be3cbb7db16e",
+      "lines": 208,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.js",
+      "sha": "b58daaf42dfdd3e409a437e723c4c2988a2e5b50",
+      "lines": 237,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.js",
+      "sha": "72064c4553be9f1767ecd73d13a070e387638f3d",
+      "lines": 202,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-previ-inici-cursos-duplicats.js",
+      "sha": "c617147e97194f0b52d0f3910b6cd5c77caec2c6",
+      "lines": 48,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-previ-inici-cursos-estat-cursos.js",
+      "sha": "2a519e129dce66ce02599c5119da2f6fbc19cf0c",
+      "lines": 267,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-previ-inici-cursos-proposta-tutoritzacio.js",
+      "sha": "92bf2e0a257c8be48515acb2f130944c6b107d56",
+      "lines": 403,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-ultimes-tasques-bloquejar-cursos.js",
+      "sha": "868e9c428e480493a9f597c7afc17226ebc57cba",
+      "lines": 125,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-ultimes-tasques-curs-superat.js",
+      "sha": "4e8746aebcce07a644bb530164d1f1775e5fc6be",
+      "lines": 123,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-ultimes-tasques-fer-informes-educacio.js",
+      "sha": "40add0dd5a8bd383ddfbef57cf125646ea0f6edc",
+      "lines": 186,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/cursos-ultimes-tasques-fer-informes-fiss.js",
+      "sha": "6307ac1f59856edea5d3451235b004b8e3f95b7a",
+      "lines": 186,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/dades-nombre-alumnes.js",
+      "sha": "846759c8852353958137583307c9d7f961967f30",
+      "lines": 119,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/inici.min.js",
+      "sha": "16675eeecee82cec89b4a24d0352f6aa9870184e",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/mailing-calendar.min.js",
+      "sha": "f9ad5a42b5c80cda4bdcd7558e725f34dbe66654",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/marqueting-calendar.min.js",
+      "sha": "83d096e40d56d5a1e447c3f43dd6e3321d322491",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/perfil-info.js",
+      "sha": "4536986f0008001c0eea4949a24546d39e6b5259",
+      "lines": 145,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/tutors-confirmacio-tutoritzacio.js",
+      "sha": "2353e457516d0d32448332fcf7b7b9e954881b7c",
+      "lines": 183,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/tutors-dades.js",
+      "sha": "4f746a73e6060f9f9bf0e82cc965b1792e72ccab",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/tutors-proposta-tutoritzacio.js",
+      "sha": "92bf2e0a257c8be48515acb2f130944c6b107d56",
+      "lines": 403,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-creacio-curs-imatges.js",
+      "sha": "33e14e1c3c27c7586eae4fd731968898395e6a73",
+      "lines": 61,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-creacio-curs-nou-curs.js",
+      "sha": "238952d223321fcb37d457cd8012ea2e5b52545b",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-cursos-disponibles-imatges.js",
+      "sha": "238952d223321fcb37d457cd8012ea2e5b52545b",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-cursos-disponibles-informacio.js",
+      "sha": "238952d223321fcb37d457cd8012ea2e5b52545b",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-sliders-imatges.js",
+      "sha": "238952d223321fcb37d457cd8012ea2e5b52545b",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-sliders-informacio.js",
+      "sha": "238952d223321fcb37d457cd8012ea2e5b52545b",
+      "lines": 46,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-trobades-linia-avis-pre-trobada.js",
+      "sha": "10e434e14e40335e066c2fd9da7abebc25292d33",
+      "lines": 84,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-trobades-linia-resum.js",
+      "sha": "f038796ffc301c42cd8b91c0cc2576e4b7e0da8b",
+      "lines": 23,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/web-trobades-linia.js",
+      "sha": "f20137f75b23d5e628193cdac965d11628cd742b",
+      "lines": 43,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/xarxes-calendar.min.js",
+      "sha": "b678a376eea4fd40efe97d1a93ac0ef88b29df33",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/xarxes-mensual.js",
+      "sha": "b4103c9f814fa717e2a9d8c6365dbb8b40e6ad6e",
+      "lines": 253,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCDD.min.js",
+      "sha": "bf2f70abfaa15ac17f94eead0163fd7c03ba5f85",
+      "lines": 359,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarContacte.min.js",
+      "sha": "29cecf8d615d8a2ec48aafc4ed0ee555abf6bdd9",
+      "lines": 500,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursos.min.js",
+      "sha": "5fb2f6e25cc7a5196bdd51f8b09611d66165521d",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosPostLoad.min.js",
+      "sha": "d0ea68cd09080d9f60b439a66ecab5afe2f56294",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosEscolaEstiu.min.js",
+      "sha": "996a2b8372a7bf42a896d1aa1c809f71940f184f",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosPostLoadEscolaEstiu.min.js",
+      "sha": "d0ea68cd09080d9f60b439a66ecab5afe2f56294",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosEstiu.min.js",
+      "sha": "f98ab9962a795bddad22fb3eebd34ead5436e936",
+      "lines": 387,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosEstiuPostLoad.min.js",
+      "sha": "3dd1a8fe0fa275cf2ab41a29ef2bc3c1ab71cbfc",
+      "lines": 361,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosOnlyEdicionsEstiu.min.js",
+      "sha": "49ef2d0e704f2f2afbc70092d8f3182bf41e70fa",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosPostLoadOnlyEdicionsEstiu.min.js",
+      "sha": "d0ea68cd09080d9f60b439a66ecab5afe2f56294",
+      "lines": 1,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosSenseEdicionsEstiu.min.js",
+      "sha": "97ad1308fa29af39b5877d3f7616fdd5b0c58c63",
+      "lines": 431,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosPostLoadSenseEdicionsEstiu.min.js",
+      "sha": "b70460efd0eb9e57a4832a0f4beeba97900cf911",
+      "lines": 373,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarCursosSubvencio.min.js",
+      "sha": "64f3dd29d4d9118a3d36de48c6344e20915d6322",
+      "lines": 345,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarInfoCDD.min.js",
+      "sha": "bc24d56410535598ca416c448d53e3c7f5c0e8d8",
+      "lines": 249,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarPerfil.min.js",
+      "sha": "05dcbf05914dc49ba3af6e21781c5353f85c8576",
+      "lines": 247,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarPerfils.min.js",
+      "sha": "f91f6fcb221beb06f1341993b7993310cc593f90",
+      "lines": 376,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarSortejos.min.js",
+      "sha": "9df041d316dabbab72ed8556d3261cb1ce97a039",
+      "lines": 345,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarTrobada.min.js",
+      "sha": "4c8141d949bf64bbc4d278850b31def20c09c48e",
+      "lines": 539,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/alumnes/js/tutoria.js",
+      "sha": "f34b8807d9c42171835f940bdeec286eeee69438",
+      "lines": 183,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/js/general.js",
+      "sha": "e253d11bd81eb2c597431efb8dd8931a19289381",
+      "lines": 466,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/js/consulta-cobraments.js",
+      "sha": "09dcabcd28faa7b7110763ac4a2771bd10b07ae3",
+      "lines": 156,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/js/estat-laboral.js",
+      "sha": "905db65081c39723ce2ceb7b35ebc02f7b35c991",
+      "lines": 106,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/js/gestio-cobraments.js",
+      "sha": "e8aacce3c7018bf6c5fc4e6f87dc98a636c3c9e0",
+      "lines": 97,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/general.js",
+      "sha": "bdb86d4f57a7bcb5104db49e64b85e827ce5c60b",
+      "lines": 471,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/consulta-alumnes.js",
+      "sha": "4d021e131afc8d32dc60cfdd190f250d30f53135",
+      "lines": 170,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/consulta-informes.js",
+      "sha": "41d064245bcd2be06b0788d66b863955566c7a75",
+      "lines": 37,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/consulta-revisions.js",
+      "sha": "41d064245bcd2be06b0788d66b863955566c7a75",
+      "lines": 37,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/contacte-prisma.js",
+      "sha": "3db32cb5357a4b93de8a61fa8e1a4d1b137c133d",
+      "lines": 267,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/js/inici.js",
+      "sha": "204aad4eba31f051d11f64d7f08519df916741bf",
+      "lines": 41,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/js/validar_informes_qualificador.js",
+      "sha": "8f3abd3596e324543d4d31498dd736b9ea2fa6c4",
+      "lines": 242,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/js/revisions.js",
+      "sha": "f12b3222d4c70e2376d8f8602a1bc7ebb541f061",
+      "lines": 452,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarHome.min.js",
+      "sha": "5b1ffa7a0fb0a39424fdc36ea2b091d0ab19c394",
+      "lines": 698,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/js1619773569/mostrarHomePostLoad.min.js",
+      "sha": "804234420ae36f73d267466ae1c9bb77907b837b",
+      "lines": 393,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/access.js",
+      "sha": "129e1a20066a322dab1dfea4c89f9eeea36fbcd9",
+      "lines": 50,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/contacte.js",
+      "sha": "ceceff11a2e7752c44fdee3fd25f0883229dead1",
+      "lines": 404,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/cursos-no-he-realitzat.js",
+      "sha": "a651ea0d615f7fa0c3da4608e3065830b2c3e062",
+      "lines": 42,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/dades-personals.js",
+      "sha": "8ffb8f0b4695d3c2ef635a895953e00253e2b8cf",
+      "lines": 355,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/general.js",
+      "sha": "a71b2d03de391547d92e889b5b83d07230835ec9",
+      "lines": 465,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/inici.js",
+      "sha": "9d39af94ef02db8ecc29df0b0f7e00e0c324f6cb",
+      "lines": 36,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/js/meus-cursos.js",
+      "sha": "3e836b1d944dac34d5dc949d11177c941973c704",
+      "lines": 409,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/mostrarMain.php",
+      "sha": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+      "lines": 96,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/mostrarMain_v5.php",
+      "sha": "346b3b85f4b514e422084e74eae1928a0c1e6068",
+      "lines": 92,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/ajax/mostrarMain.php",
+      "sha": "65cea5be39689f8f28bfb49cb639b2cf26bb4f63",
+      "lines": 106,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/IntranetAlumne.php",
+      "sha": "34627ef82f2502aeb47eaad95314cb43f5fe1e77",
+      "lines": 3530,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/IntranetTutor.php",
+      "sha": "f705edef88c8a722753d2f894ec27327b609965f",
+      "lines": 2650,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/consultes/ajax/mostrarMain.php",
+      "sha": "043685c6f31a435f57493bff8360096337ee87f9",
+      "lines": 121,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/mostrar_pagina_trobada.php",
+      "sha": "bab9c2e4e138b739fed5cf574544d67af0894e39",
+      "lines": 38,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/afegeix_usuari_mailing_trobada.php",
+      "sha": "9b606d5b518efc8da6ececb7337dec763c43e882",
+      "lines": 33,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-alumne-actual/ajax/cursos/solicitaAccesAulaOberta.php",
+      "sha": "2ac6c13d213fdf13c940688bc40ef7a3ae9cc06b",
+      "lines": 28,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "sha": "95a4946ee5c618e4d7ef20e6c5daedafc9b71890",
+      "lines": 39369,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/devolper-calendar.php",
+      "sha": "680c8f5b526fdd884e5492ccf2462e22f04cdc07",
+      "lines": 52,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/tutors/calendari/agenda.php",
+      "sha": "0c494c897a946f324600ff07e6eb55550442c842",
+      "lines": 175,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/tutors/calendari/afegir_calendari.php",
+      "sha": "327c6ea856a041292a629347fef081a7ae709c18",
+      "lines": 164,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php",
+      "sha": "6edd64aeeb10e3f0ce5ff7555a0f7b82abe79c66",
+      "lines": 219,
+      "verification": "latin1-reconstructed-and-hash-verified"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/tutors/calendari/calendari2.php",
+      "sha": "4284bb68cb85dd5d7382d63adf60ceecebf8ed8b",
+      "lines": 175,
+      "verification": "latin1-reconstructed-and-hash-verified"
+    },
+    {
+      "path": "00-control/revisio-codi-drive-2026-09-25/informe.md",
+      "sha": "2607d0dbf73236a5cbd5bbce6a9bae71f3a511f9",
+      "lines": 59,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/agendes/agenda_option2.php",
+      "sha": "e6797463b34f72d40efdc8efb61e799ea84bed8c",
+      "lines": 176,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/agendes/calendari2.php",
+      "sha": "8bb4a84f7c5f50e301febab35c9c46f6d51d80b4",
+      "lines": 237,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_2-TUTORES-GED.php",
+      "sha": "4b5355bab1a24c47b58af659708cb6bc865685c7",
+      "lines": 2397,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_AMB_MINIMS_15.php",
+      "sha": "4bfdce7b284132264c0dd0dd17449ab6754d00fd",
+      "lines": 2419,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/aco.php",
+      "sha": "8ec39a53f081998a9b37a0c6441ce69f8602d6e3",
+      "lines": 1922,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/acre.php",
+      "sha": "2ae2c6768f3558d8513fb226b92ea215ddb785ba",
+      "lines": 2472,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/adop.php",
+      "sha": "a8811720e96d78f6d0be496e2bd4bd0b406c1333",
+      "lines": 2939,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/agc.php",
+      "sha": "b0e561e91b860ab257168fabdbf4569847eee988",
+      "lines": 2350,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/album.php",
+      "sha": "739ddd88ecf8bc7d9e8de6b2374cb8e070c7e9de",
+      "lines": 1938,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/art.php",
+      "sha": "3f6cee46a31f3518837ce46689b29dc73869ee31",
+      "lines": 2440,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/audoc.php",
+      "sha": "ccda04565629a481dbe5e4b1fe3486dee678e43f",
+      "lines": 2059,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/bull.php",
+      "sha": "c3ff43b8b81265dc297925132206995d3c4b5c24",
+      "lines": 2663,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/canva.php",
+      "sha": "9029f1713375c70c68542d3f00b6e260cc911847",
+      "lines": 2148,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/cat.php",
+      "sha": "76c595e679208269acd5df871fe8697f64196ec9",
+      "lines": 2840,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/cemi.php",
+      "sha": "525900194879748504d0ee71f3767bec883ca541",
+      "lines": 2756,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/clee.php",
+      "sha": "b0d58a45725a6f688b9ad767a63cffae2293087b",
+      "lines": 2643,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/cnv.php",
+      "sha": "a7896a6103abf2a3f1fba9cd08f6552c638a3dbb",
+      "lines": 2989,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/coa.php",
+      "sha": "5d2b19838b363a977a1aa2afc9fd43a4b50dcfb0",
+      "lines": 2435,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/dam.php",
+      "sha": "34060c4413868de5e61c525f2bcb601ef2a96792",
+      "lines": 2643,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/dfd.php",
+      "sha": "5e51f48bf96cfa17a684934e4f58d157e1b4d58f",
+      "lines": 2809,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/dib.php",
+      "sha": "c15fbb148414aabf59d1b7e0cf22cbf75e4ea669",
+      "lines": 2300,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/dol.php",
+      "sha": "678e866e3a3ac5c2c40ffac45f3ad7be8d4ab1bb",
+      "lines": 2350,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/edem.php",
+      "sha": "1b9907a0a506647c93c1de20302999d7523a9ae6",
+      "lines": 3223,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/eidoc.php",
+      "sha": "ccda04565629a481dbe5e4b1fe3486dee678e43f",
+      "lines": 2059,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/eines.php",
+      "sha": "cf684b3b099fbcbef87fa76090fc1f4a7b26c077",
+      "lines": 2197,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/fang.php",
+      "sha": "efedecd7f4300024b032ab904302513e6aa7e0fe",
+      "lines": 2301,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/fon.php",
+      "sha": "9a21fa5a6fd4a3d2ef1177b2854e2f1cf9602e6d",
+      "lines": 2432,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/ged.php",
+      "sha": "7f6510c36aa4870063e9d362f56b48f101f38af0",
+      "lines": 1653,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/gest.php",
+      "sha": "5d0366493a78d620090db92c5e8a78fe8535e11b",
+      "lines": 2360,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/gust.php",
+      "sha": "afaadc8a2e88ac216c1dcb169289cb491e9e04e5",
+      "lines": 2189,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/htp.php",
+      "sha": "65879678c826b3a3ccb6d8e710955a9ef4311d1d",
+      "lines": 2806,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/ia.php",
+      "sha": "3be2ae5488ba3d19ad51db4471c56ea5c9bbbdfd",
+      "lines": 3308,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/intel.php",
+      "sha": "140452ef787b28eb5972e1e197357fe91da4296a",
+      "lines": 2618,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/ling.php",
+      "sha": "1724280f968f01c79886ce55d35aa1eb10fd26dd",
+      "lines": 2474,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/logo.php",
+      "sha": "32f61eaa49f21d3d48d928b92da6c59f8978befb",
+      "lines": 2827,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/mans.php",
+      "sha": "3d5e352bc1007e4481739aad8a6c2c00b32d7f82",
+      "lines": 2578,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/matinf.php",
+      "sha": "f3da1d460d690edf2658fd8be1714d26986a91df",
+      "lines": 2388,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/med.php",
+      "sha": "b0c06b74d831ca8e9f5b4815efdbbfce91bfbfa8",
+      "lines": 2478,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/micro.php",
+      "sha": "eb346bcd8a00021fe4020520524384a9ba0e84bb",
+      "lines": 2199,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/mpia.php",
+      "sha": "e824f4b5768de1f74a6db281612c5da59515fdee",
+      "lines": 2465,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/neuro.php",
+      "sha": "3b27d931888122351733be0b070d6e428805187f",
+      "lines": 2766,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/ort.php",
+      "sha": "ef13ec994c7f98b870d74cad41abf292898beaa5",
+      "lines": 2342,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/pnl.php",
+      "sha": "0f16a08b01bc151bb20672a714dbb2611d293424",
+      "lines": 2249,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/primat.php",
+      "sha": "6e393f25f6760a8962099cd21e59df727aaf65b2",
+      "lines": 2435,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/proj.php",
+      "sha": "62c8ff45a60140d24399b7ee1fec9260671ace42",
+      "lines": 3870,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/reg.php",
+      "sha": "d8a5370d3e5c88f8c029ed77b54a9414a6ef8fd4",
+      "lines": 3226,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/regin.php",
+      "sha": "13744bd4e257c91a97a6e53e3f09f632bcd4d8fa",
+      "lines": 2437,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/relax.php",
+      "sha": "b77c76bb453ca19d78d942ba81260c31cdb4b026",
+      "lines": 2391,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/rep.php",
+      "sha": "d92d777462264f5ab86c48bca3eed7fcacec79f4",
+      "lines": 2298,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/sda.php",
+      "sha": "7bb0ec0b63ca32418b674b06979732a191bdd720",
+      "lines": 1611,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/sist.php",
+      "sha": "b56646c350ab34b2e1bd3c7658255afe1d778380",
+      "lines": 2712,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/sui.php",
+      "sha": "bf0f927cc3f1b12c75b01be17f5d9928c4500ff8",
+      "lines": 1745,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/tea.php",
+      "sha": "c185105b268e9764d40b4f2dcdaf1d3244390cd3",
+      "lines": 2969,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/tel.php",
+      "sha": "e5a076398c5468e5c78d61e9878e1294e8730f91",
+      "lines": 2738,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/tsa.php",
+      "sha": "24e0f0d26ea6a5409fb5e483bc71e099fbddf8a4",
+      "lines": 3596,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/tut.php",
+      "sha": "24363bb8fa4cfa0f30aee67fb29482412a2c7db3",
+      "lines": 2062,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/informes/veu.php",
+      "sha": "de98c6ce774396a06396f95f3397c59aa78478d2",
+      "lines": 2013,
+      "verification": "utf8"
+    },
+    {
+      "path": "codi-drive/intranet-collaboradors/revisions/100_hores_2.php",
+      "sha": "6022c724d52893d7ed2ef9a7abdd97f19a50ef35",
+      "lines": 113,
+      "verification": "utf8"
+    }
+  ],
+  "verifiedUCDocuments": 393
+}
