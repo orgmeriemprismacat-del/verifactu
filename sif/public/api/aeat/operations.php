@@ -167,6 +167,11 @@ try {
     }
 
     throw SifException::validation('Unknown AEAT operations action');
-} catch (\Throwable $exception) {
+} catch (SifException $exception) {
     JsonResponse::fromThrowable($exception);
+} catch (\Throwable $exception) {
+    JsonResponse::send([
+        'ok' => false,
+        'error' => 'SIF AEAT operation failed',
+    ], 500);
 }
