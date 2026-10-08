@@ -89,6 +89,8 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString("'required_checks' => \$requiredChecks", $api);
         Assert::stringContainsString("&& \$schemaReady", $api);
         Assert::stringContainsString("&& \$scopeReady", $api);
+        Assert::stringContainsString('catch (SifException $exception)', $api);
+        Assert::stringContainsString("'SIF AEAT operation failed'", $api);
         Assert::stringContainsString('requiredChecks.has(key)', $js);
         Assert::stringContainsString("'N/A'", $js);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
