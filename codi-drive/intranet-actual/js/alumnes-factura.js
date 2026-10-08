@@ -338,6 +338,9 @@ function cercarFacturesLlegat(dni, email, factRel, factNum, generation) {
 	var request = $.ajax({
 		url: path + "alumnes/consultaUsuarisFacturaRelacionada.php",
 		method: "POST",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: {
 			dni : dni,
 			email : email,
@@ -871,6 +874,9 @@ function mostraLlistatUsuaris(dnies, orderby, asc) {
 	var request = $.ajax({
 		url: path + "alumnes/mostrarTaulaUsuaris2.php",
 		method: "POST",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: {
 			dnies : dnies,
 			orderBy : orderby,
@@ -913,6 +919,9 @@ function cercarUSuari(dniUser) {
 	var request = $.ajax({
 		url: path + "alumnes/mostrarTotesFacturesUsuari_Factures.php",
 		method: "POST",
+		headers: {
+			"X-Requested-With": "XMLHttpRequest"
+		},
 		data: {
 			dni : dniUser,
 			cercaPer : cercaPer
