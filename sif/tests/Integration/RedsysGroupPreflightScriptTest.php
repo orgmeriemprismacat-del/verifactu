@@ -70,4 +70,47 @@ final class RedsysGroupPreflightScriptTest
             Assert::fail('Group preflight must not emit invoices or payments.');
         }
     }
+
+    public function testPreproductionVerifierRequiresCommercialEvidence(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/scripts/verify-redsys-group-preproduction.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read Redsys group verifier');
+        }
+
+        foreach ([
+            'environment_is_test_or_preproduction',
+            'preflight_exit_zero',
+            'preflight_ok',
+            'intent_group_present',
+            'notification_validated',
+            'intent_notification_identity_match',
+            'commercial_operation_staged',
+            'commercial_lines_staged',
+            'process_has_invoice_identity',
+            'process_has_payment_identity',
+            'operation_linked_to_invoice',
+            'invoice_issued_and_paid',
+            'commercial_lines_materialised',
+            'single_confirmed_redsys_charge',
+            'legacy_sync_executed',
+        ] as $check) {
+            Assert::stringContainsString("'" . $check . "'", $source);
+        }
+
+        Assert::stringContainsString(
+            '/scripts/process-redsys-group.php',
+            $source
+        );
+        Assert::stringContainsString(
+            'operation_line_invoice_link',
+            $source
+        );
+        Assert::stringContainsString(
+            '[--execute] [--sync-legacy]',
+            $source
+        );
+    }
 }
