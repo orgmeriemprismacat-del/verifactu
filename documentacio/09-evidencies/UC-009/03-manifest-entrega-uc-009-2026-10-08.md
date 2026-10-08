@@ -23,7 +23,7 @@
 | UML classes | LLEST | ACTUAL/FINAL alineat |
 | UML seqüències | LLEST | ACTUAL/FINAL + TEST/PROD/release |
 | UML activitats | LLEST | ACTUAL/FINAL + pàgines/apartats |
-| Traçabilitat | LLESTA | GAP09-01…38, amb estat actual |
+| Traçabilitat | LLESTA | GAP09-01…47, amb estat actual |
 | Proves escrites | LLESTES | inclòs hardening PR #213 |
 | CI històric | ACREDITAT | PR #133/#184/#192 |
 | CI HEAD #213 | NO EXECUTAT | GitHub Actions acaba abans de crear passos |
