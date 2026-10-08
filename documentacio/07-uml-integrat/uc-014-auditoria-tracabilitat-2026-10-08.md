@@ -211,6 +211,20 @@ Ordre de confiança:
 
 El fallback valida signatura i context abans d'efectes i, a la branca 08/10, serialitza tots els callbacks autoritzats amb named lock global, deduplica `num_comanda=DS_ORDER` sota el lock i encapsula els efectes DB en transacció. Els correus no s'envien dins la transacció: es difereixen fins després del `COMMIT` i de l'alliberament del lock; si fallen, es registra l'error sense revertir la persistència econòmica. No es pressuposa cap `UNIQUE` inexistent. El preflight exigeix engine transaccional per `factures` i `inscripcions`; fins acreditar-ho a l'entorn, aquest hardening queda `IMPLEMENTAT / NO VERIFICAT`. El correu legacy continua sense retry durable; el model FINAL és UC-058/outbox.
 
+### P1-H — worker Redsys sense fencing de claim ni contracte complet CURS
+
+La dependència compartida UC-052 permetia que un worker A, recuperat com a obsolet i substituït per B, executés posteriorment `markProcessed/markRetry/markIncident` perquè els UPDATE només filtraven `ID + STATUS=PROCESSING`. També es podia marcar un job CURS `PROCESSED` amb un resultat sense `UUID_FACTURA` o `UUID_PAYMENT`.
+
+**Correcció al PR #227:**
+
+- `markProcessed`, `markRetry` i `markIncident` exigeixen `LOCKED_BY + ATTEMPTS` del claim vigent;
+- una pèrdua de propietat llança `StaleRedsysJobClaimException`;
+- `RedsysCallbackWorker` converteix aquesta situació en `STALE_ATTEMPT` sense reclassificar el job ni obrir una incidència falsa;
+- per `SOURCE_TYPE=CURS`, el worker exigeix `ok=true`, `uuid_factura` i `uuid_payment` abans de `PROCESSED`; un resultat incomplet passa a `INCIDENT`;
+- proves noves cobreixen worker A obsolet vs worker B i resultat CURS incomplet.
+
+Això és **IMPLEMENTAT A BRANCA / PENDENT D'EXECUCIÓ EFECTIVA DEL GATE**.
+
 ## 6. UML/traçabilitat reconciliats
 
 Actualitzats el 08/10:
