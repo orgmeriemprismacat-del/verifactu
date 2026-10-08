@@ -21,7 +21,7 @@ try {
 
     (new SifLegacyInvoiceMutationGuard())->assertLegacyMutationAllowed($user, (int) $id);
 
-    echo $intranet->modalConsultaInformacio_Factures((int) $id);
+    echo $intranet->modalConsultaInformacio_Factures((int) $id, true);
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
     http_response_code($code >= 400 && $code <= 599 ? $code : 500);
