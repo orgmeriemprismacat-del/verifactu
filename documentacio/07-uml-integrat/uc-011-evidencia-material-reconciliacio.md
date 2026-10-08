@@ -116,7 +116,7 @@ Si falla qualsevol punt, `materially_reconciled=false` i `fully_reconciled=false
 
 1. Importar/custodiar la factura i original.
 2. Executar inventari sense evidència material.
-3. Recollir `uuid_factura`, `sif_material_hash` i hash de l'original verificat.
+3. Recollir `uuid_factura`, `legacy_material_hash`, `sif_material_hash` i hash de l'original verificat.
 4. Revisar l'original/font acreditada contra l'estat SIF.
 5. Crear i aprovar el JSON d'evidència.
 6. Desar-lo privat i immutable.
@@ -153,4 +153,4 @@ Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació mate
 
 **L'evidència no substitueix l'original.**
 
-L'evidència material només és vàlida mentre l'original segueixi custodiat (`ARCHIVED` + `STORAGE_REF`), passi SHA-256 i el `sif_material_hash` actual sigui el mateix que es va revisar. Un canvi posterior de fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
+L'evidència material només és vàlida mentre l'original segueixi custodiat (`ARCHIVED` + `STORAGE_REF`), passi SHA-256, el `legacy_material_hash` actual continuï sent el revisat i el `sif_material_hash` actual sigui el mateix. Un canvi posterior a la font llegada, fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
