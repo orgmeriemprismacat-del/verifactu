@@ -78,8 +78,18 @@ final class FiscalCorrectionIntranetProxyContractTest
 
         Assert::stringContainsString('SIF_UC074_CLASSIFICATION_UI_ENABLED', $page);
         Assert::stringContainsString('SIF_UC074_CLASSIFICATION_UI_ROLES', $page);
+        Assert::stringContainsString('SIF_UC074_CLASSIFICATION_WRITE_ROLES', $page);
         Assert::stringContainsString('SifAuthenticatedActor::fromUser', $page);
         Assert::stringContainsString('array_intersect', $page);
+        $uiRoleBlockStart = strpos($page, '$configuredUc074UiRoles');
+        $uiRoleBlockEnd = strpos($page, 'try {', $uiRoleBlockStart === false ? 0 : $uiRoleBlockStart);
+        $uiRoleBlock = $uiRoleBlockStart === false || $uiRoleBlockEnd === false
+            ? ''
+            : substr($page, $uiRoleBlockStart, $uiRoleBlockEnd - $uiRoleBlockStart);
+        if ($uiRoleBlock === '' || str_contains($uiRoleBlock, 'SIF_RECTIFICATION_WRITE_ROLES')) {
+            Assert::fail('UC-074 UI roles must not inherit UC-005 rectification roles');
+        }
+
         Assert::stringContainsString('window.sifUc074ClassificationConfig', $page);
         Assert::stringContainsString('uc074ApproveFiscalRectification', $javascript);
         Assert::stringContainsString('sifClassificarCorreccioFiscal.php', $javascript);
