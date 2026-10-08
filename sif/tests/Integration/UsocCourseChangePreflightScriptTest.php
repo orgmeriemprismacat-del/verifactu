@@ -103,6 +103,8 @@ final class UsocCourseChangePreflightScriptTest
             'SIF_INTERNAL_USOC_SIGNED_PATH',
             'SIF_INTERNAL_API_KEY_ID',
             'SIF_INTERNAL_API_SECRET',
+            'SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED',
+            'SIF_USOC_UI_ENABLED',
             'SIF_USOC_MANAGE_ROLES',
             'SIF_USOC_ENTITY_NAME',
             'SIF_USOC_ENTITY_NIF',
