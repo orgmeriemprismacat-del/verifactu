@@ -75,6 +75,7 @@ Per CURS normal:
 - retry amb DS_ORDER diferent entra en conflicte;
 - si ja existeix callback per aquella intenció, no es crea/reobre un cobrament: 409 fins que es reconciliï l'estat;
 - una intenció caducada no es reemplaça silenciosament: requereix reconciliació.
+- una intenció amb `STATUS` diferent de `PENDING` (per exemple `FAILED`) no es reutilitza encara que no existeixi callback local: 409 fins reconciliació.
 
 Alumne PrisMa manté el seu staging especial existent.
 
@@ -117,6 +118,7 @@ Així un retry fiscal o una segona clau no pot facturar dues vegades el mateix e
 - callback ja rebut + legacy encara no avançat -> 409.
 - després que `PAGAMENT` avança, una nova fracció crea una nova operació/intenció.
 - DS_ORDER invàlid fa rollback també del staging comercial.
+- intenció ja marcada `FAILED`, sense callback local, no pot tornar a utilitzar-se.
 - `RedsysInvoicePayloadBuilder` recupera la línia comercial des de la intenció i crea `operation_line_invoice_link`.
 
 ## 6. Abast
