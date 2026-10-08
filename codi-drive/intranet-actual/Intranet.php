@@ -35883,7 +35883,6 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 					$nomTo = $nomTutor." ".$cognomsTutor;
 					$correuTo = $mailPrsimaTutor;
-					$correuTo = "merimari051094@gmail.com";
 
 					//enviar un email  de confirmacio a la persona que ha fet la compra
 					$mailTut = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
