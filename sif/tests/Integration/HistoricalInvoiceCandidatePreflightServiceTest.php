@@ -51,6 +51,26 @@ final class HistoricalInvoiceCandidatePreflightServiceTest
         )->fetchColumn());
     }
 
+    public function testCandidatePreflightRejectsSameKeyWithDifferentMaterialPayload(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->import($db, $this->input());
+
+        $candidate = $this->input();
+        $candidate['billing']['name'] = 'Client Historic Diferent';
+
+        $error = Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoiceCandidatePreflightService(
+                new HistoricalInvoicePayloadBuilder()
+            ))->check($db, $candidate),
+            409
+        );
+
+        Assert::stringContainsString('payload', strtolower($error->getMessage()));
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testCandidatePreflightRejectsLegacyOriginOwnedByAnotherInvoice(): void
     {
         $db = TestDatabase::fresh();
