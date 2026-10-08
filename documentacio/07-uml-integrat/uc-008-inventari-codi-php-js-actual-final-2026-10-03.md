@@ -16,8 +16,11 @@ Aquest inventari respon de forma explícita a la pregunta de si l'UC-008 disposa
 | Peça | Fitxer real | Blob SHA verificat | Estat |
 | --- | --- | --- | --- |
 | Servei lifecycle | `sif/src/Service/IncidentLifecycleService.php` | `1def8ffda4662433af23926052ef1bdc07a8b629` | IMPLEMENTAT |
-| Capçalera incidència | `sif/src/Repository/IncidentRepository.php` | `0092dd910dc23b4e556996d91bd8f8d27a99dd29` | IMPLEMENTAT |
+| Capçalera incidència | `sif/src/Repository/IncidentRepository.php` | `5f94aa0d98dfdbdc10b1471abe15539714e850a4` | IMPLEMENTAT |
 | Journal append-only | `sif/src/Repository/IncidentActionRepository.php` | `6adebadef1ee4990d306c52a7c8137343581f57c` | IMPLEMENTAT |
+| Lifecycle + alta journalitzada | `sif/src/Service/IncidentLifecycleService.php` | `80cbf954172f839bfa480548b0b057e5a560be56` | IMPLEMENTAT |
+| Document worker → incident OPEN | `sif/src/Service/FiscalDocumentJobProcessor.php` | `1377b24dfd826572e508c05e224333f5eb5fb642` | IMPLEMENTAT |
+| AEAT worker → incident OPEN | `sif/src/Service/FiscalQueueProcessor.php` | `2a786e7c8482281aca991efd4f219785e596f155` | IMPLEMENTAT |
 | API interna | `sif/public/api/incidents/manage.php` | `0cdb49140f8eaa9ae5c45febd11a4bc3bde55773` | IMPLEMENTAT |
 | Migració lifecycle | `sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql` | `f46960e3f1e831b1bda3584bd7b0ccf26fda1703` | IMPLEMENTAT |
 
@@ -85,10 +88,10 @@ La frontera està ben separada:
 
 | Origen | Fitxer principal | Blob SHA verificat / estat |
 | --- | --- | --- |
-| Redsys retries/conflictes | `sif/src/Service/RedsysCallbackWorker.php` | `122f305eec4303619ad53d0a647b07c201e9b409` · IMPLEMENTAT |
+| Redsys retries/conflictes | `sif/src/Service/RedsysCallbackWorker.php` | `af7550872bb1a36eddfa392954435ba3481b31f6` · IMPLEMENTAT |
 | AEAT/review/dead-letter | `sif/src/Service/FiscalQueueProcessor.php` | IMPLEMENTAT i cobert per la documentació/CI UC-008/UC-009 |
 | Reconciliació AEAT review | `sif/src/Service/AeatReviewReconciliationService.php` | `d47c97e227558e4092b3f001b1f2e458975a0656` · IMPLEMENTAT · stale-cycle fail-closed |
-| Repositori incidència / legacy AEAT | `sif/src/Repository/IncidentRepository.php` | `0092dd910dc23b4e556996d91bd8f8d27a99dd29` · IMPLEMENTAT · stale-cycle fail-closed |
+| Repositori incidència / legacy AEAT | `sif/src/Repository/IncidentRepository.php` | `5f94aa0d98dfdbdc10b1471abe15539714e850a4` · IMPLEMENTAT · stale-cycle fail-closed |
 
 `RedsysCallbackWorker` ha estat revalidat i ara usa la via canònica `openDetailedWithJournal()` per garantir capçalera + `OPEN` immutable. Les proves de regressió afegides comproven:
 
@@ -185,3 +188,13 @@ La reauditoria posterior ha detectat URLs absolutes de producció incompatibles 
 L'últim baseline global verd anterior al hardening continua sent el run `37240661111` del 04/10/2026, amb **1343 passed / 0 failed**. Els workflows del PR #236 han finalitzat en pocs segons sense cap step disponible, igual que els workflows recents de `main`; per tant, l'estat correcte és **CI no executable / pendent de reexecució**, no `UC-008 regression failed`.
 
 Continuen pendents les quatre evidències reals de preproducció i `ENVIRONMENT_CLOSED`.
+
+
+### Addenda inventari · OPEN automàtic journalitzat
+
+Proves noves pendents d'execució CI per manca de runner:
+
+- `DocumentsAndIncidentsTest.php` · blob `4eba3861ee9c62bd6e8aea6a9281fbeb2fd39d14`;
+- `FiscalDocumentJobProcessorTest.php` · blob `672737ce456959943707d24310d8b132117560d8`;
+- `FiscalQueueProcessorTest.php` · blob `9b3e0363344ef0a36204ed81e96bab7ab67f192d`;
+- `RedsysCallbackWorkerTest.php` · blob `ec30c7980108a83c77c78cc4fc28b6b600b49112`.
