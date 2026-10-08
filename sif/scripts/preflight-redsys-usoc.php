@@ -23,6 +23,8 @@ $checks = [
     'usoc_financing_case_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'invoice_before_payment_coverage_table' => false,
+    'invoice_origin_guard_table' => false,
     'redsys_notifications_table' => false,
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
@@ -39,6 +41,8 @@ try {
     $checks['usoc_financing_case_table'] = tableExists($sifDb, 'usoc_financing_case');
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
+    $checks['invoice_before_payment_coverage_table'] = tableExists($sifDb, 'invoice_before_payment_coverage');
+    $checks['invoice_origin_guard_table'] = tableExists($sifDb, 'invoice_origin_guard');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
