@@ -20,14 +20,16 @@ final class ReleaseManifestBuilderTest
             file_put_contents($release . '/config/settings.php', '<?php return ["mode" => "test"];');
 
             $destination = $evidence . '/release-manifest.json';
-            $result = (new ReleaseManifestBuilder())->build($release, $destination);
+            $result = (new ReleaseManifestBuilder())->build($release, $destination, str_repeat('a', 40));
 
             Assert::same(true, $result['ok']);
             Assert::same(2, $result['file_count']);
+            Assert::same(str_repeat('a', 40), $result['git_revision']);
             Assert::same(64, strlen((string) $result['artifact_hash']));
 
             $verified = (new ReleaseManifestVerifier())->verify($release, $destination);
             Assert::same(true, $verified['ok']);
+            Assert::same(str_repeat('a', 40), $verified['git_revision']);
             Assert::same($result['artifact_hash'], $verified['artifact_hash']);
             Assert::same(2, $verified['verified_count']);
         } finally {
@@ -53,7 +55,8 @@ final class ReleaseManifestBuilderTest
                 \RuntimeException::class,
                 fn () => (new ReleaseManifestBuilder())->build(
                     $release,
-                    $evidence . '/release-manifest.json'
+                    $evidence . '/release-manifest.json',
+                    str_repeat('a', 40)
                 )
             );
             Assert::stringContainsString('symlink', strtolower($exception->getMessage()));
@@ -76,7 +79,8 @@ final class ReleaseManifestBuilderTest
                 \RuntimeException::class,
                 fn () => (new ReleaseManifestBuilder())->build(
                     $release,
-                    $release . '/private/release-manifest.json'
+                    $release . '/private/release-manifest.json',
+                    str_repeat('a', 40)
                 )
             );
             Assert::stringContainsString('outside the SIF release tree', $exception->getMessage());
