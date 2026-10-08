@@ -20,6 +20,15 @@ $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATE
 $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $checkoutUrl = trim((string) getenv('UC014_COURSE_CHECKOUT_URL'));
 $checkoutSecret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
+$legacyLinkV1CompatUntil = trim((string) getenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL'));
+$legacyLinkV1CompatActive = false;
+if ($legacyLinkV1CompatUntil !== '') {
+    try {
+        $legacyLinkV1CompatActive = (new DateTimeImmutable($legacyLinkV1CompatUntil))->getTimestamp() >= time();
+    } catch (Throwable) {
+        $legacyLinkV1CompatActive = true;
+    }
+}
 $internalApiBaseUrl = rtrim(trim((string) getenv('SIF_INTERNAL_API_BASE_URL')), '/');
 $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $sifMerchantCode = trim((string) ($config['redsys']['merchant_code'] ?? ''));
@@ -99,6 +108,7 @@ $checks = [
         && $checkoutHost !== ''
         && hash_equals($expectedPayHost, $checkoutHost),
     'course_checkout_hmac_secret_configured' => strlen($checkoutSecret) >= 32,
+    'legacy_link_v1_compat_disabled_for_cutover' => !$courseCutoverEnabled || !$legacyLinkV1CompatActive,
     'cutover_configuration_consistent' => !$courseCutoverEnabled
         || ($callbackUrl !== '' && str_starts_with($callbackUrl, 'https://')),
     'cutover_phase_valid' => $cutoverPhase !== 'INVALID',
