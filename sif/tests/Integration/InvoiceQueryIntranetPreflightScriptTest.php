@@ -30,6 +30,8 @@ final class InvoiceQueryIntranetPreflightScriptTest
             'hostMatchesEnvironment',
             'internal_api_key_id_configured',
             'internal_api_secret_configured',
+            'internal_api_secret_strong',
+            'configuredValue',
             'invoice_query_signed_path_configured',
             'document_signed_path_configured',
             'intranet_allowed_origins_configured',
