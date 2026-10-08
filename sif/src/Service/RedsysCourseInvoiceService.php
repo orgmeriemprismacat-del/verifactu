@@ -19,7 +19,8 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         private ?NovicePromotionCodePreparationService $noviceCodes = null,
         private string $noviceWrappingKeyHex = '',
         private string $noviceKeyVersion = 'v1',
-        private ?CourseEnrollmentFundAllocationService $fundAllocations = null
+        private ?CourseEnrollmentFundAllocationService $fundAllocations = null,
+        private ?CourseFiscalOriginCoverageContextResolver $coverageContextResolver = null
     ) {
     }
 
@@ -30,10 +31,12 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        $coverageContext = $this->coverageContextResolver()->resolve($dsOrder, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
         $invoice = $this->invoices->issueInvoice($payload);
+        $invoice['coverage_context'] = $coverageContext;
 
         return $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $invoice);
     }
@@ -54,9 +57,11 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
             $snapshot['discount'] = $discountSnapshot;
         }
 
+        $coverageContext = $this->coverageContextResolver()->resolve($dsOrder, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $result = $this->invoices->issueInvoice($payload);
+        $result['coverage_context'] = $coverageContext;
         $result = $this->afterCommittedCourseInvoice($sifDb, $dsOrder, $snapshot, $result);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
@@ -134,6 +139,12 @@ final class RedsysCourseInvoiceService implements RedsysIntentHandler
         }
 
         return $invoiceResult;
+    }
+
+    private function coverageContextResolver(): CourseFiscalOriginCoverageContextResolver
+    {
+        return $this->coverageContextResolver
+            ?? new CourseFiscalOriginCoverageContextResolver();
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
