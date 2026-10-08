@@ -1,5 +1,7 @@
 # UC-52 · Operar la cua Redsys — fitxa funcional i UML
 
+> **Addenda executable 08/10/2026 · PR #227 (impacte directe UC-014):** `RedsysCallbackQueueRepository` ja fa fencing de les marques finals amb `LOCKED_BY + ATTEMPTS`; `RedsysCallbackWorker` retorna `STALE_ATTEMPT` si ha perdut el claim i no obre una incidència sobre el job del worker nou. A més, per `SOURCE_TYPE=CURS`, no es permet `PROCESSED` sense `ok=true`, `UUID_FACTURA` i `UUID_PAYMENT`; un resultat incomplet passa a `INCIDENT`. Els apartats històrics següents que indiquen que les marques només filtren `STATUS=PROCESSING` o que CURS pot quedar `PROCESSED` sense UUIDs queden supersedits per aquesta addenda. La verificació CI del nou codi continua pendent perquè els jobs actuals no obtenen runner.
+
 **Àmbit:** seleccionar i executar de manera asíncrona un job vinculat a una **notificació Redsys ja validada**. UC-51 tracta callbacks anòmals; UC-03 engloba la recepció/execució de l'operació; UC-52 descriu la cua, reintents, bloquejos i resultat. **No** equival a la cua fiscal AEAT de UC-09/54.
 
 **Codi contrastat:** `RedsysCallbackWorker`, `RedsysCallbackQueueRepository`, `RedsysCallbackDispatcher` i `RedsysJobProcessor`. **Part implementada:** recuperació de bloquejos, claim únic amb `FOR UPDATE`, despatx per `SOURCE_TYPE`, reintents i incidència. **Pendent d'acreditar:** panell d'operació segur, reconciliació d'efectes sobre el llegat i atribució quantitativa de pagaments per inscripció.
