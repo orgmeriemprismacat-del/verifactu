@@ -630,6 +630,8 @@ final class CrossChannelCoverageClassifierTest
         Assert::same('NEEDS_REVIEW', $result['status']);
         Assert::same(true, $result['blocking']);
         Assert::same(2, count($result['existing']));
+        Assert::same('120.00', $result['existing_total']);
+        Assert::same(['40.00', '80.00'], array_column($result['existing'], 'total'));
     }
 
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
@@ -674,6 +676,7 @@ final class CrossChannelCoverageClassifierTest
         Assert::same(true, $result['existing'][0]['before_payment']);
         Assert::same(true, $result['existing'][0]['uc004_claimed']);
         Assert::same('INTRANET', $result['existing'][0]['source_channel']);
+        Assert::same((string) $result['existing'][0]['total'], $result['existing_total']);
     }
 
     public function testSameKeyOnNonUc004InvoiceStillBlocks(): void
