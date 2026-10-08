@@ -400,13 +400,6 @@ try {
         http_response_code(422);
         throw new RuntimeException('Error: curs destí i motiu són obligatoris.');
     }
-    if (preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint) !== 1) {
-        http_response_code(409);
-        throw new RuntimeException(
-            'Error: cal recalcular la previsualització SIF abans de confirmar.'
-        );
-    }
-
     $source = loadLegacyCourseChangeSource($idInsc);
     $tipusDesc = (string) $source['discount_type'];
     $validDesc = (string) $source['discount_status'];
@@ -707,6 +700,13 @@ try {
         unset($_SESSION['sif_usoc_course_change']);
         echo 'OK|UC013_SIF_COMPLETED|TARGET_INSC:' . (int) $targetRow['id'];
         return;
+    }
+
+    if (preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint) !== 1) {
+        http_response_code(409);
+        throw new RuntimeException(
+            'Error: cal recalcular la previsualització SIF abans de confirmar.'
+        );
     }
 
     (new LegacyUsocLifecycleGuard())->assertMayUseLegacyMutation(
