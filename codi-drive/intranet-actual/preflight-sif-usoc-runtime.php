@@ -48,6 +48,12 @@ $checks = [
     'usoc_lifecycle_ui_file' => is_file($root . '/js/alumnes-usoc-lifecycle-preview.js'),
     'usoc_lifecycle_preview_endpoint_file' =>
         is_file($root . '/ajax/alumnes/sifUsocLifecyclePreview.php'),
+    'usoc_course_change_preview_endpoint_file' =>
+        is_file($root . '/ajax/alumnes/sifUsocCourseChangePreview.php'),
+    'usoc_course_change_prepare_endpoint_file' =>
+        is_file($root . '/ajax/alumnes/sifUsocCourseChangePrepare.php'),
+    'usoc_course_change_endpoint_file' =>
+        is_file($root . '/ajax/alumnes/realitzarCanviCurs_CanviCurs.php'),
     'usoc_validation_endpoint_file' =>
         is_file($root . '/ajax/alumnes/sendMsgValidatCurosDescomptes.php'),
 ];
