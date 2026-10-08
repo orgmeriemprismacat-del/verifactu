@@ -18,6 +18,9 @@ final class InvoiceQueryPreflightScriptTest
 
         foreach ([
             "PHP_SAPI !== 'cli'",
+            'environment_declared',
+            'environment_supported',
+            'supportedEnvironment',
             'invoice_full_read_roles_configured',
             'invoice_any_read_role_configured',
             'invoice_read_role_sets_disjoint',
