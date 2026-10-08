@@ -156,6 +156,7 @@ final class RedsysCoursePreproductionBoundaryTest
             'course_checkout_url_https_configured',
             'course_checkout_host_matches_expected',
             'course_checkout_hmac_secret_configured',
+            'course_link_ttl_configured_and_valid',
             'legacy_link_v1_compat_disabled_for_cutover',
             'cutover_configuration_consistent',
             'cutover_phase_valid',
