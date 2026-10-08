@@ -97,7 +97,7 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **Canvi de curs amb reemissió:** factura nova obligada a cobrir la nova inscripció destí com `INSCRIPCIO/ORIGIN` + TEST.
 - **Matriu d'excepcions documentada:** AQUEST DOCUMENT.
 - **Quotes manuals sobre una sola factura:** RESOLT · múltiples cobraments, un únic origin fiscal.
-- **Curs Redsys fraccionat:** RESOLT semànticament · múltiples factures parcials sobre el mateix `INSCRIPCIO/ORIGIN`; prova executable afegida. `CourseFiscalOriginCoverageContextResolver` retorna `COURSE_ORIGIN_COVERAGE_V1` fora del payload fiscal amb mode `ALLOCATED/EXCLUSIVE/REVIEW_REQUIRED`, import actual i `A_PAGAR` com a upper bound. Per UC-004 qualsevol cobertura parcial existent continua bloquejant/requerint review. El classificador retorna també els imports individuals i `existing_total` per a diagnòstic.
+- **Curs Redsys fraccionat:** RESOLT semànticament · múltiples factures parcials sobre el mateix `INSCRIPCIO/ORIGIN`; prova executable afegida. `CourseFiscalOriginCoverageContextResolver` retorna `COURSE_ORIGIN_COVERAGE_V1` fora del payload fiscal amb `enforcement=OBSERVABILITY_ONLY`, mode `ALLOCATED/EXCLUSIVE/REVIEW_REQUIRED`, import actual i `A_PAGAR` com a upper bound. Per UC-004 qualsevol cobertura parcial existent continua bloquejant/requerint review. El classificador retorna també els imports individuals i `existing_total` per a diagnòstic.
 - **USOC:** RESOLT per al model actual · alumne=`ORIGIN`, entitat=`USOC_ENTITY` auxiliar.
 - **Grups:** RESOLT per al model actual · cada participant=`INSCRIPCIO/ORIGIN` i bloqueja una nova UC-004.
 - **Packs:** RESOLT per al model actual · cada component=`INSCRIPCIO/ORIGIN`; el `PACK` agregador no substitueix els origins dels components.
