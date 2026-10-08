@@ -28,7 +28,7 @@ No obstant això, UC-015 no s'ha de declarar completament tancat encara:
 | PACK N / atomicitat | sí | sí | tests | runtime |
 | Ordre `DATAI, ID_CURS` / `PACK_ORDINAL` | sí | sí | tests | cap gap intern |
 | Confirmació immediata | sí | sí | PR171 121/0 + global 1305/0 | E2E |
-| Accés persistent al pagament | reauditat 08/10 | PR216 | proves escrites | CI + inventari/cutover legacy + E2E |
+| Accés persistent al pagament | reauditat 08/10 | PR216 | proves escrites | CI executable + cutover d'enllaços legacy ja emesos + E2E |
 | Intenció SIF | sí | sí | tests | Redsys real |
 | Callback/cua/worker | sí | sí | tests/simulat | acceptació dirigida |
 | Factura/payment | sí | sí | tests | evidència real |
@@ -189,6 +189,7 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 ### Nou
 - `codi-drive/web-actual/inc/GroupedPaymentAccessToken.php`;
 - `sif/tests/Unit/GroupedPaymentAccessTokenTest.php`;
+- `sif/tests/Unit/GroupedPaymentLegacyCompatibilityTest.php`;
 - `sif/tests/Integration/GroupedPaymentAccessTokenBoundaryTest.php`.
 
 ### Modificat
@@ -222,6 +223,11 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 - ciphertext manipulat;
 - clau incorrecta;
 - legacy no versionat rebutjat.
+
+`GroupedPaymentLegacyCompatibilityTest`:
+- fallback desactivat per defecte;
+- data límit obligatòria i estricta;
+- vigent fins al dia indicat en Europe/Madrid i fail-closed l'endemà.
 
 `GroupedPaymentAccessTokenBoundaryTest`:
 - productors PACK i GRUP usen el mateix helper i fragment;
