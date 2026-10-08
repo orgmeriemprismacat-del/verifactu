@@ -26,9 +26,9 @@ Aquesta passada crea el paquet separat, reconcilia la fitxa amb el codi actual i
 | Activitats per superfície | sí, 8 superfícies | n/a | contrast estàtic | JS candidat/runtime |
 | Callback SIF | sí | sí | proves existents | preproducció Redsys |
 | Dedupe callback/job | sí | sí | proves existents | evidència preprod |
-| Worker/cua | sí | sí | **suite `RedsysCallbackWorkerTest` verda al run SIF #1204, incloses les 2 proves noves** | runtime/preproducció |
-| Resultat terminal complet | sí | **sí, corregit 03/10** | **`testIncompleteSuccessfulResultBecomesIncident` PASS** | preproducció |
-| Fencing `LOCKED_BY` | sí | **sí, corregit 03/10** | **`testPreviousWorkerCannotFinalizeReclaimedJob` PASS** | preproducció |
+| Worker/cua | sí | sí | evidència històrica PR #156; revalidació del SHA actual pendent perquè Actions no executa steps | runtime/preproducció |
+| Resultat terminal complet | sí | sí | evidència històrica + prova present al SHA actual | CI/preproducció |
+| Fencing `LOCKED_BY` | sí | sí | evidència històrica + prova present al SHA actual | CI/preproducció |
 | Handlers CURS/PACK/GRUP/REGAL/USOC | sí | sí | suites existents per diferents nivells | preprod per canal |
 | Fund allocation CURS/PACK | sí | sí | proves prèvies del projecte | evidència Redsys real |
 | JS web ACTUAL | sí | sí | lectura estàtica | n/a per callback |
