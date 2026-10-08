@@ -62,11 +62,14 @@ final class HistoricalInvoicePreflightLegacySourceBindingTest
                 64,
                 strlen((string) $json['candidates']['results'][0]['legacy_material_hash'])
             );
+            Assert::same(1, $json['inventory']['summary']['total']);
             Assert::same(
-                hash('sha256', '12345678Z'),
-                $json['inventory']['summary']['total'] === 1
-                    ? $this->inventoryNifFingerprint($db)
-                    : ''
+                false,
+                str_contains($good['stdout'], '12345678Z')
+            );
+            Assert::same(
+                false,
+                str_contains($good['stdout'], 'Carrer Historic 1')
             );
             Assert::same(0, (int) $db->query(
                 'SELECT COUNT(*) FROM factura'
@@ -227,26 +230,19 @@ final class HistoricalInvoicePreflightLegacySourceBindingTest
 
     private function environment(string $documentRoot): array
     {
+        $config = require dirname(__DIR__, 2) . '/config/sif.php';
+
         return [
             'SIF_ENV' => 'preproduction',
-            'SIF_LEGACY_DB_DSN' => (string) getenv('SIF_DB_DSN'),
-            'SIF_LEGACY_DB_USER' => (string) getenv('SIF_DB_USER'),
-            'SIF_LEGACY_DB_PASSWORD' => (string) getenv('SIF_DB_PASSWORD'),
+            'SIF_LEGACY_DB_DSN' => (string) ($config['db']['dsn'] ?? ''),
+            'SIF_LEGACY_DB_USER' => (string) ($config['db']['user'] ?? ''),
+            'SIF_LEGACY_DB_PASSWORD' => (string) ($config['db']['password'] ?? ''),
             'SIF_HISTORICAL_ISSUER_MODE' => 'single',
             'SIF_HISTORICAL_ISSUER_NIF' => 'G12345678',
             'SIF_DOCUMENT_ROOT' => $documentRoot,
             'SIF_BLOCK_LEGACY_INVOICE_MUTATIONS' => '1',
             'SIF_UC007_QUERY_ENABLED' => '1',
         ];
-    }
-
-    private function inventoryNifFingerprint(\PDO $db): string
-    {
-        $nif = (string) $db->query(
-            'SELECT cif FROM factures WHERE id = 9123'
-        )->fetchColumn();
-
-        return hash('sha256', strtoupper(trim($nif)));
     }
 
     private function tempPath(string $kind, string $suffix): string
