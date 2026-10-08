@@ -57,6 +57,11 @@ final class SifVersionEvidenceVerifier
         $activeCount = (int) $db->query(
             "SELECT COUNT(*) FROM sif_version WHERE STATUS = 'ACTIVE'"
         )->fetchColumn();
+        $activationCount = $this->count(
+            $db,
+            'SELECT COUNT(*) FROM sif_version_activation WHERE UUID_VERSION = ?',
+            [$uuidVersion]
+        );
 
         $auditCount = $this->count($db,
             "SELECT COUNT(*) FROM sif_audit_event
@@ -96,6 +101,7 @@ final class SifVersionEvidenceVerifier
                 && (string) ($state['ACTIVE_UUID_VERSION'] ?? '') === $uuidVersion,
             'single_active_version' => $activeCount === 1,
             'activation_present' => is_array($activation),
+            'single_activation_for_version' => $activationCount === 1,
             'activation_status' => is_array($activation)
                 && strtoupper((string) ($activation['STATUS'] ?? '')) === 'ACTIVATED',
             'declaration_present' => is_array($declaration),
@@ -177,6 +183,7 @@ final class SifVersionEvidenceVerifier
             'trace' => [
                 'audit_activation_count' => $auditCount,
                 'operational_activation_count' => $operationalCount,
+                'version_activation_count' => $activationCount,
             ],
             'production_authorized' => false,
         ];
