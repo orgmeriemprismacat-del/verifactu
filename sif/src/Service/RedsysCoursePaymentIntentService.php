@@ -297,6 +297,7 @@ final class RedsysCoursePaymentIntentService
                     'amount' => $price['student_amount'],
                     'entity_amount' => $price['entity_amount'],
                     'base_amount' => $price['base_amount'],
+                    'billing' => $payload['billing'],
                     'currency' => 'EUR',
                     'terminal' => $terminal,
                 ];
@@ -337,6 +338,7 @@ final class RedsysCoursePaymentIntentService
                 'amount' => $price['student_amount'],
                 'entity_amount' => $price['entity_amount'],
                 'base_amount' => $price['base_amount'],
+                'billing' => $payload['billing'],
                 'currency' => 'EUR',
                 'terminal' => $terminal,
             ];
