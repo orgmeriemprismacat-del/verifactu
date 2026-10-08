@@ -426,6 +426,7 @@ final class CourseChangeCommandService
             $uuid,
             $targetId,
             $resolved['actor_id'],
+            $resolved['actor_role'],
             $input
         );
     }
