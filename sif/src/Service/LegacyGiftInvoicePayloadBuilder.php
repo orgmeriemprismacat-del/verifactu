@@ -21,6 +21,14 @@ final class LegacyGiftInvoicePayloadBuilder
         $amount = $this->money($this->required($gift, ['IMPORT', 'import', 'amount'], 'gift.IMPORT'));
         $code = $this->requiredString($gift, ['CODI', 'code', 'codi'], 'gift.CODI');
         $courseTitle = $this->requiredString($gift, ['NOM_CURS', 'course_title', 'nom_curs'], 'gift.NOM_CURS');
+        $line = $this->line($giftId, $courseTitle, $amount);
+        $operation = $snapshot['operation'] ?? null;
+        if (is_array($operation)) {
+            $uuidLine = trim((string) ($operation['line_uuid'] ?? ''));
+            if ($uuidLine !== '') {
+                $line['uuid_operation_line'] = $uuidLine;
+            }
+        }
 
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
@@ -32,10 +40,17 @@ final class LegacyGiftInvoicePayloadBuilder
             'created_by' => 'legacy-gift',
             'billing' => $this->billing($gift),
             'totals' => $this->totals($amount),
-            'lines' => [$this->line($giftId, $courseTitle, $amount)],
+            'lines' => [$line],
             'relations' => [$this->relation($gift, $giftId)],
             'gift' => $this->giftMetadata($gift, $code),
         ];
+
+        if (is_array($operation)) {
+            $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
+            if ($uuidOperation !== '') {
+                $payload['uuid_operation'] = $uuidOperation;
+            }
+        }
 
         if ($this->requiresOfficialAeatSnapshot()) {
             if ($this->aeatEnricher === null) {
