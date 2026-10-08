@@ -40,7 +40,7 @@
 | UC12-PAY-05 | cobrament parcial manté case | `DebtClaimLifecycleServiceTest` | ESCRIT · PENDENT EXECUCIÓ |
 | UC12-PAY-06 | cobrament total tanca case | `DebtClaimLifecycleServiceTest` | ESCRIT · PENDENT EXECUCIÓ |
 | UC12-PAY-07 | replay UUID_PAYMENT tancat | `DebtClaimLifecycleServiceTest` | ESCRIT · PENDENT EXECUCIÓ |
-| UC12-PAY-08 | claim_case_id d'altra inscripció | contracte API + prova a completar si cal | REVISAT · AUTOMATITZACIÓ ESPECÍFICA PENDENT |
+| UC12-PAY-08 | `claim_case_id` d'una altra inscripció | `claimPaymentCaseReference()` + `ClaimPaymentInternalApiContractTest` | ESCRIT · PENDENT EXECUCIÓ |
 | UC12-SYNC-01 | baseline legacy divergent | `ClaimPaymentLegacySyncServiceTest` | ESCRIT · PENDENT EXECUCIÓ |
 | UC12-SYNC-02 | sync falla després commit | contracte/API + proves ClaimPayment | ESCRIT PARCIAL · PENDENT EXECUCIÓ |
 | UC12-SEC-01 | POST/same-origin/CSRF/permisos | `ClaimPaymentLegacyBoundaryTest`, `ClaimPaymentIntranetBoundaryTest` | ESCRIT · PENDENT EXECUCIÓ |
