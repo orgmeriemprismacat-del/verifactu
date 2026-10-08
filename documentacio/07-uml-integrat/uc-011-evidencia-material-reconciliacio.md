@@ -1,0 +1,144 @@
+# UC-011 · Evidència material i tancament de reconciliació
+
+**Tall:** 08/10/2026  
+**Objectiu:** permetre tancar `fully_reconciled=true` sense inventar fiscalitat que no existeix a `web.factures`.
+
+## 1. Problema de font
+
+La taula llegada `web.factures` permet contrastar identitat, receptor, imports globals, dates i alguns indicadors, però no acredita de forma completa:
+
+- règim d'IVA;
+- base i quota fiscal detallades;
+- causa d'exempció/no-subjecció;
+- recàrrec d'equivalència;
+- totes les línies/conceptes amb semàntica fiscal;
+- alguns camps comercials/històrics.
+
+Per això l'inventari no pot declarar reconciliació material completa només per coincidència de `NUM_VISIBLE`, data, NIF i total.
+
+## 2. Fingerprint material SIF
+
+`HistoricalInvoiceInventoryService` calcula `sif_material_hash` sobre una projecció canònica de capçalera, línies i relacions.
+
+### Capçalera
+
+- numeració i tipus;
+- dates;
+- emissor;
+- receptor;
+- descripció d'operació;
+- imports/descompte;
+- base, règim IVA, percentatge i quota;
+- inversió del subjecte passiu;
+- exempció/no-subjecció;
+- recàrrec d'equivalència;
+- total;
+- `E_FACT` / emissió abans de cobrament;
+- estats i canal.
+
+### Línies
+
+- concepte/detall;
+- quantitat/preu;
+- imports/descompte;
+- base i fiscalitat;
+- recàrrec;
+- total;
+- origen.
+
+### Relacions
+
+- `SOURCE_TYPE`, `SOURCE_ID`, `RELATION_TYPE`, factura relacionada, `IDPAG` i visibilitat.
+
+Qualsevol canvi material posterior modifica el hash i invalida l'evidència anterior.
+
+## 3. Evidència requerida
+
+~~~json
+{
+  "schema": "sif-historical-invoice-material-evidence/v1",
+  "approved": true,
+  "environment": "preproduction",
+  "approved_by": "<REVISOR>",
+  "approved_at": "2026-10-08T10:00:00+02:00",
+  "items": [
+    {
+      "legacy_id": 9123,
+      "num_visible": "A2024/000123",
+      "uuid_factura": "<UUID_FACTURA>",
+      "source_document_hash": "<SHA256_ORIGINAL_VERIFICAT>",
+      "sif_material_hash": "<SHA256_SNAPSHOT_SIF>",
+      "fiscal_review": "MATCH",
+      "source_material_review": "MATCH",
+      "review_reference": "<REFERENCIA_EXPEDIENT/REVISION>"
+    }
+  ]
+}
+~~~
+
+## 4. Condicions fail-closed
+
+`HistoricalInvoiceMaterialEvidenceVerifier` exigeix:
+
+- fitxer existent, llegible i privat;
+- fora de l'arbre/release SIF;
+- no symlink;
+- `schema` correcte;
+- `approved=true`;
+- `environment=preproduction`;
+- aprovador present;
+- `approved_at` vàlid i no futur;
+- un únic item per `legacy_id`;
+- UUID i hashes ben formats;
+- `fiscal_review=MATCH`;
+- `source_material_review=MATCH`;
+- referència de revisió present.
+
+No exposa en la sortida el nom de l'aprovador ni la referència en clar: en conserva fingerprints SHA-256.
+
+## 5. Validació contra l'estat real
+
+L'inventari només accepta l'evidència com a materialment vàlida si coincideixen:
+
+1. `legacy_id`;
+2. `NUM_VISIBLE`;
+3. `UUID_FACTURA`;
+4. `sif_material_hash` recalculat en el moment de l'inventari;
+5. `source_document_hash` d'un original que `PrivateDocumentStore` acaba de verificar físicament;
+6. revisions fiscal i source-material marcades `MATCH`.
+
+Si falla qualsevol punt, `materially_reconciled=false` i `fully_reconciled=false`, encara que la capa operativa sigui correcta.
+
+## 6. Flux de revisió
+
+1. Importar/custodiar la factura i original.
+2. Executar inventari sense evidència material.
+3. Recollir `uuid_factura`, `sif_material_hash` i hash de l'original verificat.
+4. Revisar l'original/font acreditada contra l'estat SIF.
+5. Crear i aprovar el JSON d'evidència.
+6. Desar-lo privat i immutable.
+7. Reexecutar:
+
+~~~bash
+php sif/scripts/inventory-historical-invoices.php \
+  --legacy-id=9123 \
+  --material-evidence-file=/storage/privat/uc011-material-9123.json
+~~~
+
+8. Només si totes les dimensions són `MATCH` i els documents estan verificats, `fully_reconciled=true`.
+
+## 7. Ús al preflight
+
+~~~bash
+php sif/scripts/preflight-historical-invoices.php \
+  --material-evidence-file=/storage/privat/uc011-material-lot.json \
+  --evidence-file=/storage/privat/uc011-preflight-lot.json
+~~~
+
+Això permet que `ready_to_close_reconciliation` reflecteixi reconciliació material acreditada, no una inferència a partir de camps insuficients.
+
+## 8. Regla d'auditoria
+
+**L'evidència no substitueix l'original.**
+
+L'evidència material només és vàlida mentre l'original passi SHA-256 i el `sif_material_hash` actual sigui el mateix que es va revisar. Un canvi posterior de fiscalitat, línies o relacions exigeix una nova revisió i un nou artefacte.
