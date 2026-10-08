@@ -134,8 +134,11 @@ class SifInternalApiClient
         ));
         $this->timeout = max(1, min(30, $timeout));
 
-        if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
+        if ($this->url === '' || $this->keyId === '' || strlen($this->keyId) > 128) {
             throw new RuntimeException('SIF internal API is not configured');
+        }
+        if (strlen($this->secret) < 32) {
+            throw new RuntimeException('SIF internal API secret must be at least 32 characters');
         }
 
         $this->assertSecureUrl($this->url);
