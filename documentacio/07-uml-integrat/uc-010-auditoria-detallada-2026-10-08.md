@@ -68,7 +68,7 @@ El head final del PR #165 està verificat automàticament. Això **no equival** 
 
 **IMPLEMENTAT:** activation flag, runtime, Git, artifact, config, DB version, schema, declaració, coherència singleton/ACTIVE i backup quan s'exigeix.
 
-**PENDENT:** UC-85 continua sent una dependència funcional. `BackupRestoreEvidenceRepository::isAcceptable()` comprova entorn, estat i integritat, però no substitueix una prova de recuperabilitat completa.
+**ENDURIT AL PR #212:** UC-010 continua sense substituir UC-85, però ja no accepta una fila mínima només per `SUCCESS` + `OK`. El gate exigeix també `BACKUP_REFERENCE`, `BACKUP_HASH` SHA-256, `SCOPE_JSON` vàlid/no buit, RPO/RTO no negatius i interval `STARTED_AT`→`FINISHED_AT` coherent. `BACKUP_HASH` queda congelat al snapshot d'activació. **PENDENT:** UC-85 continua sent necessari per acreditar que aquests valors provenen d'una execució real de backup/restauració.
 
 ### Activació
 
@@ -197,7 +197,8 @@ Afegeix proves del builder i queda subjecte a una nova CI abans de considerar aq
 | Launch HMAC | token + authenticator | `PanelLaunchSecurityTest` | COBERT |
 | Sessió/TTL/CSRF | session + HTTP | unit/UI contract | COBERT |
 | Evidència postactivació | `SifVersionEvidenceVerifier` | UI contract + ús E2E pendent | PARCIAL |
-| Backup recuperable | UC-85 | no complet | BLOQUEJAT |
+| Backup mínimament acreditable | `BackupRestoreEvidenceRepository` + snapshot | unit/integració | NOU PR #212 |
+| Recuperabilitat real | UC-85 | E2E UC-85 | BLOQUEJAT |
 
 ## 9. UML i documentació
 
@@ -271,3 +272,13 @@ CI final, E2E, evidència d'entorn, UC-85 i decisions maker-checker/immutabilita
 | UC010-AUD-36 | Alta | `sif_declaration` era immutable només per contracte de repositori; SQL directe podia UPDATE/DELETE | migració `2026_10_08_000001_harden_uc010_declaration_immutability.sql` amb triggers no-update/no-delete + schema checks + regressió |
 
 Amb aquests dos canvis, els pendents tècnics de codi queden reduïts principalment a **obtenir CI executable del head final** i a l'evidència d'entorn/preproducció.
+
+
+## 14. Continuació 2026-10-08 · gate de backup
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-37 | Alta | `isAcceptable()` acceptava una fila amb mateix entorn + SUCCESS/OK sense exigir hash, finalització ni RPO/RTO | gate fail-closed amb hash SHA-256, referència, scope JSON, RPO/RTO i temps coherent |
+| UC010-AUD-38 | Alta | el snapshot d'activació no congelava `BACKUP_HASH`; un hash podia canviar després sense trencar la comparació del snapshot | `BACKUP_HASH` incorporat al resum/snapshot i prova de mutació posterior |
+
+Això redueix el risc d'acceptar evidència incompleta, però **no converteix UC-85 en implementat** ni acredita una restauració real.
