@@ -6,7 +6,7 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class RedsysCrossVariantBeforePaymentGuardTest
 {
-    public function testInscriptionBasedRedsysVariantsFailClosedOnUc004Coverage(): void
+    public function testInscriptionBasedRedsysVariantsReuseStrictUc004Coverage(): void
     {
         foreach ([
             'sif/src/Service/RedsysPackInvoiceService.php',
@@ -14,6 +14,10 @@ final class RedsysCrossVariantBeforePaymentGuardTest
             'sif/src/Service/RedsysUsocInvoiceService.php',
         ] as $relativePath) {
             $source = $this->read($relativePath);
+            Assert::stringContainsString(
+                '$this->coveredPayments->registerIfCovered(',
+                $source
+            );
             Assert::stringContainsString(
                 'issueInvoiceRespectingBeforePaymentCoverage($payload)',
                 $source
@@ -29,7 +33,7 @@ final class RedsysCrossVariantBeforePaymentGuardTest
         }
     }
 
-    public function testDirectVariantProcessorsInjectCoverageRepository(): void
+    public function testDirectVariantProcessorsInjectCoveredInvoiceResolver(): void
     {
         foreach ([
             'sif/scripts/process-redsys-pack.php',
@@ -42,7 +46,33 @@ final class RedsysCrossVariantBeforePaymentGuardTest
                 $source
             );
             Assert::stringContainsString('$beforePaymentCoverage', $source);
+            Assert::stringContainsString(
+                'new RedsysCoveredInvoicePaymentService(',
+                $source
+            );
+            Assert::stringContainsString('$coveredInvoicePayments', $source);
         }
+    }
+
+    public function testCallbackWorkerInjectsCoveredResolverIntoAllInscriptionVariants(): void
+    {
+        $source = $this->read('sif/scripts/process-redsys-callback-queue.php');
+
+        Assert::stringContainsString(
+            '$coveredInvoicePayments = new RedsysCoveredInvoicePaymentService(',
+            $source
+        );
+        foreach ([
+            'new RedsysCourseInvoiceService(',
+            'new RedsysPackInvoiceService(',
+            'new RedsysGroupInvoiceService(',
+            'new RedsysUsocInvoiceService(',
+        ] as $handler) {
+            Assert::stringContainsString($handler, $source);
+        }
+
+        $uses = substr_count($source, '$coveredInvoicePayments');
+        Assert::same(true, $uses >= 5);
     }
 
     public function testVariantPreflightsRequireCoverageAndOriginMutexTables(): void
