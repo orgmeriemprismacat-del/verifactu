@@ -156,7 +156,7 @@ flowchart TD
   H --> O[USOC financing case]
 ```
 
-**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents. A nivell de factura prèvia, CURS/PACK/GRUP/USOC comparteixen `RedsysCoveredInvoicePaymentService`: només reutilitza quan totes les `INSCRIPCIO` apunten al mateix UC-004 i receptor/total/línies coincideixen; en cas contrari 409. REGAL queda fora perquè el seu origen és `REGAL`.
+**Cobertura desigual conscient:** l'atribució quantitativa `enrollment_fund_movement` és explícita per CURS i PACK. GRUP/REGAL/USOC tenen efectes específics diferents. A nivell de factura prèvia, CURS/PACK/GRUP/USOC comparteixen `RedsysCoveredInvoicePaymentService`: només reutilitza quan totes les `INSCRIPCIO` apunten al mateix UC-004 i total/línies per inscripció coincideixen; en cas contrari 409. REGAL queda fora perquè el seu origen és `REGAL`.
 
 ## P-RED-03-08 — operació del worker
 
