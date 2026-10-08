@@ -61,6 +61,21 @@ final class FiscalCorrectionDecisionGuard
             'rectification_mode' => $classifiedMode,
         ];
 
+        foreach (['correction_fingerprint', 'source_fingerprint'] as $fingerprintField) {
+            $fingerprint = strtolower(trim((string) (
+                $classification[$fingerprintField] ?? ''
+            )));
+            if ($fingerprint === '') {
+                continue;
+            }
+            if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+                throw SifException::validation(
+                    'Invalid UC-74 ' . $fingerprintField
+                );
+            }
+            $resolved[$fingerprintField] = $fingerprint;
+        }
+
         $decisionEventUuid = trim((string) ($classification['decision_event_uuid'] ?? ''));
         if ($decisionEventUuid !== '') {
             if (preg_match(
