@@ -207,8 +207,38 @@ final class ClaimLegacyMutationExecutor
         return match (strtoupper(trim($reason))) {
             'EXTENSION_ACTIVE' =>
                 'Hi ha una pròrroga activa; no es pot enviar aquesta reclamació.',
+            'NO_OUTSTANDING_DEBT' =>
+                'La inscripció ja no té cap import pendent.',
+            'POLICY_CONTEXT_MISSING' =>
+                'Falten dades canòniques per validar aquesta reclamació.',
+            'ENROLLMENT_NOT_ACTIVE' =>
+                'La inscripció no es troba en l’estat actiu exigit per aquesta fase.',
+            'FIRST_REQUIRES_ZERO_PAYMENT' =>
+                'La primera reclamació només correspon quan encara no hi ha cap pagament registrat.',
+            'FIRST_ALREADY_CLAIMED' =>
+                'La primera reclamació ja consta registrada.',
+            'FIRST_WINDOW_NOT_REACHED' =>
+                'Encara no s’ha obert la finestra de la primera reclamació.',
+            'COURSE_END_WINDOW_NOT_OPEN' =>
+                'Encara no s’ha obert la finestra del recordatori de fi de curs.',
+            'COURSE_END_WINDOW_EXPIRED' =>
+                'La finestra del recordatori de fi de curs ja ha finalitzat.',
+            'COURSE_END_ALREADY_CLAIMED' =>
+                'El recordatori de fi de curs ja consta registrat.',
+            'FINAL_WINDOW_NOT_REACHED' =>
+                'Encara no s’ha obert la finestra de reclamació final.',
+            'DEFAULTER_STATE_REQUIRED' =>
+                'La inscripció encara no consta en estat de morositat.',
+            'DEFAULTER_ENTITY_REQUIRED' =>
+                'Aquesta acció correspon només a una morositat d’entitat.',
+            'DEFAULTER_NO_CERT_REQUIRED' =>
+                'Aquesta acció correspon només a un alumne sense certificat.',
+            'DEFAULTER_CERT_REQUIRED' =>
+                'Aquesta acció correspon només a un alumne amb certificat.',
+            'PREVIOUS_NOTICE_REQUIRED' =>
+                'No consta cap reclamació anterior que permeti repetir l’avís.',
             'REPEAT_WINDOW_NOT_REACHED' =>
-                'Encara no ha transcorregut el termini per repetir la reclamació.',
+                'Encara no han transcorregut 30 dies des de l’última reclamació.',
             'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW' =>
                 'Hi ha una reclamació anterior amb resultat ambigu. Cal revisar-la abans de repetir.',
             'FAILED_REQUIRES_NEW_REQUEST', 'CASE_REVIEW_REQUIRED',
