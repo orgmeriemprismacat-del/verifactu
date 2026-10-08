@@ -250,6 +250,26 @@ final class RedsysCallbackWorkerTest
         Assert::same('INCIDENT', $job['STATUS']);
     }
 
+    public function testStaleClaimExceptionDoesNotOpenIncidentOrScheduleRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, '910000000044');
+        $worker = $this->workerWithOutcome(
+            new StaleRedsysJobClaimException('Redsys job claim was reclaimed')
+        );
+        Assert::throws(
+            StaleRedsysJobClaimException::class,
+            fn (): ?array => $worker->runOne(
+                $db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00')
+            )
+        );
+        $row = $db->query('SELECT STATUS, ATTEMPTS FROM redsys_callback_queue')
+            ->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PROCESSING', $row['STATUS']);
+        Assert::same(1, (int) $row['ATTEMPTS']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM incidents')->fetchColumn());
+    }
+
     public function testTargetedWorkerNeverClaimsAnotherDsOrder(): void
     {
         $db = TestDatabase::fresh();
