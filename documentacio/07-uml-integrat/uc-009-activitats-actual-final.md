@@ -422,7 +422,7 @@ El flux de codi ja existeix. El FINAL no requereix una arquitectura nova, sinó 
 - **Producció:** transport implementat sota `AeatReleaseGate`, però NO-GO operatiu.
 
 
-## 15.1. A09-12 · Conciliació d'evidència privada
+## 16. A09-11b · Conciliació d'evidència privada
 
 ```mermaid
 flowchart TD
@@ -450,7 +450,7 @@ flowchart TD
 
 **No aplica recuperació heurística:** en el worker normal `EVIDENCE_ID` es preassigna abans de xarxa i un stale `STARTED` passa a `UNCERTAIN` conservant-lo. Un `STARTED` legacy/manual sense referència inequívoca no es concilia per heurística i continua `REVIEW`.
 
-## 16. Revalidació per pàgina i apartat — 2026-10-03
+## 17. Revalidació per pàgina i apartat — 2026-10-03
 
 | ID | Pàgina/apartat | ACTUAL | FINAL / pendent |
 | --- | --- | --- | --- |
@@ -470,7 +470,7 @@ flowchart TD
 Vegeu també [classes ACTUAL/FINAL](./uc-009-classes-actual-final.md), [seqüències ACTUAL/FINAL](./uc-009-sequencies-actual-final.md) i [auditoria/traçabilitat 03/10](./uc-009-auditoria-tracabilitat-2026-10-03.md).
 
 
-## 17. A09-13 · Preassignar evidència abans de l'enviament
+## 18. A09-13 · Preassignar evidència abans de l'enviament
 
 ```mermaid
 flowchart TD
@@ -490,7 +490,7 @@ flowchart TD
 En un stale `STARTED`, la recuperació fa `STARTED → UNCERTAIN` conservant `EVIDENCE_ID` abans de posar la cua en `REVIEW`.
 
 
-## 15.2. A09-13 · Autorització del panell i mutacions
+## 19. A09-13b · Autorització del panell i mutacions
 
 ```mermaid
 flowchart TD
@@ -509,7 +509,7 @@ flowchart TD
     L -- Sí --> N[Mostrar accions + CSRF]
 ```
 
-## 18. A09-14 · Persistència de l'entorn de l'intent
+## 20. A09-14 · Persistència de l'entorn de l'intent
 
 ### ACTUAL corregit al PR #213 / FINAL
 
@@ -528,7 +528,7 @@ flowchart TD
 
 **Invariant de traçabilitat:** un intent productiu s'ha de registrar com `production`; no pot quedar etiquetat com `preproduction`.
 
-## 19. Revalidació d'activitats post-runtime — 2026-10-08
+## 21. Revalidació d'activitats post-runtime — 2026-10-08
 
 - A09-12 deixa de representar PROD com a impossible en codi: ara és release-gated i continua NO-GO operatiu.
 - A09-14 cobreix el GAP09-29 i la propagació de l'entorn de destí AEAT (`preproduction|production`) fins al ledger.
