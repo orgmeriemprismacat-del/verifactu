@@ -91,6 +91,22 @@ final class InternalApiAuthenticatorTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM internal_api_request')->fetchColumn());
     }
 
+
+    public function testRejectsWeakConfiguredSecretBeforeAuthenticating(): void
+    {
+        $db = TestDatabase::fresh();
+
+        Assert::throws(\RuntimeException::class, static function () use ($db): void {
+            new InternalApiAuthenticator(
+                $db,
+                new InternalApiRequestRepository(),
+                'intranet-test',
+                'short-secret',
+                300
+            );
+        });
+    }
+
     private function signedServer(
         string $keyId,
         string $secret,
