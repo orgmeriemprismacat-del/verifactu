@@ -102,6 +102,8 @@ final class SifVersionServiceTest
                 'uc010_trigger_activation_no_update',
                 'uc010_trigger_activation_no_delete',
                 'uc010_trigger_state_no_delete',
+                'uc010_trigger_declaration_no_update',
+                'uc010_trigger_declaration_no_delete',
             ] as $schemaCheck) {
                 Assert::same(true, $preflight['preflight']['runtime']['schema_checks'][$schemaCheck] ?? false);
             }
@@ -273,6 +275,22 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "DELETE FROM sif_version_activation WHERE UUID_ACTIVATION = ?"
                 )->execute([$activationUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE sif_declaration
+                     SET DECLARATION_VERSION = 'tampered'
+                     WHERE UUID_DECLARATION = ?"
+                )->execute([$declaration['declaration']['UUID_DECLARATION']])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "DELETE FROM sif_declaration WHERE UUID_DECLARATION = ?"
+                )->execute([$declaration['declaration']['UUID_DECLARATION']])
             );
 
             Assert::throws(
