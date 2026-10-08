@@ -10,14 +10,13 @@ $intranet = null;
 try {
     [$user, $intranet] = LegacyInvoiceReadContext::open();
 
-    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-    if (!in_array($method, ['GET', 'POST'], true)) {
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
+    if ($method !== 'POST') {
         throw new RuntimeException('Mètode no permès', 405);
     }
-    if ($method === 'POST') {
-        LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    }
-    $request = $method === 'POST' ? $_POST : $_GET;
+
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    $request = $_POST;
 
     $dni = (string) ($request['dni'] ?? '');
     $email = (string) ($request['email'] ?? '');
