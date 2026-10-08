@@ -341,6 +341,48 @@ final class HistoricalInvoiceInventoryServiceTest
             Assert::same(true, $closed['items'][0]['material_evidence']['source_document_verified']);
 
             $db->exec(
+                "UPDATE factura_linia
+                 SET DESC_ORIGEN = 'PROMO',
+                     DESC_MODE = 'FIXED',
+                     DESC_CODI_PROMO = 'UC011-AUDIT'
+                 WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
+            );
+            $discountStale = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(false, $discountStale['materially_reconciled']);
+            Assert::same(false, $discountStale['fully_reconciled']);
+            Assert::same(
+                'EVIDENCE_MISMATCH',
+                $discountStale['items'][0]['reconciliation']['fiscal']['status']
+            );
+
+            $db->exec(
+                "UPDATE factura_linia
+                 SET DESC_ORIGEN = NULL,
+                     DESC_MODE = NULL,
+                     DESC_CODI_PROMO = NULL
+                 WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
+            );
+            $restored = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(true, $restored['fully_reconciled']);
+
+            $db->exec(
+                "UPDATE fact_rels
+                 SET DS_ORDER = 'UC011-ORDER-CHANGED'
+                 WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
+            );
+            $relationStale = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(false, $relationStale['materially_reconciled']);
+            Assert::same(false, $relationStale['fully_reconciled']);
+
+            $db->exec(
+                "UPDATE fact_rels
+                 SET DS_ORDER = NULL
+                 WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
+            );
+            $restoredAgain = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(true, $restoredAgain['fully_reconciled']);
+
+            $db->exec(
                 "UPDATE factura
                  SET IVA_REGIM = 'GENERAL', IVA_PCT = 21.00, IVA_IMPORT = 21.00
                  WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
