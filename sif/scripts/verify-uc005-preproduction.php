@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
+use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
 use Prisma\Sif\Service\RectificationDecisionFingerprint;
 
 if (PHP_SAPI !== 'cli') {
@@ -212,6 +213,21 @@ try {
     );
     $result['checks']['uc074_source_fingerprint_valid'] =
         preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1;
+
+    $sourceStateUsable = false;
+    if (is_array($originalSourceFiscalRecord)) {
+        try {
+            (new FiscalCorrectionSourceGuard())->assertUsable(
+                $original,
+                $originalSourceFiscalRecord
+            );
+            $sourceStateUsable = true;
+        } catch (Throwable) {
+            $sourceStateUsable = false;
+        }
+    }
+    $result['checks']['uc074_source_state_usable'] = $sourceStateUsable;
+
     $recomputedSourceFingerprint = is_array($originalSourceFiscalRecord)
         ? (new FiscalCorrectionSourceFingerprint())->calculate(
             $original,
