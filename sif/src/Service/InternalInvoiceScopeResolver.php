@@ -16,6 +16,10 @@ final class InternalInvoiceScopeResolver
 
     public function resolve(array $authenticatedActor): array
     {
+        if (array_intersect($this->fullReadRoles, $this->minimalReadRoles) !== []) {
+            throw SifException::forbidden('Invoice query role configuration is ambiguous');
+        }
+
         $actorId = trim((string) ($authenticatedActor['actor_id'] ?? ''));
         if ($actorId === '') {
             throw SifException::forbidden('Authenticated actor is required');
