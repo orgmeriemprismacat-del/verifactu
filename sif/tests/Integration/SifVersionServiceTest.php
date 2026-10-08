@@ -116,6 +116,10 @@ final class SifVersionServiceTest
                 'uc010_trigger_declaration_validate_insert',
                 'uc010_trigger_activation_validate_insert',
                 'uc010_trigger_activation_validate_chain',
+                'uc010_trigger_audit_trace_no_update',
+                'uc010_trigger_audit_trace_no_delete',
+                'uc010_trigger_operational_trace_no_update',
+                'uc010_trigger_operational_trace_no_delete',
             ] as $schemaCheck) {
                 Assert::same(true, $preflight['preflight']['runtime']['schema_checks'][$schemaCheck] ?? false);
             }
@@ -1152,6 +1156,54 @@ final class SifVersionServiceTest
             Assert::same(true, $initial['checks']['operational_snapshot_hashes_match_activation']);
             Assert::same(true, $initial['checks']['operational_snapshots_match_activation']);
 
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE sif_audit_event
+                     SET CORRELATION_ID = 'PHYSICAL-TAMPER'
+                     WHERE ACTION = 'VERSION_ACTIVATED'
+                       AND RESOURCE_TYPE = 'SIF_VERSION'
+                       AND RESOURCE_ID = ?"
+                )->execute([$uuid])
+            );
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "DELETE FROM sif_audit_event
+                     WHERE ACTION = 'VERSION_ACTIVATED'
+                       AND RESOURCE_TYPE = 'SIF_VERSION'
+                       AND RESOURCE_ID = ?"
+                )->execute([$uuid])
+            );
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE operational_event
+                     SET ACTOR_ROLE = 'PHYSICAL-TAMPER'
+                     WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                       AND SOURCE_TYPE = 'SIF_VERSION'
+                       AND SOURCE_ID = ?"
+                )->execute([$uuid])
+            );
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "DELETE FROM operational_event
+                     WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                       AND SOURCE_TYPE = 'SIF_VERSION'
+                       AND SOURCE_ID = ?"
+                )->execute([$uuid])
+            );
+
+            foreach ([
+                'trg_sif_audit_event_uc010_no_update',
+                'trg_sif_audit_event_uc010_no_delete',
+                'trg_operational_event_uc010_no_update',
+                'trg_operational_event_uc010_no_delete',
+            ] as $triggerName) {
+                $db->exec('DROP TRIGGER IF EXISTS ' . $triggerName);
+            }
+
             $db->prepare(
                 "UPDATE sif_audit_event
                  SET CORRELATION_ID = 'CORR-TAMPERED'
@@ -1318,6 +1370,7 @@ final class SifVersionServiceTest
             Assert::same(2, $duplicated['trace']['audit_activation_count']);
             Assert::same(2, $duplicated['trace']['operational_activation_count']);
         } finally {
+            $this->restoreUc010TraceImmutabilityTriggers($db);
             $this->removeTree($dir);
             $this->removeTree($dir . '-evidence');
         }
@@ -1615,6 +1668,67 @@ final class SifVersionServiceTest
             }
             @rmdir($barrier);
         }
+    }
+
+    private function restoreUc010TraceImmutabilityTriggers(\PDO $db): void
+    {
+        foreach ([
+            'trg_sif_audit_event_uc010_no_update',
+            'trg_sif_audit_event_uc010_no_delete',
+            'trg_operational_event_uc010_no_update',
+            'trg_operational_event_uc010_no_delete',
+        ] as $triggerName) {
+            $db->exec('DROP TRIGGER IF EXISTS ' . $triggerName);
+        }
+
+        $db->exec(
+            "CREATE TRIGGER trg_sif_audit_event_uc010_no_update
+             BEFORE UPDATE ON sif_audit_event
+             FOR EACH ROW
+             BEGIN
+                 IF (OLD.ACTION = 'VERSION_ACTIVATED' AND OLD.RESOURCE_TYPE = 'SIF_VERSION')
+                    OR (NEW.ACTION = 'VERSION_ACTIVATED' AND NEW.RESOURCE_TYPE = 'SIF_VERSION')
+                 THEN
+                     SIGNAL SQLSTATE '45000'
+                         SET MESSAGE_TEXT = 'UC-010 activation audit event is immutable';
+                 END IF;
+             END"
+        );
+        $db->exec(
+            "CREATE TRIGGER trg_sif_audit_event_uc010_no_delete
+             BEFORE DELETE ON sif_audit_event
+             FOR EACH ROW
+             BEGIN
+                 IF OLD.ACTION = 'VERSION_ACTIVATED' AND OLD.RESOURCE_TYPE = 'SIF_VERSION' THEN
+                     SIGNAL SQLSTATE '45000'
+                         SET MESSAGE_TEXT = 'UC-010 activation audit event is immutable';
+                 END IF;
+             END"
+        );
+        $db->exec(
+            "CREATE TRIGGER trg_operational_event_uc010_no_update
+             BEFORE UPDATE ON operational_event
+             FOR EACH ROW
+             BEGIN
+                 IF (OLD.OPERATION_TYPE = 'VERSION_ACTIVATED' AND OLD.SOURCE_TYPE = 'SIF_VERSION')
+                    OR (NEW.OPERATION_TYPE = 'VERSION_ACTIVATED' AND NEW.SOURCE_TYPE = 'SIF_VERSION')
+                 THEN
+                     SIGNAL SQLSTATE '45000'
+                         SET MESSAGE_TEXT = 'UC-010 activation operational event is immutable';
+                 END IF;
+             END"
+        );
+        $db->exec(
+            "CREATE TRIGGER trg_operational_event_uc010_no_delete
+             BEFORE DELETE ON operational_event
+             FOR EACH ROW
+             BEGIN
+                 IF OLD.OPERATION_TYPE = 'VERSION_ACTIVATED' AND OLD.SOURCE_TYPE = 'SIF_VERSION' THEN
+                     SIGNAL SQLSTATE '45000'
+                         SET MESSAGE_TEXT = 'UC-010 activation operational event is immutable';
+                 END IF;
+             END"
+        );
     }
 
     private function restoreStatePointerTrigger(\PDO $db): void
