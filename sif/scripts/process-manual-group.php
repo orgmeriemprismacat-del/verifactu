@@ -8,11 +8,13 @@ use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\GroupEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacySyncService;
@@ -73,20 +75,44 @@ try {
     $service = new ManualGroupInvoiceService(
         new LegacyGroupSnapshotRepository(),
         new ManualGroupInvoicePayloadBuilder(),
-        $invoiceService
+        $invoiceService,
+        new GroupEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        )
     );
 
-    $result = $service->issueFromLegacyGroupPayment($legacyDb, $idpag, $input);
+    $result = $service->issueFromLegacyGroupPayment(
+        $legacyDb,
+        $idpag,
+        $input,
+        $sifDb
+    );
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
+        $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
+
+        if (($legacySync['mode'] ?? '') === 'GROUP_FULL_PAYMENT') {
+            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
+            if ($movementDate === '') {
+                throw SifException::conflict(
+                    'Missing group payment movement date for manual legacy sync'
+                );
+            }
+            $legacySyncService->syncGroupFullPayment(
+                $legacyDb,
+                $legacySync['relations'] ?? [],
+                $movementDate
+            );
+        }
+
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
