@@ -153,6 +153,12 @@ $checks = [
         'scripts/preview-claim-payment.php',
         'scripts/process-claim-payment.php',
     ]),
+    'bank_receipt_reconciliation_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/BankReceiptPaymentService.php',
+        'public/api/payments/bank-receipt.php',
+        'scripts/preflight-bank-receipt.php',
+    ]) && trim((string) ($config['internal_api']['bank_receipt_signed_path'] ?? '')) !== ''
+       && normalizeRoles((array) ($config['payments']['reconcile_roles'] ?? [])) !== [],
     'manual_installment_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/ManualInstallmentPaymentPayloadBuilder.php',
         'src/Service/ManualInstallmentPaymentService.php',
@@ -362,6 +368,7 @@ try {
         'fiscal_queue',
         'payment_transaction',
         'payment_allocation',
+        'payment_external_receipt_claim',
         'redsys_notifications',
         'redsys_payment_intent',
         'redsys_callback_queue',
