@@ -45,6 +45,23 @@ PHP;
         Assert::same(2, substr_count($php, $correct));
     }
 
+    public function testFinalClaimTutorMailDoesNotOverrideRecipientWithDebugAddress(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $php = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+
+        if ($php === false) {
+            Assert::fail('Unable to read Intranet.php');
+        }
+
+        Assert::same(
+            false,
+            str_contains($php, '$correuTo = "merimari051094@gmail.com";')
+        );
+    }
+
     public function testSortedClaimTablesKeepInscriptionIdentityForSifPaymentButton(): void
     {
         $root = dirname(__DIR__, 3);
