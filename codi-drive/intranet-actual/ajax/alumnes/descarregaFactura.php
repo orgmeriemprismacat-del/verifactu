@@ -21,7 +21,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 
 try {
     [$user, $intranet] = LegacyInvoiceReadContext::open();
-    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertSameOrigin(true);
 
     $id = trim((string) ($_POST['id'] ?? ''));
     if ($id === '' || !ctype_digit($id) || (int) $id <= 0) {
