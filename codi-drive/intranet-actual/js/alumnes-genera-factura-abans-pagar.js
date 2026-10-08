@@ -6,6 +6,11 @@ let uc004CsrfToken = '';
 let uc004Fingerprint = '';
 let uc004PreviewObservations = '';
 let uc004Preview = null;
+let uc004IssuedUuid = '';
+let uc004DocumentPollTimer = null;
+let uc004DocumentPollAttempts = 0;
+const UC004_DOCUMENT_POLL_MAX_ATTEMPTS = 24;
+const UC004_DOCUMENT_POLL_DELAY_MS = 5000;
 
 /* El loading global es conserva per coherència amb la resta de la intranet. */
 $(document).bind("ajaxSend", function(){
@@ -203,6 +208,7 @@ requestMain.done(function(message) {
             }
 
             renderUc004IssuedInvoice(response);
+            startUc004DocumentTracking(String(response.uuid_factura || ''));
             $('#genera-factura-pas-2').fadeOut('fast', function() {
                 $('#genera-factura-pas-3').fadeIn('fast');
             });
@@ -531,7 +537,6 @@ function renderUc004IssuedInvoice(response) {
     appendUc004Definition(list, 'UUID', response.uuid_factura || '');
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
     appendUc004Definition(list, 'Cobrament', 'PENDING');
-    appendUc004Definition(list, 'Document', response.document_status || 'PENDING');
     appendUc004Definition(
         list,
         'Receptor',
@@ -548,16 +553,176 @@ function renderUc004IssuedInvoice(response) {
     );
 
     wrapper.append(list);
+
+    var documentControls = $('<div>')
+        .attr('id', 'uc004-document-controls')
+        .addClass('alert alert-secondary mt-3');
+
+    documentControls.append(
+        $('<span>')
+            .attr('id', 'uc004-document-status')
+            .text('Document: ' + String(response.document_status || 'PENDING'))
+    );
+
+    documentControls.append(
+        $('<button>')
+            .attr('type', 'button')
+            .attr('id', 'uc004-download-document')
+            .addClass('btn btn-sm btn-outline-primary ml-3')
+            .text('Descarrega PDF fiscal')
+            .hide()
+            .on('click', function() {
+                var documentId = parseInt($(this).attr('data-document-id'), 10) || 0;
+                if (documentId > 0 && uc004IssuedUuid !== '') {
+                    downloadUc004Document(uc004IssuedUuid, documentId);
+                }
+            })
+    );
+
+    wrapper.append(documentControls);
     wrapper.append(
         $('<p>')
             .addClass('text-muted')
             .text(
                 'El PDF fiscal s\'ha encolat de manera idempotent i es servirà pel circuit de documents per UUID; '
-                + 'aquesta pantalla ja no genera ni elimina PDFs temporals llegats.'
+                + 'aquesta pantalla consulta el seu estat sense reemetre la factura i només habilita la descàrrega quan el document és READY.'
             )
     );
 
     body.append(wrapper);
+}
+
+function startUc004DocumentTracking(uuidFactura) {
+    stopUc004DocumentTracking();
+
+    var uuid = String(uuidFactura || '').toLowerCase().trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) {
+        $('#uc004-document-status').text('Document: estat no disponible');
+        return;
+    }
+
+    uc004IssuedUuid = uuid;
+    uc004DocumentPollAttempts = 0;
+    refreshUc004DocumentStatus();
+}
+
+function stopUc004DocumentTracking() {
+    if (uc004DocumentPollTimer !== null) {
+        window.clearTimeout(uc004DocumentPollTimer);
+        uc004DocumentPollTimer = null;
+    }
+}
+
+function scheduleUc004DocumentStatusRefresh() {
+    stopUc004DocumentTracking();
+
+    if (uc004DocumentPollAttempts >= UC004_DOCUMENT_POLL_MAX_ATTEMPTS) {
+        $('#uc004-document-status').text(
+            'Document: encara no disponible. Torna a consultar la factura més endavant.'
+        );
+        return;
+    }
+
+    uc004DocumentPollTimer = window.setTimeout(
+        refreshUc004DocumentStatus,
+        UC004_DOCUMENT_POLL_DELAY_MS
+    );
+}
+
+function refreshUc004DocumentStatus() {
+    if (uc004IssuedUuid === '' || !/^[a-f0-9]{64}$/.test(uc004CsrfToken)) {
+        return;
+    }
+
+    uc004DocumentPollAttempts += 1;
+
+    fetch(path + "alumnes/sifFacturaAbansPagarDocument.php", {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-CSRF-Token': uc004CsrfToken
+        },
+        body: JSON.stringify({
+            action: 'status',
+            uuid_factura: uc004IssuedUuid
+        })
+    }).then(function(response) {
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        return response.json();
+    }).then(function(response) {
+        if (!response || response.ok !== true) {
+            throw new Error('Invalid document status response');
+        }
+
+        var status = String(response.document_status || 'PENDING').toUpperCase();
+        $('#uc004-document-status').text('Document: ' + status);
+
+        if (response.download_available === true && parseInt(response.document_id, 10) > 0) {
+            $('#uc004-download-document')
+                .attr('data-document-id', parseInt(response.document_id, 10))
+                .show();
+            stopUc004DocumentTracking();
+            return;
+        }
+
+        $('#uc004-download-document').hide().removeAttr('data-document-id');
+
+        if (status === 'ERROR') {
+            stopUc004DocumentTracking();
+            return;
+        }
+
+        scheduleUc004DocumentStatusRefresh();
+    }).catch(function() {
+        $('#uc004-document-status').text('Document: no s\'ha pogut consultar ara mateix');
+        scheduleUc004DocumentStatusRefresh();
+    });
+}
+
+function downloadUc004Document(uuidFactura, documentId) {
+    fetch(path + "alumnes/sifFacturaAbansPagarDocument.php", {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-CSRF-Token': uc004CsrfToken
+        },
+        body: JSON.stringify({
+            action: 'download',
+            uuid_factura: uuidFactura,
+            document_id: documentId
+        })
+    }).then(function(response) {
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        var disposition = response.headers.get('Content-Disposition') || '';
+        var filename = 'factura-' + documentId + '.pdf';
+        var match = disposition.match(/filename="?([^";]+)"?/i);
+        if (match && match[1]) {
+            filename = match[1];
+        }
+
+        return response.blob().then(function(blob) {
+            return { blob: blob, filename: filename };
+        });
+    }).then(function(download) {
+        var url = window.URL.createObjectURL(download.blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = download.filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+    }).catch(function() {
+        showUc004Error('No s\'ha pogut descarregar el document fiscal.');
+    });
 }
 
 function appendUc004Definition(list, label, value) {

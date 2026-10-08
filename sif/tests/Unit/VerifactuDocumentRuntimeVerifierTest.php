@@ -48,6 +48,7 @@ final class VerifactuDocumentRuntimeVerifierTest
                         !str_contains($html, 'QR tributario:')
                         || !str_contains($html, 'VERI*FACTU')
                         || !str_contains($html, 'width:35mm;height:35mm')
+                        || !str_contains($html, 'padding:2mm')
                     ) {
                         throw new \RuntimeException('PDF contract missing from HTML');
                     }
@@ -72,7 +73,8 @@ final class VerifactuDocumentRuntimeVerifierTest
             $result = $verifier->verify();
 
             Assert::same(true, $result['ok']);
-            Assert::same(true, $result['checks']['qr_url_utf8_rfc3986']);
+            Assert::same(true, $result['checks']['qr_url_ascii_rfc3986']);
+            Assert::same(true, $result['checks']['qr_quiet_zone_2mm']);
             Assert::same(true, $result['checks']['qr_decode_round_trip']);
             Assert::same(true, $result['checks']['storage_write_read_hash_match']);
             Assert::same(true, $result['storage']['probe_removed']);

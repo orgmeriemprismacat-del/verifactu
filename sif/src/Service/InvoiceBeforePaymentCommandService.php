@@ -13,7 +13,8 @@ final class InvoiceBeforePaymentCommandService
         private InvoiceBeforePaymentLegacyPreparationService $preparation,
         private ?InvoiceBeforePaymentService $issuer = null,
         private ?\PDO $sifDb = null,
-        private ?InvoiceBeforePaymentCoverageRepository $coverage = null
+        private ?InvoiceBeforePaymentCoverageRepository $coverage = null,
+        private ?CrossChannelCoverageClassifier $crossChannelCoverage = null
     ) {
     }
 
@@ -38,6 +39,9 @@ final class InvoiceBeforePaymentCommandService
             $context
         );
 
+        $crossChannelCoverage = $this->assertCrossChannelCoverageAvailable(
+            $prepared['payload'] ?? []
+        );
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
 
         return [
@@ -49,8 +53,36 @@ final class InvoiceBeforePaymentCommandService
             'totals' => $prepared['payload']['totals'],
             'lines' => $prepared['payload']['lines'],
             'context' => $prepared['payload']['uc004_context'] ?? [],
+            'coverage_classification' => $crossChannelCoverage,
             'payload' => $prepared['payload'],
         ];
+    }
+
+    private function assertCrossChannelCoverageAvailable(array $payload): array
+    {
+        if ($this->sifDb === null) {
+            return [
+                'status' => 'NOT_CHECKED',
+                'blocking' => false,
+            ];
+        }
+
+        if ($this->crossChannelCoverage === null) {
+            throw new \RuntimeException(
+                'Cross-channel invoice coverage classifier is not configured'
+            );
+        }
+
+        $relations = $payload['relations'] ?? [];
+        if (!is_array($relations)) {
+            throw SifException::validation('Invalid invoice-before-payment relations');
+        }
+
+        return $this->crossChannelCoverage->assertCompatibleOrReview(
+            $this->sifDb,
+            $relations,
+            (string) ($payload['idempotency_key'] ?? '')
+        );
     }
 
     private function assertPreviewCoverageAvailable(array $relations): void
@@ -102,6 +134,10 @@ final class InvoiceBeforePaymentCommandService
             );
         }
 
+        $crossChannelCoverage = $this->assertCrossChannelCoverageAvailable(
+            $prepared['payload'] ?? []
+        );
+
         if ($this->issuer === null) {
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');
         }
@@ -114,6 +150,7 @@ final class InvoiceBeforePaymentCommandService
         $result['payment_registered'] = false;
         $result['selection'] = $prepared['selection'];
         $result['billing'] = $prepared['billing'];
+        $result['coverage_classification'] = $crossChannelCoverage;
 
         return $result;
     }

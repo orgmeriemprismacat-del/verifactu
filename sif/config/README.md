@@ -62,6 +62,8 @@ La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'
 - `SIF_UC080_DOCUMENT_ENABLED=1`: activa el proxy segur de descàrrega documental. Per defecte queda desactivat.
 - `SIF_INTERNAL_DOCUMENT_API_URL`: URL server-to-server de `sif/public/api/documents/download.php`.
 - `SIF_INTERNAL_DOCUMENT_SIGNED_PATH`: mateix path canònic de document; default `/api/documents/download.php`.
+- `SIF_INTERNAL_UC004_DOCUMENT_API_URL`: URL server-to-server opcional de `sif/public/api/factures/before-payment-document.php`; si no es defineix, la intranet la deriva de `SIF_INTERNAL_UC004_URL` només quan el path canònic encaixa exactament.
+- `SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH`: path canònic del status/download documental UC-004; default `/api/factures/before-payment-document.php`.
 
 El secret no s'envia al navegador. `ajax/alumnes/sifFactures.php` refresca la sessió des de BD, extreu actor/rol al servidor i `SifInternalApiClient` crea la signatura HMAC.
 
@@ -91,6 +93,9 @@ El generador documental fiscal és server-side i treballa exclusivament a partir
 
 - `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker.
 - `SIF_DOCUMENT_MAX_BYTES`: límit màxim de bytes per document; default 20 MiB.
+- `SIF_DOCUMENT_GENERATOR_VERSION`: versió funcional i immutable del generador. Canviar-la quan canviï el layout o contracte documental. El default UC-004 actual és `uc004-fiscal-pdf-v3`.
+- `SIF_ISSUER_NIF` / `SIF_ISSUER_NAME`: identitat fiscal real de l'emissor; el placeholder `G00000000` queda bloquejat en entorns qualificats i al preflight UC-004.
+- `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY`, `SIF_ISSUER_PROVINCE`, `SIF_ISSUER_COUNTRY`: domicili fiscal de l'emissor; adreça, CP, ciutat i país són obligatoris per donar GO al preflight UC-004.
 - `SIF_DOCUMENT_GENERATOR_VERSION`: versió funcional del generador. Canviar-la quan canviï el layout o contracte documental.
 - `SIF_VERIFACTU_QR_BASE_URL`: URL de coteig AEAT. Per defecte:
   - no producció: `https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR`;
@@ -101,10 +106,18 @@ El generador documental fiscal és server-side i treballa exclusivament a partir
 - `SIF_ZBARIMG_BINARY`: executable `zbarimg` per a prova de decodificació; default `/usr/bin/zbarimg`.
 - `SIF_DOMPDF_AUTOLOAD`: autoload de Dompdf quan no està disponible al runtime global.
 
+### Contracte de factura completa
+
+El renderer F1 falla tancat si no pot construir el domicili fiscal complet d'emissor o destinatari. El receptor UC-004 es valida abans de l'emissió a partir de les dades mestres de l'entitat.
+
+El PDF v3 mostra número/serie visible, dates disponibles, identitat i domicili de les parts, descripció/línies, preu unitari, descompte, base imposable, tractament IVA, quota, total i, en operacions exemptes E1, la referència a l'article 20 de la Llei 37/1992.
+
+Per al flux UC-004 de cursos, `operation_date` es deriva de `DATAF` únicament quan el curs ja havia finalitzat abans del dia d'emissió. Si `DATAF` coincideix amb el dia d'emissió o és futura, `FechaOperacion` s'omet. Qualsevol canvi del contracte documental implica una nova `SIF_DOCUMENT_GENERATOR_VERSION`.
+
 ### Contracte del QR
 
 - URL construïda amb `http_build_query(..., PHP_QUERY_RFC3986)`.
-- Text UTF-8 vàlid i percent-encoding RFC3986.
+- `numserie` restringit a ASCII imprimible 32–126 i màxim 60 caràcters; query string amb percent-encoding RFC3986.
 - Nivell de correcció d'errors: **M**.
 - Mida PDF: **35 mm** per defecte.
 - Text immediat associat: **`QR tributario:`**.
@@ -130,7 +143,7 @@ php sif/scripts/verify-verifactu-document-runtime.php
 ```
 
 Aquest gate comprova:
-1. construcció de la URL VERI*FACTU amb UTF-8;
+1. construcció de la URL VERI*FACTU amb `numserie` ASCII imprimible i RFC3986;
 2. generació QR PNG real amb nivell M;
 3. decodificació real amb `zbarimg`;
 4. coincidència exacta URL generada = URL decodificada;
@@ -138,6 +151,10 @@ Aquest gate comprova:
 6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
+
+### Preflight UC-004
+
+`php sif/scripts/preflight-invoice-before-payment.php` és read-only i ha de donar GO abans de l'E2E. A més de taules/cadena, valida identitat i domicili reals de l'emissor, root documental existent i writable, versió del generador, URL/mida QR, `qrencode`, `zbarimg` i Dompdf. El preflight `preflight-invoice-before-payment-from-legacy.php` aplica els mateixos checks de runtime i afegeix connectivitat/taules legacy.
 
 ### Execució sense SSH: FTP + navegador
 
@@ -148,7 +165,7 @@ Quan no hi ha accés SSH al servidor, es pot executar el mateix gate des d'un en
 3. Obrir per HTTPS l'endpoint `maintenance/verifactu-document-runtime.php` sota el document root del SIF.
 4. Introduir el token i executar el gate.
 5. Un `PASS` acredita en aquell runtime:
-   - URL QR HTTPS amb UTF-8/RFC3986;
+   - URL QR HTTPS amb `numserie` ASCII imprimible/RFC3986;
    - QR real nivell M;
    - decodificació exacta QR → URL;
    - mida QR configurada dins 30–40 mm;

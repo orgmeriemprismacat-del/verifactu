@@ -15,7 +15,7 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 ## Què comprova
 
 - URL QR VERI*FACTU per HTTPS;
-- UTF-8 + percent-encoding RFC3986;
+- `numserie` ASCII imprimible 32–126 + percent-encoding RFC3986;
 - correcció d'errors M;
 - mida QR dins 30–40 mm;
 - generació PNG QR real;

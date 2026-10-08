@@ -7,9 +7,14 @@ $repo = dirname($root, 2);
 
 $js = readFileOrFail($root . '/js/alumnes-genera-factura-abans-pagar.js');
 $proxy = readFileOrFail($root . '/ajax/alumnes/sifFacturaAbansPagar.php');
+$documentProxy = readFileOrFail($root . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
 $access = readFileOrFail($root . '/SifInvoiceBeforePaymentAccess.php');
 $client = readFileOrFail($root . '/SifInternalApiClient.php');
+$documentClient = readFileOrFail($root . '/SifInternalDocumentClient.php');
 $sifEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment.php');
+$sifDocumentEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment-document.php');
+$crossChannelClassifier = readFileOrFail($repo . '/sif/src/Service/CrossChannelCoverageClassifier.php');
+$crossChannelRepository = readFileOrFail($repo . '/sif/src/Repository/CrossChannelCoverageRepository.php');
 $legacyMutator = readFileOrFail($root . '/ajax/alumnes/generaFacturaElectronica_Factures.php');
 
 foreach ([
@@ -34,6 +39,11 @@ foreach ([
     'expected_fingerprint',
     'X-CSRF-Token',
     'document_status',
+    'sifFacturaAbansPagarDocument.php',
+    'startUc004DocumentTracking',
+    "action: 'status'",
+    "action: 'download'",
+    'download_available',
 ] as $required) {
     assertTrue(str_contains($js, $required), "Missing secure UC-004 JS token: {$required}");
 }
@@ -49,6 +59,23 @@ foreach ([
 }
 
 foreach ([
+    'SifInvoiceBeforePaymentAccess::resolve',
+    'SifInvoiceBeforePaymentAccess::assertCsrf',
+    'SifInternalDocumentClient',
+    'beforePaymentStatus',
+    'downloadBeforePayment',
+    'SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH',
+    "action === 'status'",
+    "action === 'download'",
+    'x-sif-invoice-uuid',
+] as $required) {
+    assertTrue(
+        str_contains($documentProxy, $required),
+        "Missing UC-004 document proxy control: {$required}"
+    );
+}
+
+foreach ([
     'consultaRolsUsuari',
     'consultaRolsEdiicio',
     'replaceRols',
@@ -56,6 +83,40 @@ foreach ([
     'hash_equals',
 ] as $required) {
     assertTrue(str_contains($access, $required), "Missing UC-004 access control: {$required}");
+}
+
+foreach ([
+    'beforePaymentStatus',
+    'downloadBeforePayment',
+    'requestPayload',
+    'hash_hmac',
+    'X-SIF-Request-Id',
+    'X-SIF-Actor-Id',
+    'X-SIF-Actor-Roles',
+] as $required) {
+    assertTrue(
+        str_contains($documentClient, $required),
+        "Missing internal UC-004 document client control: {$required}"
+    );
+}
+
+foreach ([
+    'InternalApiAuthenticator',
+    'InternalInvoiceBeforePaymentScopeResolver',
+    'InvoiceDocumentAccessService',
+    'ResolvedDocumentAuthorizationPolicy',
+    'EMESA_ABANS_COBRAMENT',
+    'FACTURA_DOCUMENT_ID',
+    "'COMPLETED'",
+    'current completed UC-004 PDF representation',
+    "action === 'status'",
+    "action === 'download'",
+    'hash_equals',
+] as $required) {
+    assertTrue(
+        str_contains($sifDocumentEndpoint, $required),
+        "Missing SIF UC-004 document endpoint control: {$required}"
+    );
 }
 
 foreach ([
@@ -76,12 +137,45 @@ foreach ([
     'InternalInvoiceBeforePaymentScopeResolver',
     'InvoiceBeforePaymentCommandService',
     'InvoiceBeforePaymentCoverageRepository',
+    'CrossChannelCoverageClassifier',
+    'CrossChannelCoverageRepository',
     'InvoiceBeforePaymentDocumentQueueService',
     'DocumentJobRepository',
     'UC004-V1',
     'contract_version',
 ] as $required) {
     assertTrue(str_contains($sifEndpoint, $required), "Missing SIF UC-004 endpoint control: {$required}");
+}
+
+foreach ([
+    'NEEDS_REVIEW',
+    'EXISTING_CROSS_CHANNEL_FISCAL_COVERAGE',
+    'SAME_OPERATION',
+    'assertCompatibleOrReview',
+    "source_channel'] === 'INTRANET'",
+    "before_payment'] === true",
+    'uc004_claimed',
+    'UC004_COVERAGE_KEY',
+] as $required) {
+    assertTrue(
+        str_contains($crossChannelClassifier, $required),
+        "Missing cross-channel coverage classifier control: {$required}"
+    );
+}
+
+foreach ([
+    "fr.SOURCE_TYPE = 'INSCRIPCIO'",
+    'JOIN factura',
+    'IDEMPOTENCY_KEY',
+    'SOURCE_CHANNEL',
+    'EMESA_ABANS_COBRAMENT',
+    'invoice_before_payment_coverage',
+    'UC004_COVERAGE_KEY',
+] as $required) {
+    assertTrue(
+        str_contains($crossChannelRepository, $required),
+        "Missing cross-channel coverage repository control: {$required}"
+    );
 }
 
 assertFalse(

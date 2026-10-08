@@ -56,13 +56,35 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             $courseCode = $this->requiredString($row['CURS'] ?? null, 'Missing selected course code');
             $courseTitle = $this->requiredString($row['NOM_CURS'] ?? null, 'Missing selected course title');
             $hours = $this->nullableString($row['HORES'] ?? null);
+            $courseStartDate = $this->legacyDate(
+                $row['DATAI'] ?? null,
+                "Invalid selected course start date for inscription {$id}"
+            );
+            $courseEndDate = $this->legacyDate(
+                $row['DATAF'] ?? null,
+                "Invalid selected course end date for inscription {$id}"
+            );
+            if ($courseStartDate !== null
+                && $courseEndDate !== null
+                && $courseStartDate > $courseEndDate
+            ) {
+                throw SifException::conflict(
+                    "Selected inscription {$id} has inconsistent course dates"
+                );
+            }
             $name = trim(
                 $this->requiredString($row['NOM'] ?? null, 'Missing selected participant name')
                 . ' '
                 . ($this->nullableString($row['COGNOMS'] ?? null) ?? '')
             );
 
-            $rowContext = [$year, $month, strtoupper($courseCode)];
+            $rowContext = [
+                $year,
+                $month,
+                strtoupper($courseCode),
+                $courseStartDate,
+                $courseEndDate,
+            ];
             if ($firstContext === null) {
                 $firstContext = $rowContext;
             } elseif ($rowContext !== $firstContext) {
@@ -115,6 +137,8 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'course_code' => $courseCode,
                 'course_title' => $courseTitle,
                 'hours' => $hours,
+                'course_start_date' => $courseStartDate,
+                'course_end_date' => $courseEndDate,
                 'participant' => $name,
                 'amount' => $amount,
             ];
@@ -154,12 +178,16 @@ final class InvoiceBeforePaymentServerPayloadAssembler
         }
 
         $course = $normalisedRows[0];
+        $operationDate = $this->completedCourseOperationDate(
+            $course['course_end_date'],
+            $context['as_of_date'] ?? null
+        );
         $legacyConcept1 = 'Curs ' . $course['course_title']
             . ', realitzat per: ' . $this->joinPeople($participantNames);
         $legacyConcept2 = $this->editionText($course['month'], $course['year']);
         $total = $this->centsToMoney($totalCents);
 
-        return [
+        $payload = [
             'idempotency_key' => $idempotencyKey,
             'series' => 'A',
             'year' => $fiscalYear,
@@ -191,8 +219,64 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'legacy_concept2' => $legacyConcept2,
                 'observations' => $this->nullableString($context['observations'] ?? null),
                 'pricing_source' => 'legacy.inscripcions.A_PAGAR',
+                'course_start_date' => $course['course_start_date'],
+                'course_end_date' => $course['course_end_date'],
+                'operation_date_policy' => 'COURSE_END_IF_COMPLETED_BEFORE_ISSUE_DATE',
             ],
         ];
+
+        if ($operationDate !== null) {
+            $payload['operation_date'] = $operationDate;
+        }
+
+        return $payload;
+    }
+
+    private function completedCourseOperationDate(?string $courseEndDate, mixed $asOfDate): ?string
+    {
+        if ($courseEndDate === null) {
+            return null;
+        }
+
+        $timezone = new \DateTimeZone('Europe/Madrid');
+        $asOfRaw = trim((string) ($asOfDate ?? ''));
+        if ($asOfRaw === '') {
+            $asOf = new \DateTimeImmutable('today', $timezone);
+        } else {
+            $asOf = \DateTimeImmutable::createFromFormat('!Y-m-d', $asOfRaw, $timezone);
+            if (!$asOf instanceof \DateTimeImmutable || $asOf->format('Y-m-d') !== $asOfRaw) {
+                throw SifException::validation('Invalid UC-004 operation-date reference date');
+            }
+        }
+
+        $end = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $courseEndDate,
+            new \DateTimeZone('Europe/Madrid')
+        );
+        if (!$end instanceof \DateTimeImmutable) {
+            throw SifException::validation('Invalid UC-004 course end date');
+        }
+
+        // Article 6.1.i RD 1619/2012 only requires the operation date when it
+        // differs from the issue date. UC-004 has no advance payment, so a
+        // future course date is never promoted to FechaOperacion.
+        return $end < $asOf ? $courseEndDate : null;
+    }
+
+    private function legacyDate(mixed $value, string $message): ?string
+    {
+        $value = $this->nullableString($value);
+        if ($value === null) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if (!$date instanceof \DateTimeImmutable || $date->format('Y-m-d') !== $value) {
+            throw SifException::validation($message);
+        }
+
+        return $value;
     }
 
     private function fiscalYear(mixed $value): int

@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\CrossChannelCoverageRepository;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
@@ -16,6 +17,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentSelectionRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Service\CrossChannelCoverageClassifier;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
@@ -137,7 +139,8 @@ try {
             )
         ),
         $sifDb,
-        $coverage
+        $coverage,
+        new CrossChannelCoverageClassifier(new CrossChannelCoverageRepository())
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));

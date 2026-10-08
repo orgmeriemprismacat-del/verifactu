@@ -1,10 +1,10 @@
 # UC-004 · Inventari d'artefactes, diagrames i codi
 
-**Data de tall actualitzada:** 2026-10-02  
+**Data de tall actualitzada:** 2026-10-08 · reconciliat amb `main@a26e58f4959b41bea76d11e500c77c524067a331`  
 **Branca de continuació:** `feat/uc-004-adaptador-servidor-2026-10-02`
 
 Aquest inventari respon una pregunta concreta: **tenim totes les fitxes, tots els tipus de diagrama i el codi necessari per considerar UC-004 tancat?**  
-Resposta: **la cobertura documental és completa; el backend SIF i el bridge de la pantalla UC-004 ja estan implementats al codi versionat; en aquesta branca el mutador fiscal llegat queda retirat. Continuen pendents el **renderitzat/custòdia final** del document per UUID, la classificació transversal, l'E2E/preproducció i la sync llegada si encara cal.**
+Resposta: **la cobertura documental és completa; el backend SIF i el bridge de la pantalla UC-004 ja estan implementats al codi versionat i el mutador fiscal llegat retorna 410. El pipeline documental backend per UUID també està implementat fins a renderer PDF/QR, storage privat, READY i download segur. Continuen pendents la classificació transversal, l'E2E/preproducció, la validació normativa/visual i la sync llegada si encara cal; la UI UC-004 de READY/download ja està implementada a la branca de tancament.**
 
 ## 1. Artefactes documentals
 
@@ -44,7 +44,10 @@ No cal crear més diagrames només per duplicar informació. Un nou fitxer nomé
 | Dades factura | `ajax/alumnes/mostraDadesFacturaElectronica_Factures.php` | EXISTEIX |
 | Inscripcions factura | `ajax/alumnes/mostraInscripcionsFacturaElectronica_Factures.php` | EXISTEIX |
 | Preview | `ajax/alumnes/mostraPrevFactura_Factures.php` | EXISTEIX |
-| Descàrrega | `ajax/alumnes/descarregaFactura.php` | EXISTEIX |
+| Descàrrega llegada històrica | `ajax/alumnes/descarregaFactura.php` | EXISTEIX · NO és la ruta UC-004 FINAL |
+| Proxy documental UC-004 | `codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagarDocument.php` | **EXISTEIX EN BRANCA · status/download + permís UC-004 + CSRF** |
+| Client documental intern | `codi-drive/intranet-actual/SifInternalDocumentClient.php` | **EXISTEIX · estès amb status/download UC-004 signats** |
+| Endpoint documental SIF UC-004 | `sif/public/api/factures/before-payment-document.php` | **EXISTEIX EN BRANCA · rol UC-004 + mateix UUID + PDF** |
 | Eliminació temporal | `ajax/alumnes/eliminarArxiu.php` | EXISTEIX · no usar com a patró FINAL |
 | Implementació monolítica | `codi-drive/intranet-actual/Intranet.php` | EXISTEIX |
 
@@ -101,7 +104,7 @@ Crea la taula específica `invoice_before_payment_coverage` i la UNIQUE `uq_invo
 
 Efecte: dues peticions **UC-004** amb claus idempotents diferents no poden confirmar dues emissions abans de cobrar que reclamin la mateixa inscripció; el conflicte desfà tota la segona transacció. La mateixa migració fa backfill de les factures SIF preexistents marcades `EMESA_ABANS_COBRAMENT=1` a partir de `fact_rels INSCRIPCIO/ORIGIN`, i falla si el passat ja conté una doble reclamació UC-004.
 
-No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir amb variants legítimes d'altres canals (pagador dividit, USOC, grups, rectificacions). La cobertura transversal continua pendent d'una regla de negoci específica.
+No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir amb variants legítimes d'altres canals (pagador dividit, USOC, grups, rectificacions). En aquesta branca, `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` implementen detecció fail-closed de cobertura fiscal prèvia; continuen pendents la matriu d'excepcions legítimes i un claim/lock compartit entre canals.
 
 ### 4.3 Tractament del conflicte
 
@@ -127,13 +130,13 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir a
 | C-03 | Contracte autenticat / anti-replay servidor-servidor | **IMPLEMENTAT AL MAIN** · timestamp + request UUID + HMAC + claim |
 | C-03b | Protecció de la pantalla intranet abans de signar/enviar el command | **IMPLEMENTADA AL MAIN** · sessió/rol vigent + CSRF |
 | C-04 | Loader servidor per IDs d'inscripció i deduplicació contra BD llegada | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentSelectionRepository` |
-| C-04b | Classificador de cobertura transversal entre canals/pagadors | **FALTA; el guard actual és només UC-004** |
+| C-04b | Classificador de cobertura transversal entre canals/pagadors | **PARCIAL IMPLEMENTAT · FAIL-CLOSED:** `CrossChannelCoverageClassifier` consulta `fact_rels + factura`; bloqueja cobertura aliena com `NEEDS_REVIEW` i només permet `SAME_OPERATION` UC-004. Pendent matriu d'excepcions + claim/lock intercanal. |
 | C-05 | Resolver de receptor per ID intern i snapshot fiscal | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentBillingPartyRepository` |
 | C-06 | Recalculador servidor de línies i total autoritatiu | **IMPLEMENTAT PARCIALMENT A LA BRANCA** · `InvoiceBeforePaymentServerPayloadAssembler`; usa `A_PAGAR` i IVA exempt del contracte vigent, però el classificador comercial/fiscal transversal de descomptes continua pendent |
 | C-07 | Preview servidor amb fingerprint/versió abans de confirmar | **IMPLEMENTAT EN CLI + HTTP + UI** · en aquesta branca comprova també coverage UC-004 abans de retornar preview |
 | C-08 | Registre `operational_event` / auditoria dins del flux UC-004 | **IMPLEMENTAT EN AQUESTA BRANCA dins la mateixa transacció** |
 | C-09 | Compatibilitat llegada post-COMMIT | **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar lectures a SIF/read-model. Projeccions futures només no fiscals, idempotents i recuperables |
-| C-10 | Document PDF/QR per UUID/snapshot i estat READY/PENDING/ERROR | **PARCIAL AVANÇAT** · cua, `FiscalDocumentJobProcessor`, stale recovery/lease, `InvoiceDocumentSnapshotRepository`, `PrivateDocumentWriter`, hash i `factura_documents READY` implementats; renderer fiscal concret pendent |
+| C-10 | Document PDF/QR per UUID/snapshot i estat READY/PENDING/ERROR | **IMPLEMENTAT BACKEND + UI UC-004** · cua, `FiscalDocumentJobProcessor`, stale recovery/lease, snapshot immutable, `VerifactuFiscalPdfRenderer`, QR AEAT, `PrivateDocumentWriter`, hash, `factura_documents READY`, polling i download amb scope UC-004; pendent E2E/normativa |
 | C-11 | Endpoint HTTP UC-004 segur | **IMPLEMENTAT AL MAIN** · `public/api/factures/before-payment.php` |
 | C-12 | E2E pantalla → SIF → document → cobrament posterior | **FALTA PROVA** |
 | C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **FALTA EXECUCIÓ** |
@@ -164,5 +167,5 @@ La frontera és servidor-servidor, no browser-direct:
 **Backend SIF UC-004:** IMPLEMENTAT per autenticació interna, preview/confirmació, preparació autoritativa, emissió i cobertura; aquesta branca afegeix auditoria operacional atòmica.  
 **Integració de la pantalla real:** **IMPLEMENTADA AL CODI VERSIONAT · preview amb coverage inclòs · PENDENT E2E/PREPRODUCCIÓ.**  
 **Tests al repositori:** DEFINITS/AMPLIATS.  
-**Tests executats:** els checks anteriors del PR #111 havien passat abans del cutover 410; **la revisió final d'aquesta nova punta de branca queda pendent del rerun CI**.  
+**Tests executats:** hi ha evidència CI verda sobre commits UC-004 previs (`SIF checks`, `SIF PHP MySQL tests`, `UC-004 SIF secure flow checks`, `Intranet AO batch checks`). **La verificació exacta sobre el SHA final d'entrega i l'E2E/preproducció continuen pendents.**  
 **Producció:** NO MODIFICADA / NO VERIFICADA.

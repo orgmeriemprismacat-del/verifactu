@@ -235,6 +235,11 @@ final class AeatCentralFiscalMapperTest
             'issuer' => [
                 'name' => 'Associacio PrisMa',
                 'nif' => 'G00000000',
+                'address' => '',
+                'postal_code' => '',
+                'city' => '',
+                'province' => '',
+                'country' => 'ES',
             ],
             'system' => [
                 'producer_name' => 'Associacio PrisMa',

@@ -1,7 +1,7 @@
 # UC-04 · Emetre una factura abans de cobrar — fitxa i UML integrats
 
 **Estat documental:** primera fitxa revisada per cas concret; no certifica el desplegament.
-**Estat tècnic (revisió 2026-09-29):** nucli SIF d'emissió implementat; la branca incorpora relacions `INSCRIPCIO/ORIGIN`, claim concurrent UC-004, reconstrucció autoritativa d'inscripcions per ID, receptor per `entityId`, línies/total des de `A_PAGAR`, preview amb fingerprint i confirmació CLI amb nova lectura. Continuen pendents la integració HTTP de la pantalla, autorització/CSRF, classificador de cobertura transversal, document/auditoria i execució de proves/preproducció.
+**Estat tècnic (reconciliació 2026-10-08):** la pantalla real ja està integrada amb el bridge UC-004 i el SIF mitjançant sessió/permís, CSRF, HMAC, anti-replay, preview/fingerprint i confirmació amb relectura. El nucli SIF implementa relacions `INSCRIPCIO/ORIGIN`, claim concurrent UC-004, reconstrucció autoritativa per ID, receptor per `entityId`, línies/total des de `A_PAGAR`, auditoria atòmica i pipeline documental backend PDF/QR/custòdia/download. Continuen pendents el classificador de cobertura transversal, la UI UC-004 per READY/download, E2E/preproducció i validació normativa/visual del document.
 **Relacions:** UC-01 (emissió comuna), UC-02 (cobrament posterior), UC-21 (empresa/responsable com a receptor/pagador), UC-22 (transferència, quan correspongui).
 **Abast d'aquesta fitxa:** crear una factura fiscal sense registrar simultàniament un cobrament. El pagament posterior és un *altre* cas d'ús; es mostra únicament com a seqüència vinculada.
 
@@ -32,7 +32,7 @@
 | Pas | Actor / component | Acció i resultat |
 | ---: | --- | --- |
 | 1 | Operador / pantalla objectiu | Selecciona l'operació i el receptor fiscal, completa les dades i demana emetre la factura abans del cobrament. |
-| 2 | Adaptador intranet **pendent d'acreditar** | Ha de validar la identitat i l'autorització i traslladar les dades al SIF. **La ruta final intranet → servei no es dona per implementada.** |
+| 2 | Adaptador intranet **IMPLEMENTAT** | `sifFacturaAbansPagar.php` valida sessió/permís/CSRF i `SifInternalApiClient` signa HMAC amb actor/rol/request_id cap a l'endpoint UC-004. |
 | 3 | `InvoiceBeforePaymentService` | Crida el constructor de payload per obtenir una petició d'emissió sense bloc de pagament. |
 | 4 | `InvoiceBeforePaymentPayloadBuilder` | Verifica l'absència de pagament inicial, obté/genera la clau idempotent i fixa el canal i l'indicador d'emissió abans de cobrar. |
 | 5 | `InvoiceService` | Valida el payload i inicia el procediment transaccional d'emissió o reutilització. |
@@ -65,7 +65,7 @@ La implementació d'emissió crea registres a `factura`, `factura_linia`, `factu
 
 **Proves localitzades al repositori (no executades en aquesta revisió):** `InvoiceBeforePaymentServiceTest` cobreix emissió sense cobrament, flags, rebuig de `payment` i, en aquesta branca, absència de relacions, origen no `INSCRIPCIO`, IDs repetits i conflicte 409 quan una altra clau intenta cobrir la mateixa inscripció. `InvoiceBeforePaymentFlowTest` cobreix el cobrament posterior sense segon registre fiscal; també hi ha proves de preview, preflight, processador de preproducció i idempotència en `sif/tests/Integration/`.
 
-**Pendent de demostrar per tancar funcionalment UC-04:** pantalla i accés real de l'operador; autorització/CSRF al servidor; connexió de la UI a la preparació autoritativa ja implementada; classificador de cobertura transversal; document/auditoria; tractament d'errors en el canal; prova intranet → SIF → cobrament posterior i validació fiscal definitiva.
+**Pendent de demostrar per tancar funcionalment UC-04:** classificador de cobertura transversal; integració UI de l'estat/document READY i descàrrega; tractament d'errors en l'entorn real; prova intranet → SIF → document → cobrament posterior; concurrència real i validació fiscal/normativa definitiva.
 
 ### 1.7. Revisió: factura pendent ≠ diners atribuïts — PENDENT
 
@@ -77,7 +77,7 @@ En emetre UC-04, **no** es crea cap entrada de fons per inscripció: la factura 
 
 **Circuit antic concret.** `/alumnes/genera-factura-abans-pagar/` cerca per NIF/NIE mitjançant `mostrarInformacioInscripcio_generaFactura.php`, afegeix files d'inscripció amb `.add-inscripcio` i permet avançar només si el JS considera que les files seleccionades són del **mateix curs i edició**. Calcula `idsInsc`, `preuTotal` a partir de `#apagar-{id}` de l'HTML, `concepte1` i `concepte2`, aquest últim amb la crida asíncrona `calcularTextData.php`. El tercer pas envia `entitatMarcada`, concepte i preu a `generaFacturaElectronica_Factures.php` i després mostra dades/participants i previsualització. El mètode històric `generarFacturaElectronica_Alumnes` **emet una factura abans de pagar**, encara que el seu nom suggereixi `E_FACT`.
 
-**Validacions d'integració.** El JS llegat continua podent acumular `idsInsc`, enviar `entitatMarcada` textual i calcular `preuTotal`/conceptes al navegador. En la branca, el camí nou ja rellegeix **al servidor** IDs sense repeticions, comprova mateix curs/edició, resol receptor per `entityId`, genera conceptes deterministes, suma `A_PAGAR` i calcula fingerprint. El que falta és substituir el POST llegat perquè la UI consumeixi aquest contracte, afegir autorització/CSRF i completar la classificació transversal de descomptes/fiscalitat.
+**Validacions d'integració.** El circuit llegat es conserva només com a traça històrica: el JS actual ja no envia el POST fiscal antic i `generaFacturaElectronica_Factures.php` retorna 410. El camí executable rellegeix **al servidor** IDs sense repeticions, comprova mateix curs/edició, resol receptor per `entityId`, usa `A_PAGAR` com a import autoritatiu, força el contracte actual `discount=0` + `EXEMPT/E1` i calcula fingerprint. Continua pendent la classificació transversal de descomptes/fiscalitat més enllà d'aquest contracte.
 
 **Factura prèvia i reintent no equivalent.** `InvoiceBeforePaymentPayloadBuilder` rebutja `payment` inicial, força `EMESA_ABANS_COBRAMENT=1` i ara exigeix orígens `INSCRIPCIO/ORIGIN` únics dins la petició. La migració específica d'aquesta branca imposa una unicitat de cobertura **d'UC-004** a `invoice_before_payment_coverage`: una segona clau UC-004 sobre el mateix origen provoca conflicte 409. Un reintent equivalent recupera **el mateix UUID i número** i no reobre numeració fiscal; una petició amb la mateixa clau però contingut fiscal diferent també dona conflicte. Com que la taula és nova i específica d'UC-004, no reescriu `fact_rels` ni bloqueja automàticament variants legítimes d'altres canals. La cobertura transversal continua sent una decisió/classificació de negoci separada.
 
@@ -98,7 +98,7 @@ En emetre UC-04, **no** es crea cap entrada de fons per inscripció: la factura 
 
 ### Actualització de reús d'emissió a main: la factura prèvia no admet afegir payment a la mateixa petició fiscal
 
-InvoiceService desa IDEMPOTENCY_PAYLOAD_HASH de la **petició completa** d'emissió i l'exigeix en reús; mateixa clau amb dades fiscals modificades o amb bloc payment afegit després → CONFLICT per assertMatches(). Una factura històrica sense fingerprint complet original no es reutilitza a cegues. El reintent equivalent de la factura **sense payment** sí recupera el mateix UUID/NUM_VISIBLE, si hi ha hash verificable. En aquesta branca, el control entre claus **UC-004** per `ID_INSC` queda reforçat amb `invoice_before_payment_coverage` i `uq_invoice_before_payment_source`; receptor/import/origen ja es reconstrueixen des de dades autoritatives en el flux CLI. Continua pendent la cobertura transversal d'altres canals i portar aquest preparador a la pantalla autenticada.
+InvoiceService desa IDEMPOTENCY_PAYLOAD_HASH de la **petició completa** d'emissió i l'exigeix en reús; mateixa clau amb dades fiscals modificades o amb bloc payment afegit després → CONFLICT per assertMatches(). Una factura històrica sense fingerprint complet original no es reutilitza a cegues. El reintent equivalent de la factura **sense payment** sí recupera el mateix UUID/NUM_VISIBLE, si hi ha hash verificable. En aquesta branca, el control entre claus **UC-004** per `ID_INSC` queda reforçat amb `invoice_before_payment_coverage` i `uq_invoice_before_payment_source`; receptor/import/origen ja es reconstrueixen des de dades autoritatives en el flux CLI. Continua pendent la cobertura transversal d'altres canals; el preparador ja està connectat a la pantalla autenticada.
 
 L'ingrés posterior de la factura prèvia es registra exclusivament per UC-02 amb clau de **fet bancari real** i la factura original com a destí; el hash de la petició fiscal no prova CHARGE ni assignació. [UC-01, seccions 1.6 i 4.1](uc-001-emetre-o-reutilitzar-factura.md) i [UC-02](uc-002-registrar-cobrament-factura.md). Prova definida a main: PayloadIdempotencyFlowTest::testRetryCannotAddAnInitialPaymentToAnAlreadyIssuedInvoice (no executada en aquesta revisió).
 
@@ -196,7 +196,7 @@ El `PaymentService` no és dependència de `InvoiceBeforePaymentService`: partic
 sequenceDiagram
 autonumber
 actor Op as Operador autoritzat
-participant Canal as Adaptador intranet [pendent]
+participant Canal as Adaptador intranet [IMPLEMENTAT]
 participant IBP as InvoiceBeforePaymentService
 participant PB as InvoiceBeforePaymentPayloadBuilder
 participant IS as InvoiceService
@@ -206,7 +206,7 @@ participant IR as InvoiceRepository
 participant FS as FiscalSequenceRepository
 participant DB as BD fiscal SIF
 Op->>Canal: Sol·licitar factura abans de cobrar
-Note over Canal,IBP: Integració/autorització final pendents de verificar
+Note over Canal,IBP: Integració/autorització implementades al codi; pendent E2E/preproducció
 Canal->>IBP: issueBeforePayment(input)
 IBP->>PB: build(input)
 alt Bloc payment no nul, o sense clau ni referència
@@ -244,7 +244,7 @@ end
 
 **Ordre transaccional verificat:** `TransactionRunner::run()` retorna el resultat del callback únicament després de confirmar `COMMIT`; si hi ha una excepció, executa `ROLLBACK` quan la transacció continua activa i propaga l'error. El diagrama representa la via d'èxit; la col·lisió SQL d'idempotència (`23000`) es recupera a `InvoiceService` mitjançant una **segona transacció** i rellegint la factura existent. No s'ha de comunicar èxit a l'operador abans d'aquesta confirmació. Aquest control transaccional es combina amb el hash d'equivalència del payload. En aquesta branca també hi ha claim de cobertura entre claus **d'UC-004** i preparació autoritativa de receptor, selecció i imports amb fingerprint; encara falten la cobertura transversal entre canals i l'adaptador HTTP autenticat de la intranet.
 
-**Precisió tècnica:** aquest diagrama combina el flux implementat de servei amb l'adaptador intranet *objectiu* identificat com a pendent. L'endpoint actual `sif/public/api/factures/issue.php` instancia `InvoiceService` directament; no s'ha de presentar com una crida ja demostrada a `InvoiceBeforePaymentService`.
+**Precisió tècnica:** el flux UC-004 executable usa l'endpoint específic `sif/public/api/factures/before-payment.php` i `InvoiceBeforePaymentService`. L'endpoint genèric `issue.php` continua sense substituir aquest contracte específic.
 
 ## 5. Diagrama de seqüència vinculat — UC-02 (cobrament posterior)
 
@@ -252,7 +252,7 @@ end
 sequenceDiagram
 autonumber
 actor Op as Operador / procés de cobrament
-participant Canal as Canal autoritzat [integració pendent]
+participant Canal as Canal autoritzat [implementat al codi]
 participant PS as PaymentService
 participant PV as PaymentPayloadValidator
 participant TR as TransactionRunner

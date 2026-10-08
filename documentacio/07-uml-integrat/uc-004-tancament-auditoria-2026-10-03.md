@@ -89,7 +89,8 @@ S'han contrastat i/o modificat:
 | Anti-replay `request_id` | Sí | **Sí** | tests | BD/entorn |
 | Rol d'escriptura SIF | Sí | **Sí** | tests | configuració real |
 | Receptor per `entity_id` | Sí | **Sí** | tests | casuística real |
-| Rellegir IDs/curs/imports | Sí | **Sí** | tests | classificador transversal |
+| Rellegir IDs/curs/imports | Sí | **Sí** | tests | — |
+| Cobertura transversal | Sí | **PARCIAL FAIL-CLOSED a la branca 08/10** | tests nous + revisió estàtica | matriu d'excepcions + claim/lock intercanal |
 | Preview + fingerprint | Sí | **Sí** | tests | E2E |
 | Confirmació amb rellectura | Sí | **Sí** | tests | E2E |
 | Emissió sense payment | Sí | **Sí** | tests | preproducció |
@@ -104,7 +105,7 @@ S'han contrastat i/o modificat:
 | Storage privat + SHA-256 | Sí | **Sí** | tests | configuració filesystem |
 | Metadata `READY/ERROR` | Sí | **Sí** | tests | E2E |
 | Renderer fiscal PDF/QR | Sí | **SÍ AL MAIN ACTUAL** · QR AEAT + renderitzat/processament PDF + custòdia privada | proves del pipeline | validació E2E/preproducció |
-| Cobrament posterior sobre mateix UUID | Sí | servei SIF existent | test de servei | **E2E DE CANAL PENDENT** |
+| Cobrament posterior sobre mateix UUID | Sí | **canal `/alumnes/pagaments/` per UUID + API payments existent** | test de servei + prova transversal workspace afegida | **E2E HTTP/PREPRODUCCIÓ PENDENT** |
 | E2E pantalla → document → cobrament | Sí | peces parcials | no substituïble per unit tests | **PENDENT** |
 
 ## 5. Canvis de seguretat i integritat aplicats
@@ -135,12 +136,12 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 
 ### P0 abans d'acceptació operativa
 
-- validar el renderer PDF/QR actual visualment i normativament en l'entorn de preproducció;
+- **revisió normativa estàtica feta 08/10/2026:** renderer v3 alineat amb contingut de factura completa i especificació AEAT QR (ubicació inicial, 35 mm, nivell M, quiet zone, etiquetes i ASCII `numserie`); queda validar el render real visualment en preproducció;
 - executar migracions/preflight sobre `sif_test` i preproducció;
 - validar backfill de `invoice_before_payment_coverage`;
-- provar cobertura transversal entre canals/pagadors;
+- provar cobertura transversal entre canals/pagadors amb dades reals, incloent `CLEAR`, `SAME_OPERATION` i `NEEDS_REVIEW`; definir després la matriu d'excepcions legítimes i el claim compartit;
 - E2E pantalla → bridge → SIF → job → document;
-- E2E de cobrament posterior sobre el mateix UUID, sense segon `ALTA`;
+- executar en preproducció el flux real `/alumnes/pagaments/` sobre una UC-004 i conservar evidència que el cobrament usa el mateix UUID sense segon `ALTA`; la prova transversal de codi ja està afegida;
 - prova de dos operadors/concurrència real.
 
 ### P1 de neteja/operació
@@ -155,6 +156,24 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 **DOCUMENTAT:** sí, complet per l'abast sol·licitat.  
 **IMPLEMENTAT:** sí per la ruta segura d'emissió, idempotència, cobertura específica UC-004, auditoria i pipeline documental PDF/QR/custòdia al `main` actual.  
 **VERIFICAT:** estàticament sí; els tests del codi font recuperat havien estat verds al #111, però la verificació del **HEAD final del #134** s'ha de llegir als checks del PR.  
-**PENDENT:** classificador transversal, migració/preproducció, validació visual/normativa del document, concurrència real i E2E complet.
+**PENDENT:** matriu d'excepcions/claim transversal compartit, migració/preproducció, validació visual real del document i E2E complet. La concurrència multiprocés ja té prova executable, però encara manca executar-la sobre la punta per la incidència del runner.
 
 Per tant, UC-004 queda **tancat com a auditoria de repositori i documentació**, però **no tancat com a acceptació operativa/producció**.
+
+
+---
+
+## 9. Addendum de reconciliació · 2026-10-08
+
+**Tall contrastat:** `main@a26e58f4959b41bea76d11e500c77c524067a331`.
+
+Aquest addendum actualitza l'acta històrica del 03–04/10 sense reescriure'n el context:
+
+- el pipeline documental backend ja no és parcial: `FiscalDocumentJobProcessor`, `VerifactuFiscalPdfRenderer`, QR AEAT, `PrivateDocumentWriter`, `factura_documents READY` i el download autoritzat existeixen al `main`;
+- a la branca de tancament del 08/10 s'ha implementat la integració específica de la pantalla UC-004 per consultar l'estat documental fins a `READY` i oferir-ne la descàrrega mitjançant un endpoint SIF amb scope UC-004;
+- el contracte de pricing UC-004 actual rellegeix `A_PAGAR` i construeix línies/total autoritatius amb `discount=0`, `EXEMPT` i `E1`; això no equival a un classificador comercial/fiscal transversal de tots els descomptes i canals;
+- el circuit “ACTUAL” dels UML s'ha de llegir com **ACTUAL HISTÒRIC**: el mutador llegat retorna `410 Gone`;
+- hi ha evidència CI verda en commits UC-004 previs, però la verificació final ha de correspondre al SHA exacte d'entrega;
+- continuen oberts com a P0 operatius: matriu d'excepcions + claim/lock transversal compartit, E2E pantalla→SIF→document, E2E cobrament posterior sobre el mateix UUID, concurrència real, migracions/preflight/backfill i validació visual/normativa del document.
+
+**Estat reconciliat:** `DOCUMENTAT + IMPLEMENTAT AL CODI`; `VERIFICACIÓ OPERATIVA/PREPRODUCCIÓ PENDENT`.

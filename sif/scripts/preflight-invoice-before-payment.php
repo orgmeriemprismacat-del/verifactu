@@ -3,6 +3,10 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
+use Prisma\Sif\Service\DompdfPdfEngine;
+use Prisma\Sif\Service\QrencodeCliPngEncoder;
+use Prisma\Sif\Service\ZbarCliQrDecoder;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -23,6 +27,15 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'fiscal_chain_state_seeded' => false,
+    'issuer_identity_configured' => false,
+    'issuer_fiscal_domicile_configured' => false,
+    'document_root_writable' => false,
+    'document_generator_version_configured' => false,
+    'verifactu_qr_url_valid' => false,
+    'verifactu_qr_size_valid' => false,
+    'qrencode_available' => false,
+    'zbarimg_available' => false,
+    'dompdf_available' => false,
 ];
 $errors = [];
 
@@ -43,6 +56,73 @@ try {
     );
 } catch (\Throwable $exception) {
     $errors['sif_database'] = $exception->getMessage();
+}
+
+$issuer = is_array($config['issuer'] ?? null) ? $config['issuer'] : [];
+$documents = is_array($config['documents'] ?? null) ? $config['documents'] : [];
+
+$issuerNif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
+$issuerName = trim((string) ($issuer['name'] ?? ''));
+$checks['issuer_identity_configured'] =
+    preg_match('/^[A-Z0-9]{9}$/D', $issuerNif) === 1
+    && $issuerNif !== 'G00000000'
+    && $issuerName !== '';
+
+$checks['issuer_fiscal_domicile_configured'] =
+    trim((string) ($issuer['address'] ?? '')) !== ''
+    && trim((string) ($issuer['postal_code'] ?? '')) !== ''
+    && trim((string) ($issuer['city'] ?? '')) !== ''
+    && trim((string) ($issuer['country'] ?? '')) !== '';
+
+$documentRoot = trim((string) ($documents['root'] ?? ''));
+$resolvedDocumentRoot = $documentRoot !== '' ? realpath($documentRoot) : false;
+$checks['document_root_writable'] =
+    is_string($resolvedDocumentRoot)
+    && is_dir($resolvedDocumentRoot)
+    && is_writable($resolvedDocumentRoot);
+
+$generatorVersion = trim((string) ($documents['generator_version'] ?? ''));
+$checks['document_generator_version_configured'] =
+    preg_match('/^[A-Za-z0-9._-]{1,80}$/D', $generatorVersion) === 1;
+
+try {
+    new AeatInvoiceQrUrlBuilder(
+        (string) ($documents['verifactu_qr_base_url'] ?? ''),
+        (string) ($documents['qr_spec_version'] ?? '0.5.0')
+    );
+    $checks['verifactu_qr_url_valid'] = true;
+} catch (\Throwable $exception) {
+    $errors['verifactu_qr_url'] = $exception->getMessage();
+}
+
+$qrSize = (int) ($documents['qr_size_mm'] ?? 0);
+$checks['verifactu_qr_size_valid'] = $qrSize >= 30 && $qrSize <= 40;
+
+try {
+    new QrencodeCliPngEncoder(
+        (string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')
+    );
+    $checks['qrencode_available'] = true;
+} catch (\Throwable $exception) {
+    $errors['qrencode'] = $exception->getMessage();
+}
+
+try {
+    new ZbarCliQrDecoder(
+        (string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg')
+    );
+    $checks['zbarimg_available'] = true;
+} catch (\Throwable $exception) {
+    $errors['zbarimg'] = $exception->getMessage();
+}
+
+try {
+    new DompdfPdfEngine(
+        (($documents['dompdf_autoload'] ?? '') ?: null)
+    );
+    $checks['dompdf_available'] = true;
+} catch (\Throwable $exception) {
+    $errors['dompdf'] = $exception->getMessage();
 }
 
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));

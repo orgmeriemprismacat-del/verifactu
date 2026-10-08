@@ -31,6 +31,15 @@ final class InvoiceBeforePaymentBillingPartyRepository
             throw SifException::conflict('Invoice before payment billing entity has incomplete fiscal identity');
         }
 
+        $address = $this->nullableString($entity['ADRECA'] ?? null);
+        $cp = $this->nullableString($entity['CP'] ?? null);
+        $city = $this->nullableString($entity['POBLACIO'] ?? null);
+        if ($address === null || $cp === null || $city === null) {
+            throw SifException::conflict(
+                'Invoice before payment billing entity has incomplete fiscal domicile'
+            );
+        }
+
         $responsibleId = $entity['ID_RESP'] ?? null;
         $responsible = null;
         if ($responsibleId !== null && $responsibleId !== '') {
@@ -52,9 +61,9 @@ final class InvoiceBeforePaymentBillingPartyRepository
             'entity_id' => (int) $entity['ID'],
             'name' => $name,
             'nif' => $nif,
-            'address' => $this->nullableString($entity['ADRECA'] ?? null),
-            'cp' => $this->nullableString($entity['CP'] ?? null),
-            'city' => $this->nullableString($entity['POBLACIO'] ?? null),
+            'address' => $address,
+            'cp' => $cp,
+            'city' => $city,
             'province' => null,
             'country' => 'ES',
             'email' => $responsible['email'] ?? null,

@@ -39,7 +39,14 @@ try {
         ),
         (string) ($issuer['nif'] ?? ''),
         (string) ($issuer['name'] ?? ''),
-        (int) ($documents['qr_size_mm'] ?? 35)
+        (int) ($documents['qr_size_mm'] ?? 35),
+        [
+            'address' => (string) ($issuer['address'] ?? ''),
+            'postal_code' => (string) ($issuer['postal_code'] ?? ''),
+            'city' => (string) ($issuer['city'] ?? ''),
+            'province' => (string) ($issuer['province'] ?? ''),
+            'country' => (string) ($issuer['country'] ?? ''),
+        ]
     );
 
     $processor = new FiscalDocumentJobProcessor(

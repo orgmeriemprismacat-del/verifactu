@@ -26,6 +26,16 @@ final class InvoiceBeforePaymentPreflightScriptTest
         Assert::stringContainsString('payment_transaction_table', $source);
         Assert::stringContainsString('payment_allocation_table', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
+        Assert::stringContainsString('issuer_identity_configured', $source);
+        Assert::stringContainsString('issuer_fiscal_domicile_configured', $source);
+        Assert::stringContainsString('document_root_writable', $source);
+        Assert::stringContainsString('document_generator_version_configured', $source);
+        Assert::stringContainsString('verifactu_qr_url_valid', $source);
+        Assert::stringContainsString('verifactu_qr_size_valid', $source);
+        Assert::stringContainsString('qrencode_available', $source);
+        Assert::stringContainsString('zbarimg_available', $source);
+        Assert::stringContainsString('dompdf_available', $source);
+        Assert::stringContainsString("G00000000", $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
         if (str_contains($source, 'makeLegacy') || str_contains($source, 'redsys_merchant_key_configured')) {

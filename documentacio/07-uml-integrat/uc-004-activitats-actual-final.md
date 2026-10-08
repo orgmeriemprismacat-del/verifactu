@@ -117,14 +117,23 @@ if (Autoritzat?) then (Sí)
   :Servidor deduplica IDs i rellegeix estat actual;
   :Validar curs/edició/regles de cobertura;
   :Resoldre receptor per ID intern i congelar snapshot;
-  :Recalcular línies, descomptes, impostos i total al servidor;
+  :Reconstruir línies i total des d'A_PAGAR; aplicar discount=0 i EXEMPT/E1 per al contracte UC-004 actual;
   :Mostrar preview amb fingerprint/versió;
 
   if (Operador confirma?) then (Sí)
     :Enviar confirmació amb expected_fingerprint via bridge signat;
     :Registrar request_id anti-replay;
     :Revalidar actor/rol, selecció, receptor i fingerprint;
-    :Classificador transversal de cobertura encara pendent;
+    :Classificar cobertura fiscal prèvia amb fact_rels + factura;
+    if (Cobertura aliena?) then (Sí)
+      :NEEDS_REVIEW / 409;
+    else (No)
+      :Continuar; mateixa operació UC-004 és reutilitzable;
+    endif
+    note right
+      Pendent: matriu d'excepcions legítimes
+      i claim/lock compartit entre canals.
+    end note
     if (Conflicte o dades canviades?) then (Sí)
       :Retornar CONFLICT / NEEDS_REVIEW sense mutació fiscal;
     else (No)
@@ -134,8 +143,11 @@ if (Autoritzat?) then (Sí)
       :COMMIT factura, línies, registre, cadena, cua, relacions, cobertura i auditoria;
       :Mostrar UUID, número i cobrament PENDING;
       note right
-        Document per UUID i sincronització llegada
-        post-COMMIT continuen pendents.
+        Pipeline documental backend per UUID ja implementat:
+        job, worker, PDF/QR, storage privat i download.
+        Status/download UC-004 ja implementats.
+        Pendent validació E2E/normativa
+        i sync llegada post-COMMIT si encara cal.
       end note
     endif
   else (No)
@@ -250,7 +262,7 @@ start
 if (Es demana avançar?) then (Sí)
   :Deduplicar IDs;
   :Rellegir cadascuna per ID intern;
-  :Comprovar existència, estat i abast de l'actor;
+  :Comprovar existència i estat admissible; l'autorització UC-004 és per rol d'operador, no hi ha ACL específica per fila al tall actual;
   if (Alguna fila no és admissible?) then (Sí)
     :Retornar errors per fila;
   else (No)
@@ -305,13 +317,14 @@ title UC-004 · A004-P03 · Selecció, imports i conceptes — FINAL
 start
 :Rebre únicament IDs seleccionats + versió de selecció;
 :Deduplicar IDs al servidor;
-:Rellegir inscripcions, edició, curs, oferta i descomptes;
+:Rellegir inscripcions, edició, curs, `DATAI`/`DATAF` i `A_PAGAR` autoritatiu;
 if (No compleixen regles de combinació?) then (Sí)
   :Rebutjar amb detall per ID;
 else (No)
-  :Congelar pricing snapshot;
+  :Congelar snapshot de pricing basat en `A_PAGAR`;
   :Construir línies fiscals des de dades servidor;
-  :Calcular decimals, base, descompte, IVA i total;
+  :Construir base/total; aplicar `discount=0`, `iva_regim=EXEMPT`, `iva_pct=0` i `exemption_reason=E1`;
+:Si `DATAF` és anterior al dia d'emissió, congelar `operation_date=DATAF`; si és igual/futura, ometre `FechaOperacion`;
   :Construir conceptes deterministes;
   :Retornar preview complet i fingerprint;
 endif
@@ -415,10 +428,16 @@ if (Fingerprint diferent del preview?) then (Sí)
   :Retornar CONFLICT i exigir nou preview;
   stop
 endif
-:Classificador transversal de cobertura entre canals;
+:CrossChannelCoverageClassifier consulta fact_rels + factura;
+if (Cobertura d'una altra operació/canal?) then (Sí)
+  :Retornar NEEDS_REVIEW / 409;
+  stop
+else (No)
+  :Permetre CLEAR o SAME_OPERATION;
+endif
 note right
-  PENDENT d'implementar.
-  El guard específic UC-004 sí existeix.
+  Detecció fail-closed implementada.
+  Pendent: excepcions legítimes i claim compartit intercanal.
 end note
 :Preparar input sense bloc payment;
   :InvoiceBeforePaymentPayloadBuilder::build();
@@ -450,8 +469,9 @@ end note
   :COMMIT;
   :Retornar CREATED o REUSED amb UUID/número;
   note right
-    Document UUID i sync llegada
-    encara són post-COMMIT pendents.
+    Després del COMMIT s'encola document_job.
+    Worker/render PDF+QR/storage/download existeixen.
+    Status/download UC-004 ja implementats; pendent E2E/normativa i sync llegada si cal.
   end note
 stop
 @enduml
@@ -505,7 +525,7 @@ start
 if (Job PDF encara no existeix?) then (Sí)
   :Crear/reutilitzar job idempotent per UUID + versió;
 endif
-:Mostrar estat PENDING/ERROR del job;
+:Mostrar estat PENDING/RETRY/PROCESSING/ERROR/COMPLETED del job;
 if (Document READY?) then (Sí)
   :Servir document custodiat/versionat amb autorització;
 else (No)
@@ -520,7 +540,7 @@ stop
 
 ## 9. Criteris transversals derivats dels 14 diagrames
 
-1. **Autoritat servidor:** IDs, receptor, preus, descomptes, impostos i cobertura es rellegeixen abans del commit.
+1. **Autoritat servidor:** IDs, receptor i `A_PAGAR` es rellegeixen abans del commit; el contracte UC-004 actual deriva línies/total amb descompte 0 i exempció E1. El classificador comercial/fiscal transversal continua separat.
 2. **Idempotència i cobertura:** mateixa clau + mateix payload = reús; dues claus UC-004 sobre el mateix origen = conflicte transaccional. La cobertura entre canals/pagadors diferents es classifica separadament i no es resol amb una UNIQUE global.
 3. **Atomicitat fiscal:** número, factura, línies, registre, hash, cadena, cua i relacions dins del domini transaccional SIF.
 4. **Llegat posterior:** qualsevol sincronització amb `factures`/inscripcions antigues és posterior al COMMIT SIF i recuperable.
@@ -530,7 +550,7 @@ stop
 
 ## 10. Estat
 
-- **ACTUAL:** reconstruït estàticament des del codi versionat.
-- **FINAL:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, fingerprint, claim UC-004, `operational_event` i **encolat PDF idempotent/versionat amb estat PENDING/ERROR** ja estan implementats al codi versionat; el mutador fiscal llegat queda 410. Continuen pendents el classificador transversal, worker/renderitzat/storage documental i sync llegada post-COMMIT si s'ha de conservar.
+- **ACTUAL HISTÒRIC:** reconstruït estàticament des del circuit llegat substituït; el mutador fiscal ja no és executable i retorna 410.
+- **FINAL:** selecció/receptor/imports autoritatius, sessió/rol, CSRF, bridge HTTP, HMAC, anti-replay, fingerprint, claim UC-004, `operational_event`, `sif_audit_event` i pipeline **document_job → worker → PDF/QR → storage privat → polling READY → download UC-004** estan implementats al codi. Continuen pendents la matriu d'excepcions/claim compartit del classificador transversal, la validació E2E/normativa i sync llegada post-COMMIT si s'ha de conservar.
 - **Execució de proves:** el PR #111 tenia els quatre checks verds abans del darrer cutover; cal conservar el rerun de la punta actual com a evidència final.
 - **Integració pantalla UC-004 → SIF:** **IMPLEMENTADA AL CODI**; pendent E2E/preproducció.

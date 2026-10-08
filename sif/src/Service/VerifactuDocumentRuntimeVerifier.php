@@ -35,7 +35,7 @@ final class VerifactuDocumentRuntimeVerifier
 
         $qr = $this->urlBuilder->build(
             trim($this->issuerNif),
-            'TEST-UTF8-À-001',
+            'TEST-ASCII-QR-001',
             gmdate('Y-m-d'),
             '120.00'
         );
@@ -44,9 +44,9 @@ final class VerifactuDocumentRuntimeVerifier
         if (
             $url === ''
             || !str_starts_with($url, 'https://')
-            || !str_contains($url, 'numserie=TEST-UTF8-%C3%80-001')
+            || !str_contains($url, 'numserie=TEST-ASCII-QR-001')
         ) {
-            throw SifException::conflict('VERI*FACTU QR URL is not HTTPS UTF-8/RFC3986 encoded');
+            throw SifException::conflict('VERI*FACTU QR URL is not HTTPS printable-ASCII/RFC3986 encoded');
         }
 
         if (strtoupper((string) ($qr['error_correction'] ?? '')) !== 'M') {
@@ -60,11 +60,12 @@ final class VerifactuDocumentRuntimeVerifier
         }
 
         $html = '<!doctype html><html><head><meta charset="UTF-8"><style>'
-            . '.qr{width:' . $this->qrSizeMm . 'mm;height:' . $this->qrSizeMm . 'mm}'
+            . '.wrap{text-align:center}.quiet{display:inline-block;background:#fff;padding:2mm}'
+            . '.qr{display:block;width:' . $this->qrSizeMm . 'mm;height:' . $this->qrSizeMm . 'mm}'
             . '</style></head><body>'
-            . '<strong>QR tributario:</strong><br>'
-            . '<img class="qr" src="data:image/png;base64,' . base64_encode($png) . '"><br>'
-            . '<strong>VERI*FACTU</strong></body></html>';
+            . '<div class="wrap"><strong>QR tributario:</strong><br>'
+            . '<span class="quiet"><img class="qr" src="data:image/png;base64,' . base64_encode($png) . '"></span><br>'
+            . '<strong>VERI*FACTU</strong></div></body></html>';
 
         $pdf = $this->pdfEngine->renderHtml($html);
         if (!str_starts_with($pdf, '%PDF-')) {
@@ -86,7 +87,8 @@ final class VerifactuDocumentRuntimeVerifier
             ],
             'checks' => [
                 'qr_url_https' => true,
-                'qr_url_utf8_rfc3986' => true,
+                'qr_url_ascii_rfc3986' => true,
+                'qr_quiet_zone_2mm' => true,
                 'qr_error_correction_m' => true,
                 'qr_size_30_40_mm' => true,
                 'qr_decode_round_trip' => true,

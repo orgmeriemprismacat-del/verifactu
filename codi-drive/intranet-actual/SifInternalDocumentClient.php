@@ -37,6 +37,70 @@ class SifInternalDocumentClient
             throw new InvalidArgumentException('Invalid SIF document id');
         }
 
+        return $this->requestPayload(
+            $actorId,
+            $roles,
+            ['document_id' => $documentId],
+            'application/octet-stream, application/pdf, application/xml, image/png'
+        );
+    }
+
+    public function beforePaymentStatus(
+        string $actorId,
+        array $roles,
+        string $uuidFactura
+    ): array {
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if (preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D',
+            $uuidFactura
+        ) !== 1) {
+            throw new InvalidArgumentException('Invalid UC-004 invoice UUID');
+        }
+
+        return $this->requestPayload(
+            $actorId,
+            $roles,
+            [
+                'action' => 'status',
+                'uuid_factura' => $uuidFactura,
+            ],
+            'application/json'
+        );
+    }
+
+    public function downloadBeforePayment(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        int $documentId
+    ): array {
+        $uuidFactura = strtolower(trim($uuidFactura));
+        if (preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D',
+            $uuidFactura
+        ) !== 1 || $documentId <= 0) {
+            throw new InvalidArgumentException('Invalid UC-004 document request');
+        }
+
+        return $this->requestPayload(
+            $actorId,
+            $roles,
+            [
+                'action' => 'download',
+                'uuid_factura' => $uuidFactura,
+                'document_id' => $documentId,
+            ],
+            'application/octet-stream, application/pdf'
+        );
+    }
+
+    private function requestPayload(
+        string $actorId,
+        array $roles,
+        array $payload,
+        string $accept
+    ): array {
         $actorId = trim($actorId);
         $roles = $this->normalizeRoles($roles);
         if ($actorId === '' || $roles === []) {
@@ -44,7 +108,7 @@ class SifInternalDocumentClient
         }
 
         $body = json_encode(
-            ['document_id' => $documentId],
+            $payload,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
         if ($body === false) {
@@ -67,7 +131,7 @@ class SifInternalDocumentClient
 
         $headers = [
             'Content-Type: application/json; charset=utf-8',
-            'Accept: application/octet-stream, application/pdf, application/xml, image/png',
+            'Accept: ' . $accept,
             'X-SIF-Key-Id: ' . $this->keyId,
             'X-SIF-Timestamp: ' . $timestamp,
             'X-SIF-Request-Id: ' . $requestId,

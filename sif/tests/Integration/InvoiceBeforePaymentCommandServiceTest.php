@@ -3,9 +3,11 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CrossChannelCoverageRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentBillingPartyRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentSelectionRepository;
+use Prisma\Sif\Service\CrossChannelCoverageClassifier;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
 use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
@@ -40,7 +42,8 @@ final class InvoiceBeforePaymentCommandServiceTest
                 IssueInvoiceTest::serviceFor($db)
             ),
             $db,
-            $coverage
+            $coverage,
+            new CrossChannelCoverageClassifier(new CrossChannelCoverageRepository())
         );
 
         $preview = $commands->preview(

@@ -4,7 +4,7 @@
 **Data de revisió:** 2026-09-29  
 **Objectiu:** separar explícitament el comportament de la pantalla llegada del contracte FINAL SIF.
 
-## 1. ACTUAL — pantalla llegada
+## 1. ACTUAL HISTÒRIC — pantalla llegada substituïda
 
 ```plantuml
 @startuml
@@ -13,7 +13,7 @@ actor "Operador intranet" as Op
 actor "Pagament posterior" as Pay
 
 rectangle "Intranet llegada" {
-  usecase "UC-004 ACTUAL\nGenerar factura\nabans de pagar" as UC04A
+  usecase "UC-004 ACTUAL HISTÒRIC\nGenerar factura\nabans de pagar" as UC04A
   usecase "Cercar i seleccionar\ninscripcions" as Sel
   usecase "Seleccionar entitat\nper text" as Ent
   usecase "Calcular import i\nconceptes al navegador" as Calc
@@ -34,7 +34,7 @@ Pay --> LegacyPay
 
 note bottom of UC04A
   No passa per InvoiceBeforePaymentService.
-  No hi ha idempotència fiscal SIF al circuit actual.
+  No hi havia idempotència fiscal SIF en aquest circuit històric. Al `main` actual el mutador llegat retorna `410 Gone`.
 end note
 @enduml
 ```
@@ -88,17 +88,17 @@ end note
 
 | Responsabilitat | ACTUAL | FINAL a la branca |
 | --- | --- | --- |
-| Cerca/selecció | implementada al llegat | **reconstrucció per IDs implementada a la branca; pendent UI** |
+| Cerca/selecció | implementada al llegat històric | **selecció UI + reconstrucció autoritativa per IDs implementades** |
 | Permís visualització | servidor | existent |
-| Permís d'emissió | UI/client parcial | backend específic pendent |
-| Receptor | text de RAO | **entityId + snapshot implementats a la branca; pendent UI** |
-| Imports | DOM/client | **total/línies servidor implementats amb `A_PAGAR`; pendent classificador transversal i UI** |
+| Permís d'emissió | UI/client parcial al llegat | **sessió + permís d'edició + CSRF + HMAC + rol SIF implementats** |
+| Receptor | text de RAO al llegat | **entityId + snapshot servidor implementats i connectats a la UI** |
+| Imports | DOM/client al llegat | **total/línies servidor implementats amb `A_PAGAR`; UI connectada; pendent classificador comercial/fiscal transversal** |
 | Cobertura entre operacions UC-004 | sense guard SIF | **builder + claim transaccional específic implementats** |
 | Emissió | BD llegada | `InvoiceBeforePaymentService` + SIF implementats |
 | Idempotència | no | implementada per key + payload hash |
 | Numeració | últim + 1 | `FiscalSequenceRepository` amb lock |
 | Registre/hash/cua | no SIF | implementats |
-| Document | PDF temporal llegat | integració UUID/snapshot pendent |
+| Document | PDF temporal llegat | **pipeline UUID/snapshot + renderer PDF/QR + storage + status/download UC-004 implementats; pendent E2E/normativa** |
 | Cobrament posterior | circuit separat llegat | servei SIF existent; integració pantalla/canal pendent |
 
 ## 4. Relació amb la resta d'artefactes

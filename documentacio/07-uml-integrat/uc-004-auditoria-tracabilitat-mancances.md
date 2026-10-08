@@ -1,9 +1,9 @@
 # UC-004 · Auditoria detallada, traçabilitat i mancances
 
 **Cas d'ús:** UC-004 — Emetre factura abans de cobrar  
-**Data de tall actualitzada:** 2026-10-02  
-**Branca de continuació:** `feat/uc-004-adaptador-servidor-2026-10-02`  
-**Tipus de verificació:** revisió estàtica del codi i documentació versionats. No s'han executat proves ni s'ha verificat preproducció/producció.
+**Data de tall actualitzada:** 2026-10-08 · PR #221 sobre `main@8beb42d9582febcaacebf6aea1b50a69f8478c92` · merge-base original `a26e58f4959b41bea76d11e500c77c524067a331`  
+**Branca de continuació:** `audit/uc-004-tancament-2026-10-08`  
+**Tipus de verificació:** revisió estàtica del codi/documentació versionats + contrast d'evidència CI històrica. Hi ha commits UC-004 amb `SIF checks`, `SIF PHP MySQL tests`, `UC-004 SIF secure flow checks` i `Intranet AO batch checks` verds. Els runs nous del PR #221 es creen però fallen abans d'executar cap step (`runner_id=0`, `steps=[]`), de manera que encara no hi ha certificació del SHA final ni E2E/preproducció.
 
 ## 1. Conclusió de l'auditoria
 
@@ -19,7 +19,7 @@ Per tant, l'estat correcte del cas és:
 - **Implementat backend FINAL SIF:** SÍ per command intern, autenticació, preview/confirmació, emissió, cobertura i auditoria operacional.
 - **Integrat pantalla → FINAL:** **SÍ al codi versionat**: JS → `sifFacturaAbansPagar.php` → HMAC → endpoint SIF. **No verificat encara en preproducció/producció.**
 - **Verificat estàticament:** SÍ.
-- **Proves executades en aquesta auditoria:** NO.
+- **Proves en aquesta punta:** GitHub Actions ho ha intentat però el runner no ha arrencat; no hi ha PASS/FAIL funcional del SHA final. Sí que existeix evidència CI verda en commits UC-004 previs.
 - **Preproducció/producció:** NO verificada.
 - **Tancable com a UC complet:** ENCARA NO.
 
@@ -35,7 +35,7 @@ Fitxer existent: `documentacio/06-fitxes-funcionals/uc-004.md`.
 - Es requereixen idempotència, concurrència, auditoria i immutabilitat.
 - Es considera imprescindible congelar dades fiscals de receptor, línies i imports.
 
-### 2.2 Punts que la fitxa encara formula de manera massa genèrica
+### 2.2 Punts històrics detectats i reconciliats en aquesta tanda
 
 1. No descriu amb prou concreció la pantalla llegada real de tres passos.
 2. No identifica que el POST actual rep `empresa`, `preu`, conceptes, cursos, edicions i IDs des del navegador.
@@ -46,7 +46,7 @@ Fitxer existent: `documentacio/06-fitxes-funcionals/uc-004.md`.
 7. La fitxa funcional 2.0 d'aquesta branca ja incorpora els scripts UC-004 de preview/preflight/process, les proves de flow/preproducció i els nous guards de cobertura.
 8. L'endpoint genèric `issue.php` continua sense ser UC-004, però el `main` ja disposa de l'endpoint específic `sif/public/api/factures/before-payment.php`, que sí passa per `InvoiceBeforePaymentCommandService` i `InvoiceBeforePaymentService`.
 
-**Decisió documental d'aquesta branca:** no s'ha sobreescrit la fitxa existent; les correccions queden recollides en aquest dossier perquè es puguin revisar abans d'una consolidació posterior.
+**Decisió documental actual:** la fitxa funcional, els UML, l'inventari i aquesta matriu s'han reconciliat conjuntament a la branca `audit/uc-004-tancament-2026-10-08`; aquestes observacions es conserven com a traça del diagnòstic històric.
 
 ## 3. Codi ACTUAL — evidència funcional
 
@@ -181,14 +181,15 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | Emissió sense payment | Sí | Sí, SIF | Sí | No | integrar pantalla |
 | Idempotència mateixa clau/payload | Sí | Sí, SIF | Sí | No | executar proves |
 | Conflicte mateixa clau/payload diferent | Sí | Sí, SIF | Sí | No | executar proves |
-| Cobertura entre claus UC-004 diferents | Sí FINAL | **Implementada en aquesta branca amb claim transaccional específic** | Sí | No | executar migració/proves; cobertura transversal entre canals continua pendent |
+| Cobertura entre claus UC-004 diferents | Sí FINAL | **Implementada amb claim transaccional específic** | Sí | No | executar migració/proves |
+| Cobertura transversal entre canals | Sí FINAL | **IMPLEMENTADA PARCIALMENT / FAIL-CLOSED:** `CrossChannelCoverageClassifier` consulta `fact_rels + factura`, permet només `CLEAR` o `SAME_OPERATION` UC-004 i bloqueja la resta com `NEEDS_REVIEW` | Sí estàtic + tests afegits | CI/entorn pendent | matriu d'excepcions legítimes + claim/lock compartit intercanal |
 | Seqüència fiscal segura | Sí | Sí, SIF | Sí | No | usar SIF des UI |
 | Cadena / registre / cua | Sí | Sí, SIF | Sí | No | usar SIF des UI |
 | `fact_rels` | Sí | Sí | Sí | No | **UC-004 ja exigeix relations INSCRIPCIO/ORIGIN; falta executar proves** |
 | `operational_event` UC-004 | Sí | **IMPLEMENTAT EN AQUESTA BRANCA dins la mateixa transacció** | Sí | No | executar suite i inspeccionar event |
-| Cobrament posterior separat | Sí | Sí, serveis SIF | Sí | No | integrar canal |
+| Cobrament posterior separat | Sí | **Sí, canal `/alumnes/pagaments/` + bridge `efectuarPagament.php` + `SifPaymentWorkspace` + API payments** | Sí estàtic + prova transversal afegida | CI bloquejat per runner | E2E HTTP/preproducció |
 | Preview segur abans d'emetre | Sí FINAL | **Implementat en CLI + HTTP + pantalla** amb fingerprint, relectura i comprovació prèvia de coverage UC-004 | Sí | No | executar E2E |
-| Document per UUID | Sí FINAL | **PARCIAL AVANÇAT:** cua + worker + stale recovery + lease per intent + snapshot fiscal verificat + storage privat + `factura_documents READY` | Sí estàtic | No | renderer fiscal concret PDF/QR/XML + execució/E2E |
+| Document per UUID | Sí FINAL | **IMPLEMENTAT BACKEND + UI UC-004:** cua + worker + stale recovery + lease per intent + snapshot fiscal verificat + PDF v3 + QR AEAT + storage privat + `factura_documents READY` + polling/download amb scope UC-004 | **Sí estàtic + contrast normatiu 08/10/2026** | tests de renderer/QR/storage definits; CI actual bloquejat per runner | render real/E2E preproducció |
 | Sincronització llegada post-commit | Sí FINAL | processador UC-004 diu que no la fa | Sí | No | decidir/implementar |
 | Preproducció | Sí | scripts disponibles | estàtic | No | **executar i evidenciar** |
 
@@ -204,20 +205,22 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-004 | **TANCAT AL CODI:** receptor per `entityId` | la UI carrega entitats amb ID intern i el backend resol el snapshot fiscal autoritatiu |
 | UC004-GAP-005 | **TANCAT AL CODI:** total reconstruït des del servidor | el JS mostra el total del preview SIF; `concepte1` i `preu` són només lectura i no són autoritat fiscal |
 | UC004-GAP-006 | **TANCAT AL CODI:** reconstrucció autoritativa | la UI només envia IDs/entityId/observacions; selecció, curs, receptor, línies i total es rellegeixen/recalculen al servidor |
-| UC004-GAP-007 | `idsInsc` pot conservar valors entre recorreguts | global; no s'ha observat reset al pas de recomputació |
+| UC004-GAP-007 | **TANCAT AL CODI:** selecció recalculada sense acumulació | la UI actual usa `selectedInscriptionIds()` amb `seen`, assigna de nou `idsInsc` i ordena IDs abans de preview/confirm |
 | UC004-GAP-008 | **TANCAT AL BACKEND:** deduplicació d'IDs | `InvoiceBeforePaymentSelectionRepository` rebutja IDs duplicats abans de consultar |
-| UC004-GAP-009 | **TANCAT AL BACKEND:** mateix curs/edició revalidat | `InvoiceBeforePaymentServerPayloadAssembler` rebutja seleccions mixtes; pendent integrar UI |
-| UC004-GAP-010 | **TANCAT PER DOBLE EMISSIÓ UC-004:** preview + guard transaccional | `preview` consulta `invoice_before_payment_coverage` i falla 409 si ja hi ha claim; `confirm` manté UNIQUE `uq_invoice_before_payment_source` dins la transacció. Un retry de la mateixa K reutilitza UUID; la cobertura transversal contra altres canals continua oberta |
-| UC004-GAP-011 | Numeració llegada amb “últim + 1” | risc concurrent; s'ha de substituir per seqüència SIF |
-| UC004-GAP-012 | ID de factura llegada amb “últim + 1” | risc concurrent independent del número fiscal |
-| UC004-GAP-013 | INSERT factura + UPDATEs d'inscripcions no formen una transacció observada | possible estat parcial |
-| UC004-GAP-014 | Cap idempotency key al circuit llegat | doble clic/reintent pot crear una altra factura |
-| UC004-GAP-015 | El camí llegat no crea registre fiscal encadenat/cua SIF | bloqueja adopció FINAL |
-| UC004-GAP-016 | L'endpoint genèric SIF `issue.php` no força semàntica UC-004 | usa `InvoiceService` directament, no el builder UC-004 |
+| UC004-GAP-009 | **TANCAT:** mateix curs/edició revalidat | `InvoiceBeforePaymentServerPayloadAssembler` rebutja seleccions mixtes i la UI ja consumeix preview/confirmació sobre aquesta preparació autoritativa |
+| UC004-GAP-010 | **TANCAT PER DOBLE EMISSIÓ UC-004:** preview + guard transaccional | `preview` consulta `invoice_before_payment_coverage` i falla 409 si ja hi ha claim; `confirm` manté UNIQUE `uq_invoice_before_payment_source` dins la transacció. Un retry de la mateixa K reutilitza UUID. La detecció transversal contra altres canals s'ha afegit com a fail-closed previ. |
+| UC004-GAP-011 | **TANCAT PER CUTOVER UC-004:** numeració llegada “últim + 1” | el writer llegat continua només com a codi històric; l'endpoint d'emissió retorna 410 i el flux executable usa `FiscalSequenceRepository` |
+| UC004-GAP-012 | **TANCAT PER CUTOVER UC-004:** ID llegat “últim + 1” | UC-004 ja no crea factura fiscal a la taula llegada; la identitat fiscal és `UUID_FACTURA` SIF |
+| UC004-GAP-013 | **TANCAT PER CUTOVER UC-004:** mutació llegada no atòmica | aquest writer no és una entrada autoritzada; el graf fiscal FINAL es crea dins la transacció SIF |
+| UC004-GAP-014 | **TANCAT PER CUTOVER UC-004:** circuit llegat sense idempotència | la ruta executable genera K estable i valida `IDEMPOTENCY_PAYLOAD_HASH`; el mutador antic retorna 410 |
+| UC004-GAP-015 | **TANCAT PER CUTOVER UC-004:** camí llegat sense cadena/cua | la pantalla ja no l'utilitza; `InvoiceService` crea registre, cadena, relacions i `fiscal_queue` |
+| UC004-GAP-016 | **NO ÉS GAP DEL FINAL:** `issue.php` continua genèric | UC-004 usa explícitament `before-payment.php` → `InvoiceBeforePaymentCommandService` → `InvoiceBeforePaymentService`; el genèric no s'ha d'usar per aquest cas |
 | UC004-GAP-017 | **TANCAT PER AL SERVEI UC-004:** `InvoiceBeforePaymentPayloadBuilder` exigeix relations `INSCRIPCIO/ORIGIN` úniques | l'endpoint genèric `issue.php` continua sent genèric i no substitueix l'adaptador UC-004 |
-| UC004-GAP-018 | **TANCAT EN AQUESTA BRANCA PER `operational_event`** | `InvoiceService` escriu `ISSUE_INVOICE_BEFORE_PAYMENT` dins la mateixa transacció; falta només executar proves/evidència i decidir si cal algun segon artefacte `sif_audit_event` separat |
-| UC004-GAP-019 | Validació fiscal definitiva no està tota a `InvoicePayloadValidator` | adreça/país/règims/causes/consistència de línies necessiten contracte final |
-| UC004-GAP-020 | Cobrament posterior encara no està connectat des de la pantalla UC-004 al UUID SIF | servei/prova existeixen, integració UI no acreditada |
+| UC004-GAP-018 | **TANCAT AL CODI:** doble traça d'auditoria | `InvoiceService` escriu `ISSUE_INVOICE_BEFORE_PAYMENT` a `operational_event` i també usa `SifAuditEventRepository` dins la transacció d'emissió; falta només evidència d'entorn |
+| UC004-GAP-019 | **PARCIALMENT TANCAT:** mapper fiscal central + PDF F1 v3 | `AeatFiscalMapper`/snapshot centralitzen fiscalitat; UC-004 exigeix domicili complet del receptor abans del preview/commit. El PDF v3 mostra domicili de les parts, descripció, preu, descompte, base, IVA/quota, total i exempció E1 amb article 20 LIVA. El QR es posa al principi, 35 mm, nivell M, zona blanca mínima de 2 mm, `QR tributario:` a sobre i `VERI*FACTU` a sota; `numserie` queda restringit a ASCII 32–126 i 60 caràcters. `operation_date` ja segueix política de curs finalitzat. Pendent configuració real d'emissor i render/E2E visual. |
+| UC004-GAP-020 | **TANCAT AL CODI DE CANAL:** cobrament posterior separat | `/alumnes/pagaments/` rellegeix factura per UUID, `SifPaymentWorkspace` construeix `allocations[uuid_factura]` i `efectuarPagament.php` crida `registerPayment()`; una UC-004 es mostra com “emesa abans del cobrament” i no s'executa una nova emissió. |
+| UC004-GAP-040 | **PARCIALMENT TANCAT:** cobertura transversal entre canals/pagadors | `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` detecten qualsevol cobertura fiscal SIF prèvia per `INSCRIPCIO` i bloquegen operacions alienes amb `NEEDS_REVIEW`; només `IDEMPOTENCY_KEY` igual + `INTRANET` + `EMESA_ABANS_COBRAMENT=1` + claim UC-004 coincident es considera `SAME_OPERATION`. **Pendent:** matriu versionada per excepcions legítimes (empresa/alumne, split payer, USOC, grups...) i claim/lock transaccional compartit entre canals. |
+| UC004-GAP-041 | **TANCAT AL CODI:** `operation_date` UC-004 | per al flux actual de formació, el servidor congela `DATAI`/`DATAF` i aplica `operation_date=DATAF` únicament quan `DATAF` és anterior al dia d'emissió; si el curs acaba el mateix dia o després, no envia `FechaOperacion`. La regla es basa en art. 75 LIVA (serveis quan es presten; cobrament anticipat només quan es cobra) i art. 6.1.i RD 1619/2012 (data d'operació si difereix de l'expedició). Tests cobreixen futur, finalitzat i mateix dia. |
 
 ### P1 — robustesa, documents i operació
 
@@ -226,26 +229,27 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-021 | **TANCAT AL CODI:** concepte de convocatòria determinista | el preview SIF omple els camps només lectura; ja no usa `calcularTextData.php` |
 | UC004-GAP-022 | **TANCAT AL CODI:** entitat resolta per ID | `sifFacturaAbansPagarEntitats.php` carrega IDs interns i el repositori SIF valida entitat/responsable |
 | UC004-GAP-023 | **TANCAT AL CODI:** resposta JSON tipificada | la pantalla consumeix JSON del bridge i renderitza el resultat SIF amb UUID/número/PENDING |
-| UC004-GAP-024 | **PARCIALMENT TANCAT AL SIF:** request i correlació | `InternalApiAuthenticator` registra `request_id`; l'event operacional usa `UC004:sha256(idempotency_key)` com a correlació estable i conserva la clau original dins l'snapshot. Continua pendent versionar explícitament el command/bridge si es considera necessari |
+| UC004-GAP-024 | **TANCAT AL CODI:** request, correlació i versió de contracte | `InternalApiAuthenticator` registra `request_id`; la correlació és estable i `SifInternalApiClient`/endpoint exigeixen explícitament `contract_version=UC004-V1` |
 | UC004-GAP-025 | **DECISIÓ TANCADA:** no crear factura shadow llegada ni falsificar `FACTURA_RELACIONADA` | `FACTURA_RELACIONADA` és un ID enter de `factures` llegades; representar-hi un UUID/sentinel reintroduiria doble autoritat. Les lectures que encara ho necessitin s'han d'adaptar a SIF/read-model; només projeccions no fiscals i idempotents són admissibles |
-| UC004-GAP-026 | PDF llegat es regenera des de dades vives | no és custòdia immutable per snapshot/UUID |
-| UC004-GAP-027 | Descàrrega marca `GENERAT` com a efecte lateral | lectura/descàrrega no hauria de redefinir estat fiscal |
-| UC004-GAP-028 | Eliminació de fitxer per `unlink(filename)` rebut per GET | cal eliminar aquesta superfície o restringir-la estrictament |
-| UC004-GAP-029 | Text d'exempció IVA codificat al PDF llegat | el document FINAL ha de sortir del snapshot fiscal |
-| UC004-GAP-030 | `generaFactura()` reinicialitza `$mostrar` després de preparar l'obertura HTML de descàrrega | revisar generació documental llegada abans de donar-la per estable |
-| UC004-GAP-031 | E_FACT llegat es posa a 1 mentre `InvoiceRepository` SIF insereix E_FACT=0 | cal documentar la semàntica/mapeig, no copiar flags a cegues |
-| UC004-GAP-032 | **PARCIALMENT TANCAT / INFRAESTRUCTURA IMPLEMENTADA:** estat documental post-COMMIT | `document_job`, worker, retries, stale recovery, ownership per intent, snapshot immutable, storage verificat i `READY/ERROR` estan implementats; falta renderer fiscal concret i E2E real |
+| UC004-GAP-026 | **TANCAT PER CUTOVER UC-004:** PDF llegat des de dades vives | la pantalla FINAL usa `document_job` + snapshot immutable + renderer fiscal; el PDF llegat queda fora de la ruta UC-004 |
+| UC004-GAP-027 | **TANCAT PER CUTOVER UC-004:** flag `GENERAT` llegat | el download UC-004 FINAL és lectura autoritzada del document custodiat i no redefineix l'estat fiscal |
+| UC004-GAP-028 | **TANCAT PER A UC-004:** `unlink(filename)` llegat fora de ruta | la pantalla UC-004 no invoca `eliminarArxiu.php`; el document FINAL està en storage privat i no accepta paths arbitraris del client |
+| UC004-GAP-029 | **TANCAT ESTÀTICAMENT CONTRA NORMATIVA VIGENT:** text fiscal/QR | revisió 08/10/2026 contra art. 6 RD 1619/2012, arts. 20–21 Ordre HAC/1177/2024 i especificació AEAT QR v0.5.0. S'han corregit ubicació inicial del QR, quiet zone i ASCII de `numserie`. Continua pendent render visual real/preproducció, que no pot substituir-se per inspecció de codi. |
+| UC004-GAP-030 | **FORA DE LA RUTA UC-004 FINAL:** defecte del generador documental llegat | no bloqueja UC-004 perquè la UI FINAL no utilitza `generaFactura()` per previsualitzar/descarregar |
+| UC004-GAP-031 | **DECISIÓ TANCADA:** no mapar `E_FACT` llegat com a autoritat fiscal | UC-004 FINAL usa estats SIF (`ESTAT_FACTURA`, `ESTAT_COBRAMENT`, `ESTAT_AEAT`) i no crea una shadow invoice llegada; qualsevol read-model haurà de projectar semàntica, no copiar el flag |
+| UC004-GAP-032 | **TANCAT AL CODI / PENDENT E2E:** estat documental post-COMMIT | `document_job`, worker, retries, stale recovery, ownership per intent, snapshot immutable, renderer PDF/QR, storage verificat, `READY/ERROR`, polling i download UC-004 amb scope específic estan implementats. Falta validar E2E/normativa |
 
 ### P2 — evidència i tancament
 
 | ID | Mancança | Evidència / impacte |
 | --- | --- | --- |
-| UC004-GAP-033 | Proves UC-004 existents no executades en aquesta auditoria | falta evidència real PASS/FAIL |
+| UC004-GAP-033 | **PARCIAL:** evidència CI històrica disponible; rerun de la punta bloquejat per runner | commits UC-004 previs tenen suites verdes; els runs del PR #221 es creen però fallen abans de cap step (`runner_id=0`, `steps=[]`), per tant no són una fallada funcional ni un PASS de la punta |
 | UC004-GAP-034 | Preflight/migració no s'han executat contra entorn objectiu | falta evidència BD, backfill `invoice_before_payment_coverage` i detecció/reconciliació de possibles duplicats UC-004 històrics |
+| UC004-GAP-042 | Configuració fiscal documental real no acreditada | abans de preproducció cal configurar `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY` i la resta d'identitat/domicili; el renderer v3 falla tancat si no hi són |
 | UC004-GAP-035 | Processador CLI refusa production | és útil per preproducció, no acredita desplegament productiu |
 | UC004-GAP-036 | No hi ha prova end-to-end pantalla → adaptador → SIF → document | principal criteri de tancament |
-| UC004-GAP-037 | No hi ha prova end-to-end UC-004 → cobrament posterior real de canal | test de servei no substitueix canal |
-| UC004-GAP-038 | No hi ha evidència de dos operadors concurrents a la pantalla | cal provar numeració/idempotència real |
+| UC004-GAP-037 | **PARCIALMENT TANCAT:** prova transversal UC-004 → workspace → cobrament | `InvoiceBeforePaymentPaymentWorkspaceFlowTest` crea UC-004 multi-inscripció, la consulta pel read-model, passa per `SifPaymentWorkspace`, registra cobrament sobre el mateix UUID i comprova 1 factura/1 registre/1 cua/1 ordre fiscal. Pendent executar-la i fer E2E HTTP/sessió real en preproducció. |
+| UC004-GAP-038 | **TANCAT A NIVELL DE SUITE / PENDENT EXECUCIÓ I UI REAL:** concurrència de dos operadors | `InvoiceBeforePaymentConcurrencyTest` + `ConcurrentInvoiceBeforePaymentWorker` executen dos processos reals: claus diferents mateix origen → només una factura; mateixa clau → mateix UUID amb un reús. Falta executar la suite de la punta i, com a acceptació, prova de pantalla/preproducció. |
 | UC004-GAP-039 | **TANCAT AL CODI UI + SIF:** optimistic concurrency per fingerprint | la UI guarda el fingerprint del preview i la confirmació rellegeix servidor i exigeix coincidència |
 
 ## 8. Fitxers UML que faltaven i s'han creat en aquesta branca
@@ -285,7 +289,7 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 4. **FET AL CODI VERSIONAT:** pantalla connectada al command intern i mutador fiscal llegat retirat amb `410 Gone`.
 5. **FET EN AQUESTA BRANCA:** auditoria operacional atòmica de l'emissió.
 6. **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar read-models llegats a SIF quan calgui.
-7. **FET PARCIALMENT:** cua + worker + custòdia privada verificada + metadata READY implementats; pendent renderer fiscal concret PDF/QR/XML i validació final.
+7. **FET AL CODI:** cua + worker + renderer PDF/QR + custòdia privada verificada + metadata READY + polling/download UC-004 autoritzats; pendent validació E2E/normativa.
 8. Connectar cobrament posterior al UUID, sense reemetre.
 9. Executar proves i preflight/preproducció; conservar evidències.
 10. La fitxa funcional està consolidada; marcar UC-004 com verificat només després de l'E2E.
@@ -325,4 +329,4 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 - `sif/tests/Integration/InvoiceBeforePaymentPreflightScriptTest.php`
 - `sif/tests/Integration/InvoiceBeforePaymentPreproductionScriptTest.php`
 
-**Criteri final d'auditoria:** la pantalla ja abandona l'escriptura fiscal llegada al codi versionat i, en aquesta branca, l'endpoint vell queda 410. UC-004 encara no és `VERIFICAT` fins executar la suite actualitzada i l'E2E/preproducció, integrar document per UUID i resoldre la cobertura transversal/sync que correspongui.
+**Criteri final d'auditoria:** la pantalla ja abandona l'escriptura fiscal llegada, l'endpoint vell queda 410 i el flux documental UC-004 està implementat fins a renderer PDF/QR, storage privat, polling READY i download segur amb scope específic. UC-004 encara no és `VERIFICAT OPERATIU` fins executar la suite sobre el SHA final, l'E2E/preproducció i resoldre la matriu d'excepcions/claim transversal compartit i la sync que correspongui.

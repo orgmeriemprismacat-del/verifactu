@@ -72,6 +72,73 @@ final class InvoiceBeforePaymentLegacyPreparationServiceTest
         );
     }
 
+    public function testFutureCourseDoesNotInventOperationDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyTables($db);
+
+        $prepared = $this->service()->prepare(
+            $db,
+            $db,
+            [11, 12],
+            7,
+            [
+                'created_by' => 'gestio-test',
+                'fiscal_year' => 2026,
+                'as_of_date' => '2026-10-08',
+            ]
+        );
+
+        Assert::same(false, array_key_exists('operation_date', $prepared['payload']));
+        Assert::same('2026-10-05', $prepared['payload']['uc004_context']['course_start_date']);
+        Assert::same('2026-10-27', $prepared['payload']['uc004_context']['course_end_date']);
+        Assert::same(
+            'COURSE_END_IF_COMPLETED_BEFORE_ISSUE_DATE',
+            $prepared['payload']['uc004_context']['operation_date_policy']
+        );
+    }
+
+    public function testCompletedCourseUsesCourseEndAsOperationDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyTables($db);
+
+        $prepared = $this->service()->prepare(
+            $db,
+            $db,
+            [11, 12],
+            7,
+            [
+                'created_by' => 'gestio-test',
+                'fiscal_year' => 2026,
+                'as_of_date' => '2026-10-28',
+            ]
+        );
+
+        Assert::same('2026-10-27', $prepared['payload']['operation_date']);
+        Assert::same('2026-10-27', $prepared['payload']['uc004_context']['course_end_date']);
+    }
+
+    public function testCourseEndingOnIssueDateOmitsRedundantOperationDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyTables($db);
+
+        $prepared = $this->service()->prepare(
+            $db,
+            $db,
+            [11],
+            7,
+            [
+                'created_by' => 'gestio-test',
+                'fiscal_year' => 2026,
+                'as_of_date' => '2026-10-27',
+            ]
+        );
+
+        Assert::same(false, array_key_exists('operation_date', $prepared['payload']));
+    }
+
     public function testFingerprintChangesWhenAuthoritativeAmountChanges(): void
     {
         $db = TestDatabase::fresh();
@@ -151,6 +218,23 @@ final class InvoiceBeforePaymentLegacyPreparationServiceTest
         }, 409);
 
         $db->exec('UPDATE inscripcions SET PAGAMENT = 0.00, FACTURA_RELACIONADA = 55 WHERE ID = 11');
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->service()->prepare(
+                $db,
+                $db,
+                [11],
+                7,
+                ['created_by' => 'gestio-test', 'fiscal_year' => 2026]
+            );
+        }, 409);
+    }
+
+    public function testRejectsBillingEntityWithoutCompleteFiscalDomicile(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyTables($db);
+        $db->exec("UPDATE entitats SET ADRECA = NULL WHERE ID = 7");
 
         Assert::throws(SifException::class, function () use ($db): void {
             $this->service()->prepare(

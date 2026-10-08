@@ -2,7 +2,7 @@
 
 **Cas d'ús:** UC-004 — Emetre factura abans de cobrar  
 **Data d'auditoria estàtica:** 2026-09-29  
-**Estat:** documentació d'auditoria. ACTUAL = codi llegat observat. FINAL = arquitectura objectiu, distingint classes ja implementades de components encara pendents.
+**Estat:** documentació d'auditoria reconciliada. ACTUAL HISTÒRIC = codi llegat observat abans del cutover. FINAL = arquitectura executable al `main` actual, distingint components implementats de pendents reals.
 
 ## 1. Fonts directes contrastades
 
@@ -31,11 +31,11 @@
 ## 2. Llegenda d'estat
 
 - **[EXISTEIX]** classe o component localitzat al repositori.
-- **[LLEGAT]** component existent del circuit actual de la intranet.
+- **[LLEGAT HISTÒRIC]** component del circuit substituït; es conserva per traçabilitat però no és l'entrada fiscal autoritzada actual.
 - **[PROPOSAT]** responsabilitat necessària per al FINAL però no acreditada com a classe executable actual.
 - **[PENDENT INTEGRACIÓ]** codi existent que encara no està connectat al circuit real UC-004.
 
-## 3. Classes ACTUAL — circuit llegat
+## 3. Classes ACTUAL HISTÒRIC — circuit llegat substituït
 
 El circuit real continua sent navegador → AJAX llegat → `Intranet` → BD web/intranet. La pantalla no invoca `InvoiceBeforePaymentService`.
 
@@ -193,7 +193,7 @@ EliminarArxiuEndpoint --> DompdfFilesystem : unlink(filename)
 
 ## 4. Classes FINAL — arquitectura objectiu UC-004
 
-El `main` del 2026-10-02 ja implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. En aquesta branca, a més, el mutador fiscal llegat queda retirat amb `410 Gone` i l'auditoria operacional és atòmica. Continuen pendents el classificador de cobertura transversal, la integració documental per UUID i la sincronització llegada post-COMMIT si encara és necessària.
+El `main` actual implementa la frontera completa pantalla → bridge intranet → API interna SIF, amb sessió/rol, CSRF, HMAC, anti-replay, preview/confirmació i reconstrucció autoritativa. El mutador fiscal llegat retorna `410 Gone`, l'auditoria operacional és atòmica i el pipeline documental backend ja inclou job, worker, renderer PDF/QR, storage privat, hash i download segur. En aquesta branca de tancament, la pantalla UC-004 també consulta l'estat fins a `READY` i descarrega el PDF mitjançant una frontera SIF amb scope UC-004 específic. Continuen pendents la matriu d'excepcions del classificador transversal, el claim/lock compartit entre canals, la validació E2E/normativa i la sincronització llegada post-COMMIT si encara és necessària.
 
 ```mermaid
 classDiagram
@@ -270,9 +270,14 @@ class InvoiceBeforePaymentLegacyPreparationService {
 }
 
 class CrossChannelCoverageClassifier {
-  <<PROPOSAT>>
-  +classifyExistingCoverage(sourceIds, billing)
-  +assertCompatibleOrReview()
+  <<EXISTEIX EN AQUESTA BRANCA · FAIL-CLOSED>>
+  +classify(db, relations, idempotencyKey)
+  +assertCompatibleOrReview(db, relations, idempotencyKey)
+}
+
+class CrossChannelCoverageRepository {
+  <<EXISTEIX EN AQUESTA BRANCA>>
+  +findByInscriptionIds(db, ids)
 }
 
 class InvoiceBeforePaymentCoverageRepository {
@@ -417,21 +422,82 @@ class DocumentJob {
   +FACTURA_DOCUMENT_ID
 }
 
-class FiscalDocumentWorker {
-  <<PROPOSAT>>
-  +claimPending()
+class FiscalDocumentJobProcessor {
+  <<EXISTEIX AL MAIN>>
+  +processNext()
+  +claimNext()
   +renderAndStore()
   +completeOrRetry()
 }
 
+class VerifactuFiscalPdfRenderer {
+  <<EXISTEIX AL MAIN>>
+  +render(snapshot, job)
+}
+
+class AeatInvoiceQrUrlBuilder {
+  <<EXISTEIX AL MAIN>>
+  +build(nif, number, issuedAt, total)
+}
+
+class PrivateDocumentWriter {
+  <<EXISTEIX AL MAIN>>
+  +writeVerified(storageKey, contents)
+}
+
+class InvoiceDocumentAccessService {
+  <<EXISTEIX AL MAIN>>
+  +download(actor, documentId)
+}
+
+class SifFacturaAbansPagarDocumentProxy {
+  <<EXISTEIX EN AQUESTA BRANCA>>
+  +POST status(uuidFactura)
+  +POST download(uuidFactura, documentId)
+}
+
+class SifInternalDocumentClient {
+  <<EXISTEIX AL MAIN · ESTÈS EN AQUESTA BRANCA>>
+  +beforePaymentStatus(actor, roles, uuidFactura)
+  +downloadBeforePayment(actor, roles, uuidFactura, documentId)
+  +sign HMAC
+}
+
+class BeforePaymentDocumentHttpEndpoint {
+  <<EXISTEIX EN AQUESTA BRANCA>>
+  +POST action=status
+  +POST action=download
+}
+
+class InvoiceReadRepository {
+  <<EXISTEIX AL MAIN>>
+  +findByUuid(db, uuidFactura)
+  +findDocumentMetadata(db, uuidFactura)
+  +findDocumentJobs(db, uuidFactura)
+}
+
+class PrivateDocumentStore {
+  <<EXISTEIX AL MAIN>>
+  +readVerified(storageRef, expectedHash)
+}
+
 BrowserUc004Js --> SifFacturaAbansPagarProxy : JSON + X-CSRF-Token
+BrowserUc004Js --> SifFacturaAbansPagarDocumentProxy : status/download + X-CSRF-Token
 SifFacturaAbansPagarProxy --> SifInvoiceBeforePaymentAccess
+SifFacturaAbansPagarDocumentProxy --> SifInvoiceBeforePaymentAccess
+SifFacturaAbansPagarDocumentProxy --> SifInternalDocumentClient
+SifInternalDocumentClient --> BeforePaymentDocumentHttpEndpoint : HMAC server-server
+BeforePaymentDocumentHttpEndpoint --> InternalApiAuthenticator
+BeforePaymentDocumentHttpEndpoint --> InternalInvoiceBeforePaymentScopeResolver
+BeforePaymentDocumentHttpEndpoint --> InvoiceReadRepository
+BeforePaymentDocumentHttpEndpoint --> InvoiceDocumentAccessService
 SifFacturaAbansPagarProxy --> SifInternalApiClient
 SifInternalApiClient --> BeforePaymentHttpEndpoint : HMAC server-server
 BeforePaymentHttpEndpoint --> InternalApiAuthenticator
 BeforePaymentHttpEndpoint --> InternalInvoiceBeforePaymentScopeResolver
 BeforePaymentHttpEndpoint --> InvoiceBeforePaymentCommandService
-InvoiceBeforePaymentCommandService --> CrossChannelCoverageClassifier : PENDENT
+InvoiceBeforePaymentCommandService --> CrossChannelCoverageClassifier : preview + confirm
+CrossChannelCoverageClassifier --> CrossChannelCoverageRepository : consulta fact_rels + factura
 InvoiceBeforePaymentCommandService --> InvoiceBeforePaymentLegacyPreparationService
 InvoiceBeforePaymentCommandService --> InvoiceBeforePaymentService
 
@@ -463,7 +529,11 @@ InvoiceRepository --> FacturaRegistres
 InvoiceRepository --> FiscalQueue
 
 InvoiceBeforePaymentCommandService ..> LegacySync : PENDENT post-COMMIT
-DocumentJobRepository ..> FiscalDocumentWorker : PENDENT consum/renderitzat/storage
+DocumentJobRepository --> FiscalDocumentJobProcessor : consum/retry
+FiscalDocumentJobProcessor --> VerifactuFiscalPdfRenderer : render PDF + QR
+VerifactuFiscalPdfRenderer --> AeatInvoiceQrUrlBuilder
+FiscalDocumentJobProcessor --> PrivateDocumentWriter : storage privat + SHA-256
+InvoiceDocumentAccessService --> PrivateDocumentStore : lectura + verificació SHA-256
 ```
 
 ## 5. Responsabilitats que NO s'han de confondre
@@ -474,9 +544,9 @@ DocumentJobRepository ..> FiscalDocumentWorker : PENDENT consum/renderitzat/stor
 - `InvoicePayloadValidator` valida camps estructurals bàsics; no acredita tota la validació fiscal, comercial, de cobertura ni d'autorització necessària per UC-004.
 - `PayloadIdempotencyValidator` protegeix la repetició de **la mateixa clau** comparant el hash complet. `InvoiceBeforePaymentCoverageRepository` impedeix que dues operacions UC-004 amb claus diferents reclamin el mateix origen. Encara falta el classificador de cobertura **transversal** entre altres canals/pagadors, perquè no tota doble relació d'una inscripció és necessàriament il·legítima.
 - `OperationalEventRepository` s'integra en aquesta branca dins la mateixa transacció UC-004; un retry idempotent no crea un segon event.
-- `InvoiceBeforePaymentDocumentQueueService` s'executa **després** de l'emissió fiscal i crea/reutilitza un únic job PDF `PENDING` per UUID+versió. Una fallada de cua es retorna com `document_status=ERROR` sense convertir la factura ja emesa en error fiscal. El worker/renderitzador/storage continuen pendents.
+- `InvoiceBeforePaymentDocumentQueueService` s'executa **després** de l'emissió fiscal i crea/reutilitza un únic job PDF `PENDING` per UUID+versió. Una fallada de cua es retorna com `document_status=ERROR` sense convertir la factura ja emesa en error fiscal. `FiscalDocumentJobProcessor`, `VerifactuFiscalPdfRenderer`, QR AEAT, storage privat i download autoritzat ja existeixen. En aquesta branca, `sifFacturaAbansPagarDocument.php` + `SifInternalDocumentClient` + `before-payment-document.php` tanquen també el status/download de la pantalla amb scope UC-004 específic; queda pendent la validació E2E/normativa.
 - `PaymentService` no forma part de l'emissió inicial UC-004. El cobrament posterior és UC-002/UC-022 segons canal.
 
 ## 6. Criteri de tancament del diagrama FINAL
 
-El camí principal `pantalla intranet → sessió/rol + CSRF → bridge HMAC → endpoint SIF → preparació autoritativa → fingerprint preview/confirm → InvoiceBeforePaymentService → InvoiceService → claim UC-004 + operational_event + COMMIT SIF → resposta JSON` ja està **implementat al codi versionat**. L'estat global continua **PARCIAL** fins executar E2E/preproducció i completar els elements que encara són realment pendents: classificador de cobertura transversal, worker/renderitzat/storage del document per UUID i sync llegada post-COMMIT si s'ha de conservar.
+El camí principal `pantalla intranet → sessió/rol + CSRF → bridge HMAC → endpoint SIF → preparació autoritativa → fingerprint preview/confirm → classificació transversal fail-closed → InvoiceBeforePaymentService → InvoiceService → claim UC-004 + operational_event + COMMIT SIF → document_job → worker → renderer PDF/QR → storage privat → status READY → download UC-004` ja està **implementat al codi versionat/branca de tancament**. L'estat global continua **PARCIAL** fins executar E2E/preproducció i completar els pendents reals: matriu d'excepcions/claim transversal compartit, validació visual/normativa i sync llegada post-COMMIT si s'ha de conservar.

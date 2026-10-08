@@ -22,6 +22,11 @@ return [
     'issuer' => [
         'nif' => getenv('SIF_ISSUER_NIF') ?: 'G00000000',
         'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa',
+        'address' => getenv('SIF_ISSUER_ADDRESS') ?: '',
+        'postal_code' => getenv('SIF_ISSUER_POSTAL_CODE') ?: '',
+        'city' => getenv('SIF_ISSUER_CITY') ?: '',
+        'province' => getenv('SIF_ISSUER_PROVINCE') ?: '',
+        'country' => getenv('SIF_ISSUER_COUNTRY') ?: 'ES',
     ],
     'series' => [
         'invoice' => getenv('SIF_SERIES_INVOICE') ?: 'A',
@@ -105,7 +110,7 @@ return [
     'documents' => [
         'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
-        'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
+        'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v3',
         'verifactu_qr_base_url' => getenv('SIF_VERIFACTU_QR_BASE_URL') ?: (
             (getenv('SIF_ENV') ?: 'local') === 'production'
                 ? 'https://www2.agenciatributaria.gob.es/wlpl/TIKE-CONT/ValidarQR'
@@ -129,6 +134,7 @@ return [
         'installment_payment_signed_path' => getenv('SIF_INTERNAL_INSTALLMENT_SIGNED_PATH') ?: '/api/payments/installment.php',
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
+        'invoice_before_payment_document_signed_path' => getenv('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH') ?: '/api/factures/before-payment-document.php',
         'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',

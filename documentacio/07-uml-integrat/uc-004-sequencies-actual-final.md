@@ -4,7 +4,7 @@
 **Data d'auditoria estàtica:** 2026-09-29  
 **Principi:** separar el flux que realment executa avui la intranet del flux FINAL SIF. Cap diagrama FINAL implica desplegament verificat.
 
-## 1. Seqüència ACTUAL — càrrega, permís de pàgina i selecció
+## 1. Seqüència ACTUAL HISTÒRICA — càrrega, permís de pàgina i selecció
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +56,7 @@ end note
 - El permís d'edició usat per la pantalla es calcula al client.
 - Les dades econòmiques i funcionals que s'enviaran després es componen parcialment a partir del DOM.
 
-## 2. Seqüència ACTUAL — emissió llegada de factura abans de cobrar
+## 2. Seqüència ACTUAL HISTÒRICA — emissió llegada de factura abans de cobrar
 
 ```mermaid
 sequenceDiagram
@@ -113,7 +113,7 @@ I-->>B: participants HTML
 6. **Resposta:** retorna fragments HTML, no un contracte tipificat CREATED/REUSED/CONFLICT/ERROR.
 7. **Fiscalitat:** aquest camí no passa pel registre encadenat/cua fiscal del nou SIF.
 
-## 3. Seqüència ACTUAL — previsualització i descàrrega
+## 3. Seqüència ACTUAL HISTÒRICA — previsualització i descàrrega
 
 ```mermaid
 sequenceDiagram
@@ -229,13 +229,15 @@ HTTP->>CMD: confirm(ids, entityId, actorId, fingerprint)
 CMD->>PREP: prepare(...) de nou
 PREP->>WEB: rellegir selecció
 PREP->>INTRA: rellegir receptor
-PREP->>FP: fingerprint actual
+PREP->>FP: fingerprint actual (inclou operation_date quan aplica)
 alt fingerprint ha canviat
   CMD-->>HTTP: 409 nou preview obligatori
   HTTP-->>BRG: CONFLICT
   BRG-->>UI: dades canviades; tornar a previsualitzar
 else fingerprint coincideix
-  Note over CMD,IBP: Classificador de cobertura transversal entre canals encara PENDENT.
+  CMD->>CMD: CrossChannelCoverageClassifier sobre fact_rels + factura
+  Note over CMD,IBP: Cobertura aliena → NEEDS_REVIEW/409. Mateixa operació UC-004 → reús permès.
+  Note over CMD,IBP: Encara pendent: matriu d'excepcions legítimes + claim compartit entre canals.
   CMD->>IBP: issueBeforePayment(input reconstruït)
   IBP->>PB: build(input)
   PB-->>IBP: uc004_invoice_before_payment=1
@@ -272,7 +274,7 @@ else fingerprint coincideix
   CMD-->>HTTP: JSON factura PENDING + estat documental
   HTTP-->>BRG: resultat
   BRG-->>UI: número/UUID/estat + Document PENDING/ERROR
-  Note over UI,DB: Worker/renderitzat/storage i sync llegada continuen pendents.
+  Note over UI,DB: Worker, renderer PDF/QR i storage privat ja existeixen.\nEn aquesta branca la UI UC-004 consulta READY i descarrega via endpoint amb scope UC-004.\nPendents: validació normativa/E2E i sync llegat, si cal.
 end
 ```
 
@@ -305,7 +307,7 @@ PREP->>BILL: loadByEntityId(entityId)
 BILL->>INTRA: SELECT entitat + responsable actiu
 INTRA-->>BILL: snapshot receptor
 PREP->>ASM: buildInput(selection,billing,context)
-ASM-->>PREP: línies + total A_PAGAR + relacions + K estable
+ASM-->>PREP: línies + total A_PAGAR + relacions + K estable + DATAI/DATAF + operation_date si curs ja finalitzat
 PREP->>PB: build(input)
 PB-->>PREP: INTRANET + EMESA_ABANS_COBRAMENT=1
 PREP->>FP: calculateHash(payload)
@@ -333,7 +335,78 @@ end
 ```
 
 **Implementat:** lectura per IDs, entityId, mateix curs/edició, total des de `A_PAGAR`, receptor fiscal, fingerprint i relectura abans de confirmar.  
-**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, preview i confirmació. **Encara pendent:** classificador de cobertura transversal, worker/renderitzat/storage del document per UUID i sincronització llegada post-COMMIT si cal. L'auditoria operacional s'integra en aquesta branca i el mutador llegat queda 410.
+**Implementat també a la pantalla real:** sessió/rol vigent, CSRF, bridge servidor, HMAC, anti-replay, preview i confirmació. **Flux documental implementat en aquesta branca:** `document_job`, worker, renderer PDF/QR, storage privat, hash, polling de `READY` i download amb scope UC-004 específic. **Encara pendent:** matriu d'excepcions del classificador transversal + claim/lock compartit entre canals, validació E2E/normativa i sincronització llegada post-COMMIT si realment cal. L'auditoria operacional és atòmica i el mutador llegat queda 410.
+
+## 4.2. Seqüència FINAL — A004-P06 status READY i descàrrega PDF UC-004
+
+```mermaid
+sequenceDiagram
+autonumber
+actor Op as Operador
+participant UI as Pantalla UC-004
+participant BRG as sifFacturaAbansPagarDocument.php
+participant ACC as SifInvoiceBeforePaymentAccess
+participant DOC as SifInternalDocumentClient
+participant HTTP as before-payment-document.php
+participant AUTH as InternalApiAuthenticator
+participant SCOPE as InternalInvoiceBeforePaymentScopeResolver
+participant IR as InvoiceReadRepository
+participant DA as InvoiceDocumentAccessService
+participant STORE as PrivateDocumentStore
+participant DB as BD SIF
+
+UI->>BRG: POST status(UUID) + X-CSRF-Token
+BRG->>ACC: resolve(user,intranet) + assertCsrf()
+ACC-->>BRG: actor + rols UC-004
+BRG->>DOC: beforePaymentStatus(actor,roles,UUID)
+DOC->>HTTP: HMAC + request_id + action=status
+HTTP->>AUTH: authenticate()
+HTTP->>SCOPE: exigir rol d'escriptura UC-004
+HTTP->>IR: findByUuid(UUID)
+IR->>DB: SELECT factura
+DB-->>IR: factura
+HTTP->>HTTP: exigir EMESA_ABANS_COBRAMENT=1
+HTTP->>IR: findDocumentMetadata + findDocumentJobs
+IR->>DB: SELECT factura_documents + document_job
+DB-->>HTTP: PDF/job
+HTTP-->>BRG: PENDING/PROCESSING/RETRY/ERROR/READY + document_id si disponible
+BRG-->>UI: estat documental
+alt encara no READY
+  UI->>UI: reprogramar polling acotat
+else READY
+  UI->>UI: habilitar Descarrega PDF fiscal
+end
+
+Op->>UI: Descarrega PDF fiscal
+UI->>BRG: POST download(UUID, document_id) + CSRF
+BRG->>ACC: revalidar sessió/permís/CSRF
+BRG->>DOC: downloadBeforePayment(actor,roles,UUID,document_id)
+DOC->>HTTP: HMAC + request_id + action=download
+HTTP->>AUTH: autenticar petició
+HTTP->>SCOPE: exigir rol UC-004
+HTTP->>IR: verificar factura UC-004
+HTTP->>DB: verificar document_id → mateix UUID i TIPUS=PDF
+HTTP->>DA: download(actor scope exacte UUID, document_id)
+DA->>STORE: readVerified(storage_ref, hash)
+STORE-->>DA: bytes PDF verificats
+DA->>DB: registrar accés documental
+DA-->>HTTP: PDF
+HTTP-->>BRG: PDF + X-SIF-Invoice-UUID
+BRG->>BRG: hash_equals(UUID sol·licitat, UUID upstream)
+BRG-->>UI: PDF fiscal
+```
+
+**Controls de tancament A004-P06 implementats a la branca:**
+
+- la UI no torna al PDF temporal llegat;
+- status i download exigeixen el mateix permís d'edició UC-004 + CSRF;
+- el salt intranet → SIF continua signat amb HMAC i anti-replay;
+- el SIF torna a exigir el rol UC-004 i que `EMESA_ABANS_COBRAMENT=1`;
+- `document_id` ha de pertànyer exactament al mateix `UUID_FACTURA` i, si hi ha jobs versionats, al **job PDF més recent completat**;
+- un PDF d'una versió anterior no s'ofereix mentre una representació més nova està pendent;
+- només s'exposa el PDF fiscal;
+- la lectura des de storage torna a verificar el hash i queda auditada;
+- el polling és acotat i no reemet la factura.
 
 ## 5. Seqüència FINAL — col·lisió concurrent de la mateixa clau
 
@@ -399,7 +472,7 @@ IS-->>B: 409 CONFLICT
 Note over IS,DB: El rollback elimina factura, seqüència, registre, cua i fact_rels de K2.
 ```
 
-Aquest guard és **específic d'UC-004**. No substitueix la classificació de cobertura entre una factura UC-004 i factures d'altres canals o esquemes de pagador dividit.
+Aquest guard transaccional és **específic d'UC-004**. La branca afegeix, abans del commit, una classificació transversal fail-closed contra `fact_rels + factura`; això detecta cobertura aliena però encara no proporciona un claim transaccional compartit ni una política d'excepcions per esquemes com pagador dividit.
 
 ## 6. Seqüència FINAL — cobrament posterior és un altre cas d'ús
 
@@ -407,18 +480,30 @@ Aquest guard és **específic d'UC-004**. No substitueix la classificació de co
 sequenceDiagram
 autonumber
 actor Pay as Operador / procés de cobrament
-participant UC02 as Adaptador UC-002
+participant UI as /alumnes/pagaments/
+participant BRG as efectuarPagament.php
+participant WS as SifPaymentWorkspace
+participant CLI as SifInternalApiClient
+participant API as /api/payments/register.php
 participant PS as PaymentService
 participant DB as BD SIF
 
-Pay->>UC02: fet bancari confirmat + UUID factura UC-004
-UC02->>PS: registerPayment(paymentKey, allocations[UUID])
-PS->>DB: transacció payment_transaction + payment_allocation
-PS->>DB: recalcular estat de cobrament
+Pay->>UI: obrir factura SIF existent per UUID
+UI->>BRG: REGISTER_PAYMENT + UUID + command_id + import/referència
+BRG->>CLI: viewInvoice(UUID)
+CLI-->>BRG: factura + relations + payments
+BRG->>WS: projectInvoiceView() + decide()
+WS-->>BRG: REGISTER_PAYMENT / route UC-02/UC-22
+BRG->>WS: buildPaymentPayload(context,input,actor)
+WS-->>BRG: allocations[uuid_factura = mateix UUID]
+BRG->>CLI: registerPayment(payload)
+CLI->>API: HMAC + request_id
+API->>PS: registerPaymentInTransaction()
+PS->>DB: payment_transaction + payment_allocation
+PS->>DB: recalcular ESTAT_COBRAMENT
 DB-->>PS: resultat
-PS-->>UC02: cobrament creat/reutilitzat
-UC02-->>Pay: factura original actualitzada econòmicament
-Note over UC02,DB: NO executar issueInvoice() de nou
+PS-->>UI: cobrament creat/reutilitzat + workspace fresc
+Note over UI,DB: NO executar issueInvoice() de nou; UUID, registre fiscal i cadena es mantenen
 ```
 
 ## 7. Frontera amb l'endpoint genèric existent
@@ -431,14 +516,14 @@ Note over UC02,DB: NO executar issueInvoice() de nou
 - el servei genèric permet bloc inicial `payment` si se li proporcionen dependències;
 - no reconstrueix selecció, receptor ni imports des de fonts de servidor;
 - no configura `InvoiceBeforePaymentCoverageRepository`; per tant un payload amb `EMESA_ABANS_COBRAMENT` falla tancat al servei i l'endpoint genèric no s'ha d'usar com a endpoint UC-004;
-- no aplica el classificador de cobertura transversal entre altres canals/pagadors.
+- aplica el classificador transversal fail-closed, però no acredita encara excepcions de negoci ni concurrència transaccional entre canals diferents.
 
 Per tancar UC-004 cal un adaptador explícit o un endpoint específic que invoqui el servei de cas d'ús corresponent.
 
 ## 8. Estat de verificació
 
 - **Documentat:** sí, ACTUAL i FINAL separats.
-- **Implementat:** circuit FINAL pantalla→bridge→SIF, emissió/idempotència/cobertura/auditoria i encolat PDF `PENDING` idempotent/versionat. El circuit llegat es conserva només com a traça ACTUAL i el mutador queda 410 en aquesta branca.
+- **Implementat:** circuit FINAL pantalla→bridge→SIF, emissió/idempotència/cobertura/auditoria i pipeline documental backend complet fins a PDF/QR, storage privat, READY i download segur. El circuit llegat es conserva només com a traça ACTUAL HISTÒRICA i el mutador queda 410.
 - **Integrat:** **SÍ al codi versionat** per pantalla UC-004 → `InvoiceBeforePaymentService`; pendent E2E/preproducció.
-- **Proves:** ampliades per cua/retry documental; cal validar el rerun CI de la punta actual.
+- **Proves:** ampliades per cua/retry documental, coverage transversal, concurrència multiprocés i `InvoiceBeforePaymentPaymentWorkspaceFlowTest`, que cobreix UC-004 multi-inscripció → `SifPaymentWorkspace` → cobrament posterior sobre el mateix UUID sense segon registre fiscal. Cal executar la punta quan el runner torni a arrencar.
 - **Producció/preproducció:** no verificada.

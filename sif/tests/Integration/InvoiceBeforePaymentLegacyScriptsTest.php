@@ -23,6 +23,8 @@ final class InvoiceBeforePaymentLegacyScriptsTest
         Assert::stringContainsString('--entity-id=', $source);
         Assert::stringContainsString('--created-by=', $source);
         Assert::stringContainsString('$commands->preview(', $source);
+        Assert::stringContainsString('CrossChannelCoverageClassifier', $source);
+        Assert::stringContainsString('CrossChannelCoverageRepository', $source);
 
         if (str_contains($source, 'issueBeforePayment(') || str_contains($source, 'issueInvoice(')) {
             Assert::fail('Legacy-backed preview must not issue a fiscal invoice.');
@@ -53,6 +55,8 @@ final class InvoiceBeforePaymentLegacyScriptsTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacyIntranet($config)', $source);
         Assert::stringContainsString('new InvoiceBeforePaymentCoverageRepository()', $source);
+        Assert::stringContainsString('new CrossChannelCoverageClassifier(', $source);
+        Assert::stringContainsString('new CrossChannelCoverageRepository()', $source);
         Assert::stringContainsString('new OperationalEventRepository(new UuidGenerator())', $source);
         Assert::stringContainsString('InvoiceBeforePaymentDocumentQueueService', $source);
         Assert::stringContainsString('new DocumentJobRepository()', $source);
@@ -79,10 +83,21 @@ final class InvoiceBeforePaymentLegacyScriptsTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacyIntranet($config)', $source);
         Assert::stringContainsString('invoice_before_payment_coverage', $source);
+        Assert::stringContainsString("tableExists($sifDb, 'factura')", $source);
+        Assert::stringContainsString("tableExists($sifDb, 'fact_rels')", $source);
         Assert::stringContainsString('inscripcions', $source);
         Assert::stringContainsString('curs', $source);
         Assert::stringContainsString('entitats', $source);
         Assert::stringContainsString('entitats_resp', $source);
+        Assert::stringContainsString('issuer_identity_configured', $source);
+        Assert::stringContainsString('issuer_fiscal_domicile_configured', $source);
+        Assert::stringContainsString('document_root_writable', $source);
+        Assert::stringContainsString('document_generator_version_configured', $source);
+        Assert::stringContainsString('verifactu_qr_url_valid', $source);
+        Assert::stringContainsString('verifactu_qr_size_valid', $source);
+        Assert::stringContainsString('qrencode_available', $source);
+        Assert::stringContainsString('zbarimg_available', $source);
+        Assert::stringContainsString('dompdf_available', $source);
 
         if (
             str_contains($source, 'issueBeforePayment(')
