@@ -4,6 +4,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 
 final class RedsysCallbackQueueRepository
 {
@@ -172,7 +173,7 @@ final class RedsysCallbackQueueRepository
         ]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job is not owned by this claim');
         }
     }
 
@@ -193,7 +194,7 @@ final class RedsysCallbackQueueRepository
         $stmt->execute([$availableAt->format('Y-m-d H:i:s'), $error, $id, $workerId, $attempts]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job is not owned by this claim');
         }
     }
 
@@ -207,7 +208,7 @@ final class RedsysCallbackQueueRepository
         $stmt->execute([$error, $id, $workerId, $attempts]);
 
         if ($stmt->rowCount() !== 1) {
-            throw SifException::conflict('Redsys callback job is not owned by this worker');
+            throw new StaleRedsysJobClaimException('Redsys callback job is not owned by this claim');
         }
     }
 
