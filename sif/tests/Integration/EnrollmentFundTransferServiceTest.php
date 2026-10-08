@@ -407,6 +407,56 @@ final class EnrollmentFundTransferServiceTest
         )->fetchColumn());
     }
 
+    public function testNonReturnExitConsumesExactSourceProvenance(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedExternalFunds($db, 410, '100.00', 12);
+
+        $funds = new EnrollmentFundMovementRepository(
+            new UuidGenerator()
+        );
+
+        $db->beginTransaction();
+        try {
+            $exit = $funds->insertOrReuseNonReturnExit(
+                $db,
+                [
+                    'idempotency_key' =>
+                        'FUND|NON_RETURN|UC006|410|35',
+                    'order' => 1,
+                    'id_insc_origin' => 410,
+                    'amount' => '35.00',
+                    'currency' => 'EUR',
+                    'correlation_id' =>
+                        'UC006|NON_RETURN|410|35',
+                    'notes' =>
+                        'No retorn justificat per prova de proveniencia',
+                ]
+            );
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+
+        Assert::same('35.00', $exit['amount']);
+        Assert::same(1, count($exit['provenance']));
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $exit['provenance'][0]['SOURCE_MOVEMENT_TYPE']
+        );
+        Assert::same(
+            '35.00',
+            (string) $exit['provenance'][0]['IMPORT']
+        );
+        Assert::same(
+            '65.00',
+            $funds->availableAmountForInscription($db, 410)
+        );
+    }
+
     public function testRejectsTransferToSameEnrollment(): void
     {
         $db = TestDatabase::fresh();
