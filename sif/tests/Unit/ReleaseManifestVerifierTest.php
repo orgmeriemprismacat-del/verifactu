@@ -14,7 +14,7 @@ final class ReleaseManifestVerifierTest
         $dir = $this->tempDir();
         $evidenceDir = $this->tempDir();
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
             file_put_contents($dir . '/src/b.php', '<?php echo 2;');
 
@@ -59,7 +59,7 @@ final class ReleaseManifestVerifierTest
         $evidenceDir = $this->tempDir();
 
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
 
             $files = ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')];
@@ -93,7 +93,7 @@ final class ReleaseManifestVerifierTest
     {
         $dir = $this->tempDir();
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
             $manifest = $dir . '/manifest.json';
             file_put_contents($manifest, json_encode([
@@ -114,7 +114,7 @@ final class ReleaseManifestVerifierTest
         $evidenceDir = $this->tempDir();
 
         try {
-            mkdir($dir . '/public', 0700, true);
+            $this->prepareRequiredRoots($dir, ['src']);
             file_put_contents($dir . '/public/a.php', '<?php echo 1;');
             if (!symlink($dir . '/public', $dir . '/src')) {
                 Assert::fail('Could not create governed-root symlink fixture');
@@ -148,7 +148,7 @@ final class ReleaseManifestVerifierTest
         $dir = $this->tempDir();
         $evidenceDir = $this->tempDir();
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
 
             $files = ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')];
@@ -183,7 +183,7 @@ final class ReleaseManifestVerifierTest
         $dir = $this->tempDir();
         $evidenceDir = $this->tempDir();
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
 
             $files = ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')];
@@ -244,7 +244,7 @@ final class ReleaseManifestVerifierTest
         $dir = $this->tempDir();
         $evidenceDir = $this->tempDir();
         try {
-            mkdir($dir . '/src', 0700, true);
+            $this->prepareRequiredRoots($dir);
             file_put_contents($dir . '/src/a.php', '<?php echo 1;');
             $hash = hash_file('sha256', $dir . '/src/a.php');
 
@@ -334,6 +334,50 @@ final class ReleaseManifestVerifierTest
         $gateOn['version_governance']['release_manifest_path'] = '/private/b.json';
 
         Assert::same($fingerprint->hash($gateOff), $fingerprint->hash($gateOn));
+    }
+
+    private function prepareRequiredRoots(string $dir, array $skip = []): void
+    {
+        foreach (ReleaseManifestVerifier::governedRoots() as $root) {
+            if (in_array($root, $skip, true)) {
+                continue;
+            }
+            $path = $dir . '/' . $root;
+            if (!is_dir($path)) {
+                mkdir($path, 0700, true);
+            }
+        }
+    }
+
+    public function testManifestReportsMissingGovernedRoot(): void
+    {
+        $dir = $this->tempDir();
+        $evidenceDir = $this->tempDir();
+
+        try {
+            $this->prepareRequiredRoots($dir, ['resources']);
+            file_put_contents($dir . '/src/a.php', '<?php echo 1;');
+
+            $files = ['src/a.php' => hash_file('sha256', $dir . '/src/a.php')];
+            $artifactHash = hash(
+                'sha256',
+                json_encode($files, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+            );
+            $manifest = $evidenceDir . '/manifest.json';
+            file_put_contents($manifest, json_encode([
+                'schema' => 1,
+                'git_revision' => str_repeat('a', 40),
+                'artifact_hash' => $artifactHash,
+                'files' => $files,
+            ], JSON_THROW_ON_ERROR));
+
+            $result = (new ReleaseManifestVerifier())->verify($dir, $manifest);
+            Assert::same(false, $result['ok']);
+            Assert::same('MISSING_ROOT', $result['mismatches']['root:resources'] ?? null);
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($evidenceDir);
+        }
     }
 
     private function tempDir(): string
