@@ -36,6 +36,7 @@ on:
       - "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php"
       - "codi-drive/intranet-actual/ajax/alumnes/sifClassificarCorreccioFiscal.php"
       - "codi-drive/intranet-actual/alumnes-factura.php"
+      - "codi-drive/intranet-actual/preflight-uc005-rectification.php"
       - "codi-drive/intranet-actual/js/alumnes-factura.js"
       - "sif/config/sif.php"
       - "sif/tests/Integration/ManualRectification*Test.php"
@@ -51,6 +52,7 @@ on:
       - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php"
       - "sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php"
+      - "sif/tests/Integration/RectificationIntranetPreflightContractTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
@@ -132,6 +134,7 @@ jobs:
           php -l codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifClassificarCorreccioFiscal.php
           php -l codi-drive/intranet-actual/alumnes-factura.php
+          php -l codi-drive/intranet-actual/preflight-uc005-rectification.php
           node --check codi-drive/intranet-actual/js/alumnes-factura.js
           php -l sif/tests/Unit/AeatRectificationProtocolTest.php
           php -l sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php
@@ -147,6 +150,7 @@ jobs:
           php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php
           php -l sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php
+          php -l sif/tests/Integration/RectificationIntranetPreflightContractTest.php
           php -l sif/tests/run-uc005-tests.php
 
       - name: UC-005 isolated MySQL suite
