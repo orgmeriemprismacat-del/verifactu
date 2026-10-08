@@ -93,6 +93,25 @@ final class VersionPanelUiContractTest
         }
     }
 
+    public function testVersionPanelE2eIsStrictlyReadOnly(): void
+    {
+        $script = $this->read('scripts/e2e-version-panel.php');
+
+        Assert::stringContainsString("'uc-010-version-panel-e2e-read-only'", $script);
+        Assert::stringContainsString("['test', 'preproduction']", $script);
+        Assert::stringContainsString("'production_authorized' => false", $script);
+        Assert::stringContainsString("['action' => 'runtime']", $script);
+        Assert::stringContainsString("'action' => 'list'", $script);
+        Assert::stringContainsString("['action' => 'logout']", $script);
+        Assert::stringContainsString('session_invalid_after_logout', $script);
+
+        foreach (['register_current', 'attach_declaration', "'action' => 'activate'"] as $forbidden) {
+            if (str_contains($script, $forbidden)) {
+                Assert::fail('UC-010 panel E2E must remain read-only: ' . $forbidden);
+            }
+        }
+    }
+
     public function testIntranetLaunchIsAllowlistedForVersions(): void
     {
         $page = $this->read('../codi-drive/intranet-actual/sif-verifactu.php');
