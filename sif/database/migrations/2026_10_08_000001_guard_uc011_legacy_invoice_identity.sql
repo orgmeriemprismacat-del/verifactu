@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS historical_invoice_legacy_coverage (
     UNIQUE KEY uq_historical_invoice_legacy_idempotency (IDEMPOTENCY_KEY),
     CONSTRAINT chk_historical_invoice_legacy_source_type
         CHECK (SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'),
+    CONSTRAINT chk_historical_invoice_legacy_source_id
+        CHECK (SOURCE_ID > 0),
     CONSTRAINT fk_historical_invoice_legacy_factura
         FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
