@@ -24,6 +24,7 @@ $documentEnabled = envBool($documentFlagRaw);
 
 $invoiceApiUrl = trim((string) (getenv('SIF_INTERNAL_API_URL') ?: ''));
 $documentApiUrl = trim((string) (getenv('SIF_INTERNAL_DOCUMENT_API_URL') ?: ''));
+$expectedPayHost = expectedPayHost($environment);
 $keyId = trim((string) (getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
 $secret = (string) (getenv('SIF_INTERNAL_API_SECRET') ?: '');
 $querySignedPath = trim((string) (
@@ -49,6 +50,14 @@ $checks = [
     'invoice_query_api_url_secure' => secureInternalUrl($invoiceApiUrl, $qualifiedEnvironment),
     'document_api_url_configured' => $documentApiUrl !== '',
     'document_api_url_secure' => secureInternalUrl($documentApiUrl, $qualifiedEnvironment),
+    'invoice_query_host_matches_environment' => hostMatchesEnvironment(
+        $invoiceApiUrl,
+        $expectedPayHost
+    ),
+    'document_host_matches_environment' => hostMatchesEnvironment(
+        $documentApiUrl,
+        $expectedPayHost
+    ),
     'internal_api_key_id_configured' => $keyId !== '',
     'internal_api_secret_configured' => $secret !== '',
     'invoice_query_signed_path_configured' => $querySignedPath !== '',
@@ -104,6 +113,7 @@ $result = [
     'read_only' => true,
     'environment' => strtolower($environment),
     'qualified_environment' => $qualifiedEnvironment,
+    'expected_pay_host' => $expectedPayHost,
     'feature_flags' => [
         'uc007_query_enabled' => $queryEnabled,
         'uc080_document_enabled' => $documentEnabled,
@@ -196,4 +206,27 @@ function readTextFile(string $path): string
     }
 
     return $contents;
+}
+
+
+function expectedPayHost(string $environment): ?string
+{
+    return match (strtoupper(trim($environment))) {
+        'DEV', 'DEVELOPMENT' => 'pay-dev.prisma.cat',
+        'TEST' => 'pay-test.prisma.cat',
+        'PRE', 'PREPROD', 'PREPRODUCTION' => 'pay-pre.prisma.cat',
+        'PROD', 'PRODUCTION' => 'pay.prisma.cat',
+        default => null,
+    };
+}
+
+function hostMatchesEnvironment(string $url, ?string $expectedHost): bool
+{
+    if ($expectedHost === null) {
+        return true;
+    }
+
+    $host = strtolower(trim((string) parse_url($url, PHP_URL_HOST)));
+
+    return $host === strtolower($expectedHost);
 }
