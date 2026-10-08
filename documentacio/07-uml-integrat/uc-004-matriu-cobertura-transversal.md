@@ -28,7 +28,7 @@ Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han 
 | Relació auxiliar `INSCRIPCIO/PARTICIPANT` | no entra a la consulta de cobertura | **IGNORAR PER COVERAGE** | Participació/visibilitat no equival a origen fiscal |
 | Quotes/cobraments manuals sobre una factura existent | múltiples `payment_transaction/payment_allocation` sobre el mateix UUID | **NO CREA NOU CLAIM FISCAL** | El fraccionament és només econòmic; la cobertura fiscal continua sent la mateixa factura |
 | Curs Redsys fraccionat | diversos `DS_ORDER`; cada fracció genera una factura per l'import actual sobre la mateixa `INSCRIPCIO/ORIGIN` | **COBERTURA PARCIAL LEGÍTIMA ENTRE FACTURES DEL MATEIX FLUX; UC-004 = NEEDS_REVIEW** | El llegat ja generava una fila fiscal per fracció i el SIF actual manté factura+pagament per ordre; un claim global necessita capacitat/import, no UNIQUE exclusiva |
-| Split payer amb dos receptors/pagadors i factures fiscals parcials | model actual general insuficient fora dels casos explícits | **NEEDS_REVIEW** | Requeriria capacitat/import cobert per origin i regla fiscal/receptor explícita |
+| Split payer amb dos receptors/pagadors i factures fiscals parcials | l'auditoria detecta múltiples `BILLING_NIF_CIF` sobre el mateix `INSCRIPCIO/ORIGIN` | **NEEDS_REVIEW / `MULTI_BILLING_ORIGIN_REVIEW`** | L'inventari real ja es pot detectar; continua faltant una política que acrediti quan és legítim i com es calcula la capacitat |
 | USOC alumne | `INSCRIPCIO/ORIGIN`, canal REDSYS | **COBERTURA DIRECTA / BLOQUEJA UC-004** | La factura de l'alumne és la cobertura fiscal principal de la inscripció |
 | USOC entitat | `INSCRIPCIO/USOC_ENTITY`, vinculada a factura alumne | **AUXILIAR / NO CREA SEGON ORIGIN** | És cofinançament explícit; no ha de competir com un segon claim `ORIGIN` |
 | Grup / empresa amb participants | cada participant queda com `INSCRIPCIO/ORIGIN` | **COBERTURA DIRECTA / BLOQUEJA UC-004 PER PARTICIPANT** | La factura de grup cobreix fiscalment cadascuna de les inscripcions participants |
@@ -101,6 +101,6 @@ El claim ha de compartir el mateix domini transaccional que la creació de la fa
 - **USOC:** RESOLT per al model actual · alumne=`ORIGIN`, entitat=`USOC_ENTITY` auxiliar.
 - **Grups:** RESOLT per al model actual · cada participant=`INSCRIPCIO/ORIGIN` i bloqueja una nova UC-004.
 - **Packs:** RESOLT per al model actual · cada component=`INSCRIPCIO/ORIGIN`; el `PACK` agregador no substitueix els origins dels components.
-- **Split payer genèric amb receptors/pagadors diferents:** PENDENT de contracte fiscal; la infraestructura de claim haurà de reutilitzar el mateix mecanisme `ALLOCATED` necessari per als fraccionaments Redsys.
+- **Split payer genèric amb receptors/pagadors diferents:** DETECTABLE com `MULTI_BILLING_ORIGIN_REVIEW` en auditoria, però PENDENT de contracte fiscal; la infraestructura de claim haurà de reutilitzar el mateix mecanisme `ALLOCATED` necessari per als fraccionaments Redsys.
 - **Claim/lock transversal compartit:** PENDENT fins modelar les excepcions anteriors.
 - **Prova concurrent entre dos canals reals:** PENDENT de preproducció.
