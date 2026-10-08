@@ -31,7 +31,7 @@ final class ManualRectificationPreproductionScriptTest
         Assert::stringContainsString('issueByUuid', $source);
         Assert::stringContainsString('issueByNumVisible', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
-        Assert::stringContainsString('/^-?\\\\d{1,10}(?:\\\\.\\\\d{1,2})?$/D', $source);
+        Assert::stringContainsString('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $source);
 
         if (str_contains($source, 'new PaymentService(') || str_contains($source, 'registerPayment(')) {
             Assert::fail('Manual rectification processor must not register payments.');
