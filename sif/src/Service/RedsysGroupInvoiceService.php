@@ -27,7 +27,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
 
-        return $this->invoices->issueInvoice($payload);
+        return $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
     }
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
@@ -39,7 +39,7 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
