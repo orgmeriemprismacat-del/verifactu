@@ -217,11 +217,17 @@ final class InvoiceQueryService
                 )
             );
 
+        $sourceStateValid = false;
         $sourceFingerprintValid = false;
         if (preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) === 1
             && is_array($sourceFiscalRecord)
         ) {
             try {
+                (new FiscalCorrectionSourceGuard())->assertUsable(
+                    $invoice,
+                    $sourceFiscalRecord
+                );
+                $sourceStateValid = true;
                 $sourceFingerprintValid = hash_equals(
                     $sourceFingerprint,
                     (new FiscalCorrectionSourceFingerprint())->calculate(
@@ -239,11 +245,13 @@ final class InvoiceQueryService
             'eligible_for_uc005' => $eligible,
             'correction_fingerprint_valid' => $projectedFingerprintValid,
             'source_fingerprint_valid' => $sourceFingerprintValid,
+            'source_state_valid' => $sourceStateValid,
             'policy_version_valid' => $policyVersionValid,
             'source_environment_valid' => $sourceEnvironmentValid,
             'ready_for_uc005_ui' => $eligible
                 && $projectedFingerprintValid
                 && $sourceFingerprintValid
+                && $sourceStateValid
                 && $policyVersionValid
                 && $sourceEnvironmentValid,
             'reason_code' => strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))),
