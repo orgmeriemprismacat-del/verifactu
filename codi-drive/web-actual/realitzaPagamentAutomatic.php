@@ -33,6 +33,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 	$frac = 0;
 	$idPag = 0;
 	$order = '';
+	$legacyCallbackLockName = null;
 
 	include('inc/analitics.html');
 
@@ -118,6 +119,32 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 			require_once 'ConnexioBBDD_PreparedStatment.php';
 			$connexio = new ConnexioBBDDSTMT();
 			$connexio->connectarBD();
+
+			// UC-014 fallback: serialitza tots els callbacks autoritzats mentre el llegat
+			// encara tingui autoritat fiscal. Això evita duplicats de DS_ORDER i curses
+			// de numeració entre ordres diferents.
+			$legacyCallbackLockName = 'uc014_redsys_legacy_course_callback';
+			$connexio->reserveNamedLock($legacyCallbackLockName, 30);
+
+			$cnsExistingOrder = "SELECT num_comanda FROM factures WHERE num_comanda=? LIMIT 1";
+			$stmtExistingOrder = $connexio->prepare($cnsExistingOrder);
+			if (!$stmtExistingOrder) {
+				throw new RuntimeException('REDSYS_LEGACY_DUPLICATE_GUARD_UNAVAILABLE');
+			}
+			$stmtExistingOrder->bind_param("s", $order);
+			$stmtExistingOrder->execute();
+			$stmtExistingOrder->store_result();
+			if ($stmtExistingOrder->num_rows > 0) {
+				$connexio->closeStmt();
+				$connexio->releaseNamedLock($legacyCallbackLockName);
+				$legacyCallbackLockName = null;
+				$connexio->releaseNamedLock($legacyCallbackLockName);
+			$legacyCallbackLockName = null;
+			$connexio->desconectarBD();
+				http_response_code(200);
+				exit;
+			}
+			$connexio->closeStmt();
 
 			/* #################### Enviem el missatge a Gestió ####################  */
 
@@ -964,6 +991,13 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 	   }
 	}
 	catch (\Throwable $e) {
+		if (isset($connexio) && is_object($connexio) && $legacyCallbackLockName !== null) {
+			try {
+				$connexio->releaseNamedLock($legacyCallbackLockName);
+			} catch (\Throwable $ignored) {
+				// Best effort: la connexió MySQL també allibera named locks en tancar-se.
+			}
+		}
 		http_response_code(400);
 		error_log('UC-014 Redsys legacy callback rejected: ' . get_class($e));
 	}
