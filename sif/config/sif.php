@@ -202,6 +202,10 @@ return [
         ))),
     ],
     'debt_claims' => [
+        'enabled' => filter_var(
+            getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(
