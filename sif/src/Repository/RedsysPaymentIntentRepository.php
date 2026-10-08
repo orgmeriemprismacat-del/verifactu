@@ -33,7 +33,8 @@ final class RedsysPaymentIntentRepository
     }
 
     /**
-     * Returns every still-unnotified intent for one commercial source.
+     * Returns every active, still-unnotified intent for one commercial source.
+     * Expired or legacy NULL-expiry rows do not block a fresh checkout.
      *
      * The caller must serialize creation when this is used as an idempotency
      * guard; otherwise two concurrent requests could both observe zero rows.
