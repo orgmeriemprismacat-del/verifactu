@@ -25,6 +25,11 @@ final class ManualCoursePreflightScriptTest
         Assert::stringContainsString('fiscal_queue_table', $source);
         Assert::stringContainsString('payment_transaction_table', $source);
         Assert::stringContainsString('payment_allocation_table', $source);
+        Assert::stringContainsString('commercial_operation_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
+        Assert::stringContainsString('CoursePaymentCommercialStager.php', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
         Assert::stringContainsString('inscripcions', $source);
         Assert::stringContainsString('curs', $source);
