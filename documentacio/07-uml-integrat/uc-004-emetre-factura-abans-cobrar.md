@@ -1,7 +1,7 @@
 # UC-04 · Emetre una factura abans de cobrar — fitxa i UML integrats
 
 **Estat documental:** primera fitxa revisada per cas concret; no certifica el desplegament.
-**Estat tècnic (reconciliació 2026-10-08):** la pantalla real ja està integrada amb el bridge UC-004 i el SIF mitjançant sessió/permís, CSRF, HMAC, anti-replay, preview/fingerprint i confirmació amb relectura. El nucli SIF implementa relacions `INSCRIPCIO/ORIGIN`, claim concurrent UC-004, reconstrucció autoritativa per ID, receptor per `entityId`, línies/total des de `A_PAGAR`, auditoria atòmica, classificador transversal fail-closed i pipeline documental PDF/QR/custòdia/polling READY/download amb scope UC-004 específic. La matriu d'excepcions conegudes ja està versionada i testejada. Continuen pendents el claim/lock transversal compartit amb suport `EXCLUSIVE/ALLOCATED`, la política genèrica de split payer, E2E/preproducció, concurrència real i validació normativa/visual del document.
+**Estat tècnic (reconciliació 2026-10-08):** la pantalla real ja està integrada amb el bridge UC-004 i el SIF mitjançant sessió/permís, CSRF, HMAC, anti-replay, preview/fingerprint i confirmació amb relectura. El nucli SIF implementa relacions `INSCRIPCIO/ORIGIN`, claim concurrent UC-004, reconstrucció autoritativa per ID, receptor per `entityId`, línies/total des de `A_PAGAR`, auditoria atòmica, classificador transversal fail-closed i pipeline documental PDF/QR/custòdia/polling READY/download amb scope UC-004 específic. La matriu d'excepcions conegudes ja està versionada i testejada. Continuen pendents el claim/lock transversal compartit amb suport `EXCLUSIVE/ALLOCATED`, E2E/preproducció, concurrència real i validació normativa/visual del document. El split payer genèric no té circuit suportat i queda `NEEDS_REVIEW`.
 **Relacions:** UC-01 (emissió comuna), UC-02 (cobrament posterior), UC-21 (empresa/responsable com a receptor/pagador), UC-22 (transferència, quan correspongui).
 **Abast d'aquesta fitxa:** crear una factura fiscal sense registrar simultàniament un cobrament. El pagament posterior és un *altre* cas d'ús; es mostra únicament com a seqüència vinculada.
 
@@ -65,7 +65,7 @@ La implementació d'emissió crea registres a `factura`, `factura_linia`, `factu
 
 **Proves localitzades al repositori (no executades en aquesta revisió):** `InvoiceBeforePaymentServiceTest` cobreix emissió sense cobrament, flags, rebuig de `payment` i, en aquesta branca, absència de relacions, origen no `INSCRIPCIO`, IDs repetits i conflicte 409 quan una altra clau intenta cobrir la mateixa inscripció. `InvoiceBeforePaymentFlowTest` cobreix el cobrament posterior sense segon registre fiscal; també hi ha proves de preview, preflight, processador de preproducció i idempotència en `sif/tests/Integration/`.
 
-**Pendent de demostrar per tancar funcionalment UC-04:** claim/lock transversal compartit + política genèrica de split payer; tractament d'errors en l'entorn real; prova intranet → SIF → document → cobrament posterior; concurrència real; execució de migracions/preflight/backfill i validació fiscal/normativa definitiva.
+**Pendent de demostrar per tancar funcionalment UC-04:** claim/lock transversal compartit; el multi-billing genèric continua bloquejat/review; tractament d'errors en l'entorn real; prova intranet → SIF → document → cobrament posterior; concurrència real; execució de migracions/preflight/backfill i validació fiscal/normativa definitiva.
 
 ### 1.7. Revisió: factura pendent ≠ diners atribuïts — PENDENT
 
