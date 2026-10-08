@@ -219,7 +219,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | UC004-GAP-018 | **TANCAT AL CODI:** doble traça d'auditoria | `InvoiceService` escriu `ISSUE_INVOICE_BEFORE_PAYMENT` a `operational_event` i també usa `SifAuditEventRepository` dins la transacció d'emissió; falta només evidència d'entorn |
 | UC004-GAP-019 | **PARCIALMENT TANCAT:** mapper fiscal central + PDF F1 v3 | `AeatFiscalMapper`/snapshot centralitzen fiscalitat; UC-004 exigeix domicili complet del receptor abans del preview/commit. El PDF v3 mostra domicili de les parts, descripció, preu, descompte, base, IVA/quota, total i exempció E1 amb article 20 LIVA. El QR es posa al principi, 35 mm, nivell M, zona blanca mínima de 2 mm, `QR tributario:` a sobre i `VERI*FACTU` a sota; `numserie` queda restringit a ASCII 32–126 i 60 caràcters. `operation_date` ja segueix política de curs finalitzat. Pendent configuració real d'emissor i render/E2E visual. |
 | UC004-GAP-020 | **TANCAT AL CODI DE CANAL:** cobrament posterior separat | `/alumnes/pagaments/` rellegeix factura per UUID, `SifPaymentWorkspace` construeix `allocations[uuid_factura]` i `efectuarPagament.php` crida `registerPayment()`; una UC-004 es mostra com “emesa abans del cobrament” i no s'executa una nova emissió. |
-| UC004-GAP-040 | **PARCIALMENT TANCAT:** cobertura transversal entre canals/pagadors | Classificador fail-closed + matriu versionada/testejada: `INSCRIPCIO/ORIGIN`, USOC alumne/entitat, grups, packs, fraccionament Redsys multi-factura, rectificatives i reemissió. **Pendent:** claim/lock transaccional compartit amb `EXCLUSIVE/ALLOCATED` i política genèrica de split payer. |
+| UC004-GAP-040 | **PARCIALMENT TANCAT · ÚNIC GAP ARQUITECTÒNIC P0:** cobertura transversal entre canals/pagadors | Classificador fail-closed + matriu + auditoria read-only implementats/testejats: `INSCRIPCIO/ORIGIN`, USOC alumne/entitat, grups, packs, fraccionament Redsys multi-factura, rectificatives, reemissió i detecció `MULTI_BILLING_ORIGIN_REVIEW`. El classificador retorna imports individuals + `existing_total` només com a diagnòstic. **Pendent:** claim/lock transaccional compartit amb `EXCLUSIVE/ALLOCATED`; el split payer genèric continua bloquejat/review fins política explícita. |
 | UC004-GAP-041 | **TANCAT AL CODI:** `operation_date` UC-004 | per al flux actual de formació, el servidor congela `DATAI`/`DATAF` i aplica `operation_date=DATAF` únicament quan `DATAF` és anterior al dia d'emissió; si el curs acaba el mateix dia o després, no envia `FechaOperacion`. La regla es basa en art. 75 LIVA (serveis quan es presten; cobrament anticipat només quan es cobra) i art. 6.1.i RD 1619/2012 (data d'operació si difereix de l'expedició). Tests cobreixen futur, finalitzat i mateix dia. |
 
 ### P1 — robustesa, documents i operació
@@ -292,8 +292,9 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 6. **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar read-models llegats a SIF quan calgui.
 7. **FET AL CODI:** cua + worker + renderer PDF/QR + custòdia privada verificada + metadata READY + polling/download UC-004 autoritzats; pendent validació E2E/normativa.
 8. **FET A NIVELL DE CODI/TEST:** workspace de cobrament posterior per UUID sense reemissió; pendent E2E HTTP/preproducció.
-9. Executar proves i preflight/preproducció; conservar evidències.
-10. La fitxa funcional està consolidada; marcar UC-004 com verificat només després de l'E2E.
+9. **DISSENYAT, NO IMPLEMENTAR A CEGUES:** claim/lock transversal `EXCLUSIVE/ALLOCATED`; abans del DDL cal validar candidats reals amb `audit-cross-channel-origin-coverage.php` i `audit-redsys-course-fraction-capacity.php`, inclosos multi-NIF/split payer.
+10. Executar proves i preflight/preproducció; conservar evidències.
+11. La fitxa funcional està consolidada; marcar UC-004 com verificat només després de l'E2E.
 
 ## 11. Artefactes relacionats
 
@@ -305,6 +306,11 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 - `documentacio/07-uml-integrat/uc-004-activitats-actual-final.md`
 - `documentacio/07-uml-integrat/uc-004-inventari-artefactes.md`
 - `documentacio/07-uml-integrat/uc-004-matriu-cobertura-transversal.md`
+- `documentacio/07-uml-integrat/uc-004-disseny-claim-transversal.md`
+- `documentacio/07-uml-integrat/uc-004-runbook-preproduccio.md`
+- `sif/src/Service/CrossChannelOriginCoverageAuditService.php`
+- `sif/scripts/audit-cross-channel-origin-coverage.php`
+- `sif/scripts/audit-redsys-course-fraction-capacity.php`
 - `sif/src/Service/InvoiceBeforePaymentService.php`
 - `sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php`
 - `sif/src/Service/InvoiceService.php`
