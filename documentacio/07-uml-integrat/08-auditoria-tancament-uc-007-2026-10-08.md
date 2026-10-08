@@ -180,7 +180,7 @@ Aquesta correcció afecta la frontera documental compartida UC-007/080 i elimina
 **Head de codi revalidat:** `84679ed4de016a92be874305aabcb6ecea839214`.  
 **Workflow UC-007:** run **#118** (`37795924183`), job `113375230075`.
 
-El job UC-007 acaba en `failure`, però GitHub retorna `steps=null` / **0 passos executats**. El mateix head mostra fallades simultànies en múltiples workflows independents (UC-004, UC-005, UC-006, UC-010, UC-014, UC-015, UC-111, SIF PHP MySQL i Intranet AO), sense evidència que el codi UC-007 hagi arribat a executar-se.
+El job UC-007 run #138 (`37804928215`, job `113406591220`) acaba en `failure`, però GitHub retorna `steps=[]` / **0 passos executats**. El mateix head mostra fallades simultànies en múltiples workflows independents (UC-004, UC-005, UC-006, UC-010, UC-014, UC-015, UC-111, SIF PHP MySQL i Intranet AO), sense evidència que el codi UC-007 hagi arribat a executar-se.
 
 Per tant, aquesta evidència **no és un FAIL funcional del UC-007** i tampoc és un PASS. La classificació correcta és:
 
