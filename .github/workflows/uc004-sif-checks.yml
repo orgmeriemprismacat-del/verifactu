@@ -3,6 +3,7 @@ name: UC-004 SIF secure flow checks
 on:
   pull_request:
     paths:
+      - "codi-drive/intranet-actual/preflight-uc004-sif-bridge.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/SifInternalDocumentClient.php"
       - "codi-drive/intranet-actual/SifInvoiceBeforePaymentAccess.php"
