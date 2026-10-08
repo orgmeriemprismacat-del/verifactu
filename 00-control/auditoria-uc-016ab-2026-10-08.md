@@ -261,3 +261,64 @@ Això no acredita que la suite passi, però tampoc aporta cap error PHP atribuï
 - **UC-016A SIF:** implementació avançada; confirm productiu bloquejat per alta acadèmica i política de tram.
 - **UC-016B SIF:** implementació avançada; confirm productiu bloquejat per integració amb la fase acadèmica d'intranet.
 - **Producció:** NO-GO.
+
+
+## 12. Reconciliació posterior — pont canònic i procedència de fons
+
+Després de la primera versió d'aquesta auditoria s'ha afegit
+`GroupParticipantRemovalCanonicalBridge`.
+
+Aquest servei tradueix la decisió UC-016B al mateix contracte que valida
+`EnrollmentCancellationDecisionValidator`, de manera que la baixa de grup
+reutilitza UC-027/072 en lloc de mantenir un segon motor productiu de
+refund/saldo/no-retorn.
+
+### Regles de handoff
+
+- `RECTIFY_PARTICIPANT_ONLY` només es converteix en
+  `RECTIFICATION_COMPLETED` quan existeix l'UUID de la rectificativa.
+- `NO_RECTIFICATION_APPROVED` només es converteix en
+  `NO_FISCAL_EFFECT` amb evidència UC-74.
+- Sense evidència fiscal, el handoff queda `PENDING`.
+- `REPRICE_REMAINING_SEPARATELY` bloqueja el handoff fins classificar la
+  correcció dels membres restants.
+- `plan_remove` retorna `canonical_cancellation` només quan el pla és
+  executable.
+
+### Procedència ambigua del ledger
+
+S'ha detectat que `INTERNAL_TRANSFER` no conserva sempre procedència de
+factura suficient per atribuir amb certesa el saldo restant a una factura de
+grup concreta.
+
+Per tant `GroupParticipantRemovalPreviewService` marca
+`fund_scope_ambiguous=true` i el plan retorna
+`FUND_SCOPE_RECONCILIATION_REQUIRED` quan hi ha aquesta situació.
+
+No s'intenta “arreglar” la precisió amb una consulta SQL que pugui consumir
+fons d'una factura diferent.
+
+### Límit acadèmic corregit
+
+El repositori versiona el punt de crida a
+`Intranet::aplicaBaixaAcademicaSif()` dins
+`confirmacioBaixaSif_DonarBaixa.php`, però no la implementació interna:
+`codi-drive/intranet-actual/Intranet.php` i `IntranetProva.php` són buits
+en el snapshot auditat.
+
+Per això la fase acadèmica es classifica:
+
+`CALL_SITE_DOCUMENTED / IMPLEMENTATION_NOT_AUDITABLE`.
+
+### Proves noves
+
+- `GroupParticipantRemovalCanonicalBridgeTest`;
+- prova de contracte amb `EnrollmentCancellationDecisionValidator`;
+- `GroupParticipantRemovalDecisionServiceTest`;
+- bloqueig de handoff amb procedència ambigua.
+
+## 13. Estat revisat
+
+- **UC-016A:** `PREVIEW_PLAN_IMPLEMENTED / CONFIRM_PRODUCTIVE_BLOCKED`.
+- **UC-016B:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CONFIRM_BLOCKED`.
+- **Producció:** `NO-GO`.
