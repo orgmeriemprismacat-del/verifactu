@@ -156,12 +156,14 @@
                 '<td><code>' + esc(attempt.UUID_ATTEMPT) + '</code></td>' +
                 '<td>' + esc(attempt.ATTEMPT_NO) + '</td>' +
                 '<td>' + badge(attempt.STATUS) + '</td>' +
+                '<td><code>' + esc(attempt.ENVIRONMENT || '—') + '</code></td>' +
+                '<td><code>' + esc(attempt.RELEASE_ID || '—') + '</code></td>' +
                 '<td>' + esc(attempt.RESPONSE_CSV || '—') + '</td>' +
                 '<td>' + esc(attempt.STARTED_AT || '—') + '</td>' +
                 '<td>' + esc(attempt.FINISHED_AT || '—') + '</td>' +
                 '<td class="text-end">' + reconcileActions + '</td>' +
                 '</tr>';
-        }).join('') : '<tr><td colspan="7" class="text-muted">No hi ha intents registrats.</td></tr>';
+        }).join('') : '<tr><td colspan="9" class="text-muted">No hi ha intents registrats.</td></tr>';
 
         const incidents = Array.isArray(data.incidents) ? data.incidents : [];
         document.getElementById('sif-aeat-incidents').innerHTML = incidents.length ? incidents.map(incident =>
