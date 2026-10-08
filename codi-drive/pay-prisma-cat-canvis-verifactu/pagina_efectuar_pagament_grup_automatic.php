@@ -176,6 +176,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 http_response_code(409);
                 exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
             }
+            if (in_array('G', $preflightTypes, true) && $groupCutoverEnabled) {
+                $preflightDb->desconectarBD();
+                http_response_code(409);
+                exit('Aquest pagament de grup requereix revisió. Contacta amb secretaria.');
+            }
         }
 
         $preflightDb->desconectarBD();
