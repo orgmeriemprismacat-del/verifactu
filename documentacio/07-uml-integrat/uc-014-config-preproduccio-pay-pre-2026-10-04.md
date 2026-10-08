@@ -51,6 +51,20 @@ SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=0
 
 `REDSYS_GATEWAY_URL` ha d'apuntar a l'endpoint HTTPS de **proves/preproducció Redsys** configurat per al comerç. `SIF_REDSYS_EXPECTED_GATEWAY_HOST` ha de contenir exactament el host d'aquest endpoint i el preflight exigeix que coincideixin. No copiar aquí una URL o host si no s'ha contrastat amb la configuració real del TPV.
 
+## 1.1. Variables que també han d'existir al web emissor (`www.prisma.cat`)
+
+Abans de desplegar els canvis de `codi-drive/web-actual`, el runtime del web que genera/valida els enllaços ha de tenir, com a mínim:
+
+```dotenv
+SIF_REDSYS_EXPECTED_PAY_HOST=pay-pre.prisma.cat
+UC014_COURSE_CHECKOUT_URL=https://pay-pre.prisma.cat/confirmation/
+UC014_COURSE_LINK_TTL_SECONDS=<ttl-link-curs-segons>
+UC014_COURSE_CHECKOUT_HMAC_SECRET=<mateix-secret-del-pont>
+UC014_LEGACY_LINK_V1_COMPAT_UNTIL=<buit-o-data-ISO-temporal>
+```
+
+`UC014_COURSE_CHECKOUT_HMAC_SECRET` ha de coincidir exactament entre l'emissor web i el verificador del pont. Si existeixen links v1 ja enviats que encara s'han de respectar, la finestra `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` s'ha de definir **abans** del desplegament; ha de quedar buida abans de DRAIN/CUTOVER. No desplegar el canvi al web si aquestes variables no estan preparades.
+
 ## 2. Variables sensibles que han d'existir al secret store/entorn
 
 Només comprovar presència, mai registrar el valor:
@@ -191,6 +205,8 @@ Reexecutar els preflights després del canvi. No utilitzar aquest rollback un co
 ## 8. GO / NO-GO
 
 **GO preproducció** només si:
+
+- les variables del web emissor i del pont s'han configurat **abans** de desplegar el codi que les exigeix;
 
 - preflight curs = verd;
 - preflight cua = verd;
