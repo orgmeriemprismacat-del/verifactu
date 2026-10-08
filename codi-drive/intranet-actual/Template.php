@@ -179,6 +179,43 @@ class Template
 		return $missatge;
 	}
 
+	public function getTemplate_FinalClaimEconomicOnly() {
+		$missatge = "<p>Benvolgut/da [NOM_ALUMNE],</p>
+
+		<p>Ens posem de nou en contacte amb tu perquè continua pendent una part
+		del pagament corresponent a la teva inscripció al curs
+		<strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>
+		[TITOL]</strong>, que va finalitzar <strong>[DATAF]</strong>.</p>
+
+		<p>L'import pendent és de <strong>[PENDENT] euros</strong>.
+		T'agrairíem que el regularitzessis tan aviat com sigui possible.</p>
+
+		<p>Pots fer el pagament a través de l'enllaç següent:
+		<a href='[URL_PAGAMENT]' style='font-weight: bold; text-decoration: none;
+		color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>[URL_PAGAMENT]</a></p>
+
+		<p>Si ja has realitzat el pagament recentment, envia'ns el justificant
+		o indica'ns la data i l'entitat bancària perquè el puguem identificar.</p>
+
+		<p>Aquest missatge és una reclamació de pagament. Qualsevol decisió
+		acadèmica o administrativa relacionada amb l'accés al curs, la baixa o
+		el certificat es gestiona de manera separada.</p>
+
+		<p>Per a qualsevol consulta, pots contactar amb el Departament de Gestió
+		a <a href='mailto:gestio@prisma.cat' style='font-weight: bold;
+		text-decoration: none; color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>
+		gestio@prisma.cat</a> des del correu
+		<a href='mailto:[CORREU_ALUMNE]' style='font-weight: bold;
+		text-decoration: none; color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>
+		[CORREU_ALUMNE]</a>.</p>
+
+		<p>Moltes gràcies per la teva atenció.</p>
+
+		<p>Atentament,</p>";
+
+		return $missatge;
+	}
+
 	public function getTemplate_LastClaimPay_Responsable() {
 		$missatge = "<p>Benvolgut/da [NOM_RESPONSABLE],</p>
 		<p>Fa uns dies ens vam posar en contacte amb tu perquè no havíem rebut el pagament de l’alumne
