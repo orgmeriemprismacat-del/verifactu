@@ -8520,7 +8520,8 @@ class Intranet
    */
 	public function realitzarCanviCurs_modalCanviCurs($idInsc, $anyC, $mesC,
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
-	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false) {
+	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false,
+	$sifSeparateTargetIdPag = false) {
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
@@ -8645,7 +8646,11 @@ class Intranet
 
 		/* ######################## Generem el nou IDPAG ######################## */
 		$idPagLockReserved = false;
-		if ( $idpag == 0 ) {
+		if ( $sifManaged && $sifSeparateTargetIdPag ) {
+			$idPagBD = $conWeb->reserveIdPag();
+			$idPagLockReserved = true;
+		}
+		else if ( $idpag == 0 ) {
 			$idPagBD = $conWeb->reserveIdPag();
 			$idPagLockReserved = true;
 		}
