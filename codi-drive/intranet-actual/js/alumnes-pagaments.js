@@ -153,6 +153,14 @@ function renderSearchResults(response) {
             '</div>' +
             '<div class="mt-2"><strong>Total:</strong> ' +
             sifMoney(invoice.totals && invoice.totals.total) + '</div>' +
+            '<div class="form-check mt-2">' +
+            '<input type="checkbox" class="form-check-input sif-bank-allocation-select" ' +
+            'id="bank-select-' + sifEscape(invoice.uuid_factura) + '" ' +
+            'data-uuid="' + sifEscape(invoice.uuid_factura) + '" ' +
+            'data-number="' + sifEscape(invoice.num_visible || '') + '">' +
+            '<label class="form-check-label" for="bank-select-' +
+            sifEscape(invoice.uuid_factura) + '">Incloure en repartiment bancari UC-105</label>' +
+            '</div>' +
             '</div>' +
             '<button type="button" class="btn btn-primary mt-3 mt-lg-0 sif-payment-open" ' +
             'data-uuid="' + sifEscape(invoice.uuid_factura) + '">' +
@@ -304,7 +312,7 @@ function renderWorkspace($target, data) {
         'La reassignació o repartiment d’un cobrament existent correspon a UC-105 i conserva el mateix <code>UUID_PAYMENT</code>.' +
         '</div>' +
         '<button type="submit" class="btn btn-success sif-register-payment">Registrar cobrament al SIF</button> ' +
-        '<button type="button" class="btn btn-outline-secondary sif-route-reallocate">Reassignar/repartir (UC-105)</button>' +
+        '<button type="button" class="btn btn-outline-secondary sif-route-reallocate">Repartir ingrés bancari (UC-105)</button>' +
         '</form>' +
         '<div class="sif-payment-result mt-3"></div>' +
         '</div>';
@@ -401,6 +409,211 @@ function registerWorkspacePayment($form) {
         .fail(function (xhr) {
             const response = xhr.responseJSON || {};
             sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
+        });
+}
+
+function selectedBankReceiptInvoices(currentUuid) {
+    const selected = [];
+
+    $('.sif-bank-allocation-select:checked').each(function () {
+        const uuid = String($(this).data('uuid') || '').trim().toLowerCase();
+        if (uuid && selected.indexOf(uuid) === -1) {
+            selected.push(uuid);
+        }
+    });
+
+    const current = String(currentUuid || '').trim().toLowerCase();
+    if (current && selected.indexOf(current) === -1) {
+        selected.push(current);
+        $('.sif-bank-allocation-select[data-uuid="' + current + '"]').prop('checked', true);
+    }
+
+    return selected;
+}
+
+function loadBankReceiptEditor($form, $result) {
+    const currentUuid = String($form.data('uuid') || '').trim().toLowerCase();
+    const uuids = selectedBankReceiptInvoices(currentUuid);
+
+    if (uuids.length < 2) {
+        sifShowError(
+            'Selecciona com a mínim dues factures SIF amb “Incloure en repartiment bancari UC-105”.'
+        );
+        return $.Deferred().reject().promise();
+    }
+
+    const requests = uuids.map(function (uuid) {
+        return sifAjaxJson(path + "alumnes/mostrarModalInfoPag.php", {
+            uuid_factura: uuid
+        }).then(function (response) {
+            return { uuid: uuid, response: response };
+        });
+    });
+
+    return $.when.apply($, requests).done(function () {
+        const resolved = Array.prototype.slice.call(arguments);
+        const rows = [];
+        let total = 0;
+
+        resolved.forEach(function (entry) {
+            if (!entry || !entry.response || entry.response.ok !== true) {
+                return;
+            }
+
+            const data = entry.response;
+            const invoice = data.invoice || {};
+            const pending = Number(
+                String((data.financial || {}).outstanding || '0').replace(',', '.')
+            );
+            if (!Number.isFinite(pending) || pending <= 0) {
+                return;
+            }
+
+            total += pending;
+            rows.push({
+                uuid: entry.uuid,
+                number: invoice.num_visible || entry.uuid,
+                pending: pending
+            });
+        });
+
+        if (rows.length < 2) {
+            sifShowError(
+                'No hi ha almenys dues factures seleccionades amb saldo pendent positiu.'
+            );
+            return;
+        }
+
+        const date = $form.find('.sif-date').val() || sifTodayLocal();
+        const bank = $form.find('.sif-bank').val().trim();
+        const reference = $form.find('.sif-reference').val().trim();
+
+        let html =
+            '<form class="sif-bank-receipt-form border rounded p-3 mt-3">' +
+            '<h6>UC-105 · Repartir un únic ingrés bancari</h6>' +
+            '<div class="alert alert-info small">' +
+            'Es crearà <strong>un sol payment_transaction</strong> amb una assignació per factura. ' +
+            'La referència ha d’identificar l’ingrés real verificat al banc.' +
+            '</div>' +
+            '<div class="form-row">' +
+            '<div class="form-group col-md-3"><label>Tipus d’identificador</label>' +
+            '<select class="form-control sif-bank-receipt-type">' +
+            '<option value="BANK_REFERENCE">Referència bancària</option>' +
+            '<option value="PROVIDER_REF">ID extern del proveïdor</option>' +
+            '</select></div>' +
+            '<div class="form-group col-md-3"><label>Identificador extern</label>' +
+            '<input type="text" maxlength="120" class="form-control sif-bank-receipt-id" ' +
+            'value="' + sifEscape(reference) + '" required></div>' +
+            '<div class="form-group col-md-3"><label>Banc</label>' +
+            '<input type="text" maxlength="120" class="form-control sif-bank-receipt-bank" ' +
+            'value="' + sifEscape(bank) + '"></div>' +
+            '<div class="form-group col-md-3"><label>Data</label>' +
+            '<input type="date" class="form-control sif-bank-receipt-date" ' +
+            'value="' + sifEscape(date) + '" required></div>' +
+            '</div>' +
+            '<div class="table-responsive"><table class="table table-sm">' +
+            '<thead><tr><th>Factura</th><th>Pendent</th><th>Import a assignar</th></tr></thead><tbody>';
+
+        rows.forEach(function (row) {
+            html +=
+                '<tr class="sif-bank-receipt-row" data-uuid="' + sifEscape(row.uuid) + '">' +
+                '<td>' + sifEscape(row.number) + '</td>' +
+                '<td>' + sifMoney(row.pending) + '</td>' +
+                '<td><input type="number" min="0.01" max="' + row.pending.toFixed(2) +
+                '" step="0.01" class="form-control form-control-sm sif-bank-receipt-allocation" ' +
+                'value="' + row.pending.toFixed(2) + '" required></td>' +
+                '</tr>';
+        });
+
+        html +=
+            '</tbody></table></div>' +
+            '<div class="form-row align-items-end">' +
+            '<div class="form-group col-md-4"><label>Import total de l’ingrés</label>' +
+            '<input type="text" readonly class="form-control sif-bank-receipt-total" ' +
+            'value="' + total.toFixed(2) + '"></div>' +
+            '<div class="form-group col-md-8"><label>Observacions</label>' +
+            '<input type="text" maxlength="500" class="form-control sif-bank-receipt-notes"></div>' +
+            '</div>' +
+            '<button type="submit" class="btn btn-success">Registrar ingrés i repartiment</button>' +
+            '</form>';
+
+        $result.html(html);
+    }).fail(function (xhr) {
+        const response = (xhr && xhr.responseJSON) || {};
+        sifShowError(response.error || 'No s’han pogut carregar totes les factures seleccionades.');
+    });
+}
+
+function registerBankReceipt($editor) {
+    const allocations = [];
+    let total = 0;
+
+    $editor.find('.sif-bank-receipt-row').each(function () {
+        const uuid = String($(this).data('uuid') || '').trim().toLowerCase();
+        const amount = Number(
+            String($(this).find('.sif-bank-receipt-allocation').val() || '').replace(',', '.')
+        );
+        if (!uuid || !Number.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        total += amount;
+        allocations.push({
+            uuid_factura: uuid,
+            amount: amount.toFixed(2)
+        });
+    });
+
+    if (allocations.length < 2) {
+        sifShowError('UC-105 requereix almenys dues factures amb import positiu.');
+        return $.Deferred().reject().promise();
+    }
+
+    const receiptId = $editor.find('.sif-bank-receipt-id').val().trim();
+    if (!receiptId) {
+        sifShowError('Cal indicar la referència o identificador extern de l’ingrés.');
+        return $.Deferred().reject().promise();
+    }
+
+    const payload = {
+        external_receipt_type: $editor.find('.sif-bank-receipt-type').val(),
+        external_receipt_id: receiptId,
+        amount: total.toFixed(2),
+        movement_date: $editor.find('.sif-bank-receipt-date').val(),
+        bank: $editor.find('.sif-bank-receipt-bank').val().trim(),
+        notes: $editor.find('.sif-bank-receipt-notes').val().trim(),
+        allocations: allocations
+    };
+
+    return sifAjaxJson(path + "alumnes/registerBankReceipt.php", payload)
+        .done(function (response) {
+            if (!response || response.ok !== true) {
+                sifShowError(
+                    (response && response.error) ||
+                    'El SIF no ha registrat el repartiment bancari.'
+                );
+                return;
+            }
+
+            sifShowSuccess(
+                response.idempotency_reused === true
+                    ? 'L’ingrés bancari ja existia i s’ha reconciliat sense duplicar-lo.'
+                    : 'Ingrés bancari registrat amb ' +
+                      String(response.allocation_count || allocations.length) +
+                      ' assignacions.'
+            );
+
+            allocations.forEach(function (allocation) {
+                const $workspace = $('[data-workspace="' + allocation.uuid_factura + '"]');
+                if ($workspace.length) {
+                    loadWorkspace(allocation.uuid_factura, $workspace);
+                }
+            });
+        })
+        .fail(function (xhr) {
+            const response = xhr.responseJSON || {};
+            sifShowError(
+                response.error || 'No s’ha pogut registrar el repartiment bancari.'
+            );
         });
 }
 
@@ -520,13 +733,12 @@ requestMain.done(function (message) {
     $('#resultats-cerca').on('click', '.sif-route-reallocate', function () {
         const $form = $(this).closest('.sif-payment-form');
         const $result = $form.siblings('.sif-payment-result');
-        $result.html(
-            '<div class="alert alert-warning">' +
-            '<strong>UC-105.</strong> La reassignació/repartiment no crea un nou cobrament: ' +
-            'ha de conservar el mateix UUID_PAYMENT i generar la traça d’assignacions corresponent. ' +
-            'La mutació queda bloquejada fins que el servei UC-105 estigui complet.' +
-            '</div>'
-        );
+        loadBankReceiptEditor($form, $result);
+    });
+
+    $('#resultats-cerca').on('submit', '.sif-bank-receipt-form', function (event) {
+        event.preventDefault();
+        registerBankReceipt($(this));
     });
 
     $('#analisis-tpv').on('submit', '#formTPV', function (event) {
