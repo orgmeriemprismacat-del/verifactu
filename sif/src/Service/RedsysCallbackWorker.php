@@ -31,6 +31,7 @@ final class RedsysCallbackWorker
 
         try {
             $result = $this->processor->process($db, $job);
+            $this->assertCompleteCourseResult($job, $result);
             $this->queue->markProcessed(
                 $db,
                 (int) $job['ID'],
@@ -133,6 +134,22 @@ final class RedsysCallbackWorker
                 $db->rollBack();
             }
             throw $failure;
+        }
+    }
+
+    private function assertCompleteCourseResult(array $job, array $result): void
+    {
+        if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS') {
+            return;
+        }
+
+        if (($result['ok'] ?? false) !== true
+            || trim((string) ($result['uuid_factura'] ?? '')) === ''
+            || trim((string) ($result['uuid_payment'] ?? '')) === ''
+        ) {
+            throw SifException::conflict(
+                'Processed Redsys course job must return invoice and payment identifiers'
+            );
         }
     }
 
