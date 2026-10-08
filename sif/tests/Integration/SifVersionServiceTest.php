@@ -115,6 +115,7 @@ final class SifVersionServiceTest
                 'uc010_trigger_version_no_delete',
                 'uc010_trigger_declaration_validate_insert',
                 'uc010_trigger_activation_validate_insert',
+                'uc010_trigger_activation_validate_chain',
             ] as $schemaCheck) {
                 Assert::same(true, $preflight['preflight']['runtime']['schema_checks'][$schemaCheck] ?? false);
             }
@@ -1329,7 +1330,7 @@ final class SifVersionServiceTest
     public function testConcurrentActivationsAreSerializedAcrossTwoRealConnections(): void
     {
         $db = TestDatabase::fresh();
-        [$service, $dir] = $this->service($db);
+        [$service, $dir, $config] = $this->service($db);
 
         try {
             $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
@@ -1433,6 +1434,22 @@ final class SifVersionServiceTest
                     "SELECT STATUS FROM sif_version WHERE UUID_VERSION = "
                     . $db->quote((string) $activations[0]['UUID_VERSION'])
                 )->fetchColumn()
+            );
+
+            $evidence = (new SifVersionEvidenceVerifier(
+                new RuntimeVersionInspector(
+                    $dir,
+                    new MigrationRunner(dirname(__DIR__, 2) . '/database')
+                ),
+                $config
+            ))->verify($db, (string) $activations[1]['UUID_VERSION']);
+
+            Assert::same(true, $evidence['ok']);
+            Assert::same(true, $evidence['checks']['singleton_lock_version_positive']);
+            Assert::same(true, $evidence['checks']['activation_previous_matches_history']);
+            Assert::same(
+                (string) $activations[0]['UUID_VERSION'],
+                (string) ($evidence['trace']['expected_previous_uuid_version'] ?? '')
             );
         } finally {
             $this->removeTree($dir);
