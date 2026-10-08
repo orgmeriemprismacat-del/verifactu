@@ -125,6 +125,154 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same('R3', $payload['type']);
     }
 
+    public function testRejectsAmountsThatCannotBePersistedExactlyAtSchemaScale(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'lines' => [[
+                        'concept' => 'Factura historica',
+                        'quantity' => '1.001',
+                        'unit_price' => '100.00',
+                        'base' => '100.00',
+                        'total' => '100.00',
+                    ]],
+                ])
+            ),
+            422
+        );
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'totals' => [
+                        'import_base' => '10000000000.00',
+                    ],
+                ])
+            ),
+            422
+        );
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'totals' => [
+                        'iva_pct' => '1000.00',
+                    ],
+                ])
+            ),
+            422
+        );
+    }
+
+    public function testRejectsInternallyInconsistentHistoricalLineArithmetic(): void
+    {
+        $cases = [
+            [
+                'lines' => [[
+                    'concept' => 'Factura historica',
+                    'quantity' => '2.00',
+                    'unit_price' => '50.00',
+                    'base' => '99.99',
+                    'import_base' => '99.99',
+                    'taxable_base' => '99.99',
+                    'total' => '99.99',
+                ]],
+                'totals' => [
+                    'import_base' => '99.99',
+                    'taxable_base' => '99.99',
+                    'total' => '99.99',
+                ],
+            ],
+            [
+                'lines' => [[
+                    'concept' => 'Factura historica',
+                    'quantity' => '1.00',
+                    'unit_price' => '100.00',
+                    'base' => '100.00',
+                    'import_base' => '100.00',
+                    'discount_amount' => '10.00',
+                    'taxable_base' => '95.00',
+                    'total' => '95.00',
+                ]],
+                'totals' => [
+                    'import_base' => '100.00',
+                    'discount' => '10.00',
+                    'taxable_base' => '95.00',
+                    'total' => '95.00',
+                ],
+            ],
+            [
+                'lines' => [[
+                    'concept' => 'Factura historica',
+                    'quantity' => '1.00',
+                    'unit_price' => '100.00',
+                    'base' => '100.00',
+                    'import_base' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                    'iva_import' => '21.00',
+                    'total' => '120.00',
+                ]],
+                'totals' => [
+                    'import_base' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                    'iva_import' => '21.00',
+                    'total' => '120.00',
+                ],
+            ],
+        ];
+
+        foreach ($cases as $overrides) {
+            Assert::throws(
+                SifException::class,
+                fn (): array => (new HistoricalInvoicePayloadBuilder())
+                    ->build($this->input($overrides)),
+                422
+            );
+        }
+    }
+
+    public function testNormalizesHistoricalDecimalsBeforePersistence(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build(
+            $this->input([
+                'totals' => [
+                    'import_base' => 100,
+                    'discount' => 0,
+                    'taxable_base' => 100,
+                    'iva_pct' => 0,
+                    'iva_import' => 0,
+                    'total' => 100,
+                ],
+                'lines' => [[
+                    'concept' => 'Factura historica',
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                    'base' => 100,
+                    'import_base' => 100,
+                    'discount_amount' => 0,
+                    'taxable_base' => 100,
+                    'iva_pct' => 0,
+                    'iva_import' => 0,
+                    'total' => 100,
+                ]],
+            ])
+        );
+
+        Assert::same('100.00', $payload['totals']['import_base']);
+        Assert::same('0.00', $payload['totals']['iva_import']);
+        Assert::same('1.00', $payload['lines'][0]['quantity']);
+        Assert::same('100.00', $payload['lines'][0]['unit_price']);
+        Assert::same('100.00', $payload['lines'][0]['taxable_base']);
+    }
+
     public function testRejectsHeaderTotalsThatDoNotMatchLines(): void
     {
         $error = Assert::throws(SifException::class, function (): void {
