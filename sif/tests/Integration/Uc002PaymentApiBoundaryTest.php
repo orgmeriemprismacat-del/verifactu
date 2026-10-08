@@ -47,7 +47,7 @@ final class Uc002PaymentApiBoundaryTest
         );
         Assert::stringContainsString("'UC002_MOVEMENT_ROUTE_REQUIRED'", $source);
         Assert::stringContainsString(
-            'Refunds and compensations must use their dedicated SIF flows',
+            'Non-charge payments must use their dedicated SIF flows',
             $source
         );
         Assert::stringContainsString("'UC002_RECONCILIATION_ROUTE_REQUIRED'", $source);
@@ -71,6 +71,22 @@ final class Uc002PaymentApiBoundaryTest
             $source
         );
         Assert::stringContainsString("'CREDIT_COMPENSATION'", $source);
+        $compensationGuard = strpos(
+            $source,
+            "'UC002_COMPENSATION_ROUTE_REQUIRED'"
+        );
+        $movementGuard = strpos(
+            $source,
+            "'UC002_MOVEMENT_ROUTE_REQUIRED'"
+        );
+        if ($compensationGuard === false
+            || $movementGuard === false
+            || $compensationGuard >= $movementGuard
+        ) {
+            Assert::fail(
+                'Dedicated UC-006 compensation handoff must precede the generic non-CHARGE guard.'
+            );
+        }
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
