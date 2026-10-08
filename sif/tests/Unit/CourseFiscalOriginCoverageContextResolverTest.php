@@ -28,6 +28,7 @@ final class CourseFiscalOriginCoverageContextResolverTest
         );
 
         Assert::same('COURSE_ORIGIN_COVERAGE_V1', $result['version']);
+        Assert::same('OBSERVABILITY_ONLY', $result['enforcement']);
         Assert::same('EXCLUSIVE', $result['mode']);
         Assert::same('120.00', $result['requested_covered_amount']);
         Assert::same('120.00', $result['legacy_a_pagar_upper_bound']);
