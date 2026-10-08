@@ -114,7 +114,7 @@ EV --> OP
 
 La UI només aporta `VERSION_CODE` i metadades d'operació. El backend registra:
 
-- `GIT_REVISION`: SHA declarada de runtime;
+- `GIT_REVISION`: SHA declarada de runtime i obligatòriament coincident amb `git_revision` congelada al manifest;
 - `ARTIFACT_HASH`: hash canònic del mapa path→SHA-256 verificat contra bytes físics;
 - `CONFIG_HASH`: fingerprint funcional de la configuració, amb secrets reduïts a `SET/EMPTY`;
 - `DATABASE_VERSION`: última migració esperada després de validar el ledger/esquema.
@@ -136,7 +136,8 @@ El manifest:
 - s'ha de guardar fora de tot l'arbre del release SIF;
 - falla davant symlinks als roots governats;
 - és exhaustiu: fitxer nou/absent/modificat provoca NO-GO;
-- incorpora `artifact_hash` autoconsistent.
+- incorpora `git_revision` vàlida i `artifact_hash` autoconsistent;
+- el runtime falla tancat si `SIF_RUNTIME_GIT_REVISION` i `manifest.git_revision` difereixen.
 
 ## 7. Contracte de declaració
 
@@ -176,7 +177,7 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 | Check | Font |
 | --- | --- |
 | Activation gate | `SIF_VERSION_ACTIVATION_ENABLED` |
-| Git declarat | `SIF_RUNTIME_GIT_REVISION` vs candidata |
+| Git declarat | `SIF_RUNTIME_GIT_REVISION` = `manifest.git_revision` = candidata |
 | Bytes | manifest vs filesystem |
 | Artifact | mapa path→SHA256 |
 | Config | `RuntimeConfigFingerprint` |
@@ -203,7 +204,8 @@ La BD reforça el contracte amb unique guard d'ACTIVE, CHECKs, triggers d'immuta
 
 - `build-release-manifest.php`: genera evidència física del release;
 - `preflight-version-governance.php`: gate tècnic read-only;
-- `verify-version-governance-evidence.php`: verifica l'activació ja registrada i sempre retorna `production_authorized=false`.
+- `verify-version-governance-evidence.php`: verifica l'activació ja registrada i sempre retorna `production_authorized=false`;
+- `verify-version-governance-preproduction.php UUID_VERSION`: agrega preflight + evidència postactivació, només en `test`/`preproduction` i sense mutacions.
 
 ## 11. Límits deliberats
 
