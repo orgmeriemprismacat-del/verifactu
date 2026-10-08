@@ -36,6 +36,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 	$order = '';
 	$legacyCallbackLockName = null;
 	$legacyCallbackTransactionStarted = false;
+	$legacyPostCommitActions = [];
 
 	include('inc/analitics.html');
 
@@ -230,21 +231,39 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 				$frac = 1;
 			}
 
-			/* Enviem el missatge */
-			$mailGestio = new Mail();
-			$mailGestio->addHeaders($nomFrom, $correuFrom, $correuReply);
-			$mailGestio->addSubject($subject);
-			$mailGestio->addTo($to);
-			$mailGestio->addMissatgeTiquet($missPreDiv, $missatge, '');
-			$mailGestio->sendMessage();
+			/* Diferim els correus fins després del COMMIT i de l'alliberament del lock. */
+			$legacyPostCommitActions[] = static function () use (
+				$nomFrom,
+				$correuFrom,
+				$correuReply,
+				$subject,
+				$to,
+				$missPreDiv,
+				$missatge
+			): void {
+				$mailGestio = new Mail();
+				$mailGestio->addHeaders($nomFrom, $correuFrom, $correuReply);
+				$mailGestio->addSubject($subject);
+				$mailGestio->addTo($to);
+				$mailGestio->addMissatgeTiquet($missPreDiv, $missatge, '');
+				$mailGestio->sendMessage();
+			};
 
-			/* Enviem el missatge */
-			$mailSuport = new Mail();
-			$mailSuport->addHeaders($nomFrom, $correuFrom, $correuReply);
-			$mailSuport->addSubject($subject);
-			$mailSuport->addTo("suport.informatic@prisma.cat");
-			$mailSuport->addMissatgeTiquet($missPreDiv, $missatge, '');
-			$mailSuport->sendMessage();
+			$legacyPostCommitActions[] = static function () use (
+				$nomFrom,
+				$correuFrom,
+				$correuReply,
+				$subject,
+				$missPreDiv,
+				$missatge
+			): void {
+				$mailSuport = new Mail();
+				$mailSuport->addHeaders($nomFrom, $correuFrom, $correuReply);
+				$mailSuport->addSubject($subject);
+				$mailSuport->addTo("suport.informatic@prisma.cat");
+				$mailSuport->addMissatgeTiquet($missPreDiv, $missatge, '');
+				$mailSuport->sendMessage();
+			};
 
 			/* ######################## Generem la factura ######################## */
 
@@ -609,27 +628,62 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 
 			$subject = "Confirmació matrícula ".$titol." | ".$ordre." | ".$dataPag;
 
-			/* ################## Enviar confirmació a PrisMa ################## */
+			/* ################## Correus post-COMMIT ################## */
 			$nomFromHead = $nameUser;
 			$correuFromHead = $username;
 			$nomReplyHead = $nameUser;
 			$correuReplyHead = $username;
 
-			$nomTo = $nameUser;
-			$correuTo = 'resguard.gestio@prisma.cat';
-			// $correuTo = 'suport.informatic@prisma.cat';
-			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subject, $missatge);
+			$legacyPostCommitActions[] = static function () use (
+				$username,
+				$password,
+				$nomFromHead,
+				$correuFromHead,
+				$nomReplyHead,
+				$correuReplyHead,
+				$nameUser,
+				$subject,
+				$missatge
+			): void {
+				new MailSMTPComvive(
+					$username,
+					$password,
+					$nomFromHead,
+					$correuFromHead,
+					$nomReplyHead,
+					$correuReplyHead,
+					$nameUser,
+					'resguard.gestio@prisma.cat',
+					$subject,
+					$missatge
+				);
+			};
 
-			/* ################## Enviar confirmació a l'alumne ################## */
-			$nomTo = $nom;
-			$correuTo = $email;
-
-			//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subject, $missatge);
+			$legacyPostCommitActions[] = static function () use (
+				$username,
+				$password,
+				$nomFromHead,
+				$correuFromHead,
+				$nomReplyHead,
+				$correuReplyHead,
+				$nom,
+				$email,
+				$subject,
+				$missatge
+			): void {
+				new MailSMTPComvive(
+					$username,
+					$password,
+					$nomFromHead,
+					$correuFromHead,
+					$nomReplyHead,
+					$correuReplyHead,
+					$nom,
+					$email,
+					$subject,
+					$missatge
+				);
+			};
 
 			/* ##################            Morosos            ################## */
 			if ( $inscrit == 'M' && $pendentPagar <= 0 ) {
@@ -660,15 +714,30 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 					throw new Exception('',xxx);
 				}
 
-				/* ################# Enviar missatge a secretaria ################# */
-				$nomTo = "PrisMa Secreataria";
-				$correuTo = "secretaria@prisma.cat";
-				// $correuTo = "meriem.prisma.cat@gmail.com";
-
-				//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-				$mailSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-													$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-													$subject, $missatge);
+				/* ################# Correu a secretaria post-COMMIT ################# */
+				$legacyPostCommitActions[] = static function () use (
+					$username,
+					$password,
+					$nomFromHead,
+					$correuFromHead,
+					$nomReplyHead,
+					$correuReplyHead,
+					$subject,
+					$missatge
+				): void {
+					new MailSMTPComvive(
+						$username,
+						$password,
+						$nomFromHead,
+						$correuFromHead,
+						$nomReplyHead,
+						$correuReplyHead,
+						"PrisMa Secreataria",
+						"secretaria@prisma.cat",
+						$subject,
+						$missatge
+					);
+				};
 			}
 
 			$connexio->commitTransaction();
@@ -676,6 +745,15 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 			$connexio->releaseNamedLock($legacyCallbackLockName);
 			$legacyCallbackLockName = null;
 			$connexio->desconectarBD();
+
+			foreach ($legacyPostCommitActions as $legacyPostCommitAction) {
+				try {
+					$legacyPostCommitAction();
+				} catch (\Throwable $mailException) {
+					error_log('UC-014 legacy post-commit mail failed: ' . get_class($mailException));
+				}
+			}
+			$legacyPostCommitActions = [];
 		}
 	   else {
 	      if ($codiResposta == "0101") {
@@ -1002,6 +1080,7 @@ if ($courseCutoverEnabled && $legacyDrainConfirmed) {
 			}
 			$legacyCallbackTransactionStarted = false;
 		}
+		$legacyPostCommitActions = [];
 		if (isset($connexio) && is_object($connexio) && $legacyCallbackLockName !== null) {
 			try {
 				$connexio->releaseNamedLock($legacyCallbackLockName);
