@@ -26,6 +26,8 @@ final class RecordingRedsysJobProcessor implements RedsysJobProcessor
         return [
             'ok' => true,
             'uuid_job' => $job['UUID_JOB'],
+            'uuid_factura' => '55555555-5555-4555-8555-555555555555',
+            'uuid_payment' => '66666666-6666-4666-8666-666666666666',
         ];
     }
 }
@@ -128,6 +130,34 @@ final class RedsysCallbackWorkerTest
         Assert::same('PROCESSED', $job['STATUS']);
         Assert::same('11111111-1111-4111-8111-111111111111', $job['UUID_FACTURA']);
         Assert::same('22222222-2222-4222-8222-222222222222', $job['UUID_PAYMENT']);
+    }
+
+    public function testIncompleteCourseResultBecomesIncidentInsteadOfProcessed(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, 'ORDERRESULTMISS1');
+        $worker = $this->workerWithOutcome([
+            'ok' => true,
+        ]);
+
+        $result = $worker->runOne(
+            $db,
+            'worker-a',
+            new \DateTimeImmutable('2030-06-19 10:00:00')
+        );
+        $job = $db->query('SELECT * FROM redsys_callback_queue')->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same(false, $result['ok']);
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same('INCIDENT', $job['STATUS']);
+        Assert::same(null, $job['UUID_FACTURA']);
+        Assert::same(null, $job['UUID_PAYMENT']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA='REDSYS_CALLBACK'"
+            )->fetchColumn()
+        );
     }
 
     public function testTechnicalFailureSchedulesRetry(): void
