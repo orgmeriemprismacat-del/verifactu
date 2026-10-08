@@ -26,6 +26,7 @@ try {
 }
 
 $relativeFiles = [
+    'Unit/BackupRestoreEvidenceRepositoryTest.php',
     'Unit/ReleaseManifestBuilderTest.php',
     'Unit/ReleaseManifestVerifierTest.php',
     'Unit/RuntimeConfigFingerprintTest.php',
