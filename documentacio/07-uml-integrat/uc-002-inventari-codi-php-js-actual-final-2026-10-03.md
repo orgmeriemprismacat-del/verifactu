@@ -53,9 +53,9 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 
 ## 4. Ledger per inscripció
 
-`enrollment_fund_movement` i `EnrollmentFundMovementRepository` existeixen i són utilitzats per fluxos específics de curs/pack/compensació/transferència. El registre genèric `payments/register.php -> PaymentService -> PaymentRepository` no crea per si sol una atribució `EXTERNAL_ALLOCATION` per cada `ID_INSC`.
+`enrollment_fund_movement` i `EnrollmentFundMovementRepository` continuen sent el ledger canònic. La branca afegeix `InstallmentEnrollmentFundAllocationService` per fraccions explícites i `PaymentEnrollmentFundAllocationService` per plans deterministes derivats de `factura_linia`. El registre genèric els invoca dins la mateixa transacció. Si el repartiment no és inequívoc, la UI no registra el cobrament normal i deriva a UC-23/UC-105.
 
-**Classificació:** PARCIAL. No confondre validació `ID_INSC ↔ factura` amb persistència del ledger per inscripció.
+**Classificació:** IMPLEMENTAT PER L’ABAST UC-002; els repartiments arbitraris continuen pertanyent als casos específics.
 
 ## 5. Proves localitzades
 
@@ -78,10 +78,7 @@ Al HEAD `8beb42d...`, el run `37494913793` (`SIF PHP MySQL tests`, 2026-10-06) c
 
 ## 7. FINAL encara necessari
 
-1. decidir l’abast exacte de `enrollment_fund_movement` per al registre genèric;
-2. productors server-side de draft per tots els orígens que arriben sense factura;
-3. orquestradors UC-104 i UC-105 complets fora del bloqueig/derivació;
-4. situació econòmica consolidada de família fiscal;
-5. contracte de resultat d’entrega únic;
-6. auditoria de rebuigs previs al gateway, si UC-86 exigeix tots els intents;
-7. CI/MySQL i E2E/preproducció.
+1. productors server-side de draft per tots els orígens que arriben sense factura;
+2. orquestradors UC-104 i UC-105 complets fora del bloqueig/derivació;
+3. situació econòmica consolidada de família fiscal;
+4. CI/MySQL i E2E/preproducció.
