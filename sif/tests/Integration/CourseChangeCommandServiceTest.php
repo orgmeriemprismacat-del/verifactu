@@ -476,6 +476,201 @@ final class CourseChangeCommandServiceTest
         Assert::same(42, (int) $credit['SOURCE_ID']);
     }
 
+    public function testCourseChangeRejectsRedsysRefundWithoutAuthoritativeProviderEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $actor, $confirmed] =
+            $this->prepareInvoiceBackedRefundCourseChange($db);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'refund' => [
+                        'confirmed' => true,
+                        'method' => 'REDSYS',
+                        'reference' => 'REDSYS-REFUND-NOT-VERIFIED',
+                        'movement_date' => '2026-10-08 15:00:00',
+                    ],
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_transaction
+                 WHERE TIPUS_MOVIMENT = 'REFUND'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE IN (
+                    'EXTERNAL_ALLOCATION',
+                    'INTERNAL_TRANSFER',
+                    'REFUND_EXIT'
+                 )"
+            )->fetchColumn()
+        );
+        Assert::same(
+            'ECONOMIC_PENDING',
+            (string) $db->query(
+                "SELECT STATUS FROM course_change_event LIMIT 1"
+            )->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM course_change_economic_movement
+                 WHERE STATUS = 'PLANNED'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testCourseChangeBankRefundRequiresBankIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $actor, $confirmed] =
+            $this->prepareInvoiceBackedRefundCourseChange($db);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'refund' => [
+                        'confirmed' => true,
+                        'method' => 'TRANSFERENCIA',
+                        'reference' => 'BANK-REFUND-NO-BANK',
+                        'movement_date' => '2026-10-08 15:05:00',
+                    ],
+                ]);
+            },
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_transaction
+                 WHERE TIPUS_MOVIMENT = 'REFUND'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            'ECONOMIC_PENDING',
+            (string) $db->query(
+                "SELECT STATUS FROM course_change_event LIMIT 1"
+            )->fetchColumn()
+        );
+    }
+
+    public function testCourseChangeBankRefundPersistsEvidenceClaimAndExactProvenance(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $actor, $confirmed] =
+            $this->prepareInvoiceBackedRefundCourseChange($db);
+
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+            'refund' => [
+                'confirmed' => true,
+                'method' => 'TRANSFERENCIA',
+                'reference' => 'BANK-REFUND-UC071-001',
+                'movement_date' => '2026-10-08 15:10:00',
+                'bank' => 'Banc de prova',
+            ],
+        ]);
+
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same('0.00', $economic['remaining_source_funds']);
+        Assert::same(
+            'BANK_REFERENCE_OPERATOR_CONFIRMED',
+            (string) $economic['executions']
+                ['REFUND_EXCESS']['refund_evidence']['verification_mode']
+        );
+        Assert::same(
+            false,
+            (bool) $economic['executions']
+                ['REFUND_EXCESS']['refund_evidence']['provider_verified']
+        );
+
+        $refund = $db->query(
+            "SELECT UUID_PAYMENT, METODE, IMPORT, REFERENCIA_BANCARIA,
+                    BANK_NAME, ESTAT
+             FROM payment_transaction
+             WHERE TIPUS_MOVIMENT = 'REFUND'
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('TRANSFERENCIA', (string) $refund['METODE']);
+        Assert::same('20.00', (string) $refund['IMPORT']);
+        Assert::same(
+            'BANK-REFUND-UC071-001',
+            (string) $refund['REFERENCIA_BANCARIA']
+        );
+        Assert::same('Banc de prova', (string) $refund['BANK_NAME']);
+        Assert::same('CONFIRMED', (string) $refund['ESTAT']);
+
+        Assert::same(
+            (string) $refund['UUID_PAYMENT'],
+            (string) $db->query(
+                "SELECT UUID_PAYMENT
+                 FROM payment_external_receipt_claim
+                 WHERE RECEIPT_KEY =
+                    'BANK_REF|BANK-REFUND-UC071-001'"
+            )->fetchColumn()
+        );
+
+        $exit = $db->query(
+            "SELECT UUID_MOVEMENT, IMPORT
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'REFUND_EXIT'
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('20.00', (string) $exit['IMPORT']);
+
+        $provenance = $db->query(
+            "SELECT p.IMPORT, src.MOVEMENT_TYPE,
+                    src.UUID_PAYMENT
+             FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement src
+               ON src.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+             WHERE p.UUID_MOVEMENT = " . $db->quote(
+                (string) $exit['UUID_MOVEMENT']
+            ) . "
+             ORDER BY p.ORDRE"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+
+        Assert::same(1, count($provenance));
+        Assert::same('20.00', (string) $provenance[0]['IMPORT']);
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $provenance[0]['MOVEMENT_TYPE']
+        );
+        Assert::same(
+            true,
+            trim((string) $provenance[0]['UUID_PAYMENT']) !== ''
+        );
+
+        $funds = new EnrollmentFundMovementRepository(
+            new UuidGenerator()
+        );
+        Assert::same(
+            '0.00',
+            $funds->availableAmountForInscription($db, 42)
+        );
+        Assert::same(
+            '80.00',
+            $funds->availableAmountForInscription($db, 99)
+        );
+    }
+
     public function testSameIdempotencyKeyCannotChangeExcessResolution(): void
     {
         $db = TestDatabase::fresh();
@@ -1055,6 +1250,65 @@ final class CourseChangeCommandServiceTest
             'holder_name' => 'Client Test',
             'discounts' => [],
         ];
+    }
+
+    private function prepareInvoiceBackedRefundCourseChange(
+        \PDO $db
+    ): array {
+        $this->insertInvoice($db, 42);
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = array_merge(
+            $this->input(
+                42,
+                'A',
+                'B',
+                '100.00',
+                '80.00',
+                '100.00'
+            ),
+            ['excess_resolution' => 'REFUND']
+        );
+
+        $preview = $service->preview($actor, $input);
+        Assert::same(
+            'RECTIFY_AND_REISSUE',
+            $preview['impact']['fiscal_decision']
+        );
+        Assert::same(
+            'EXCESS_TO_RESOLVE',
+            $preview['impact']['economic_decision']
+        );
+        Assert::same('20.00', $preview['impact']['excess_amount']);
+
+        $confirmed = $service->confirm(
+            $actor,
+            array_merge($input, [
+                'idempotency_key' =>
+                    'UC071-TEST-REFUND-EXCESS',
+                'expected_preview_fingerprint' =>
+                    $preview['preview_fingerprint'],
+                'reason' =>
+                    'Canvi amb excés pendent de retorn',
+            ])
+        );
+        Assert::same('FISCAL_PENDING', $confirmed['status']);
+
+        $this->insertFiscalEvidence($db, '80.00');
+
+        $fiscal = $service->completeFiscal($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'classification_event_uuid' =>
+                '11111111-1111-4111-8111-111111111111',
+            'rectification_invoice_uuid' =>
+                '22222222-2222-4222-8222-222222222222',
+            'replacement_invoice_uuid' =>
+                '33333333-3333-4333-8333-333333333333',
+        ]);
+        Assert::same('ECONOMIC_PENDING', $fiscal['status']);
+
+        return [$service, $actor, $confirmed];
     }
 
     private function seedLegacyEnrollmentFunds(
