@@ -15,7 +15,7 @@ try {
         throw new RuntimeException('Mètode no permès', 405);
     }
 
-    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    LegacyInvoiceMutationAuthorization::assertSameOrigin(true);
     $request = $_POST;
 
     $dni = (string) ($request['dni'] ?? '');
