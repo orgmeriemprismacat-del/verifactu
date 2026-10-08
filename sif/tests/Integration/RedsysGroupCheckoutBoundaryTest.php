@@ -40,6 +40,51 @@ final class RedsysGroupCheckoutBoundaryTest
         }
     }
 
+    public function testGroupCheckoutEscapesDisplayedBillingAndMerchantDescription(): void
+    {
+        foreach ([
+            'codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php',
+            'codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php',
+        ] as $relativePath) {
+            $source = file_get_contents(dirname(__DIR__, 3) . '/' . $relativePath);
+            if (!is_string($source)) {
+                Assert::fail('Could not read group checkout ' . $relativePath);
+            }
+            foreach (['nomTitularPag', 'dniTitularPag', 'importAPagar', 'producto', 'id'] as $variable) {
+                Assert::stringContainsString(
+                    "htmlspecialchars((string) $" . $variable . ", ENT_QUOTES, 'UTF-8')",
+                    $source
+                );
+            }
+            Assert::same(false, str_contains($source, '<?php echo $nomTitularPag; ?>'));
+            Assert::same(false, str_contains($source, '<?php echo $dniTitularPag; ?>'));
+        }
+    }
+
+    public function testGroupCutoverExamplesDefaultToDisabledAndEndpointEnforcesFlag(): void
+    {
+        foreach ([
+            'sif/config/environments/preproduction.runtime-secrets.example.ini',
+            'sif/config/environments/production.runtime-secrets.example.ini',
+        ] as $relativePath) {
+            $source = file_get_contents(dirname(__DIR__, 3) . '/' . $relativePath);
+            if (!is_string($source)) {
+                Assert::fail('Could not load sample group environment config ' . $relativePath);
+            }
+            Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED="0"', $source);
+            Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED="0"', $source);
+        }
+
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/public/api/redsys/group-intent.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not load SIF group intent endpoint');
+        }
+        Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED', $source);
+        Assert::stringContainsString('Redsys group cutover is not enabled', $source);
+    }
+
     public function testGroupIntentClientSignsOnlyIdpagAmountAndTerminal(): void
     {
         foreach ([
