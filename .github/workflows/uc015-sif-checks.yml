@@ -12,6 +12,7 @@ on:
       - "codi-drive/web-actual/Pack.php"
       - "codi-drive/web-actual/DescompteGrup.php"
       - "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php"
+      - "codi-drive/web-actual/pagina_descompte_grup.php"
       - "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
       - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
@@ -48,6 +49,7 @@ on:
       - "codi-drive/web-actual/Pack.php"
       - "codi-drive/web-actual/DescompteGrup.php"
       - "codi-drive/web-actual/pagina_confirmacio_descompte_grup.php"
+      - "codi-drive/web-actual/pagina_descompte_grup.php"
       - "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js"
       - "codi-drive/web-actual/inc/buscantPacksDisponibles.php"
       - "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php"
@@ -129,6 +131,7 @@ jobs:
           php -l codi-drive/web-actual/Pack.php
           php -l codi-drive/web-actual/DescompteGrup.php
           php -l codi-drive/web-actual/pagina_confirmacio_descompte_grup.php
+          php -l codi-drive/web-actual/pagina_descompte_grup.php
           php -l codi-drive/web-actual/inc/buscantPacksDisponibles.php
           php -l codi-drive/web-actual/inc/PublicWebMutationAuthorization.php
           php -l codi-drive/web-actual/inc/PackPaymentGate.php
