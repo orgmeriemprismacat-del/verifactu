@@ -211,8 +211,9 @@ try {
     $hasCompensationAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
-            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
-                === 'CREDIT_COMPENSATION'
+            && uc002UpperString(
+                $allocation['allocation_type'] ?? null
+            ) === 'CREDIT_COMPENSATION'
         ) {
             $hasCompensationAllocation = true;
             break;
@@ -242,8 +243,9 @@ try {
     $hasClaimAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
-            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
-                === 'CLAIM_PAYMENT'
+            && uc002UpperString(
+                $allocation['allocation_type'] ?? null
+            ) === 'CLAIM_PAYMENT'
         ) {
             $hasClaimAllocation = true;
             break;
@@ -294,8 +296,9 @@ try {
     $hasInstallmentAllocation = false;
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
         if (is_array($allocation)
-            && strtoupper(trim((string) ($allocation['allocation_type'] ?? '')))
-                === 'INSTALLMENT_PAYMENT'
+            && uc002UpperString(
+                $allocation['allocation_type'] ?? null
+            ) === 'INSTALLMENT_PAYMENT'
         ) {
             $hasInstallmentAllocation = true;
             break;
