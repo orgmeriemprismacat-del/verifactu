@@ -104,6 +104,12 @@ final class RedsysPaymentIntentRepository
         return [
             'uuid_intent' => $intent['uuid_intent'],
             'ds_order' => $intent['ds_order'],
+            'idpag' => $intent['idpag'],
+            'source_type' => $intent['source_type'],
+            'source_id' => $intent['source_id'],
+            'expected_amount' => $intent['expected_amount'],
+            'currency' => $intent['currency'],
+            'terminal' => $intent['terminal'],
             'status' => $intent['status'],
             'idempotency_reused' => false,
         ];
