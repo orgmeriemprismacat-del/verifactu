@@ -173,6 +173,13 @@ Aquest segon comandament executa la suite general, que reinicialitza
 la BD local de proves `sif_test*`. Les proteccions existents exigeixen
 `SIF_ENV=test`, localhost i el nom explícit de BD de test.
 
+El validador també invalida el resultat si es modifica algun PHP, una migració
+SQL, un exemple de configuració o el helper local mentre s'executen les proves,
+si apareix o desapareix algun d'aquests fitxers, o si canvia el commit de Git.
+Verifica que l'informe JSON s'hagi desat íntegrament, amb permisos restringits
+quan el sistema de fitxers ho permet. Un resultat invalidat **no acredita**
+la versió analitzada, encara que el runner MySQL retorni codi 0.
+
 Els resultats queden a `sif/var/evidence/consolidated-*.json`
 (fora de Git), amb els hashes de les fonts, les comprovacions de sintaxi i,
 només quan s'executa la suite, el resultat dels tests de CURS, PACK, GRUP,
