@@ -1,0 +1,261 @@
+<?php
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Service\FiscalCorrectionClassifier;
+use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
+use Prisma\Sif\Service\FiscalCorrectionDecisionResolver;
+use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
+use Prisma\Sif\Service\RectificationDecisionFingerprint;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+final class FiscalCorrectionClassifierTest
+{
+    public function testAuthorizedHumanApprovalPersistsExecutableUc74Decision(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|RECTIFICATION',
+        ]));
+
+        $correction = $this->correction();
+        $result = $this->classifier($db)->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a001'),
+            $issued['uuid_factura'],
+            $correction,
+            $this->approval(),
+            ['correlation_id' => 'uc074-classify-rectification']
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['decision_event_uuid']);
+        Assert::same('RECTIFICATION', $result['classification']['decision']);
+        Assert::same('UC-74', $result['classification']['source_uc']);
+        Assert::same('DEC-AEAT-CORR-2026-10-04', $result['classification']['policy_version']);
+
+        $event = $db->query(
+            "SELECT ACTION, RESULT, RESOURCE_ID, ACTOR_TYPE, ACTOR_ROLE, REASON_CODE, CHANGESET_JSON
+             FROM sif_audit_event
+             WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('FISCAL_CORRECTION_CLASSIFIED', $event['ACTION']);
+        Assert::same('SUCCEEDED', $event['RESULT']);
+        Assert::same($issued['uuid_factura'], $event['RESOURCE_ID']);
+        Assert::same('HUMAN', $event['ACTOR_TYPE']);
+        Assert::same('FACTURACIO', $event['ACTOR_ROLE']);
+        Assert::same('AMOUNT_DECREASE', $event['REASON_CODE']);
+
+        $changeset = json_decode(
+            (string) $event['CHANGESET_JSON'],
+            true,
+            64,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same('HUMAN_AUTHORIZED', $changeset['approval']['mode']);
+        Assert::same(true, $changeset['approval']['validated_executable_for_uc005']);
+        Assert::same($correction, $changeset['correction']);
+
+        $resolved = (new FiscalCorrectionDecisionResolver(
+            new FiscalCorrectionDecisionRepository(),
+            new FiscalCorrectionDecisionGuard()
+        ))->resolve(
+            $db,
+            $result['decision_event_uuid'],
+            $issued['uuid_factura'],
+            $correction
+        );
+
+        Assert::same('R1', $resolved['invoice_type']);
+        Assert::same('DIFERENCIES', $resolved['rectification_mode']);
+    }
+
+    public function testEquivalentApprovalReusesSameDecisionEvent(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|IDEMPOTENT',
+        ]));
+        $classifier = $this->classifier($db);
+
+        $first = $classifier->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a002'),
+            $issued['uuid_factura'],
+            $this->correction(),
+            $this->approval()
+        );
+        $second = $classifier->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a003'),
+            $issued['uuid_factura'],
+            $this->correction(),
+            $this->approval()
+        );
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['decision_event_uuid'], $second['decision_event_uuid']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testRejectsCallerOwnedPolicyOrDecisionFields(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|POLICY-OWNERSHIP',
+        ]));
+
+        $approval = $this->approval();
+        $approval['policy_version'] = 'caller-policy';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a004'),
+                $issued['uuid_factura'],
+                $this->correction(),
+                $approval
+            ),
+            422
+        );
+    }
+
+    public function testRejectsNativeAeatOrUnknownCorrectionFields(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|NATIVE-AEAT',
+        ]));
+
+        $correction = $this->correction();
+        $correction['aeat_fields'] = ['TipoFactura' => 'R1'];
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a005'),
+                $issued['uuid_factura'],
+                $correction,
+                $this->approval()
+            ),
+            422
+        );
+    }
+
+    public function testDoesNotApproveCorrectionThatUc005CannotExecute(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|FAIL-CLOSED',
+            'totals' => [
+                'import_base' => '100.00',
+                'taxable_base' => '100.00',
+                'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
+                'iva_pct' => '21.00',
+                'iva_import' => '21.00',
+                'total' => '121.00',
+            ],
+            'lines' => [[
+                'concept' => 'Servei subjecte',
+                'detail' => 'Servei amb IVA',
+                'quantity' => '1.00',
+                'unit_price' => '100.00',
+                'base' => '100.00',
+                'import_base' => '100.00',
+                'discount_amount' => '0.00',
+                'taxable_base' => '100.00',
+                'iva_regim' => 'GENERAL',
+                'exemption_reason' => null,
+                'iva_pct' => '21.00',
+                'iva_import' => '21.00',
+                'total' => '121.00',
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 10,
+            ]],
+        ]));
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a006'),
+                $issued['uuid_factura'],
+                [
+                    'amount' => '-60.50',
+                    'reason' => 'AJUST_IMPORT',
+                    'mode' => 'DIFERENCIES',
+                ],
+                $this->approval()
+            ),
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_audit_event
+                 WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
+            )->fetchColumn()
+        );
+    }
+
+    private function classifier(\PDO $db): FiscalCorrectionClassifier
+    {
+        return new FiscalCorrectionClassifier(
+            $db,
+            new TransactionRunner($db),
+            new ManualPaymentInvoiceRepository(),
+            new FiscalCorrectionDecisionRepository(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionDecisionGuard(),
+            new ManualRectificationPayloadBuilder(),
+            new RectificationDecisionFingerprint(),
+            'test',
+            'DEC-AEAT-CORR-2026-10-04'
+        );
+    }
+
+    private function correction(): array
+    {
+        return [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+            'concept' => 'Rectificacio parcial',
+        ];
+    }
+
+    private function approval(): array
+    {
+        return [
+            'reason_code' => 'AMOUNT_DECREASE',
+            'invoice_type' => 'R1',
+            'rectification_mode' => 'DIFERENCIES',
+        ];
+    }
+
+    private function actor(string $requestId): array
+    {
+        return [
+            'actor_id' => 'responsable-fiscal',
+            'request_id' => $requestId,
+            'source_channel' => 'INTERNAL_API',
+            'rectification_role' => 'FACTURACIO',
+        ];
+    }
+}
