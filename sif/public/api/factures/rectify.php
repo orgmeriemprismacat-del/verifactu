@@ -132,7 +132,6 @@ try {
         new SifAuditEventRepository(new UuidGenerator()),
         new OperationalEventRepository(new UuidGenerator()),
         (string) ($config['env'] ?? 'unknown'),
-        null, // Legacy mapper slot kept for constructor compatibility; central mapper owns AEAT.
         new DocumentJobRepository(new UuidGenerator()),
         (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
     );
