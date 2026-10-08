@@ -138,9 +138,11 @@ class CreditBalanceService {
  +createCredit(input) array
 }
 class EnrollmentFundMovementRepository {
- <<PROPOSTA: no implementada>>
- +balanceForEnrollment(db,idInsc) decimal
- +append(db,movement) string
+ <<PHP existent>>
+ +availableAmountForInscription(db,idInsc) string
+ +insertOrReuseRefundExit(db,movement) array
+ +insertOrReuseCreditCreate(db,movement) array
+ +insertOrReuseNonReturnExit(db,movement) array
 }
 GroupParticipantRemovalCoordinator --> OperationalEventRepository : event previst
 GroupParticipantRemovalCoordinator --> ManualRectificationService : correcció fiscal classificada
@@ -157,7 +159,7 @@ autonumber
 actor O as Operador
 participant UI as Intranet [integració pendent]
 participant C as GroupParticipantRemovalCoordinator [PHP PR #234]
-participant Legacy as Grup i inscripcions llegades
+participant Legacy as Intranet acadèmica [punt de crida versionat; implementació interna no auditada]
 participant L as Ledger per inscripció [PHP existent]
 participant Ev as OperationalEventRepository [PHP]
 participant F as Classificació fiscal [pendent]
@@ -192,7 +194,7 @@ else Import d'A transformat en saldo
  C->>L: append(A→CREDIT,import,UUID_CREDIT)
 end
 C-->>UI: Fases executades i pendents
-Note over C,L: No alterar les atribucions dels altres participants ni cobrar una segona vegada
+Note over C,L: La confirmació productiva queda bloquejada fins auditar el gateway acadèmic real. No alterar atribucions d'altres participants ni duplicar UC-027/072.
 ```
 
 ### 4.1. Seqüència — baixa parcial sense cobrament i canvi de tram (OBJECTIU)
@@ -241,23 +243,36 @@ Note over G,M: L'orquestrador de retirada, la política de reprecificació i el 
 - API signada de `preview_remove` i `plan_remove`;
 - proves de replay, disposició completa i disposició parcial.
 
-### Evidència acadèmica real
+### Integració acadèmica observada i límit d'auditoria
 
-El codi llegat actual ja conté `Intranet::aplicaBaixaAcademicaSif()`, una operació separada que:
+El codi versionat de la intranet conté el **punt de crida** a
+`Intranet::aplicaBaixaAcademicaSif()` dins
+`ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php`. Aquest controlador:
 
-- dona de baixa només la inscripció;
-- revoca Moodle nou/antic quan correspon;
-- no crea factura;
-- no decideix diners;
-- no registra devolucions;
-- no envia correus dins la fase acadèmica.
+- exigeix que el cas de baixa SIF estigui en un estat econòmic/fiscal compatible;
+- evita repetir la mutació llegada quan ja s'ha avançat de fase;
+- envia el resultat acadèmic de nou al SIF;
+- separa la fase acadèmica de la comunicació final.
 
-`confirmacioBaixaSif_DonarBaixa.php` ja imposa que la fase econòmica/fiscal estigui resolta abans d'aplicar aquesta mutació. Aquesta és la integració que s'ha de reutilitzar per UC-016B.
+No obstant això, en el snapshot de codi disponible al repositori,
+`codi-drive/intranet-actual/Intranet.php` i `IntranetProva.php` són fitxers
+buits. Per tant, **la implementació interna d'`aplicaBaixaAcademicaSif()` no
+és auditable des d'aquest repositori** i no es pot afirmar que Moodle, accessos
+o l'estat local concret estiguin verificats només a partir del punt de crida.
 
-### Pendent per habilitar confirmació
+La baixa canònica existent `UC-027/072` ja resol refund, saldo,
+compensació/no-retorn i després habilita la fase acadèmica. UC-016B ha de
+reutilitzar aquesta arquitectura i afegir-hi només el context de factura de
+grup, fons atribuïts i política de repricing; no ha de crear una segona baixa
+productiva paral·lela.
 
-1. connectar la saga UC-016B amb `aplicaBaixaAcademicaSif()` des de la intranet;
-2. reportar l'estat acadèmic al journal;
-3. política versionada de repricing dels membres restants;
-4. comunicacions post-commit;
-5. UI/intranet.
+### Pendent per habilitar confirmació productiva
+
+1. disposar i auditar el codi real d'`Intranet::aplicaBaixaAcademicaSif()`,
+   o un gateway acadèmic equivalent versionat;
+2. connectar UC-016B amb la baixa canònica UC-027/072 i el seu estat de
+   finalització, evitant duplicar refund/saldo/no-retorn;
+3. definir i versionar la política de repricing dels membres restants;
+4. acreditar la comunicació post-commit i la reconciliació Moodle/accessos;
+5. integrar la UI específica de grup;
+6. executar E2E amb factura de grup PENDING, PAID i amb disposició parcial.
