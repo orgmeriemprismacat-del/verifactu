@@ -187,7 +187,7 @@ A les proves ja inventariades s'hi afegeix explícitament:
 - `js/alumnes-mostrar-alumne-sif.js`: retirat físicament; contenia endpoints hardcoded a producció i interceptava `.cns-factura`.
 - `js/alumnes-factura.js`: retirat `mostrarModalAnulaFactura()` i la crida a `anularFactura_Factures.php`.
 - `js/alumnes-factura.js`: retirats els helpers morts `editarApartat()`, `cancelEditarApartat()` i `campBuit()`.
-- L'asset canònic de factura passa a `?ver=1.7`.
+- L'asset canònic de factura vigent és `?ver=1.8`.
 - Els endpoints legacy d'edició/anul·lació es conserven temporalment fora de la UI UC-007 perquè poden formar part de compatibilitat histórica, però el guard SIF els bloqueja quan UC-007 és actiu i detecta factura governada pel SIF.
 
 ### 10.6. Read-only server-side i PII — 2026-10-08
