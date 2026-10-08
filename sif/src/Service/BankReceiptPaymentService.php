@@ -109,6 +109,7 @@ final class BankReceiptPaymentService
         $result = $db->inTransaction()
             ? $this->payments->registerPaymentInTransaction($db, $payload)
             : $this->payments->registerPayment($payload);
+        $result['payment_idempotency_key'] = $payload['idempotency_key'];
         $result['external_receipt_type'] = $type;
         $result['external_receipt_id'] = $receiptId;
         $result['allocation_count'] = count($allocations);
