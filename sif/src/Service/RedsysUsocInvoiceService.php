@@ -37,7 +37,7 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
         $inscriptionId = (int) ($snapshot['inscription']['ID'] ?? 0);
         $studentAmount = number_format((float) ($payload['payment']['amount'] ?? 0), 2, '.', '');
         $case = $this->cases->recordStudentInvoice(
@@ -77,7 +77,7 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $studentAmount, $usocAmount, $inscriptionId);
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
         $case = $this->cases->recordStudentInvoice(
             $sifDb,
             (int) $snapshot['inscription']['ID'],
