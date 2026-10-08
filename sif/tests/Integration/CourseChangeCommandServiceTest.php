@@ -35,7 +35,7 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CourseChangeCommandServiceTest
 {
-    public function testCollectedFundsWaitForEconomicExecutionBeforeAcademic(): void
+    public function testLegacyPaidAmountWithoutSifProvenanceCannotConfirm(): void
     {
         $db = TestDatabase::fresh();
         $service = $this->service($db);
@@ -43,61 +43,35 @@ final class CourseChangeCommandServiceTest
         $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
 
         $preview = $service->preview($actor, $input);
-        Assert::same('40.00', $preview['impact']['paid_amount']);
-        Assert::same('80.00', $preview['economic_plan']['amount_due']);
-
-        $confirmed = $service->confirm($actor, array_merge($input, [
-            'idempotency_key' => 'UC071-TEST-NO-INVOICE',
-            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
-            'reason' => 'Canvi sol·licitat',
-        ]));
-
-        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
-        Assert::same('ECONOMIC', $confirmed['next_phase']);
+        Assert::same(false, $preview['can_confirm']);
         Assert::same(
-            ['CONFIRMATION', 'EVENT', 'ECONOMIC', 'FISCAL'],
-            array_column($confirmed['phases'], 'PHASE')
+            'REVIEW_REQUIRED',
+            $preview['source_funds']['provenance']
         );
         Assert::same(
-            'PENDING_EXECUTION',
-            (string) $confirmed['phases'][2]['RESULT']
+            '40.00',
+            $preview['source_funds']['required_reallocation']
         );
-        Assert::same(
-            'NO_EFFECT',
-            (string) $confirmed['phases'][3]['RESULT']
-        );
-        Assert::same(
-            'REALLOCATE_PARTIAL_AND_COLLECT_DIFFERENCE',
-            $confirmed['economic_action']
-        );
-
-        $statuses = [];
-        foreach ($confirmed['movements'] as $movement) {
-            $statuses[(string) $movement['MOVEMENT_TYPE']] =
-                (string) $movement['STATUS'];
-        }
-        Assert::same('PLANNED', $statuses['REALLOCATE_COLLECTED_FUNDS']);
-        Assert::same('COMMITTED', $statuses['RECEIVABLE']);
+        Assert::same('0.00', $preview['source_funds']['ledger_available']);
 
         Assert::throws(
             SifException::class,
-            static function () use ($service, $actor, $confirmed): void {
-                $service->completeAcademic($actor, [
-                    'uuid_event' => $confirmed['uuid_event'],
-                    'target_enrollment_id' => 99,
-                    'academic_result' => ['moodle' => 'OK'],
-                ]);
+            static function () use ($service, $actor, $input, $preview): void {
+                $service->confirm($actor, array_merge($input, [
+                    'idempotency_key' => 'UC071-TEST-NO-PROVENANCE',
+                    'expected_preview_fingerprint' =>
+                        $preview['preview_fingerprint'],
+                    'reason' => 'Canvi amb import legacy sense origen SIF',
+                ]));
             },
             409
         );
 
-        $reused = $service->confirm($actor, array_merge($input, [
-            'idempotency_key' => 'UC071-TEST-NO-INVOICE',
-            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
-            'reason' => 'Canvi sol·licitat',
-        ]));
-        Assert::same(true, $reused['idempotency_reused']);
-        Assert::same('ECONOMIC_PENDING', $reused['status']);
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM course_change_event')
+                ->fetchColumn()
+        );
     }
 
     public function testEconomicCompleteReallocatesFundsBeforeAcademic(): void
@@ -111,6 +85,15 @@ final class CourseChangeCommandServiceTest
 
         $preview = $service->preview($actor, $input);
         Assert::same('NONE', $preview['invoice_resolution']);
+        Assert::same(true, $preview['can_confirm']);
+        Assert::same(
+            'ENROLLMENT_LEDGER',
+            $preview['source_funds']['provenance']
+        );
+        Assert::same(
+            '40.00',
+            $preview['source_funds']['ledger_available']
+        );
 
         $confirmed = $service->confirm($actor, array_merge($input, [
             'idempotency_key' => 'UC071-TEST-ECONOMIC-COMPLETE',
@@ -397,7 +380,8 @@ final class CourseChangeCommandServiceTest
             new CourseChangePreviewService(
                 $db,
                 new InvoiceReadRepository(),
-                new CourseChangeImpactClassifier()
+                new CourseChangeImpactClassifier(),
+                $funds
             ),
             new CourseChangeEconomicPlanner(),
             $events,
