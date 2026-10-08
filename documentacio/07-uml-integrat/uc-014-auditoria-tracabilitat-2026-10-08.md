@@ -211,6 +211,22 @@ Ordre de confiança:
 
 El fallback valida signatura i context abans d'efectes i, a la branca 08/10, serialitza tots els callbacks autoritzats amb named lock global, deduplica `num_comanda=DS_ORDER` sota el lock i encapsula els efectes DB en transacció. Els correus no s'envien dins la transacció: es difereixen fins després del `COMMIT` i de l'alliberament del lock; si fallen, es registra l'error sense revertir la persistència econòmica. No es pressuposa cap `UNIQUE` inexistent. El preflight exigeix engine transaccional per `factures` i `inscripcions`; fins acreditar-ho a l'entorn, aquest hardening queda `IMPLEMENTAT / NO VERIFICAT`. El correu legacy continua sense retry durable; el model FINAL és UC-058/outbox.
 
+### P0-I — factura UC-004 existent podia duplicar-se al callback Redsys
+
+`RedsysCourseInvoiceService` cridava sempre `InvoiceService::issueInvoice()`. Una factura emesa abans del cobrament té una idempotency key diferent de `REDSYS|CURS|...|ORDER:<DS_ORDER>`, de manera que la idempotència de factura no impedia una segona factura per la mateixa inscripció.
+
+**Correcció al PR #227:**
+
+- `InvoiceBeforePaymentCoverageRepository::findCoveredInvoice()` exigeix cobertura completa dels orígens `INSCRIPCIO` i una única factura UC-004;
+- si hi ha cobertura, `RedsysCourseInvoiceService` **no** crida `issueInvoice()`: usa `PaymentService::registerPayment()` amb clau `PAYMENT|REDSYS|ORDER:<DS_ORDER>` i allocation sobre la factura existent;
+- si no hi ha cobertura, conserva l'emissió ordinària;
+- `CourseEnrollmentFundAllocationService` deixa d'exigir `factura.TOTAL == tram`; valida la `payment_allocation` del cobrament i la capacitat restant de la línia d'inscripció;
+- el worker general i el processador manual injecten explícitament cobertura + `PaymentService`;
+- prova nova: factura UC-004 existent → Redsys → **1 factura, 1 cobrament, 1 allocation sobre la factura original**;
+- prova parcial: factura prèvia 120 → cobraments 50 + 70 → una sola factura i dos moviments de fons amb suma 120.
+
+Estat: **IMPLEMENTAT A BRANCA / REVERIFY PENDENT**. Això tanca RM-016 per al camí CURS d'UC-014, no automàticament per PACK/GRUP/REGAL/altres handlers.
+
 ### P1-H — worker Redsys sense fencing de claim ni contracte complet CURS
 
 La dependència compartida UC-052 permetia que un worker A, recuperat com a obsolet i substituït per B, executés posteriorment `markProcessed/markRetry/markIncident` perquè els UPDATE només filtraven `ID + STATUS=PROCESSING`. També es podia marcar un job CURS `PROCESSED` amb un resultat sense `UUID_FACTURA` o `UUID_PAYMENT`.
