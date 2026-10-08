@@ -217,6 +217,89 @@ final class RegisterPaymentTest
         Assert::same('PARTIAL', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
 
+    public function testExternalTransactionRollsBackPartialCreateBeforeDuplicateRecovery(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|SAVEPOINT|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $first = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|SAVEPOINT|FIRST',
+                'reference' => 'UC002-SAVEPOINT-BASE',
+                'amount' => '40.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'amount' => '40.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ])
+        );
+
+        // Force a unique (type,value) collision that is invisible to the
+        // normal pre-create lookup, emulating the race window after it.
+        $db->prepare(
+            "UPDATE payment_external_receipt_claim
+             SET RECEIPT_KEY = 'LEGACY|RACE',
+                 RECEIPT_VALUE = 'UC002-SAVEPOINT-RACE'
+             WHERE UUID_PAYMENT = ?"
+        )->execute([$first['uuid_payment']]);
+        $db->prepare(
+            'UPDATE payment_transaction
+             SET REFERENCIA_BANCARIA = NULL
+             WHERE UUID_PAYMENT = ?'
+        )->execute([$first['uuid_payment']]);
+
+        $db->beginTransaction();
+        try {
+            Assert::throws(
+                \PDOException::class,
+                fn () => $service->registerPaymentInTransaction(
+                    $db,
+                    $this->paymentPayload($invoice['uuid_factura'], [
+                        'idempotency_key' => 'UC002|SAVEPOINT|SECOND',
+                        'reference' => 'UC002-SAVEPOINT-RACE',
+                        'amount' => '40.00',
+                        'allocations' => [[
+                            'uuid_factura' => $invoice['uuid_factura'],
+                            'amount' => '40.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ])
+                )
+            );
+
+            Assert::same(true, $db->inTransaction());
+            Assert::same(
+                1,
+                (int) $db->query(
+                    'SELECT COUNT(*) FROM payment_transaction'
+                )->fetchColumn()
+            );
+            Assert::same(
+                1,
+                (int) $db->query(
+                    'SELECT COUNT(*) FROM payment_allocation'
+                )->fetchColumn()
+            );
+            Assert::same(
+                'PARTIAL',
+                (string) $db->query(
+                    'SELECT ESTAT_COBRAMENT FROM factura LIMIT 1'
+                )->fetchColumn()
+            );
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+    }
+
     public function testAuditHookFailureRollsBackPaymentAndExternalReceiptClaim(): void
     {
         $db = TestDatabase::fresh();
