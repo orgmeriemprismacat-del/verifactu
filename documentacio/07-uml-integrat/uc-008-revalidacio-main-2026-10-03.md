@@ -1,7 +1,7 @@
 # UC-008 · Revalidació exhaustiva contra main · 03/10/2026
 
 
-> **VIGÈNCIA:** document històric del tall 03/10/2026. Per a l'estat actual, usar [UC-008 · Revalidació i hardening de la frontera d'entorn · 08/10/2026](uc-008-revalidacio-main-2026-10-08.md). Els estats `CODE_COMPLETE`/proves que consten aquí descriuen aquest baseline, no acrediten per si sols el HEAD del PR #214.
+> **VIGÈNCIA:** document històric del tall 03/10/2026. Per a l'estat actual, usar [UC-008 · Revalidació i hardening de la frontera d'entorn · 08/10/2026](uc-008-revalidacio-main-2026-10-08.md). Els estats `CODE_COMPLETE`/proves que consten aquí descriuen aquest baseline, no acrediten per si sols el HEAD del PR #236.
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
 **Branca de revisió:** `audit/uc-008-revalidacio-2026-10-03`  
