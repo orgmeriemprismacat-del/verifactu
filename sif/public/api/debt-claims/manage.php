@@ -10,9 +10,12 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -70,7 +73,11 @@ try {
             ),
             (int) ($claimConfig['defaulter_repeat_days'] ?? 30)
         ),
-        (array) ($claimConfig['manage_roles'] ?? [])
+        (array) ($claimConfig['manage_roles'] ?? []),
+        new DebtClaimNotificationService(
+            new NotificationOutboxRepository(new UuidGenerator())
+        ),
+        new NotificationOutboxDeliveryService(new UuidGenerator())
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
@@ -82,6 +89,28 @@ try {
 
     if ($action === 'complete_notice') {
         JsonResponse::send($service->completeNotice($actor, $payload));
+        return;
+    }
+
+    if ($action === 'claim_delivery') {
+        JsonResponse::send([
+            'ok' => true,
+            'claim' => $service->claimNotificationDelivery(
+                $actor,
+                (string) ($payload['uuid_notification'] ?? '')
+            ),
+        ]);
+        return;
+    }
+
+    if ($action === 'complete_delivery') {
+        JsonResponse::send([
+            'ok' => true,
+            'delivery' => $service->completeNotificationDelivery(
+                $actor,
+                $payload
+            ),
+        ]);
         return;
     }
 
