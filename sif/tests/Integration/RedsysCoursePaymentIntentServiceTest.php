@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
@@ -133,6 +134,73 @@ final class RedsysCoursePaymentIntentServiceTest
 
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testCourseRetryAfterCallbackFailsClosedUntilLegacyStateAdvances(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(true), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000014',
+        ]);
+
+        (new RedsysNotificationRepository())->recordReceived(
+            $sifDb,
+            $first['ds_order'],
+            700,
+            '50.00',
+            '0000',
+            true,
+            ['source' => 'course-retry-test'],
+            'VALIDATED'
+        );
+
+        Assert::throws(SifException::class, function () use ($sifDb, $service): void {
+            $service->create($sifDb, $this->legacyDb(true), [
+                'idpag' => 700,
+                'requested_amount' => '50.00',
+                'terminal' => '1',
+            ]);
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testReconciledFractionCreatesNewCommercialPaymentEvent(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $service = $this->service();
+
+        $first = $service->create($sifDb, $this->legacyDb(true, '120.00', '20.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000015',
+        ]);
+        $second = $service->create($sifDb, $this->legacyDb(true, '120.00', '70.00'), [
+            'idpag' => 700,
+            'requested_amount' => '50.00',
+            'terminal' => '1',
+            'ds_order' => '700000000016',
+        ]);
+
+        Assert::notSame($first['uuid_operation'], $second['uuid_operation']);
+        Assert::notSame($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+
+        $sources = $sifDb->query(
+            'SELECT SOURCE_ID FROM commercial_operation ORDER BY SOURCE_ID'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same([
+            'ID_INSC:710|IDPAG:700|PAID_BEFORE:2000',
+            'ID_INSC:710|IDPAG:700|PAID_BEFORE:7000',
+        ], $sources);
     }
 
     public function testRejectsPartialAmountWhenEnrollmentIsNotFractional(): void
