@@ -209,6 +209,16 @@ class RedsysCourseInvoiceService {
   +issueFromIntentSnapshot(db,dsOrder,snapshot) array
 }
 
+class InvoiceBeforePaymentCoverageRepository {
+  <<EXISTENT · UC-004>>
+  +findCoveredInvoice(db,relations) array?
+}
+
+class PaymentService {
+  <<EXISTENT>>
+  +registerPayment(payload) array
+}
+
 class InvoiceService {
   <<EXISTENT>>
   +issueInvoice(payload) array
@@ -258,7 +268,9 @@ class CourseEnrollmentFundAllocationService {
 class EnrollmentFundMovementRepository {
   <<EXISTENT>>
   +lockPayment(db,uuidPayment) array
+  +paymentAllocationAmount(db,uuidPayment,uuidFactura) string
   +findInvoiceLineForInscription(db,uuidFactura,idInsc) array
+  +externalAllocatedAmountForInvoiceLineExcludingKey(db,lineId,key) string
   +insertOrReuseExternalAllocation(db,input) array
 }
 
@@ -268,7 +280,9 @@ RedsysCoursePaymentIntentService --> RedsysPaymentIntentRepository : reutilitza 
 RedsysCallbackWorker --> RedsysCallbackQueueRepository
 RedsysCallbackWorker --> RedsysCallbackDispatcher
 RedsysCallbackDispatcher --> RedsysCourseInvoiceService : sourceType=CURS
-RedsysCourseInvoiceService --> InvoiceService
+RedsysCourseInvoiceService --> InvoiceBeforePaymentCoverageRepository : resol factura UC-004 prèvia
+RedsysCourseInvoiceService --> PaymentService : CHARGE sobre factura existent
+RedsysCourseInvoiceService --> InvoiceService : emet només si no hi ha cobertura
 RedsysCallbackWorker --> RedsysLegacySyncingProcessor : postprocés
 RedsysLegacySyncingProcessor --> CourseLegacyPaymentSyncService : projecció idempotent
 RedsysLegacySyncingProcessor --> CoursePaymentNotificationService : després de sync CURS
@@ -290,8 +304,8 @@ CourseLegacyPaymentSyncService --> PaymentRepository : suma CONFIRMED per IDPAG
 | Crear ordre TPV | `random_int()` de 12 dígits al fallback | `SifRedsysCourseIntentClient` → `RedsysCoursePaymentIntentService` → intenció persistent |
 | Transportar dades al callback | `Ds_MerchantData` signat amb context mínim; MerchantURL sense query funcional | `DS_ORDER` + snapshot de la intenció |
 | Validar callback | `RedsysAPI` dins script monolític | `RedsysCallbackService` |
-| Facturar | `INSERT factures` al callback | `InvoiceService` |
-| Registrar cobrament | camps `PAGAMENT/FRACCIO` | `payment_transaction/payment_allocation` |
+| Facturar | `INSERT factures` al callback | cobertura UC-004 existent → no reemetre; sense cobertura → `InvoiceService` |
+| Registrar cobrament | camps `PAGAMENT/FRACCIO` | `PaymentService` → `payment_transaction/payment_allocation` sobre factura existent o acabada d'emetre |
 | Assignar a inscripció | implícit per `IDPAG` | `CourseEnrollmentFundAllocationService` → `enrollment_fund_movement.EXTERNAL_ALLOCATION` idempotent per `DS_ORDER + ID_INSC` |
 | Assignar a inscripció | implícit per `IDPAG` | relació + moviment quantitatiu per inscripció |
 | Numeració fiscal | càlcul al canal web | seqüència central SIF |
