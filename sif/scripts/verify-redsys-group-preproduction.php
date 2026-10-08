@@ -98,6 +98,10 @@ try {
     $snapshotPendingBefore = is_array($snapshot)
         ? money($snapshot['payment']['pending_before'] ?? null)
         : null;
+    $snapshotItemCount = is_array($snapshot)
+        && is_array($snapshot['items'] ?? null)
+        ? count($snapshot['items'])
+        : 0;
 
     $result['checks']['intent_group_present'] = $intent !== null
         && strtoupper((string) ($intent['SOURCE_TYPE'] ?? '')) === 'GRUP'
@@ -137,8 +141,26 @@ try {
         'SELECT COUNT(*) FROM commercial_operation_line WHERE UUID_OPERATION = ?',
         [$uuidOperation]
     );
-    $result['checks']['commercial_lines_staged'] = $commercialLineCount > 0;
+    $partyEvidence = $uuidOperation === '' ? null : one(
+        $db,
+        "SELECT
+            SUM(CASE WHEN PARTY_ROLE = 'PAYER' THEN 1 ELSE 0 END) AS PAYERS,
+            SUM(CASE WHEN PARTY_ROLE = 'PARTICIPANT' THEN 1 ELSE 0 END) AS PARTICIPANTS,
+            COUNT(*) AS TOTAL
+         FROM commercial_operation_party
+         WHERE UUID_OPERATION = ?",
+        [$uuidOperation]
+    );
+    $payerCount = (int) ($partyEvidence['PAYERS'] ?? 0);
+    $participantCount = (int) ($partyEvidence['PARTICIPANTS'] ?? 0);
+
+    $result['checks']['commercial_lines_staged'] = $commercialLineCount > 0
+        && $commercialLineCount === $snapshotItemCount;
+    $result['checks']['commercial_parties_staged'] = $payerCount === 1
+        && $participantCount === $snapshotItemCount
+        && $snapshotItemCount > 0;
     $result['commercial_line_count'] = $commercialLineCount;
+    $result['participant_count'] = $participantCount;
     $result['uuid_operation'] = $uuidOperation;
     $result['snapshot_total'] = $snapshotTotal;
     $result['snapshot_paid_before'] = $snapshotPaidBefore;
@@ -174,17 +196,36 @@ try {
 
         $invoice = $uuidFactura === '' ? null : one(
             $db,
-            'SELECT TOTAL, ESTAT_FACTURA, ESTAT_COBRAMENT, SOURCE_CHANNEL
+            'SELECT TOTAL, ESTAT_FACTURA, ESTAT_COBRAMENT, SOURCE_CHANNEL,
+                    EMESA_ABANS_COBRAMENT
              FROM factura WHERE UUID_FACTURA = ?',
             [$uuidFactura]
         );
         $paymentStatus = strtoupper((string) ($invoice['ESTAT_COBRAMENT'] ?? ''));
+        $invoiceSource = strtoupper(trim((string) ($invoice['SOURCE_CHANNEL'] ?? '')));
+        $invoiceBeforePayment = (int) ($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) === 1;
         $result['checks']['invoice_represents_full_group_obligation'] =
             $invoice !== null
             && (string) ($invoice['ESTAT_FACTURA'] ?? '') === 'ISSUED'
             && in_array($paymentStatus, ['PENDING', 'PARTIAL', 'PAID'], true)
-            && (string) ($invoice['SOURCE_CHANNEL'] ?? '') === 'REDSYS'
+            && (
+                $invoiceSource === 'REDSYS'
+                || ($invoiceBeforePayment && $invoiceSource === 'INTRANET')
+            )
             && money($invoice['TOTAL'] ?? null) === $snapshotTotal;
+        $result['checks']['invoice_origin_is_compatible_with_group_flow'] =
+            $invoiceSource === 'REDSYS'
+            || ($invoiceBeforePayment && $invoiceSource === 'INTRANET');
+
+        $invoiceLineCount = $uuidFactura === '' ? 0 : scalarInt(
+            $db,
+            'SELECT COUNT(*) FROM factura_linia WHERE UUID_FACTURA = ?',
+            [$uuidFactura]
+        );
+        $result['checks']['invoice_line_cardinality_matches_group'] =
+            $invoiceLineCount === $snapshotItemCount
+            && $commercialLineCount === $snapshotItemCount
+            && $participantCount === $snapshotItemCount;
 
         $linkEvidence = ($uuidOperation === '' || $uuidFactura === '')
             ? null
@@ -204,6 +245,65 @@ try {
             && (int) ($linkEvidence['CNT'] ?? 0) === $commercialLineCount
             && (int) ($linkEvidence['DISTINCT_LINES'] ?? 0) === $commercialLineCount
             && money($linkEvidence['TOTAL'] ?? null) === money($invoice['TOTAL'] ?? null);
+
+        $allocationEvidence = $uuidFactura === '' ? null : one(
+            $db,
+            "SELECT
+                COUNT(*) AS CNT,
+                COALESCE(SUM(
+                    CASE
+                        WHEN pt.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION')
+                            AND pt.ESTAT = 'CONFIRMED'
+                        THEN pa.IMPORT_ASSIGNAT
+                        WHEN pt.TIPUS_MOVIMENT = 'REFUND'
+                            AND pt.ESTAT = 'CONFIRMED'
+                        THEN -pa.IMPORT_ASSIGNAT
+                        ELSE 0
+                    END
+                ), 0) AS PAID_TOTAL
+             FROM payment_allocation pa
+             INNER JOIN payment_transaction pt
+                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+             WHERE pa.UUID_FACTURA = ?",
+            [$uuidFactura]
+        );
+        $allocatedPaidTotal = money($allocationEvidence['PAID_TOTAL'] ?? null);
+        $expectedCumulative = moneyAdd(
+            $snapshotPaidBefore,
+            money($intent['EXPECTED_AMOUNT'] ?? null)
+        );
+        $result['checks']['cumulative_payment_matches_staged_state'] =
+            $expectedCumulative !== null
+            && $allocatedPaidTotal === $expectedCumulative
+            && moneyLessOrEqual($allocatedPaidTotal, $snapshotTotal);
+
+        $expectedPaymentStatus = null;
+        if ($expectedCumulative !== null && $snapshotTotal !== null) {
+            $expectedPaymentStatus = money($expectedCumulative) === money($snapshotTotal)
+                ? 'PAID'
+                : 'PARTIAL';
+        }
+        $result['checks']['invoice_payment_status_matches_cumulative'] =
+            $expectedPaymentStatus !== null
+            && $paymentStatus === $expectedPaymentStatus;
+
+        $fiscalRecordCount = $uuidFactura === '' ? 0 : scalarInt(
+            $db,
+            "SELECT COUNT(*) FROM factura_registres
+             WHERE UUID_FACTURA = ? AND TIPUS_REGISTRE = 'ALTA'",
+            [$uuidFactura]
+        );
+        $fiscalQueueCount = $uuidFactura === '' ? 0 : scalarInt(
+            $db,
+            'SELECT COUNT(*) FROM fiscal_queue WHERE UUID_FACTURA = ?',
+            [$uuidFactura]
+        );
+        $result['checks']['single_fiscal_record_for_group_invoice'] =
+            $fiscalRecordCount === 1;
+        $result['checks']['single_fiscal_queue_for_group_invoice'] =
+            $fiscalQueueCount === 1;
+        $result['allocated_paid_total'] = $allocatedPaidTotal;
+        $result['expected_cumulative_paid'] = $expectedCumulative;
 
         $payment = $uuidPayment === '' ? null : one(
             $db,
@@ -225,6 +325,49 @@ try {
         if ($syncLegacy) {
             $result['checks']['legacy_sync_executed'] =
                 ($process['json']['legacy_sync_executed'] ?? false) === true;
+
+            $legacyDb = ConnectionFactory::makeLegacy($config);
+            $legacyEvidence = one(
+                $legacyDb,
+                "SELECT COUNT(*) AS CNT,
+                        COALESCE(SUM(A_PAGAR), 0) AS TOTAL,
+                        COALESCE(SUM(PAGAMENT), 0) AS PAID,
+                        SUM(CASE WHEN `INSC CURS` = 'M' THEN 1 ELSE 0 END) AS MOROSOS,
+                        SUM(CASE
+                            WHEN LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0
+                            THEN 1 ELSE 0 END
+                        ) AS MARKED
+                 FROM inscripcions
+                 WHERE IDPAG = ? AND TIPUS_INSC = 'G'
+                   AND `INSC CURS` IN ('0','1','M')",
+                [$uuidFactura, $idpag]
+            );
+
+            $legacyCount = (int) ($legacyEvidence['CNT'] ?? 0);
+            $legacyPaid = money($legacyEvidence['PAID'] ?? null);
+            $legacyTotal = money($legacyEvidence['TOTAL'] ?? null);
+            $legacyMorosos = (int) ($legacyEvidence['MOROSOS'] ?? 0);
+            $legacyMarked = (int) ($legacyEvidence['MARKED'] ?? 0);
+
+            $result['checks']['legacy_group_cardinality_matches_snapshot'] =
+                $legacyCount === $snapshotItemCount
+                && $snapshotItemCount > 0;
+            $result['checks']['legacy_paid_projection_matches_sif'] =
+                $legacyPaid !== null
+                && $legacyPaid === $allocatedPaidTotal;
+            $result['checks']['legacy_group_total_matches_invoice'] =
+                $legacyTotal !== null
+                && $legacyTotal === $snapshotTotal;
+            $result['checks']['legacy_invoice_marker_complete'] =
+                $legacyCount > 0
+                && $legacyMarked === $legacyCount;
+            $result['checks']['legacy_morosity_state_matches_payment'] =
+                $allocatedPaidTotal !== null
+                && $snapshotTotal !== null
+                && (
+                    money($allocatedPaidTotal) !== money($snapshotTotal)
+                    || $legacyMorosos === 0
+                );
         }
     }
 } catch (Throwable $exception) {
@@ -314,6 +457,52 @@ function money(mixed $value): ?string
         return null;
     }
     return number_format((float) $value, 2, '.', '');
+}
+
+function moneyAdd(?string $left, ?string $right): ?string
+{
+    if ($left === null || $right === null) {
+        return null;
+    }
+
+    return centsToMoney(moneyToCents($left) + moneyToCents($right));
+}
+
+function moneyLessOrEqual(?string $left, ?string $right): bool
+{
+    if ($left === null || $right === null) {
+        return false;
+    }
+
+    return moneyToCents($left) <= moneyToCents($right);
+}
+
+function moneyToCents(string $value): int
+{
+    $normalized = trim(str_replace(',', '.', $value));
+    if (!preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/D', $normalized)) {
+        throw new InvalidArgumentException('Invalid money value in group verifier');
+    }
+
+    $negative = str_starts_with($normalized, '-');
+    if ($negative) {
+        $normalized = substr($normalized, 1);
+    }
+    [$euros, $decimals] = array_pad(explode('.', $normalized, 2), 2, '');
+    $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+
+    return $negative ? -$cents : $cents;
+}
+
+function centsToMoney(int $cents): string
+{
+    if ($cents < 0) {
+        return '-' . centsToMoney(-$cents);
+    }
+
+    return intdiv($cents, 100)
+        . '.'
+        . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
 function sanitize(array $value): array
