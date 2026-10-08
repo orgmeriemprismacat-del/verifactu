@@ -127,24 +127,30 @@ PaymentRepository --> PaymentStatusCalculator
 
 ## 3. ACTUAL — inscripcions i fluxos específics
 
-Existeixen `EnrollmentFundMovementRepository` i serveis d’atribució específics, i els fraccionaments validen que l’`inscription_id` estigui coberta per la factura. Això **no acredita encara** que el registre genèric UC-002 generi sempre el ledger `enrollment_fund_movement` per totes les inscripcions afectades.
+El ledger per inscripció queda integrat de dues formes: `InstallmentEnrollmentFundAllocationService` persisteix l’atribució d’un `INSTALLMENT_PAYMENT` amb `inscription_id` explícita; `PaymentEnrollmentFundAllocationService` persisteix plans `enrollment_allocations` deterministes derivats de les línies fiscals. Els cobraments parcials o multiinscripció no deterministes no s’executen: es deriven a UC-23/UC-105.
 
 ## 4. FINAL — només buits oberts
 
 ```mermaid
 classDiagram
 direction LR
-class GenericEnrollmentAllocationOrchestrator {
-  <<PENDENT>>
-  +allocatePaymentPerEnrollment(payment,invoice,relations) array
+class InstallmentEnrollmentFundAllocationService {
+  <<ACTUAL>>
+  +allocate(db,payload,result) array
 }
-class PaymentOutcomeContract {
-  <<DECISIO PENDENT>>
-  +mapToDeliveryStatus(result,error) string
+class PaymentEnrollmentFundAllocationService {
+  <<ACTUAL>>
+  +allocate(db,payload,result) array
+}
+class PaymentOutcomeMapper {
+  <<ACTUAL>>
+  +success(result) string
+  +failure(error) string
 }
 class PaymentRejectionAudit {
-  <<PENDENT SI UC-86 HO EXIGEIX>>
-  +recordDeniedOrInvalidAttempt(context,error) void
+  <<ACTUAL A FRONTERA>>
+  +VALIDATION_REJECTED
+  +ACCESS_DENIED
 }
 class InvoicePaymentDraftProducer {
   <<PARCIAL / PENDENT PER ORIGEN>>
@@ -154,9 +160,10 @@ class FiscalFamilyEconomicResolver {
   <<PENDENT>>
   +resolveCollectableBalance(fiscalFamily) array
 }
-PaymentService --> GenericEnrollmentAllocationOrchestrator : quan correspongui
-PaymentRegisterEndpoint --> PaymentOutcomeContract : si s'adopta enum final
-PaymentRegisterEndpoint --> PaymentRejectionAudit : rebuigs previs
+PaymentRegisterEndpoint --> PaymentEnrollmentFundAllocationService : pla determinista
+PaymentRegisterEndpoint --> InstallmentEnrollmentFundAllocationService : fracció explícita
+PaymentRegisterEndpoint --> PaymentOutcomeMapper
+PaymentRegisterEndpoint --> PaymentRejectionAudit : després d'HMAC
 EfectuarPagamentEndpoint --> InvoicePaymentDraftProducer : si no hi ha factura
 SifPaymentWorkspace --> FiscalFamilyEconomicResolver : rectificacions
 ```
@@ -169,9 +176,9 @@ SifPaymentWorkspace --> FiscalFamilyEconomicResolver : rectificacions
 | HMAC/replay/roles | IMPLEMENTAT EN CODI |
 | PaymentActionGateway | IMPLEMENTAT EN CODI |
 | Idempotència + referència externa | IMPLEMENTAT EN CODI |
-| Ledger genèric per `ID_INSC` | PARCIAL |
-| Contracte final d’estat JSON | DECISIÓ PENDENT |
-| Auditoria de rebuigs previs | PENDENT SI ÉS REQUISIT |
+| Ledger per `ID_INSC` | IMPLEMENTAT PER CASOS DETERMINISTES; FAIL-CLOSED EN AMBIGUS |
+| Contracte final d’estat JSON | IMPLEMENTAT (`outcome`) |
+| Auditoria de rebuigs autenticats | IMPLEMENTAT |
 | Draft server-side per tots els orígens | PARCIAL |
 | Família fiscal consolidada | PENDENT |
 | CI/MySQL + E2E/preproducció | NO VERIFICAT |
