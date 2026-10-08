@@ -13,6 +13,7 @@ Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Ser
 | F-107 · any fiscal = any acadèmic | #220 | **Integrat**: `FiscalYearResolver`, guard transversal a `InvoiceService`, builders i rectificatives separen any fiscal d'edició. |
 | F-114 · coverage comercial entre claus/operacions | #225 | **Integrat**: cobertura bloquejada amb `FOR UPDATE` abans de `FiscalSequenceRepository::next()` quan existeix `uuid_operation`. |
 | F-115 · cutover legacy només documentat | #226 | **Integrat**: preflight UC-001 i go/no-go de preproducció exigeixen guard de mutació llegada + consulta UC-007. |
+| F-116 · CURS Redsys normal sense staging comercial | #230 | **Integrat**: operació/participant/línia per esdeveniment de pagament; retries reutilitzen intenció; fraccions post-reconciliació creen un nou event legítim. |
 
 ## 2. Pipeline final combinat
 
@@ -87,7 +88,7 @@ Això no substitueix l'E2E: encara s'ha de demostrar en l'entorn que editar/anul
 
 ## 6. Proves incorporades a la candidata
 
-La candidata conserva les proves de F-107 i afegeix les de F-112/F-114:
+La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116:
 
 - PREPRODUCTION amb identitat AEAT completa -> snapshot/RegistroAlta server-side;
 - any fiscal incompatible -> 422 sense consumir seqüència;
@@ -96,7 +97,12 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114:
 - rectificativa emesa en any posterior a l'original;
 - mateixa operació + nova clau fiscal -> 409 abans de numerar;
 - dues operacions diferents amb el mateix origen, una ja facturada -> 409 abans de numerar;
-- preflight/go-no-go del cutover legacy.
+- preflight/go-no-go del cutover legacy;
+- staging comercial CURS abans d'intent;
+- retry del mateix estat pendent -> mateixa operació/intenció;
+- callback ja rebut -> 409 fins reconciliació;
+- nova fracció després d'avançar `PAGAMENT` -> nou event comercial;
+- materialització `commercial_operation_line -> factura_linia` des del worker Redsys.
 
 ## 7. Estat de verificació
 
@@ -107,7 +113,7 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114:
 ## 8. Pendent real després d'aquesta candidata
 
 1. Execució real de la suite PHP/MySQL sobre la candidata integrada.
-2. Materialitzar `commercial_operation` + línies comercials autoritatives per pack, grup, regal, USOC, manual i altres fluxos que encara no les creen.
+2. Materialitzar `commercial_operation` + línies comercials autoritatives per pack, grup, regal, USOC, manual i altres fluxos que encara no les creen. CURS Redsys normal queda cobert per F-116.
 3. Definir la clau de coverage específica de cada família quan un mateix origen pugui generar obligacions fiscals legítimament diferents.
 4. E2E de preproducció: emissió, reús, conflicte, AEAT, documents, cutover legacy i rollback.
 5. Evidència externa AEAT/preproducció abans de producció.
