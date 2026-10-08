@@ -607,9 +607,15 @@ final class CourseChangeCommandService
             'source_enrollment_id' => $preview['source_enrollment_id'] ?? null,
             'source_course' => $preview['source_course'] ?? null,
             'target_course' => $preview['target_course'] ?? null,
+            'holder' => $preview['holder'] ?? [],
             'invoice_resolution' => $preview['invoice_resolution'] ?? null,
             'invoices' => $preview['invoices'] ?? [],
             'invoice_before_payment' => $preview['invoice_before_payment'] ?? null,
+            'original_amount_source' =>
+                $preview['original_amount_source'] ?? null,
+            'paid_amount_source' =>
+                $preview['paid_amount_source'] ?? null,
+            'source_funds' => $preview['source_funds'] ?? [],
             'balance' => $preview['balance'] ?? [],
             'discounts' => $preview['discounts'] ?? [],
             'impact' => $preview['impact'] ?? [],
