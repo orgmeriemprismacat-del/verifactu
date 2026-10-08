@@ -106,7 +106,7 @@ S'han contrastat i/o modificat:
 | Metadata `READY/ERROR` | Sí | **Sí** | tests | E2E |
 | Renderer fiscal PDF/QR | Sí | **SÍ AL MAIN ACTUAL** · QR AEAT + renderitzat/processament PDF + custòdia privada | proves del pipeline | validació E2E/preproducció |
 | Cobrament posterior sobre mateix UUID | Sí | **canal `/alumnes/pagaments/` per UUID + API payments existent** | test de servei + prova transversal workspace afegida | **E2E HTTP/PREPRODUCCIÓ PENDENT** |
-| E2E pantalla → document → cobrament | Sí | peces parcials | no substituïble per unit tests | **PENDENT** |
+| E2E pantalla → document → cobrament | Sí | **flux de serveis complet definit** amb `InvoiceBeforePaymentDocumentPaymentEndToEndTest`; UI/HTTP real encara no | suite d'integració quan runner funcioni | **PREPRODUCCIÓ PENDENT** |
 
 ## 5. Canvis de seguretat i integritat aplicats
 
@@ -140,7 +140,7 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 - executar migracions/preflight sobre `sif_test` i preproducció;
 - validar backfill de `invoice_before_payment_coverage`;
 - provar cobertura transversal entre canals/pagadors amb dades reals, incloent `CLEAR`, `SAME_OPERATION` i `NEEDS_REVIEW`; la matriu d'excepcions conegudes ja està definida, i queda implementar/validar el claim compartit `EXCLUSIVE/ALLOCATED`;
-- E2E pantalla → bridge → SIF → job → document;
+- executar el nou E2E de serveis `InvoiceBeforePaymentDocumentPaymentEndToEndTest` sobre el SHA final i després E2E pantalla → bridge → SIF → job → document en preproducció;
 - executar en preproducció el flux real `/alumnes/pagaments/` sobre una UC-004 i conservar evidència que el cobrament usa el mateix UUID sense segon `ALTA`; la prova transversal de codi ja està afegida;
 - prova de dos operadors/concurrència real.
 
