@@ -329,6 +329,64 @@ final class CrossChannelCoverageClassifierTest
         Assert::same(12, $result['existing'][0]['source_id']);
     }
 
+    public function testPackComponentOriginBlocksUc004ForThatComponent(): void
+    {
+        $db = TestDatabase::fresh();
+
+        $pack = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'REDSYS|PACK|IDPAG:900|ORDER:PACK900',
+                'source_channel' => 'REDSYS',
+                'relations' => [
+                    [
+                        'source_type' => 'PACK',
+                        'source_id' => 44,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                        'relation_type' => 'ORIGIN',
+                    ],
+                ],
+                'lines' => [
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 11,
+                    ],
+                    [
+                        'source_type' => 'INSCRIPCIO',
+                        'source_id' => 12,
+                    ],
+                ],
+            ])
+        );
+
+        $classifier = new CrossChannelCoverageClassifier(
+            new CrossChannelCoverageRepository()
+        );
+
+        $result = $classifier->classify(
+            $db,
+            [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 11,
+                'relation_type' => 'ORIGIN',
+            ]],
+            'INTRANET|FACTURA_ABANS_COBRAR|SEL:5656565656565656565656565656565656565656'
+        );
+
+        Assert::same('NEEDS_REVIEW', $result['status']);
+        Assert::same(true, $result['blocking']);
+        Assert::same($pack['uuid_factura'], $result['existing'][0]['uuid_factura']);
+        Assert::same(11, $result['existing'][0]['source_id']);
+    }
+
     public function testAllowsOnlyExactExistingUc004OperationAsIdempotentReuse(): void
     {
         $db = TestDatabase::fresh();
