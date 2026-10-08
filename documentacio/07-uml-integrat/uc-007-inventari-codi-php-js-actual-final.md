@@ -42,7 +42,7 @@
 
 | Fitxer | Abans de revalidació | Estat a la branca / FINAL |
 | --- | --- | --- |
-| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.5` |
+| `alumnes-factura.php` | carregava dos JS UC-007 | carrega només `alumnes-factura.js?ver=1.7` |
 | `js/alumnes-factura.js` | canònic però coexistia amb override | únic JS UC-007 executable |
 | `js/alumnes-factura-sif.js` | duplicat divergent | **retirat del repositori**; no forma part de la frontera executable |
 | `ajax/alumnes/sifFactures.php` | bridge SIF | conservar |
@@ -70,7 +70,7 @@
 | `alumnes-mostrar-alumne.php` | executava minificat 1.6 + mòdul SIF separat | carrega `alumnes-mostrar-alumne.js?ver=2.1`; pot carregar `alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042 |
 | `js/alumnes-mostrar-alumne.min.js` | obsolet: GET download, `resD`, cleanup GET | no executable des de la pàgina |
 | `js/alumnes-mostrar-alumne.js` | font actualitzat | canònic |
-| `js/alumnes-mostrar-alumne-sif.js` | override duplicat | no executable |
+| `js/alumnes-mostrar-alumne-sif.js` | override duplicat amb origen de producció hardcoded | **retirat del repositori** |
 | `ajax/alumnes/mostraModalConsultaFactura.php` | AL-17 fallback | temporal |
 | `ajax/alumnes/descarregaFactura.php` | fallback download | POST + same-origin + guard + `generaFactura(...,true,false)` |
 
@@ -147,7 +147,7 @@ Continuen pendents:
 
 | Superfície | Asset/frontera executable actual | Observació |
 | --- | --- | --- |
-| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.5` | únic mòdul canònic UC-007 |
+| `/alumnes/factura/` | `/js/alumnes-factura.js?ver=1.7` | únic mòdul canònic UC-007 |
 | Fitxa alumne | `/js/alumnes-mostrar-alumne.js?ver=2.1` | conserva AL-16/17/18 |
 | Fitxa alumne — economia SIF | `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` | només si `SIF_UC042_ECONOMIC_UI_ENABLED=1`; no intercepta `.cns-factura` |
 | Query browser→intranet | `ajax/alumnes/sifFactures.php` | POST, same-origin, actor/rol server-side |
@@ -181,3 +181,11 @@ A les proves ja inventariades s'hi afegeix explícitament:
 - configuració efectiva de rols, flags i secrets;
 - regressió històrica;
 - retirada final dels wrappers legacy.
+
+### 10.5. Neteja de superfície legacy — 2026-10-08
+
+- `js/alumnes-mostrar-alumne-sif.js`: retirat físicament; contenia endpoints hardcoded a producció i interceptava `.cns-factura`.
+- `js/alumnes-factura.js`: retirat `mostrarModalAnulaFactura()` i la crida a `anularFactura_Factures.php`.
+- `js/alumnes-factura.js`: retirats els helpers morts `editarApartat()`, `cancelEditarApartat()` i `campBuit()`.
+- L'asset canònic de factura passa a `?ver=1.7`.
+- Els endpoints legacy d'edició/anul·lació es conserven temporalment fora de la UI UC-007 perquè poden formar part de compatibilitat histórica, però el guard SIF els bloqueja quan UC-007 és actiu i detecta factura governada pel SIF.
