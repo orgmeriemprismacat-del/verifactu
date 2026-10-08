@@ -14,6 +14,8 @@ on:
       - "sif/src/Service/FiscalCorrectionSourceFingerprint.php"
       - "sif/src/Service/FiscalCorrectionSourceGuard.php"
       - "sif/src/Service/FiscalRectificationTypeCompatibility.php"
+      - "sif/src/Service/RectificationSourceAeatSendGuard.php"
+      - "sif/src/Service/FiscalQueueProcessor.php"
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
@@ -62,6 +64,8 @@ on:
       - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php"
       - "sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php"
+      - "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php"
+      - "sif/tests/Integration/FiscalQueueProcessorTest.php"
       - "sif/tests/Integration/RectificationIntranetPreflightContractTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
@@ -131,6 +135,8 @@ jobs:
           php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
           php -l sif/src/Service/FiscalCorrectionSourceGuard.php
           php -l sif/src/Service/FiscalRectificationTypeCompatibility.php
+          php -l sif/src/Service/RectificationSourceAeatSendGuard.php
+          php -l sif/src/Service/FiscalQueueProcessor.php
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
@@ -175,6 +181,8 @@ jobs:
           php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php
           php -l sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php
+          php -l sif/tests/Integration/RectificationSourceAeatSendGuardTest.php
+          php -l sif/tests/Integration/FiscalQueueProcessorTest.php
           php -l sif/tests/Integration/RectificationIntranetPreflightContractTest.php
           php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
           php -l sif/tests/Unit/SifRectificationInputTest.php
