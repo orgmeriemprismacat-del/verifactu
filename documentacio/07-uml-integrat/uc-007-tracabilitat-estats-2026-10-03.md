@@ -96,7 +96,7 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 | relacions de rectificativa heretades fins a l'original arrel | `findResolvedRelations()` + `rectifiedAncestorUuids()` + RECTIFIED_ORIGIN | `InvoiceQueryServiceTest`, inclòs A→R1→R2 | IMPLEMENTAT PR #219 · TEST PRESENT · DADES REALS PENDENTS |
 | VISIBLE_ALUMNE no és autorització | policy server-side conserva atribut sense confiar-hi | query/policy + contractes relacionats | IMPLEMENTAT · TEST PRESENT |
 | navegació original ↔ rectificatives | alumnes-factura.js torna a view(UUID) | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E PENDENT |
-| una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.8; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
+| una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.9; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
 | asset fitxa alumne canònic | alumnes-mostrar-alumne.js?ver=2.3 | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
 | UC-042 no intercepta clic UC-007 | alumnes-mostrar-alumne-economica-sif.js?ver=1.2 sense router de factura | StudentEconomicMostrarAlumneBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E COMBINAT PENDENT |
 | AL-16 deep link no salta d'entorn | window.location.origin + /alumnes/factura/#/uuid/... | boundary | IMPLEMENTAT · TEST PRESENT |
