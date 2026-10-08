@@ -393,7 +393,7 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 - `SIF_VERSION_READ_ROLES`: rols que poden consultar runtime, candidates, declaracions i historial.
 - `SIF_VERSION_MANAGE_ROLES`: rols que poden registrar la candidata observada, aprovar/vincular la declaració i registrar l'activació. Els rols de gestió també poden llegir.
 - `SIF_RUNTIME_GIT_REVISION`: SHA-1 de 40 caràcters **declarada pel runtime/deploy**. No es dedueix de la branca Git remota ni prova per si sola quins bytes s'han desplegat; aquesta acreditació física correspon a `ARTIFACT_HASH`.
-- `SIF_RELEASE_MANIFEST_PATH`: JSON privat de manifest de release, **fora de tot l'arbre del release `sif/`**. Cada entrada conté path relatiu governat i SHA-256 dels bytes desplegats.
+- `SIF_RELEASE_MANIFEST_PATH`: JSON privat de manifest de release, **fora de tot l'arbre del release `sif/`**. El manifest congela `git_revision`, `artifact_hash` i el mapa path relatiu governat → SHA-256 dels bytes desplegats.
 - `SIF_DECLARATION_ROOT`: directori privat que conté els documents de declaració responsable. La UI només referencia un `STORAGE_KEY`; no publica ni serveix el document.
 - `SIF_VERSION_ACTIVATION_ENABLED=1`: gate explícit d'activació. Per defecte és 0.
 - `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat/integritat satisfactoris i evidència mínima completa (hash, scope, RPO/RTO i finalització).
@@ -403,12 +403,13 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 
 ### Contracte
 
-1. `build-release-manifest.php` usa `ReleaseManifestBuilder` per generar un manifest determinista dels roots governats. El build falla si el destí és dins del release o si detecta un symlink.
-2. `RuntimeVersionInspector` verifica físicament cada hash, calcula `ARTIFACT_HASH`, calcula `CONFIG_HASH` en memòria i valida el ledger complet de migracions.
+1. `build-release-manifest.php` usa `ReleaseManifestBuilder` per generar un manifest determinista dels roots governats i hi incorpora la `SIF_RUNTIME_GIT_REVISION` declarada. El build falla si la SHA no és vàlida, si el destí és dins del release o si detecta un symlink.
+2. `RuntimeVersionInspector` verifica físicament cada hash, comprova que la `git_revision` del manifest coincideix amb `SIF_RUNTIME_GIT_REVISION`, calcula `ARTIFACT_HASH`, calcula `CONFIG_HASH` en memòria i valida el ledger complet de migracions.
 3. `registerCurrentRuntime` **no accepta hashes del navegador**: registra exclusivament els valors observats pel servidor.
 4. La declaració només es vincula si el fitxer existeix sota `SIF_DECLARATION_ROOT`; el SHA-256 es calcula sobre els bytes reals. Una vegada aprovada, la fila és append-only: triggers SQL bloquegen `UPDATE` i `DELETE`; una nova aprovació/correcció crea una nova fila.
 5. L'activació no desplega codi. Primer exigeix que la candidata coincideixi amb el runtime ja desplegat i verificat; després serialitza la decisió amb `sif_version_state` i escriu `sif_version_activation`. La serialització té cobertura de concurrència real amb dos processos/connexions MySQL.
 6. Cap canvi de versió modifica factures, registres fiscals, pagaments o cues existents. Un tall incompatible s'ha de resoldre amb els UC de desplegament/reconciliació corresponents.
+7. Després d'una activació controlada en `test`/`preproduction`, `verify-version-governance-preproduction.php UUID_VERSION` encadena el preflight tècnic i `verify-version-governance-evidence.php` en mode estrictament read-only i retorna un únic JSON d'evidència amb `production_authorized=false`.
 
 El fingerprint de configuració és funcional: les claus sensibles es redueixen a presència `SET/EMPTY`, de manera que una rotació del valor secret no canvia `CONFIG_HASH`, però passar de configurat a buit sí. **No es persisteix ni es retorna la configuració canònica**. També s'exclouen `runtime_git_revision`, `release_manifest_path` i `activation_enabled`, perquè són metadades/gates del procés d'evidència; Git i artefacte tenen camps propis i activar/desactivar temporalment el gate no ha de convertir-se en drift de la candidata.
 
