@@ -49,6 +49,10 @@ $checks = [
     'notification_outbox_table' => false,
     'notification_delivery_attempt_table' => false,
     'notification_cancellation_columns' => false,
+    'debt_claim_case_columns' => false,
+    'debt_claim_event_columns' => false,
+    'uc012_case_migration_ledger' => false,
+    'uc012_notification_migration_ledger' => false,
     'internal_api_request_table' => false,
     'legacy_database_connectivity' => false,
     'legacy_inscripcions_table' => false,
@@ -81,6 +85,67 @@ try {
                 $notificationColumns
             ) === [];
     }
+
+    if ($checks['debt_claim_case_table']) {
+        $caseColumns = tableColumns($sifDb, 'debt_claim_case');
+        $checks['debt_claim_case_columns'] = array_diff(
+            [
+                'UUID_CASE',
+                'OPEN_CASE_KEY',
+                'SOURCE_TYPE',
+                'SOURCE_ID',
+                'UUID_FACTURA',
+                'PAYER_TYPE',
+                'PAYER_KEY_HASH',
+                'STATE',
+                'CURRENT_STAGE',
+                'POLICY_VERSION',
+                'REASON_CODE',
+                'CORRELATION_ID',
+                'LAST_NOTICE_AT',
+                'NEXT_ACTION_AT',
+                'LOCK_VERSION',
+                'CLOSED_AT',
+            ],
+            $caseColumns
+        ) === [];
+    }
+
+    if ($checks['debt_claim_event_table']) {
+        $eventColumns = tableColumns($sifDb, 'debt_claim_event');
+        $checks['debt_claim_event_columns'] = array_diff(
+            [
+                'UUID_EVENT',
+                'UUID_CASE',
+                'IDEMPOTENCY_KEY',
+                'REQUEST_ID',
+                'EVENT_TYPE',
+                'STAGE',
+                'RESULT',
+                'PAYLOAD_HASH',
+                'PAYLOAD_JSON',
+                'RESULT_JSON',
+                'CORRELATION_ID',
+                'OCCURRED_AT',
+                'COMPLETED_AT',
+            ],
+            $eventColumns
+        ) === [];
+    }
+
+    $migrationDir = dirname(__DIR__) . '/database/migrations';
+    $checks['uc012_case_migration_ledger'] =
+        migrationMatchesLedger(
+            $sifDb,
+            $migrationDir,
+            '2026_10_08_000001_add_debt_claim_case.sql'
+        );
+    $checks['uc012_notification_migration_ledger'] =
+        migrationMatchesLedger(
+            $sifDb,
+            $migrationDir,
+            '2026_10_08_000002_add_notification_cancellation.sql'
+        );
 } catch (Throwable $exception) {
     $errors['sif_database'] = safeError($exception);
 }
@@ -175,6 +240,37 @@ function tableColumns(PDO $db, string $table): array
     }
 
     return $columns;
+}
+
+function migrationMatchesLedger(
+    PDO $db,
+    string $migrationDir,
+    string $file
+): bool {
+    if (preg_match('/^[A-Za-z0-9._-]+$/D', $file) !== 1) {
+        throw new InvalidArgumentException('Invalid migration file name');
+    }
+
+    $path = rtrim($migrationDir, '/') . '/' . $file;
+    if (!is_file($path)) {
+        return false;
+    }
+
+    if (!tableExists($db, 'sif_schema_migration')) {
+        return false;
+    }
+
+    $stmt = $db->prepare(
+        'SELECT SHA256
+         FROM sif_schema_migration
+         WHERE MIGRATION_FILE = ?'
+    );
+    $stmt->execute([$file]);
+    $stored = $stmt->fetchColumn();
+
+    return is_string($stored)
+        && preg_match('/^[a-f0-9]{64}$/D', $stored) === 1
+        && hash_equals($stored, hash_file('sha256', $path));
 }
 
 function safeError(Throwable $exception): string
