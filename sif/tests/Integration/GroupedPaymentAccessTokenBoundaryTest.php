@@ -57,9 +57,9 @@ final class GroupedPaymentAccessTokenBoundaryTest
             Assert::fail('Could not read grouped payment page');
         }
 
-        Assert::stringContainsString("$_POST['paymentToken']", $page);
+        Assert::stringContainsString("\$_POST['paymentToken']", $page);
         Assert::stringContainsString("'grouped_payment_access'", $page);
-        Assert::stringContainsString("$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString("\$groupedPaymentCookiePath = '/ajax/'", $page);
         Assert::stringContainsString("'secure' => true", $page);
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
@@ -93,7 +93,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
         }
 
         Assert::stringContainsString(
-            "$_COOKIE['grouped_payment_access']",
+            "\$_COOKIE['grouped_payment_access']",
             $source
         );
         Assert::stringContainsString(
@@ -142,9 +142,9 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $js
         );
 
-        Assert::stringContainsString("$_POST['groupedPaymentToken']", $page);
+        Assert::stringContainsString("\$_POST['groupedPaymentToken']", $page);
         Assert::stringContainsString("'grouped_payment_access'", $page);
-        Assert::stringContainsString("$groupedPaymentCookiePath = '/ajax/'", $page);
+        Assert::stringContainsString("\$groupedPaymentCookiePath = '/ajax/'", $page);
         Assert::stringContainsString("'secure' => true", $page);
         Assert::stringContainsString("'httponly' => true", $page);
         Assert::stringContainsString("'samesite' => 'Strict'", $page);
@@ -153,9 +153,24 @@ final class GroupedPaymentAccessTokenBoundaryTest
             "header('Location: https://www.prisma.cat/descompte-curs-grup/confirmacio/', true, 303)",
             $page
         );
+        Assert::stringContainsString(
+            "setcookie('uc015_pack_confirmation', ''",
+            $page
+        );
+
+        $packPage = file_get_contents(
+            $root . '/codi-drive/web-actual/pagina_confirmacio_grup_automatic.php'
+        );
+        if (!is_string($packPage)) {
+            Assert::fail('Could not read PACK confirmation page');
+        }
+        Assert::stringContainsString(
+            "setcookie('grouped_payment_access', ''",
+            $packPage
+        );
 
         Assert::stringContainsString(
-            "$_COOKIE['grouped_payment_access']",
+            "\$_COOKIE['grouped_payment_access']",
             $ajax
         );
         Assert::stringContainsString(
