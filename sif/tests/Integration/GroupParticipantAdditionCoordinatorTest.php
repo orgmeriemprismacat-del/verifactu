@@ -16,7 +16,7 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class GroupParticipantAdditionCoordinatorTest
 {
-    public function testConfirmStagesAcademicAdditionOnceAndWaitsForFiscalExecutor(): void
+    public function testConfirmWaitsForFiscalExecutorBeforeAcademicAddition(): void
     {
         $db = TestDatabase::fresh();
         $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
@@ -104,9 +104,9 @@ final class GroupParticipantAdditionCoordinatorTest
         Assert::same(false, $first['ok']);
         Assert::same('WAITING_EXTERNAL', $first['status']);
         Assert::same('SUPPLEMENTAL_INVOICE', $first['waiting_step']);
-        Assert::same(1, $academic->addCalls);
+        Assert::same(0, $academic->addCalls);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_execution')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
 
         $second = $coordinator->confirm(
             $db,
@@ -120,9 +120,9 @@ final class GroupParticipantAdditionCoordinatorTest
 
         Assert::same(false, $second['ok']);
         Assert::same('WAITING_EXTERNAL', $second['status']);
-        Assert::same(1, $academic->addCalls);
+        Assert::same(0, $academic->addCalls);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_execution')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
     }
 
     public function testConfirmCompletesWithConfiguredSupplementalInvoiceExecutor(): void
@@ -221,6 +221,15 @@ final class GroupParticipantAdditionCoordinatorTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM group_participant_change_step')->fetchColumn());
+        $steps = $db->query(
+            "SELECT STEP_NAME, ORDRE
+             FROM group_participant_change_step
+             ORDER BY ORDRE"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same('SUPPLEMENTAL_INVOICE', $steps[0]['STEP_NAME']);
+        Assert::same(1, (int) $steps[0]['ORDRE']);
+        Assert::same('ACADEMIC_ADDITION', $steps[1]['STEP_NAME']);
+        Assert::same(2, (int) $steps[1]['ORDRE']);
 
         $supplemental = $db->query(
             "SELECT f.TOTAL, f.ESTAT_COBRAMENT, fl.SOURCE_TYPE, fl.SOURCE_ID
