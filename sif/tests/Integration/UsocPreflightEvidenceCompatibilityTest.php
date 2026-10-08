@@ -19,6 +19,7 @@ final class UsocPreflightEvidenceCompatibilityTest
 
         foreach ([
             'sif_usoc',
+            'sif_course_change',
             'intranet_runtime',
             'key_id_matches',
             'signed_path_matches',
