@@ -136,16 +136,26 @@ function amount(mixed $value): string
         usage('preview');
     }
 
-    if (!is_numeric($value)) {
+    $text = str_replace(',', '.', trim((string) $value));
+    if (preg_match('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $text) !== 1) {
         throw SifException::validation('Invalid rectification amount');
     }
 
-    $amount = (float) $value;
-    if (abs($amount) < 0.005) {
+    $negative = str_starts_with($text, '-');
+    if ($negative) {
+        $text = substr($text, 1);
+    }
+    [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
+    $whole = ltrim($whole, '0');
+    if ($whole === '') {
+        $whole = '0';
+    }
+    $normalized = $whole . '.' . str_pad($decimals, 2, '0');
+    if ($normalized === '0.00') {
         throw SifException::validation('Invalid rectification amount');
     }
 
-    return number_format($amount, 2, '.', '');
+    return ($negative ? '-' : '') . $normalized;
 }
 
 function optionValue(array $args, array $prefixes): ?string
