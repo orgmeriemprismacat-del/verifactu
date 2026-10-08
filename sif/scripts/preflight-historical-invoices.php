@@ -203,6 +203,7 @@ try {
     echo json_encode([
         'ok' => false,
         'read_only' => true,
+        'production_authorized' => false,
         'scope' => 'historical_invoice_preflight',
         'error' => $exception->getMessage(),
         'code' => $exception->getCode(),
