@@ -710,6 +710,12 @@ try {
             );
         }
 
+        $_SESSION['intranet']->projectarEconomiaCanviCursSif_modalCanviCurs(
+            $targetEnrollmentId,
+            $projectedTargetPaid,
+            $uuidEvent
+        );
+
         if (!$freshProjection['completed']) {
             ob_start();
             try {
