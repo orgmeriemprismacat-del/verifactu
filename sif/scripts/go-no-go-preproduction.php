@@ -130,6 +130,7 @@ $checks = [
         'src/Repository/InvoiceBeforePaymentCoverageRepository.php',
         'src/Repository/CrossChannelCoverageRepository.php',
         'src/Service/CrossChannelCoverageClassifier.php',
+        'src/Service/CourseFiscalOriginCoverageContextResolver.php',
         'public/api/factures/before-payment.php',
         'public/api/factures/before-payment-document.php',
         'scripts/preflight-invoice-before-payment.php',
