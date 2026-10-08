@@ -428,17 +428,19 @@ flowchart TD
     C -- Sí --> D[Verificar parella privada]
     D --> E{Integritat completa?}
     E -- No --> Z
-    E -- Sí --> F[Regenerar request des snapshot]
-    F --> G{Byte exact + REQUEST_HASH?}
-    G -- No --> Z
-    G -- Sí --> H[Parsejar response amb ResponseParser]
-    H --> I{Resultat terminal vàlid?}
-    I -- No --> Z
-    I -- Sí --> J[UNCERTAIN -> terminal]
-    J --> K[REVIEW -> SENT]
-    K --> L[Resoldre incidències]
-    L --> M[Operational event]
-    M --> N[Sense segon SOAP]
+    E -- Sí --> F{Entorn/mode/endpoint/release coherents amb ledger?}
+    F -- No --> Z
+    F -- Sí --> G[Regenerar request des snapshot]
+    G --> H{Byte exact + REQUEST_HASH?}
+    H -- No --> Z
+    H -- Sí --> I[Parsejar response amb ResponseParser]
+    I --> J{Resultat terminal vàlid?}
+    J -- No --> Z
+    J -- Sí --> K[UNCERTAIN -> terminal]
+    K --> L[REVIEW -> SENT]
+    L --> M[Resoldre incidències]
+    M --> N[Operational event]
+    N --> O[Sense segon SOAP]
 ```
 
 **No aplica recuperació heurística:** en el worker normal `EVIDENCE_ID` es preassigna abans de xarxa i un stale `STARTED` passa a `UNCERTAIN` conservant-lo. Un `STARTED` legacy/manual sense referència inequívoca no es concilia per heurística i continua `REVIEW`.
