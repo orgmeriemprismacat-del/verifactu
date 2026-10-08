@@ -8,8 +8,8 @@ header("Content-Security-Policy: frame-ancestors 'none'");
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 
-$groupedPaymentCookie = 'grouped_payment_access';
-$groupedPaymentCookiePath = '/ajax/';
+$groupedPaymentCookie = 'grouped_confirmation_access';
+$groupedPaymentCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php';
 
 $clearPackConfirmationCookie = static function () {
     setcookie('uc015_pack_confirmation', '', [
