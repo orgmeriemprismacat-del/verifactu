@@ -277,6 +277,104 @@ final class AeatEvidenceReconciliationServiceTest
         }
     }
 
+    public function testProductionEvidenceRequiresReleaseIdMatchWithAttemptLedger(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issue($db, 'AEAT|EVIDENCE|PRODUCTION|RELEASE');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestXml = (new XmlCodec())->request($payload['aeat']);
+        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+
+        $attemptUuid = 'acacacac-dede-4f0f-8b8b-000000000010';
+        $evidenceReleaseId = 'REL-20261008-EVIDENCE';
+        [$dir, $evidenceId] = $this->createEvidence(
+            $requestXml,
+            $responseXml,
+            $attemptUuid,
+            (string) $queue['UUID_FACTURA'],
+            (int) $payload['fiscal_order'],
+            200,
+            [
+                'environment' => 'production',
+                'aeat_transport_mode' => 'production',
+                'release_id' => $evidenceReleaseId,
+                'endpoint' => SoapTransport::PRODUCTION_ENDPOINT,
+            ]
+        );
+
+        try {
+            $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+            $db->prepare(
+                "INSERT INTO aeat_submission_attempt
+                 (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+                  ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID,
+                  EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS, STATUS,
+                  STARTED_AT, FINISHED_AT)
+                 VALUES (?, ?, ?, 1, 'production', 'AEAT_WORKER', ?, ?, ?, ?, ?, 'UNCERTAIN',
+                         NOW(6), NOW(6))"
+            )->execute([
+                $attemptUuid,
+                $recordId,
+                (int) $queue['ID'],
+                'REL-20261008-LEDGER',
+                hash('sha256', $requestXml),
+                $evidenceId,
+                hash('sha256', $responseXml),
+                200,
+            ]);
+
+            $service = new AeatEvidenceReconciliationService(
+                new TransactionRunner($db),
+                new FiscalQueueRepository(),
+                new IncidentRepository(),
+                new AeatSubmissionAttemptRepository(),
+                $dir
+            );
+
+            Assert::throws(
+                SifException::class,
+                fn () => $service->reconcile(
+                    (int) $queue['ID'],
+                    $attemptUuid,
+                    'tester',
+                    'AEAT_RECONCILER'
+                ),
+                409
+            );
+
+            Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same(
+                'UNCERTAIN',
+                $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn()
+            );
+
+            $update = $db->prepare(
+                'UPDATE aeat_submission_attempt SET RELEASE_ID = ? WHERE UUID_ATTEMPT = ?'
+            );
+            $update->execute([$evidenceReleaseId, $attemptUuid]);
+
+            $result = $service->reconcile(
+                (int) $queue['ID'],
+                $attemptUuid,
+                'tester',
+                'AEAT_RECONCILER'
+            );
+
+            Assert::same(true, $result['ok']);
+            Assert::same('ACCEPTED', $result['aeat_status']);
+            Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same(
+                'ACCEPTED',
+                $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn()
+            );
+        } finally {
+            $this->removeEvidence($dir, $evidenceId);
+        }
+    }
+
     public function testDoesNotGuessOutcomeForStartedAttemptEvenWithValidEvidence(): void
     {
         $db = TestDatabase::fresh();
@@ -600,13 +698,14 @@ final class AeatEvidenceReconciliationServiceTest
         string $attemptUuid,
         string $uuidFactura,
         int $fiscalOrder,
-        int $httpStatus = 200
+        int $httpStatus = 200,
+        array $metadataOverrides = []
     ): array
     {
         $dir = sys_get_temp_dir() . '/aeat-evidence-reconcile-' . bin2hex(random_bytes(12));
         mkdir($dir, 0700);
         $store = new EvidenceStore($dir);
-        $id = $store->begin($requestXml, [
+        $metadata = array_merge([
             'environment' => 'preproduction',
             'aeat_transport_mode' => 'test',
             'release_id' => null,
@@ -614,7 +713,8 @@ final class AeatEvidenceReconciliationServiceTest
             'submission_attempt_uuid' => $attemptUuid,
             'uuid_factura' => $uuidFactura,
             'fiscal_order' => $fiscalOrder,
-        ]);
+        ], $metadataOverrides);
+        $id = $store->begin($requestXml, $metadata);
         $store->response($id, $responseXml, $httpStatus);
 
         return [$dir, $id];
