@@ -71,7 +71,9 @@ SIF_DOCUMENT_ROOT=<directori privat fora del webroot>
 SIF_DOCUMENT_MAX_BYTES=20971520
 ```
 
-`SIF_DOCUMENT_ROOT` ha d'existir físicament i no ha de ser servible directament pel servidor web.
+`SIF_DOCUMENT_ROOT` ha d'existir físicament, ser llegible pel procés PHP/worker, no estar buit i no ser servible directament pel servidor web.
+
+Els conjunts `SIF_INVOICE_FULL_READ_ROLES` i `SIF_INVOICE_MINIMAL_READ_ROLES` han de ser **disjunts**. Un rol present als dos conjunts invalida el preflight i el resolver falla tancat.
 
 ## 4. Variables d'entorn de la intranet
 
