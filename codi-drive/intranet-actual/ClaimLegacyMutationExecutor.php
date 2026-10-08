@@ -13,6 +13,10 @@ final class ClaimLegacyMutationExecutor
         string $reasonCode,
         callable $mutation
     ): string {
+        if (getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED') !== '1') {
+            return (string) $mutation();
+        }
+
         if (!is_object($intranet)
             || !method_exists($intranet, '__getDebtClaimLegacyContext')
         ) {
