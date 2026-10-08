@@ -22,6 +22,11 @@ $checks = [
     'fiscal_queue_table' => false,
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
+    'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
+    'course_commercial_stager_present' => is_file(dirname(__DIR__) . '/src/Service/CoursePaymentCommercialStager.php'),
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
     'legacy_curs_table' => false,
@@ -39,6 +44,10 @@ try {
         'fiscal_queue',
         'payment_transaction',
         'payment_allocation',
+        'commercial_operation',
+        'commercial_operation_party',
+        'commercial_operation_line',
+        'operation_line_invoice_link',
     ] as $table) {
         $checks[$table . '_table'] = tableExists($sifDb, $table);
     }
