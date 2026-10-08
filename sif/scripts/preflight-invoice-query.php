@@ -36,6 +36,12 @@ $documentRoot = trim((string) ($documents['root'] ?? ''));
 $resolvedDocumentRoot = $documentRoot !== '' ? realpath($documentRoot) : false;
 $maxResults = (int) ($invoiceQuery['max_results'] ?? 0);
 $maxClockSkew = (int) ($internalApi['max_clock_skew_seconds'] ?? 0);
+$invoiceApiUrl = trim((string) (getenv('SIF_INTERNAL_API_URL') ?: ''));
+$documentApiUrl = trim((string) (getenv('SIF_INTERNAL_DOCUMENT_API_URL') ?: ''));
+$allowedOrigins = array_values(array_filter(array_map(
+    static fn (string $value): string => rtrim(trim($value), '/'),
+    preg_split('/[;,]/', (string) (getenv('INTRANET_ALLOWED_ORIGINS') ?: '')) ?: []
+)));
 
 $checks = [
     'php_openssl' => extension_loaded('openssl'),
@@ -49,6 +55,13 @@ $checks = [
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
     'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
     'internal_api_clock_skew_valid' => $maxClockSkew > 0 && $maxClockSkew <= 3600,
+    'invoice_query_api_url_configured' => $invoiceApiUrl !== '',
+    'invoice_query_api_url_secure' => secureInternalUrl($invoiceApiUrl, $qualifiedEnvironment),
+    'document_api_url_configured' => $documentApiUrl !== '',
+    'document_api_url_secure' => secureInternalUrl($documentApiUrl, $qualifiedEnvironment),
+    'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
+    'intranet_allowed_origins_secure' => !$qualifiedEnvironment
+        || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
     'invoice_query_signed_path_configured' => trim((string) ($internalApi['signed_path'] ?? '')) !== '',
     'document_signed_path_configured' => trim((string) ($internalApi['document_signed_path'] ?? '')) !== '',
     'document_root_configured' => !$qualifiedEnvironment || $documentRoot !== '',
@@ -145,4 +158,52 @@ function tableExists(\PDO $db, string $table): bool
     $statement->execute([$table]);
 
     return $statement->fetchColumn() !== false;
+}
+
+
+function secureInternalUrl(string $url, bool $qualifiedEnvironment): bool
+{
+    if ($url === '') {
+        return false;
+    }
+
+    $parts = parse_url($url);
+    if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+        return false;
+    }
+
+    $scheme = strtolower((string) $parts['scheme']);
+    $host = strtolower((string) $parts['host']);
+
+    if ($scheme === 'https') {
+        return true;
+    }
+
+    if ($qualifiedEnvironment) {
+        return false;
+    }
+
+    $allowLocalHttp = filter_var(
+        getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+        FILTER_VALIDATE_BOOLEAN
+    );
+
+    return $allowLocalHttp
+        && $scheme === 'http'
+        && in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
+}
+
+function allOriginsHttps(array $origins): bool
+{
+    foreach ($origins as $origin) {
+        $parts = parse_url($origin);
+        if (!is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || trim((string) ($parts['host'] ?? '')) === ''
+        ) {
+            return false;
+        }
+    }
+
+    return true;
 }
