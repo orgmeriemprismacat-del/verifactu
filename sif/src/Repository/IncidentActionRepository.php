@@ -62,7 +62,6 @@ final class IncidentActionRepository
             'reason_code' => $reasonCode,
             'details' => $details,
             'evidence' => $action['evidence'] ?? null,
-            'correlation_id' => $correlationId,
         ];
         $idempotencyValidator = new PayloadIdempotencyValidator();
         $payloadHash = $idempotencyValidator->calculateHash($idempotencyPayload);
