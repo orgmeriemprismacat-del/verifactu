@@ -21,7 +21,7 @@
 | `SifAuthenticatedActor.php` | actor i rols de sessió | IMPLEMENTAT |
 | `SifInternalApiClient.php` | client HMAC cap al SIF | IMPLEMENTAT |
 | `SifPaymentWorkspace.php` | projecció, decisió i payload | IMPLEMENTAT |
-| `Intranet.php` | classe legacy serialitzada | 0 bytes al snapshot; límit de reproductibilitat |
+| `Intranet.php` | classe legacy serialitzada i mètodes històrics | PRESENT (~1,48 MB); `consultaRolsEdiicio()` i `efectuarPagament()` verificats al blob. El writer legacy existeix però no forma part de la frontera UC-002 actual |
 
 Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPagament.php` tenen el mateix blob SHA al tall revalidat.
 
