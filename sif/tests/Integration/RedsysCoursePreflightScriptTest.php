@@ -31,6 +31,10 @@ final class RedsysCoursePreflightScriptTest
         Assert::stringContainsString('redsys_notifications', $source);
         Assert::stringContainsString('payment_transaction', $source);
         Assert::stringContainsString('inscripcions', $source);
+        Assert::stringContainsString('legacy_factures_table', $source);
+        Assert::stringContainsString('legacy_inscripcions_transactional', $source);
+        Assert::stringContainsString('legacy_factures_transactional', $source);
+        Assert::stringContainsString('SHOW TABLE STATUS LIKE', $source);
         Assert::stringContainsString('curs', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
         Assert::stringContainsString('exit(count($failed) === 0 ? 0 : 1)', $source);
