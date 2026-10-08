@@ -40,6 +40,7 @@ $checks = [
     'php_pdo_mysql' => extension_loaded('pdo_mysql'),
     'invoice_full_read_roles_configured' => $fullRoles !== [],
     'invoice_read_roles_not_placeholders' => rolesAreConfigured($fullRoles, $minimalRoles),
+    'invoice_read_roles_fit_audit_schema' => rolesFitAuditSchema($fullRoles, $minimalRoles),
     'invoice_any_read_role_configured' => $fullRoles !== [] || $minimalRoles !== [],
     'invoice_read_role_sets_disjoint' => array_intersect($fullRoles, $minimalRoles) === [],
     'invoice_query_max_results_valid' => $maxResults >= 1 && $maxResults <= 100,
@@ -254,6 +255,17 @@ function configuredValue(string $value): bool
 
     return $value !== ''
         && preg_match('/^<.*>$/D', $value) !== 1;
+}
+
+function rolesFitAuditSchema(array $fullRoles, array $minimalRoles): bool
+{
+    foreach (array_merge($fullRoles, $minimalRoles) as $role) {
+        if (mb_strlen((string) $role, 'UTF-8') > 80) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 function rolesAreConfigured(array $fullRoles, array $minimalRoles): bool
