@@ -54,7 +54,11 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 - divergència econòmica d’una referència ja reclamada → conflicte.
 - CHARGE/COMPENSATION no pot superar el pendent de factura.
 - factura original rectificada o factura R* → bloqueig fail-closed per cobrament aïllat.
-- `INSTALLMENT_PAYMENT` exigeix `inscription_id` i cobertura `fact_rels`.
+- `INSTALLMENT_PAYMENT` exigeix `inscription_id`, exactament una assignació de factura i cobertura `fact_rels`.
+- `INSTALLMENT_PAYMENT` no pot coexistir amb un `enrollment_allocations` explícit.
+- un pla explícit de `enrollment_allocations` només acompanya `CHARGE` i no pot repetir una mateixa `ID_INSC`.
+- `payment_action_event.ACTOR_ROLE` conserva el rol efectiu que ha superat l’allowlist quan l’actor és multirole.
+- el writer legacy `Intranet::efectuarPagament()` existeix, però la frontera UC-002 actual no l’invoca.
 
 ## 4. Ledger per inscripció
 
@@ -76,7 +80,11 @@ Les còpies `intranet-actual` i `intranet-nova-canvis-verifactu` de `efectuarPag
 - `Integration/InternalApiAuthenticatorTest.php`
 - `Unit/PaymentActionGatewayTest.php`
 - `Unit/PaymentActionEventRepositoryTest.php`
-- proves de `PaymentPayloadValidator`, `PaymentStatusCalculator` i idempotència.
+- `Unit/PaymentAuditContextFactoryTest.php`
+- `Unit/PaymentOutcomeMapperTest.php`
+- `Unit/PaymentPayloadValidatorTest.php`
+- `Unit/SifPaymentWorkspaceTest.php`
+- proves de `PaymentStatusCalculator` i idempotència.
 
 ## 6. CI i evidència controlada
 
