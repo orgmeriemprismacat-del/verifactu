@@ -89,7 +89,7 @@ Això no substitueix l'E2E: encara s'ha de demostrar en l'entorn que editar/anul
 
 ## 6. Proves incorporades a la candidata
 
-La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116:
+La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-117:
 
 - PREPRODUCTION amb identitat AEAT completa -> snapshot/RegistroAlta server-side;
 - any fiscal incompatible -> 422 sense consumir seqüència;
@@ -113,7 +113,7 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116:
 
 **Implementació combinada:** preparada en aquesta branca.
 
-**CI:** no es pot considerar verificat encara. Al head integrat `f588ce0…`, `SIF checks` i `SIF PHP MySQL tests` acaben en `failure`, però els jobs `php-and-sif-tests` i `sif-tests` retornen `steps=null`; és el mateix patró d'infraestructura observat en branques no relacionades. Classificació: **CI_BLOCKED / NO TEST EXECUTION EVIDENCE**. No és prova de regressió funcional, però tampoc permet marcar PASS.
+**CI:** no es pot considerar verificat encara. Al head actual de la candidata, `SIF checks`, `SIF PHP MySQL tests`, `UC-014 SIF course checks` i `UC-015 SIF pack checks` acaben en `failure`, però els jobs `php-and-sif-tests`, `sif-tests`, `uc014-tests` i `uc015-tests` retornen `steps=null`. És el mateix patró d'infraestructura observat en branques no relacionades. Classificació: **CI_BLOCKED / NO TEST EXECUTION EVIDENCE**. No és prova de regressió funcional, però tampoc permet marcar PASS.
 
 ## 8. Pendent real després d'aquesta candidata
 
