@@ -34,6 +34,10 @@ final class RedsysCoursePaymentStatusService
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
         if ($notification === null) {
+            if ($this->intentExpired($intent)) {
+                return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+            }
+
             return $this->result($dsOrder, $idpag, 'PENDING', null, null, null);
         }
 
@@ -100,6 +104,22 @@ final class RedsysCoursePaymentStatusService
             'uuid_factura' => $uuidFactura,
             'uuid_payment' => $uuidPayment,
         ];
+    }
+
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false;
+        }
+
+        try {
+            $expiresAt = new \DateTimeImmutable($raw, new \DateTimeZone('UTC'));
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return $expiresAt <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     private function nullableString(mixed $value): ?string
