@@ -105,7 +105,27 @@ final class CourseChangeEconomicPlanner
             $movements[] = ['type' => 'REFUND_EXCESS', 'amount' => $this->amount($excess)];
         }
         if ($excess > 0 && $resolution === 'CREDIT') {
-            $movements[] = ['type' => 'CREATE_CREDIT_EXCESS', 'amount' => $this->amount($excess)];
+            $invoice = is_array($preview['invoice'] ?? null)
+                ? $preview['invoice']
+                : [];
+            $holder = is_array($preview['holder'] ?? null)
+                ? $preview['holder']
+                : [];
+            $holderName = trim((string) (
+                $invoice['billing_name']
+                ?? $holder['name']
+                ?? ''
+            ));
+            if ($holderName === '') {
+                throw SifException::conflict(
+                    'Course-change credit excess requires an authoritative holder identity'
+                );
+            }
+
+            $movements[] = [
+                'type' => 'CREATE_CREDIT_EXCESS',
+                'amount' => $this->amount($excess),
+            ];
         }
         if ($movements === []) {
             $movements[] = ['type' => 'NO_MOVEMENT', 'amount' => '0.00'];
