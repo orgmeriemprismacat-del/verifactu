@@ -56,11 +56,16 @@ final class LegacyPackInvoicePayloadBuilder
                 throw SifException::validation('Invalid inscription.ID');
             }
 
-            $lines[] = $this->line($packTitle, $inscription, $course, $inscriptionId, $index);
+            $line = $this->line($packTitle, $inscription, $course, $inscriptionId, $index);
+            $operationLineUuid = trim((string) ($item['operation_line_uuid'] ?? ''));
+            if ($operationLineUuid !== '') {
+                $line['uuid_operation_line'] = $operationLineUuid;
+            }
+            $lines[] = $line;
             $relations[] = $this->relation($inscription, $inscriptionId, $idpag);
         }
 
-        return [
+        $payload = [
             'idempotency_key' => 'LEGACY|PACK|IDPAG:' . $idpag,
             'series' => 'A',
             'year' => $fiscalYear,
@@ -73,6 +78,16 @@ final class LegacyPackInvoicePayloadBuilder
             'lines' => $lines,
             'relations' => $relations,
         ];
+
+        $operation = $snapshot['operation'] ?? null;
+        if (is_array($operation)) {
+            $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
+            if ($uuidOperation !== '') {
+                $payload['uuid_operation'] = $uuidOperation;
+            }
+        }
+
+        return $payload;
     }
 
     private function orderedItems(array $items): array
