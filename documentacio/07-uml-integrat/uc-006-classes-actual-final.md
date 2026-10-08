@@ -342,7 +342,7 @@ PackEnrollmentFundAllocationService --> EnrollmentFundMovementRepository
 EnrollmentFundMovementRepository --> EnrollmentFundMovementTable
 ```
 
-La base admet `EXTERNAL_ALLOCATION`, `INTERNAL_TRANSFER`, `REVERSAL`, `COMPENSATION_ALLOCATION`, `REFUND_EXIT` i `CREDIT_CREATE`. A la branca UC-006, `ManualRefundService`, `CreditBalanceService` i `EnrollmentFundTransferService` ja utilitzen aquest repositori. `INTERNAL_TRANSFER` és executable; continua pendent la decisió/orquestració de negoci.
+La base admet `EXTERNAL_ALLOCATION`, `INTERNAL_TRANSFER`, `REVERSAL`, `COMPENSATION_ALLOCATION`, `REFUND_EXIT` i `CREDIT_CREATE`. A la branca UC-006, `ManualRefundService`, `CreditBalanceService`, `EnrollmentFundTransferService` i `CourseChangeEconomicExecutionService` utilitzen aquest repositori. La decisió/orquestració del canvi de curs ja és executable; el ledger conserva procedència i bloqueja doble atribució/consum.
 
 ## 5.2. ACTUAL ampliat 04/10 — sortides i entrada de saldo ja cablejades
 
@@ -401,22 +401,14 @@ CreditBalanceService --> EnrollmentFundMovementRepository : CREDIT_CREATE / COMP
 EnrollmentFundMovementRepository --> EnrollmentFundMovement : persisteix/locka
 ```
 
-**Implementat:** refund/saldo/compensació/transfer A→B són codi real quan hi ha IDs explícits; transfer/reversal també passen per un wrapper auditat. **Pendent:** controlador UC-006, titularitat, evidence guard genèric, wiring del transfer al coordinator i auditoria obligatòria de la resta d'accions.
-## 6. Mancances del model ACTUAL
+**Implementat a la branca reconciliada:** refund/saldo/compensació/transfer A→B són codi real; el canvi de curs els orquestra via `ECONOMIC_PENDING`, valida titularitat i procedència i registra `operational_event`. `APPLY_CREDIT` pot crear una relació operativa auditada sobre la factura reemesa sense alterar la línia fiscal. **Pendent:** productor UC-074, evidència externa autoritativa quan el canal de refund ho requereixi i verificació CI/E2E.
+## 6. Mancances del model ACTUAL — reconciliades 08/10
 
-1. **No hi ha orquestrador UC-006** que converteixi una baixa/canvi/anul·lació en una única decisió econòmica autoritzada.
-2. **No hi ha command/controller UC-006** que obligui identificadors d'origen/destí, titularitat, evidència i identitat estable del dret.
-3. `ManualRefundService` ja pot limitar el valor per inscripció quan rep `source_enrollment_id`, però encara no acredita:
-   - titular/receptor;
-   - evidència externa genèrica del retorn;
-   - deduplicació cross-channel.
-4. `CreditBalanceService::createCredit()` ja té K/hash i `CREDIT_CREATE` opcional, però la K de dret no es deriva/obliga des de la UI.
-5. `applyCredit*` comprova saldo, deute i inscripció/línia destí quan s'informa, però no titularitat compatible.
-6. `INTERNAL_TRANSFER` té builder/servei/repositori/CLI/proves i reversió restringida; falta l'orquestració UC-006/UC-071 que decideixi l'import, actor/event i si una reversió funcional és admissible.
-7. `PaymentActionGateway` ja està cablejat a transfer/reversal; refund/saldo/compensació i superfícies productives continuen fora del gateway.
-8. `public/api/payments/register.php` instancia `PaymentService` directament: no és un endpoint UC-006 complet.
-9. La UI llegada d’anul·lació conserva semàntica “A TORNAR” sense separar estat pendent de retorn vs retorn confirmat.
-
+1. **Productor/classificador UC-074 absent:** UC-006 consumeix evidència fiscal aprovada però no ha d’inventar la classificació fiscal.
+2. **Evidència externa de refund dependent del canal:** Redsys queda bloquejat sense evidència autoritativa; transferència/manual exigeixen evidència estructurada, però això no equival a verificació automàtica del proveïdor.
+3. **CI/E2E/preproducció:** les suites i guards estan preparats, però els workflows observats han fallat abans d’executar steps; manca evidència executable final.
+4. **Altres superfícies legacy:** baixa i canvi de curs tenen orquestració canònica; anul·lacions o fluxos adjacents s’han d’auditar pel seu cas d’ús.
+5. **Governança transversal d’accions:** el canvi de curs registra `operational_event`; homogeneïtzar totes les primitives sota un únic action gateway continua sent millora de governança, no blocker del boundary transaccional.
 ## 7. Classes FINAL — UC-006 tancat
 
 ```mermaid
