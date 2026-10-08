@@ -9,6 +9,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -69,9 +70,14 @@ try {
         new UuidGenerator()
     );
 
+    $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
+    $intent = $sourceType === 'PACK'
+        ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
+        : $service->create($db, $payload);
+
     JsonResponse::send([
         'ok' => true,
-        'intent' => $service->create($db, $payload),
+        'intent' => $intent,
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
