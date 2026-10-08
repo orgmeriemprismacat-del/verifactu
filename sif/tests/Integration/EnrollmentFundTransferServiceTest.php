@@ -50,6 +50,76 @@ final class EnrollmentFundTransferServiceTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction"
         )->fetchColumn());
+        Assert::same(1, count($first['provenance']));
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $first['provenance'][0]['SOURCE_MOVEMENT_TYPE']
+        );
+        Assert::same('60.00', (string) $first['provenance'][0]['IMPORT']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance
+                 WHERE UUID_MOVEMENT = " . $db->quote(
+                    (string) $first['uuid_movement']
+                )
+            )->fetchColumn()
+        );
+    }
+
+    public function testSplitsTransferProvenanceAcrossMultipleSources(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedExternalFunds($db, 410, '60.00', 8);
+        $this->seedExternalFunds($db, 410, '40.00', 9);
+
+        $transfer = $this->service($db)->transfer([
+            'idempotency_key' =>
+                'FUND|TRANSFER|UC006|MULTI-SOURCE|80',
+            'source_enrollment_id' => 410,
+            'target_enrollment_id' => 420,
+            'amount' => '80.00',
+        ]);
+
+        Assert::same(2, count($transfer['provenance']));
+        Assert::same(
+            '60.00',
+            (string) $transfer['provenance'][0]['IMPORT']
+        );
+        Assert::same(
+            '20.00',
+            (string) $transfer['provenance'][1]['IMPORT']
+        );
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $transfer['provenance'][0]['SOURCE_MOVEMENT_TYPE']
+        );
+        Assert::same(
+            'EXTERNAL_ALLOCATION',
+            (string) $transfer['provenance'][1]['SOURCE_MOVEMENT_TYPE']
+        );
+
+        $sum = $db->query(
+            "SELECT SUM(IMPORT)
+             FROM enrollment_fund_movement_provenance
+             WHERE UUID_MOVEMENT = " . $db->quote(
+                (string) $transfer['uuid_movement']
+            )
+        )->fetchColumn();
+        Assert::same('80.00', number_format((float) $sum, 2, '.', ''));
+
+        $funds = new EnrollmentFundMovementRepository(
+            new UuidGenerator()
+        );
+        Assert::same(
+            '20.00',
+            $funds->availableAmountForInscription($db, 410)
+        );
+        Assert::same(
+            '80.00',
+            $funds->availableAmountForInscription($db, 420)
+        );
     }
 
     public function testRejectsTransferAboveAvailableAmountWithoutPartialMovement(): void
@@ -142,6 +212,39 @@ final class EnrollmentFundTransferServiceTest
             "SELECT COUNT(*) FROM payment_transaction
              WHERE TIPUS_MOVIMENT = 'CHARGE'"
         )->fetchColumn());
+
+        $transfers = $db->query(
+            "SELECT UUID_MOVEMENT, ID_INSC_ORIGEN, ID_INSC_DESTI
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+             ORDER BY ID"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        $aToB = (string) $transfers[0]['UUID_MOVEMENT'];
+        $bToC = (string) $transfers[1]['UUID_MOVEMENT'];
+
+        $sourceOfSecond = $db->query(
+            "SELECT UUID_SOURCE_MOVEMENT, IMPORT
+             FROM enrollment_fund_movement_provenance
+             WHERE UUID_MOVEMENT = " . $db->quote($bToC) . "
+             ORDER BY ORDRE"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($aToB, (string) $sourceOfSecond['UUID_SOURCE_MOVEMENT']);
+        Assert::same('30.00', (string) $sourceOfSecond['IMPORT']);
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance p2
+                 JOIN enrollment_fund_movement_provenance p1
+                   ON p1.UUID_MOVEMENT = p2.UUID_SOURCE_MOVEMENT
+                 JOIN enrollment_fund_movement root
+                   ON root.UUID_MOVEMENT = p1.UUID_SOURCE_MOVEMENT
+                 WHERE p2.UUID_MOVEMENT = " . $db->quote($bToC) . "
+                   AND root.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                   AND root.UUID_PAYMENT IS NOT NULL"
+            )->fetchColumn()
+        );
     }
 
     public function testReversesInternalTransferIdempotentlyWhenDestinationStillHasFunds(): void
