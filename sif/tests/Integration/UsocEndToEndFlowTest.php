@@ -160,7 +160,7 @@ final class UsocEndToEndFlowTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
-        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
 
         $studentOperation = $db->query(
             "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
