@@ -105,6 +105,14 @@ final class HistoricalInvoicePreflightEvidenceVerifier
             );
         }
 
+        if (array_key_exists('candidate_payloads_match_legacy_source', $checks)
+            && ($checks['candidate_payloads_match_legacy_source'] ?? null) !== true
+        ) {
+            throw SifException::conflict(
+                'Historical migration preflight evidence contains a candidate that does not match its legacy source'
+            );
+        }
+
         $candidateFound = false;
         $results = $evidence['candidates']['results'] ?? [];
         if (is_array($results)) {
@@ -114,6 +122,20 @@ final class HistoricalInvoicePreflightEvidenceVerifier
                 }
 
                 $payloadHash = strtolower(trim((string) ($candidate['payload_hash'] ?? '')));
+                $sourceMatch = $candidate['source_match'] ?? null;
+                $legacyMaterialHash = strtolower(trim((string) (
+                    $candidate['legacy_material_hash'] ?? ''
+                )));
+
+                if ($sourceMatch === false) {
+                    continue;
+                }
+                if ($sourceMatch === true
+                    && preg_match('/^[0-9a-f]{64}$/D', $legacyMaterialHash) !== 1
+                ) {
+                    continue;
+                }
+
                 if ($payloadHash !== '' && hash_equals($expectedPayloadHash, $payloadHash)) {
                     $candidateFound = true;
                     break;
