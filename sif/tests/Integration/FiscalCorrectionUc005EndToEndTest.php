@@ -201,6 +201,132 @@ final class FiscalCorrectionUc005EndToEndTest
         );
     }
 
+    public function testSubstitutionPersistsCorrectedBillingWithoutMutatingOriginal(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|UC005|SUBSTITUTION-BILLING',
+            ])
+        );
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'CANVI_RECEPTOR',
+            'mode' => 'SUBSTITUCIO',
+            'concept' => 'Rectificacio amb receptor corregit',
+            'billing' => [
+                'name' => 'Empresa Corregida, SL',
+                'nif' => 'B12345678',
+                'address' => 'Carrer Nou 25',
+                'cp' => '08002',
+                'city' => 'Barcelona',
+                'province' => 'Barcelona',
+                'country' => 'ES',
+                'email' => 'facturacio@example.test',
+            ],
+        ];
+
+        $decision = $this->classifier($db)->approveRectification(
+            $this->actor('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1'),
+            $original['uuid_factura'],
+            $correction,
+            [
+                'reason_code' => 'RECIPIENT_CORRECTION',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'SUBSTITUCIO',
+            ],
+            ['correlation_id' => 'uc074-uc005-substitution-billing']
+        );
+
+        $classification = (new FiscalCorrectionDecisionResolver(
+            new FiscalCorrectionDecisionRepository(),
+            new FiscalCorrectionDecisionGuard(),
+            null,
+            'DEC-AEAT-CORR-2026-10-04',
+            'TEST',
+            true
+        ))->resolve(
+            $db,
+            $decision['decision_event_uuid'],
+            $original['uuid_factura'],
+            $correction
+        );
+
+        $commands = $this->commands($db);
+        $preview = $commands->preview(
+            $this->actor('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2'),
+            $original['uuid_factura'],
+            $correction,
+            $classification,
+            ['correlation_id' => 'uc074-uc005-substitution-billing']
+        );
+
+        Assert::same('Empresa Corregida, SL', $preview['billing']['name']);
+        Assert::same('B12345678', $preview['billing']['nif']);
+        Assert::same('SUBSTITUCIO', $preview['classification']['rectification_mode']);
+
+        $confirmed = $commands->confirm(
+            $this->actor('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3'),
+            $original['uuid_factura'],
+            $correction,
+            $classification,
+            $preview['fingerprint'],
+            ['correlation_id' => 'uc074-uc005-substitution-billing']
+        );
+
+        Assert::same(true, $confirmed['ok']);
+
+        $originalBilling = $db->prepare(
+            'SELECT BILLING_NOM_RAO, BILLING_NIF_CIF
+             FROM factura WHERE UUID_FACTURA = ?'
+        );
+        $originalBilling->execute([$original['uuid_factura']]);
+        $originalRow = $originalBilling->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('Client Exemple', $originalRow['BILLING_NOM_RAO']);
+        Assert::same('12345678Z', $originalRow['BILLING_NIF_CIF']);
+
+        $rectified = $db->query(
+            "SELECT UUID_FACTURA, BILLING_NOM_RAO, BILLING_NIF_CIF,
+                    BILLING_ADRECA, BILLING_CP, BILLING_POBLACIO,
+                    BILLING_PROVINCIA, BILLING_PAIS, BILLING_EMAIL
+             FROM factura
+             WHERE TIPUS_SERIE = 'R'
+             ORDER BY ID DESC
+             LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('Empresa Corregida, SL', $rectified['BILLING_NOM_RAO']);
+        Assert::same('B12345678', $rectified['BILLING_NIF_CIF']);
+        Assert::same('Carrer Nou 25', $rectified['BILLING_ADRECA']);
+        Assert::same('08002', $rectified['BILLING_CP']);
+        Assert::same('Barcelona', $rectified['BILLING_POBLACIO']);
+        Assert::same('Barcelona', $rectified['BILLING_PROVINCIA']);
+        Assert::same('ES', $rectified['BILLING_PAIS']);
+        Assert::same('facturacio@example.test', $rectified['BILLING_EMAIL']);
+
+        $record = $db->prepare(
+            "SELECT PAYLOAD_JSON
+             FROM factura_registres
+             WHERE UUID_FACTURA = ?
+               AND TIPUS_REGISTRE = 'ALTA'
+             ORDER BY FISCAL_ORDER DESC
+             LIMIT 1"
+        );
+        $record->execute([$rectified['UUID_FACTURA']]);
+        $payload = json_decode(
+            (string) $record->fetchColumn(),
+            true,
+            128,
+            JSON_THROW_ON_ERROR
+        );
+        $aeatRecord = $payload['aeat']['record'] ?? [];
+
+        Assert::same('S', $aeatRecord['TipoRectificativa']);
+        Assert::same('120.00', $aeatRecord['ImporteRectificacion']['BaseRectificada']);
+        Assert::same('0.00', $aeatRecord['ImporteRectificacion']['CuotaRectificada']);
+    }
+
     public function testConfirmRollsBackWhenAeatStateChangesAfterPreview(): void
     {
         $db = TestDatabase::fresh();
