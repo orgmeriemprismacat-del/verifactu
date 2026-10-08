@@ -11,6 +11,10 @@ $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
 $packPaymentUrl = trim((string) (getenv('SIF_REDSYS_PAYMENT_URL') ?: ''));
+$groupCutoverEnabled = filter_var(
+    getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($redsysMerchantKey === '') {
@@ -106,7 +110,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
             }
 
-            if (in_array('G', $preflightTypes, true)) {
+            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
                 $paymentAllowed = in_array(
                     $packPaymentUrl,
                     [
@@ -174,7 +178,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 http_response_code(409);
                 exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
             }
-            if (in_array('G', $preflightTypes, true)) {
+            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
                 $preflightDb->desconectarBD();
                 http_response_code(409);
                 exit('Aquest pagament de grup no està disponible. Contacta amb secretaria.');
@@ -387,11 +391,16 @@ if ($validatedGroupIntent !== null) {
       }
 
       if ( $tipusInsc == 'G' ) {
-         if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
-            http_response_code(409);
-            exit('Aquest pagament de grup no està disponible.');
+         if ($groupCutoverEnabled) {
+            if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
+               http_response_code(409);
+               exit('Aquest pagament de grup no està disponible.');
+            }
+            $url = $groupCallbackUrl;
          }
-         $url = $groupCallbackUrl;
+         else {
+            $url="https://www.prisma.cat/realitzaPagamentGrupAutomatic.php?idPag=".$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
+         }
       }
       if ( $tipusInsc == 'P' ) {
          if ($validatedPackCheckout === null || $packCallbackUrl === null) {
