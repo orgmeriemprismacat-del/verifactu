@@ -121,6 +121,7 @@ function mostrarModalResponsable(id, tipus) {
 	});
 
 	upd.fail(function( jqXHR, textStatus, errorThrown ) {
+				claimMutationReset('FINAL', idInsc);
 		rerrorFunction( jqXHR, textStatus, errorThrown,
 			"Hi ha hagut algun error a l'hora d'actualitzar reclamacions': " );
 	});
@@ -176,13 +177,15 @@ function confirmaReclamacio() {
 				method: "POST",
 				data: {
 					idInsc : idInsc,
-					csrfToken : claimCsrfToken()
+					csrfToken : claimCsrfToken(),
+					requestId : claimMutationRequestId('FINAL', idInsc)
 				},
 				dataType: "html"
 			});
 
 			upd.done(function( res ) {
 				if ( res.toLowerCase().includes("error") ) {
+					claimMutationReset('FINAL', idInsc);
 					msgsError += "<p>Hi ha hagut un error a l'hora d'actualitzar el registre <strong>"+idInsc+"</strong></p>";
 				}
 
