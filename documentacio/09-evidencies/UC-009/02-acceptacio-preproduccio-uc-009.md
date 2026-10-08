@@ -103,6 +103,9 @@ Validar a PRE:
 
 Preparar un cas controlat i no productiu:
 - [ ] queue en `REVIEW`;
+- [ ] intent terminal conserva `ENVIRONMENT=preproduction` i `RELEASE_ID=NULL`;
+- [ ] `EVIDENCE_ID`, `EVIDENCE_RESPONSE_SHA256` i HTTP 200 estan ancorats abans de conciliar;
+- [ ] `RESPONSE_JSON` conté el mateix evidence id/hash/HTTP;
 - [ ] últim attempt terminal compatible;
 - [ ] usuari READ+RECONCILE;
 - [ ] executar `reconcile`;
