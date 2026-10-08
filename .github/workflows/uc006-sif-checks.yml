@@ -9,6 +9,7 @@ on:
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php"
       - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
@@ -23,6 +24,7 @@ on:
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php"
       - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
@@ -96,6 +98,7 @@ jobs:
           php -l sif/src/Service/CourseChangeCommandService.php
           php -l sif/src/Service/CourseChangeEconomicExecutionService.php
           php -l sif/src/Service/CourseChangeFundReconciliationService.php
+          php -l sif/src/Service/CourseChangeTargetInvoiceBindingService.php
           php -l sif/src/Service/CourseChangeEconomicPlanner.php
           php -l sif/src/Service/CourseChangePreviewService.php
           php -l sif/public/api/course-changes/manage.php
@@ -108,6 +111,7 @@ jobs:
           php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
           php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php
           php -l codi-drive/intranet-actual/Intranet.php
           php -l sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php
           php -l sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
