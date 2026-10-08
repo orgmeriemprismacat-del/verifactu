@@ -10,6 +10,7 @@ include ('../../Usuari.php');
 include ('../../Intranet.php');
 include ('../../inc/missatgesError.php');
 include ('../../ClaimLegacyMutationGuard.php');
+include ('../../ClaimLegacyMutationExecutor.php');
 
 try {
 	ClaimLegacyMutationGuard::restoreSessionObjects();
@@ -18,7 +19,15 @@ try {
 
 	$idInsc = ClaimLegacyMutationGuard::positiveInscriptionId($_POST['idInsc'] ?? null);
 
-	$mostrar = 	$_SESSION['intranet']->updateSendMsg_Facturacio_Recordatori_Pagament($idInsc);
+	$mostrar = ClaimLegacyMutationExecutor::execute(
+		$_SESSION['usuari'],
+		$_SESSION['intranet'],
+		$idInsc,
+		'COURSE_END',
+		(string) ($_POST['requestId'] ?? ''),
+		'COURSE_END_PAYMENT_REMINDER',
+		fn (): string => (string) $_SESSION['intranet']->updateSendMsg_Facturacio_Recordatori_Pagament($idInsc)
+	);
 
 
 	echo $mostrar;
