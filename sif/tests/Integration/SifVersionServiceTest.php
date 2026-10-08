@@ -635,6 +635,74 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testMakerCheckerCanBeRequiredForActivation(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $dir] = $this->service($db, false, true);
+
+        try {
+            $approver = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+            $activator = ['actor_id' => 'direccio', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+
+            $created = $service->registerCurrentRuntime(
+                $approver,
+                $this->operation('REGISTER-MAKER-CHECKER', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-maker-checker',
+                ]
+            );
+            $uuid = $created['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $approver,
+                $uuid,
+                $this->operation('DECL-MAKER-CHECKER', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+
+            $sameActorPreflight = $service->preflight($approver, $uuid);
+            Assert::same(true, $sameActorPreflight['preflight']['maker_checker_required']);
+            Assert::same(false, $sameActorPreflight['preflight']['checks']['maker_checker_separation']);
+            Assert::same(
+                true,
+                in_array('maker_checker_separation', $sameActorPreflight['preflight']['failed'], true)
+            );
+
+            Assert::throws(
+                SifException::class,
+                fn () => $service->activate(
+                    $approver,
+                    $uuid,
+                    $this->operation('ACT-MAKER-CHECKER-SAME', 'APPROVED_RELEASE')
+                ),
+                409
+            );
+
+            $separateActorPreflight = $service->preflight($activator, $uuid);
+            Assert::same(true, $separateActorPreflight['preflight']['checks']['maker_checker_separation']);
+            Assert::same(true, $separateActorPreflight['preflight']['ok']);
+
+            $activation = $service->activate(
+                $activator,
+                $uuid,
+                $this->operation('ACT-MAKER-CHECKER-OTHER', 'APPROVED_RELEASE')
+            );
+
+            Assert::same(false, $activation['reused']);
+            Assert::same('direccio', $activation['activation']['ACTOR_ID']);
+            Assert::same(
+                'ACTIVE',
+                (string) $db->query(
+                    "SELECT STATUS FROM sif_version WHERE UUID_VERSION = " . $db->quote($uuid)
+                )->fetchColumn()
+            );
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testConcurrentActivationsAreSerializedAcrossTwoRealConnections(): void
     {
         $db = TestDatabase::fresh();
@@ -845,7 +913,7 @@ final class SifVersionServiceTest
         }
     }
 
-    private function service(\PDO $db, bool $requireBackupEvidence = false): array
+    private function service(\PDO $db, bool $requireBackupEvidence = false, bool $requireMakerChecker = false): array
     {
         $dir = sys_get_temp_dir() . '/sif-uc010-integration-' . bin2hex(random_bytes(8));
         $evidenceDir = $dir . '-evidence';
@@ -878,6 +946,7 @@ final class SifVersionServiceTest
             'declaration_root' => $dir . '/declarations',
             'activation_enabled' => true,
             'require_backup_evidence' => $requireBackupEvidence,
+            'require_maker_checker' => $requireMakerChecker,
         ];
 
         $service = new SifVersionService(
