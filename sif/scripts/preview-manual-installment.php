@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Service\ManualInstallmentPaymentPayloadBuilder;
 
@@ -27,7 +28,9 @@ if ($selector === null) {
 try {
     $sifDb = ConnectionFactory::make($config);
     $invoice = loadManualInstallmentInvoice($sifDb, $selector);
-    $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice($invoice['UUID_FACTURA'], $input);
+    $payload = (new PaymentPayloadValidator())->validate(
+        (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice($invoice['UUID_FACTURA'], $input)
+    );
 
     echo json_encode([
         'ok' => true,
