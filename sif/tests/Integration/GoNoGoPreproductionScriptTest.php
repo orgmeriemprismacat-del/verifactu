@@ -116,7 +116,14 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('manual_rectification_circuit_present', $source);
         Assert::stringContainsString('manual_invoice_circuit_present', $source);
         Assert::stringContainsString('historical_migration_circuit_present', $source);
+        Assert::stringContainsString('manual_course_circuit_present', $source);
+        Assert::stringContainsString('CoursePaymentCommercialStager.php', $source);
+        Assert::stringContainsString('manual_pack_circuit_present', $source);
+        Assert::stringContainsString('PackPaymentCommercialStager.php', $source);
+        Assert::stringContainsString('manual_group_circuit_present', $source);
+        Assert::stringContainsString('GroupInvoiceCommercialStager.php', $source);
         Assert::stringContainsString('manual_gift_circuit_present', $source);
+        Assert::stringContainsString('GiftPurchaseCommercialStager.php', $source);
         Assert::stringContainsString('redsys_gift_circuit_present', $source);
         Assert::stringContainsString('redsys_gift_cutover_enabled', $source);
         Assert::stringContainsString('redsys_gift_legacy_drain_confirmed', $source);
