@@ -103,8 +103,8 @@ La UI resol `enrollment_ids`; el fraccionament exigeix una inscripció quan n’
 ### ACTUAL
 `PaymentActionGateway` està connectat al registre genèric i conserva `REQUESTED` + `SUCCEEDED/REUSED/FAILED`, amb actor, rol, request i correlació.
 
-### FINAL PENDENT
-Decidir si `ACCESS_DENIED`/`VALIDATION_REJECTED` han de quedar també a `payment_action_event` quan la petició falla abans del gateway.
+### POLÍTICA ACTUAL
+Amb HMAC vàlida, JSON invàlid i rol denegat queden a `payment_action_event` com `VALIDATION_REJECTED`/`ACCESS_DENIED` amb resultat `REJECTED`. Si HMAC falla no s’escriu event funcional: no hi ha actor autenticat fiable.
 
 ## P-PAG-08 · TPV / Redsys
 
@@ -127,10 +127,19 @@ El registre SIF és transaccional i els reintents equivalents reutilitzen el mov
 ### ACTUAL
 La resposta conserva els camps existents i afegeix `outcome = CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
 
-## P-PAG-11 · Elements fora del tancament UC-002 estricte
+## P-PAG-11 · Handoffs fora de l’abast UC-002
 
-- UC-104: detecció i bloqueig implementats; orquestrador del sobrant és un cas relacionat.
-- UC-105: detecció fail-closed implementada; reassignació append-only és un cas relacionat.
-- família fiscal rectificada: bloqueig implementat; situació consolidada encara pendent.
-- emissió + cobrament: infraestructura existent; falten productors de draft server-side per tots els orígens.
-- E2E/preproducció i CI/MySQL verd: pendents d’evidència.
+- factura inexistent: UC-001/cas d’origen;
+- excés: UC-104;
+- repartiment/reassignació no determinista: UC-105;
+- família fiscal rectificada: UC-005;
+- TPV/Redsys: UC-25 abans de registrar diners.
+
+A UC-002 aquests casos estan tancats quan la detecció és fail-closed i no hi ha mutació econòmica, que és el comportament actual.
+
+## P-PAG-12 · Acceptació runtime
+
+- `preflight-uc002-payment.php` valida entorn, HMAC, rols, esquema, claims, auditoria i ledger.
+- `verify-uc002-payment-evidence.php` reconstrueix read-only pagament, assignacions, referència externa, `payment_action_event`, `internal_api_request` i `enrollment_fund_movement`.
+- `uc-002-runbook-preproduccio.md` defineix nominal, reintent, conflicte, fracció, multiinscripció, handoffs i GO/NO-GO.
+- Continua pendent executar aquestes proves en `sif_test*`/preproducció.
