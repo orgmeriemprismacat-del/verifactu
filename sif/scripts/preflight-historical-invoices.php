@@ -8,6 +8,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalInvoiceCandidatePreflightService;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
+use Prisma\Sif\Service\HistoricalInvoiceMaterialEvidenceVerifier;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilderFactory;
 use Prisma\Sif\Service\PrivateDocumentStore;
 
@@ -26,6 +27,7 @@ if (in_array($environment, ['prod', 'production'], true)) {
 $legacyId = null;
 $payloadFiles = [];
 $evidenceFile = null;
+$materialEvidenceFile = null;
 foreach (array_slice($argv, 1) as $arg) {
     $arg = (string) $arg;
 
@@ -36,6 +38,16 @@ foreach (array_slice($argv, 1) as $arg) {
             exit(1);
         }
         $legacyId = (int) $value;
+        continue;
+    }
+
+    if (str_starts_with($arg, '--material-evidence-file=')) {
+        $path = trim(substr($arg, strlen('--material-evidence-file=')));
+        if ($path === '') {
+            fwrite(STDERR, "Invalid --material-evidence-file.\n");
+            exit(1);
+        }
+        $materialEvidenceFile = $path;
         continue;
     }
 
@@ -78,11 +90,18 @@ try {
         }
     }
 
+    $materialEvidence = $materialEvidenceFile === null
+        ? null
+        : (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
+            $materialEvidenceFile
+        );
+
     $inventory = (new HistoricalInvoiceInventoryService())->inventory(
         $sifDb,
         $legacyDb,
         $legacyId,
-        $documentStore
+        $documentStore,
+        $materialEvidence
     );
 
     $summary = (array) ($inventory['summary'] ?? []);
@@ -201,6 +220,8 @@ try {
             'materially_reconciled' => $inventory['materially_reconciled'] ?? false,
             'fully_reconciled' => $inventory['fully_reconciled'] ?? false,
             'document_verification_enabled' => $inventory['document_verification_enabled'] ?? false,
+            'material_evidence_enabled' => $inventory['material_evidence_enabled'] ?? false,
+            'material_evidence_hash' => $inventory['material_evidence_hash'] ?? null,
         ],
     ];
 
