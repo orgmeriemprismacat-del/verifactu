@@ -11,6 +11,8 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Repository\SifDeclarationRepository;
 use Prisma\Sif\Repository\SifVersionActivationRepository;
 use Prisma\Sif\Repository\SifVersionRepository;
+use Prisma\Sif\Service\ReleaseManifestBuilder;
+use Prisma\Sif\Service\ReleaseManifestVerifier;
 use Prisma\Sif\Service\RuntimeVersionInspector;
 use Prisma\Sif\Service\SifVersionService;
 use Prisma\Sif\Service\SifVersionEvidenceVerifier;
