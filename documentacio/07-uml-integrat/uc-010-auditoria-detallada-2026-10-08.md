@@ -355,3 +355,13 @@ La prova de corrupció de pointer continua existint com a defensa en profunditat
 | UC010-AUD-53 | Crítica | SQL directe podia intentar fabricar un journal `ACTIVATED` que no coincidís amb l'ACTIVE, el singleton o la declaració, deixant la detecció només al verifier posterior | `trg_sif_version_activation_validate_insert`: exigeix runtime = fila ACTIVE, singleton = versió, declaració APPROVED de la mateixa versió, previous SUPERSEDED i backup del mateix entorn |
 
 La suite prova explícitament INSERTs directes incoherents i exigeix error SQL.
+
+
+## 23. Continuació 2026-10-08 · traça 1:1 amb el journal
+
+| ID | Severitat | Troballa | Correcció PR #212 |
+| --- | --- | --- | --- |
+| UC010-AUD-54 | Alta | el verifier acceptava qualsevol `sif_audit_event`/`operational_event` d'activació de la versió amb `COUNT>0`, encara que actor, rol, motiu o correlació no coincidissin amb el journal | el verifier exigeix exactament un event de cada tipus i un únic match amb `ACTOR_ID`, `ACTOR_ROLE`, `REASON_CODE`, `CORRELATION_ID`; audit també compara `SOURCE_ENVIRONMENT`, i operational exigeix impactes `NONE` |
+| UC010-AUD-55 | Alta | un duplicat directe d'event podia continuar complint `COUNT>0` | checks `audit_activation_single` / `operational_activation_single`; la regressió duplica ambdós events i exigeix NO-GO |
+
+No s'han afegit triggers globals a les taules transversals perquè són compartides amb altres UC; UC-010 reforça la seva pròpia evidència sense imposar una política global no auditada.
