@@ -634,7 +634,7 @@ final class HistoricalInvoiceInventoryService
         $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
 
         $relationStmt = $db->prepare(
-            'SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, FACTURA_RELACIONADA, IDPAG, VISIBLE_ALUMNE
+            'SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, FACTURA_RELACIONADA, IDPAG, DS_ORDER, VISIBLE_ALUMNE
              FROM fact_rels
              WHERE UUID_FACTURA = ?
              ORDER BY SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, ID'
@@ -658,7 +658,8 @@ final class HistoricalInvoiceInventoryService
         ];
         $lineFields = [
             'ORDRE', 'CONCEPTE', 'DETALL', 'QUANTITAT', 'PREU_UNITARI',
-            'IMPORT_BASE', 'DESC_PCT', 'DESC_IMPORT',
+            'IMPORT_BASE', 'DESC_ORIGEN', 'DESC_MODE', 'DESC_ID', 'DESC_CODI_PROMO',
+            'DESC_PCT', 'DESC_IMPORT', 'DESC_TEXT_VISIBLE', 'DESC_MOTIU_INTERN',
             'BASE_IMPOSABLE', 'IVA_REGIM', 'IVA_PCT', 'IVA_IMPORT',
             'INVERSIO_SUBJECTE_PASSIU', 'CAUSA_EXEMPCIO_NO_SUBJECTA',
             'RECARREC_EQUIVALENCIA_PCT', 'RECARREC_EQUIVALENCIA_IMPORT',
@@ -674,7 +675,7 @@ final class HistoricalInvoiceInventoryService
             'relations' => array_map(
                 fn (array $relation): array => $this->projectFields($relation, [
                     'SOURCE_TYPE', 'SOURCE_ID', 'RELATION_TYPE',
-                    'FACTURA_RELACIONADA', 'IDPAG', 'VISIBLE_ALUMNE',
+                    'FACTURA_RELACIONADA', 'IDPAG', 'DS_ORDER', 'VISIBLE_ALUMNE',
                 ]),
                 is_array($relations) ? $relations : []
             ),
