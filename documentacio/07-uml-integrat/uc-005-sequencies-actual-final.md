@@ -53,7 +53,8 @@ API->>H: HMAC + timestamp + request_id + replay
 H->>DB: claim internal_api_request
 H-->>API: actor autenticat
 API->>R74: resolve(event_uuid,factura,correction)
-R74->>DB: llegir FISCAL_CORRECTION_CLASSIFIED
+R74->>DB: llegir FISCAL_CORRECTION_CLASSIFIED + factura/font actual
+R74->>R74: policy + entorn + source fingerprint + estat AEAT + compatibilitat tipus
 R74-->>API: classificació immutable + correction fingerprint + source fingerprint
 API->>S: resolve(actor)
 S-->>API: scope preview/issue
@@ -241,7 +242,9 @@ J->>DB: COMPLETED
 sequenceDiagram
 autonumber
 participant Q as fiscal_queue
-participant W as SerialWorker
+participant W as FiscalQueueProcessor
+participant SG as RectificationSourceAeatSendGuard
+participant DB as SIF DB
 participant P as AeatPreflight
 participant T as SoapTransport
 participant E as EvidenceStore
@@ -250,7 +253,19 @@ W->>P: validar mode, endpoint, certificat, XSD, release gate
 P-->>W: ready
 W->>Q: claim head serial
 Q-->>W: snapshot AEAT immutable
-W->>T: enviar
+W->>SG: assertSendable(uuid_factura)
+SG->>DB: factura_rectificacio + original + registre + RECTIFICATION_CONFIRM
+alt no és R UC-005
+ SG-->>W: continuar
+else R UC-005 i font vigent
+ SG->>SG: ACCEPTED/ACCEPTED_WITH_ERRORS + source_fingerprint igual
+ SG-->>W: continuar
+else font rebutjada/divergent/mutada
+ SG--xW: conflict
+ W->>Q: REVIEW
+ Note over W,Q: obre UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED; no transport
+end
+W->>T: enviar només si guard OK
 T->>AEAT: SOAP mTLS
 AEAT-->>T: resposta
 T->>E: custodiar request/response
@@ -265,4 +280,4 @@ El worker AEAT transversal existeix. El que continua pendent per UC-005 és l'ev
 - **Implementat:** HMAC/replay, rols separats UC-074/UC-005, resolver/guard, preview/confirm, correction fingerprint + source fingerprint, validació policy/entorn, fingerprint de preview/confirm, `FOR UPDATE`, idempotència, atomicitat, auditoria, mapping AEAT central, jobs documentals i renderers PDF/XML/QR.
 - **Verificat prèviament:** baseline UC-005 57/57, inclosa concurrència.
 - **PR #218:** els workflows han fallat abans de qualsevol step i sense logs; cal una execució efectiva abans de considerar aquesta revalidació CI verda.
-- **Pendent:** classificador UC-074 genèric multi-via, perfils fiscals complexos, correcció de total zero, E2E documental/AEAT, CI executable i preproducció.
+- **Pendent:** classificador UC-074 genèric multi-via, perfils fiscals complexos, correcció de total zero, E2E documental/AEAT, CI executable i preproducció. La compatibilitat R5/origen i la revalidació de la font just abans del transport ja estan implementades fail-closed.
