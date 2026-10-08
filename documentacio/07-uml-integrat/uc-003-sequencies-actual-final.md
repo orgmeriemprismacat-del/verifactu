@@ -1,6 +1,6 @@
 # UC-003 — Diagrames de seqüència ACTUAL i FINAL
 
-**Data d'auditoria:** 07/10/2026  
+**Data d'auditoria:** 08/10/2026  
 **Objectiu:** separar el callback llegat síncron del circuit SIF asíncron i deixar explícits duplicats, retries, incidències i ownership del worker.
 
 ## 1. ACTUAL — web/callback llegat
@@ -238,11 +238,11 @@ else cobertura/invoice/import incompatible
 end
 ```
 
-**Estat de branca:** implementat per **CURS + cobertura UC-004**. La ruta valida una factura única, total contractual, línia d'inscripció i saldo pendent; admet parcials sense nova factura. `InvoiceService` rep el guard com a paràmetre fora del payload idempotent. Les **rutes competidores d'emissió** UC-004 i Redsys bloquegen el mateix mutex persistent `invoice_origin_guard` abans de seqüència/cadena fiscal; els IDs es deduplicen i s'ordenen numèricament per reduir deadlocks. Quan la cobertura UC-004 ja existeix, el cobrament no necessita tornar a adquirir el mutex d'emissió: bloqueja la fila UNIQUE d'`invoice_before_payment_coverage` amb `FOR UPDATE` i després factura/línia abans de calcular el saldo. La prova de contenció usa dues connexions MySQL amb `READ COMMITTED`, de manera que la garantia d'emissió no depèn d'un gap lock implícit.
+**Estat de branca:** implementat per **CURS + cobertura UC-004**. La ruta valida una factura única, total contractual, línia d'inscripció i saldo pendent; admet parcials sense nova factura. `InvoiceService` rep el guard com a paràmetre fora del payload idempotent. Les **rutes competidores d'emissió** UC-004 i Redsys bloquegen el mateix mutex persistent `invoice_origin_guard` abans de seqüència/cadena fiscal; els IDs es deduplicen i s'ordenen numèricament per reduir deadlocks. Quan la cobertura UC-004 ja existeix, el resolver també bloqueja `invoice_origin_guard` i la fila UNIQUE d'`invoice_before_payment_coverage` dins la mateixa transacció abans de validar factura/línia/saldo i registrar el CHARGE amb `registerPaymentInTransaction()`. La prova de contenció usa dues connexions MySQL amb `READ COMMITTED`, de manera que la garantia d'emissió no depèn d'un gap lock implícit.
 
 ## 9. Estat
 
 **DOCUMENTAT:** recorregut ACTUAL, candidat, recepció FINAL, worker, duplicat, errors, fencing i cas de factura prèvia.  
 **IMPLEMENTAT:** seqüències 3–8 al codi SIF per CURS/UC-004, inclosos hardening del worker, cobrament sobre factura prèvia, parcials, binding estricte d'identitat Redsys i mutex durable d'origen.  
 **VERIFICAT:** el PR #156 aporta evidència històrica del hardening i de la contenció MySQL. La reconciliació 07/10 requereix una execució nova efectiva; els jobs actuals acaben abans de qualsevol step.  
-**PENDENT:** verificar la seqüència 8 al CI i a preproducció; generalitzar només si el contracte de PACK/GRUP/REGAL/USOC ho requereix; cutover, cron/monitoratge i evidència operativa.
+**PENDENT:** verificar la seqüència 8 al CI i a preproducció; PACK/GRUP/USOC ja fallen tancat davant solapament UC-004 i només resta decidir si necessiten reutilització funcional multiorigen; REGAL no comparteix origen `INSCRIPCIO`; cutover i evidència operativa real del worker continuen pendents.
