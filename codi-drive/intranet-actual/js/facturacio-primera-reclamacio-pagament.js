@@ -127,13 +127,15 @@ function confirmaReclamacio() {
 				method: "POST",
 				data: {
 					idInsc : idInsc,
-					csrfToken : claimCsrfToken()
+					csrfToken : claimCsrfToken(),
+					requestId : claimMutationRequestId('FIRST', idInsc)
 				},
 				dataType: "html"
 			});
 
 			upd.done(function( res ) {
 				if ( res.toLowerCase().includes("error") ) {
+					claimMutationReset('FIRST', idInsc);
 					msgsError += "<p>Hi ha hagut un error a l'hora d'actualitzar el registre <strong>"+idInsc+"</strong></p>";
 				}
 
@@ -156,6 +158,7 @@ function confirmaReclamacio() {
 			});
 
 			upd.fail(function( jqXHR, textStatus, errorThrown ) {
+				claimMutationReset('FIRST', idInsc);
 				rerrorFunction( jqXHR, textStatus, errorThrown,
 					"Hi ha hagut algun error a l'hora d'actualitzar reclamacions': " );
 			});
