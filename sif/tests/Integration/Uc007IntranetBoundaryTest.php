@@ -11,7 +11,7 @@ final class Uc007IntranetBoundaryTest
         $page = $this->readIntranet('alumnes-factura.php');
         $js = $this->readIntranet('js/alumnes-factura.js');
 
-        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.6', $page);
+        Assert::stringContainsString('/js/alumnes-factura.js?ver=1.7', $page);
         if (str_contains($page, 'SIF_INVOICE_QUERY_UI_ENABLED')) {
             Assert::fail('Obsolete no-op UC-007 UI flag must not remain in the page template.');
         }
@@ -56,7 +56,7 @@ final class Uc007IntranetBoundaryTest
         $listStart = strpos($js, 'function cercarUSuari(');
         $listEnd = strpos($js, 'function mostrarModalConsultaInformacio(', $listStart === false ? 0 : $listStart);
         $detailStart = $listEnd;
-        $detailEnd = strpos($js, "/*Si es clica el botó d'.editar-apartat'", $detailStart === false ? 0 : $detailStart);
+        $detailEnd = strpos($js, 'function mostrarModalPrevisualitzaFactura(', $detailStart === false ? 0 : $detailStart);
 
         if ($listStart === false || $listEnd === false || $detailEnd === false) {
             Assert::fail('Could not isolate UC-007 legacy consultation functions.');
@@ -70,6 +70,11 @@ final class Uc007IntranetBoundaryTest
         if (str_contains($detailFragment, 'guardarDadesFactura_Factures.php')
             || str_contains($detailFragment, "on('click', '.save-result'")) {
             Assert::fail('UC-007 consultation must not bind legacy invoice editing.');
+        }
+        foreach (['function editarApartat(', 'function cancelEditarApartat(', 'function campBuit('] as $deadEditor) {
+            if (str_contains($js, $deadEditor)) {
+                Assert::fail('UC-007 canonical invoice JS must not retain dead legacy editor helper: ' . $deadEditor);
+            }
         }
     }
 
