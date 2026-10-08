@@ -6,10 +6,14 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $root = __DIR__;
+$environmentRaw = getenv('SIF_ENV');
+if ($environmentRaw === false || trim((string) $environmentRaw) === '') {
+    $environmentRaw = getenv('PRISMA_ENV');
+}
+$environmentDeclared = $environmentRaw !== false
+    && trim((string) $environmentRaw) !== '';
 $environment = strtoupper(trim((string) (
-    getenv('SIF_ENV')
-        ?: getenv('PRISMA_ENV')
-        ?: 'local'
+    $environmentDeclared ? $environmentRaw : 'local'
 )));
 $qualifiedEnvironment = in_array(
     $environment,
@@ -44,6 +48,8 @@ $invoiceJs = readTextFile($root . '/js/alumnes-factura.js');
 $studentJs = readTextFile($root . '/js/alumnes-mostrar-alumne.js');
 
 $checks = [
+    'environment_declared' => $environmentDeclared,
+    'environment_supported' => supportedEnvironment($environment),
     'uc007_query_flag_declared' => validBooleanEnv($queryFlagRaw),
     'uc080_document_flag_declared' => validBooleanEnv($documentFlagRaw),
     'invoice_query_api_url_configured' => $invoiceApiUrl !== '',
@@ -210,6 +216,25 @@ function readTextFile(string $path): string
     return $contents;
 }
 
+
+function supportedEnvironment(string $environment): bool
+{
+    return in_array(
+        strtoupper(trim($environment)),
+        [
+            'LOCAL',
+            'DEV',
+            'DEVELOPMENT',
+            'TEST',
+            'PRE',
+            'PREPROD',
+            'PREPRODUCTION',
+            'PROD',
+            'PRODUCTION',
+        ],
+        true
+    );
+}
 
 function expectedPayHost(string $environment): ?string
 {
