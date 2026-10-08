@@ -9239,8 +9239,20 @@ class Intranet
 					$paymentObsProjectada,
 					$targetEnrollmentId
 				);
-				$stmt->execute();
+				if ( !$stmt->execute() ) {
+					$conWeb->closeStmt();
+					throw new Exception(
+						'No s\'ha pogut escriure la projecció econòmica SIF',
+						409
+					);
+				}
 				$conWeb->closeStmt();
+				if ( $conWeb->affectedRows() !== 1 ) {
+					throw new Exception(
+						'La projecció econòmica SIF no ha actualitzat exactament una inscripció',
+						409
+					);
+				}
 			}
 			else {
 				throw new Exception(
