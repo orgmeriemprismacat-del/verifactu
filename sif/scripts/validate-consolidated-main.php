@@ -18,10 +18,32 @@ if (count($argv) > 2 || !in_array($argv[1] ?? '', ['', '--run-tests'], true)) {
 $runTests = ($argv[1] ?? '') === '--run-tests';
 $sifRoot = dirname(__DIR__);
 $repoRoot = dirname($sifRoot);
+$gitRevision = 'unavailable';
+$gitDirty = null;
+$git = static function (array $args) use ($repoRoot): ?string {
+    $process = @proc_open(array_merge(['git', '-C', $repoRoot], $args),
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $repoRoot);
+    if (!is_resource($process)) {
+        return null;
+    }
+    fclose($pipes[0]);
+    $out = trim((string) stream_get_contents($pipes[1]));
+    stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return proc_close($process) === 0 ? $out : null;
+};
+$sha = $git(['rev-parse', 'HEAD']);
+if ($sha !== null && preg_match('/^[a-f0-9]{40}$/D', $sha)) {
+    $gitRevision = $sha;
+    $gitDirty = ($git(['status', '--porcelain']) !== '');
+}
 $report = [
     'scope' => 'SIF integrated UC-014, UC-015, UC-016, UC-017, UC-019',
     'timestamp_utc' => gmdate('c'),
     'php' => PHP_VERSION,
+    'commit' => $gitRevision,
+    'working_tree_dirty' => $gitDirty,
     'mode' => $runTests ? 'isolated_mysql_suite' : 'static_only',
     'production_authorized' => false,
     'deployment_performed' => false,
@@ -144,6 +166,12 @@ foreach ($phpFiles as $path) {
     }
 }
 $report['syntax']['checked'] = count($phpFiles);
+// Hash the exact PHP sources being linted, including any uncommitted local edits.
+$report['source_hashes_sha256'] = [];
+foreach ($phpFiles as $path) {
+    $report['source_hashes_sha256'][str_replace('\\', '/', substr($path, strlen($repoRoot) + 1))]
+        = hash_file('sha256', $path);
+}
 $staticOk = $phpFiles !== [] && $report['syntax']['failed'] === []
     && !in_array(false, $report['checks'], true);
 
@@ -212,6 +240,7 @@ $path = $evidenceDir . '/consolidated-' . gmdate('Ymd-His')
     . '-' . bin2hex(random_bytes(4)) . '.json';
 file_put_contents($path,
     json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+echo 'Commit: ' . $gitRevision . ($gitDirty ? ' (dirty worktree)' : '') . PHP_EOL;
 echo 'Static checks: ' . count(array_filter($report['checks'], static fn ($v): bool => !$v))
     . ' failed; PHP lint: ' . count($report['syntax']['failed'])
     . ' failed / ' . $report['syntax']['checked'] . ' files' . PHP_EOL;
