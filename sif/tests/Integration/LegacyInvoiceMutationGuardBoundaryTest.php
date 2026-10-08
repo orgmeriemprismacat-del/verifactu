@@ -92,6 +92,36 @@ final class LegacyInvoiceMutationGuardBoundaryTest
         }
     }
 
+    public function testRejectsMalformedSuccessResponseInsteadOfAllowingLegacyMutation(): void
+    {
+        $previousGuard = getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
+        $previousQuery = getenv('SIF_UC007_QUERY_ENABLED');
+
+        try {
+            putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1');
+            putenv('SIF_UC007_QUERY_ENABLED=1');
+
+            foreach ([
+                ['_http_status' => 200],
+                ['_http_status' => 200, 'results' => 'invalid'],
+                ['_http_status' => 200, 'results' => ['invoice' => []]],
+            ] as $malformed) {
+                $guard = new \SifLegacyInvoiceMutationGuard(
+                    new LegacyInvoiceMutationGuardFakeClient($malformed)
+                );
+
+                Assert::throws(
+                    \RuntimeException::class,
+                    fn () => $guard->assertLegacyRelationAllowed($this->user(), 700),
+                    503
+                );
+            }
+        } finally {
+            $this->restoreEnv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $previousGuard);
+            $this->restoreEnv('SIF_UC007_QUERY_ENABLED', $previousQuery);
+        }
+    }
+
     public function testDisabledGuardLeavesLegacyPathUnchanged(): void
     {
         $previousGuard = getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
