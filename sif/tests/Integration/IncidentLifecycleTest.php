@@ -222,6 +222,44 @@ final class IncidentLifecycleTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
+    public function testActionRetryCanUseNewCorrelationMetadataWithoutChangingBusinessIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->manager();
+
+        $opened = $service->open($actor, [
+            'type' => 'TRACE_RETRY',
+            'message' => 'Action retry trace metadata test',
+            'reason_code' => 'TEST_OPEN',
+            'idempotency_key' => 'TEST|UC08|TRACE-RETRY|OPEN',
+        ]);
+
+        $payload = [
+            'assignee_id' => 'operator-2',
+            'reason_code' => 'TRIAGE',
+            'correlation_id' => 'TRACE-CORRELATION-A',
+            'idempotency_key' => 'TEST|UC08|TRACE-RETRY|ASSIGN',
+        ];
+
+        $first = $service->assign($actor, $opened['incident_id'], $payload);
+        $second = $service->assign($actor, $opened['incident_id'], array_merge(
+            $payload,
+            ['correlation_id' => 'TRACE-CORRELATION-B']
+        ));
+
+        Assert::same(false, $first['reused']);
+        Assert::same(true, $second['reused']);
+        Assert::same($first['uuid_action'], $second['uuid_action']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE IDEMPOTENCY_KEY = 'TEST|UC08|TRACE-RETRY|ASSIGN'"
+            )->fetchColumn()
+        );
+    }
+
     public function testMultiRoleManagerJournalRecordsEffectiveManageRole(): void
     {
         $db = TestDatabase::fresh();
