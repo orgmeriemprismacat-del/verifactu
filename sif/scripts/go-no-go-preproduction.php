@@ -197,6 +197,9 @@ $checks = [
         'scripts/process-manual-pack.php',
     ]),
     'redsys_group_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/GroupPaymentCommercialStager.php',
+        'src/Service/RedsysGroupPaymentIntentService.php',
+        'src/Service/GroupLegacyPaymentSyncService.php',
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
         'src/Service/RedsysGroupInvoiceService.php',
