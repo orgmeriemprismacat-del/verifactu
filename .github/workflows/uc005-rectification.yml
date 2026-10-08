@@ -28,6 +28,7 @@ on:
       - "sif/src/Repository/SifAuditEventRepository.php"
       - "sif/src/Repository/OperationalEventRepository.php"
       - "sif/public/api/factures/rectify.php"
+      - "sif/public/api/factures/query.php"
       - "sif/public/api/factures/classify-correction.php"
       - "sif/scripts/preflight-rectification.php"
       - "sif/scripts/verify-uc005-preproduction.php"
@@ -131,6 +132,7 @@ jobs:
           php -l sif/src/Repository/FiscalCorrectionDecisionRepository.php
           php -l sif/src/Repository/InvoiceReadRepository.php
           php -l sif/public/api/factures/rectify.php
+          php -l sif/public/api/factures/query.php
           php -l sif/public/api/factures/classify-correction.php
           php -l sif/scripts/preflight-rectification.php
           php -l sif/scripts/verify-uc005-preproduction.php
