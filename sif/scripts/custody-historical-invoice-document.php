@@ -64,10 +64,30 @@ try {
         }
 
         $sourceFile = (string) $args['source_file'];
-        $rawDocument = file_get_contents($sourceFile);
-        if (!is_string($rawDocument) || $rawDocument === '') {
+        if (is_link($sourceFile)) {
+            throw SifException::validation(
+                'Production historical custody source must not be a symlink'
+            );
+        }
+        $realSource = realpath($sourceFile);
+        $maxDocumentBytes = (int) ($config['documents']['max_bytes'] ?? 20971520);
+        $sourceSize = $realSource === false ? false : filesize($realSource);
+        if ($realSource === false
+            || !is_file($realSource)
+            || !is_readable($realSource)
+            || $sourceSize === false
+            || $sourceSize < 1
+            || $sourceSize > $maxDocumentBytes
+        ) {
+            throw SifException::validation(
+                'Production historical custody source size or path is invalid'
+            );
+        }
+
+        $rawDocument = file_get_contents($realSource);
+        if (!is_string($rawDocument) || strlen($rawDocument) !== (int) $sourceSize) {
             throw SifException::unavailable(
-                'Historical custody source bytes are unavailable'
+                'Historical custody source bytes are unavailable or changed while reading'
             );
         }
         $documentHash = hash('sha256', $rawDocument);
