@@ -356,8 +356,8 @@ final class FiscalCorrectionClassifier
         }
 
         $limits = [
-            'name' => 180,
-            'nif' => 20,
+            'name' => 120,
+            'nif' => 9,
             'address' => 180,
             'cp' => 10,
             'city' => 120,
@@ -387,11 +387,16 @@ final class FiscalCorrectionClassifier
             if (mb_strlen($value, 'UTF-8') > $maxLength) {
                 throw SifException::validation('UC-074 billing field is too long: ' . $field);
             }
-            $normalized[$field] = $field === 'country' ? strtoupper($value) : $value;
+            $normalized[$field] = in_array($field, ['country', 'nif'], true)
+                ? strtoupper($value)
+                : $value;
         }
 
         if (($normalized['name'] ?? '') === '' || ($normalized['nif'] ?? '') === '') {
             throw SifException::validation('UC-074 corrected billing requires name and NIF');
+        }
+        if (preg_match('/^[A-Z0-9]{9}$/D', $normalized['nif']) !== 1) {
+            throw SifException::validation('Invalid UC-074 corrected billing NIF');
         }
 
         return $normalized;
