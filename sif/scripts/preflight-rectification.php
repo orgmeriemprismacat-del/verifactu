@@ -99,6 +99,9 @@ $checks = [
     'uc074_classifier_available' => class_exists(
         \Prisma\Sif\Service\FiscalCorrectionClassifier::class
     ),
+    'uc074_scope_resolver_available' => class_exists(
+        \Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver::class
+    ),
     'aeat_system_name_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['system_name'] ?? '')) !== '',
     'aeat_system_id_configured' => !$qualifiedEnvironment
