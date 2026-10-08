@@ -40,8 +40,9 @@ try {
     $db = ConnectionFactory::make($config);
 
     $stmt = $db->prepare(
-        'SELECT ID, UUID_INCIDENT, TIPUS_INCIDENCIA, SOURCE_TYPE, ESTAT, ASSIGNED_TO,
-                CORRELATION_ID, RESOLVED_AT, RESOLUTION_NOTES, CLOSURE_CRITERIA
+        'SELECT ID, UUID_INCIDENT, TIPUS_INCIDENCIA, SOURCE_TYPE, SOURCE_ID,
+                IDEMPOTENCY_KEY, ESTAT, ASSIGNED_TO, CORRELATION_ID,
+                RESOLVED_AT, RESOLUTION_NOTES, CLOSURE_CRITERIA
          FROM errors_verifactu
          WHERE ID = ?
          LIMIT 1'
@@ -57,6 +58,7 @@ try {
             'uuid_incident' => (string) $incident['UUID_INCIDENT'],
             'type' => (string) $incident['TIPUS_INCIDENCIA'],
             'source_type' => (string) ($incident['SOURCE_TYPE'] ?? ''),
+            'source_id' => (string) ($incident['SOURCE_ID'] ?? ''),
             'status' => (string) $incident['ESTAT'],
             'correlation_id' => (string) ($incident['CORRELATION_ID'] ?? ''),
         ];
@@ -64,6 +66,32 @@ try {
         $result['checks']['synthetic_manager_incident'] =
             strtoupper((string) $incident['TIPUS_INCIDENCIA']) === 'UC008_E2E_MANAGER'
             && strtoupper((string) ($incident['SOURCE_TYPE'] ?? '')) === 'UC008_E2E';
+
+        $sourceId = trim((string) ($incident['SOURCE_ID'] ?? ''));
+        $expectedCorrelation = 'UC008-E2E-MANAGER:' . $sourceId;
+        $expectedIdempotencyKey = 'UC008|MANAGER-E2E|' . $sourceId;
+        $result['checks']['synthetic_prepare_source_id_valid'] =
+            $sourceId !== ''
+            && strlen($sourceId) <= 80
+            && preg_match('/^[A-Za-z0-9._:-]+$/D', $sourceId) === 1;
+        $result['checks']['synthetic_prepare_correlation_exact'] =
+            $result['checks']['synthetic_prepare_source_id_valid']
+            && hash_equals(
+                $expectedCorrelation,
+                (string) ($incident['CORRELATION_ID'] ?? '')
+            );
+        $result['checks']['synthetic_prepare_idempotency_exact'] =
+            $result['checks']['synthetic_prepare_source_id_valid']
+            && hash_equals(
+                $expectedIdempotencyKey,
+                (string) ($incident['IDEMPOTENCY_KEY'] ?? '')
+            );
+        $result['checks']['synthetic_prepare_contract'] =
+            $result['checks']['synthetic_manager_incident']
+            && $result['checks']['synthetic_prepare_source_id_valid']
+            && $result['checks']['synthetic_prepare_correlation_exact']
+            && $result['checks']['synthetic_prepare_idempotency_exact'];
+
         $result['checks']['incident_resolved'] = (string) $incident['ESTAT'] === 'RESOLVED';
         $result['checks']['assignee_present'] = trim((string) ($incident['ASSIGNED_TO'] ?? '')) !== '';
         $result['checks']['resolved_at_present'] = trim((string) ($incident['RESOLVED_AT'] ?? '')) !== '';
@@ -121,6 +149,10 @@ try {
     } else {
         foreach ([
             'synthetic_manager_incident',
+            'synthetic_prepare_source_id_valid',
+            'synthetic_prepare_correlation_exact',
+            'synthetic_prepare_idempotency_exact',
+            'synthetic_prepare_contract',
             'incident_resolved',
             'assignee_present',
             'resolved_at_present',
