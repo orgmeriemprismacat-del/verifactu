@@ -119,7 +119,7 @@ try {
         );
         setcookie('grouped_payment_access', $upgradedToken, [
             'expires' => time() + 86400,
-            'path' => '/ajax/',
+            'path' => '/ajax/mostrar_pagina_pagament_grup_automatic.php',
             'secure' => true,
             'httponly' => true,
             'samesite' => 'Strict',
