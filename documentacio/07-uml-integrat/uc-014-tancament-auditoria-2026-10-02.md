@@ -4,7 +4,7 @@
 
 **Data:** 02/10/2026  
 **Cas:** UC-014 · Comprar curs normal per Redsys  
-**Estat:** **AUDITORIA TANCADA · IMPLEMENTACIÓ TANCADA · ACCEPTACIÓ OPERATIVA PENDENT**
+**Estat històric a 02/10/2026:** **AUDITORIA TANCADA · IMPLEMENTACIÓ TANCADA · ACCEPTACIÓ OPERATIVA PENDENT**. **Estat vigent:** substituït per la reauditoria 08/10 i el PR #227 en draft.
 
 ## 1. Abast tancat
 
@@ -33,4 +33,4 @@ Evidència històrica del gate específic: **125 passed / 0 failed**.
 
 Vegeu [Reconciliació neta CI UC-014 — 04/10](uc-014-reconciliacio-ci-main-2026-10-04.md).
 
-L'estat continua sent **AUDITORIA TANCADA · IMPLEMENTACIÓ TANCADA · ACCEPTACIÓ OPERATIVA PENDENT**.
+Aquest era l'estat del 02/10. Des del 08/10 queda **SUPERSEDIT** per la reauditoria de frontera: nucli SIF implementat, hardening P1 al PR #227 i reexecució efectiva del gate encara pendent.
