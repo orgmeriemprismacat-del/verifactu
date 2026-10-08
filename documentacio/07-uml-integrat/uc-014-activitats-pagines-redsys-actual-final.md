@@ -255,9 +255,12 @@ start
 :Validar signatura criptogràfica;
 :Localitzar intenció per DS_ORDER;
 :Comparar import, moneda, terminal i identitat;
-if (Callback autoritzat arriba per primer cop amb intenció CURS expirada?) then (Sí)
-  :CONFLICT + incidència / revisió manual;
+if (Callback autoritzat arriba amb intenció CURS expirada?) then (Sí)
+  :Persistir/reutilitzar notificació REVIEW;
+  :Obrir/reutilitzar incidència REDSYS_CALLBACK_LATE_AUTHORIZED;
+  :Bloquejar nous checkouts del mateix SOURCE_ID;
   :No encolar ni facturar;
+  :Retornar HTTP tècnic idempotent;
   stop
 endif
 if (No coincideix?) then (Sí)
@@ -265,8 +268,8 @@ if (No coincideix?) then (Sí)
   :No facturar ni registrar CHARGE;
   stop
 endif
-:Persistir/reutilitzar notificació VALIDATED;
-:Encolar/reutilitzar job;
+:Persistir/reutilitzar notificació VALIDATED només si l'intent és vigent;
+:Encolar/reutilitzar job només per VALIDATED;
 :Retornar HTTP tècnic;
 :Cap factura al procés HTTP del callback;
 stop
@@ -404,6 +407,7 @@ start
 :Buscar notificació/intenció;
 if (Equivalent?) then (Sí)
   :Reutilitzar notificació/job/factura/pagament/EXTERNAL_ALLOCATION;
+  :Si era callback tardà, reutilitzar REVIEW + incidència sense job;
   :No crear segon ingrés ni segon moviment de fons;
 else (No)
   :CONFLICT + incidència;
