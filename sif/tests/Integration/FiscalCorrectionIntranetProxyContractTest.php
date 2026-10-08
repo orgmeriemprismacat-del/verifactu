@@ -87,6 +87,9 @@ final class FiscalCorrectionIntranetProxyContractTest
         Assert::stringContainsString('uc074-invoice-type', $javascript);
         Assert::stringContainsString('uc074-mode', $javascript);
         Assert::stringContainsString('Aprovar classificació RECTIFICATION', $javascript);
+        Assert::stringContainsString("iva_regim || '').toUpperCase() === 'EXEMPT'", $javascript);
+        Assert::stringContainsString('perfil simple exempt suportat', $javascript);
+        Assert::stringContainsString('desglossament explícit', $javascript);
 
         $uc005Start = strpos($javascript, 'function uc005RenderRectificationPanel');
         $uc005End = strpos($javascript, 'function uc005BindRectificationPanel');
