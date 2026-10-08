@@ -227,6 +227,16 @@ final class CourseChangeRepository
         }
 
         $status = strtoupper((string) $row['STATUS']);
+        $storedTarget = (int) ($row['TARGET_ENROLLMENT_ID'] ?? 0);
+        if ($targetEnrollmentId !== null
+            && $storedTarget > 0
+            && $storedTarget !== $targetEnrollmentId
+        ) {
+            throw SifException::conflict(
+                'Course change target enrollment cannot change after economic reservation'
+            );
+        }
+
         if (!in_array($status, $allowedFrom, true)) {
             if ($status === $to) {
                 return;
