@@ -297,6 +297,40 @@ final class FiscalCorrectionClassifierTest
         );
     }
 
+    public function testMoneyNormalizationIsExactAndRejectsExcessPrecision(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC074|CLASSIFY|DECIMAL-EXACT',
+        ]));
+
+        $normalized = $this->correction();
+        $normalized['amount'] = '-40.5';
+
+        $result = $this->classifier($db)->approveRectification(
+            $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a010'),
+            $issued['uuid_factura'],
+            $normalized,
+            $this->approval()
+        );
+
+        Assert::same('-40.50', $result['correction']['amount']);
+
+        $tooPrecise = $this->correction();
+        $tooPrecise['amount'] = '-40.005';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->classifier($db)->approveRectification(
+                $this->actor('7bbdfe22-4e6d-4aa2-97fb-115451c7a011'),
+                $issued['uuid_factura'],
+                $tooPrecise,
+                $this->approval()
+            ),
+            422
+        );
+    }
+
     public function testDoesNotApproveCorrectionThatUc005CannotExecute(): void
     {
         $db = TestDatabase::fresh();
