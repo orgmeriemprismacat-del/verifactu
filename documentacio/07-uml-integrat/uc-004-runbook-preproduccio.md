@@ -47,6 +47,7 @@ Executar i conservar la sortida completa:
 php sif/scripts/run-migrations.php
 php sif/scripts/preflight-invoice-before-payment.php
 php sif/scripts/preflight-invoice-before-payment-from-legacy.php
+php sif/scripts/audit-cross-channel-origin-coverage.php
 php sif/scripts/go-no-go-preproduction.php
 ```
 
@@ -73,6 +74,7 @@ Han de ser `true` com a mínim:
 - `zbarimg`;
 - Dompdf;
 - `invoice_before_payment_circuit_present`;
+- `invoice_before_payment_cross_channel_audit_present`;
 - `invoice_before_payment_document_runtime_verifier_present`;
 - `invoice_before_payment_concurrency_evidence_present`;
 - `invoice_before_payment_payment_workspace_evidence_present`.
