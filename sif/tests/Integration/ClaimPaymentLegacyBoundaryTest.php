@@ -130,4 +130,121 @@ PHP;
         }
     }
 
+
+    public function testLegacyClaimPagesLoadDurableMutationHelper(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        foreach ([
+            'facturacio-primera-reclamacio-pagament.php',
+            'facturacio-recordatori-pagament-final.php',
+            'facturacio-reclamacio-final.php',
+            'facturacio-control-morosos.php',
+        ] as $file) {
+            $php = file_get_contents(
+                $root . '/codi-drive/intranet-actual/' . $file
+            );
+
+            if ($php === false) {
+                Assert::fail('Unable to read ' . $file);
+            }
+
+            Assert::stringContainsString(
+                '/js/claim-legacy-mutation.js',
+                $php
+            );
+        }
+    }
+
+    public function testLegacyClaimJavascriptSendsDurableRequestId(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        $expectations = [
+            'facturacio-primera-reclamacio-pagament.js' => 'FIRST',
+            'facturacio-recordatori-pagament-final.js' => 'COURSE_END',
+            'facturacio-reclamacio-final.js' => 'FINAL',
+            'facturacio-control-morosos.min.js' => 'DEFAULTER',
+        ];
+
+        foreach ($expectations as $file => $stage) {
+            $js = file_get_contents(
+                $root . '/codi-drive/intranet-actual/js/' . $file
+            );
+
+            if ($js === false) {
+                Assert::fail('Unable to read ' . $file);
+            }
+
+            Assert::stringContainsString('requestId', $js);
+            Assert::stringContainsString(
+                'claimMutationRequestId(',
+                $js
+            );
+            Assert::stringContainsString($stage, $js);
+        }
+
+        $helper = file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/claim-legacy-mutation.js'
+        );
+        if ($helper === false) {
+            Assert::fail('Unable to read claim legacy mutation helper');
+        }
+
+        Assert::stringContainsString('randomUuidV4', $helper);
+        Assert::stringContainsString('claimMutationReset', $helper);
+        Assert::stringContainsString('csrf-token-claim-payment', $helper);
+    }
+
+    public function testLegacyClaimMutationEndpointsUseDurableSifExecutor(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        foreach ([
+            'updDadesPrimeraReclamacio.php',
+            'updDadesRecordatoriPagament.php',
+            'updLastClaimPay.php',
+            'updEntityClaimPayDefaulter.php',
+            'updAlumnNoCertClaimPayDefaulter.php',
+            'updAlumnCertClaimPayDefaulter.php',
+        ] as $file) {
+            $php = file_get_contents(
+                $root . '/codi-drive/intranet-actual/ajax/facturacio/' . $file
+            );
+
+            if ($php === false) {
+                Assert::fail('Unable to read ' . $file);
+            }
+
+            Assert::stringContainsString(
+                'ClaimLegacyMutationExecutor::execute',
+                $php
+            );
+            Assert::stringContainsString(
+                "$_POST['requestId']",
+                $php
+            );
+        }
+
+        $executor = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ClaimLegacyMutationExecutor.php'
+        );
+        if ($executor === false) {
+            Assert::fail('Unable to read ClaimLegacyMutationExecutor.php');
+        }
+
+        Assert::stringContainsString(
+            'SIF_DEBT_CLAIM_LIFECYCLE_ENABLED',
+            $executor
+        );
+        Assert::stringContainsString(
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+            $executor
+        );
+        Assert::stringContainsString(
+            'LEGACY_DIRECT_SMTP',
+            $executor
+        );
+    }
+
 }
