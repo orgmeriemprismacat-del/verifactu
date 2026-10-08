@@ -83,6 +83,11 @@ final class InvoiceBeforePaymentLegacyScriptsTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacyIntranet($config)', $source);
         Assert::stringContainsString('invoice_before_payment_coverage', $source);
+        Assert::stringContainsString('InvoiceBeforePaymentCoverageAuditService', $source);
+        Assert::stringContainsString('uc004_coverage_complete', $source);
+        Assert::stringContainsString('uc004_coverage_not_orphaned', $source);
+        Assert::stringContainsString('uc004_coverage_idempotency_matches', $source);
+        Assert::stringContainsString('coverage_audit', $source);
         Assert::stringContainsString("tableExists($sifDb, 'factura')", $source);
         Assert::stringContainsString("tableExists($sifDb, 'fact_rels')", $source);
         Assert::stringContainsString('inscripcions', $source);
