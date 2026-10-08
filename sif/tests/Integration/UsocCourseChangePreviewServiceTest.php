@@ -140,6 +140,36 @@ final class UsocCourseChangePreviewServiceTest
 
         Assert::same(2, $invoiceCount);
         Assert::same(2, $paymentCount);
+
+        $db->prepare(
+            "UPDATE factura SET ESTAT_FACTURA = 'RECTIFIED' WHERE UUID_FACTURA = ?"
+        )->execute([$student['uuid_factura']]);
+
+        $review = $service->preview(
+            $db,
+            891,
+            991,
+            [
+                'target_standard_course_amount' => '120.00',
+                'target_student_course_amount' => '90.00',
+                'management_fee' => '5.00',
+            ]
+        );
+
+        Assert::same(true, $review['requires_review']);
+        Assert::same(false, $review['can_execute']);
+        Assert::same('REVIEW_REQUIRED', $review['execution_status']);
+        Assert::same(null, $review['fund_plan']);
+        Assert::same(
+            true,
+            in_array(
+                'student:INVOICE_ALREADY_RECTIFIED_OR_CANCELLED',
+                $review['review_reasons'],
+                true
+            )
+        );
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
     public function testRejectsPreviewWhenNoUsocOrchestrationExists(): void
