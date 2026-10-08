@@ -339,7 +339,7 @@
         }
         var available = Number.parseFloat(balance.available || '0');
         var due = Number.parseFloat(impact.amount_due || '0');
-        if (available > 0 && due > 0) {
+        if (available > 0 && due > 0 && result.invoice_resolution === 'ONE') {
             var creditSelect = $('<select>', {id: 'uc071-credit-uuid', 'class': 'form-select mb-2'}).append(
                 $('<option>', {value: ''}).text('Sense compensació')
             );
@@ -362,6 +362,12 @@
                     value: '0.00',
                     'class': 'form-control'
                 })
+            );
+        }
+        if (available > 0 && due > 0 && result.invoice_resolution !== 'ONE') {
+            resolution.append(
+                $('<div>', {'class': 'alert alert-warning mt-2 mb-0'})
+                    .text('Hi ha saldo disponible, però no es pot compensar en aquest canvi fins que existeixi un context de factura SIF únic i traçable.')
             );
         }
         if (resolution.children().length) {
