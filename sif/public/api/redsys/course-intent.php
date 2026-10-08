@@ -75,7 +75,9 @@ try {
             $intentService,
             new UuidGenerator()
         ),
-        new LegacyPrismaStudentPriceSnapshotResolver()
+        new LegacyPrismaStudentPriceSnapshotResolver(),
+        null,
+        (int) (($config['redsys']['course_intent_ttl_seconds'] ?? 1800))
     );
 
     JsonResponse::send([
