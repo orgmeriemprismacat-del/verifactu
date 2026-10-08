@@ -322,6 +322,20 @@ Requereix:
 **Classificació temporal:** `AUDIT_PACKAGE_COMPLETE / CODE_GAPS_RECONCILED / CURRENT_HEAD_CI_NOT_EXECUTED / OPERATIONAL_EVIDENCE_PENDING`.
 
 
+## 11. Evidència CI dedicada 08/10/2026
+
+S'ha afegit:
+- `sif/tests/run-uc003-tests.php`, que carrega la suite de tests i executa les classes Redsys més els contractes UC-004/go-no-go rellevants;
+- `.github/workflows/uc003-sif-checks.yml`, workflow MySQL 8.4 + PHP 8.4 específic d'UC-003.
+
+El workflow **UC-003 Redsys async checks** s'ha activat al PR #211. El job `uc003-tests` finalitza abans del checkout amb:
+- `runner_id = 0`;
+- `runner_name = ""`;
+- label sol·licitada `ubuntu-latest`;
+- `steps = []`.
+
+Això acredita un bloqueig d'assignació/executabilitat d'Actions anterior al codi. No és evidència que els tests passin ni que fallin.
+
 ## 11. Revalidació executiva 08/10/2026
 
 | Àrea | Documentat | Implementat | Verificat | Pendent |
@@ -335,6 +349,6 @@ Requereix:
 | JS candidat | sí | sí | contract-test afegit | evidència desplegament |
 | Worker runtime | sí | health + service/timer + runbook | contrast estàtic | instal·lació/observació real |
 | Cutover/drain | sí | guards implementats | proves de frontera | execució real |
-| CI SHA actual | sí | n/a | **no executat efectivament**: jobs acaben abans de steps | desbloquejar Actions i reexecutar |
+| CI SHA actual | sí, inclòs workflow UC-003 dedicat | n/a | **no executat efectivament**: `runner_id=0`, `steps=[]` | desbloquejar assignació de runner i reexecutar |
 
 **Conclusió 08/10:** els buits de codi identificats en aquesta auditoria queden reconciliats o fail-closed. El bloqueig per declarar UC-003 entregable ja és principalment d'**evidència executable/operativa**, no d'arquitectura bàsica.
