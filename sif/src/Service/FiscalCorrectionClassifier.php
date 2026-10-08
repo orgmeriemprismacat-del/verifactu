@@ -208,6 +208,7 @@ final class FiscalCorrectionClassifier
                 'changeset' => [
                     'classification' => $classification,
                     'correction_fingerprint' => $fingerprint,
+                    'source_fingerprint' => $sourceFingerprint,
                     'correction' => $correction,
                     'approval' => [
                         'mode' => 'HUMAN_AUTHORIZED',
