@@ -69,6 +69,20 @@ final class RedsysPackPaymentIntentServiceTest
         Assert::same($first['uuid_operation'], $second['uuid_operation']);
         Assert::same($first['uuid_intent'], $second['uuid_intent']);
         Assert::same('910000000011', $second['ds_order']);
+        foreach ([
+            'idpag' => 910,
+            'source_type' => 'PACK',
+            'source_id' => '77',
+            'expected_amount' => '210.00',
+            'currency' => 'EUR',
+            'terminal' => '1',
+        ] as $field => $expected) {
+            Assert::same($expected, $first[$field]);
+            Assert::same($expected, $second[$field]);
+        }
+        Assert::same('PENDING', $second['status']);
+        Assert::same(false, array_key_exists('billing', $second));
+        Assert::same(false, array_key_exists('snapshot', $second));
         Assert::same($first['operation_line_uuids'], $second['operation_line_uuids']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
