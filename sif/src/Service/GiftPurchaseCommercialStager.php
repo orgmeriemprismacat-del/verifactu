@@ -27,8 +27,18 @@ final class GiftPurchaseCommercialStager
         $this->lines = $lines ?? new CommercialOperationLineRepository();
     }
 
-    public function stage(\PDO $db, array $gift, string $createdBy): array
+    public function stage(
+        \PDO $db,
+        array $gift,
+        string $createdBy,
+        string $sourceChannel = 'WEB'
+    ): array
     {
+        $sourceChannel = strtoupper(trim($sourceChannel));
+        if (!in_array($sourceChannel, ['WEB', 'REDSYS', 'INTRANET'], true)) {
+            throw SifException::validation('Invalid gift commercial source channel');
+        }
+
         $giftId = $this->positiveInt($gift['ID'] ?? $gift['id'] ?? null, 'gift.ID');
         $amount = $this->money($gift['IMPORT'] ?? $gift['amount'] ?? null, 'gift.IMPORT');
         $code = $this->required($gift['CODI'] ?? $gift['code'] ?? null, 'gift.CODI');
@@ -73,7 +83,7 @@ final class GiftPurchaseCommercialStager
                     'uuid_operation' => $uuidOperation,
                     'idempotency_key' => $operationKey,
                     'operation_type' => 'GIFT_PURCHASE',
-                    'source_channel' => 'WEB',
+                    'source_channel' => $sourceChannel,
                     'source_type' => 'REGAL',
                     'source_id' => (string) $giftId,
                     'product_type' => 'REGAL',
