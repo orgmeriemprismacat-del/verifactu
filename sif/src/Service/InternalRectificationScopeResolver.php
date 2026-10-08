@@ -15,6 +15,13 @@ final class InternalRectificationScopeResolver
         if ($this->writeRoles === []) {
             throw new \RuntimeException('Rectification internal write roles are not configured');
         }
+        foreach ($this->writeRoles as $role) {
+            if (mb_strlen($role, 'UTF-8') > 80) {
+                throw new \RuntimeException(
+                    'Rectification write role exceeds audit storage limit'
+                );
+            }
+        }
     }
 
     public function resolve(array $authenticatedActor): array
