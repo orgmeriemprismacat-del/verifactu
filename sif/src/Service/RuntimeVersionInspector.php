@@ -54,12 +54,24 @@ final class RuntimeVersionInspector
         }
 
         $revisionValid = preg_match('/^[0-9a-f]{40}$/D', $revision) === 1;
+        $manifestRevision = strtolower(trim((string) ($manifest['git_revision'] ?? '')));
+        $manifestRevisionValid = preg_match('/^[0-9a-f]{40}$/D', $manifestRevision) === 1;
+        $gitRevisionMatchesManifest = $revisionValid
+            && $manifestRevisionValid
+            && hash_equals($revision, $manifestRevision);
+        if (!$gitRevisionMatchesManifest) {
+            $errors['git_revision'] = 'Runtime Git revision does not match release manifest';
+        }
         $configHash = $this->configFingerprint->hash($config);
 
         return [
-            'complete' => $revisionValid && ($manifest['ok'] ?? false) === true && $schemaVerified,
+            'complete' => $revisionValid
+                && $gitRevisionMatchesManifest
+                && ($manifest['ok'] ?? false) === true
+                && $schemaVerified,
             'environment' => (string) ($config['env'] ?? 'local'),
-            'git_revision' => $revisionValid ? $revision : null,
+            'git_revision' => $revisionValid && $gitRevisionMatchesManifest ? $revision : null,
+            'manifest_git_revision' => $manifestRevisionValid ? $manifestRevision : null,
             'artifact_hash' => $manifest['artifact_hash'] ?? null,
             'config_hash' => $configHash,
             'database_version' => $databaseVersion,
