@@ -65,11 +65,26 @@ try {
     }
 
     $runtimeEnvironment = strtolower(trim((string) ($config['env'] ?? 'local')));
-    $materialEvidenceEnvironment = in_array(
-        $runtimeEnvironment,
-        ['prod', 'production'],
-        true
-    ) ? 'production' : 'preproduction';
+    $normalizedEnvironment = match ($runtimeEnvironment) {
+        'prod', 'production' => 'production',
+        'preprod', 'preproduction' => 'preproduction',
+        default => $runtimeEnvironment,
+    };
+    $materialEvidenceEnvironment = $normalizedEnvironment === 'production'
+        ? 'production'
+        : 'preproduction';
+
+    if ($evidenceFile !== null
+        && !in_array(
+            $normalizedEnvironment,
+            ['preproduction', 'production'],
+            true
+        )
+    ) {
+        throw SifException::conflict(
+            'Final historical reconciliation evidence can only be published in preproduction or production'
+        );
+    }
 
     $materialEvidence = $materialEvidenceFile === null
         ? null
@@ -103,6 +118,11 @@ try {
     ) . PHP_EOL;
 
     if ($evidenceFile !== null) {
+        if (($result['fully_reconciled'] ?? false) !== true) {
+            throw SifException::conflict(
+                'Final historical reconciliation evidence requires fully_reconciled=true'
+            );
+        }
         writePrivateInventoryEvidenceFile($evidenceFile, $json);
     }
 
