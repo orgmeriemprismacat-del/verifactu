@@ -29,6 +29,8 @@ final class InvoiceQueryPreflightScriptTest
             'internal_api_secret_configured',
             'internal_api_secret_strong',
             'invoice_read_roles_not_placeholders',
+            'invoice_read_roles_fit_audit_schema',
+            'rolesFitAuditSchema',
             'configuredValue',
             'rolesAreConfigured',
             'internal_api_clock_skew_valid',
