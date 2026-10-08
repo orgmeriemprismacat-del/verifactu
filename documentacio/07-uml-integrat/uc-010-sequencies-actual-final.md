@@ -309,3 +309,31 @@ Note over Deploy,UC10: UC-010 no fa FTP, checkout, rsync, restart ni rollback
 ```
 
 La commit declarada i l'artefacte físic són evidències separades; el procediment de build/deploy ha de conservar la seva relació.
+
+
+## 11. FINAL J — dues activacions concurrents reals
+
+```mermaid
+sequenceDiagram
+autonumber
+participant A as Worker A / Connexió MySQL A
+participant B as Worker B / Connexió MySQL B
+participant SA as SifVersionService A
+participant SB as SifVersionService B
+participant DB as MySQL
+
+A->>SA: activate(candidate A)
+B->>SB: activate(candidate B)
+SA->>DB: preflight
+SB->>DB: preflight
+SA->>DB: BEGIN + SELECT state FOR UPDATE
+SB->>DB: BEGIN + SELECT state FOR UPDATE
+Note over SA,SB: només un worker pot entrar a la secció crítica
+SA->>DB: ACTIVE A + journal + COMMIT
+DB-->>SB: allibera lock
+SB->>DB: rellegir state/ACTIVE + re-preflight
+SB->>DB: SUPERSEDED A + ACTIVE B + journal + COMMIT
+Note over DB: resultat: 2 journals, 1 ACTIVE, 1 SUPERSEDED, pointer coherent
+```
+
+La prova no assumeix quin worker guanya primer: valida la cadena real segons l'ordre del journal.
