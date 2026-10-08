@@ -9,6 +9,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\RedsysGroupPaymentIntentService;
 use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 
@@ -71,9 +72,13 @@ try {
     );
 
     $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
-    $intent = $sourceType === 'PACK'
-        ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
-        : $service->create($db, $payload);
+    if ($sourceType === 'PACK') {
+        $intent = (new RedsysPackPaymentIntentService($service))->create($db, $payload);
+    } elseif ($sourceType === 'GRUP') {
+        $intent = (new RedsysGroupPaymentIntentService($service))->create($db, $payload);
+    } else {
+        $intent = $service->create($db, $payload);
+    }
 
     JsonResponse::send([
         'ok' => true,
