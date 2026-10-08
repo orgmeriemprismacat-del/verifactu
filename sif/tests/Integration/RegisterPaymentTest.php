@@ -322,6 +322,58 @@ final class RegisterPaymentTest
         );
     }
 
+    public function testExternalReceiptAliasCannotContradictStoredPaymentMetadata(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|DUAL-METADATA|INVOICE',
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-METADATA|FIRST',
+                'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'provider_ref' => '555555555501',
+                'ds_order' => '555555555501',
+                'reference' => 'BANK-META-A',
+            ])
+        );
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn () => $service->registerPayment(
+                $this->paymentPayload($invoice['uuid_factura'], [
+                    'idempotency_key' => 'UC002|DUAL-METADATA|CONFLICT',
+                    'method' => 'REDSYS',
+                    'source_channel' => 'REDSYS',
+                    'provider_ref' => '555555555501',
+                    'ds_order' => '555555555501',
+                    'reference' => 'BANK-META-B',
+                ])
+            ),
+            409
+        );
+
+        Assert::same(
+            'External receipt identifier conflicts with existing payment metadata',
+            $exception->getMessage()
+        );
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_external_receipt_claim'
+            )->fetchColumn()
+        );
+    }
+
     public function testExternalReceiptIdentifiersCannotBridgeDifferentPayments(): void
     {
         $db = TestDatabase::fresh();
