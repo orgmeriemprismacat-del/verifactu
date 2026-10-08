@@ -284,6 +284,26 @@ RedsysLegacySyncingProcessor --> LegacySyncService
 - Vegeu [inventari PHP/JS 04/10](uc-015-inventari-codi-php-js-actual-final-2026-10-04.md) i [reconciliació main 04/10](uc-015-reconciliacio-main-2026-10-04.md).
 
 
+### Frontera d'autorització token→cookie — SEC-015-03
+
+`BrowserTokenExchangeAuthorization` és una responsabilitat transversal de les tres pàgines que converteixen token en cookie. No forma part de la criptografia del token: valida el **context de navegador** abans de consumir la credencial.
+
+```mermaid
+classDiagram
+class BrowserTokenExchangeAuthorization {
+  +assertAllowedFormPost()
+  -allowedOrigins()
+  -canonicalOrigin()
+}
+class ConfirmacioPackPage
+class ConfirmacioGrupPage
+class PagamentPersistentPage
+
+ConfirmacioPackPage --> BrowserTokenExchangeAuthorization : abans de POST token
+ConfirmacioGrupPage --> BrowserTokenExchangeAuthorization : abans de POST token
+PagamentPersistentPage --> BrowserTokenExchangeAuthorization : abans de POST token
+```
+
 ## 8. Reauditoria de classes — SEC-015-02 · 2026-10-08
 
 La revisió del canal persistent afegeix una frontera que no constava als diagrames anteriors:
