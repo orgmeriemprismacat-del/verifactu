@@ -336,6 +336,149 @@ final class DebtClaimLifecycleService
         }
     }
 
+    public function resolveAfterPayment(array $actor, array $input): array
+    {
+        $this->assertManageRole($actor);
+
+        $sourceId = trim((string) ($input['source_id'] ?? ''));
+        if (filter_var(
+            $sourceId,
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        ) === false) {
+            throw SifException::validation(
+                'Invalid debt claim payment source id'
+            );
+        }
+
+        $uuidPayment = strtolower(trim((string) (
+            $input['uuid_payment'] ?? ''
+        )));
+        $uuidFactura = strtolower(trim((string) (
+            $input['uuid_factura'] ?? ''
+        )));
+        $outstandingAfter = trim((string) (
+            $input['outstanding_after'] ?? ''
+        ));
+        $outstandingCents = $this->amountCents(
+            $outstandingAfter,
+            'outstanding balance'
+        );
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $paymentKey = 'UC012|PAYMENT|' . $uuidPayment;
+            $existing = $this->cases->findEventByIdempotencyKey(
+                $this->db,
+                $paymentKey,
+                true
+            );
+            if ($existing !== null) {
+                $case = $this->cases->findByUuid(
+                    $this->db,
+                    (string) $existing['UUID_CASE'],
+                    true
+                ) ?? throw SifException::conflict(
+                    'Debt claim payment event has no case'
+                );
+                $existing['_reused'] = true;
+
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+
+                return [
+                    'ok' => true,
+                    'case_found' => true,
+                    'case' => $this->caseResult($case),
+                    'event' => $this->eventResult($existing),
+                    'case_closed' => (string) $case['STATE'] === 'CLOSED',
+                ];
+            }
+
+            $case = $this->cases->findOpenBySource(
+                $this->db,
+                'LEGACY_INSCRIPTION',
+                $sourceId,
+                true
+            );
+            if ($case === null) {
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+
+                return [
+                    'ok' => true,
+                    'case_found' => false,
+                    'case_closed' => false,
+                ];
+            }
+
+            $now = new \DateTimeImmutable(
+                'now',
+                new \DateTimeZone('Europe/Madrid')
+            );
+
+            $nextActionAt = null;
+            if ($outstandingCents > 0
+                && (string) $case['STATE'] === 'OPEN'
+            ) {
+                $policy = $this->policy->evaluate(
+                    (string) $case['CURRENT_STAGE'],
+                    $this->optionalDate($case['LAST_NOTICE_AT'] ?? null),
+                    false,
+                    $now
+                );
+                $nextActionAt = is_string(
+                    $policy['next_action_at'] ?? null
+                ) ? $policy['next_action_at'] : null;
+            }
+
+            $event = $this->cases->recordPaymentLink(
+                $this->db,
+                (string) $case['UUID_CASE'],
+                $uuidPayment,
+                $uuidFactura,
+                (string) ($actor['request_id'] ?? $paymentKey),
+                (string) $actor['actor_id'],
+                $this->primaryRole($actor),
+                (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+                $outstandingAfter,
+                $nextActionAt,
+                $now->format('Y-m-d H:i:s.u')
+            );
+
+            $case = $this->cases->findByUuid(
+                $this->db,
+                (string) $case['UUID_CASE'],
+                true
+            ) ?? throw SifException::conflict(
+                'Debt claim case disappeared after payment'
+            );
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'ok' => true,
+                'case_found' => true,
+                'case' => $this->caseResult($case),
+                'event' => $this->eventResult($event),
+                'case_closed' => (string) $case['STATE'] === 'CLOSED',
+            ];
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function viewOpen(array $actor, array $input): array
     {
         $this->assertManageRole($actor);
@@ -399,6 +542,27 @@ final class DebtClaimLifecycleService
         $result = array_keys($result);
         sort($result, SORT_STRING);
         return $result;
+    }
+
+    private function amountCents(string $value, string $label): int
+    {
+        $value = str_replace(',', '.', trim($value));
+        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $value) !== 1) {
+            throw SifException::validation(
+                'Invalid debt claim ' . $label
+            );
+        }
+
+        $negative = str_starts_with($value, '-');
+        if ($negative) {
+            $value = substr($value, 1);
+        }
+
+        [$whole, $decimal] = array_pad(explode('.', $value, 2), 2, '0');
+        $cents = ((int) $whole * 100)
+            + (int) substr(str_pad($decimal, 2, '0'), 0, 2);
+
+        return $negative ? -$cents : $cents;
     }
 
     private function optionalDate(mixed $value): ?\DateTimeImmutable
