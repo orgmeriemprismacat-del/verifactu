@@ -237,6 +237,16 @@ Esperat:
 - si un `DS_ORDER` equivalent ja està registrat, la posterior operació legítima reutilitza el `UUID_PAYMENT`;
 - divergència d’import/factura → conflicte.
 
+Fer també una crida controlada HMAC vàlida a `/api/payments/register.php` amb `method=REDSYS` o `source_channel=TPV/REDSYS*`.
+
+Esperat:
+
+- HTTP 409;
+- `outcome=CONFLICT`;
+- `payment_action_event` terminal `REJECTED`;
+- `error_code=UC002_RECONCILIATION_ROUTE_REQUIRED`;
+- zero nous `payment_transaction`.
+
 ## 15. Cas L — reclamació / UC-024 no pot usar el writer genèric
 
 Provar des del workspace una factura/context de reclamació o una comanda amb `is_claim=true`.
@@ -259,7 +269,80 @@ Esperat:
 
 El cobrament real de reclamació s’ha de provar únicament amb `/api/claim-payments/register.php` sota UC-024.
 
-## 16. Cas M — seguretat i rebuigs auditables
+## 16. Cas M — writer genèric no pot saltar fluxos dedicats
+
+### Compensació
+
+Fer una crida HMAC vàlida a `/api/payments/register.php` amb:
+
+- `method=COMPENSACIO`; o
+- `allocation_type=CREDIT_COMPENSATION`.
+
+Esperat:
+
+- HTTP 409;
+- `outcome=CONFLICT`;
+- `UC002_COMPENSATION_ROUTE_REQUIRED`;
+- zero moviment econòmic;
+- la compensació real només passa pel flux UC-006.
+
+### Moviment no CHARGE
+
+Intentar `movement_type=REFUND` o `COMPENSATION` al writer UC-002.
+
+Esperat:
+
+- HTTP 409;
+- `UC002_MOVEMENT_ROUTE_REQUIRED`;
+- zero `payment_transaction` nou.
+
+### Intranet sense evidència externa estable
+
+Intentar un `CHARGE` intranet `MANUAL/TRANSFERENCIA` sense `reference`.
+
+Esperat:
+
+- HTTP 422;
+- `UC002_EXTERNAL_RECEIPT_REQUIRED`;
+- zero mutació.
+
+Per `TRANSFERENCIA`, repetir amb referència però sense `bank`.
+
+Esperat:
+
+- HTTP 422;
+- `UC002_TRANSFER_BANK_REQUIRED`;
+- zero mutació.
+
+### Factura d’inscripció sense atribució
+
+Contra una factura amb línies/relacions `INSCRIPCIO`, enviar un CHARGE genèric sense `INSTALLMENT_PAYMENT` ni `enrollment_allocations`.
+
+Esperat:
+
+- conflicte;
+- zero `payment_transaction`;
+- zero `enrollment_fund_movement`;
+- el guard `assertAttributionContract()` falla abans de l’INSERT.
+
+## 17. Cas N — recobrament després de devolució
+
+Preparar una factura d’una inscripció amb:
+
+1. cobrament inicial complet de 120,00;
+2. devolució confirmada de 40,00 amb `REFUND_EXIT` sobre la mateixa factura + `ID_INSC`;
+3. nou cobrament legítim de 40,00.
+
+Esperat:
+
+- després de la devolució: factura parcialment retornada i saldo d’inscripció reduït;
+- el nou cobrament de 40,00 és admès;
+- la línia fiscal no queda sobreassignada;
+- el finançament net de línia torna a 120,00, no a 160,00;
+- factura final `PAID`;
+- si els `REFUND_EXIT` deixessin finançament net negatiu de línia, el recobrament ha de fallar tancat.
+
+## 18. Cas O — seguretat i rebuigs auditables
 
 ### Actor autenticat però rol no autoritzat
 
@@ -286,7 +369,7 @@ Esperat:
 - cap event funcional de pagament, perquè no existeix actor autenticat fiable;
 - la petició queda fora del ledger de negoci per política explícita.
 
-## 17. Evidència a conservar
+## 19. Evidència a conservar
 
 Per cada cas:
 
@@ -307,7 +390,7 @@ Per cada cas:
 
 No conservar secrets HMAC, contrasenyes ni dades personals reals.
 
-## 18. Go / No-Go
+## 20. Go / No-Go
 
 **GO UC-002** només si:
 
@@ -316,9 +399,11 @@ No conservar secrets HMAC, contrasenyes ni dades personals reals.
 - reintent i conflicte preserven un únic fet econòmic;
 - fraccionament manté `ID_INSC` i no sobreassigna;
 - multiinscripció només s’atribueix quan el repartiment és determinista;
-- ambigu, excés, família fiscal i reclamació fallen tancats amb handoff correcte;
+- ambigu, excés, família fiscal, reclamació, compensació i TPV/Redsys fallen tancats amb handoff correcte;
 - factura abans de cobrament no es reemet;
-- TPV no crea diners des del CSV;
+- TPV no crea diners des del CSV ni des del writer genèric;
+- una factura d’inscripció no pot crear un CHARGE sense atribució de ledger;
+- una devolució reobre exactament la capacitat retornada i permet recobrament sense sobreassignació;
 - auditoria i replay claim són reconstruïbles;
 - `factura_registres` no augmenta pel simple cobrament;
 - la suite MySQL és verda **o**, si GitHub Actions continua fallant abans del primer step, s’adjunta una execució controlada equivalent sobre el mateix commit i una incidència separada d’infraestructura CI.
