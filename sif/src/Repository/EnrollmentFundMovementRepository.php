@@ -29,6 +29,39 @@ final class EnrollmentFundMovementRepository
         return $row;
     }
 
+    public function invoiceHasEnrollmentCoverage(
+        \PDO $db,
+        string $uuidFactura
+    ): bool {
+        $uuidFactura = trim($uuidFactura);
+        if ($uuidFactura === '') {
+            throw SifException::validation(
+                'Missing invoice UUID for enrollment coverage lookup'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT (
+                EXISTS (
+                    SELECT 1
+                    FROM factura_linia fl
+                    WHERE fl.UUID_FACTURA = ?
+                      AND fl.SOURCE_TYPE = 'INSCRIPCIO'
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM fact_rels fr
+                    WHERE fr.UUID_FACTURA = ?
+                      AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+                      AND (fr.RELATION_TYPE IS NULL OR fr.RELATION_TYPE = 'ORIGIN')
+                )
+            )"
+        );
+        $stmt->execute([$uuidFactura, $uuidFactura]);
+
+        return (int) $stmt->fetchColumn() === 1;
+    }
+
     public function findInvoiceLineForInscription(
         \PDO $db,
         string $uuidFactura,
