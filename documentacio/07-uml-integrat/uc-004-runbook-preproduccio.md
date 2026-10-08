@@ -95,6 +95,9 @@ Per CLI:
 
 ```bash
 php sif/scripts/verify-verifactu-document-runtime.php
+php sif/scripts/verify-uc004-fiscal-pdf-runtime.php
+# Per conservar temporalment la previsualització privada per revisió visual:
+php sif/scripts/verify-uc004-fiscal-pdf-runtime.php --keep-preview
 ```
 
 Si no hi ha SSH, usar el verificador temporal descrit a:
@@ -111,7 +114,10 @@ Conservar JSON amb:
 - correcció M;
 - mida 30–40 mm;
 - round-trip del QR;
-- PDF generat;
+- PDF mínim runtime generat;
+- renderer fiscal UC-004 real executat amb snapshot sintètic;
+- PDF fiscal complet generat per `VerifactuFiscalPdfRenderer`;
+- si s'usa `--keep-preview`, revisar visualment el PDF indicat per `preview.storage_key` dins del storage privat i eliminar-lo després de conservar l'evidència;
 - storage fora del public root;
 - write/read/hash coincidents;
 - probe temporal eliminat.
