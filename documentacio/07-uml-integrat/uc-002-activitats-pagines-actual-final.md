@@ -1,7 +1,8 @@
 # UC-002 · Activitats ACTUAL / FINAL per pàgina i apartat
 
-**Revalidació:** 2026-10-07  
-**Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`
+**Revalidació:** 2026-10-08  
+**Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Tancament auditat:** PR #215 (`audit/uc-002-closeout-2026-10-07`)
 
 ## P-PAG-01 · `/alumnes/pagaments/` — cerca
 
