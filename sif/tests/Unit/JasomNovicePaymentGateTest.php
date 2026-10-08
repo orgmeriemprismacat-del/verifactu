@@ -60,6 +60,17 @@ final class JasomNovicePaymentGateTest
         Assert::same('40.00', \JasomNovicePaymentGate::authorizeEnrollment($row, self::post())['payment_amount']);
     }
 
+    public function testBrowserCourseTitleCannotChangeAuthoritativeRedsysDescription(): void
+    {
+        $row = $this->enrollment();
+        $row['novice_decision'] = 1;
+        $post = self::post();
+        $post['titol'] = 'Títol manipulat al navegador';
+
+        $allowed = \JasomNovicePaymentGate::authorizeEnrollment($row, $post);
+        Assert::same('Curs JASOM autoritatiu', $allowed['course_title']);
+    }
+
     public function testTamperedCourseCodeCannotSelectAnotherEnrollment(): void
     {
         $row = $this->enrollment();
@@ -161,6 +172,7 @@ final class JasomNovicePaymentGateTest
         return [
             'enrollment_id' => 10,
             'course_code' => 'JASOM',
+            'course_title' => 'Curs JASOM autoritatiu',
             'course_price' => '90.00',
             'already_paid' => '50.00',
             'fractional' => 0,
