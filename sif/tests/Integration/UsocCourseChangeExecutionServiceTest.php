@@ -6,6 +6,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
@@ -46,6 +47,10 @@ final class UsocCourseChangeExecutionServiceTest
         $input = [
             'effective_at' => '2026-10-02 18:00:00',
             'entity_billing' => $this->entityBilling(),
+            'notification_recipients' => [[
+                'recipient_type' => 'STUDENT',
+                'recipient_hash' => hash('sha256', 'alumne@example.test'),
+            ]],
         ];
 
         $first = $service->execute(
@@ -64,6 +69,11 @@ final class UsocCourseChangeExecutionServiceTest
         Assert::same('10.00', $first['entity']['economic']['compensate_amount']);
         Assert::same('20.00', $first['entity']['economic']['amount_due']);
         Assert::same(false, $first['requires_follow_up']);
+        Assert::same(1, count((array) ($first['notifications'] ?? [])));
+        Assert::same(
+            (string) $first['notifications'][0]['uuid_notification'],
+            (string) $retry['notifications'][0]['uuid_notification']
+        );
         Assert::same('PARTIAL', $first['student']['payment_status']);
         Assert::same('PARTIAL', $first['entity']['payment_status']);
         Assert::same('COURSE_CHANGE_PENDING_COLLECTION', $first['case_status']);
@@ -79,6 +89,9 @@ final class UsocCourseChangeExecutionServiceTest
         )->fetchColumn());
         Assert::same(2, (int) $db->query(
             "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE LIKE 'USOC_COURSE_CHANGE_%'"
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE = 'COURSE_CHANGE_CONFIRMED'"
         )->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
 
@@ -473,6 +486,7 @@ final class UsocCourseChangeExecutionServiceTest
             RegisterPaymentTest::paymentServiceFor($db),
             new EnrollmentFundMovementRepository(new UuidGenerator()),
             $cases,
+            new NotificationOutboxRepository(new UuidGenerator()),
             new OperationalEventRepository(new UuidGenerator()),
             $keys,
             $officialAeat
