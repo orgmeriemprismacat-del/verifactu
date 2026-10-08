@@ -1,8 +1,8 @@
 # UC-008 · Inventari de codi PHP/JS ACTUAL/FINAL · revalidat 08/10/2026
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
-**Branca de hardening:** `fix/uc-008-preproduction-boundary-2026-10-08`  
-**Base `main` del PR #214:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca de hardening:** `fix/uc-008-preproduction-boundary-final-2026-10-08`  
+**Base `main` del PR #236:** `8beb42d9582febcaacebf6aea1b50a69f8478c92`  
 **Estat CI del PR:** workflows abortats en 3–4 s sense steps; no constitueixen una regressió funcional acreditada.
 
 ## 1. Objectiu
@@ -174,8 +174,8 @@ Vegeu també:
 
 ## 11. Addenda de revalidació · 08/10/2026
 
-La reauditoria posterior ha detectat URLs absolutes de producció incompatibles amb l'acceptació de `intranet-pre`. El PR #214 les elimina, vincula tant el host de launch com el client intern d'incidències a `SIF_ENV`, falla tancat si manca un host de launch en entorns no configurats i configura els retorns/deep-links del panell mitjançant `SIF_INTRANET_BASE_URL`.
+La reauditoria posterior ha detectat URLs absolutes de producció incompatibles amb l'acceptació de `intranet-pre`. El PR #236 les elimina, vincula tant el host de launch com el client intern d'incidències a `SIF_ENV`, falla tancat si manca un host de launch en entorns no configurats i configura els retorns/deep-links del panell mitjançant `SIF_INTRANET_BASE_URL`.
 
-L'últim baseline global verd anterior al hardening continua sent el run `37240661111` del 04/10/2026, amb **1343 passed / 0 failed**. Els workflows del PR #214 han finalitzat en pocs segons sense cap step disponible, igual que els workflows recents de `main`; per tant, l'estat correcte és **CI no executable / pendent de reexecució**, no `UC-008 regression failed`.
+L'últim baseline global verd anterior al hardening continua sent el run `37240661111` del 04/10/2026, amb **1343 passed / 0 failed**. Els workflows del PR #236 han finalitzat en pocs segons sense cap step disponible, igual que els workflows recents de `main`; per tant, l'estat correcte és **CI no executable / pendent de reexecució**, no `UC-008 regression failed`.
 
 Continuen pendents les quatre evidències reals de preproducció i `ENVIRONMENT_CLOSED`.
