@@ -141,6 +141,7 @@ $checks = [
         'src/Service/CrossChannelOriginCoverageAuditService.php',
         'scripts/audit-cross-channel-origin-coverage.php',
         'scripts/audit-redsys-course-fraction-capacity.php',
+        'scripts/preflight-fiscal-origin-claim.php',
         'tests/Integration/CrossChannelOriginCoverageAuditServiceTest.php',
         'tests/Integration/CrossChannelOriginCoverageAuditScriptTest.php',
     ]),
