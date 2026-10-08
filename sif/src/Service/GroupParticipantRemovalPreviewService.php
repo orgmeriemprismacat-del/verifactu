@@ -211,10 +211,18 @@ final class GroupParticipantRemovalPreviewService
         string $uuidFactura
     ): array {
         $stmt = $db->prepare(
-            "SELECT MOVEMENT_TYPE, UUID_FACTURA, ID_INSC_ORIGEN, ID_INSC_DESTI
-             FROM enrollment_fund_movement
-             WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?
-             ORDER BY ID"
+            "SELECT m.MOVEMENT_TYPE, m.UUID_FACTURA,
+                    m.ID_INSC_ORIGEN, m.ID_INSC_DESTI
+             FROM enrollment_fund_movement m
+             WHERE (m.ID_INSC_ORIGEN = ? OR m.ID_INSC_DESTI = ?)
+               AND m.MOVEMENT_TYPE <> 'REVERSAL'
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                     AND r.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT
+               )
+             ORDER BY m.ID"
         );
         $stmt->execute([$idInsc, $idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
