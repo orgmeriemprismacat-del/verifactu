@@ -648,7 +648,6 @@ try {
             || $handoffStatus >= 300
             || ($handoffResponse['ok'] ?? false) !== true
             || !is_array($handoff)
-            || ($handoff['completed'] ?? false) !== true
         ) {
             http_response_code(409);
             throw new RuntimeException(
