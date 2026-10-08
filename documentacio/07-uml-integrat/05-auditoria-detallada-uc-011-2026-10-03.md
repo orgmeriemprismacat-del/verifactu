@@ -310,3 +310,20 @@ L'estat correcte és:
 > **IMPLEMENTAT TÈCNICAMENT AMB GOVERNANÇA FAIL-CLOSED · PENDENT D'EXECUCIÓ I EVIDÈNCIA REAL A SIF_PRE/PRODUCCIÓ · MULTIEMISSOR TRANSVERSAL FORA D'ABAST.**
 
 No s'ha d'etiquetar com a productiu/tancat fins que existeixin les evidències reals del lot, custòdia, cut-over, gate i reconciliació final.
+
+
+### A-011-24 · Custòdia productiva inexistent — RESOLTA COM A BOUNDARY FAIL-CLOSED
+
+El CLI de custòdia ja no queda limitat tècnicament a no-production. En producció exigeix HMAC sobre els bytes originals, anti-replay, rol, batch i `HistoricalInvoiceCustodyProductionGate` lligat a UUID/tipus/hash/emissor. La feature continua desactivada per defecte fins que existeixin gate i configuració reals.
+
+### A-011-25 · Evidència material reutilitzable entre entorns — RESOLTA
+
+`HistoricalInvoiceMaterialEvidenceVerifier` rep l'entorn esperat. Una evidència `preproduction` no pot tancar una factura productiva ni a l'inrevés. La promoció del payload continua acreditada per preflight evidence `preproduction`; la reconciliació final de factures productives exigeix evidència material `production` vinculada al UUID/hash productiu i a l'original custodiat.
+
+### A-011-26 · Fingerprint material incomplet — RESOLTA
+
+El `sif_material_hash` inclou ara procedència completa de descomptes i `DS_ORDER`, ordena línies per `ORDRE` i relacions pel contingut projectat i no depèn d'IDs autoincrementals.
+
+### A-011-27 · Preflight reuse podia diferir del processament — RESOLTA
+
+Candidate preflight i importació comparteixen `HistoricalInvoiceMigrationRepository::assertExistingIdempotencyPayloadMatches()`. També es comprova que els claims `E_FACT` pertanyen al mateix UUID/clau i coincideixen exactament amb les inscripcions d'origen.
