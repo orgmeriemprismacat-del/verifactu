@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/BrowserTokenExchangeAuthorization.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -36,6 +37,18 @@ $setUc015ConfirmationCookie = static function ($token) use (
 };
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
+    try {
+        BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+    }
+    catch (RuntimeException $authorizationException) {
+        $statusCode = $authorizationException->getCode();
+        http_response_code(
+            is_int($statusCode) && $statusCode >= 400 && $statusCode <= 599
+                ? $statusCode
+                : 403
+        );
+        exit;
+    }
     $postedToken = trim((string) ($_POST['confirmationToken'] ?? ''));
     if (strlen($postedToken) <= 2048
         && preg_match('/^v2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
