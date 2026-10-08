@@ -16,7 +16,8 @@ final class CourseChangeEconomicExecutionService
         private ManualRefundService $refunds,
         private CreditBalanceService $credits,
         private OperationalEventRepository $operations,
-        private CourseChangeFundReconciliationService $reconciliation
+        private CourseChangeFundReconciliationService $reconciliation,
+        private CourseChangeTargetInvoiceBindingService $targetInvoiceBinding
     ) {
     }
 
@@ -146,7 +147,10 @@ final class CourseChangeEconomicExecutionService
                             $amount,
                             $correlationId,
                             $details,
-                            $input
+                            $input,
+                            $preview,
+                            $actorId,
+                            $actorRole
                         ),
                     default => throw SifException::conflict(
                         'Unsupported planned course-change economic movement: '
@@ -429,7 +433,10 @@ final class CourseChangeEconomicExecutionService
         string $amount,
         string $correlationId,
         array $details,
-        array $input
+        array $input,
+        array $preview,
+        string $actorId,
+        ?string $actorRole
     ): array {
         $uuidCredit = strtolower(trim((string) (
             $details['uuid_credit'] ?? ''
@@ -458,7 +465,28 @@ final class CourseChangeEconomicExecutionService
             );
         }
 
-        return $this->credits->applyCreditByUuidInTransaction(
+        $invoice = is_array($preview['invoice'] ?? null)
+            ? $preview['invoice']
+            : [];
+        $holder = is_array($preview['holder'] ?? null)
+            ? $preview['holder']
+            : [];
+        $binding = $this->targetInvoiceBinding->bind(
+            $uuidEvent,
+            $targetEnrollmentId,
+            $targetInvoiceUuid,
+            (string) ($preview['impact']['target_total'] ?? ''),
+            (string) (
+                $invoice['billing_nif']
+                ?? $holder['nif_cif']
+                ?? ''
+            ),
+            $actorId,
+            $actorRole,
+            $correlationId
+        );
+
+        $result = $this->credits->applyCreditByUuidInTransaction(
             $this->db,
             $uuidCredit,
             $targetInvoiceUuid,
@@ -473,6 +501,9 @@ final class CourseChangeEconomicExecutionService
                     'UC-006/071 course-change credit compensation',
             ]
         );
+        $result['target_invoice_binding'] = $binding;
+
+        return $result;
     }
 
     private function movementDate(): string
