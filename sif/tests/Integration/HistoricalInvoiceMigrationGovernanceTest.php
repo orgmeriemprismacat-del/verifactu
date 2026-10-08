@@ -200,6 +200,42 @@ final class HistoricalInvoiceMigrationGovernanceTest
         )->fetchColumn());
     }
 
+    public function testLegacyCoverageSchemaEnforcesOneToOneInvoiceIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+
+        $first = $service->importHistoricalInvoice($this->input());
+
+        Assert::throws(
+            \PDOException::class,
+            fn () => $db->prepare(
+                'INSERT INTO historical_invoice_legacy_coverage (
+                    SOURCE_TYPE, SOURCE_ID, UUID_FACTURA, IDEMPOTENCY_KEY
+                 ) VALUES (?, ?, ?, ?)'
+            )->execute([
+                'HISTORIC_WEB_FACTURES',
+                9999,
+                $first['uuid_factura'],
+                'HISTORIC|FACT:A2024/009999',
+            ])
+        );
+
+        Assert::throws(
+            \PDOException::class,
+            fn () => $db->prepare(
+                'INSERT INTO historical_invoice_legacy_coverage (
+                    SOURCE_TYPE, SOURCE_ID, UUID_FACTURA, IDEMPOTENCY_KEY
+                 ) VALUES (?, ?, ?, ?)'
+            )->execute([
+                'OTHER_SOURCE',
+                9998,
+                '00000000-0000-4000-8000-000000009998',
+                'HISTORIC|FACT:A2024/009998',
+            ])
+        );
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
