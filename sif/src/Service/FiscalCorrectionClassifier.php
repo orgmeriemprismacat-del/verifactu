@@ -141,7 +141,7 @@ final class FiscalCorrectionClassifier
                     'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
                     'actor_type' => 'HUMAN',
                     'actor_id' => $actor['actor_id'],
-                    'actor_role' => $actor['rectification_role'],
+                    'actor_role' => $actor['fiscal_correction_role'],
                     'reason_code' => $classification['reason_code'],
                     'before_snapshot' => $this->invoiceSnapshot($invoice),
                     'changeset' => [
@@ -185,7 +185,7 @@ final class FiscalCorrectionClassifier
                 'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
                 'actor_type' => 'HUMAN',
                 'actor_id' => $actor['actor_id'],
-                'actor_role' => $actor['rectification_role'],
+                'actor_role' => $actor['fiscal_correction_role'],
                 'reason_code' => $classification['reason_code'],
                 'before_snapshot' => $this->invoiceSnapshot($invoice),
                 'changeset' => [
@@ -478,7 +478,7 @@ final class FiscalCorrectionClassifier
             ],
             'actor_type' => 'HUMAN',
             'actor_id' => $actor['actor_id'],
-            'actor_role' => $actor['rectification_role'],
+            'actor_role' => $actor['fiscal_correction_role'],
             'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
             'correlation_id' => $correlationId,
             'occurred_at' => (new \DateTimeImmutable(
@@ -528,16 +528,22 @@ final class FiscalCorrectionClassifier
     private function assertActor(array $actor): array
     {
         $actorId = trim((string) ($actor['actor_id'] ?? ''));
-        $role = trim((string) ($actor['rectification_role'] ?? ''));
+        $role = trim((string) ($actor['fiscal_correction_role'] ?? ''));
+        $scope = $actor['fiscal_correction_scope'] ?? null;
 
-        if ($actorId === '' || $role === '') {
+        if (
+            $actorId === ''
+            || $role === ''
+            || !is_array($scope)
+            || ($scope['approve_rectification'] ?? false) !== true
+        ) {
             throw SifException::forbidden(
-                'UC-074 requires an authenticated fiscal decision actor'
+                'UC-074 requires resolved fiscal correction approval scope'
             );
         }
 
         $actor['actor_id'] = $actorId;
-        $actor['rectification_role'] = strtoupper($role);
+        $actor['fiscal_correction_role'] = strtoupper($role);
 
         return $actor;
     }
