@@ -132,6 +132,14 @@ final class RedsysCallbackWorkerTest
         Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
         Assert::same((int) $incident['ID'], $result['incident_id']);
         Assert::same((string) $incident['UUID_INCIDENT'], $result['uuid_incident']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = " . (int) $incident['ID'] . "
+                   AND ACTION_TYPE = 'OPEN'"
+            )->fetchColumn()
+        );
     }
 
     public function testIncidentInsertFailureRollsBackQueueIncidentTransition(): void
@@ -185,6 +193,14 @@ final class RedsysCallbackWorkerTest
             (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
                  WHERE IDEMPOTENCY_KEY LIKE 'REDSYS_CALLBACK|JOB:%'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = " . (int) $first['incident_id'] . "
+                   AND ACTION_TYPE = 'OPEN'"
             )->fetchColumn()
         );
     }
