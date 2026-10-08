@@ -33,10 +33,17 @@ final class UsocCourseChangeIdempotencyTest
             'student',
             'rectify_source'
         );
+        $studentNotification = $policy->key(
+            $requestId,
+            'student',
+            'notify'
+        );
 
         Assert::same($studentInvoice, $sameStudentInvoice);
         Assert::notSame($studentInvoice, $entityInvoice);
         Assert::notSame($studentInvoice, $studentRectification);
+        Assert::notSame($studentInvoice, $studentNotification);
+        Assert::stringContainsString('|ROLE:STUDENT|NOTIFY', $studentNotification);
         Assert::same(true, strlen($studentInvoice) <= 160);
         Assert::stringContainsString('USOC|COURSE_CHANGE|', $studentInvoice);
         Assert::stringContainsString('|ROLE:STUDENT|TARGET_INVOICE', $studentInvoice);
