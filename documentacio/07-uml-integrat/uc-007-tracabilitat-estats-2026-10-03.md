@@ -95,7 +95,7 @@ La taula de la secció 2 conserva el valor històric del PR #135. Per al tancame
 | relacions de rectificativa heretades de l'original | findResolvedRelations() + RECTIFIED_ORIGIN | InvoiceQueryServiceTest | IMPLEMENTAT · TEST PRESENT · DADES REALS PENDENTS |
 | VISIBLE_ALUMNE no és autorització | policy server-side conserva atribut sense confiar-hi | query/policy + contractes relacionats | IMPLEMENTAT · TEST PRESENT |
 | navegació original ↔ rectificatives | alumnes-factura.js torna a view(UUID) | Uc007IntranetBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E PENDENT |
-| una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.5; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
+| una sola implementació /alumnes/factura/ | alumnes-factura.js?ver=1.7; duplicat retirat | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
 | asset fitxa alumne canònic | alumnes-mostrar-alumne.js?ver=2.1 | Uc007IntranetBoundaryTest | CORREGIT · TEST PRESENT |
 | UC-042 no intercepta clic UC-007 | alumnes-mostrar-alumne-economica-sif.js?ver=1.2 sense router de factura | StudentEconomicMostrarAlumneBoundaryTest | IMPLEMENTAT · TEST PRESENT · E2E COMBINAT PENDENT |
 | AL-16 deep link no salta d'entorn | window.location.origin + /alumnes/factura/#/uuid/... | boundary | IMPLEMENTAT · TEST PRESENT |
@@ -171,3 +171,12 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 | --- | --- | --- | --- |
 | preflight de readiness UC-007/080 | `sif/scripts/preflight-invoice-query.php` | `InvoiceQueryPreflightScriptTest` | IMPLEMENTAT · EXECUCIÓ PREPROD PENDENT |
 | preflight no muta dades ni fitxers | mateix script | test contractual de patrons prohibits | IMPLEMENTAT · TEST PRESENT |
+
+### 7.2. Neteja i protecció de la superfície legacy
+
+| Requisit | Codi | Evidència | Estat |
+| --- | --- | --- | --- |
+| override `alumnes-mostrar-alumne-sif.js` absent | fitxer retirat | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
+| JS canònic sense anul·lació legacy executable | `alumnes-factura.js` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
+| JS canònic sense helpers morts d'edició | `alumnes-factura.js` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
+| guard legacy s'activa amb UC-007 | `SifLegacyInvoiceMutationGuard::enabled()` | `LegacyInvoiceMutationGuardTest` | CORREGIT · TEST PRESENT |
