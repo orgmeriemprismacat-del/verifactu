@@ -35451,6 +35451,16 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		return $mostrar;
 	}
 
+
+	/**
+	 * UC-012 FINAL segur: registra i comunica el deute sense aplicar baixa,
+	 * certificat ni canvis Moodle. La decisió acadèmica queda fora d'UC-012.
+	 */
+	public function updateSendMsg_FinalClaimEconomicOnly($id) {
+		$this->updateSendMsg_AlumnCertClaimPayDefaulter($id);
+		return 'OK';
+	}
+
 	/* ------------------------------- NO APROVAT ----------------------------- */
 
 	/**
