@@ -115,6 +115,14 @@ final class FiscalQueueProcessorTest
         Assert::same('ERROR', (string) $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
         Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_DEAD_LETTER'")->fetchColumn());
         Assert::same($third['incident_id'], (int) $db->query("SELECT ID FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_DEAD_LETTER'")->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = " . (int) $third['incident_id'] . "
+                   AND ACTION_TYPE = 'OPEN'"
+            )->fetchColumn()
+        );
         Assert::stringContainsString(
             'AEAT test transport unavailable',
             (string) $db->query('SELECT LAST_ERROR FROM fiscal_queue')->fetchColumn()
@@ -192,6 +200,18 @@ final class FiscalQueueProcessorTest
             (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_STALE_PROCESSING'")
                 ->fetchColumn()
         );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE ACTION_TYPE = 'OPEN'
+                   AND INCIDENT_ID = (
+                       SELECT ID FROM errors_verifactu
+                       WHERE TIPUS_INCIDENCIA = 'AEAT_STALE_PROCESSING'
+                       LIMIT 1
+                   )"
+            )->fetchColumn()
+        );
     }
 
     public function testBatchStopsAfterFirstTransportFailure(): void
@@ -256,6 +276,14 @@ final class FiscalQueueProcessorTest
             (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
                  WHERE TIPUS_INCIDENCIA = 'AEAT_DEAD_LETTER'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE INCIDENT_ID = " . (int) $firstIncidentId . "
+                   AND ACTION_TYPE = 'OPEN'"
             )->fetchColumn()
         );
     }
