@@ -42,6 +42,11 @@ try {
             static fn (bool $ok): bool => !$ok
         )),
     ];
+    $result['checks']['schema_ready'] = $schemaReady;
+    $result['required_checks'] = array_values(array_unique(array_merge(
+        (array) ($result['required_checks'] ?? []),
+        ['schema_ready']
+    )));
     if (!$schemaReady) {
         $result['alerts'][] = 'SIF_SCHEMA_NOT_READY';
     }
