@@ -37,7 +37,7 @@ php sif/scripts/preflight-aeat-worker.php
 Esperat:
 - `schema.ready=true`;
 - cap `SIF_SCHEMA_NOT_READY`;
-- `ready_to_send=true` si la resta de configuració AEAT és vàlida;
+- `ready_to_send=true` només si configuració, BD, schema, abast F3 i alertes operatives donen GO final;
 - cap error de connexió DB.
 
 **Evidència a conservar:** timestamp UTC, SHA de release, sortida JSON redactada i resultat del preflight.
@@ -93,6 +93,7 @@ Validar a PRE:
 - [ ] incidències;
 - [ ] preflight;
 - [ ] preflight mostra `schema_ready=true`;
+- [ ] preflight mostra `declared_invoice_scope_valid=true`;
 - [ ] checks no aplicables a TEST es mostren com `N/A`, no com `REJECTED`;
 - [ ] cap `PAYLOAD_JSON`, XML fiscal, secret HMAC o path privat al browser;
 - [ ] SENT i ESTAT_AEAT es mostren separadament;
@@ -154,6 +155,7 @@ Abans:
 - [ ] head de cua conegut;
 - [ ] cap REVIEW anterior bloquejant;
 - [ ] registre dins l'abast declarat (sense F3 si continua vigent la decisió actual).
+- [ ] confirmar que, si es força una BD amb F3, el worker bloqueja abans de `SerialWorker` i no hi ha xarxa.
 
 Després:
 - [ ] s'ha creat `aeat_submission_attempt` abans de xarxa;
