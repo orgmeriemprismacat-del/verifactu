@@ -10,6 +10,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\ClaimPaymentExternalReceiptRepository;
 use Prisma\Sif\Repository\ClaimPaymentInvoiceLinkRepository;
+use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
@@ -19,9 +20,12 @@ use Prisma\Sif\Service\ClaimPaymentLegacySyncService;
 use Prisma\Sif\Service\ClaimPaymentPayloadBuilder;
 use Prisma\Sif\Service\ClaimPaymentReceiptResolver;
 use Prisma\Sif\Service\ClaimPaymentService;
+use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\PaymentService;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -267,6 +271,61 @@ try {
     unset($result['_legacy_sync']);
     if (!is_array($legacySyncContext)) {
         throw SifException::conflict('Missing claim payment legacy sync context');
+    }
+
+    $debtClaimResolution = null;
+    $debtClaimConfig = $config['debt_claims'] ?? [];
+    if (($debtClaimConfig['enabled'] ?? false) === true) {
+        try {
+            $outstandingAfter = $balanceGuard->outstandingBalance(
+                $db,
+                (string) ($legacySyncContext['uuid_factura'] ?? '')
+            );
+            $debtClaimResolution = (new DebtClaimLifecycleService(
+                $db,
+                new DebtClaimCaseRepository(
+                    new UuidGenerator(),
+                    new PayloadIdempotencyValidator()
+                ),
+                new DebtClaimPolicy(
+                    (string) (
+                        $debtClaimConfig['policy_version']
+                        ?? 'UC012-2026-10-V1'
+                    ),
+                    (int) (
+                        $debtClaimConfig['defaulter_repeat_days']
+                        ?? 30
+                    )
+                ),
+                (array) ($debtClaimConfig['manage_roles'] ?? [])
+            ))->resolveAfterPayment(
+                $actor,
+                [
+                    'source_id' => (string) $sourceInscriptionId,
+                    'uuid_payment' => (string) (
+                        $result['uuid_payment'] ?? ''
+                    ),
+                    'uuid_factura' => (string) (
+                        $legacySyncContext['uuid_factura'] ?? ''
+                    ),
+                    'outstanding_after' => $outstandingAfter,
+                ]
+            );
+        } catch (Throwable $claimResolutionException) {
+            // The economic movement is already committed. Never turn a
+            // lifecycle projection failure into a second-payment retry.
+            $debtClaimResolution = [
+                'ok' => false,
+                'requires_reconciliation' => true,
+                'error_code' => claimPaymentErrorCode(
+                    $claimResolutionException
+                ),
+            ];
+        }
+    }
+
+    if ($debtClaimResolution !== null) {
+        $result['debt_claim_resolution'] = $debtClaimResolution;
     }
 
     $legacyAuditBase = [
