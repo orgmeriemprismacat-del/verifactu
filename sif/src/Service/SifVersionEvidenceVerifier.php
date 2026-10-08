@@ -129,6 +129,47 @@ final class SifVersionEvidenceVerifier
             )
             : 0;
 
+        $temporalChainCount = is_array($activation) && is_array($declaration)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM sif_version AS v
+                 JOIN sif_version_activation AS a
+                   ON a.UUID_VERSION = v.UUID_VERSION
+                 JOIN sif_declaration AS d
+                   ON d.UUID_DECLARATION = a.UUID_DECLARATION
+                 WHERE v.UUID_VERSION = ?
+                   AND v.CREATED_AT <= d.APPROVED_AT
+                   AND d.APPROVED_AT <= v.ACTIVATED_AT
+                   AND v.ACTIVATED_AT <= a.CREATED_AT",
+                [$uuidVersion]
+            )
+            : 0;
+        $auditTemporalCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM sif_audit_event
+                 WHERE ACTION = 'VERSION_ACTIVATED'
+                   AND RESOURCE_TYPE = 'SIF_VERSION'
+                   AND RESOURCE_ID = ?
+                   AND OCCURRED_AT >= ?",
+                [$uuidVersion, (string) ($activation['CREATED_AT'] ?? '')]
+            )
+            : 0;
+        $operationalTemporalCount = is_array($activation)
+            ? $this->count(
+                $db,
+                "SELECT COUNT(*)
+                 FROM operational_event
+                 WHERE OPERATION_TYPE = 'VERSION_ACTIVATED'
+                   AND SOURCE_TYPE = 'SIF_VERSION'
+                   AND SOURCE_ID = ?
+                   AND OCCURRED_AT >= ?",
+                [$uuidVersion, (string) ($activation['CREATED_AT'] ?? '')]
+            )
+            : 0;
+
         $snapshot = [];
         if (is_array($activation)) {
             $decoded = json_decode((string) ($activation['RUNTIME_EVIDENCE_JSON'] ?? ''), true);
@@ -175,6 +216,9 @@ final class SifVersionEvidenceVerifier
                     'approved_by' => $declaration['APPROVED_BY'] ?? null,
                     'approved_at' => $declaration['APPROVED_AT'] ?? null,
                 ]),
+            'temporal_chain_coherent' => $temporalChainCount === 1,
+            'audit_not_before_activation' => $auditTemporalCount === 1,
+            'operational_not_before_activation' => $operationalTemporalCount === 1,
             'activation_snapshot_backup_matches' => $backupUuid === ''
                 ? (($snapshot['backup'] ?? null) === null)
                 : is_array($backup)
@@ -239,6 +283,9 @@ final class SifVersionEvidenceVerifier
                 'operational_activation_count' => $operationalCount,
                 'operational_activation_match_count' => $operationalMatchCount,
                 'version_activation_count' => $activationCount,
+                'temporal_chain_count' => $temporalChainCount,
+                'audit_temporal_count' => $auditTemporalCount,
+                'operational_temporal_count' => $operationalTemporalCount,
             ],
             'production_authorized' => false,
         ];
