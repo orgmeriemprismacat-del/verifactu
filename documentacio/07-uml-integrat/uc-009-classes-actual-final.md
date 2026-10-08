@@ -87,6 +87,8 @@ class FiscalQueueRepository {
   +reconcileReview(db,item,status,response,xml) void
 }
 class AeatSubmissionAttemptRepository {
+  -environment string
+  -releaseId string?
   +begin(db,item,payload) array
   +anchorEvidenceResponse(db,uuid,evidenceId,responseHash,httpStatus) void
   +complete(db,uuid,status,response) void
@@ -249,7 +251,7 @@ SoapTransport --> AeatEvidenceCustody
 | certificat | validació criptogràfica local | evidència d'ús/representació a preproducció |
 | panell | codi versionat | desplegat, menú i rols verificats |
 | worker | `--send-test` en development/test/preproduction i `--send-production` només en production + gate | planificació i operació verificades a l'entorn |
-| intents | PR #213 propaga l'entorn de destí AEAT (`preproduction|production`) fins a `aeat_submission_attempt.ENVIRONMENT` | CI del HEAD + evidència runtime |
+| intents | PR #213 propaga l'entorn AEAT i ancora `RELEASE_ID` en PROD abans de xarxa | CI del HEAD + evidència runtime |
 | evidència | custòdia privada implementada | ruta, permisos i retenció acreditats a l'entorn |
 | CI | HEAD #133 i #184 amb checks verds; HEAD #213 pendent | exigir `UC-009 AEAT audit`, `SIF PHP MySQL tests` i `SIF checks` verds al tall vigent |
 
