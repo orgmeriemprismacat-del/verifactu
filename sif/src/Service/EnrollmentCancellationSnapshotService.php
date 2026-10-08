@@ -235,11 +235,21 @@ final class EnrollmentCancellationSnapshotService
             }
 
             if ($type === 'INTERNAL_TRANSFER') {
-                return [
-                    'movement_count' => count($movements),
-                    'safe' => false,
-                    'reason' => 'INTERNAL_TRANSFER_WITHOUT_PROVEN_INVOICE_SCOPE',
-                ];
+                if ($invoiceUuid === '') {
+                    return [
+                        'movement_count' => count($movements),
+                        'safe' => false,
+                        'reason' => 'INTERNAL_TRANSFER_WITHOUT_PROVEN_INVOICE_SCOPE',
+                    ];
+                }
+                if (!isset($knownInvoices[$invoiceUuid])) {
+                    return [
+                        'movement_count' => count($movements),
+                        'safe' => false,
+                        'reason' => 'INTERNAL_TRANSFER_OUTSIDE_RELATED_INVOICES',
+                    ];
+                }
+                continue;
             }
 
             if (in_array(
