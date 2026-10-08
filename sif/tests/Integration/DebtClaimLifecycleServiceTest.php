@@ -326,12 +326,45 @@ final class DebtClaimLifecycleServiceTest
             str_contains((string) $row['PAYLOAD_JSON'], '@')
         );
 
+        $safeRetry = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '48',
+            'stage' => 'FIRST',
+            'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
+            'reason_code' => 'FIRST_PAYMENT_CLAIM',
+            'extension_active' => false,
+            'payer_type' => 'INDIVIDUAL',
+            'payer_key_hash' => $recipientHash,
+        ]);
+        Assert::same(true, $safeRetry['should_execute']);
+        Assert::same('RESUME_PENDING_DELIVERY', $safeRetry['reason']);
+        Assert::same(
+            $uuidNotification,
+            $safeRetry['notification']['uuid_notification']
+        );
+
         $claim = $service->claimNotificationDelivery(
             $actor,
             $uuidNotification
         );
         Assert::same(true, $claim['should_send']);
         Assert::same('CLAIMED', $claim['reason']);
+
+        $retryAfterClaim = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '48',
+            'stage' => 'FIRST',
+            'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
+            'reason_code' => 'FIRST_PAYMENT_CLAIM',
+            'extension_active' => false,
+            'payer_type' => 'INDIVIDUAL',
+            'payer_key_hash' => $recipientHash,
+        ]);
+        Assert::same(false, $retryAfterClaim['should_execute']);
+        Assert::same(
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW',
+            $retryAfterClaim['reason']
+        );
 
         $secondClaim = $service->claimNotificationDelivery(
             $actor,
