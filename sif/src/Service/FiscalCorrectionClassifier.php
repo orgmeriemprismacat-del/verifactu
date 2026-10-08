@@ -41,7 +41,9 @@ final class FiscalCorrectionClassifier
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         $this->policyVersion = trim($this->policyVersion);
 
-        if ($this->sourceEnvironment === '') {
+        if ($this->sourceEnvironment === ''
+            || mb_strlen($this->sourceEnvironment, 'UTF-8') > 30
+        ) {
             throw new \RuntimeException('UC-074 source environment is not configured');
         }
         if ($this->policyVersion === '' || mb_strlen($this->policyVersion, 'UTF-8') > 40) {
