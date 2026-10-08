@@ -110,6 +110,7 @@ if ($economicUiEnabled) {
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
 $result = [
     'ok' => $failed === [],
+    'ready' => $failed === [],
     'scope' => 'uc-007-intranet-readiness',
     'read_only' => true,
     'environment' => strtolower($environment),
