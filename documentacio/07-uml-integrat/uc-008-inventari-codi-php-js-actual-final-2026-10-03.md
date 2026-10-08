@@ -62,7 +62,7 @@ El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents p
 | --- | --- | --- | --- |
 | Pantalla resum read-only | `codi-drive/intranet-actual/sif-verifactu.php` | `2fd8df0bd7cf4475f52717c4db4f09fb45ee0641` | IMPLEMENTAT |
 | JS resum/launch | `codi-drive/intranet-actual/js/sif-verifactu.js` | `17fc401500ad96c636547168d5e2f430f7127276` | IMPLEMENTAT |
-| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `9c416a60fbec3e410b51c0d668bf6777c2b77a9b` | IMPLEMENTAT |
+| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `d72073bccd4f324695497d9f77c0425777554a0b` | IMPLEMENTAT |
 | AJAX read-only | `codi-drive/intranet-actual/ajax/sif/sifIncidents.php` | `87aa720f9d4b8aab102a29baacdc75cf2732d20a` | IMPLEMENTAT |
 | AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `482a98e77402cdb9a45fc75c22410ecbc471ca26` | IMPLEMENTAT |
 | Preflight bridge/config | `codi-drive/intranet-actual/preflight-sif-verifactu-bridge.php` | `7c9fd37c367ce227c616501315ba161c7fef854d` | IMPLEMENTAT |
@@ -130,6 +130,7 @@ Aquest tooling està implementat; el pendent és executar-lo **contra preproducc
 | Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `34271cac45f82a4367d6c1981ca4b86da0a33ca6` | read-only/launch |
 | Launch auth | `sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php` | `fca5155b56577c9e61ce7ab949b7a572c696f09e` | HMAC launch |
 | Aïllament host launch | `sif/tests/Integration/PanelLaunchSecurityTest.php` | `db33df6894f231e7a3757ad126d54a83b88f847e` | prod/preprod, host/path allowlist |
+| Seguretat client intern | `sif/tests/Unit/SifInternalIncidentClientSecurityTest.php` | `6c5a43f7e5da65cc86b91a3cec992199b99b936c` | prod/preprod, HTTPS/localhost, host/path/query/port |
 | Preflight SIF | `sif/tests/Integration/IncidentPanelPreflightScriptTest.php` | `7f61c2f6514351caac54ea39455965c0acd0b073` | rols, secrets, superfície, base intranet per entorn |
 | Preflight bridge intranet | `sif/tests/Integration/IncidentPanelIntranetBridgePreflightScriptTest.php` | `96d2c5fbf279c483da7e33c9b486eeb65a7688bb` | API/launch prod-preprod, path signat, same-origin |
 | E2E tècnic | `sif/tests/Integration/IncidentPanelE2eScriptTest.php` | `02b57dc28c5cd9b2cf7fa05b83343775f8e4a054` | fail-closed + read-only |
