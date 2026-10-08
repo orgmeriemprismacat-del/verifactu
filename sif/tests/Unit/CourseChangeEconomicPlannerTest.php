@@ -52,6 +52,24 @@ final class CourseChangeEconomicPlannerTest
         Assert::same('20.00', $credit['excess_amount']);
     }
 
+    public function testRefundExcessRejectsMissingInvoiceContext(): void
+    {
+        $preview = $this->preview('100.00', '80.00', '100.00');
+        $preview['invoice_resolution'] = 'NONE';
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($preview): void {
+                (new CourseChangeEconomicPlanner())->plan(
+                    $preview,
+                    ['excess_resolution' => 'REFUND'],
+                    true
+                );
+            },
+            409
+        );
+    }
+
     public function testCompensationRejectsMissingInvoiceContext(): void
     {
         $preview = $this->preview('100.00', '140.00', '25.00');
