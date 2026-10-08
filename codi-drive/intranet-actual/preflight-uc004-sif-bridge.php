@@ -63,7 +63,7 @@ $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
 
 echo json_encode([
     'ok' => $failed === [],
-    'scope' => 'UC004_INTRAnET_SIF_BRIDGE_PREFLIGHT',
+    'scope' => 'UC004_INTRANET_SIF_BRIDGE_PREFLIGHT',
     'checks' => $checks,
     'failed' => $failed,
     'network_request_performed' => false,
