@@ -212,6 +212,58 @@ PHP;
         );
     }
 
+    public function testStagedDestinationHasNoMoneyUntilEconomicCommit(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+
+        Assert::stringContainsString(
+            '$pagatInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$dataPagInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$fraccionatInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'projectarEconomiaCanviCursSif_modalCanviCurs(',
+            $intranet
+        );
+
+        $source = $this->readEndpoint();
+        $economic = strpos(
+            $source,
+            'completeCourseChangeEconomic('
+        );
+        $projection = strpos(
+            $source,
+            'projectarEconomiaCanviCursSif_modalCanviCurs(',
+            $economic === false ? 0 : $economic
+        );
+        $finalize = strpos(
+            $source,
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $projection === false ? 0 : $projection
+        );
+
+        Assert::same(true, $economic !== false);
+        Assert::same(true, $projection !== false);
+        Assert::same(true, $finalize !== false);
+        Assert::same(
+            true,
+            $economic < $projection && $projection < $finalize
+        );
+    }
+
     public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
     {
         $root = dirname(__DIR__, 3);
