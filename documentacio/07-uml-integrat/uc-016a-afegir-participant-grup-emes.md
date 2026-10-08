@@ -110,7 +110,7 @@ flowchart LR
 classDiagram
 direction LR
 class GroupParticipantAdditionCoordinator {
- <<DISSENY: no implementada>>
+ <<PHP implementat en PR #234; confirm remot bloquejat>>
  +preview(command) result
  +confirm(command) result
 }
@@ -151,14 +151,14 @@ GroupParticipantAdditionCoordinator --> EnrollmentFundMovementRepository : nova 
 sequenceDiagram
 autonumber
 actor O as Operador
-participant UI as Intranet grup [pendent]
-participant C as GroupParticipantAdditionCoordinator [DISSENY]
+participant UI as Intranet grup [integració pendent]
+participant C as GroupParticipantAdditionCoordinator [PHP PR #234]
 participant G as BD d'inscripcions llegada
 participant E as OperationalEventRepository [PHP]
 participant F as Classificació fiscal [pendent]
 participant I as InvoiceService / ManualRectificationService [PHP]
 participant P as PaymentService [PHP]
-participant L as Ledger per inscripció [PROPOSTA]
+participant L as Ledger per inscripció [PHP existent]
 O->>UI: Afegir inscripció B a grup amb factura F original
 UI->>C: preview(F,B,import,descompte,actor)
 C->>G: Consultar grup, B, places i participants facturats
@@ -190,3 +190,29 @@ Note over C,G: Orquestració i registre de fons NO implementats, no modificar fa
 [Fitxa UC-16a original](../06-fitxes-funcionals/uc-016a.md) · [UC-16 grup](uc-016-facturar-grup.md) · [UC-05 rectificació](uc-005-rectificar-factura.md) · [UC-02 cobrament](uc-002-registrar-cobrament-factura.md) · [UC-71 canvi](uc-071-registrar-canvi-curs-complet.md) · [Revisió fons per inscripció](00-revisio-moviments-inscripcions.md) · [LegacyGroupInvoicePayloadBuilder](../../sif/src/Service/LegacyGroupInvoicePayloadBuilder.php) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [OperationalEventRepository](../../sif/src/Repository/OperationalEventRepository.php).
 
 **Sense proves executades.** Bloquejants de tancament: política d'ampliació, classificació fiscal, autorització empresa/responsable, ledger individual, transacció amb llegat i prova d'idempotència.
+
+
+## 6. Estat reconciliat — PR #234 (2026-10-08)
+
+### Implementat al SIF
+
+- `GroupParticipantAdditionPreviewService`.
+- `GroupParticipantAdditionDecisionService`.
+- `GroupParticipantAdditionCoordinator` amb fingerprint, idempotència i journal durable.
+- `GroupParticipantSupplementalInvoiceService`.
+- API signada de `preview_add` i `plan_add`.
+- Proves de replay, `WAITING_EXTERNAL` i factura suplementària sense `CHARGE` fictici.
+
+### Evidència del llegat incorporada
+
+El flux original `DescompteGrup::enviarDades()` crea totes les inscripcions de grup amb `TIPUS_INSC='G'`, un `IDPAG` comú i `A_PAGAR` derivat del tram de `descomptes_grup`.
+
+No s'ha localitzat una operació llegada específica i separada d'alta/vinculació postemissió equivalent a `aplicaBaixaAcademicaSif()`. Per tant la PR #234 **no exposa confirmació remota** i no inventa cap `UPDATE` acadèmic.
+
+### Pendent per habilitar confirmació
+
+1. alta/vinculació acadèmica productiva;
+2. verificació llegada de `ID_INSC`, edició i capacitat;
+3. política versionada de `descomptes_grup`;
+4. conciliació de qualsevol intent/pagament individual pendent;
+5. integració d'intranet.
