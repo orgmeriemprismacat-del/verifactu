@@ -397,7 +397,7 @@ final class FiscalCorrectionClassifierTest
 
         $unchangedBilling = $baseCorrection;
         $unchangedBilling['billing'] = [
-            'name' => 'Alumne Prova',
+            'name' => 'Client Exemple',
             'nif' => '12345678Z',
         ];
         Assert::throws(
