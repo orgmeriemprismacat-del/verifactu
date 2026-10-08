@@ -31,16 +31,20 @@
 flowchart TD
     A[run-aeat-worker.php] --> B{Objectiu CLI coherent amb SIF_ENV + SIF_AEAT_MODE?}
     B -- No --> X[Abortar sense enviar]
-    B -- Sí --> C{MigrationRunner inspect + AeatPreflight ready?}
+    B -- Sí --> C{AeatPreflight ready?}
     C -- No --> X
-    C -- Sí --> D[Construir SoapTransport TEST o PROD gated]
-    D --> E[SerialWorker::runOnce]
-    E --> F{GET_LOCK disponible?}
-    F -- No --> G[WORKER_BUSY]
-    F -- Sí --> H[Consultar head de fiscal_queue]
-    H --> I{PENDING o RETRY i due?}
-    I -- No --> J[WAIT / HEAD_REQUIRES_REVIEW / EMPTY]
-    I -- Sí --> K[FiscalQueueProcessor::processNext]
+    C -- Sí --> D{MigrationRunner schema ready?}
+    D -- No --> X
+    D -- Sí --> E{Abast fiscal vàlid / F3 absent?}
+    E -- No --> X
+    E -- Sí --> F[Construir SoapTransport TEST o PROD gated]
+    F --> G[SerialWorker::runOnce]
+    G --> H{GET_LOCK disponible?}
+    H -- No --> I[WORKER_BUSY]
+    H -- Sí --> J[Consultar head de fiscal_queue]
+    J --> K{PENDING o RETRY i due?}
+    K -- No --> L[WAIT / HEAD_REQUIRES_REVIEW / EMPTY]
+    K -- Sí --> M[FiscalQueueProcessor::processNext]
 ```
 
 ### FINAL
@@ -268,8 +272,12 @@ flowchart TD
     A --> H[MigrationRunner inspect]
     H --> I{Schema ready?}
     I -- No --> Z[SIF_SCHEMA_NOT_READY]
-    I -- Sí --> J[Metrics fiscal_queue]
-    J --> K[DEAD_LETTER / due / stale]
+    I -- Sí --> J[InvoiceTypeCoverageAuditService]
+    J --> K{F3 absent / abast declarat vàlid?}
+    K -- No --> Z2[F3_OUT_OF_DECLARED_SCOPE]
+    K -- Sí --> L[Metrics fiscal_queue]
+    L --> M[DEAD_LETTER / due / stale]
+    M --> N[ready_to_send = GO final]
 ```
 
 ### FINAL
@@ -462,7 +470,7 @@ flowchart TD
 | P-AEAT-04 | Detall registre | JS `detail` + registre/intents/incidències | mantenir separació SENT/ESTAT_AEAT |
 | P-AEAT-05 | Intents | attempt UUID/número/estat + entorn AEAT + release id + CSV/timestamps | evidència protegida; no exposar gate file/XML/àncores privades |
 | P-AEAT-06 | Reconciliació | CSRF + HMAC + rol + hash + latest attempt | prova controlada en preproducció |
-| P-AEAT-07 | Preflight modal/CLI | `AeatPreflight` + `MigrationRunner::inspect()` a web i CLI; `schema_ready` + `required_checks`; diagnòstics no aplicables com `N/A` | esquema/migracions verds i lectura operativa coherent abans d'enviar |
+| P-AEAT-07 | Preflight modal/CLI | `AeatPreflight` + `MigrationRunner::inspect()` + `InvoiceTypeCoverageAuditService`; `schema_ready` i `declared_invoice_scope_valid` són bloquejants; CLI `ready_to_send` només és true amb GO final; diagnòstics no aplicables com `N/A` | configuració, esquema, abast fiscal i operació coherents abans d'enviar |
 | P-AEAT-08 | Bridge AJAX | POST + sessió; CSRF per mutació | mantenir secrets només servidor |
 | P-AEAT-09 | API operativa | read/reconcile roles fail-closed | configurar rols reals |
 | P-AEAT-10 | Worker CLI | `--send-test` amb `SIF_AEAT_MODE=test` en development/test/preproduction; `--send-production` només en production + gate | planificació/operació d'entorn i CI del tall |
