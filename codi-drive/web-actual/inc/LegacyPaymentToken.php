@@ -50,7 +50,11 @@ final class LegacyPaymentToken
             return self::decodeV2(substr($encoded, strlen(self::PREFIX)), $secret, $purpose);
         }
 
-        // Compatibility only for already-issued links. New links MUST use v2.
+        // Compatibility is explicit and time-bounded. New links MUST use v2.
+        if (!self::legacyV1CompatibilityActive()) {
+            throw new RuntimeException('Token de pagament legacy no acceptat.', 400);
+        }
+
         return self::decodeLegacyV1($encoded, $secret);
     }
 
@@ -112,6 +116,22 @@ final class LegacyPaymentToken
         );
 
         return self::positiveIdentifier($plaintext);
+    }
+
+    private static function legacyV1CompatibilityActive(): bool
+    {
+        $until = trim((string) getenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL'));
+        if ($until === '') {
+            return false;
+        }
+
+        try {
+            $cutoff = new DateTimeImmutable($until);
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $cutoff->getTimestamp() >= time();
     }
 
     private static function positiveIdentifier(string|false $plaintext): int
