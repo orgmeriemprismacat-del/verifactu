@@ -195,6 +195,95 @@ final class FiscalCorrectionUc005EndToEndTest
             $decision['decision_event_uuid'],
             $confirmChangeset['classification']['decision_event_uuid']
         );
+        Assert::same(
+            $decision['source_fingerprint'],
+            $confirmChangeset['classification']['source_fingerprint']
+        );
+    }
+
+    public function testConfirmRollsBackWhenAeatStateChangesAfterPreview(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC074|UC005|AEAT-RACE',
+            ])
+        );
+
+        $correction = [
+            'amount' => '-40.00',
+            'reason' => 'DEVOLUCIO_PARCIAL',
+            'mode' => 'DIFERENCIES',
+        ];
+        $decision = $this->classifier($db)->approveRectification(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6'),
+            $original['uuid_factura'],
+            $correction,
+            [
+                'reason_code' => 'AMOUNT_DECREASE',
+                'invoice_type' => 'R1',
+                'rectification_mode' => 'DIFERENCIES',
+            ]
+        );
+
+        $classification = (new FiscalCorrectionDecisionResolver(
+            new FiscalCorrectionDecisionRepository(),
+            new FiscalCorrectionDecisionGuard(),
+            null,
+            'DEC-AEAT-CORR-2026-10-04',
+            'TEST',
+            true
+        ))->resolve(
+            $db,
+            $decision['decision_event_uuid'],
+            $original['uuid_factura'],
+            $correction
+        );
+
+        $commands = $this->commands($db);
+        $preview = $commands->preview(
+            $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7'),
+            $original['uuid_factura'],
+            $correction,
+            $classification
+        );
+
+        $db->prepare(
+            "UPDATE factura SET ESTAT_AEAT = 'REJECTED' WHERE UUID_FACTURA = ?"
+        )->execute([$original['uuid_factura']]);
+        $db->prepare(
+            "UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED'
+             WHERE UUID_FACTURA = ?"
+        )->execute([$original['uuid_factura']]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $commands->confirm(
+                $this->actor('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa8'),
+                $original['uuid_factura'],
+                $correction,
+                $classification,
+                $preview['fingerprint']
+            ),
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')
+                ->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM document_job')
+                ->fetchColumn()
+        );
     }
 
     public function testUc005RejectsDecisionWhenApprovedOriginalSourceWasMutated(): void
