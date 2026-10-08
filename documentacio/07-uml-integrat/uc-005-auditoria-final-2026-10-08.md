@@ -529,3 +529,22 @@ Verificat per proves prèvies i cobertura de codi/suite; falta una execució efe
 **NO-GO.**
 
 El NO-GO ja no és per absència del core UC-005, sinó per **evidència final d'entorn i validació externa**.
+
+
+## 19. Tancament de la via CLI directa — 2026-10-08
+
+Durant la reauditoria s'ha detectat que `sif/scripts/process-manual-rectification.php` podia emetre una factura R directament amb `ManualRectificationService` en preproducció, sense passar per la frontera UC-074/UC-005.
+
+Aquesta via queda ara classificada com a **diagnòstic insegur de desenvolupament** i s'ha endurit:
+
+- només s'admet en `local|development|test`;
+- `preproduction` i `production` fallen abans de qualsevol mutació;
+- fins i tot en entorns locals exigeix `SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED=1`;
+- l'entrada monetària ja no s'arrodoneix amb `float`: més de 2 decimals es rebutgen;
+- els contract tests del CLI formen part de `run-uc005-tests.php` i del workflow UC-005.
+
+Per tant, la via d'entrega PRE/PROD queda reduïda al contracte controlat:
+
+`UC-074 classification -> decision_event_uuid -> UC-005 preview -> UC-005 confirm`.
+
+`preview-manual-rectification.php` continua sent read-only/diagnòstic i també conserva decimals exactes.
