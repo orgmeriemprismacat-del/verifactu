@@ -229,13 +229,13 @@ if ($validatedPackCheckout !== null) {
       $connexio->closeStmt();
       $connexio->desconectarBD();
 
-      $dniTitularPag = trim((string) $_POST['dni']);
-      $nomTitularPag = (string) $_POST['nom-titular'];
-      $email = (string) $_POST['email'];
-      $importAPagar = (string) $_POST['import'];
-      $importPagare = (float) $_POST['importPagare'];
-      $importPagat = (float) $_POST['importPagat'];
-      $frac = (float) $_POST['frac'];
+      $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
+      $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
+      $email = (string) ($_POST['email'] ?? '');
+      $importAPagar = (string) ($_POST['import'] ?? '');
+      $importPagare = (float) ($_POST['importPagare'] ?? 0);
+      $importPagat = (float) ($_POST['importPagat'] ?? 0);
+      $frac = (float) ($_POST['frac'] ?? 0);
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
