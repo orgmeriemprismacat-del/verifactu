@@ -160,6 +160,65 @@ final class PaymentEnrollmentFundAllocationServiceTest
         );
     }
 
+    public function testPlanRejectsScientificOrConflictingEnrollmentIdentifiers(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->multiEnrollmentInvoice()
+        );
+        $funds = new PaymentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+        $payments = RegisterPaymentTest::paymentServiceFor($db);
+
+        foreach ([
+            [
+                'inscription_id' => '1e1',
+                'amount' => '60.00',
+                'order' => 1,
+            ],
+            [
+                'inscription_id' => 10,
+                'id_insc' => 11,
+                'amount' => '60.00',
+                'order' => 1,
+            ],
+        ] as $invalidItem) {
+            $payload = $this->paymentPayload(
+                $invoice['uuid_factura'],
+                'PLAN-ID-' . md5(json_encode($invalidItem)),
+                [
+                    $invalidItem,
+                    ['inscription_id' => 11, 'amount' => '60.00', 'order' => 2],
+                ]
+            );
+
+            Assert::throws(
+                SifException::class,
+                fn () => $payments->registerPayment(
+                    $payload,
+                    static function (
+                        \PDO $txDb,
+                        array $paymentPayload,
+                        array $paymentResult
+                    ) use ($funds): void {
+                        $funds->allocate($txDb, $paymentPayload, $paymentResult);
+                    }
+                ),
+                422
+            );
+        }
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn()
+        );
+    }
+
     public function testPlanCannotRepeatSameEnrollmentAcrossDifferentInvoices(): void
     {
         $db = TestDatabase::fresh();
