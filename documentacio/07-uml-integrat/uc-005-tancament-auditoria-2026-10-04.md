@@ -45,8 +45,8 @@ Això no converteix encara UC-005 en productiu: el productor RECTIFICATION d’U
 | Any fiscal R | **CORREGIT PR #218** | no hereta `ANY_FACT`; any derivat d'`issuedAt` Madrid |
 | Fiscalitat local | **FAIL-CLOSED** | casos no demostrables es rebutgen |
 | SUBSTITUCIO receptor | **IMPLEMENTADA** | billing corregit només a la nova R |
-| UC-074 resolver/guard | **IMPLEMENTATS** | event persistent + correction fingerprint |
-| UC-074 productor RECTIFICATION | **IMPLEMENTAT PR #218** | aprovació humana autoritzada, policy server-owned, fingerprint i event immutable |
+| UC-074 resolver/guard | **IMPLEMENTATS** | event persistent + correction/source fingerprints + policy/entorn/estat AEAT |
+| UC-074 productor RECTIFICATION | **IMPLEMENTAT PR #218** | aprovació humana autoritzada, policy server-owned, correction/source fingerprints i event immutable |
 | UC-074 classificador genèric | **PENDENT** | deducció multi-via RECTIFICATION/SUBSANATION/CANCELLATION/NONE/complementària |
 | Endpoint intern | **IMPLEMENTAT** | POST, HMAC, replay, rol |
 | Proxy intranet | **IMPLEMENTAT** | sessió, permís, same-origin, CSRF |
@@ -71,7 +71,7 @@ Això no converteix encara UC-005 en productiu: el productor RECTIFICATION d’U
 4. **Concurrència:** dues peticions simultànies no creen dues R.
 5. **TOCTOU:** original i snapshot AEAT es rellegeixen/revaliden sota lock.
 6. **No confiar en navegador:** R1-R5, S/I i camps AEAT no provenen del client.
-7. **UC-074 persistent:** el command exigeix event immutable i fingerprint de correcció.
+7. **UC-074 persistent:** el command exigeix event immutable, correction/source fingerprints, policy version i entorn vigents; REJECTED o divergència AEAT bloquegen el flux.
 8. **Any fiscal server-owned:** la R no reutilitza automàticament l'any de l'original.
 9. **AEAT immutable central:** l'emissió genera un únic snapshot fiscal autoritatiu.
 10. **Documents:** la R encola PDF/XML/QR idempotents.
@@ -138,8 +138,9 @@ El productor necessari per a UC-005 ja existeix per al camí RECTIFICATION aprov
 3. valida R1-R5 i S/I aprovats, sense permetre que UC-005 els inventi;
 4. valida que el `correction` és executable pel builder UC-005;
 5. calcula `correction_fingerprint`;
-6. persisteix o reutilitza `FISCAL_CORRECTION_CLASSIFIED` idempotent;
-7. deixa traça d’actor, rol, política i factura bloquejada.
+6. calcula `source_fingerprint` sobre factura + registre fiscal original;
+7. persisteix o reutilitza `FISCAL_CORRECTION_CLASSIFIED` només amb mateixa font, policy i entorn;
+8. deixa traça d’actor, rol, política i factura bloquejada.
 
 El classificador genèric multi-via continua pendent, però no és necessari per executar UC-005 quan hi ha una aprovació humana RECTIFICATION vàlida.
 
@@ -252,6 +253,9 @@ Només funciona amb `SIF_ENV=test|preproduction` i exigeix simultàniament:
 - vincle exacte a `factura_rectificacio`;
 - event `FISCAL_CORRECTION_CLASSIFIED/SUCCEEDED` d'actor humà;
 - classificació UC-074 executable i coherent amb tipus/mode de la R;
+- correction/source fingerprints recomputables;
+- policy version i SOURCE_ENVIRONMENT iguals al runtime;
+- font AEAT usable, no REJECTED ni divergent;
 - `RECTIFICATION_CONFIRM/SUCCEEDED|REUSED` referenciant el mateix event UC-074;
 - registre fiscal immutable de la R amb hash i `FacturasRectificadas` apuntant a l'original;
 - `fiscal_queue=SENT`;
