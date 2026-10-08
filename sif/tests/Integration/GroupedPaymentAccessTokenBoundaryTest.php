@@ -253,6 +253,14 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $htaccess
         );
         Assert::stringContainsString(
+            'RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php [L]',
+            $htaccess
+        );
+        Assert::same(
+            false,
+            str_contains($htaccess, 'RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php?')
+        );
+        Assert::stringContainsString(
             'RewriteRule ^descompte-curs-grup/confirmacio/?$ /pagina_confirmacio_descompte_grup.php [L,QSA]',
             $htaccess
         );
