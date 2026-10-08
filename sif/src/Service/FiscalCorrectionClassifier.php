@@ -105,10 +105,16 @@ final class FiscalCorrectionClassifier
             // supported rectification builder can execute the approved snapshot.
             $validationInput = $correction;
             $validationInput['type'] = $classification['invoice_type'];
-            $this->rectificationBuilder->forOriginalInvoice(
+            $validationPayload = $this->rectificationBuilder->forOriginalInvoice(
                 $invoice,
                 $validationInput,
                 $originalAeat
+            );
+            $this->assertClassificationSpecificPolicy(
+                $invoice,
+                $correction,
+                $classification,
+                $validationPayload
             );
 
             $requestId = trim((string) ($actor['request_id'] ?? ''));
@@ -239,6 +245,90 @@ final class FiscalCorrectionClassifier
                 'correction' => $correction,
             ];
         });
+    }
+
+    private function assertClassificationSpecificPolicy(
+        array $invoice,
+        array $correction,
+        array $classification,
+        array $validationPayload
+    ): void {
+        if (($classification['reason_code'] ?? '') !== 'RECIPIENT_CORRECTION') {
+            return;
+        }
+
+        if (($classification['invoice_type'] ?? '') !== 'R4') {
+            throw SifException::validation(
+                'RECIPIENT_CORRECTION requires rectification type R4'
+            );
+        }
+        if (($classification['rectification_mode'] ?? '') !== 'SUBSTITUCIO') {
+            throw SifException::validation(
+                'RECIPIENT_CORRECTION requires SUBSTITUCIO mode'
+            );
+        }
+        if (!isset($correction['billing']) || !is_array($correction['billing'])) {
+            throw SifException::validation(
+                'RECIPIENT_CORRECTION requires corrected billing data'
+            );
+        }
+
+        $originalBilling = [
+            'name' => trim((string) ($invoice['BILLING_NOM_RAO'] ?? '')),
+            'nif' => strtoupper(trim((string) ($invoice['BILLING_NIF_CIF'] ?? ''))),
+            'address' => trim((string) ($invoice['BILLING_ADRECA'] ?? '')),
+            'cp' => trim((string) ($invoice['BILLING_CP'] ?? '')),
+            'city' => trim((string) ($invoice['BILLING_POBLACIO'] ?? '')),
+            'province' => trim((string) ($invoice['BILLING_PROVINCIA'] ?? '')),
+            'country' => strtoupper(trim((string) ($invoice['BILLING_PAIS'] ?? 'ES'))),
+            'email' => trim((string) ($invoice['BILLING_EMAIL'] ?? '')),
+        ];
+        $correctedBilling = (array) ($validationPayload['billing'] ?? []);
+        $billingChanged = false;
+        foreach ($originalBilling as $field => $originalValue) {
+            $correctedValue = trim((string) ($correctedBilling[$field] ?? ''));
+            if (in_array($field, ['nif', 'country'], true)) {
+                $correctedValue = strtoupper($correctedValue);
+            }
+            if (!hash_equals($originalValue, $correctedValue)) {
+                $billingChanged = true;
+                break;
+            }
+        }
+        if (!$billingChanged) {
+            throw SifException::validation(
+                'RECIPIENT_CORRECTION requires an actual billing change'
+            );
+        }
+
+        $totals = (array) ($validationPayload['totals'] ?? []);
+        $expected = [
+            'import_base' => $invoice['IMPORT_BASE'] ?? null,
+            'taxable_base' => $invoice['BASE_IMPOSABLE'] ?? null,
+            'iva_pct' => $invoice['IVA_PCT'] ?? '0.00',
+            'iva_import' => $invoice['IVA_IMPORT'] ?? '0.00',
+            'total' => $invoice['TOTAL'] ?? null,
+        ];
+        foreach ($expected as $field => $originalValue) {
+            if ($originalValue === null
+                || !hash_equals(
+                    $this->moneyString($originalValue, 'original ' . $field),
+                    $this->moneyString($totals[$field] ?? null, 'corrected ' . $field)
+                )
+            ) {
+                throw SifException::validation(
+                    'RECIPIENT_CORRECTION must preserve all fiscal amounts'
+                );
+            }
+        }
+
+        $originalRegime = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')));
+        $correctedRegime = strtoupper(trim((string) ($totals['iva_regim'] ?? '')));
+        if ($originalRegime === '' || !hash_equals($originalRegime, $correctedRegime)) {
+            throw SifException::validation(
+                'RECIPIENT_CORRECTION must preserve the VAT regime'
+            );
+        }
     }
 
     private function classification(array $approval, array $correction): array
