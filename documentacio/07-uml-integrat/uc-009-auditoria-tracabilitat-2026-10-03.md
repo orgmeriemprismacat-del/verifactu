@@ -291,12 +291,12 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 
 | ID | Mancança | Impacte | Acció | Estat |
 | --- | --- | --- | --- | --- |
-| GAP09-29 | `aeat_submission_attempt.ENVIRONMENT` quedava fix a `preproduction`, també per PROD | fiscal/auditoria crític | derivar entorn de destí AEAT (TEST=`preproduction`, PROD=`production`) i propagar-lo `run-aeat-worker → SerialWorker → AeatSubmissionAttemptRepository`; prova TEST/PROD | TANCAT EN CODI · PENDENT CI #213 |
-| GAP09-30 | `AeatReleaseGateTest` no formava part del runner UC-009 | regressió PROD | incorporar-lo a `run-uc009-tests.php` | TANCAT · PENDENT CI #213 |
+| GAP09-29 | `aeat_submission_attempt.ENVIRONMENT` quedava fix a `preproduction`, també per PROD | fiscal/auditoria crític | derivar entorn de destí AEAT (TEST=`preproduction`, PROD=`production`) i propagar-lo `run-aeat-worker → SerialWorker → AeatSubmissionAttemptRepository`; prova TEST/PROD | TANCAT EN CODI · CI HEAD NO EXECUTAT |
+| GAP09-30 | `AeatReleaseGateTest` no formava part del runner UC-009 | regressió PROD | incorporar-lo a `run-uc009-tests.php` | TANCAT · CI HEAD NO EXECUTAT |
 | GAP09-31 | documentació usava `SIF_AEAT_TRANSPORT_MODE` com a variable principal | desplegament | `SIF_AEAT_MODE` canònica; fallback només compatibilitat | TANCAT DOC |
 | GAP09-32 | plantilla runtime PROD sense flag/release id/gate file | desplegament | completar `production.runtime-secrets.example.ini` | TANCAT DOC |
-| GAP09-33 | workflow focalitzat no cobria tota la frontera runtime/config | regressió | paths runtime + lint release gate/preflight/worker | TANCAT CONFIG · PENDENT CI #213 |
-| GAP09-34 | plantilles per entorn sense `SIF_ISSUER_NIF/NAME` i endpoint TEST encara placeholder | desplegament/preflight | completar identitat fiscal, productor i endpoints canònics + contract test | TANCAT DOC+TEST · PENDENT CI #213 |
+| GAP09-33 | workflow focalitzat no cobria tota la frontera runtime/config | regressió | paths runtime + lint release gate/preflight/worker | TANCAT CONFIG · CI HEAD NO EXECUTAT |
+| GAP09-34 | plantilles per entorn sense `SIF_ISSUER_NIF/NAME` i endpoint TEST encara placeholder | desplegament/preflight | completar identitat fiscal, productor i endpoints canònics + contract test | TANCAT DOC+TEST · CI HEAD NO EXECUTAT |
 | GAP09-35 | `reconcile_evidence` no contrastava environment/mode/endpoint/release metadata del bundle amb el ledger | integritat/auditoria | exposar metadata verificada i exigir coherència PRE/PROD abans de conciliar | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-36 | GitHub Actions acaba abans de `Set up job` amb `steps=null` | evidència/release | documentar cronologia, reexecució i exigir runner real abans de declarar PASS/FAIL funcional | OBERT INFRA · FORA CODI UC-009 |
 | GAP09-37 | `release_id` PROD només quedava al bundle privat, sense àncora DB independent | auditoria/release | columna `RELEASE_ID`, propagació worker i coincidència exacta DB↔bundle en reconcile | TANCAT CODI+MIGRACIÓ+TEST · CI HEAD NO EXECUTAT |
