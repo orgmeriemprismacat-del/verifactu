@@ -168,6 +168,8 @@ if ($manager !== null) {
         ($managerChecks['incident_exists'] ?? false) === true;
     $result['checks']['manager_e2e_synthetic_incident'] =
         ($managerChecks['synthetic_manager_incident'] ?? false) === true;
+    $result['checks']['manager_e2e_synthetic_prepare_contract'] =
+        ($managerChecks['synthetic_prepare_contract'] ?? false) === true;
     $result['checks']['manager_e2e_incident_resolved'] =
         ($managerChecks['incident_resolved'] ?? false) === true;
     $result['checks']['manager_e2e_assignee_present'] =
@@ -229,6 +231,7 @@ if ($manager !== null) {
         'manager_e2e_manage_roles_configured',
         'manager_e2e_incident_exists',
         'manager_e2e_synthetic_incident',
+        'manager_e2e_synthetic_prepare_contract',
         'manager_e2e_incident_resolved',
         'manager_e2e_assignee_present',
         'manager_e2e_resolved_at_present',
