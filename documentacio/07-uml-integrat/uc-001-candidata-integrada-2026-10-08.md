@@ -15,6 +15,7 @@ Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Ser
 | F-115 · cutover legacy només documentat | #226 | **Integrat**: preflight UC-001 i go/no-go de preproducció exigeixen guard de mutació llegada + consulta UC-007. |
 | F-116 · CURS Redsys normal sense staging comercial | #230 | **Integrat**: operació/participant/línia per esdeveniment de pagament; retries reutilitzen intenció; fraccions post-reconciliació creen un nou event legítim. |
 | F-117 · PACK Redsys sense staging comercial multillínia | #231 | **Integrat**: compra `IDPAG+ID_PACK`, payer i línies per ordinal; retry reutilitza DS_ORDER; worker materialitza totes les línies i el verifier exigeix evidència comercial. |
+| F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; `paid_before>0` abans de la primera factura SIF exigeix reconciliació. |
 
 ## 2. Pipeline final combinat
 
@@ -107,7 +108,13 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 - PACK: staging `IDPAG+ID_PACK`, payer i línies per ordinal;
 - PACK: retry adopta el DS_ORDER canònic i callback existent falla tancat;
 - PACK: worker E2E materialitza totes les línies comercials;
-- PACK: verifier falla si manca qualsevol link comercial.
+- PACK: verifier falla si manca qualsevol link comercial;
+- GRUP: una sola factura per `IDPAG` amb N cobraments Redsys;
+- GRUP: retry del mateix `PAID_BEFORE` reutilitza intent i import divergent falla tancat;
+- GRUP: `paid_before>0` abans de la primera factura SIF -> 409 + rollback;
+- GRUP: després de la primera factura, cobraments posteriors passen per UC-002 sense nova seqüència fiscal;
+- GRUP: projecció legacy acumulada és idempotent i fail-closed si el legacy va per davant;
+- GRUP: verifier de preproducció comprova `GRUP_INVOICE`, total complet, línies materialitzades i cobrament actual per DS_ORDER.
 
 ## 7. Estat de verificació
 
@@ -118,7 +125,7 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 ## 8. Pendent real després d'aquesta candidata
 
 1. Execució real de la suite PHP/MySQL sobre la candidata integrada.
-2. Materialitzar `commercial_operation` + línies comercials autoritatives per grup, regal, USOC, manual i altres fluxos que encara no les creen. CURS Redsys normal queda cobert per F-116 i PACK Redsys per F-117.
+2. Materialitzar `commercial_operation` + línies comercials autoritatives per regal, USOC, manual i altres fluxos que encara no les creen. CURS queda cobert per F-116, PACK per F-117 i GRUP per F-118.
 3. Definir la clau de coverage específica de cada família quan un mateix origen pugui generar obligacions fiscals legítimament diferents.
 4. E2E de preproducció: emissió, reús, conflicte, AEAT, documents, cutover legacy i rollback.
 5. Evidència externa AEAT/preproducció abans de producció.
