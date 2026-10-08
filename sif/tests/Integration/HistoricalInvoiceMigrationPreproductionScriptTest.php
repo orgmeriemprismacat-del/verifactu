@@ -20,7 +20,7 @@ final class HistoricalInvoiceMigrationPreproductionScriptTest
         Assert::stringContainsString("['prod', 'production']", $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new HistoricalInvoiceMigrationService(', $source);
-        Assert::stringContainsString('new HistoricalInvoicePayloadBuilder()', $source);
+        Assert::stringContainsString('HistoricalInvoicePayloadBuilderFactory::fromConfig($config)', $source);
         Assert::stringContainsString('new HistoricalInvoiceMigrationRepository(', $source);
         Assert::stringContainsString('importHistoricalInvoice($payload)', $source);
         Assert::stringContainsString('--payload-file=', $source);
