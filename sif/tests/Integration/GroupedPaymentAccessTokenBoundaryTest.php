@@ -87,7 +87,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $page
         );
         Assert::stringContainsString(
-            'GroupedPaymentLegacyCompatibility::isAllowed()',
+            'GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)',
             $page
         );
         Assert::stringContainsString('rawurldecode(', $page);
@@ -139,7 +139,7 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $source
         );
         Assert::stringContainsString(
-            'GroupedPaymentLegacyCompatibility::isAllowed()',
+            'GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)',
             $source
         );
         Assert::stringContainsString(
@@ -149,12 +149,30 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::same(false, str_contains($source, "\$_GET['keyEncr']"));
         Assert::same(false, str_contains($source, 'REQUEST_URI'));
         Assert::stringContainsString('base64_decode($legacyToken, true)', $source);
+        Assert::stringContainsString(
+            'GroupedPaymentAccessToken::encode(',
+            $source
+        );
+        Assert::stringContainsString(
+            "setcookie('grouped_payment_access', $upgradedToken",
+            $source
+        );
+        Assert::stringContainsString(
+            "setcookie('grouped_payment_legacy_access', ''",
+            $source
+        );
 
+        $allowlist = strpos(
+            $source,
+            'GroupedPaymentLegacyCompatibility::isTokenAllowed($legacyToken)'
+        );
         $legacyStart = strpos($source, '$legacyToken =');
         Assert::same(true, $legacyStart !== false);
         $legacySource = substr($source, (int) $legacyStart);
         $verify = strpos($legacySource, 'hash_equals($mac, $calculatedMac)');
         $decrypt = strpos($legacySource, 'openssl_decrypt(');
+        Assert::same(true, $allowlist !== false && $legacyStart !== false);
+        Assert::same(true, $allowlist > $legacyStart);
         Assert::same(true, $verify !== false && $decrypt !== false);
         Assert::same(true, $verify < $decrypt);
     }
