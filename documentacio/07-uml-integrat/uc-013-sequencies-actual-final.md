@@ -214,9 +214,9 @@ sequenceDiagram
 
 **Estat real:** el canvi de curs USOC està **protegit**, però no executat end-to-end per un orquestrador específic UC-013 a `main`.
 
-## 9. FINAL — canvi de curs USOC executable
+## 9. BRANCA PR #223 / FINAL — canvi de curs USOC executable
 
-Aquest diagrama és **FINAL / PENDENT A MAIN**.
+Aquest diagrama és **FINAL respecte de `main`** i està implementat a la branca del PR #223; resta acreditar-lo amb CI/preproducció.
 
 ```mermaid
 sequenceDiagram
@@ -225,7 +225,7 @@ sequenceDiagram
     participant PR as Pricing resolver
     participant PRE as Preview USOC
     participant PREP as Preparation
-    participant RES as Reserva destí legacy
+    participant L as Legacy · materialització/marcador
     participant BIND as Binding SIF
     participant LEG as Handoff legacy
     participant EXE as Executor SIF
@@ -240,9 +240,12 @@ sequenceDiagram
     O->>UI: Confirma
     UI->>PREP: prepare(requestId,payload)
     PREP-->>UI: REQUESTED
-    UI->>RES: Reserva inscripció destí
-    UI->>BIND: Bind reserva ↔ execució
-    UI->>LEG: Materialitza mutació legacy exacta
+    UI->>L: Materialitza una sola vegada amb marcador SIF-USOC-CC i IDPAG destí separat
+    alt resposta perduda / retry
+        UI->>L: Recupera matrícula destí pel marcador determinista
+    end
+    UI->>BIND: Bind ID_INSC+IDPAG destí ↔ execució
+    UI->>LEG: Verifica estat legacy real i confirma LEGACY_COMPLETED
     LEG-->>UI: LEGACY_COMPLETED verificat
     UI->>EXE: Executa efectes SIF
     EXE->>F: Rectificar origen / reemetre destí per pagador
