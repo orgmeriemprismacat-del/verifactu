@@ -104,6 +104,14 @@ final class GroupedPaymentAccessTokenBoundaryTest
             "getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0'",
             $source
         );
+        Assert::stringContainsString(
+            "getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL') ?: ''",
+            $source
+        );
+        Assert::stringContainsString(
+            "gmdate('Y-m-d') <= \$legacyUntilRaw",
+            $source
+        );
         Assert::same(false, str_contains($source, 'REQUEST_URI'));
         Assert::stringContainsString('base64_decode($legacyToken, true)', $source);
 
