@@ -11,6 +11,7 @@ on:
       - "sif/src/Service/FiscalCorrectionDecisionGuard.php"
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
       - "sif/src/Service/FiscalCorrectionClassifier.php"
+      - "sif/src/Service/FiscalCorrectionSourceFingerprint.php"
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
@@ -117,6 +118,7 @@ jobs:
           php -l sif/src/Service/FiscalCorrectionDecisionGuard.php
           php -l sif/src/Service/FiscalCorrectionDecisionResolver.php
           php -l sif/src/Service/FiscalCorrectionClassifier.php
+          php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
