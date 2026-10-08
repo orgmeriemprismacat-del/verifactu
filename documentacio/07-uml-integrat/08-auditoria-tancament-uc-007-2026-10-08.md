@@ -35,8 +35,8 @@ La revisió no confon existència de codi amb evidència de producció ni PASS h
 
 Estat executable:
 
-- `/js/alumnes-factura.js?ver=1.7`;
-- `/js/alumnes-mostrar-alumne.js?ver=2.1`;
+- `/js/alumnes-factura.js?ver=1.8`;
+- `/js/alumnes-mostrar-alumne.js?ver=2.2`;
 - `/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2` sota flag UC-042;
 - `js/alumnes-factura-sif.js` retirat.
 
@@ -248,3 +248,14 @@ Tots dos són CLI/read-only i tenen test contractual separat.
 ### UC007-CLOSE-20 · Contracte de preflight desalineat amb els tests/documentació
 
 **Tancat.** S'ha eliminat l'expectativa incorrecta de `feature_flags` al preflight SIF, s'ha normalitzat `ready`, i la guia de desplegament exigeix els dos gates separats. Els tests contractuals comproven aquest contracte sense executar mutacions.
+
+
+### UC007-CLOSE-21 · El bridge query depenia de l'header XHR implícit de jQuery
+
+**Tancat.** Totes les crides UC-007 a `sifFactures.php` declaren ara explícitament `X-Requested-With: XMLHttpRequest`, igual que les descàrregues documentals. Això elimina la dependència de l'header automàtic de jQuery per superar `assertSameOrigin()`.
+
+Cache-bump:
+- `alumnes-factura.js?ver=1.8`;
+- `alumnes-mostrar-alumne.js?ver=2.2`.
+
+`Uc007IntranetBoundaryTest` i el preflight intranet comproven que totes les crides query mantinguin l'header explícit.
