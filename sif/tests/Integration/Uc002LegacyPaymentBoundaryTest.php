@@ -68,6 +68,71 @@ final class Uc002LegacyPaymentBoundaryTest
         Assert::same(false, str_contains($js, 'efactPagament'));
     }
 
+    public function testPaymentWorkspaceRequiresSessionCsrfForEveryJsonRequest(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $page = file_get_contents(
+            $root . '/codi-drive/intranet-actual/alumnes-pagaments.php'
+        );
+        $js = file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/alumnes-pagaments.js'
+        );
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php'
+        );
+
+        if (!is_string($page) || !is_string($js) || !is_string($endpoint)) {
+            Assert::fail('Could not load UC-002 CSRF payment boundary');
+        }
+
+        Assert::stringContainsString('csrf_alumnes_pagaments', $page);
+        Assert::stringContainsString('random_bytes(32)', $page);
+        Assert::stringContainsString('csrf-token-alumnes-pagaments', $page);
+
+        Assert::stringContainsString('function sifCsrfToken()', $js);
+        Assert::stringContainsString('"X-Requested-With": "XMLHttpRequest"', $js);
+        Assert::stringContainsString('"X-CSRF-Token": csrfToken', $js);
+
+        Assert::stringContainsString("HTTP_X_CSRF_TOKEN", $endpoint);
+        Assert::stringContainsString("csrf_alumnes_pagaments", $endpoint);
+        Assert::stringContainsString('hash_equals($csrfSession, $csrfReceived)', $endpoint);
+
+        $authorization = strpos($endpoint, 'LegacyInvoiceMutationAuthorization::assertCanEdit');
+        $csrf = strpos($endpoint, 'HTTP_X_CSRF_TOKEN');
+        $register = strpos($endpoint, 'registerPayment(');
+        Assert::same(
+            true,
+            $authorization !== false && $csrf !== false && $register !== false
+                && $authorization < $csrf && $csrf < $register
+        );
+    }
+
+    public function testLegacyGetPaymentMutationEndpointsAreRetiredBeforeDependencies(): void
+    {
+        $root = dirname(__DIR__, 3);
+
+        foreach ([
+            'guardarDadesPagament_ConsultaInformacio.php',
+            'guardarEnviarDadesPagament_ConsultaInformacio.php',
+        ] as $file) {
+            $source = file_get_contents(
+                $root . '/codi-drive/intranet-actual/ajax/alumnes/' . $file
+            );
+            if (!is_string($source)) {
+                Assert::fail('Could not load retired legacy payment endpoint ' . $file);
+            }
+
+            Assert::stringContainsString('http_response_code(410)', $source);
+            Assert::stringContainsString('mutation_performed', $source);
+            Assert::stringContainsString('/alumnes/pagaments/', $source);
+            Assert::same(false, str_contains($source, '$_GET'));
+            Assert::same(false, str_contains($source, 'guardarDadesPagament_modalsresultatCerca'));
+            Assert::same(false, str_contains($source, 'enviarNotificacioObsPagament_modalsresultatCerca'));
+            Assert::same(false, str_contains($source, 'ConnexioWeb.php'));
+            Assert::same(false, str_contains($source, 'session_start'));
+        }
+    }
+
     public function testPaymentReadContextAuthorizesThePaymentsPage(): void
     {
         $root = dirname(__DIR__, 3);
