@@ -161,15 +161,28 @@ L'evidència material només és vàlida mentre l'original segueixi custodiat (`
 
 L'artefacte incorpora `checked_at`, entorn, resum, grups, items, `material_evidence_hash` i els tres estats `operationally_reconciled`, `materially_reconciled` i `fully_reconciled`.
 
-`HistoricalInvoiceReconciliationEvidenceVerifier` només l'accepta com a prova de tancament si:
+`HistoricalInvoiceReconciliationEvidenceVerifier` **no confia només en el hash declarat al report**. Requereix també el fitxer d'evidència material exacte i el carrega amb `HistoricalInvoiceMaterialEvidenceVerifier` per al mateix entorn. Només accepta el tancament si:
 
 - l'entorn coincideix;
 - és read-only i no autoritza producció;
 - `fully_reconciled=true`;
-- hi ha material evidence vàlida;
+- hi ha material evidence vàlida i el SHA-256 físic coincideix amb `material_evidence_hash` del report;
 - no hi ha blocking, omissions, mismatches, ambigüitats ni legacy invàlid;
 - no queden documents sense verificar;
 - tots els items són `IMPORTED_MATCH` i materialment reconciliats;
+- cada item queda lligat a l'evidència material aprovada per `legacy_id`, `NUM_VISIBLE`, `UUID_FACTURA`, `legacy_material_hash`, `sif_material_hash` i `source_document_hash`;
+- `material_evidence.matches_current_sif=true` i `source_document_verified=true`;
 - totes les dimensions exigides són `MATCH` (o `COVERED` quan aplica).
 
 El verificador retorna també `evidence_hash=SHA256(bytes_artefacte)` per poder conservar la petjada de la prova final.
+
+
+### Verificació final reproduïble
+
+~~~bash
+php sif/scripts/verify-historical-invoice-reconciliation-evidence.php \
+  --evidence-file=/storage/privat/uc011-reconciliation-final.json \
+  --material-evidence-file=/storage/privat/uc011-material-final.json
+~~~
+
+El script pren l'entorn de `SIF_ENV`, només admet `preproduction` o `production`, no escriu a BD i sempre retorna `production_authorized=false`. El resultat inclou el SHA-256 de l'artefacte final i el SHA-256 de l'evidència material verificada.
