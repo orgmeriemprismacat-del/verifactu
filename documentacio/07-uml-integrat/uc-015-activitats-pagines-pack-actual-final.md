@@ -12,7 +12,7 @@
 | PK-A03 | Formulari inscripció | **POST + `PublicWebMutationAuthorization` (`WEB_ALLOWED_ORIGINS`, X-Requested-With) + Sec-Fetch-Site + REQUEST_ID + revalidació de totes les edicions** | acceptació E2E/replay navegador-preproducció |
 | PK-A04 | Alta N inscripcions | snapshot + transacció atòmica + suma exacta + replay idempotent + ordre v1 `DATAI, ID_CURS` implementats | evolució a posició manual/versionada només si negoci ho demana |
 | PK-A04b | Confirmació immediata | token v2 + POST + cookie HttpOnly + URL neta | implementat i verificat al PR #171; E2E pendent |
-| PK-A04c | Accés persistent des de correu | **SEC-015-02: legacy insegur a main; `gp2` implementat al PR #216** | fragment → POST → cookie HttpOnly; inventari/cutover legacy + CI pendents |
+| PK-A04c | Accés persistent des de correu | **SEC-015-02: legacy insegur a main; `gp2` implementat al PR #216** | fragment → POST → cookie HttpOnly; productors actius migrats; cutover d'enllaços legacy ja emesos + CI pendents |
 | PK-A05 | Creació URL/intenció | **intenció SIF implementada per PACK** | verificador CLI preparat; falta DS_ORDER real |
 | PK-A06 | Callback Redsys | **callback SIF únic autoritatiu; callbacks productius legacy eliminats** | preflight/preview/process/verifier preparats; falta execució real |
 | PK-A07 | Factura pack | **InvoiceService al flux SIF; callbacks productius d'emissió PACK legacy eliminats** | evidència runtime |
