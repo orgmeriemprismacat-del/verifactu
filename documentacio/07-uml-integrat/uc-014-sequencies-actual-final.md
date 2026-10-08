@@ -86,7 +86,9 @@ participant Q as RedsysCallbackQueue
 participant W as RedsysCallbackWorker
 participant D as RedsysCallbackDispatcher
 participant H as RedsysCourseInvoiceService
+participant Cover as InvoiceBeforePaymentCoverageRepository
 participant I as InvoiceService
+participant Pay as PaymentService
 participant Fund as CourseEnrollmentFundAllocationService / EnrollmentFundMovementRepository
 participant Sync as RedsysLegacySyncingProcessor / CourseLegacyPaymentSyncService
 participant Outbox as CoursePaymentNotificationService / notification_outbox
@@ -126,10 +128,16 @@ Q-->>W: job únic
 W->>Sync: process(job)
 Sync->>D: dispatcher.process(job)
 D->>H: issueFromIntentSnapshot()
-H->>I: issueInvoice(payload + CHARGE)
-I-->>H: UUID_FACTURA + UUID_PAYMENT + reused?
+H->>Cover: findCoveredInvoice(relacions INSCRIPCIO)
+alt factura UC-004 ja emesa
+  H->>Pay: registerPayment(CHARGE + allocation a UUID_FACTURA existent)
+  Pay-->>H: UUID_PAYMENT + reused?
+else sense cobertura
+  H->>I: issueInvoice(payload + CHARGE)
+  I-->>H: UUID_FACTURA + UUID_PAYMENT + reused?
+end
 H->>Fund: allocate(DS_ORDER, snapshot, invoiceResult)
-Fund->>Fund: valida CHARGE + factura + línia + import
+Fund->>Fund: valida CHARGE + payment_allocation + línia + saldo disponible
 Fund-->>H: EXTERNAL_ALLOCATION idempotent + UUID_MOVEMENT
 H-->>D: resultat fiscal/econòmic + fund_allocations
 D-->>Sync: resultat
@@ -159,7 +167,9 @@ participant R as Redsys
 participant C as RedsysCallbackService
 participant Q as Queue/Notification repos
 participant W as Worker
+participant Cover as InvoiceBeforePaymentCoverageRepository
 participant I as InvoiceService
+participant Pay as PaymentService
 participant Fund as CourseEnrollmentFundAllocationService
 
 R->>C: callback DS_ORDER X
@@ -168,8 +178,13 @@ C->>Q: enqueue/reuse job
 R->>C: callback duplicat DS_ORDER X
 C->>Q: reuse o CONFLICT si payload incompatible
 W->>Q: claim job únic
-W->>I: issueInvoice(idempotency_key estable)
-I-->>W: factura/pagament creats o reutilitzats
+W->>Cover: comprova cobertura UC-004
+alt factura prèvia
+  W->>Pay: registra/reutilitza CHARGE sobre factura existent
+else sense cobertura
+  W->>I: issueInvoice(idempotency_key estable)
+  I-->>W: factura/pagament creats o reutilitzats
+end
 W->>Fund: allocate() crea/reutilitza mateix EXTERNAL_ALLOCATION
 Note over C,Fund: cap segona factura, CHARGE, payment_allocation ni EXTERNAL_ALLOCATION
 ```
