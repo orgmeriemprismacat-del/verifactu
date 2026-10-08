@@ -72,13 +72,30 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
+        $relations = $legacySync['relations'] ?? [];
+        $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
-            $legacySync['relations'] ?? [],
+            $relations,
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
+
+        if (($legacySync['mode'] ?? '') === 'GROUP_FULL_PAYMENT') {
+            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
+            if ($movementDate === '') {
+                throw new RuntimeException(
+                    'Missing group payment movement date for legacy sync'
+                );
+            }
+            $legacySyncService->syncGroupFullPayment(
+                $legacyDb,
+                $relations,
+                $movementDate
+            );
+        }
+
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
