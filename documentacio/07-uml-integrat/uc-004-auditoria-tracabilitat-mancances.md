@@ -259,6 +259,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 - `documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
 - `documentacio/07-uml-integrat/uc-004-activitats-actual-final.md`
 - `documentacio/07-uml-integrat/uc-004-inventari-artefactes.md`
+- `documentacio/07-uml-integrat/uc-004-matriu-cobertura-transversal.md`
 - aquest fitxer de traçabilitat i mancances.
 
 El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bona síntesi integrada, però ja no ha d'assumir la càrrega d'explicar per si sol totes les diferències ACTUAL/FINAL.
@@ -290,7 +291,7 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 5. **FET EN AQUESTA BRANCA:** auditoria operacional atòmica de l'emissió.
 6. **DECIDIT:** no crear factura shadow ni sentinel a `FACTURA_RELACIONADA`; adaptar read-models llegats a SIF quan calgui.
 7. **FET AL CODI:** cua + worker + renderer PDF/QR + custòdia privada verificada + metadata READY + polling/download UC-004 autoritzats; pendent validació E2E/normativa.
-8. Connectar cobrament posterior al UUID, sense reemetre.
+8. **FET A NIVELL DE CODI/TEST:** workspace de cobrament posterior per UUID sense reemissió; pendent E2E HTTP/preproducció.
 9. Executar proves i preflight/preproducció; conservar evidències.
 10. La fitxa funcional està consolidada; marcar UC-004 com verificat només després de l'E2E.
 
@@ -303,6 +304,7 @@ El fitxer existent `uc-004-emetre-factura-abans-cobrar.md` continua sent una bon
 - `documentacio/07-uml-integrat/uc-004-sequencies-actual-final.md`
 - `documentacio/07-uml-integrat/uc-004-activitats-actual-final.md`
 - `documentacio/07-uml-integrat/uc-004-inventari-artefactes.md`
+- `documentacio/07-uml-integrat/uc-004-matriu-cobertura-transversal.md`
 - `sif/src/Service/InvoiceBeforePaymentService.php`
 - `sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php`
 - `sif/src/Service/InvoiceService.php`
