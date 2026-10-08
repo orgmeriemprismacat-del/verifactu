@@ -66,7 +66,7 @@ final class AeatEvidenceReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID,
                         EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
                         RESPONSE_JSON, RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
@@ -188,12 +188,16 @@ final class AeatEvidenceReconciliationService
             }
 
             $releaseId = trim((string) ($pair['release_id'] ?? ''));
+            $ledgerReleaseId = trim((string) ($row['RELEASE_ID'] ?? ''));
             if (($ledgerEnvironment === 'production'
-                    && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1)
-                || ($ledgerEnvironment === 'preproduction' && $releaseId !== '')
+                    && (preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/D', $releaseId) !== 1
+                        || $ledgerReleaseId === ''
+                        || !hash_equals($ledgerReleaseId, $releaseId)))
+                || ($ledgerEnvironment === 'preproduction'
+                    && ($releaseId !== '' || $ledgerReleaseId !== ''))
             ) {
                 throw SifException::conflict(
-                    'AEAT evidence release metadata is inconsistent with submission environment'
+                    'AEAT evidence release metadata does not match submission ledger'
                 );
             }
 
