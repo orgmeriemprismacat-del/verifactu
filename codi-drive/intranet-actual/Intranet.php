@@ -35477,8 +35477,241 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 	 * certificat ni canvis Moodle. La decisió acadèmica queda fora d'UC-012.
 	 */
 	public function updateSendMsg_FinalClaimEconomicOnly($id) {
-		$this->updateSendMsg_AlumnCertClaimPayDefaulter($id);
+		$id = (int) $id;
+		if ($id <= 0) {
+			throw new RuntimeException('Inscripció no vàlida', 422);
+		}
+
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( !($stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] )) ) {
+				throw new RuntimeException('No es pot carregar la inscripció per a la reclamació final', 500);
+			}
+
+			$stmt->bind_param("d", $id);
+			$stmt->execute();
+			$stmt->store_result();
+			if ($stmt->num_rows() <= 0) {
+				$conWeb->closeStmt();
+				throw new RuntimeException('Inscripció no trobada', 404);
+			}
+
+			$stmt->bind_result($any, $mes, $curs, $aula, $nom, $cognoms, $dni, $correu,
+				$telefon, $adreca, $cp, $poblacio, $perfil, $titulacio, $datainsc,
+				$inscrit, $tipusInsc, $inscao, $inscmail, $certificat, $obscertificat,
+				$generat, $obs, $comentaris, $databaixa, $motiubaixa, $quibaixa, $apagar,
+				$pagament, $datapag, $idpag, $pagObs, $comHaPagat, $entitat, $fraccio,
+				$comFraccio, $factura, $datarec, $reclamat, $usuari);
+			$stmt->fetch();
+			$conWeb->closeStmt();
+
+			if ( !($stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] )) ) {
+				throw new RuntimeException('No es pot carregar el curs per a la reclamació final', 500);
+			}
+
+			$idCurs = $any.$curs.$mes;
+			$stmt->bind_param("ss", $idCurs, $aula);
+			$stmt->execute();
+			$stmt->store_result();
+			if ($stmt->num_rows() <= 0) {
+				$conWeb->closeStmt();
+				throw new RuntimeException('Curs no trobat per a la reclamació final', 409);
+			}
+
+			$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
+			$stmt->fetch();
+			$conWeb->closeStmt();
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+
+		$pendent = max(0, (float) $apagar - (float) $pagament);
+		if ($pendent <= 0) {
+			throw new RuntimeException(
+				'La inscripció ja no té saldo pendent.',
+				409
+			);
+		}
+
+		$dateNow = new DateTime("now");
+		$newDateClaim = $dateNow->format('d/m/Y');
+		$claimLabel = "Reclamació final de pagament (".$newDateClaim.")";
+
+		$newReclamat = trim((string) $reclamat);
+		if ($newReclamat != '') $newReclamat .= ". ";
+		$newReclamat .= $claimLabel;
+
+		$newPagObs = trim((string) $pagObs);
+		if ($newPagObs != '') $newPagObs .= ". ";
+		$newPagObs .= $claimLabel;
+
+		// UC-012 només actualitza la traça de reclamació. No modifica
+		// INSC CURS, DATA_BAIXA, certificat ni cap estat de Moodle.
+		$this->updCampReclamatDefaulter(
+			$id,
+			$newReclamat,
+			$newPagObs
+		);
+
+		if ( $tipusInsc == 'G' || ($entitat !== null && trim((string) $entitat) !== '') ) {
+			$this->__sendMsgRespGrup_LastClaimPay(
+				$tipusInsc,
+				$entitat,
+				$dataf,
+				$titol,
+				$hores,
+				$nom,
+				$cognoms,
+				$correu,
+				$idpag,
+				$pagament
+			);
+		}
+		else {
+			$this->__sendMsgAlumn_FinalClaimEconomicOnly(
+				$dataf,
+				$titol,
+				$nom,
+				$cognoms,
+				$correu,
+				$idpag,
+				$tipusInsc,
+				$pendent
+			);
+		}
+
 		return 'OK';
+	}
+
+	/**
+	 * Envia la reclamació final econòmica a l'alumne sense afirmar ni aplicar
+	 * baixa, suspensió d'accés, canvi de certificat o cap altra conseqüència
+	 * acadèmica.
+	 */
+	public function __sendMsgAlumn_FinalClaimEconomicOnly(
+		$dataf,
+		$titol,
+		$nom,
+		$cognoms,
+		$correu,
+		$idpag,
+		$tipusInsc,
+		$pendent
+	) {
+		$keyEncr = $this->getAuthKey();
+		$cipher = "AES-128-CBC";
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt(
+			$idpag,
+			$cipher,
+			$keyEncr,
+			$options=OPENSSL_RAW_DATA,
+			$iv
+		);
+		$hmac = hash_hmac(
+			'sha256',
+			$ciphertext_raw,
+			$keyEncr,
+			$as_binary=true
+		);
+		$hashIdPag = base64_encode($iv.$hmac.$ciphertext_raw);
+
+		if ( $tipusInsc == 'G' || $tipusInsc == 'P' )
+			$urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
+		else
+			$urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
+
+		require_once 'Template.php';
+		$templates = new Template();
+
+		require_once 'Date.php';
+		$objDataF = new Date($dataf);
+		$dataFinal = $objDataF->getPronomEl().
+			"<strong>".$objDataF->getDataLlarga()."</strong>";
+
+		$dateNow = new DateTime("now");
+		$dataHoraAct = $dateNow->format('d/m/Y H:i');
+
+		$msg = $templates->getTemplate_FinalClaimEconomicOnly();
+		$subject = "Reclamació final de pagament pendent del curs ".$titol;
+		$subjectCopiaResguard =
+			"Reclamació final de pagament pendent del curs ".
+			$titol." ".$dataHoraAct;
+
+		$namesTemplate = array(
+			"[DATAF]",
+			"[TITOL]",
+			"[NOM_ALUMNE]",
+			"[COG_ALUMNE]",
+			"[CORREU_ALUMNE]",
+			"[PENDENT]",
+			"[URL_PAGAMENT]"
+		);
+		$namesFunction = array(
+			$dataFinal,
+			$titol,
+			$nom,
+			$cognoms,
+			$correu,
+			number_format((float) $pendent, 2, ',', '.'),
+			$urlPagament
+		);
+		$missatge = str_replace(
+			$namesTemplate,
+			$namesFunction,
+			$msg
+		);
+
+		$qui = $this->usuari->getNom()->get()." ".
+			$this->usuari->getCognom()->get();
+		$depart = $this->usuari->getDepart()->get();
+
+		$authGest = $this->getAuthSMTP_Gestio();
+		$userGest = $authGest[0];
+		$passGest = $authGest[1];
+		$nameUserGest = $authGest[2];
+
+		$nomFromHead = $nameUserGest;
+		$correuFromHead = $userGest;
+		$nomReplyHead = $nom." ".$cognoms;
+		$correuReplyHead = $correu;
+
+		require_once "MailSMTPComvive.php";
+
+		$mailCopiaResguard = new MailSMTPComvive(
+			$userGest,
+			$passGest,
+			$nomFromHead,
+			$correuFromHead,
+			$nomReplyHead,
+			$correuReplyHead,
+			"PrisMa Gestió",
+			"resguard.gestio@prisma.cat",
+			$subjectCopiaResguard,
+			$missatge,
+			$qui,
+			$depart
+		);
+
+		$mailAlumne = new MailSMTPComvive(
+			$userGest,
+			$passGest,
+			$nomFromHead,
+			$correuFromHead,
+			$nameUserGest,
+			$userGest,
+			$nom." ".$cognoms,
+			$correu,
+			$subject,
+			$missatge,
+			$qui,
+			$depart
+		);
 	}
 
 	/* ------------------------------- NO APROVAT ----------------------------- */
