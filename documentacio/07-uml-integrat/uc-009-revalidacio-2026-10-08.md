@@ -205,6 +205,8 @@ Fins que Actions arribi a executar passos, l'estat correcte és **IMPLEMENTAT / 
 
 ## 6. Pendents operatius que NO es tanquen amb aquest PR
 
+Protocol executable: `documentacio/09-evidencies/UC-009/02-acceptacio-preproduccio-uc-009.md`.
+
 1. desplegar SIF i intranet a preproducció;
 2. aplicar/verificar migracions;
 3. configurar secrets HMAC i rols READ/RECONCILE reals;
