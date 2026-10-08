@@ -27,7 +27,7 @@ Estat 08/10:
 | NORMAL/DRAIN/CUTOVER | revalidat | sí | boundary històric | execució real |
 | estat INVALID 0/1 | revalidat | **hardening a branca: fail-closed runtime** | boundary incorporat | executar gate |
 | Gateway per entorn | revalidat | **host esperat a checkout/preflight** | boundary incorporat | configurar host real |
-| Callback legacy duplicat | risc documentat | fallback continua | unicitat DB no acreditada | verificar constraint o retirar fallback |
+| Callback legacy duplicat | revalidat | **hardening a branca:** lock global + dedupe DS_ORDER + transacció + links v2 | tests estàtics incorporats | verificar engine real + gate |
 | CI actual | sí | workflow existeix | **NO EXECUTAT**: runner_id=0, steps=[] | reexecució efectiva |
 | Redsys real preprod | sí | tooling preparat | no | obligatori abans GO |
 
@@ -87,6 +87,19 @@ Corregit:
 - callback candidat legacy;
 
 fallen abans de dependències quan `cutover=0 && drain=1`.
+
+### P1-F — callback legacy duplicat i cursa de numeració
+
+La reauditoria no va trobar un `UNIQUE(num_comanda)` acreditat i un simple `SELECT` no resolia la concurrència. La branca 08/10 afegeix a `realitzaPagamentAutomatic.php` ACTUAL i als dos callbacks candidats:
+
+- named lock MySQL global `uc014_redsys_legacy_course_callback` abans de qualsevol efecte;
+- comprovació `factures.num_comanda = DS_ORDER` sota lock i retorn 200 si ja s’ha processat;
+- una sola branca autoritzada alhora, cosa que serialitza també la numeració fiscal legacy entre ordres diferents;
+- transacció DB després del guard, `commit` al final i `rollback` al catch;
+- links de reintent emesos només amb `LegacyPaymentToken v2`, sense tornar a generar CBC antic;
+- preflight que exigeix `factures` i `inscripcions` en engine transaccional (`InnoDB`/equivalent admès).
+
+Això continua sent **fallback temporal**: només es considerarà verificat quan el gate s’executi i el preflight de l’entorn real acrediti els engines. La retirada al CUTOVER continua sent l’objectiu.
 
 ### P1-E — gateway Redsys només validat com HTTPS
 
@@ -176,9 +189,7 @@ Ordre de confiança:
 
 ### P-CUR-04
 
-El fallback valida signatura i context abans d'efectes, però continua facturant fora del SIF mentre estigui actiu. No s'ha localitzat al repositori una definició de schema legacy que acrediti `UNIQUE(num_comanda)` ni una altra exclusió concurrent equivalent.
-
-Això es manté com a risc temporal. No s'ha introduït un `SELECT` com a falsa solució d'idempotència perquè no resoldria la cursa concurrent.
+El fallback valida signatura i context abans d'efectes i, a la branca 08/10, serialitza tots els callbacks autoritzats amb named lock global, deduplica `num_comanda=DS_ORDER` sota el lock i encapsula els efectes DB en transacció. No es pressuposa cap `UNIQUE` inexistent. El preflight exigeix engine transaccional per `factures` i `inscripcions`; fins acreditar-ho a l'entorn, aquest hardening queda `IMPLEMENTAT / NO VERIFICAT`.
 
 ## 6. UML/traçabilitat reconciliats
 
@@ -207,6 +218,8 @@ No secretes:
 - `SIF_REDSYS_EXPECTED_PAY_HOST`;
 - `SIF_REDSYS_EXPECTED_GATEWAY_HOST`;
 - `UC014_LEGACY_LINK_V1_COMPAT_UNTIL` — buit per defecte; només migració temporal.
+
+Preflight legacy addicional: `legacy_factures_table`, `legacy_inscripcions_transactional` i `legacy_factures_transactional` han de ser verds abans de confiar en el fallback.
 
 Secreta:
 
