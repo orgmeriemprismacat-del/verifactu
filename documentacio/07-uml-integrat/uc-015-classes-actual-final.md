@@ -367,6 +367,15 @@ PackPaymentGate --> SifPaymentIntentClient
 **Legacy:** el format antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda només darrere `GroupedPaymentLegacyCompatibility`, que exigeix flag + data límit + SHA-256 exacte allowlisted. L'allowlist autentica el token complet, inclòs l'IV; l'enllaç antic es captura, passa a cookie HttpOnly, URL neta i, després d'un ús vàlid, s'actualitza one-way a `gp2`. Els productors actius PACK i GRUP ja són `gp2`; resta el cutover dels enllaços ja emesos. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
 
 
+### SEC-015-05 · mínim privilegi de cookies
+
+- `uc015_pack_confirmation` → només endpoint AJAX de confirmació;
+- `grouped_confirmation_access` → només endpoint AJAX de confirmació;
+- `grouped_payment_access` → només endpoint AJAX de pagament persistent;
+- `grouped_payment_legacy_access` → només endpoint AJAX de pagament persistent.
+
+El helper criptogràfic és compartit, però les credencials de navegador no ho són: cada context té nom/path propi.
+
 ### SEC-015-04 · responsabilitats de privacitat/identitat
 
 - `PagamentGrupAutomatic`: per PACK no exporta al DOM el DNI/correu autoritatius en hidden inputs;
