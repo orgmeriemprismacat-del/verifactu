@@ -10,7 +10,7 @@ Aquesta matriu respon una sola pregunta:
 | Curs Redsys normal | **Sí** · `CoursePaymentCommercialStager` | **Sí** · `RedsysCoursePaymentIntentService` | **Sí**, inclosa línia comercial única | **FORT / EXECUTABLE amb F-114** |
 | Pack Redsys | **Sí** · `PackPaymentCommercialStager` | **Sí** · `RedsysPackPaymentIntentService` | **Sí** · `operation.uuid` + línies per ordinal al snapshot | **FORT / EXECUTABLE amb F-114** |
 | Grup Redsys | **Sí** · `GroupInvoiceCommercialStager` crea una obligació per `IDPAG` | **Sí per al primer intent**; les fraccions posteriors conserven `operation.uuid` al snapshot | **Sí** · línia comercial per participant; primers callbacks facturen i següents passen a UC-002 | **FORT / EXECUTABLE amb F-114** |
-| Regal Redsys | `RedsysGiftPaymentIntentService` serialitza i valida el regal, però no crea `commercial_operation` | No | No per defecte | **PENDENT** |
+| Regal Redsys | **Sí** · `GiftPurchaseCommercialStager` crea/reutilitza `GIFT_PURCHASE` per `regal.ID` | **Sí** · intent vinculat abans de Redsys | **Sí** · `operation.uuid` + `operation.line_uuid` al snapshot | **FORT / EXECUTABLE amb F-114** |
 | USOC alumne Redsys | No al `RedsysUsocInvoiceService` | No per defecte | Condicional | **PENDENT** |
 | USOC entitat | No a `UsocEntityInvoiceService` | N/A | N/A | **PENDENT** |
 | Curs manual | No a `ManualCourseInvoiceService` | N/A | N/A | **PENDENT** |
@@ -60,12 +60,11 @@ La factura abans de cobrar no ha d'esperar F-114 per quedar protegida: utilitza 
 
 No convé implementar-lo cegament dins UC-001:
 
-1. definir la identitat de l'obligació comercial per REGAL;
-2. modelar les dues potes USOC sense fer-les col·lisionar;
-3. decidir la clau de coverage de facturació manual;
-4. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
-5. vincular la intenció Redsys quan correspongui;
-6. només després exigir `uuid_operation` al builder/caller.
+1. modelar les dues potes USOC sense fer-les col·lisionar;
+2. decidir la clau de coverage de facturació manual;
+3. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
+4. vincular la intenció Redsys quan correspongui;
+5. només després exigir `uuid_operation` al builder/caller.
 
 ## Estat d'UC-001
 
