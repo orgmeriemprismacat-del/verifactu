@@ -1,0 +1,195 @@
+# UC-019a/019b / UC-001 · F-120 · coverage comercial de doble facturació USOC — 2026-10-08
+
+**Branca:** `fix/uc-019-usoc-commercial-staging-2026-10-08`  
+**Base:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`
+
+## 1. Problema
+
+USOC és deliberadament diferent dels canals CURS/PACK/GRUP/REGAL:
+
+- una mateixa inscripció genera una factura de la **part alumne**;
+- la mateixa inscripció pot generar després una factura diferent de la
+  **part entitat USOC**;
+- el cobrament Redsys inicial només correspon a la part alumne;
+- la factura entitat neix sense cobrament i es cobra posteriorment.
+
+Per tant, usar simplement `INSCRIPCIO:<id>` com una única identitat comercial
+faria col·lisionar dues obligacions fiscals legítimes.
+
+## 2. Identitats comercials
+
+### UC-019a · part alumne
+
+```text
+OPERATION_TYPE = USOC_STUDENT_INVOICE
+SOURCE_TYPE    = USOC_ALUMNE
+SOURCE_ID      = ID_INSC:<id>|IDPAG:<id>
+IDEMPOTENCY    = UC019A|USOC_STUDENT|ID_INSC:<id>|IDPAG:<id>
+```
+
+### UC-019b · part entitat
+
+```text
+OPERATION_TYPE = USOC_ENTITY_INVOICE
+SOURCE_TYPE    = USOC_ENTITAT
+SOURCE_ID      = ID_INSC:<id>|IDPAG:<id>|FACT_ALUMNE:<uuid>
+IDEMPOTENCY    = UC019B|USOC_ENTITY|ID_INSC:<id>|IDPAG:<id>|FACT_ALUMNE:<uuid>
+```
+
+Les dues potes comparteixen inscripció i expedient, però **no comparteixen
+SOURCE_TYPE/SOURCE_ID**. Això és compatible amb F-114: una pota no bloqueja
+l'altra, però una segona operació facturada de la mateixa pota sí que queda
+bloquejada abans de numerar.
+
+## 3. `UsocCommercialStager`
+
+S'afegeix un únic servei amb dues entrades explícites:
+
+- `stageStudent()`;
+- `stageEntity()`.
+
+Per cada pota:
+
+1. exigeix `TIPUS_DESC=4` i `VALID_DESC=1`;
+2. valida `ID_INSC`, `IDPAG`, curs i edició;
+3. reconcilia base - descompte = net;
+4. crea/reutilitza la `commercial_operation`;
+5. crea PAYER i PARTICIPANT;
+6. crea una única `commercial_operation_line`;
+7. injecta al payload fiscal:
+   - `uuid_operation`;
+   - `lines[0].uuid_operation_line`.
+
+### Rols
+
+**Part alumne**
+- PAYER: alumne;
+- PARTICIPANT: alumne.
+
+**Part entitat**
+- PAYER: receptor fiscal USOC explícit;
+- PARTICIPANT: alumne/inscripció que rep la formació.
+
+Això evita confondre creditor/pagador amb beneficiari de la prestació.
+
+## 4. Integració UC-019a
+
+`RedsysUsocInvoiceService` stageja la part alumne abans de cridar
+`InvoiceService`.
+
+Si existeix un `redsys_payment_intent` per `DS_ORDER`:
+
+- ha de ser `SOURCE_TYPE=USOC_ALUMNE`;
+- el seu `IDPAG` ha de coincidir amb el snapshot;
+- l'operació s'hi vincula de manera fail-closed.
+
+La ruta CLI/legacy que només té una notificació validada continua funcionant
+encara que l'intent històric no existeixi.
+
+## 5. Integració UC-019b
+
+`UsocEntityInvoiceService` manté les precondicions existents:
+
+1. `usoc_financing_case` obligatori;
+2. mateixa factura alumne;
+3. mateix `ID_INSC/IDPAG`;
+4. imports congelats;
+5. billing entitat explícit.
+
+Només després construeix el payload i stageja `USOC_ENTITY_INVOICE`.
+La factura entitat continua naixent **sense payment**.
+
+## 6. Relació amb F-114
+
+Amb F-114 integrat a UC-001:
+
+```text
+USOC_ALUMNE op
+ -> InvoiceService
+ -> lock SOURCE_TYPE+SOURCE_ID
+ -> sequence
+ -> factura alumne
+ -> operation_line_invoice_link
+```
+
+i separadament:
+
+```text
+USOC_ENTITAT op
+ -> InvoiceService
+ -> lock SOURCE_TYPE+SOURCE_ID
+ -> sequence
+ -> factura entitat
+ -> operation_line_invoice_link
+```
+
+Conseqüències:
+
+- un nou `DS_ORDER` no pot crear una segona factura alumne de la mateixa
+  obligació;
+- una segona entrada de factura entitat no pot crear una segona obligació
+  coberta;
+- la factura entitat legítima no queda bloquejada per haver facturat abans
+  l'alumne.
+
+## 7. Proves
+
+S'han reforçat:
+
+- `RedsysUsocInvoiceServiceTest`:
+  - 1 operació alumne;
+  - 1 línia comercial;
+  - PAYER + PARTICIPANT;
+  - `operation_line_invoice_link`;
+  - operació vinculada a factura alumne.
+
+- `UsocEntityInvoiceServiceTest`:
+  - 1 operació entitat;
+  - 1 línia comercial;
+  - PAYER entitat + PARTICIPANT alumne;
+  - link comercial-fiscal;
+  - source ID inclou la factura alumne.
+
+- `UsocEndToEndFlowTest`:
+  - exactament 2 factures;
+  - exactament 2 operacions comercials;
+  - exactament 2 línies comercials;
+  - exactament 2 links comercials-fiscals;
+  - 4 parties/rol;
+  - UUID de cada operació apunta a la seva factura correcta;
+  - cobrament entitat posterior continua separat.
+
+## 8. Gates
+
+`preflight-redsys-usoc.php` i `preflight-usoc-entity.php` exigeixen:
+
+- `commercial_operation`;
+- `commercial_operation_party`;
+- `commercial_operation_line`;
+- `operation_line_invoice_link`;
+- `UsocCommercialStager.php`.
+
+El `go-no-go-preproduction.php` exigeix el stager tant per
+`redsys_usoc_circuit_present` com per `usoc_entity_circuit_present`.
+
+## 9. Fora d'abast d'aquest tall
+
+### Cutover web USOC
+
+El web actual encara no congela de manera autoritativa `entity_amount` dins
+una intenció específica USOC abans de Redsys. Els scripts SIF actuals reben
+aquest import explícitament.
+
+Aquest F-120 **tanca el coverage del core SIF abans de numerar**, però no
+declara acabat el cutover WEB/ECOMMERCE d'UC-019.
+
+### Variant alumne = 0 €
+
+La variant històrica «curs gratuït USOC» continua fora d'abast perquè el
+contracte actual exigeix `student_amount > 0` i `entity_amount > 0`.
+No es crea cap CHARGE de 0 € ni cap factura artificial per forçar el model.
+
+## 10. Estat
+
+**CORE SIF IMPLEMENTAT EN BRANCA / DEPÈN DE F-114 PER AL BLOQUEIG CROSS-KEY /
+CI REAL PENDENT / CUTOVER WEB USOC PENDENT / E2E PREPRODUCCIÓ PENDENT.**
