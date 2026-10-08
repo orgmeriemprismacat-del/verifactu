@@ -107,7 +107,7 @@ Les associacions discontínues amb AEAT indiquen funcionalitat prevista, no disp
 | UC-05 | Crear rectificativa | `[PARCIAL]` | `ManualRectificationService`; anul·lació/subsanació no incloses |
 | UC-06 | Registrar devolució, saldo o compensació | `[PARCIAL]` | `ManualRefundService`, `CreditBalanceService`; decisió funcional/UI pendent |
 | UC-07 | Consultar factura, estat i document | `[DISSENY]` | model de pantalles i permisos; panell complet no detectat |
-| UC-08 | Gestionar incidència | `[PARCIAL]` | `IncidentRepository`; workflow de panell pendent |
+| UC-08 | Gestionar incidència | `[IMPLEMENTAT AL CODI · ACCEPTACIÓ ENTORN PENDENT]` | lifecycle, journal append-only, panell SIF, resum intranet read-only, Redsys/AEAT→incident i hardening prod/preprod; CI del hardening 08/10 pendent de runner i E2E real preproducció pendent |
 | UC-09 | Remetre registre a AEAT | `[DISSENY]` | `fiscal_queue` existent; client/certificat/respostes pendents |
 | UC-10 | Gestionar configuració i versió | `[IMPLEMENTAT EN BRANCA · CI/E2E PENDENT]` | governança executable, panell, manifest/config/BD, declaració, preflight i journal d'activació; producció no autoritzada |
 | UC-11 | Importar factura històrica | `[BASE]` | `HistoricalInvoiceMigrationService` i repositori propi |
@@ -256,7 +256,7 @@ Flux objectiu:
 3. Un usuari autoritzat assigna responsable, afegeix notes i executa una acció controlada.
 4. El SIF registra usuari, data, motiu i resultat.
 
-Estat: `IncidentRepository::open()` està implementat; falta el workflow complet de panell.
+Estat revalidat 08/10/2026: lifecycle i workflow del panell estan implementats. L'obertura canònica neix del servei/worker o del cas d'ús origen que detecta la incoherència; el panell d'incidències gestiona expedients existents (assignació, evidència, resolució/dismissal i reobertura) i **no necessita un formulari genèric «Crear incidència»**. Resta acceptació real de preproducció i CI executable del hardening.
 
 ## 13. UC-09 - Remetre registres a AEAT
 
