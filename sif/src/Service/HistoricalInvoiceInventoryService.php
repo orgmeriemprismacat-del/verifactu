@@ -141,6 +141,7 @@ final class HistoricalInvoiceInventoryService
         $number = $this->numberIdentity($numVisible, $legacy['any'] ?? null, $legacy['ordre'] ?? null);
         $legacySeriesHint = strtoupper(trim((string) ($legacy['TIPUS'] ?? $legacy['tipus'] ?? '')));
         $legacyEFact = $this->binaryFlagOrNull($legacy['E_FACT'] ?? null);
+        $legacyMaterialHash = $this->legacyMaterialHash($legacy);
 
         $base = [
             'legacy_id' => $legacyId,
@@ -155,6 +156,7 @@ final class HistoricalInvoiceInventoryService
             'factura_relacionada' => $relation,
             'legacy_e_fact' => $legacyEFact,
             'legacy_document_generated' => trim((string) ($legacy['generada'] ?? '')) !== '',
+            'legacy_material_hash' => $legacyMaterialHash,
             'unreconciled_source_fields' => $this->unreconciledSourceFields($legacy),
         ];
 
@@ -397,6 +399,7 @@ final class HistoricalInvoiceInventoryService
             $legacyId,
             $numVisible,
             (string) $invoice['UUID_FACTURA'],
+            $legacyMaterialHash,
             $sifMaterialHash,
             $documents
         );
@@ -532,6 +535,7 @@ final class HistoricalInvoiceInventoryService
         int $legacyId,
         string $numVisible,
         string $uuidFactura,
+        string $legacyMaterialHash,
         string $sifMaterialHash,
         array $documents
     ): array {
@@ -582,6 +586,10 @@ final class HistoricalInvoiceInventoryService
                 strtolower((string) ($item['uuid_factura'] ?? ''))
             )
             && hash_equals(
+                strtolower($legacyMaterialHash),
+                strtolower((string) ($item['legacy_material_hash'] ?? ''))
+            )
+            && hash_equals(
                 strtolower($sifMaterialHash),
                 strtolower((string) ($item['sif_material_hash'] ?? ''))
             )
@@ -592,6 +600,7 @@ final class HistoricalInvoiceInventoryService
         $public = [
             'evidence_hash' => $materialEvidence['evidence_hash'] ?? null,
             'source_document_hash' => $sourceDocumentHash,
+            'legacy_material_hash' => $legacyMaterialHash,
             'review_reference_hash' => $item['review_reference_hash'] ?? null,
             'approved_by_hash' => $item['approved_by_hash'] ?? null,
             'approved_at' => $item['approved_at'] ?? null,
@@ -613,9 +622,54 @@ final class HistoricalInvoiceInventoryService
             'status' => 'MATCH',
             'evidence_hash' => $materialEvidence['evidence_hash'] ?? null,
             'source_document_hash' => $sourceDocumentHash,
+            'legacy_material_hash' => $legacyMaterialHash,
             'review_reference_hash' => $item['review_reference_hash'] ?? null,
             'public' => $public,
         ];
+    }
+
+    private function legacyMaterialHash(array $legacy): string
+    {
+        $fields = [
+            'id', 'factura_relacionada', 'TIPUS', 'any', 'ordre', 'num',
+            'data', 'data_pagament', 'generada', 'rao', 'cif', 'adreca',
+            'cp', 'poblacio', 'concepte1', 'concepte2', 'import', 'entitat',
+            'forma_pagament', 'curs', 'hores', 'observacions', 'E_FACT',
+        ];
+
+        $snapshot = [];
+        foreach ($fields as $field) {
+            $value = $legacy[$field] ?? null;
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+            if ($field === 'import' && is_numeric($value)) {
+                $value = number_format((float) $value, 2, '.', '');
+            }
+            if (in_array($field, ['id', 'factura_relacionada', 'any', 'ordre', 'hores'], true)
+                && $value !== null
+                && $value !== ''
+                && is_numeric($value)
+            ) {
+                $value = (int) $value;
+            }
+            if ($field === 'E_FACT' && $value !== null && $value !== '') {
+                $normalized = $this->binaryFlagOrNull($value);
+                $value = $normalized === null ? (string) $value : $normalized;
+            }
+            $snapshot[$field] = $value;
+        }
+
+        return hash(
+            'sha256',
+            json_encode(
+                $snapshot,
+                JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION
+                | JSON_THROW_ON_ERROR
+            )
+        );
     }
 
     private function sifMaterialHash(\PDO $db, string $uuidFactura): string
