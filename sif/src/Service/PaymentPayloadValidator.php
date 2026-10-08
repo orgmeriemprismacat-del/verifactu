@@ -268,7 +268,7 @@ final class PaymentPayloadValidator
         }
 
         $raw = trim((string) $value);
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        if (preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation($message);
         }
 
