@@ -51,22 +51,15 @@ $expectedCanManage = $readRole !== '' && in_array($readRole, $manageRoles, true)
 
 $result['checks']['panel_url_configured'] = $panelUrl !== '';
 $result['checks']['panel_url_https'] = isHttpsUrl($panelUrl);
-$result['checks']['panel_expected_host_configured'] =
-    $environment !== 'preproduction' || $expectedHost !== '';
+$result['checks']['panel_expected_host_configured'] = $expectedHost !== '';
 $result['checks']['panel_host_matches_expected'] =
-    $environment !== 'preproduction'
-    || (
-        $panelHost !== ''
-        && $expectedHost !== ''
-        && hash_equals($expectedHost, $panelHost)
-    );
+    $panelHost !== ''
+    && $expectedHost !== ''
+    && hash_equals($expectedHost, $panelHost);
 $result['checks']['panel_host_not_production'] =
-    $environment !== 'preproduction'
-    || (
-        $panelHost !== ''
-        && $productionHost !== ''
-        && !hash_equals($productionHost, $panelHost)
-    );
+    $panelHost !== ''
+    && $productionHost !== ''
+    && !hash_equals($productionHost, $panelHost);
 $result['checks']['read_role_available'] = $readRole !== '';
 $result['checks']['launch_key_configured'] = trim((string) ($panel['launch_key_id'] ?? '')) !== '';
 $result['checks']['launch_secret_configured'] = strlen((string) ($panel['launch_secret'] ?? '')) >= 32;
