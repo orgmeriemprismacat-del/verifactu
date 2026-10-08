@@ -137,6 +137,19 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** BLOQUEIG D'INFRAESTRUCTURA/COMPTE · causa exacta no observable amb els permisos disponibles. Evidència: `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
 
+### GAP09-38 — worker no verificava migracions abans de processar
+
+**Problema:** el preflight AEAT validava certificat, endpoint, evidència, cua i cobertura F3, però no comprovava que el ledger de migracions i les columnes esperades estiguessin aplicats. Amb `RELEASE_ID`, un desplegament de codi abans de migració podia fallar en crear l'intent.
+
+**Correcció:**
+- `preflight-aeat-worker.php` executa `MigrationRunner::inspect()`;
+- publica només `schema.ready` i els noms dels checks fallits;
+- afegeix alerta `SIF_SCHEMA_NOT_READY`;
+- `run-aeat-worker.php` repeteix el gate i bloqueja abans de crear `SerialWorker`;
+- contract test comprova que tots dos scripts conserven aquest fail-closed.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
@@ -212,7 +225,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29...37 quedi actualitzada.
+- la traçabilitat GAP09-29...38 quedi actualitzada.
 
 ### Tancament operatiu
 
