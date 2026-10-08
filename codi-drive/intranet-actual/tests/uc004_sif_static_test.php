@@ -15,6 +15,9 @@ $sifEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment.p
 $sifDocumentEndpoint = readFileOrFail($repo . '/sif/public/api/factures/before-payment-document.php');
 $crossChannelClassifier = readFileOrFail($repo . '/sif/src/Service/CrossChannelCoverageClassifier.php');
 $crossChannelRepository = readFileOrFail($repo . '/sif/src/Repository/CrossChannelCoverageRepository.php');
+$coverageMigration = readFileOrFail(
+    $repo . '/sif/database/migrations/2026_09_29_000009_guard_uc004_inscription_coverage.sql'
+);
 $legacyMutator = readFileOrFail($root . '/ajax/alumnes/generaFacturaElectronica_Factures.php');
 
 foreach ([
@@ -179,6 +182,18 @@ foreach ([
     assertTrue(
         str_contains($crossChannelRepository, $required),
         "Missing cross-channel coverage repository control: {$required}"
+    );
+}
+
+foreach ([
+    'SELECT DISTINCT',
+    "fr.SOURCE_TYPE = 'INSCRIPCIO'",
+    "fr.RELATION_TYPE = 'ORIGIN'",
+    'uq_invoice_before_payment_source',
+] as $required) {
+    assertTrue(
+        str_contains($coverageMigration, $required),
+        "Missing UC-004 coverage migration guard: {$required}"
     );
 }
 
