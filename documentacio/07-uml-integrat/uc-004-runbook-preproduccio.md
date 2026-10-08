@@ -49,6 +49,7 @@ php sif/scripts/preflight-invoice-before-payment.php
 php sif/scripts/preflight-invoice-before-payment-from-legacy.php
 php sif/scripts/audit-cross-channel-origin-coverage.php
 php sif/scripts/audit-redsys-course-fraction-capacity.php
+php sif/scripts/preflight-fiscal-origin-claim.php
 php sif/scripts/go-no-go-preproduction.php
 ```
 
@@ -76,6 +77,7 @@ Han de ser `true` com a mínim:
 - Dompdf;
 - `invoice_before_payment_circuit_present`;
 - `invoice_before_payment_cross_channel_audit_present`;
+- revisar la decisió de `preflight-fiscal-origin-claim.php`: `NOT_READY_FOR_SHARED_CLAIM` bloqueja qualsevol desplegament del claim compartit; `READY_AFTER_FRACTION_CAPACITY_REVIEW` exigeix completar l'auditoria de fraccions abans del DDL;
 - revisar `classification_counts` i `review_required_count` de l'auditoria transversal; qualsevol valor no zero s'ha de justificar abans del claim compartit;
 - qualsevol `MULTI_BILLING_ORIGIN_REVIEW` és bloquejant per automatització: conservar `billing_nifs`, UUID, imports i canals i resoldre manualment si és split payer legítim o doble facturació;
 - per cada `REDSYS_COURSE_FRACTION_CANDIDATE`, revisar l'auditoria contra el límit legacy: `legacy_a_pagar_upper_bound`, `allocated_invoice_total`, `delta_vs_legacy_a_pagar`, `invoice_idpag_matches_legacy` i qualsevol `OVER_LEGACY_A_PAGAR`. Un `BELOW_LEGACY_A_PAGAR` **no** prova capacitat restant: pot reflectir fracció o descompte/promoció;
