@@ -1,8 +1,8 @@
 # UC-03 · Processar un cobrament Redsys asíncron — fitxa i UML integrats
 
-**Estat revalidat 07/10/2026:** reconciliat sobre el `main` actual. Callback, cua, worker, cinc handlers, fencing obligatori, contracte de resultat complet, reutilització de factura UC-004 per CURS, mutex `invoice_origin_guard` i scripts basats en `SNAPSHOT_JSON` formen part del paquet de lliurament. Els workflows d'Actions observats acaben abans de qualsevol step (`steps=[]`), de manera que la verificació CI del SHA reconciliat continua pendent. La preproducció/cutover Redsys real també continua pendent.
+**Estat revalidat 08/10/2026:** reconciliat sobre el `main` actual. Callback, cua, worker, cinc handlers, fencing obligatori, contracte de resultat complet, reutilització de factura UC-004 per CURS, guard fail-closed UC-004 per PACK/GRUP/USOC, mutex `invoice_origin_guard`, asset JS candidat, health de cua, plantilles `systemd` i runbook de cutover formen part del paquet de lliurament. CURS, PACK, GRUP, REGAL i USOC_ALUMNE tenen com a autoritat de processament la intenció amb `SNAPSHOT_JSON`; els scripts auxiliars de preproducció han quedat alineats amb aquest mateix model. Els workflows d'Actions del SHA actual continuen acabant abans de qualsevol step (`steps=null`), de manera que la verificació CI executable i la preproducció/cutover Redsys real continuen pendents.
 
-**Paquet detallat 03/10:** [classes ACTUAL/FINAL](uc-003-classes-actual-final.md) · [seqüències ACTUAL/FINAL](uc-003-sequencies-actual-final.md) · [activitats per superfície](uc-003-activitats-actual-final.md) · [inventari PHP/JS](uc-003-inventari-codi-php-js-actual-final-2026-10-03.md) · [auditoria i traçabilitat](uc-003-auditoria-tracabilitat-2026-10-03.md).
+**Paquet detallat revalidat 08/10:** [classes ACTUAL/FINAL](uc-003-classes-actual-final.md) · [seqüències ACTUAL/FINAL](uc-003-sequencies-actual-final.md) · [activitats per superfície](uc-003-activitats-actual-final.md) · [inventari PHP/JS](uc-003-inventari-codi-php-js-actual-final-2026-10-03.md) · [auditoria i traçabilitat](uc-003-auditoria-tracabilitat-2026-10-03.md) · [runbook preproducció/worker/cutover](uc-003-runbook-preproduccio-worker-cutover.md).
 
 ## 1. Fitxa de cas d'ús
 
@@ -31,7 +31,7 @@
 **Fase C · Execució asíncrona.**
 
 6. `RedsysCallbackWorker::runOne()` recupera locks caducats i reclama un job amb estat `QUEUED` o `RETRY`, disponible segons `AVAILABLE_AT`. El repositori bloqueja el registre i passa l'estat a `PROCESSING`, incrementant `ATTEMPTS`.
-7. `RedsysCallbackDispatcher` llegeix `SOURCE_TYPE` i `SNAPSHOT_JSON` i invoca el handler implementat de curs, pack, grup, regal o USOC. En CURS, la branca auditada resol primer una possible cobertura UC-004 i registra el CHARGE sobre la factura existent; només sense cobertura emet via `InvoiceService::issueInvoiceRespectingBeforePaymentCoverage(...)`.
+7. `RedsysCallbackDispatcher` llegeix `SOURCE_TYPE` i `SNAPSHOT_JSON` i invoca el handler implementat de curs, pack, grup, regal o USOC. CURS resol primer una possible cobertura UC-004 i registra el CHARGE sobre la factura existent; sense cobertura emet protegint l'origen. PACK, GRUP i USOC_ALUMNE també passen pel guard UC-004 i fallen tancat si alguna relació `INSCRIPCIO` ja està coberta. REGAL no aplica aquest guard perquè el seu origen és `REGAL`.
 8. Si el processament retorna resultat, la cua marca `PROCESSED`, conserva `RESULT_JSON`, `UUID_FACTURA` i `UUID_PAYMENT`.
 9. Davant error funcional `409`/`422` o intents exhaurits, la cua marca `INCIDENT` i obre una incidència; altrament programa `RETRY` segons el retard definit al worker.
 
@@ -48,17 +48,17 @@
 | Job sense handler admès o snapshot invàlid | El despatxador retorna error funcional; el worker el deriva a incidència. |
 | Error transitori del worker | `RETRY` amb esperes de 1, 5, 15 o 60 minuts en funció de l'intent, segons el codi. |
 | Job bloquejat més de 15 minuts | `recoverStaleLocks()` el torna a posar en `RETRY`; la idempotència d'emissió i pagament és essencial si l'execució anterior ja havia fet commits. |
-| Límits pendents | Traçabilitat final d'inscripció i sincronització llegat, proves de producció, controls d'autorització de les operacions posteriors i recuperació d'incidències requereixen evidència addicional. |
+| Límits pendents | CI executable del SHA actual, preproducció Redsys real, evidència de worker/timer instal·lat, drain/cutover i decisió de negoci sobre reutilització d'una factura UC-004 multiorigen per PACK/GRUP/USOC. |
 
 **Dades afectades:** `redsys_payment_intent` (precondició), `redsys_notifications`, `redsys_callback_queue`, `errors_verifactu` o taules utilitzades pel repositori d'incidències segons l'esquema real, i, un cop executat el handler, `factura`, `factura_linia`, `factura_registres`, `fiscal_queue`, `payment_transaction`, `payment_allocation` i relacions d'origen.
 
-**Proves localitzades, no executades:** `RedsysAsyncFlowTest::testAuthorizedCallbackIsProcessedAsynchronouslyFromSnapshot` i `testTwoConnectionsCannotClaimSameJob`, a més de proves de callback, worker, despatxador, signatura i handlers específics.
+**Proves al SHA actual, però no executades per Actions:** flux asíncron, doble claim, callback/dedupe, worker/fencing, factura UC-004 CURS, guard multivariant, asset JS, health de cua, previews/processadors per snapshot i handlers específics. Hi ha evidència històrica parcial al PR #156, però no substitueix la reexecució del SHA de lliurament.
 
 ### 1.3. Revisió: recepció, cobrament i atribució a participants — PARCIALMENT IMPLEMENTAT
 
 El callback validat i l'encuat **no** són encara un assentament de diners per inscripció. El cobrament es materialitza quan el handler crea/reutilitza `UUID_PAYMENT` i `UUID_FACTURA`.
 
-Des de la revalidació del 03/10, el repositori ja conté atribució quantitativa explícita per:
+El repositori conté atribució quantitativa explícita per:
 - **CURS:** `CourseEnrollmentFundAllocationService` → `enrollment_fund_movement`, idempotent per `DS_ORDER + ID_INSC`;
 - **PACK:** `PackEnrollmentFundAllocationService`, amb suma exacta dels items i una assignació per inscripció.
 
@@ -70,7 +70,7 @@ Per tant, la frase antiga "el nou ledger és disseny pendent" ja no és correcta
 
 **C-LEGACY — recorregut antic acreditat.** `realitzaPagamentAutomatic.php` rebia `Ds_MerchantParameters` i `Ds_Signature`, cercava la inscripció per `IDPAG`, creava una factura local `A{any}/{ordre}` amb `NUM_COMANDA=Ds_Order`, actualitzava `inscripcions.PAGAMENT`, `DATA PAG`, `FACTURA_RELACIONADA` i `FRACCIO`, i enviava correus de confirmació. El projecte indica que la signatura es calculava, però cal **verificar que el codi productiu la comparés abans de modificar BD**; no donar per segura la ruta antiga perquè en contingués el càlcul. El callback final del SIF valida signatura i ordre, persisteix notificació i encua, **sense generar numeració a l'endpoint HTTP**.
 
-**C-FACTURA — deute facturat abans de Redsys, implementat per CURS/UC-004 a la branca.** `RedsysCourseInvoiceService::issueFromIntentSnapshot()` passa primer per `RedsysCoveredInvoicePaymentService`. Si `invoice_before_payment_coverage` resol una única factura UC-004 compatible, `PaymentService` crea/reutilitza el CHARGE sobre el `UUID_FACTURA` existent, inclosos parcials; si no hi ha cobertura, `InvoiceService::issueInvoiceRespectingBeforePaymentCoverage(payload)` aplica un guard abans d'emetre. El guard queda fora del payload/hash fiscal per conservar compatibilitat amb reintents antics. UC-004 i Redsys bloquegen l'origen indexat de `fact_rels`; UC-004 rebutja una inscripció que ja tingui factura Redsys `ISSUED`. Resta verificar aquesta ampliació al CI/preproducció i amb una cursa real a dues connexions.
+**C-FACTURA — deute facturat abans de Redsys.** Per CURS, `RedsysCourseInvoiceService::issueFromIntentSnapshot()` passa primer per `RedsysCoveredInvoicePaymentService`. Si `invoice_before_payment_coverage` resol una única factura UC-004 compatible, el resolver bloqueja `invoice_origin_guard`, cobertura, factura i línia dins la mateixa transacció i `PaymentService::registerPaymentInTransaction()` crea/reutilitza el CHARGE sobre el `UUID_FACTURA` existent, inclosos parcials. Sense cobertura, `InvoiceService::issueInvoiceRespectingBeforePaymentCoverage()` revalida abans d'emetre. PACK, GRUP i USOC_ALUMNE no reutilitzen encara una factura UC-004 multiorigen, però ja fallen tancat davant qualsevol cobertura per evitar doble emissió. REGAL té origen propi. Resta verificar-ho al CI executable i a preproducció real.
 
 **C-FONS — estat del pagament vs estat de matrícula.** Una notificació autoritzada pot precedir a l'emissió pel worker; el resultat `VALIDATED` no equival encara a `UUID_FACTURA` ni a accés acadèmic. Quan el SIF confirma, l'adaptador sincronitza `PAGAMENT`, `DATA PAG`, `FRACCIO` i relacions del llegat **com a resum**, i tracta la concessió d'accés com a fase independent. Una fallada d'aquesta sincronització **no** reobre la venda fiscal ni autoritza un segon CHARGE. El correu de factura/PDF/QR s'envia quan el document corresponent està disponible i el receptor és autoritzat; si hi ha incidència documental, comunicar l'estat sense prometre un document encara inexistent.
 
@@ -341,7 +341,7 @@ end
 
 **Observació de fiabilitat:** el resultat fiscal i el marcador `PROCESSED` són operacions separades. Si s'ha confirmat la factura/pagament però falla el canvi d'estat del job, la repetició depèn de la idempotència i dels mecanismes de recuperació, no d'un rollback únic de tot el circuit.
 
-### 5.1. Acció independent: constatar resultat fiscal/econòmic complet — IMPLEMENTAT I VERIFICAT EN PROVES UC-003 03/10
+### 5.1. Acció independent: constatar resultat fiscal/econòmic complet — IMPLEMENTAT; EVIDÈNCIA HISTÒRICA + REVALIDACIÓ ACTUAL PENDENT
 
 **Troballa original:** `RedsysCallbackWorker::runOne()` marcava `PROCESSED` davant qualsevol array retornat pel processador, i el repositori permetia `UUID_FACTURA`/`UUID_PAYMENT` nuls. A més, les transicions terminals només comprovaven `STATUS='PROCESSING'`, de manera que un worker caducat podia intentar tancar un job ja reclamat per un altre.
 
@@ -377,10 +377,10 @@ Note over W,Q: si el lock ja pertany a un altre worker, la transició retorna 40
 | RA-03-09 · worker A stale i B reclama | **EVIDÈNCIA HISTÒRICA PR #156; REVALIDACIÓ PR ACTUAL PENDENT** com `testPreviousWorkerCannotFinalizeReclaimedJob` |
 | RA-03-10 · factura prèvia amb clau diferent | **IMPLEMENTAT CURS/UC-004 · CI EXECUTABLE PENDENT** amb resolver, `PaymentService` i guard d'origen |
 
-**Límit revalidat:** exigir UUIDs evita un `PROCESSED` buit; la factura prèvia CURS/UC-004 té ara un branch executable específic. Encara cal evidència CI/preproducció i no s'extrapola aquesta regla automàticament a PACK/GRUP/REGAL/USOC.
+**Límit revalidat:** exigir UUIDs evita un `PROCESSED` buit. CURS té reutilització executable de factura UC-004; PACK/GRUP/USOC tenen protecció fail-closed contra doble emissió però no reutilització funcional multiorigen; REGAL no comparteix origen `INSCRIPCIO`. Encara cal evidència CI/preproducció.
 
 ## 6. Traçabilitat i punts pendents
 
 [Fitxa anterior UC-03](../06-fitxes-funcionals/uc-003.md) · [Catàleg d'actors i casos](../04-estat-final/33-casos-us-sif.md) · [Diagrames generals](../04-estat-final/31-diagrames-classes-sif.md) · [RedsysCallbackService](../../sif/src/Service/RedsysCallbackService.php) · [RedsysSignatureValidator](../../sif/src/Service/RedsysSignatureValidator.php) · [RedsysNotificationRepository](../../sif/src/Repository/RedsysNotificationRepository.php) · [RedsysCallbackQueueRepository](../../sif/src/Repository/RedsysCallbackQueueRepository.php) · [RedsysCallbackWorker](../../sif/src/Service/RedsysCallbackWorker.php) · [RedsysCallbackDispatcher](../../sif/src/Service/RedsysCallbackDispatcher.php) · [RedsysAsyncFlowTest](../../sif/tests/Integration/RedsysAsyncFlowTest.php).
 
-**Pendent:** verificar signatures i notificacions reals de Redsys amb el terminal de l'entorn, coherència de cada snapshot d'origen, permisos, execució del cron/worker, reconciliació amb llegat i registre d'auditoria operativa complet.
+**Pendent:** executar el CI del SHA real, verificar signatures/notificacions Redsys a preproducció, instal·lar i observar el worker/timer amb el health de cua, executar els casos del runbook, acreditar drain/cutover i conservar l'evidència operativa. La decisió de reutilització UC-004 multiorigen per PACK/GRUP/USOC continua oberta.
