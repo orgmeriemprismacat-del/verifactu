@@ -11,7 +11,8 @@ final class FiscalCorrectionDecisionResolver
         private FiscalCorrectionDecisionRepository $decisions,
         private FiscalCorrectionDecisionGuard $guard,
         private ?RectificationDecisionFingerprint $correctionFingerprints = null,
-        private ?string $expectedPolicyVersion = null
+        private ?string $expectedPolicyVersion = null,
+        private ?string $expectedSourceEnvironment = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
         if ($this->expectedPolicyVersion !== null) {
@@ -19,6 +20,16 @@ final class FiscalCorrectionDecisionResolver
             if ($this->expectedPolicyVersion === '') {
                 throw new \RuntimeException(
                     'UC-74 expected policy version must not be empty'
+                );
+            }
+        }
+        if ($this->expectedSourceEnvironment !== null) {
+            $this->expectedSourceEnvironment = strtoupper(
+                trim($this->expectedSourceEnvironment)
+            );
+            if ($this->expectedSourceEnvironment === '') {
+                throw new \RuntimeException(
+                    'UC-74 expected source environment must not be empty'
                 );
             }
         }
@@ -56,6 +67,17 @@ final class FiscalCorrectionDecisionResolver
         $resourceId = trim((string) ($event['RESOURCE_ID'] ?? ''));
         if ($resourceId === '' || !hash_equals($uuidFactura, $resourceId)) {
             throw SifException::conflict('UC-74 classification belongs to a different invoice');
+        }
+
+        if ($this->expectedSourceEnvironment !== null
+            && !hash_equals(
+                $this->expectedSourceEnvironment,
+                strtoupper(trim((string) ($event['SOURCE_ENVIRONMENT'] ?? '')))
+            )
+        ) {
+            throw SifException::conflict(
+                'UC-74 classification belongs to a different SIF environment'
+            );
         }
 
         $changeset = $this->decodeChangeset($event['CHANGESET_JSON'] ?? null);
