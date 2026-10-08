@@ -6,7 +6,7 @@ use Prisma\Sif\Exception\SifException;
 
 final class ReleaseManifestVerifier
 {
-    private const GOVERNED_ROOTS = ['src', 'public', 'config', 'scripts', 'database/migrations'];
+    private const GOVERNED_ROOTS = ['src', 'public', 'config', 'scripts', 'database/migrations', 'resources'];
 
     public static function governedRoots(): array
     {
