@@ -18,6 +18,8 @@ $menuRoles = array_values(array_filter(array_map(
     explode(',', (string) (getenv('SIF_USOC_MENU_ROLES') ?: ''))
 )));
 $uiEnabled = (string) (getenv('SIF_USOC_UI_ENABLED') ?: '') === '1';
+$courseChangeOrchestratorEnabled =
+    (string) (getenv('SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED') ?: '') === '1';
 
 $scheme = $url === '' ? null : strtolower((string) parse_url($url, PHP_URL_SCHEME));
 $urlPath = $url === '' ? null : (string) parse_url($url, PHP_URL_PATH);
@@ -39,6 +41,7 @@ $checks = [
     'internal_api_secret' => $secret !== '',
     'usoc_menu_roles' => $menuRoles !== [],
     'usoc_ui_enabled' => $uiEnabled,
+    'course_change_orchestrator_enabled' => $courseChangeOrchestratorEnabled,
     'usoc_client_file' => is_file($root . '/SifInternalUsocClient.php'),
     'usoc_controller_file' => is_file($root . '/ajax/alumnes/usocFinancament.php'),
     'usoc_sidebar_file' => is_file($root . '/ajax/mostrarSideBarMenu.php'),
@@ -77,6 +80,7 @@ $result = [
         'key_id' => $keyId !== '' ? $keyId : null,
         'menu_roles' => $menuRoles,
         'ui_enabled' => $uiEnabled,
+        'course_change_orchestrator_enabled' => $courseChangeOrchestratorEnabled,
     ],
     'secrets' => [
         'key_id_present' => $keyId !== '',
