@@ -218,8 +218,13 @@ final class SifPaymentWorkspace
 
         $inscriptionId = 0;
         if ($isInstallment) {
-            $inscriptionId = (int) ($input['inscription_id'] ?? 0);
-            if ($inscriptionId <= 0) {
+            $rawInscriptionId = $input['inscription_id'] ?? null;
+            if ($rawInscriptionId !== null && $rawInscriptionId !== '') {
+                $inscriptionId = self::positiveInteger(
+                    $rawInscriptionId,
+                    'Inscripció de fraccionament no vàlida'
+                );
+            } else {
                 $enrollmentIds = array_values(array_filter(array_map(
                     'intval',
                     (array) ($context['enrollment_ids'] ?? [])
@@ -611,6 +616,37 @@ final class SifPaymentWorkspace
         }
 
         throw new InvalidArgumentException('Data de cobrament no vàlida');
+    }
+
+    private static function positiveInteger(
+        mixed $value,
+        string $message
+    ): int {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
+            throw new InvalidArgumentException($message);
+        }
+
+        if (!is_string($value)) {
+            throw new InvalidArgumentException($message);
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9]\d*$/D', $raw) !== 1) {
+            throw new InvalidArgumentException($message);
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw new InvalidArgumentException($message);
+        }
+
+        return (int) $raw;
     }
 
     private static function positiveMoney(mixed $value): string
