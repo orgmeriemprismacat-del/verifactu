@@ -310,7 +310,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29...38 quedi actualitzada.
+- la traçabilitat GAP09-29…47 quedi actualitzada i GAP09-36 consti explícitament com a bloqueig extern de CI.
 
 ### Tancament operatiu
 
