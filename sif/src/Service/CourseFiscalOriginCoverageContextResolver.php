@@ -82,6 +82,7 @@ final class CourseFiscalOriginCoverageContextResolver
 
         return [
             'version' => 'COURSE_ORIGIN_COVERAGE_V1',
+            'enforcement' => 'OBSERVABILITY_ONLY',
             'source_type' => 'INSCRIPCIO',
             'source_id' => $sourceId,
             'relation_type' => 'ORIGIN',
