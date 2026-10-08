@@ -72,6 +72,13 @@ final class ReleaseManifestVerifier
         $verified = [];
         $mismatches = [];
 
+        foreach (self::GOVERNED_ROOTS as $root) {
+            $absoluteRoot = $baseDir . '/' . $root;
+            if (!is_link($absoluteRoot) && !is_dir($absoluteRoot)) {
+                $mismatches['root:' . $root] = 'MISSING_ROOT';
+            }
+        }
+
         foreach ($files as $relative => $expectedHash) {
             $rawPath = $baseDir . '/' . $relative;
             if ($this->pathContainsSymlink($baseDir, $relative)) {
