@@ -107,7 +107,7 @@ La conciliació:
 | UC-22 transferència | sí | ruta de pagament existent | estàtic | E2E |
 | UC-23 fraccionat | sí | mateixa factura + assignació específica + resolució/selecció explícita d'inscripció | contractes/unitaris inclosos; CI pendent d'execució real | E2E multifracció |
 | UC-24 reclamació | sí | variant `CLAIM_PAYMENT` | estàtic | validar flux complet de reclamació |
-| UC-25 TPV | sí | reconciliador i ledger diagnòstic | proves a executar | validar CSV productiu real |
+| UC-25 TPV | sí | reconciliador i ledger diagnòstic | proves a executar | validar mostra representativa/sanititzada en test o preproducció; no usar dades productives reals per al tancament |
 | UC-25a | sí | conserva IDPAG/DS_ORDER sense dedupe destructiva | estàtic | diagnosi universal específica |
 | UC-50 enllaç | sí | separat de la mutació de cobrament | n/a | integrar CTA quan pertoqui |
 | UC-86 auditoria | sí | `PaymentActionGateway` al registre genèric | proves a executar | E2E |
