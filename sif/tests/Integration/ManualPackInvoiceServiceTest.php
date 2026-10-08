@@ -211,7 +211,7 @@ final class ManualPackLegacySpyStatement extends \PDOStatement
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->row !== [] && array_keys($this->row) === range(0, count($this->row) - 1)) {
             return array_shift($this->row) ?: false;
         }
 
@@ -223,7 +223,7 @@ final class ManualPackLegacySpyStatement extends \PDOStatement
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->row !== [] && array_keys($this->row) === range(0, count($this->row) - 1)) {
             return $this->row;
         }
 
