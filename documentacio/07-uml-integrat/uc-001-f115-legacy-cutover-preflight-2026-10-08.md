@@ -37,11 +37,11 @@ Per tant una preproducció amb emissió SIF activa però amb mutació llegada ob
 `preproduction.runtime-secrets.example.ini` incorpora:
 
 ```ini
-SIF_BLOCK_LEGACY_INVOICE_MUTATIONS="1"
-SIF_UC007_QUERY_ENABLED="1"
+SIF_BLOCK_LEGACY_INVOICE_MUTATIONS="0"
+SIF_UC007_QUERY_ENABLED="0"
 ```
 
-No són secrets; es documenten al mateix fitxer de runtime perquè formen part del cutover de l'entorn.
+No són secrets; es documenten al mateix fitxer de runtime perquè formen part del cutover de l'entorn. **L'exemple deixa ambdós flags a 0 per seguretat**; passar-los a 1 requereix verificació prèvia tant al runtime del SIF com al de la intranet, proves UC-007 i bloqueig dels endpoints llegats.
 
 ## 3. Proves
 
