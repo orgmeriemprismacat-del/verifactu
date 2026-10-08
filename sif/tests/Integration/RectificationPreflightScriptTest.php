@@ -43,6 +43,7 @@ final class RectificationPreflightScriptTest
             'uc074_classifier_available',
             'uc074_scope_resolver_available',
             'rectification_type_compatibility_available',
+            'rectification_source_aeat_send_guard_available',
             'uc074_source_fingerprint_available',
             'uc074_source_guard_available',
             'aeat_system_name_configured',
