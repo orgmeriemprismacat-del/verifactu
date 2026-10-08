@@ -24,6 +24,8 @@ if (
         match ($environment) {
             'production' => 'intranet.prisma.cat',
             'preproduction' => 'intranet-pre.prisma.cat',
+            'test' => 'intranet-test.prisma.cat',
+            'development', 'dev' => 'intranet-dev.prisma.cat',
             default => $intranetHost,
         }
     ) !== $intranetHost
