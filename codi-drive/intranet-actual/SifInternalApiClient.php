@@ -13,6 +13,8 @@ class SifInternalApiClient
     private string $courseChangeManageSignedPath;
     private string $rectificationUrl;
     private string $rectificationSignedPath;
+    private string $fiscalCorrectionUrl;
+    private string $fiscalCorrectionSignedPath;
     private string $studentEconomicsUrl;
     private string $studentEconomicsSignedPath;
     private string $cancellationUrl;
@@ -48,7 +50,9 @@ class SifInternalApiClient
         ?string $creditApplyUrl = null,
         ?string $creditApplySignedPath = null,
         ?string $invoiceIssueUrl = null,
-        ?string $invoiceIssueSignedPath = null
+        ?string $invoiceIssueSignedPath = null,
+        ?string $fiscalCorrectionUrl = null,
+        ?string $fiscalCorrectionSignedPath = null
     ) {
         $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
         $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
@@ -71,6 +75,23 @@ class SifInternalApiClient
             $rectificationSignedPath
             ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
             ?: '/api/factures/rectify.php'
+        ));
+        $this->fiscalCorrectionSignedPath = trim((string) (
+            $fiscalCorrectionSignedPath
+            ?? getenv('SIF_INTERNAL_UC074_SIGNED_PATH')
+            ?: '/api/factures/classify-correction.php'
+        ));
+        $defaultFiscalCorrectionUrl = $this->rectificationUrl !== ''
+            ? preg_replace('~/rectify\.php$~', '/classify-correction.php', $this->rectificationUrl)
+            : $this->urlWithPath(
+                $this->url,
+                $this->fiscalCorrectionSignedPath,
+                $this->signedPath
+            );
+        $this->fiscalCorrectionUrl = trim((string) (
+            $fiscalCorrectionUrl
+            ?? getenv('SIF_UC074_CLASSIFICATION_API_URL')
+            ?: $defaultFiscalCorrectionUrl
         ));
         $this->studentEconomicsUrl = trim((string) (
             $studentEconomicsUrl
@@ -147,6 +168,9 @@ class SifInternalApiClient
         }
         if ($this->rectificationUrl !== '') {
             $this->assertSecureUrl($this->rectificationUrl);
+        }
+        if ($this->fiscalCorrectionUrl !== '') {
+            $this->assertSecureUrl($this->fiscalCorrectionUrl);
         }
         if ($this->studentEconomicsUrl !== '') {
             $this->assertSecureUrl($this->studentEconomicsUrl);
@@ -285,6 +309,29 @@ class SifInternalApiClient
                 'correction' => $correction,
                 'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
                 'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
+            ]
+        );
+    }
+
+    public function approveFiscalRectification(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        array $approval
+    ): array {
+        $this->assertFiscalCorrectionConfigured();
+
+        return $this->requestTo(
+            $this->fiscalCorrectionUrl,
+            $this->fiscalCorrectionSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'approve_rectification',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'approval' => $approval,
             ]
         );
     }
@@ -435,6 +482,13 @@ class SifInternalApiClient
     {
         if ($this->rectificationUrl === '' || $this->rectificationSignedPath === '') {
             throw new RuntimeException('SIF rectification API is not configured');
+        }
+    }
+
+    private function assertFiscalCorrectionConfigured(): void
+    {
+        if ($this->fiscalCorrectionUrl === '' || $this->fiscalCorrectionSignedPath === '') {
+            throw new RuntimeException('SIF UC-074 classification API is not configured');
         }
     }
 
