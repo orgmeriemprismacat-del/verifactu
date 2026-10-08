@@ -59,11 +59,17 @@ final class PaymentAuditContextFactory
             );
         }
 
-        $channel = strtoupper(trim((string) (
-            $sourceChannel
-            ?? ($payload['source_channel'] ?? 'SIF_API')
-        )));
-        $channel = $this->normalizeChannel($channel);
+        $channelRaw = $sourceChannel
+            ?? ($payload['source_channel'] ?? 'SIF_API');
+        if (!is_string($channelRaw)) {
+            throw SifException::validation(
+                'Invalid payment audit source_channel'
+            );
+        }
+
+        $channel = $this->normalizeChannel(
+            strtoupper(trim($channelRaw))
+        );
 
         return [
             'uuid_payment' => null,
