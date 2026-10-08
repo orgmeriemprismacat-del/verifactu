@@ -10,9 +10,11 @@ if (!$configOk) {
 else {
     $sifUc005RectificationUiEnabled =
         getenv('SIF_UC005_RECTIFICATION_UI_ENABLED') === '1';
+    $sifUc074ClassificationUiEnabled =
+        getenv('SIF_UC074_CLASSIFICATION_UI_ENABLED') === '1';
     $sifUc005Csrf = '';
 
-    if ($sifUc005RectificationUiEnabled) {
+    if ($sifUc005RectificationUiEnabled || $sifUc074ClassificationUiEnabled) {
         require_once __DIR__ . '/SifRectificationAccess.php';
         $sifUc005Csrf = SifRectificationAccess::csrfToken();
     }
@@ -58,7 +60,15 @@ else {
             ], JSON_UNESCAPED_SLASHES); ?>;
         </script>
 <?php } ?>
-		<script src="/js/alumnes-factura.js?ver=1.5"></script>
+<?php if ($sifUc074ClassificationUiEnabled) { ?>
+        <script>
+            window.sifUc074ClassificationConfig = <?php echo json_encode([
+                'enabled' => true,
+                'csrf' => $sifUc005Csrf,
+            ], JSON_UNESCAPED_SLASHES); ?>;
+        </script>
+<?php } ?>
+		<script src="/js/alumnes-factura.js?ver=1.6"></script>
 	</body>
 </html>
 <?php } ?>
