@@ -15,12 +15,16 @@ final class UsocEntityInvoiceService
         private LegacyUsocInvoicePayloadBuilder $payloads,
         private InvoiceService $invoices,
         private UsocStudentInvoiceLinkRepository $studentInvoices,
-        ?UsocFinancingCaseRepository $cases = null
+        ?UsocFinancingCaseRepository $cases = null,
+        ?UsocCommercialStager $commercialStager = null
     ) {
         $this->cases = $cases ?? new UsocFinancingCaseRepository(new UuidGenerator());
+        $this->commercialStager = $commercialStager
+            ?? new UsocCommercialStager(new UuidGenerator());
     }
 
     private UsocFinancingCaseRepository $cases;
+    private UsocCommercialStager $commercialStager;
 
     public function issueEntityFromExplicitInput(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
@@ -48,6 +52,12 @@ final class UsocEntityInvoiceService
             $studentAmount
         );
         $payload = $this->payloads->buildEntityPayload($snapshot, $input);
+        $payload = $this->stageEntityPayload(
+            $sifDb,
+            $snapshot,
+            $payload,
+            $input
+        );
         $result = $this->invoices->issueInvoice($payload);
         $case = $this->cases->recordEntityInvoice(
             $sifDb,
@@ -64,6 +74,38 @@ final class UsocEntityInvoiceService
         $result['student_invoice_uuid'] = (string) $input['student_invoice_uuid'];
 
         return $result;
+    }
+
+    private function stageEntityPayload(
+        \PDO $sifDb,
+        array $snapshot,
+        array $payload,
+        array $input
+    ): array {
+        $ownsTransaction = !$sifDb->inTransaction();
+        if ($ownsTransaction) {
+            $sifDb->beginTransaction();
+        }
+
+        try {
+            $payload = $this->commercialStager->stageEntity(
+                $sifDb,
+                $snapshot,
+                $payload,
+                $input
+            );
+
+            if ($ownsTransaction) {
+                $sifDb->commit();
+            }
+
+            return $payload;
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function assertExplicitEntityInput(array $input): void
