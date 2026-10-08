@@ -210,7 +210,9 @@ La traçabilitat completa és al document d'auditoria. El bloc post-runtime incl
 - GAP09-40 — preflight web sense schema gate;
 - GAP09-41 — preflight diferencia bloquejants i diagnòstics;
 - GAP09-42 — reconcile terminal sense contracte TEST/PROD;
-- GAP09-43 — reconcile terminal sense àncora de resposta.
+- GAP09-43 — reconcile terminal sense àncora de resposta;
+- GAP09-44 — CLI required_checks sense schema;
+- GAP09-45 — plantilla PROD prearmada.
 
 Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obert com a bloqueig d'infraestructura/compte.
 
