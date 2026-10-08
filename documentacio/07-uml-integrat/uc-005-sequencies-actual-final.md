@@ -54,7 +54,7 @@ H->>DB: claim internal_api_request
 H-->>API: actor autenticat
 API->>R74: resolve(event_uuid,factura,correction)
 R74->>DB: llegir FISCAL_CORRECTION_CLASSIFIED
-R74-->>API: classificació immutable + correction fingerprint
+R74-->>API: classificació immutable + correction fingerprint + source fingerprint
 API->>S: resolve(actor)
 S-->>API: scope preview/issue
 API->>CMD: preview(...)
@@ -178,7 +178,7 @@ participant UC5 as UC-005
 
 O->>C: fets reals + factura immutable
 C->>C: aplicar política fiscal aprovada
-C->>DB: FISCAL_CORRECTION_CLASSIFIED + correction + fingerprint
+C->>DB: FISCAL_CORRECTION_CLASSIFIED + correction + correction/source fingerprints
 DB-->>Q: decisió immutable
 Q-->>UI: fiscal_correction_decision
 alt decision != RECTIFICATION
@@ -262,7 +262,7 @@ El worker AEAT transversal existeix. El que continua pendent per UC-005 és l'ev
 
 ## 8. Estat final
 
-- **Implementat:** HMAC/replay, rol server-side, UC-074 resolver/guard, preview/confirm, fingerprint doble, `FOR UPDATE`, idempotència, atomicitat, auditoria, mapping AEAT central, jobs documentals i renderers PDF/XML/QR.
+- **Implementat:** HMAC/replay, rols separats UC-074/UC-005, resolver/guard, preview/confirm, correction fingerprint + source fingerprint, validació policy/entorn, fingerprint de preview/confirm, `FOR UPDATE`, idempotència, atomicitat, auditoria, mapping AEAT central, jobs documentals i renderers PDF/XML/QR.
 - **Verificat prèviament:** baseline UC-005 57/57, inclosa concurrència.
 - **PR #218:** els workflows han fallat abans de qualsevol step i sense logs; cal una execució efectiva abans de considerar aquesta revalidació CI verda.
 - **Pendent:** classificador UC-074 genèric multi-via, perfils fiscals complexos, correcció de total zero, E2E documental/AEAT, CI executable i preproducció.
