@@ -127,6 +127,7 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('redsys_async_circuit_present', $source);
         Assert::stringContainsString('redsys_async_operational_artifacts_present', $source);
         Assert::stringContainsString('verify-redsys-callback-queue-health.php', $source);
+        Assert::stringContainsString('verify-redsys-callback-evidence.php', $source);
         Assert::stringContainsString('prisma-redsys-callback-worker.service.example', $source);
         Assert::stringContainsString('prisma-redsys-callback-worker.timer.example', $source);
         Assert::stringContainsString('redsys_course_candidate_js_present', $source);
