@@ -12,6 +12,7 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
 
     public function verify(
         string $evidenceFile,
+        string $materialEvidenceFile,
         string $expectedEnvironment
     ): array {
         $expectedEnvironment = $this->normalizeEnvironment($expectedEnvironment);
@@ -81,6 +82,11 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
         $materialEvidenceHash = strtolower(trim((string) (
             $document['material_evidence_hash'] ?? ''
         )));
+        $materialEvidence = (new HistoricalInvoiceMaterialEvidenceVerifier())
+            ->load($materialEvidenceFile, $expectedEnvironment);
+        $verifiedMaterialEvidenceHash = strtolower(trim((string) (
+            $materialEvidence['evidence_hash'] ?? ''
+        )));
         $summary = is_array($document['summary'] ?? null)
             ? $document['summary']
             : [];
@@ -105,6 +111,9 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
                 ($document['material_evidence_enabled'] ?? null) === true,
             'material_evidence_hash_valid' =>
                 preg_match('/^[0-9a-f]{64}$/D', $materialEvidenceHash) === 1,
+            'material_evidence_file_hash_match' =>
+                preg_match('/^[0-9a-f]{64}$/D', $verifiedMaterialEvidenceHash) === 1
+                && hash_equals($materialEvidenceHash, $verifiedMaterialEvidenceHash),
             'summary_no_blocking' => (int) ($summary['blocking'] ?? -1) === 0,
             'summary_no_not_imported' =>
                 (int) ($summary['not_imported'] ?? -1) === 0,
@@ -116,6 +125,13 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
                 (int) ($summary['documents_unverified'] ?? -1) === 0,
             'items_present' => $items !== [],
             'items_materially_reconciled' => $this->itemsReconciled($items),
+            'items_bound_to_material_evidence' => $this->itemsBoundToMaterialEvidence(
+                $items,
+                is_array($materialEvidence['items'] ?? null)
+                    ? $materialEvidence['items']
+                    : [],
+                $verifiedMaterialEvidenceHash
+            ),
         ];
 
         $failed = array_keys(array_filter(
@@ -134,9 +150,55 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
             'checked_at' => $checkedAt?->format(DATE_ATOM),
             'evidence_hash' => hash('sha256', $raw),
             'material_evidence_hash' => $materialEvidenceHash,
+            'verified_material_evidence_hash' => $verifiedMaterialEvidenceHash,
             'item_count' => count($items),
             'checks' => $checks,
         ];
+    }
+
+    private function itemsBoundToMaterialEvidence(
+        array $items,
+        array $materialItems,
+        string $materialEvidenceHash
+    ): bool {
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                return false;
+            }
+
+            $legacyId = (int) ($item['legacy_id'] ?? 0);
+            $approved = $materialItems[$legacyId] ?? null;
+            $public = is_array($item['material_evidence'] ?? null)
+                ? $item['material_evidence']
+                : null;
+
+            if ($legacyId <= 0 || !is_array($approved) || !is_array($public)) {
+                return false;
+            }
+
+            $comparisons = [
+                [(string) ($item['num_visible'] ?? ''), (string) ($approved['num_visible'] ?? '')],
+                [strtolower((string) ($item['uuid_factura'] ?? '')), strtolower((string) ($approved['uuid_factura'] ?? ''))],
+                [strtolower((string) ($item['legacy_material_hash'] ?? '')), strtolower((string) ($approved['legacy_material_hash'] ?? ''))],
+                [strtolower((string) ($item['sif_material_hash'] ?? '')), strtolower((string) ($approved['sif_material_hash'] ?? ''))],
+                [strtolower((string) ($public['source_document_hash'] ?? '')), strtolower((string) ($approved['source_document_hash'] ?? ''))],
+                [strtolower((string) ($public['evidence_hash'] ?? '')), strtolower($materialEvidenceHash)],
+            ];
+
+            foreach ($comparisons as [$left, $right]) {
+                if ($left === '' || $right === '' || !hash_equals($right, $left)) {
+                    return false;
+                }
+            }
+
+            if (($public['matches_current_sif'] ?? null) !== true
+                || ($public['source_document_verified'] ?? null) !== true
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function itemsReconciled(array $items): bool
