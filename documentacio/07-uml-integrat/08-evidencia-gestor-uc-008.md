@@ -90,7 +90,7 @@ El verificador comprova:
 El tancament UC-008 necessita ara **tres** evidències:
 
 1. `uc-008-preproduction-evidence.json` — preflight + E2E read-only;
-2. `uc-008-menu-evidence.json` — menú intranet en estat `ALREADY_PRESENT`;
+2. `uc-008-menu-evidence.json` — menú intranet en estat `ALREADY_PRESENT` **i** bloc `bridge.ok=true` amb API interna, handoff i same-origin en verd;
 3. `uc-008-manager-e2e-evidence.json` — lifecycle real del gestor verificat read-only.
 
 Validació:
@@ -103,7 +103,7 @@ php sif/scripts/validate-uc008-evidence.php \
   | tee uc-008-closure-validation.json
 ```
 
-El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks.
+El resultat final només pot retornar `ok=true` si les tres evidències són de preproducció/contracte correcte i superen tots els checks. En particular, el JSON de menú no és suficient amb la fila `ALREADY_PRESENT`: ha d'acreditar també `scope=uc-008-intranet-bridge-contract`, `production_authorized=false`, `internal_client_contract=true`, `panel_launch_contract=true` i `same_origin_surface_contract=true`.
 
 ## 6. Traçabilitat
 
