@@ -4,8 +4,8 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\GiftAeatInvoicePayloadEnricher;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -30,7 +30,6 @@ if ($dsOrder === '' || $selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
     $notification = $notifications->findByDsOrder($sifDb, $dsOrder);
 
@@ -42,7 +41,17 @@ try {
         throw SifException::conflict('Redsys notification is not validated');
     }
 
-    $snapshot = loadGiftSnapshot($legacyDb, $selector);
+    $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+    if (!is_array($intent)
+        || strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? ''))) !== 'REGAL'
+    ) {
+        throw SifException::validation('REGAL Redsys intent not found');
+    }
+    $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+    if (!is_array($snapshot)) {
+        throw SifException::validation('Invalid REGAL Redsys intent snapshot');
+    }
+    assertGiftSelectorMatchesSnapshot($snapshot, $selector);
     assertGiftAmountMatchesNotification($snapshot, $notification);
     $basePayload = (new LegacyGiftInvoicePayloadBuilder(
         new GiftAeatInvoicePayloadEnricher(
@@ -96,16 +105,6 @@ function parseGiftArgs(array $args): array
     return [$dsOrder, $selector];
 }
 
-function loadGiftSnapshot(\PDO $legacyDb, array $selector): array
-{
-    $repository = new LegacyGiftSnapshotRepository();
-    if (($selector['type'] ?? '') === 'id') {
-        return $repository->loadById($legacyDb, (int) ($selector['value'] ?? 0));
-    }
-
-    return $repository->loadByCode($legacyDb, (string) ($selector['value'] ?? ''));
-}
-
 function assertGiftAmountMatchesNotification(array $snapshot, array $notification): void
 {
     $gift = $snapshot['gift'] ?? [];
@@ -114,5 +113,30 @@ function assertGiftAmountMatchesNotification(array $snapshot, array $notificatio
 
     if ($giftAmount !== $notificationAmount) {
         throw SifException::conflict('Redsys gift amount does not match gift amount');
+    }
+}
+
+
+function assertGiftSelectorMatchesSnapshot(array $snapshot, array $selector): void
+{
+    $gift = $snapshot['gift'] ?? null;
+    if (!is_array($gift)) {
+        throw SifException::validation('Missing gift block in frozen Redsys snapshot');
+    }
+
+    if (($selector['type'] ?? '') === 'id') {
+        $expected = (int) ($selector['value'] ?? 0);
+        $actual = (int) ($gift['ID'] ?? $gift['id'] ?? 0);
+        if ($expected <= 0 || $actual <= 0 || $expected !== $actual) {
+            throw SifException::conflict('Gift ID does not match frozen Redsys snapshot');
+        }
+
+        return;
+    }
+
+    $expected = trim((string) ($selector['value'] ?? ''));
+    $actual = trim((string) ($gift['CODI'] ?? $gift['code'] ?? $gift['codi'] ?? ''));
+    if ($expected === '' || $actual === '' || !hash_equals($actual, $expected)) {
+        throw SifException::conflict('Gift code does not match frozen Redsys snapshot');
     }
 }
