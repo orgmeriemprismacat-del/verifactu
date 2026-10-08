@@ -300,6 +300,7 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-35 | `reconcile_evidence` no contrastava environment/mode/endpoint/release metadata del bundle amb el ledger | integritat/auditoria | exposar metadata verificada i exigir coherència PRE/PROD abans de conciliar | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
 | GAP09-36 | GitHub Actions acaba abans de `Set up job` amb `steps=null` | evidència/release | documentar cronologia, reexecució i exigir runner real abans de declarar PASS/FAIL funcional | OBERT INFRA · FORA CODI UC-009 |
 | GAP09-37 | `release_id` PROD només quedava al bundle privat, sense àncora DB independent | auditoria/release | columna `RELEASE_ID`, propagació worker i coincidència exacta DB↔bundle en reconcile | TANCAT CODI+MIGRACIÓ+TEST · CI HEAD NO EXECUTAT |
+| GAP09-38 | worker/preflight no comprovaven ledger de migracions abans de processar | desplegament/fail-closed | `MigrationRunner::inspect()` al preflight i al worker; alerta `SIF_SCHEMA_NOT_READY` | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
 
 ### 11.2. Evidència CI
 
