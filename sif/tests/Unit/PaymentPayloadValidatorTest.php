@@ -184,6 +184,109 @@ final class PaymentPayloadValidatorTest
         }
     }
 
+    public function testInstallmentRequiresExactlyOneInvoiceAllocationAndInscription(): void
+    {
+        $validator = new PaymentPayloadValidator();
+
+        $missingInscription = $this->validPayload();
+        $missingInscription['allocations'][0]['allocation_type'] = 'INSTALLMENT_PAYMENT';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => $validator->validate($missingInscription),
+            422
+        );
+        Assert::same(
+            'Installment payment requires inscription_id',
+            $exception->getMessage()
+        );
+
+        $multiple = $this->validPayload();
+        $multiple['amount'] = '120.00';
+        $multiple['inscription_id'] = 10;
+        $multiple['allocations'] = [
+            [
+                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                'amount' => '60.00',
+                'allocation_type' => 'INSTALLMENT_PAYMENT',
+            ],
+            [
+                'uuid_factura' => '22222222-2222-4222-8222-222222222222',
+                'amount' => '60.00',
+                'allocation_type' => 'INSTALLMENT_PAYMENT',
+            ],
+        ];
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => $validator->validate($multiple),
+            422
+        );
+        Assert::same(
+            'Installment payment requires exactly one invoice allocation',
+            $exception->getMessage()
+        );
+    }
+
+    public function testInstallmentCannotAlsoProvideExplicitEnrollmentPlan(): void
+    {
+        $payload = $this->validPayload();
+        $payload['inscription_id'] = 10;
+        $payload['allocations'][0]['allocation_type'] = 'INSTALLMENT_PAYMENT';
+        $payload['enrollment_allocations'] = [[
+            'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+            'inscription_id' => 10,
+            'amount' => '120.00',
+            'order' => 1,
+        ]];
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($payload),
+            422
+        );
+
+        Assert::same(
+            'Installment payment cannot include enrollment_allocations',
+            $exception->getMessage()
+        );
+    }
+
+    public function testEnrollmentPlanMustBeAnArrayAndOnlyAccompanyCharge(): void
+    {
+        $invalidShape = $this->validPayload();
+        $invalidShape['enrollment_allocations'] = 'invalid';
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($invalidShape),
+            422
+        );
+        Assert::same(
+            'Invalid payment enrollment_allocations',
+            $exception->getMessage()
+        );
+
+        $refund = $this->validPayload();
+        $refund['movement_type'] = 'REFUND';
+        $refund['enrollment_allocations'] = [[
+            'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+            'inscription_id' => 10,
+            'amount' => '120.00',
+            'order' => 1,
+        ]];
+
+        $exception = Assert::throws(
+            SifException::class,
+            static fn () => (new PaymentPayloadValidator())->validate($refund),
+            422
+        );
+        Assert::same(
+            'Enrollment fund allocations require a CHARGE payment',
+            $exception->getMessage()
+        );
+    }
+
     public function testAmountsWithMoreThanTwoDecimalsAreRejected(): void
     {
         $payload = $this->validPayload();
