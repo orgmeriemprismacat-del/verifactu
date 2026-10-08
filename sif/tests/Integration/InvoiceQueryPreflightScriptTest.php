@@ -82,6 +82,6 @@ final class InvoiceQueryPreflightScriptTest
         }
 
         Assert::stringContainsString("'configured_role_counts'", $source);
-        Assert::stringContainsString("'ready' => $failed === []", $source);
+        Assert::stringContainsString("'ready' => \$failed === []", $source);
     }
 }
