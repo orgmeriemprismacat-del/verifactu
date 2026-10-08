@@ -197,3 +197,13 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 | fallback legacy server-side read-only | `Intranet.php` + wrappers amb `readOnly=true` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
 | cerca legacy sense PII a query string | 3 wrappers POST-only | `testLegacySearchKeepsPersonalDataOutOfUc007QueryStrings` | CORREGIT · TEST PRESENT |
 | GET rebutjat als wrappers UC-007 | mateixos wrappers | boundary test | CORREGIT · TEST PRESENT |
+
+### 7.5. Cadena fiscal i readiness
+
+| Requisit | Codi | Evidència | Estat |
+| --- | --- | --- | --- |
+| cadena A → R1 → R2 | `rectifiedAncestorUuids()` + `findResolvedRelations()` | `testNestedRectificationResolvesRootOriginRelations` | CORREGIT · TEST PRESENT |
+| cicles no bloquegen lectura | conjunt `known` | inspecció + test de cadena | IMPLEMENTAT |
+| document buit denegat | `PrivateDocumentStore` | `testEmptyDocumentFailsClosedAndIsAudited` | CORREGIT · TEST PRESENT |
+| readiness SIF | `sif/scripts/preflight-invoice-query.php` | `InvoiceQueryPreflightScriptTest` | IMPLEMENTAT · EXECUCIÓ REAL PENDENT |
+| readiness intranet | `preflight-uc007-invoice-query.php` | `InvoiceQueryIntranetPreflightScriptTest` | IMPLEMENTAT · EXECUCIÓ REAL PENDENT |
