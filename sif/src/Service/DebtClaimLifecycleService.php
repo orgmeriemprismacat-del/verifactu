@@ -14,7 +14,8 @@ final class DebtClaimLifecycleService
         private DebtClaimCaseRepository $cases,
         private DebtClaimPolicy $policy,
         private array $manageRoles,
-        private ?DebtClaimNotificationService $notifications = null
+        private ?DebtClaimNotificationService $notifications = null,
+        private ?NotificationOutboxDeliveryService $deliveries = null
     ) {
         $this->manageRoles = $this->roles($this->manageRoles);
     }
@@ -347,6 +348,67 @@ final class DebtClaimLifecycleService
         }
     }
 
+    public function claimNotificationDelivery(
+        array $actor,
+        string $uuidNotification
+    ): array {
+        $this->assertManageRole($actor);
+        if ($this->deliveries === null) {
+            throw SifException::conflict(
+                'Debt claim notification delivery is not configured'
+            );
+        }
+
+        $this->assertNotificationScope($uuidNotification);
+
+        return $this->deliveries->claim(
+            $this->db,
+            $uuidNotification,
+            'SMTP'
+        );
+    }
+
+    public function completeNotificationDelivery(
+        array $actor,
+        array $input
+    ): array {
+        $this->assertManageRole($actor);
+        if ($this->deliveries === null) {
+            throw SifException::conflict(
+                'Debt claim notification delivery is not configured'
+            );
+        }
+        if (!array_key_exists('accepted', $input)
+            || !is_bool($input['accepted'])
+        ) {
+            throw SifException::validation(
+                'Debt claim delivery accepted flag is required'
+            );
+        }
+
+        $uuidNotification = trim((string) (
+            $input['uuid_notification'] ?? ''
+        ));
+        $this->assertNotificationScope($uuidNotification);
+
+        return $this->deliveries->complete(
+            $this->db,
+            $uuidNotification,
+            trim((string) ($input['uuid_delivery_attempt'] ?? '')),
+            (bool) $input['accepted'],
+            $this->optionalMetadata(
+                $input['provider_ref'] ?? null,
+                120
+            ),
+            (bool) $input['accepted']
+                ? null
+                : $this->optionalMetadata(
+                    $input['error_code'] ?? 'LEGACY_SMTP_FAILED',
+                    80
+                )
+        );
+    }
+
     public function resolveAfterPayment(array $actor, array $input): array
     {
         $this->assertManageRole($actor);
@@ -512,6 +574,58 @@ final class DebtClaimLifecycleService
             'ok' => true,
             'case' => $case === null ? null : $this->caseResult($case),
         ];
+    }
+
+    private function assertNotificationScope(
+        string $uuidNotification
+    ): void {
+        $uuidNotification = trim($uuidNotification);
+        if ($uuidNotification === '') {
+            throw SifException::validation(
+                'Debt claim notification UUID is required'
+            );
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT TEMPLATE_CODE
+             FROM notification_outbox
+             WHERE UUID_NOTIFICATION = ?'
+        );
+        $stmt->execute([$uuidNotification]);
+        $template = $stmt->fetchColumn();
+
+        if ($template === false) {
+            throw SifException::notFound(
+                'Debt claim notification not found'
+            );
+        }
+        if (!str_starts_with(
+            strtoupper(trim((string) $template)),
+            'UC012_DEBT_CLAIM_'
+        )) {
+            throw SifException::forbidden(
+                'Notification is outside UC-012 scope'
+            );
+        }
+    }
+
+    private function optionalMetadata(
+        mixed $value,
+        int $maxLength
+    ): ?string {
+        if ($value === null) {
+            return null;
+        }
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        if (strlen($value) > $maxLength) {
+            throw SifException::validation(
+                'Debt claim delivery metadata is too long'
+            );
+        }
+        return $value;
     }
 
     private function assertManageRole(array $actor): void
