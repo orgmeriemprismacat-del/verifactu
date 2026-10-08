@@ -224,7 +224,8 @@ No és un motor jurídic automàtic que dedueixi totes les vies fiscals.
 `ManualRectificationPayloadBuilder`:
 
 - sèrie R;
-- R1–R4 per originals no simplificades; R5 només quan l'original és F2/R5;
+- R1–R4 per originals F1/F3; R5 només quan l'original és F2;
+- originals ja rectificatives R1–R5 queden bloquejades fins a política específica;
 - DIFERENCIES / SUBSTITUCIO;
 - receptor original per defecte;
 - receptor corregit només en SUBSTITUCIO;
@@ -322,8 +323,9 @@ L'endpoint UC-005 no construeix `AeatRectificationMapper` com a autoritat.
 
 `FiscalRectificationTypeCompatibility` aplica una regla server-side abans de persistir UC-074 i la torna a comprovar en executar UC-005:
 
-- original simplificada `F2` o línia rectificativa `R5` → només `R5`;
-- original no simplificada → `R5` rebutjat;
+- original simplificada `F2` → només `R5`;
+- originals `F1/F3` → R1–R4 i `R5` rebutjat;
+- origen ja rectificatiu `R1–R5` → bloqueig fail-closed fins a política específica;
 - la UI UC-074 només mostra les opcions compatibles amb `TIPUS_FACTURA` de l'original.
 
 Això evita que una selecció humana formalment vàlida R1–R5 generi un tipus incompatible amb l'original.
@@ -597,4 +599,4 @@ La suite incorpora un E2E específic que exigeix:
 - `TipoRectificativa=S`;
 - `ImporteRectificacion` derivat de l'original.
 
-La UI mostra etiquetes descriptives segons la nomenclatura AEAT, sense convertir-les en classificació automàtica. R5 només s'ofereix quan l'original és simplificada; en originals no simplificades s'ofereixen R1–R4.
+La UI mostra etiquetes descriptives segons la nomenclatura AEAT, sense convertir-les en classificació automàtica. R5 només s'ofereix quan l'original és F2; en F1/F3 s'ofereixen R1–R4 i les factures ja rectificatives queden bloquejades.
