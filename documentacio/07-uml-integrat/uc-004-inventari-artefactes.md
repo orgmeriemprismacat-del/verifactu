@@ -1,7 +1,7 @@
 # UC-004 · Inventari d'artefactes, diagrames i codi
 
-**Data de tall actualitzada:** 2026-10-08 · reconciliat amb `main@a26e58f4959b41bea76d11e500c77c524067a331`  
-**Branca de continuació:** `feat/uc-004-adaptador-servidor-2026-10-02`
+**Data de tall actualitzada:** 2026-10-08 · PR #221 reconciliat amb `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`  
+**Branca de continuació:** `audit/uc-004-tancament-2026-10-08`
 
 Aquest inventari respon una pregunta concreta: **tenim totes les fitxes, tots els tipus de diagrama i el codi necessari per considerar UC-004 tancat?**  
 Resposta: **la cobertura documental és completa; el backend SIF i el bridge de la pantalla UC-004 ja estan implementats al codi versionat i el mutador fiscal llegat retorna 410. El pipeline documental backend per UUID també està implementat fins a renderer PDF/QR, storage privat, READY i download segur. Continuen pendents la classificació transversal, l'E2E/preproducció, la validació normativa/visual i la sync llegada si encara cal; la UI UC-004 de READY/download ja està implementada a la branca de tancament.**
@@ -16,6 +16,7 @@ Resposta: **la cobertura documental és completa; el backend SIF i el bridge de 
 | Diagrama de classes | `uc-004-classes-actual-final.md` | **CREAT** |
 | Diagrames de seqüència | `uc-004-sequencies-actual-final.md` | **CREAT** |
 | Diagrames d'activitat | `uc-004-activitats-actual-final.md` | **CREAT · 14 diagrames** |
+| Matriu cobertura transversal | `uc-004-matriu-cobertura-transversal.md` | **CREADA · CLEAR/SAME_OPERATION/NEEDS_REVIEW + prerequisits del claim compartit** |
 | Traçabilitat/mancances | `uc-004-auditoria-tracabilitat-mancances.md` | **CREAT** |
 | Inventari mestre UC-004 | aquest fitxer | **CREAT** |
 
