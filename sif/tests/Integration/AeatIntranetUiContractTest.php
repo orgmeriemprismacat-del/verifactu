@@ -82,6 +82,9 @@ final class AeatIntranetUiContractTest
         Assert::stringContainsString('$canReconcile = $hasReadRole && $hasReconcileRole;', $api);
         Assert::stringContainsString("'reconcile' => $canReconcile", $api);
         Assert::stringContainsString('AeatPreflight', $api);
+        Assert::stringContainsString('MigrationRunner', $api);
+        Assert::stringContainsString("'schema_ready'", $api);
+        Assert::stringContainsString("'ready' => (\$aeatPreflight['ready'] ?? false) === true && \$schemaReady", $api);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
 
         foreach ([$page, $js, $generalJs] as $browserSource) {
