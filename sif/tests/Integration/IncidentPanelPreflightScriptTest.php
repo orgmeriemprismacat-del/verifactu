@@ -24,6 +24,7 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(true, $json['checks']['panel_launch_secret_strong']);
         Assert::same(true, $json['checks']['internal_api_secret_strong']);
         Assert::same(true, $json['checks']['panel_files_present']);
+        Assert::same(true, $json['checks']['panel_intranet_base_url_valid']);
         Assert::same(true, $json['checks']['errors_verifactu_table']);
         Assert::same(true, $json['checks']['sif_incident_action_table']);
         Assert::same(true, $json['checks']['internal_api_request_table']);
@@ -53,6 +54,22 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(false, $json['checks']['panel_launch_secret_strong']);
     }
 
+    public function testPreproductionPreflightRejectsProductionIntranetBase(): void
+    {
+        TestDatabase::fresh();
+
+        $environment = $this->validEnvironment();
+        $environment['SIF_ENV'] = 'preproduction';
+        $environment['SIF_INTRANET_BASE_URL'] = 'https://intranet.prisma.cat';
+
+        $result = ScriptRunner::run('scripts/preflight-incidents-panel.php', $environment);
+
+        Assert::same(1, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+
+        Assert::same(false, $json['checks']['panel_intranet_base_url_valid']);
+    }
+
     public function testPanelPreflightRejectsManagerRoleWithoutReadPermission(): void
     {
         TestDatabase::fresh();
@@ -80,6 +97,7 @@ final class IncidentPanelPreflightScriptTest
         Assert::stringContainsString('incident_read_roles_configured', $source);
         Assert::stringContainsString('incident_manage_roles_can_read', $source);
         Assert::stringContainsString('panel_launch_secret_strong', $source);
+        Assert::stringContainsString('panel_intranet_base_url_valid', $source);
         Assert::stringContainsString('internal_api_secret_strong', $source);
         Assert::stringContainsString('public/sif/incidencies/index.php', $source);
         Assert::stringContainsString('sif_incident_action', $source);
@@ -106,6 +124,7 @@ final class IncidentPanelPreflightScriptTest
             'SIF_PANEL_INCIDENTS_PATH' => '/sif/incidencies/',
             'SIF_PANEL_LAUNCH_MAX_SKEW' => '120',
             'SIF_PANEL_SESSION_NAME' => 'SIFPANELSESSID',
+            'SIF_INTRANET_BASE_URL' => 'https://intranet-test.prisma.cat',
         ];
     }
 }
