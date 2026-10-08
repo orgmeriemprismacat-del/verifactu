@@ -137,6 +137,15 @@ final class SifPaymentWorkspace
 
         $isInstallment = (bool) ($input['is_installment'] ?? false);
         $isClaim = (bool) ($input['is_claim'] ?? false);
+        $variant = strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS')));
+        if ($isClaim || $variant === 'RECLAMACIO') {
+            return [
+                'action' => 'ROUTE_CLAIM_PAYMENT',
+                'route' => 'UC-24',
+                'mutation_allowed' => false,
+                'reason' => 'Els cobraments de reclamació requereixen el flux UC-024 amb identitat de cas, evidència externa, balance guard i sincronització específica.',
+            ];
+        }
         $enrollmentDecision = self::enrollmentAllocationDecision(
             $context,
             $amount,
