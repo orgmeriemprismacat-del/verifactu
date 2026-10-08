@@ -97,7 +97,7 @@ Aquests checks són **estàtics**. La marca `[x]` no acredita navegador, BD, sto
 - [ ] AL-17 llegat: 2+ pàgines, fletxes esquerra/dreta funcionals.
 - [ ] AL-18 llegat: download POST inicia un únic PDF sense `ReferenceError`.
 - [ ] Confirmar que no es carrega cap `alumnes-*-sif.js` duplicat a Network/DevTools.
-- [ ] Confirmar cache-busting dels assets 1.5/2.1 en preproducció.
+- [ ] Confirmar cache-busting dels assets 1.7/2.1 en preproducció.
 
 ### Evidència CI del PR #135
 
@@ -136,11 +136,11 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 ## 9. Aïllament dev/pre/prod — 2026-10-04
 
 - [x] JS UC-007 usa `window.location.origin + "/ajax/"`.
-- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.5`.
+- [x] La pàgina de factures carrega `/js/alumnes-factura.js?ver=1.7`.
 - [x] La fitxa alumne carrega `/js/alumnes-mostrar-alumne.js?ver=2.1`.
 - [x] Boundary test impedeix hardcode de `https://intranet.prisma.cat/ajax/`.
 - [ ] A `intranet-pre.prisma.cat`, Network ha de mostrar totes les crides UC-007 contra `intranet-pre.prisma.cat`, mai contra producció.
-- [ ] Confirmar que els assets 1.5/2.1 existeixen realment al document root de preproducció abans d'activar flags.
+- [ ] Confirmar que els assets 1.7/2.1 existeixen realment al document root de preproducció abans d'activar flags.
 
 ## 10. F02 · comodins de cerca llegada — 2026-10-04
 
@@ -167,7 +167,7 @@ El primer run del PR ha executat i aprovat `Uc007IntranetBoundaryTest`, `Invoice
 - [x] `invoice_scope_role` queda resolt i provat a `InternalInvoiceScopeResolverTest` i utilitzat per UC-080.
 - [x] La UI econòmica UC-042 no intercepta `.cns-factura`; `StudentEconomicMostrarAlumneBoundaryTest` protegeix la frontera.
 - [x] `js/alumnes-factura-sif.js` ha estat retirat; `/alumnes/factura/` carrega només el mòdul canònic.
-- [x] Assets executables actuals: `alumnes-factura.js?ver=1.5` i `alumnes-mostrar-alumne.js?ver=2.1`.
+- [x] Assets executables actuals: `alumnes-factura.js?ver=1.7` i `alumnes-mostrar-alumne.js?ver=2.1`.
 
 ### 12.2. CI específic introduït per al tancament
 
@@ -221,3 +221,11 @@ Aquesta incidència no es marca com a regressió UC-007 perquè afecta simultàn
 - [x] Creat `InvoiceQueryPreflightScriptTest` que bloqueja mutacions/secrets.
 - [x] Afegit al workflow UC-007 dirigit.
 - [ ] Executar-lo en preproducció amb la configuració real i conservar el JSON com a evidència.
+
+### 12.8. Guard de mutacions legacy
+
+- [x] `SIF_UC007_QUERY_ENABLED=1` activa automàticament el guard de mutacions legacy.
+- [x] `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` continua activant el guard explícit.
+- [x] Amb bloqueig explícit però query UC-007 desactivada, el guard falla tancat amb 503.
+- [x] Amb tots dos flags desactivats es conserva la compatibilitat legacy.
+- [x] `LegacyInvoiceMutationGuardTest` fixa aquest contracte.
