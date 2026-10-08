@@ -40,15 +40,20 @@ final class RedsysCallbackService
 
             $this->assertMatchesIntent($intent, $payload);
             $status = $this->statusForResponseCode($payload['response_code']);
-            if ($status === 'VALIDATED'
+            $existingNotification = $this->notifications->findByDsOrder(
+                $db,
+                $payload['ds_order'],
+                true
+            );
+            $existingNotificationStatus = strtoupper(
+                trim((string) ($existingNotification['STATUS'] ?? ''))
+            );
+            $lateAuthorizedCourse = $status === 'VALIDATED'
                 && (string) ($intent['SOURCE_TYPE'] ?? '') === 'CURS'
                 && $this->intentExpired($intent)
-                && $this->notifications->findByDsOrder($db, $payload['ds_order']) === null
-            ) {
-                throw SifException::conflict(
-                    'Authorized callback arrived for an expired Redsys course intent'
-                );
-            }
+                && ($existingNotification === null || $existingNotificationStatus === 'REVIEW');
+
+            $notificationStatus = $lateAuthorizedCourse ? 'REVIEW' : $status;
             $record = $this->notifications->recordReceived(
                 $db,
                 $payload['ds_order'],
@@ -57,11 +62,32 @@ final class RedsysCallbackService
                 $payload['response_code'],
                 true,
                 $signedData,
-                $status
+                $notificationStatus
             );
 
             $job = null;
-            if ($status === 'VALIDATED') {
+            if ($lateAuthorizedCourse) {
+                $details = json_encode([
+                    'ds_order' => $payload['ds_order'],
+                    'uuid_intent' => (string) ($intent['UUID_INTENT'] ?? ''),
+                    'source_type' => (string) ($intent['SOURCE_TYPE'] ?? ''),
+                    'source_id' => (string) ($intent['SOURCE_ID'] ?? ''),
+                    'message' => 'Authorized callback arrived for an expired Redsys course intent',
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                $this->incidents->openDetailed($db, [
+                    'source_type' => 'CURS',
+                    'source_id' => (string) ($intent['SOURCE_ID'] ?? ''),
+                    'type' => 'REDSYS_CALLBACK_LATE_AUTHORIZED',
+                    'message' => $details === false
+                        ? 'Authorized callback arrived for an expired Redsys course intent'
+                        : $details,
+                    'severity' => 'HIGH',
+                    'correlation_id' => 'REDSYS_LATE_AUTHORIZED:' . $payload['ds_order'],
+                    'idempotency_key' => 'INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:' . $payload['ds_order'],
+                    'reason_code' => 'REDSYS_LATE_AUTHORIZED',
+                ]);
+            } elseif ($status === 'VALIDATED') {
                 $job = $this->queue->enqueue(
                     $db,
                     (int) $record['notification_id'],
@@ -75,7 +101,7 @@ final class RedsysCallbackService
                 'ok' => true,
                 'duplicate' => (bool) $record['duplicate'],
                 'ds_order' => $record['ds_order'],
-                'status' => $record['status'],
+                'status' => $lateAuthorizedCourse ? 'REVIEW' : $record['status'],
                 'queue_status' => $job['STATUS'] ?? null,
                 'uuid_job' => $job['UUID_JOB'] ?? null,
             ];
