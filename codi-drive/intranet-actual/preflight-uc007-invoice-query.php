@@ -37,10 +37,10 @@ $allowedOrigins = array_values(array_filter(array_map(
     preg_split('/[;,]/', (string) (getenv('INTRANET_ALLOWED_ORIGINS') ?: '')) ?: []
 )));
 
-$invoicePage = readFile($root . '/alumnes-factura.php');
-$studentPage = readFile($root . '/alumnes-mostrar-alumne.php');
-$invoiceJs = readFile($root . '/js/alumnes-factura.js');
-$studentJs = readFile($root . '/js/alumnes-mostrar-alumne.js');
+$invoicePage = readTextFile($root . '/alumnes-factura.php');
+$studentPage = readTextFile($root . '/alumnes-mostrar-alumne.php');
+$invoiceJs = readTextFile($root . '/js/alumnes-factura.js');
+$studentJs = readTextFile($root . '/js/alumnes-mostrar-alumne.js');
 
 $checks = [
     'uc007_query_flag_declared' => validBooleanEnv($queryFlagRaw),
@@ -90,7 +90,7 @@ if ($economicUiEnabled) {
         $studentPage,
         '/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.2'
     );
-    $economicJs = readFile($root . '/js/alumnes-mostrar-alumne-economica-sif.js');
+    $economicJs = readTextFile($root . '/js/alumnes-mostrar-alumne-economica-sif.js');
     $checks['economic_document_download_has_xhr_header'] = str_contains(
         $economicJs,
         "'X-Requested-With': 'XMLHttpRequest'"
@@ -188,7 +188,7 @@ function allOriginsHttps(array $origins): bool
     return true;
 }
 
-function readFile(string $path): string
+function readTextFile(string $path): string
 {
     $contents = file_get_contents($path);
     if ($contents === false) {
