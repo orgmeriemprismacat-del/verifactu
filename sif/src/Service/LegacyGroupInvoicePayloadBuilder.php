@@ -9,7 +9,7 @@ final class LegacyGroupInvoicePayloadBuilder
     public function build(array $snapshot): array
     {
         $responsible = $this->requiredArray($snapshot, 'responsible');
-        $items = $this->requiredArray($snapshot, 'items');
+        $items = $this->orderedItems($this->requiredArray($snapshot, 'items'));
 
         if ($items === []) {
             throw SifException::validation('Group invoice requires at least one participant line');
@@ -38,11 +38,16 @@ final class LegacyGroupInvoicePayloadBuilder
                 throw SifException::validation('Invalid inscription.ID');
             }
 
-            $lines[] = $this->line($inscription, $course, $inscriptionId);
+            $line = $this->line($inscription, $course, $inscriptionId);
+            $operationLineUuid = trim((string) ($item['operation_line_uuid'] ?? ''));
+            if ($operationLineUuid !== '') {
+                $line['uuid_operation_line'] = $operationLineUuid;
+            }
+            $lines[] = $line;
             $relations[] = $this->relation($inscription, $inscriptionId, $idpag);
         }
 
-        return [
+        $payload = [
             'idempotency_key' => 'LEGACY|GRUP|IDPAG:' . $idpag,
             'series' => 'A',
             'year' => $year,
@@ -55,6 +60,54 @@ final class LegacyGroupInvoicePayloadBuilder
             'lines' => $lines,
             'relations' => $relations,
         ];
+
+        $operation = $snapshot['operation'] ?? null;
+        if (is_array($operation)) {
+            $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
+            if ($uuidOperation !== '') {
+                $payload['uuid_operation'] = $uuidOperation;
+            }
+        }
+
+        return $payload;
+    }
+
+    private function orderedItems(array $items): array
+    {
+        $withOrdinal = array_filter(
+            $items,
+            static fn (mixed $item): bool =>
+                is_array($item) && array_key_exists('ordinal', $item)
+        );
+
+        if ($withOrdinal === []) {
+            return $items;
+        }
+        if (count($withOrdinal) !== count($items)) {
+            throw SifException::validation(
+                'Group snapshot mixes items with and without ordinal'
+            );
+        }
+
+        usort(
+            $items,
+            static fn (array $left, array $right): int =>
+                (int) $left['ordinal'] <=> (int) $right['ordinal']
+        );
+
+        foreach ($items as $index => $item) {
+            $ordinal = $item['ordinal'];
+            if ((!is_int($ordinal)
+                    && !(is_string($ordinal) && ctype_digit($ordinal)))
+                || (int) $ordinal !== $index + 1
+            ) {
+                throw SifException::validation(
+                    'Group snapshot ordinals must be contiguous from 1'
+                );
+            }
+        }
+
+        return $items;
     }
 
     private function billing(array $responsible): array
