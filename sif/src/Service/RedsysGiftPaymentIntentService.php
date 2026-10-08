@@ -225,24 +225,29 @@ final class RedsysGiftPaymentIntentService
 
     private function newExpiry(mixed $requested): string
     {
-        $raw = trim((string) $requested);
-        if ($raw !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
-                throw SifException::validation('Invalid or expired Redsys gift intent expiry');
-            }
-
-            return $expiry->format('Y-m-d H:i:s');
-        }
-
+        // The TTL limit applies to BOTH generated and caller-provided expiry.
+        // Otherwise a signed client could leave a gift blocked by a pending
+        // payment intent for days or years instead of the configured window.
         $ttl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
         if ($ttl < 300 || $ttl > 7200) {
             throw SifException::validation('Invalid Redsys gift intent TTL configuration');
         }
 
-        return (new \DateTimeImmutable('now'))
-            ->modify('+' . $ttl . ' seconds')
-            ->format('Y-m-d H:i:s');
+        $now = new \DateTimeImmutable('now');
+        $latest = $now->modify('+' . $ttl . ' seconds');
+        $raw = trim((string) $requested);
+        if ($raw !== '') {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= $now || $expiry > $latest) {
+                throw SifException::validation(
+                    'Invalid or unbounded Redsys gift intent expiry'
+                );
+            }
+
+            return $expiry->format('Y-m-d H:i:s');
+        }
+
+        return $latest->format('Y-m-d H:i:s');
     }
 
     private function positiveInt(mixed $value, string $label): int
