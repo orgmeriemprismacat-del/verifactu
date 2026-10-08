@@ -1,7 +1,7 @@
 # UC-011 · Importar factura històrica sense reemetre-la
 
 **Tall reconciliat:** 08/10/2026.  
-**Estat:** importador reforçat amb idempotència material, preflight de numeració, claim únic de l'origen llegat i auditoria transaccional. Producció encara bloquejada.
+**Estat:** importador reforçat amb idempotència material, claim únic de l'origen, preflight per candidat, single-issuer explícit, reconciliació operativa/material i canal productiu fail-closed vinculat a evidència `sif_pre`. Activació real encara pendent.
 
 ## 1. Resum
 
@@ -39,6 +39,7 @@ UC ..> A : <<include>>
 classDiagram
 direction LR
 class HistoricalInvoiceMigrationService
+class HistoricalInvoicePayloadBuilderFactory
 class HistoricalInvoicePayloadBuilder
 class HistoricalInvoiceMigrationPreflight
 class HistoricalInvoiceMigrationRepository
@@ -47,8 +48,13 @@ class InvoiceBeforePaymentCoverageRepository
 class PayloadIdempotencyValidator
 class OperationalEventRepository
 class SifAuditEventRepository
+class HistoricalInvoiceCandidatePreflightService
+class HistoricalInvoicePreflightEvidenceVerifier
+class HistoricalInvoiceProductionGate
+class InternalApiAuthenticator
 class TransactionRunner
 
+HistoricalInvoicePayloadBuilderFactory --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> HistoricalInvoicePayloadBuilder
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationPreflight
 HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
@@ -57,6 +63,9 @@ HistoricalInvoiceMigrationService --> InvoiceBeforePaymentCoverageRepository
 HistoricalInvoiceMigrationService --> OperationalEventRepository
 HistoricalInvoiceMigrationService --> SifAuditEventRepository
 HistoricalInvoiceMigrationService --> TransactionRunner
+HistoricalInvoiceCandidatePreflightService --> HistoricalInvoicePayloadBuilder
+HistoricalInvoiceCandidatePreflightService --> HistoricalInvoiceMigrationPreflight
+HistoricalInvoiceProductionGate --> HistoricalInvoicePreflightEvidenceVerifier
 HistoricalInvoiceMigrationRepository --> PayloadIdempotencyValidator
 ~~~
 
@@ -165,16 +174,26 @@ La intranet llegada és upstream:
 - fallback al llegat si no hi ha resultats;
 - mutacions/regeneracions passen per `SifLegacyInvoiceMutationGuard`.
 
-## 7. Què queda fora
+## 7. Què queda fora del tancament tècnic
 
-- model multiemissor;
-- execució i evidència de l'inventari/reconciliació sobre el lot real;
-- execució i evidència de custòdia amb originals reals;
-- canal productiu autoritzat;
-- prova de cut-over `sif_pre`;
-- reconciliació material completa de línies/fiscalitat/relacions;
-- preflight de cada candidat amb les mateixes regles executables de la importació.
+Ja **no** són pendents de disseny/codi d'UC-011:
+
+- claim únic de `legacy_id`;
+- preflight per candidat amb Builder + MigrationPreflight;
+- política single-issuer;
+- boundary productiu autenticat;
+- vinculació payload ↔ evidència `sif_pre` ↔ gate;
+- separació de reconciliació operativa/material.
+
+Continuen pendents d'evidència o entorn:
+
+- executar inventari/reconciliació sobre el lot real;
+- custodiar i verificar originals reals;
+- executar el cut-over real a `sif_pre`;
+- completar evidència fiscal/material suficient per assolir `fully_reconciled=true`;
+- configurar secrets/rol/release/gate reals i provar el canal productiu;
+- suport multiemissor transversal, si algun dia es vol admetre un altre emissor al mateix model.
 
 ## 8. Navegació
 
-[Fitxa funcional](../06-fitxes-funcionals/uc-011.md) · [Classes](uc-011-classes-actual-final.md) · [Seqüències](uc-011-sequencies-actual-final.md) · [Activitats](uc-011-activitats-actual-final.md) · [Traçabilitat](uc-011-tracabilitat-implementacio.md) · [Governança](uc-011-governanca-preflight-auditoria.md)
+[Fitxa funcional](../06-fitxes-funcionals/uc-011.md) · [Canal productiu/gate](uc-011-canal-productiu-gate.md) · [Classes](uc-011-classes-actual-final.md) · [Seqüències](uc-011-sequencies-actual-final.md) · [Activitats](uc-011-activitats-actual-final.md) · [Traçabilitat](uc-011-tracabilitat-implementacio.md) · [Governança](uc-011-governanca-preflight-auditoria.md)
