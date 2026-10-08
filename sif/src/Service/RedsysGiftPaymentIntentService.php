@@ -116,13 +116,13 @@ final class RedsysGiftPaymentIntentService
 
                     $existingExpiry = trim((string) ($pending[0]['EXPIRES_AT'] ?? ''));
                     if ($existingExpiry !== '') {
-                        $expiry = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
+                        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $existingExpiry);
                         if (!$expiry instanceof DateTimeImmutable) {
                             throw SifException::conflict(
                                 'Pending gift payment intent has an invalid expiry and requires reconciliation'
                             );
                         }
-                        $now = new DateTimeImmutable('now');
+                        $now = new \DateTimeImmutable('now');
                         if ($expiry <= $now) {
                             throw SifException::conflict(
                                 'Pending gift payment intent expired and requires reconciliation before a new charge'
@@ -227,7 +227,7 @@ final class RedsysGiftPaymentIntentService
     {
         $raw = trim((string) $requested);
         if ($raw !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
+            $expiry = \\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw);
             if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
                 throw SifException::validation('Invalid or expired Redsys gift intent expiry');
             }
