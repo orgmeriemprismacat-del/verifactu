@@ -74,14 +74,18 @@ final class RedsysGroupCommercialFlowTest
             IssueInvoiceTest::serviceFor($db)
         );
 
-        $result = $service->issueFromIntentSnapshot(
+        $legacyDb = new RedsysGroupCommercialNoAccessPdo();
+        $result = $service->issueFromValidatedNotification(
             $db,
-            '9500GROUP01',
-            $storedSnapshot
+            $legacyDb,
+            '9500GROUP01'
         );
 
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['idempotency_reused']);
+        Assert::same([], $legacyDb->preparedSql);
+        Assert::same('PAID', $result['legacy_sync']['estat_cobrament']);
+        Assert::same(3, count($result['legacy_sync']['relations']));
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM factura'
         )->fetchColumn());
@@ -197,5 +201,23 @@ final class RedsysGroupCommercialFlowTest
             'FRACCIO' => 0,
             'FRACCIONAT' => 0,
         ];
+    }
+}
+
+
+final class RedsysGroupCommercialNoAccessPdo extends \PDO
+{
+    public array $preparedSql = [];
+
+    public function __construct()
+    {
+    }
+
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        $this->preparedSql[] = $query;
+        throw new \RuntimeException(
+            'Persisted group intent path must not reload the legacy snapshot'
+        );
     }
 }
