@@ -110,6 +110,18 @@ final class FiscalCorrectionIntranetProxyContractTest
         Assert::stringContainsString('Cal reconciliar-los abans de classificar', $javascript);
         Assert::stringContainsString("estat_aeat || '').toUpperCase() === 'REJECTED'", $javascript);
         Assert::stringContainsString('uc074NormalizeExactDecimal', $javascript);
+        Assert::stringContainsString('uc074-billing-fields', $javascript);
+        Assert::stringContainsString('uc074-billing-name', $javascript);
+        Assert::stringContainsString('uc074-billing-nif', $javascript);
+        Assert::stringContainsString('uc074-billing-address', $javascript);
+        Assert::stringContainsString('uc074-billing-cp', $javascript);
+        Assert::stringContainsString('uc074-billing-city', $javascript);
+        Assert::stringContainsString('uc074-billing-province', $javascript);
+        Assert::stringContainsString('uc074-billing-country', $javascript);
+        Assert::stringContainsString('uc074-billing-email', $javascript);
+        Assert::stringContainsString("mode === 'SUBSTITUCIO'", $javascript);
+        Assert::stringContainsString('correction.billing = billingCorrection', $javascript);
+        Assert::stringContainsString('nom/raó social i el NIF/CIF', $javascript);
         if (str_contains($javascript, 'Number(amount).toFixed(2)')) {
             Assert::fail('UC-074 UI must not round fiscal amounts through JavaScript float');
         }
