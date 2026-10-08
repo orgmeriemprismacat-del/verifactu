@@ -21,7 +21,10 @@ final class FiscalCorrectionDecisionGuard
         }
 
         $reasonCode = strtoupper(trim((string) ($classification['reason_code'] ?? '')));
-        if ($reasonCode === '' || mb_strlen($reasonCode, 'UTF-8') > 80) {
+        if ($reasonCode === ''
+            || mb_strlen($reasonCode, 'UTF-8') > 80
+            || preg_match('/^[A-Z0-9_.:-]+$/D', $reasonCode) !== 1
+        ) {
             throw SifException::validation('Invalid fiscal correction reason code');
         }
 
