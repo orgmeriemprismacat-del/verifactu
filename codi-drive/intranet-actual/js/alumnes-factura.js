@@ -651,7 +651,9 @@ function uc074RenderClassificationPanel(view) {
 		return '';
 
 	var decision = view.fiscal_correction_decision || null;
-	var invoiceTotals = (view.invoice || {}).totals || {};
+	var invoice = view.invoice || {};
+	var invoiceTotals = invoice.totals || {};
+	var aeatStatus = String(invoice.estat_aeat || '').toUpperCase();
 	var simpleExemptProfile =
 		String(invoiceTotals.iva_regim || '').toUpperCase() === 'EXEMPT' &&
 		Math.abs(Number(invoiceTotals.iva_pct || 0)) < 0.005 &&
@@ -667,6 +669,11 @@ function uc074RenderClassificationPanel(view) {
 	var html = '<div class="uc074-classification-panel">';
 	html += '<h5>Classificació fiscal · UC-074</h5>';
 	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas.</div>';
+
+	if (aeatStatus === 'REJECTED') {
+		html += '<div class="alert alert-warning">El registre AEAT original està rebutjat. Aquest cas s’ha de derivar a subsanació i no es pot aprovar com a rectificativa UC-005.</div>';
+		return html + '</div>';
+	}
 
 	if (!simpleExemptProfile) {
 		html += '<div class="alert alert-warning">Aquesta factura no pertany al perfil simple exempt suportat per aquest formulari. La classificació queda bloquejada aquí i requereix un canal fiscal amb desglossament explícit.</div>';
@@ -706,6 +713,8 @@ function uc074BindClassificationPanel(view) {
 	var invoice = view.invoice || {};
 	var decision = view.fiscal_correction_decision || null;
 	var invoiceTotals = invoice.totals || {};
+	if (String(invoice.estat_aeat || '').toUpperCase() === 'REJECTED')
+		return;
 	var simpleExemptProfile =
 		String(invoiceTotals.iva_regim || '').toUpperCase() === 'EXEMPT' &&
 		Math.abs(Number(invoiceTotals.iva_pct || 0)) < 0.005 &&
