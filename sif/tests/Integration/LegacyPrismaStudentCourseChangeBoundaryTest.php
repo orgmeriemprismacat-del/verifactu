@@ -312,6 +312,18 @@ PHP;
             $source
         );
         Assert::stringContainsString(
+            "$confirmed['correlation_id']",
+            $source
+        );
+        Assert::stringContainsString(
+            "$economic['correlation_id']",
+            $source
+        );
+        Assert::stringContainsString(
+            "$courseChangeCorrelationId !== ''",
+            $source
+        );
+        Assert::stringContainsString(
             '// Incident reporting is fail-soft: preserve the original failure.',
             $source
         );
