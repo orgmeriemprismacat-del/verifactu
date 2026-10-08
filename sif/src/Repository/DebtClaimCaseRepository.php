@@ -422,7 +422,8 @@ final class DebtClaimCaseRepository
             $db->prepare(
                 "UPDATE debt_claim_case
                  SET NEXT_ACTION_AT = CASE
-                        WHEN STATE = 'OPEN' THEN ?
+                        WHEN STATE = 'OPEN'
+                            THEN COALESCE(?, NEXT_ACTION_AT)
                         ELSE NEXT_ACTION_AT
                      END,
                      LOCK_VERSION = LOCK_VERSION + 1
