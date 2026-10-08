@@ -22,7 +22,7 @@
 | E_FACT before-payment coverage | IMPLEMENTAT · `invoice_before_payment_coverage` |
 | Candidate preflight | IMPLEMENTAT · rollback-only amb Builder + MigrationPreflight |
 | Preflight evidence verifier | IMPLEMENTAT · payload hash + evidència privada `sif_pre` |
-| Material evidence verifier | IMPLEMENTAT · original PDF/XML verificat + `sif_material_hash` + aprovació |
+| Material evidence verifier | IMPLEMENTAT · original PDF/XML verificat + `legacy_material_hash` + `sif_material_hash` + aprovació + entorn |
 | Production gate | IMPLEMENTAT · HMAC/anti-replay/rol/batch/payload/evidence/expiry |
 | Tests unit/integration | AMPLIATS |
 | JS executor UC-011 | NO EXISTEIX; canal és CLI |
@@ -107,16 +107,16 @@ El paquet del PR #132 va superar `SIF PHP MySQL tests` i `SIF checks`. Els canvi
 
 ### PHP d'UC-011
 
-Implementació específica completa per import unitari no-production.
+Implementació específica completa per import unitari no-production i boundary productiu d'importació/custòdia fail-closed.
 
 ### JavaScript
 
 No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-factura.js`; `alumnes-factura-sif.js` ja no existeix al `main` actual.
 
-## 6. Bloquejants reals
+## 6. Pendents reals d'entorn / fora d'abast
 
-1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
-2. **Reconciliació material:** mecanisme implementat. `web.factures` sola no és suficient; el tancament exigeix evidència privada/aprovada vinculada a un original PDF/XML verificat i al `sif_material_hash` actual. El pendent és generar aquesta evidència amb el lot real.
+1. **Multiemissor transversal — fora d'abast d'UC-011:** el model global conserva `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` sense emissor; UC-011 ja adopta single-issuer fail-closed.
+2. **Reconciliació material:** mecanisme implementat. `web.factures` sola no és suficient; el tancament exigeix evidència privada/aprovada vinculada a un original PDF/XML verificat, al `legacy_material_hash` i al `sif_material_hash` actual. El pendent és generar aquesta evidència amb el lot real.
 3. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
 4. **Producció:** els canals governats d'importació i custòdia estan implementats però deshabilitats per defecte; cal configurar HMAC/rol/release/import gate/custody gate, aportar evidència `sif_pre`, originals reals i conservar les proves abans d'activar-los.
 5. **Preflight de candidats:** IMPLEMENTAT; cada `NOT_IMPORTED` necessita payload validat amb Builder + MigrationPreflight en rollback-only.
