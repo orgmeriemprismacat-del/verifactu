@@ -238,6 +238,9 @@ Abans de poder tancar UC-008, `validate-uc008-evidence.php` exigeix que aquesta 
 - `status=ALREADY_PRESENT`;
 - `bridge.ok=true`;
 - `bridge.scope=uc-008-intranet-bridge-contract`;
+- `bridge.environment=preproduction`;
+- `bridge.internal_host=pay-pre.prisma.cat`;
+- `bridge.panel_host=pay-pre.prisma.cat`;
 - `bridge.read_only=true` i `bridge.production_authorized=false`;
 - `bridge.checks.internal_client_contract=true`;
 - `bridge.checks.panel_launch_contract=true`;
