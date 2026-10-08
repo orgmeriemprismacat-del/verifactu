@@ -86,4 +86,34 @@ final class RectificationPreflightScriptTest
             Assert::fail('UC-005 preflight must never expose the internal API secret.');
         }
     }
+
+
+    public function testRuntimeTemplatesDeclareUc005AndUc074Explicitly(): void
+    {
+        $root = dirname(__DIR__, 2) . '/config/environments';
+
+        foreach ([
+            'test.runtime-secrets.example.ini',
+            'preproduction.runtime-secrets.example.ini',
+            'production.runtime-secrets.example.ini',
+        ] as $file) {
+            $source = file_get_contents($root . '/' . $file);
+            if ($source === false) {
+                Assert::fail('Could not read runtime template: ' . $file);
+            }
+
+            foreach ([
+                'SIF_UC005_RECTIFICATION_ENABLED="0"',
+                'SIF_RECTIFICATION_WRITE_ROLES=',
+                'SIF_UC074_CLASSIFICATION_ENABLED="0"',
+                'SIF_UC074_CLASSIFICATION_WRITE_ROLES=',
+                'SIF_UC074_POLICY_VERSION=',
+                'SIF_INTERNAL_RECTIFICATION_SIGNED_PATH="/api/factures/rectify.php"',
+                'SIF_INTERNAL_UC074_SIGNED_PATH="/api/factures/classify-correction.php"',
+                'random-secret-at-least-32-characters',
+            ] as $required) {
+                Assert::stringContainsString($required, $source);
+            }
+        }
+    }
 }
