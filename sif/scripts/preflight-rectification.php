@@ -105,6 +105,9 @@ $checks = [
     'uc074_source_fingerprint_available' => class_exists(
         \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint::class
     ),
+    'uc074_source_guard_available' => class_exists(
+        \Prisma\Sif\Service\FiscalCorrectionSourceGuard::class
+    ),
     'aeat_system_name_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['system_name'] ?? '')) !== '',
     'aeat_system_id_configured' => !$qualifiedEnvironment
