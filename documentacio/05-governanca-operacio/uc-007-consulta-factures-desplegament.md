@@ -113,6 +113,7 @@ Valida, sense mutar dades:
 `php preflight-uc007-invoice-query.php`
 
 Valida, sense mutar dades:
+- `SIF_ENV` o `PRISMA_ENV` declarat explícitament i reconegut;
 - flags UC-007/080 declarats;
 - URLs server-to-server configurades i HTTPS en preprod/prod;
 - key id/secret i signed paths;
