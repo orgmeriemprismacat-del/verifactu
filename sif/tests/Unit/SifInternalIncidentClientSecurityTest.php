@@ -117,6 +117,16 @@ final class SifInternalIncidentClientSecurityTest
                     str_repeat('l', 40)
                 )
             );
+
+            Assert::throws(
+                \RuntimeException::class,
+                fn () => new \SifInternalIncidentClient(
+                    'http://127.0.0.1/api/incidents/other.php',
+                    '/api/incidents/manage.php',
+                    'test-key',
+                    str_repeat('l', 40)
+                )
+            );
         } finally {
             $previous === false
                 ? putenv('SIF_INTERNAL_API_ALLOW_HTTP')
