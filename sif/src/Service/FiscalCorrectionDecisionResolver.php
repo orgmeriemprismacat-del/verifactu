@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
+use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 
 final class FiscalCorrectionDecisionResolver
 {
@@ -12,9 +13,14 @@ final class FiscalCorrectionDecisionResolver
         private FiscalCorrectionDecisionGuard $guard,
         private ?RectificationDecisionFingerprint $correctionFingerprints = null,
         private ?string $expectedPolicyVersion = null,
-        private ?string $expectedSourceEnvironment = null
+        private ?string $expectedSourceEnvironment = null,
+        private bool $requireSourceFingerprint = false,
+        private ?ManualPaymentInvoiceRepository $invoices = null,
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
     ) {
         $this->correctionFingerprints ??= new RectificationDecisionFingerprint();
+        $this->invoices ??= new ManualPaymentInvoiceRepository();
+        $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
         if ($this->expectedPolicyVersion !== null) {
             $this->expectedPolicyVersion = trim($this->expectedPolicyVersion);
             if ($this->expectedPolicyVersion === '') {
@@ -86,6 +92,44 @@ final class FiscalCorrectionDecisionResolver
             throw SifException::conflict('UC-74 classification event has no immutable classification payload');
         }
 
+        $expectedSourceFingerprint = strtolower(trim((string) (
+            $changeset['source_fingerprint'] ?? ''
+        )));
+        if ($expectedSourceFingerprint === '') {
+            if ($this->requireSourceFingerprint) {
+                throw SifException::conflict(
+                    'UC-74 classification event has no immutable source fingerprint'
+                );
+            }
+        } else {
+            if (preg_match('/^[a-f0-9]{64}$/D', $expectedSourceFingerprint) !== 1) {
+                throw SifException::conflict(
+                    'UC-74 classification event has an invalid source fingerprint'
+                );
+            }
+
+            $currentInvoice = $this->invoices->findByUuid($db, $uuidFactura);
+            $currentFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
+                $db,
+                $uuidFactura
+            );
+            if ($currentInvoice === null || $currentFiscalRecord === null) {
+                throw SifException::conflict(
+                    'UC-74 classification source is no longer available'
+                );
+            }
+
+            $actualSourceFingerprint = $this->sourceFingerprints->calculate(
+                $currentInvoice,
+                $currentFiscalRecord
+            );
+            if (!hash_equals($expectedSourceFingerprint, $actualSourceFingerprint)) {
+                throw SifException::conflict(
+                    'Original invoice changed after UC-74 fiscal approval'
+                );
+            }
+        }
+
         $expectedCorrectionFingerprint = strtolower(trim((string) (
             $changeset['correction_fingerprint'] ?? ''
         )));
@@ -116,6 +160,9 @@ final class FiscalCorrectionDecisionResolver
         }
 
         $resolved['correction_fingerprint'] = $expectedCorrectionFingerprint;
+        if ($expectedSourceFingerprint !== '') {
+            $resolved['source_fingerprint'] = $expectedSourceFingerprint;
+        }
 
         $eventReason = strtoupper(trim((string) ($event['REASON_CODE'] ?? '')));
         if ($eventReason === '' || !hash_equals($resolved['reason_code'], $eventReason)) {
