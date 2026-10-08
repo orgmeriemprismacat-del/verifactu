@@ -110,6 +110,8 @@ final class SifVersionServiceTest
                 'uc010_trigger_version_validate_insert',
                 'uc010_trigger_version_validate_update',
                 'uc010_trigger_version_no_delete',
+                'uc010_trigger_declaration_validate_insert',
+                'uc010_trigger_activation_validate_insert',
             ] as $schemaCheck) {
                 Assert::same(true, $preflight['preflight']['runtime']['schema_checks'][$schemaCheck] ?? false);
             }
@@ -257,6 +259,14 @@ final class SifVersionServiceTest
                 ]
             );
             $secondUuid = $second['version']['UUID_VERSION'];
+            $secondDeclaration = $service->attachDeclaration(
+                $actor,
+                $secondUuid,
+                $this->operation('DECL-DB-GUARD-2', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v2',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
 
             Assert::throws(
                 \PDOException::class,
@@ -312,6 +322,28 @@ final class SifVersionServiceTest
                 ])
             );
 
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_version (
+                        UUID_VERSION, VERSION_CODE, GIT_REVISION, ARTIFACT_HASH,
+                        CONFIG_HASH, DATABASE_VERSION, STATUS, CREATED_BY,
+                        ACTIVATED_AT, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
+                     )
+                     SELECT
+                        ?, CONCAT(VERSION_CODE, '-bad-evidence'), 'bad-git', ARTIFACT_HASH,
+                        CONFIG_HASH, DATABASE_VERSION, 'DRAFT', CREATED_BY,
+                        NULL, ?, ?
+                     FROM sif_version
+                     WHERE UUID_VERSION = ?"
+                )->execute([
+                    '66666666-6666-4666-8666-666666666666',
+                    'IDEMP-UC010-BAD-EVIDENCE',
+                    str_repeat('6', 64),
+                    $secondUuid,
+                ])
+            );
+
             $activationUuid = (string) $db->query(
                 "SELECT UUID_ACTIVATION FROM sif_version_activation ORDER BY ID DESC LIMIT 1"
             )->fetchColumn();
@@ -328,6 +360,39 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "DELETE FROM sif_version_activation WHERE UUID_ACTIVATION = ?"
                 )->execute([$activationUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_version_activation (
+                        UUID_ACTIVATION, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH,
+                        UUID_VERSION, PREVIOUS_UUID_VERSION, UUID_DECLARATION, UUID_BACKUP_EVIDENCE,
+                        ACTOR_ID, ACTOR_ROLE, REASON_CODE, CORRELATION_ID, ENVIRONMENT,
+                        RUNTIME_GIT_REVISION, RUNTIME_ARTIFACT_HASH, RUNTIME_CONFIG_HASH,
+                        RUNTIME_DATABASE_VERSION, RUNTIME_EVIDENCE_JSON, STATUS, CREATED_AT
+                     )
+                     SELECT
+                        ?, ?, ?,
+                        v.UUID_VERSION, ?, ?, NULL,
+                        ?, ?, ?, ?, ?,
+                        v.GIT_REVISION, v.ARTIFACT_HASH, v.CONFIG_HASH,
+                        v.DATABASE_VERSION, '{}', 'ACTIVATED', NOW(6)
+                     FROM sif_version v
+                     WHERE v.UUID_VERSION = ?"
+                )->execute([
+                    '55555555-5555-4555-8555-555555555555',
+                    'IDEMP-UC010-DRAFT-ACTIVATION',
+                    str_repeat('5', 64),
+                    $firstUuid,
+                    $secondDeclaration['declaration']['UUID_DECLARATION'],
+                    'direct-sql',
+                    'SIF_ADMIN',
+                    'APPROVED_RELEASE',
+                    'CORR-UC010-DRAFT-ACTIVATION',
+                    'test',
+                    $secondUuid,
+                ])
             );
 
             Assert::throws(
@@ -369,6 +434,26 @@ final class SifVersionServiceTest
                 fn () => $db->prepare(
                     "DELETE FROM sif_declaration WHERE UUID_DECLARATION = ?"
                 )->execute([$declaration['declaration']['UUID_DECLARATION']])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "INSERT INTO sif_declaration (
+                        UUID_DECLARATION, UUID_VERSION, DECLARATION_VERSION,
+                        DOCUMENT_HASH, STORAGE_KEY, APPROVED_BY, APPROVED_AT,
+                        STATUS, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
+                     ) VALUES (?, ?, ?, ?, ?, ?, NOW(6), 'APPROVED', ?, ?)"
+                )->execute([
+                    '44444444-4444-4444-8444-444444444444',
+                    $firstUuid,
+                    'late-approval',
+                    str_repeat('4', 64),
+                    'late-approval.pdf',
+                    'direct-sql',
+                    'IDEMP-UC010-LATE-DECL',
+                    str_repeat('4', 64),
+                ])
             );
 
             Assert::throws(
