@@ -6,6 +6,10 @@ on:
       - main
     paths:
       - "sif/**"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
       - "documentacio/07-uml-integrat/uc-006-*"
@@ -16,6 +20,10 @@ on:
       - main
     paths:
       - "sif/**"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
       - "documentacio/07-uml-integrat/uc-006-*"
@@ -93,7 +101,11 @@ jobs:
           php -l sif/src/Service/EnrollmentCancellationExecutionService.php
           php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
           php -l sif/tests/Integration/CourseChangeCommandServiceTest.php
+          php -l sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php
           php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
+          php -l codi-drive/intranet-actual/Intranet.php
           php -l sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php
           php -l sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
           php -l sif/tests/Unit/EnrollmentCancellationDecisionValidatorTest.php
