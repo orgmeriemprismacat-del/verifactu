@@ -2,7 +2,10 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
@@ -116,6 +119,68 @@ final class RedsysUsocInvoiceServiceTest
         Assert::same('PENDING_ENTITY_INVOICE', $case['STATUS']);
         Assert::same('PAID', $case['STUDENT_PAYMENT_STATUS']);
         Assert::same('PENDING', $case['ENTITY_PAYMENT_STATUS']);
+    }
+
+    public function testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency(): void
+    {
+        foreach ([
+            ['expected_amount' => '99.00', 'currency' => 'EUR', 'ds_order' => '980000000021'],
+            ['expected_amount' => '75.00', 'currency' => 'USD', 'ds_order' => '980000000022'],
+        ] as $case) {
+            $sifDb = TestDatabase::fresh();
+            $notifications = new RedsysNotificationRepository();
+
+            (new RedsysPaymentIntentService(
+                new RedsysPaymentIntentRepository(),
+                new UuidGenerator()
+            ))->create($sifDb, [
+                'ds_order' => $case['ds_order'],
+                'idpag' => 980,
+                'source_type' => 'USOC_ALUMNE',
+                'source_id' => '880',
+                'expected_amount' => $case['expected_amount'],
+                'currency' => $case['currency'],
+                'terminal' => '1',
+                'snapshot' => ['source' => 'controlled-usoc-intent-mismatch'],
+                'created_by' => 'test',
+            ]);
+
+            $notifications->recordReceived(
+                $sifDb,
+                $case['ds_order'],
+                980,
+                '75.00',
+                '0000',
+                true,
+                ['source' => 'controlled-usoc-test'],
+                'VALIDATED'
+            );
+
+            $legacyDb = new RedsysUsocLegacySpyPdo([
+                $this->inscriptionRow(),
+                $this->courseRow(),
+            ]);
+            Assert::throws(SifException::class, function () use (
+                $sifDb, $legacyDb, $notifications, $case
+            ): void {
+                $this->service($notifications, $sifDb)->issueStudentFromValidatedNotification(
+                    $sifDb,
+                    $legacyDb,
+                    $case['ds_order'],
+                    '25.00',
+                    880
+                );
+            }, 409);
+
+            // Commercial staging must roll back when the intent cannot
+            // be bound. A new fiscal invoice must never be numbered.
+            Assert::same(0, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM commercial_operation'
+            )->fetchColumn());
+            Assert::same(0, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM factura'
+            )->fetchColumn());
+        }
     }
 
     public function testRejectsMissingUsocEntityAmountBeforeLoadingLegacy(): void
