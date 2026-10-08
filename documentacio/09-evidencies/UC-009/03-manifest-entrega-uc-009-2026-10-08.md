@@ -217,7 +217,7 @@ La traçabilitat completa és al document d'auditoria. El bloc post-runtime incl
 - GAP09-47 — cobertura CI de schema/preflight/runtime.
 - GAP09-48 — plantilla PROD parsejable: flag `SIF_AEAT_PRODUCTION_ENABLED=0` com a clau real, no comentada.
 - GAP09-49 — `ready_to_send` reflecteix el GO operatiu final;
-- GAP09-50 — gate F3 aplicat també al worker real i al preflight web;
+- GAP09-50 — gate F3 aplicat al worker real i als preflights CLI/web;
 - GAP09-51 — contract test UI/preflight reparat i executable.
 
 Tots els de codi/documentació queden tractats al PR #213. GAP09-36 continua obert com a bloqueig d'infraestructura/compte.
