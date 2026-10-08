@@ -322,6 +322,60 @@ final class BankReceiptPaymentServiceTest
         )->fetchColumn());
     }
 
+    public function testRejectsExternalReceiptIdsBeyondGlobalClaimSchemaLimit(): void
+    {
+        $db = TestDatabase::fresh();
+        [$invoice] = $this->twoInvoices($db);
+        $service = $this->service($db);
+
+        foreach (['BANK_REFERENCE', 'PROVIDER_REF'] as $type) {
+            Assert::throws(SifException::class, function () use ($db, $invoice, $service, $type): void {
+                $service->register($db, [
+                    'external_receipt_type' => $type,
+                    'external_receipt_id' => str_repeat('X', 121),
+                    'amount' => '20.00',
+                    'movement_date' => '2026-10-08 10:30:00',
+                    'created_by' => 'gestio-test',
+                    'allocations' => [
+                        ['uuid_factura' => $invoice['uuid_factura'], 'amount' => '20.00'],
+                    ],
+                ]);
+            }, 422);
+        }
+
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+    }
+
+    public function testAcceptsExternalReceiptAtGlobalClaimSchemaBoundary(): void
+    {
+        $db = TestDatabase::fresh();
+        [$invoice] = $this->twoInvoices($db);
+
+        $result = $this->service($db)->register($db, [
+            'external_receipt_type' => 'BANK_REFERENCE',
+            'external_receipt_id' => str_repeat('B', 120),
+            'amount' => '20.00',
+            'movement_date' => '2026-10-08 10:35:00',
+            'created_by' => 'gestio-test',
+            'allocations' => [
+                ['uuid_factura' => $invoice['uuid_factura'], 'amount' => '20.00'],
+            ],
+        ]);
+
+        Assert::same(true, $result['ok']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(120, mb_strlen((string) $db->query(
+            'SELECT RECEIPT_VALUE FROM payment_external_receipt_claim'
+        )->fetchColumn(), 'UTF-8'));
+    }
+
     private function service(\PDO $db): BankReceiptPaymentService
     {
         return new BankReceiptPaymentService(
