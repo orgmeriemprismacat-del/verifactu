@@ -101,6 +101,28 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT EN CONFIGURACIÓ CI · PENDENT EXECUCIÓ.
 
+### GAP09-35 — conciliació d'evidència no vinculava entorn i endpoint
+
+**Problema:** el bundle privat ja guardava `environment`, `aeat_transport_mode`, `release_id` i `endpoint`, però `reconcile_evidence` no els contrastava amb el ledger de l'intent.
+
+**Correcció:**
+- `EvidenceVerifier::readVerifiedPair()` retorna també el context de transport;
+- `AeatEvidenceReconciliationService` exigeix coincidència entre `aeat_submission_attempt.ENVIRONMENT` i la metadata del bundle;
+- l'endpoint ha de ser exactament el canònic TEST/PROD corresponent;
+- PRE exigeix mode `test` i cap `release_id`;
+- PROD exigeix mode `production` i `release_id` amb format vàlid;
+- prova negativa específica impedeix conciliar evidència PROD contra un attempt PRE encara que XML i hashes coincideixin.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+
+### GAP09-36 — GitHub Actions falla abans d'assignar runner
+
+**Problema:** des del PR #194 els jobs UC-009 observats acaben en pocs segons amb `steps=null`; la reexecució manual del PR #213 reprodueix el patró.
+
+**Impacte:** no es pot obtenir un veredicte funcional del HEAD actual.
+
+**Estat:** BLOQUEIG D'INFRAESTRUCTURA/COMPTE · causa exacta no observable amb els permisos disponibles. Evidència: `documentacio/09-evidencies/UC-009/01-ci-runtime-revalidacio-2026-10-08.md`.
+
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
@@ -176,7 +198,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29...33 quedi actualitzada.
+- la traçabilitat GAP09-29...36 quedi actualitzada.
 
 ### Tancament operatiu
 
