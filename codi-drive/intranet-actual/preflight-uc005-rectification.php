@@ -22,7 +22,6 @@ $classificationUiRoles = array_values(array_filter(array_map(
         (string) (
             getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
                 ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
-                ?: getenv('SIF_RECTIFICATION_WRITE_ROLES')
                 ?: ''
         )
     )
