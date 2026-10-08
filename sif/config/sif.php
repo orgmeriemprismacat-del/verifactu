@@ -36,6 +36,18 @@ return [
                 ?: getenv('SIF_ISSUER_NIF')
                 ?: ''
         )),
+        'production_enabled' => filter_var(
+            getenv('SIF_HISTORICAL_PRODUCTION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        ),
+        'release_id' => trim((string) (getenv('SIF_HISTORICAL_RELEASE_ID') ?: '')),
+        'gate_file' => trim((string) (getenv('SIF_HISTORICAL_GATE_FILE') ?: '')),
+        'signed_path' => getenv('SIF_HISTORICAL_SIGNED_PATH')
+            ?: '/cli/historical-invoice-migration/process',
+        'production_roles' => array_values(array_filter(array_map(
+            static fn (string $role): string => strtoupper(trim($role)),
+            explode(',', getenv('SIF_HISTORICAL_PRODUCTION_ROLES') ?: '')
+        ))),
     ],
     'invoice_issue' => [
         'write_roles' => array_values(array_filter(array_map(
