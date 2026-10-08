@@ -104,7 +104,7 @@ Abans de `ENVIRONMENT_CLOSED` cal:
 3. confirmar `SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat`;
 4. comprovar handoff `intranet-pre -> pay-pre`;
 5. comprovar retorns/deep-links `pay-pre -> intranet-pre`;
-6. validar menú `/sif-verifactu.php`;
+6. validar menú `/sif-verifactu.php` i exigir que el seu JSON incorpori `bridge.ok=true` amb client intern, launch i same-origin en verd;
 7. executar read-only E2E;
 8. executar gestor sintètic `ASSIGN -> ADD_EVIDENCE -> RESOLVE`;
 9. conservar:
@@ -119,4 +119,4 @@ No declarar:
 
 `ENVIRONMENT_CLOSED`
 
-fins que `uc-008-closure-validation.json` contingui `ok=true` sobre les tres evidències d'entrada reals de preproducció i el codi final disposi d'una regressió executable satisfactòria.
+fins que `uc-008-closure-validation.json` contingui `ok=true` sobre les tres evidències d'entrada reals de preproducció —inclòs el contracte del bridge dins de `uc-008-menu-evidence.json`— i el codi final disposi d'una regressió executable satisfactòria.
