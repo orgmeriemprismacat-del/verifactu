@@ -653,12 +653,14 @@ function uc074RenderClassificationPanel(view) {
 	var decision = view.fiscal_correction_decision || null;
 	if (decision && decision.executed === true)
 		return '';
+	if (decision && decision.eligible_for_uc005 !== true)
+		return '';
 	if (decision && decision.ready_for_uc005_ui === true)
 		return '';
 
 	var html = '<div class="uc074-classification-panel">';
 	html += '<h5>Classificació fiscal · UC-074</h5>';
-	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas.</div>';
+	html += '<div class="alert alert-info">Aquesta és una aprovació fiscal separada d’UC-005. Només l’ha d’utilitzar una persona autoritzada després de revisar el cas. Els perfils fiscals no suportats quedaran bloquejats pel SIF.</div>';
 	if (decision) {
 		html += '<div class="alert alert-warning">La decisió fiscal actual no és executable per UC-005. Una nova aprovació crearà un event UC-074 nou o reutilitzarà l’equivalent.</div>';
 	}
@@ -692,7 +694,11 @@ function uc074BindClassificationPanel(view) {
 
 	var invoice = view.invoice || {};
 	var decision = view.fiscal_correction_decision || null;
-	if (decision && (decision.executed === true || decision.ready_for_uc005_ui === true))
+	if (decision && (
+		decision.executed === true ||
+		decision.eligible_for_uc005 !== true ||
+		decision.ready_for_uc005_ui === true
+	))
 		return;
 
 	var modal = $("#modalConsultaInformacio");
@@ -710,7 +716,7 @@ function uc074BindClassificationPanel(view) {
 
 		if (!/^R[1-5]$/.test(invoiceType) ||
 			['DIFERENCIES', 'SUBSTITUCIO'].indexOf(mode) === -1 ||
-			amount === '' || isNaN(Number(amount)) || Math.abs(Number(amount)) < 0.005 ||
+			amount === '' || !isFinite(Number(amount)) || Math.abs(Number(amount)) < 0.005 ||
 			!/^[A-Z0-9_.:-]{1,80}$/.test(reasonCode) ||
 			reason === '') {
 			resultBox.html('<div class="alert alert-danger">Completa tipus, mode, import diferent de zero, codi fiscal i motiu abans d’aprovar.</div>');
