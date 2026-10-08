@@ -82,8 +82,26 @@ final class DebtClaimLifecycleService
         $enrollmentState = $this->optionalString(
             $input['enrollment_state'] ?? null
         );
+        $totalDue = $this->optionalString(
+            $input['total_due'] ?? null
+        );
+        $paidAmount = $this->optionalString(
+            $input['paid_amount'] ?? null
+        );
         $pendingAmount = $this->optionalString(
             $input['pending_amount'] ?? null
+        );
+        $hasPreviousClaim = $this->optionalBool(
+            $input,
+            'has_previous_claim'
+        );
+        $courseEndClaimed = $this->optionalBool(
+            $input,
+            'course_end_claimed'
+        );
+        $certificatePresent = $this->optionalBool(
+            $input,
+            'certificate_present'
         );
 
         $policyContext = [
@@ -91,7 +109,14 @@ final class DebtClaimLifecycleService
             'course_start_at' => $courseStartAt,
             'course_end_at' => $courseEndAt,
             'enrollment_state' => $enrollmentState,
+            'total_due' => $totalDue,
+            'paid_amount' => $paidAmount,
             'pending_amount' => $pendingAmount,
+            'has_previous_claim' => $hasPreviousClaim,
+            'course_end_claimed' => $courseEndClaimed,
+            'certificate_present' => $certificatePresent,
+            'payer_type' => $payerType,
+            'reason_code' => $reasonCode,
         ];
 
         $eventPayload = [
@@ -108,7 +133,12 @@ final class DebtClaimLifecycleService
                 ? strtoupper($payerType)
                 : null,
             'payer_key_hash' => $payerKeyHash,
+            'total_due' => $totalDue,
+            'paid_amount' => $paidAmount,
             'pending_amount' => $pendingAmount,
+            'has_previous_claim' => $hasPreviousClaim,
+            'course_end_claimed' => $courseEndClaimed,
+            'certificate_present' => $certificatePresent,
             'enrollment_at' => $enrollmentAt,
             'course_start_at' => $courseStartAt,
             'course_end_at' => $courseEndAt,
@@ -807,6 +837,22 @@ final class DebtClaimLifecycleService
             return $a;
         }
         return $a >= $b ? $a : $b;
+    }
+
+    private function optionalBool(
+        array $input,
+        string $field
+    ): ?bool {
+        if (!array_key_exists($field, $input)) {
+            return null;
+        }
+        if (!is_bool($input[$field])) {
+            throw SifException::validation(
+                'Debt claim ' . $field . ' flag must be boolean'
+            );
+        }
+
+        return $input[$field];
     }
 
     private function optionalString(mixed $value): ?string
