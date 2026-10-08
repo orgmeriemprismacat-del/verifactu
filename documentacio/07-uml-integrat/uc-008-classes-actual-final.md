@@ -17,6 +17,7 @@ class IncidentRepository {
   <<PHP>>
   +open(db, uuidFactura, type, message) array
   +openDetailed(db, input) array
+  +openDetailedWithJournal(db, input, actor) array
   +findById(db, incidentId, forUpdate) array?
   +list(db, filters, limit) array
   +updateLifecycle(...) void
@@ -121,7 +122,7 @@ FiscalQueueProcessor --> IncidentRepository : AEAT/integritat
 
 | Component | Estat | Observació |
 | --- | --- | --- |
-| `IncidentRepository` | IMPLEMENTAT + CONCURRÈNCIA VERIFICADA | `open()` + `openDetailed()`; duplicate concurrent recuperat amb current read `FOR UPDATE` sota MySQL REPEATABLE READ |
+| `IncidentRepository` | IMPLEMENTAT + CONCURRÈNCIA VERIFICADA | `open()` + `openDetailed()` + `openDetailedWithJournal()`; alta canònica = capçalera + OPEN immutable; duplicate concurrent recuperat amb current read `FOR UPDATE` sota MySQL REPEATABLE READ |
 | `IncidentActionRepository` | IMPLEMENTAT | timeline append-only i idempotent |
 | `IncidentLifecycleService` | IMPLEMENTAT | lifecycle backend, sense reparació genèrica |
 | `PayloadIdempotencyValidator` | REUTILITZAT | hash canònic del payload, conflicte si divergeix |
