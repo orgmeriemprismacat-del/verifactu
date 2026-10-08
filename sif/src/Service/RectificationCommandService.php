@@ -26,7 +26,9 @@ final class RectificationCommandService
         private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
-        if ($this->sourceEnvironment === '') {
+        if ($this->sourceEnvironment === ''
+            || mb_strlen($this->sourceEnvironment, 'UTF-8') > 30
+        ) {
             throw new \RuntimeException('Rectification source environment is not configured');
         }
         $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
@@ -342,9 +344,17 @@ final class RectificationCommandService
         $role = trim((string) ($actor['rectification_role'] ?? ''));
         $sourceChannel = strtoupper(trim((string) ($actor['source_channel'] ?? 'INTERNAL_API')));
 
+        $requestId = trim((string) ($actor['request_id'] ?? ''));
+
         if (
             $actorId === ''
+            || mb_strlen($actorId, 'UTF-8') > 120
             || $role === ''
+            || mb_strlen($role, 'UTF-8') > 80
+            || $sourceChannel === ''
+            || mb_strlen($sourceChannel, 'UTF-8') > 30
+            || $requestId === ''
+            || mb_strlen($requestId, 'UTF-8') > 120
             || !is_array($scope)
             || ($scope[$capability] ?? false) !== true
         ) {
@@ -353,9 +363,9 @@ final class RectificationCommandService
 
         return [
             'actor_id' => $actorId,
-            'rectification_role' => $role,
+            'rectification_role' => strtoupper($role),
             'source_channel' => $sourceChannel,
-            'request_id' => trim((string) ($actor['request_id'] ?? '')),
+            'request_id' => $requestId,
         ];
     }
 
@@ -371,10 +381,20 @@ final class RectificationCommandService
             throw SifException::validation('Invalid rectification correlation_id');
         }
 
+        $causationId = $context['causation_id'] ?? null;
+        if ($causationId !== null) {
+            $causationId = trim((string) $causationId);
+            if ($causationId === ''
+                || mb_strlen($causationId, 'UTF-8') > 120
+            ) {
+                throw SifException::validation('Invalid rectification causation_id');
+            }
+        }
+
         return [
             'request_id' => $requestId,
             'correlation_id' => $correlationId,
-            'causation_id' => $context['causation_id'] ?? null,
+            'causation_id' => $causationId,
             'source_environment' => $this->sourceEnvironment,
             'source_channel' => $actor['source_channel'],
             'actor_type' => 'INTERNAL_USER',
