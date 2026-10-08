@@ -42,6 +42,7 @@ La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'
 - `SIF_INTERNAL_API_KEY_ID`: identificador de la clau HMAC.
 - `SIF_INTERNAL_API_SECRET`: secret llarg aleatori compartit només entre els dos servidors PHP.
 - `SIF_INTERNAL_API_MAX_SKEW`: desviació màxima de rellotge en segons; default 300.
+- `SIF_INTERNAL_API_REPLAY_RETENTION_SECONDS`: retenció del ledger `internal_api_request`; default 86400 (24 h). No pot ser inferior a `max(3600, 4 × max_skew)`.
 - `SIF_INTERNAL_API_SIGNED_PATH`: path canònic que entra a la signatura; default `/api/factures/query.php`.
 - `SIF_INTERNAL_DOCUMENT_SIGNED_PATH`: path canònic de la descàrrega; default `/api/documents/download.php`.
 - `SIF_DOCUMENT_ROOT`: directori privat real dels documents; ha d'estar fora del webroot.
@@ -74,6 +75,24 @@ El secret no s'envia al navegador. `ajax/alumnes/sifFactures.php` refresca la se
 - intranet: `php preflight-uc007-invoice-query.php`
 
 Són read-only i retornen JSON amb `ok`, `ready`, `checks` i, si aplica, `failed`. A preproducció/producció no activar UC-007/080 si algun retorna `ready=false`.
+
+### Retenció del ledger anti-replay
+
+`internal_api_request` registra cada `REQUEST_ID` autenticat per impedir replays concurrents o repetits. La signatura també porta timestamp, de manera que les peticions antigues deixen de ser reutilitzables quan superen el clock-skew.
+
+El cleanup és **dry-run per defecte**:
+
+```bash
+php sif/scripts/cleanup-internal-api-requests.php
+```
+
+Per aplicar l'eliminació de files més antigues que la retenció configurada:
+
+```bash
+php sif/scripts/cleanup-internal-api-requests.php --apply
+```
+
+Recomanació operativa: executar-lo diàriament després d'haver validat primer el dry-run. El script rebutja configuracions de retenció inferiors a `max(3600, 4 × max_skew)`.
 
 ## Rotació
 
