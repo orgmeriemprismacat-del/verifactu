@@ -14,7 +14,8 @@ final class RedsysCoursePaymentIntentService
         private RedsysDsOrderGenerator $orders,
         private ?PrismaStudentCourseCheckoutService $prismaStudentCheckout = null,
         private ?LegacyPrismaStudentPriceSnapshotResolver $prismaStudentPrices = null,
-        private ?RedsysPaymentIntentRepository $intentRecords = null
+        private ?RedsysPaymentIntentRepository $intentRecords = null,
+        private int $intentTtlSeconds = 1800
     ) {
         $this->intentRecords ??= new RedsysPaymentIntentRepository();
     }
@@ -29,6 +30,7 @@ final class RedsysCoursePaymentIntentService
 
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        $sourceId = (string) $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
 
         $totalCents = $this->cents($inscription['A_PAGAR'] ?? null, 'A_PAGAR');
         $paidCents = $this->cents($inscription['PAGAMENT'] ?? 0, 'PAGAMENT');
@@ -65,6 +67,7 @@ final class RedsysCoursePaymentIntentService
                 'Redsys course DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
             );
         }
+        $newExpiresAt = $this->newIntentExpiry($input['expires_at'] ?? null);
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
@@ -85,28 +88,54 @@ final class RedsysCoursePaymentIntentService
                 strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $inscription['DNI'])))
             );
 
-            $staged = $this->prismaStudentCheckout->stageAndCreateIntent(
+            return $this->withCourseSourceLock(
                 $sifDb,
-                $legacyDb,
-                (int) $inscription['ID'],
-                $canonicalPartyKey,
-                $trustedPrice,
-                [
-                    'ds_order' => $dsOrder,
-                    'terminal' => $terminal,
-                    'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
-                    'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
-                ]
-            );
+                $sourceId,
+                function () use (
+                    $sifDb,
+                    $legacyDb,
+                    $sourceId,
+                    $dsOrder,
+                    $newExpiresAt,
+                    $inscription,
+                    $canonicalPartyKey,
+                    $trustedPrice,
+                    $terminal,
+                    $input,
+                    $idpag,
+                    $pending
+                ): array {
+                    $identity = $this->resolveCourseIntentIdentity(
+                        $sifDb,
+                        $sourceId,
+                        $dsOrder,
+                        $newExpiresAt
+                    );
 
-            return $staged + [
-                'idpag' => $idpag,
-                'source_id' => (int) $inscription['ID'],
-                'amount' => $trustedPrice['net_amount'],
-                'pending_before' => $pending,
-                'currency' => 'EUR',
-                'terminal' => $terminal,
-            ];
+                    $staged = $this->prismaStudentCheckout->stageAndCreateIntent(
+                        $sifDb,
+                        $legacyDb,
+                        (int) $inscription['ID'],
+                        $canonicalPartyKey,
+                        $trustedPrice,
+                        [
+                            'ds_order' => $identity['ds_order'],
+                            'terminal' => $terminal,
+                            'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
+                            'expires_at' => $identity['expires_at'],
+                        ]
+                    );
+
+                    return $staged + [
+                        'idpag' => $idpag,
+                        'source_id' => (int) $sourceId,
+                        'amount' => $trustedPrice['net_amount'],
+                        'pending_before' => $pending,
+                        'currency' => 'EUR',
+                        'terminal' => $terminal,
+                    ];
+                }
+            );
         }
 
         $snapshot = $context;
@@ -118,8 +147,6 @@ final class RedsysCoursePaymentIntentService
             'contract_total' => $total,
             'fractional' => $fractional,
         ];
-
-        $sourceId = (string) $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
 
         return $this->withCourseSourceLock(
             $sifDb,
@@ -133,26 +160,18 @@ final class RedsysCoursePaymentIntentService
                 $terminal,
                 $snapshot,
                 $input,
-                $pending
+                $pending,
+                $newExpiresAt
             ): array {
-                $unnotified = $this->intentRecords->findUnnotifiedBySource(
+                $identity = $this->resolveCourseIntentIdentity(
                     $sifDb,
-                    'CURS',
-                    $sourceId
+                    $sourceId,
+                    $dsOrder,
+                    $newExpiresAt
                 );
-                if (count($unnotified) > 1) {
-                    throw SifException::conflict(
-                        'Multiple unresolved Redsys course intents require manual review'
-                    );
-                }
-
-                $effectiveOrder = $dsOrder;
-                if ($unnotified !== []) {
-                    $effectiveOrder = (string) $unnotified[0]['DS_ORDER'];
-                }
 
                 $result = $this->intents->create($sifDb, [
-                    'ds_order' => $effectiveOrder,
+                    'ds_order' => $identity['ds_order'],
                     'idpag' => $idpag,
                     'source_type' => 'CURS',
                     'source_id' => $sourceId,
@@ -161,7 +180,7 @@ final class RedsysCoursePaymentIntentService
                     'terminal' => $terminal,
                     'snapshot' => $snapshot,
                     'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
-                    'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
+                    'expires_at' => $identity['expires_at'],
                 ]);
 
                 return $result + [
@@ -174,6 +193,75 @@ final class RedsysCoursePaymentIntentService
                 ];
             }
         );
+    }
+
+    /**
+     * @return array{ds_order:string,expires_at:string}
+     */
+    private function resolveCourseIntentIdentity(
+        \PDO $db,
+        string $sourceId,
+        string $candidateOrder,
+        string $candidateExpiresAt
+    ): array {
+        if ($this->intentRecords->hasValidatedUnprocessedNotificationForSource($db, 'CURS', $sourceId)) {
+            throw SifException::conflict(
+                'A validated Redsys course payment is still being processed'
+            );
+        }
+
+        $unnotified = $this->intentRecords->findUnnotifiedBySource($db, 'CURS', $sourceId);
+        if (count($unnotified) > 1) {
+            throw SifException::conflict(
+                'Multiple unresolved Redsys course intents require manual review'
+            );
+        }
+
+        if ($unnotified === []) {
+            return [
+                'ds_order' => $candidateOrder,
+                'expires_at' => $candidateExpiresAt,
+            ];
+        }
+
+        $existingExpiresAt = trim((string) ($unnotified[0]['EXPIRES_AT'] ?? ''));
+        if ($existingExpiresAt === '') {
+            throw SifException::conflict(
+                'Active Redsys course intent has no expiry and requires manual review'
+            );
+        }
+
+        return [
+            'ds_order' => (string) $unnotified[0]['DS_ORDER'],
+            'expires_at' => $existingExpiresAt,
+        ];
+    }
+
+    private function newIntentExpiry(mixed $explicit): string
+    {
+        $utc = new \DateTimeZone('UTC');
+        $now = new \DateTimeImmutable('now', $utc);
+        $raw = trim((string) $explicit);
+
+        if ($raw !== '') {
+            try {
+                $expiresAt = new \DateTimeImmutable($raw, $utc);
+            } catch (\Throwable) {
+                throw SifException::validation('Invalid Redsys course intent expiry');
+            }
+            $expiresAt = $expiresAt->setTimezone($utc);
+            if ($expiresAt <= $now) {
+                throw SifException::validation('Redsys course intent expiry must be in the future');
+            }
+
+            return $expiresAt->format('Y-m-d H:i:s');
+        }
+
+        if ($this->intentTtlSeconds < 300 || $this->intentTtlSeconds > 86400) {
+            throw SifException::validation('Invalid Redsys course intent TTL configuration');
+        }
+
+        return $now->modify('+' . $this->intentTtlSeconds . ' seconds')->format('Y-m-d H:i:s');
     }
 
     private function withCourseSourceLock(\PDO $db, string $sourceId, callable $callback): array
