@@ -101,6 +101,7 @@ final class InvoiceIssuePreproductionVerificationTest
         Assert::same(true, $normal['checks']['visible_number_matches_series_and_year']);
         Assert::same(true, $normal['checks']['previous_fiscal_hash_link_valid']);
         Assert::same(true, $normal['checks']['previous_fiscal_record_control_link_valid']);
+        Assert::same(false, array_key_exists('errors', $normal['preflight']));
 
         // The old prefix-only check would have incorrectly accepted this.
         $db->prepare('UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?')
@@ -122,6 +123,17 @@ final class InvoiceIssuePreproductionVerificationTest
         $brokenChain = $this->verifyInvoice($uuid);
         Assert::same(true, $brokenChain['checks']['internal_fiscal_hash_valid']);
         Assert::same(false, $brokenChain['checks']['previous_fiscal_hash_link_valid']);
+
+        // Independently reject a missing PREVIOUS_REGISTRE_ID even if the
+        // record's own hash can still be recalculated.
+        $db->prepare(
+            'UPDATE factura_registre_control SET PREVIOUS_REGISTRE_ID = NULL
+             WHERE FACTURA_REGISTRE_ID = (
+                 SELECT ID FROM factura_registres WHERE UUID_FACTURA = ?
+             )'
+        )->execute([$uuid]);
+        $brokenControlLink = $this->verifyInvoice($uuid);
+        Assert::same(false, $brokenControlLink['checks']['previous_fiscal_record_control_link_valid']);
     }
 
     private function verifyInvoice(string $uuid): array
