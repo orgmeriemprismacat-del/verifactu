@@ -52,7 +52,7 @@ E --> F[Resolver event UC-074 persistent]
 F --> V{Policy + entorn + source fingerprint + estat AEAT vigents?}
 V -- no --> X[Bloqueig + reclassificació/subsanació/reconciliació]
 V -- sí --> T{Tipus compatible amb original?}
-T -- no --> X2[Bloqueig: F2 només R5; F1/F3 no R5; origen R bloquejat]
+T -- no --> X2[Bloqueig: només F1→R1-R4 acreditat; F2/R5 pendent cobertura; F3 fora abast; origen R bloquejat]
 T -- sí --> G[Guard RECTIFICATION + R1-R5 + mode]
 G --> H[Builder rectificatiu fail-closed]
 H --> I[Fingerprint]
