@@ -140,6 +140,60 @@ final class RedsysMultiOriginCoveredInvoicePaymentTest
         )->fetchColumn());
     }
 
+    public function testRejectsCoveredInvoiceWithExtraNonInscriptionLine(): void
+    {
+        $db = TestDatabase::fresh();
+        $payload = $this->baseInvoicePayload([
+            1001 => '40.00',
+            1002 => '60.00',
+        ]);
+        $payload['idempotency_key'] =
+            'INTRANET|FACTURA_ABANS_COBRAR|REF:EXTRA-LINE';
+        $payload['source_channel'] = 'INTRANET';
+        $payload['created_by'] = 'uc003-extra-line-test';
+        $payload['lines'][] = [
+            'concept' => 'Metadata comercial no reutilitzable',
+            'detail' => 'Extra zero line',
+            'quantity' => '1.00',
+            'unit_price' => '0.00',
+            'base' => '0.00',
+            'import_base' => '0.00',
+            'discount_amount' => '0.00',
+            'taxable_base' => '0.00',
+            'iva_regim' => 'EXEMPT',
+            'exemption_reason' => 'E1',
+            'iva_pct' => '0.00',
+            'iva_import' => '0.00',
+            'total' => '0.00',
+            'source_type' => 'PACK',
+            'source_id' => 77,
+        ];
+
+        (new InvoiceBeforePaymentService(
+            new InvoiceBeforePaymentPayloadBuilder(),
+            IssueInvoiceTest::serviceFor($db)
+        ))->issueBeforePayment($payload);
+
+        $resolver = $this->resolver($db);
+
+        Assert::throws(SifException::class, function () use ($db, $resolver): void {
+            $resolver->registerIfCovered(
+                $db,
+                'UC003MULTI006',
+                $this->snapshot(705, '100.00'),
+                $this->redsysPayload(
+                    'UC003MULTI006',
+                    705,
+                    [1001 => '40.00', 1002 => '60.00']
+                )
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+    }
+
     public function testRejectsDifferentPerInscriptionLineAmounts(): void
     {
         $db = TestDatabase::fresh();
