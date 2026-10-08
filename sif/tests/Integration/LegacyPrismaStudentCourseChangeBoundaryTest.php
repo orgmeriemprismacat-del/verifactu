@@ -238,6 +238,22 @@ PHP;
             'projectarEconomiaCanviCursSif_modalCanviCurs(',
             $intranet
         );
+        Assert::stringContainsString(
+            '$conWeb->connexio->begin_transaction();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'LIMIT 1' . "\n" . "\t\t\t\t FOR UPDATE",
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$conWeb->connexio->commit();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$conWeb->connexio->rollback();',
+            $intranet
+        );
 
         $source = $this->readEndpoint();
         $economic = strpos(
