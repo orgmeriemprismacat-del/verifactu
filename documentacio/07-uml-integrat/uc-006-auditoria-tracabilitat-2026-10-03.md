@@ -495,7 +495,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 ## 14. Decisió sobre canvis de codi
 
-Després de la primera auditoria s'han implementat només primitives que es poden demostrar sense inventar titularitat ni política comercial:
+Després de la primera auditoria s’han anat implementant les primitives i, posteriorment, el boundary canònic de baixa/canvi de curs:
 
 - idempotència tècnica de `credit_balance`;
 - `PaymentService::registerPaymentInTransaction()`;
@@ -508,7 +508,7 @@ Després de la primera auditoria s'han implementat només primitives que es pode
 - flags CLI per validar els recorreguts en test/preproducció;
 - merge real de `main` dins la branca abans de continuar, preservant els canvis recents d'UC-001.
 
-No s'ha implementat per inferència la **titularitat**, l'autorització UC-006, la prova bancària genèrica, la decisió de quan/quanta reassignació executar ni la UI final. `INTERNAL_TRANSFER` sí existeix com a primitiva neutra.
+No s’ha inventat per inferència cap decisió fiscal ni cap prova externa de retorn. En l’estat reconciliat 08/10, titularitat, autorització del canvi, decisió/import de reassignació, staging i executor UC-006 sí estan implementats a la branca. Continuen fora d’aquest boundary el productor UC-074, la verificació externa autoritativa del retorn i la validació E2E/preproducció.
 
 ## 15. Criteri de tancament de l’auditoria
 
