@@ -8,7 +8,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
-use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePayloadBuilderFactory;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -30,7 +30,7 @@ try {
     $sifDb = ConnectionFactory::make($config);
     $service = new HistoricalInvoiceMigrationService(
         new TransactionRunner($sifDb),
-        new HistoricalInvoicePayloadBuilder(),
+        HistoricalInvoicePayloadBuilderFactory::fromConfig($config),
         new HistoricalInvoiceMigrationRepository(new UuidGenerator())
     );
 
