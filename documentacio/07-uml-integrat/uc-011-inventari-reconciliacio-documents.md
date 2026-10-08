@@ -63,12 +63,19 @@ Per factura es publiquen dimensions:
 - `fiscal`;
 - `source_material`.
 
-La font `web.factures` **no exposa fiscalitat completa** (bases/IVA/règim/exempcions/recàrrecs) i conserva altres camps encara no reconciliats de forma determinista (`concepte1/2`, entitat, forma de pagament, curs, hores i observacions). Per això l'inventari ja no pot declarar `fully_reconciled=true` només perquè coincideixen número/data/NIF/total.
+La font `web.factures` **no exposa fiscalitat completa** (bases/IVA/règim/exempcions/recàrrecs) i conserva altres camps que no es poden reconciliar de forma determinista només amb la taula (`concepte1/2`, entitat, forma de pagament, curs, hores i observacions). Per això l'inventari no declara `fully_reconciled=true` només perquè coincideixen número/data/NIF/total.
+
+Per tancar aquesta capa existeix `HistoricalInvoiceMaterialEvidenceVerifier`: una evidència privada i aprovada pot convertir `fiscal` i `source_material` a `MATCH` **només** si està vinculada al `legacy_id`, UUID, número, `sif_material_hash` actual i al SHA-256 d'un PDF/XML original que `PrivateDocumentStore` acaba de verificar.
 
 Els valors sensibles de receptor continuen sense aparèixer en clar: les divergències de nom, NIF i adreça es representen mitjançant fingerprints SHA-256.
 
-Una factura sense metadata documental no es declara automàticament errònia operativament, però la dimensió documental queda `NOT_PROVABLE` i no acredita reconciliació material completa.
+Una factura sense metadata documental no es declara automàticament errònia operativament, però la dimensió documental queda `NOT_PROVABLE` i no acredita reconciliació material completa. Una evidència material antiga també s'invalida automàticament si canvien fiscalitat, línies o relacions perquè deixa de coincidir el `sif_material_hash`.
 
 ## Límit
 
 Aquest bloc **verifica** bytes ja presents a storage privat. La incorporació física ja existeix mitjançant `HistoricalInvoiceDocumentCustodyService` i `custody-historical-invoice-document.php`; resta executar-la a `sif_pre` amb originals controlats, conservar-ne l'evidència i aprovar l'activació productiva.
+
+
+## Evidència material
+
+Vegeu [UC-011 · Evidència material i tancament de reconciliació](uc-011-evidencia-material-reconciliacio.md).
