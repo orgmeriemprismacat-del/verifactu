@@ -39,6 +39,7 @@ final class FiscalCorrectionClassificationHttpEndpointTest
 
         foreach ([
             'SIF_UC074_CLASSIFICATION_ENABLED',
+            "getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: ''",
             'SIF_UC074_CLASSIFICATION_WRITE_ROLES',
             'SIF_UC074_POLICY_VERSION',
             'SIF_INTERNAL_UC074_SIGNED_PATH',
@@ -67,6 +68,22 @@ final class FiscalCorrectionClassificationHttpEndpointTest
             "'mode' => 'HUMAN_AUTHORIZED'",
             $classifier
         );
+
+        $fiscalCorrectionConfigStart = strpos($config, "'fiscal_correction' => [");
+        $invoiceQueryConfigStart = strpos($config, "'invoice_query' => [");
+        $fiscalCorrectionConfig = $fiscalCorrectionConfigStart === false
+            || $invoiceQueryConfigStart === false
+            ? ''
+            : substr(
+                $config,
+                $fiscalCorrectionConfigStart,
+                $invoiceQueryConfigStart - $fiscalCorrectionConfigStart
+            );
+        if ($fiscalCorrectionConfig === ''
+            || str_contains($fiscalCorrectionConfig, 'SIF_RECTIFICATION_WRITE_ROLES')
+        ) {
+            Assert::fail('UC-074 roles must be configured explicitly and must not inherit UC-005 roles');
+        }
 
         if (str_contains($endpoint, "payload['policy_version']")
             || str_contains($endpoint, "payload['decision']")
