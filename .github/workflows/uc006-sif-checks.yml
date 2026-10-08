@@ -115,6 +115,7 @@ jobs:
           php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
           php -l sif/tests/Unit/SifInternalApiClientTest.php
           php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/SifInternalIncidentClient.php
           php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
           php -l codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php
           php -l codi-drive/intranet-actual/Intranet.php
