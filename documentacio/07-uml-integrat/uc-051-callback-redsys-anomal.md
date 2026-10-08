@@ -1,5 +1,7 @@
 # UC-51 · Callback Redsys denegat, duplicat, tardà o contradictori
 
+> **Addenda executable 08/10/2026 · PR #227:** per a `SOURCE_TYPE=CURS`, `RedsysCallbackService` ja compara `EXPIRES_AT`. Un callback **autoritzat** que arriba amb la intenció expirada es persisteix/reutilitza com `redsys_notifications.STATUS=REVIEW`, obre una incidència idempotent `REDSYS_CALLBACK_LATE_AUTHORIZED`, no crea job/factura/CHARGE i bloqueja nous intents del mateix curs mentre el cas requereix conciliació. Els apartats històrics d'aquest document que indiquen que `EXPIRES_AT` no es comprova queden supersedits per aquesta addenda. Continua pendent definir/implementar el procediment operatiu que, amb evidència externa, resol si aquell cobrament s'ha d'imputar, retornar o descartar abans de desbloquejar una nova compra.
+
 **Frontera funcional.** UC-51 qualifica una notificació concreta de Redsys; UC-03 és el circuit ordinari de recepció, cua i emissió; UC-52 gestiona l'execució/recuperació dels jobs. **Estat verificat:** `RedsysCallbackService`, `RedsysNotificationRepository`, `RedsysPaymentIntentRepository`, `RedsysCallbackQueueRepository` i `IncidentRepository` existeixen. «Tardà» no té una regla de caducitat explícita verificada al servei de recepció: no s'afirma que rebutgi automàticament totes les notificacions fora de termini.
 
 ## 1. Fitxa funcional basada en el codi
