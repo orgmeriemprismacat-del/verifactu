@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 
 final class CourseChangePreviewService
@@ -10,7 +11,8 @@ final class CourseChangePreviewService
     public function __construct(
         private \PDO $db,
         private InvoiceReadRepository $invoices,
-        private CourseChangeImpactClassifier $classifier
+        private CourseChangeImpactClassifier $classifier,
+        private ?EnrollmentFundMovementRepository $funds = null
     ) {
     }
 
@@ -110,6 +112,32 @@ final class CourseChangePreviewService
         $discounts = $this->discounts($input);
         $history = $this->courseChangeHistory($idInsc);
 
+        $requiredReallocation = $this->toCents(
+            (string) ($result['funds_to_reallocate'] ?? '0.00')
+        );
+        $ledgerAvailable = $this->funds !== null
+            ? $this->funds->availableAmountForInscription(
+                $this->db,
+                $idInsc
+            )
+            : '0.00';
+        $ledgerAvailableCents = $this->toCents($ledgerAvailable);
+
+        $fundProvenance = 'NO_FUNDS_REQUIRED';
+        $sourceFundsConfirmed = true;
+        if ($requiredReallocation > 0) {
+            if ($invoiceResolution === 'ONE') {
+                $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
+            } elseif ($invoiceResolution === 'NONE'
+                && $ledgerAvailableCents >= $requiredReallocation
+            ) {
+                $fundProvenance = 'ENROLLMENT_LEDGER';
+            } else {
+                $fundProvenance = 'REVIEW_REQUIRED';
+                $sourceFundsConfirmed = false;
+            }
+        }
+
         return [
             'ok' => true,
             'source_enrollment_id' => $idInsc,
@@ -122,6 +150,14 @@ final class CourseChangePreviewService
             'has_invoice_before_payment' => $beforePayment !== [],
             'original_amount_source' => $originalAmountSource,
             'paid_amount_source' => $paidAmountSource,
+            'source_funds' => [
+                'required_reallocation' => $this->fromCents(
+                    $requiredReallocation
+                ),
+                'ledger_available' => $ledgerAvailable,
+                'provenance' => $fundProvenance,
+                'confirmed' => $sourceFundsConfirmed,
+            ],
             'balance' => $balance,
             'discounts' => $discounts,
             'successive_change' => [
@@ -130,7 +166,8 @@ final class CourseChangePreviewService
             ],
             'impact' => $result,
             'can_confirm' => $invoiceResolution !== 'MULTIPLE'
-                && $result['fiscal_decision'] !== 'REVIEW_REQUIRED',
+                && $result['fiscal_decision'] !== 'REVIEW_REQUIRED'
+                && $sourceFundsConfirmed,
             'can_confirm_legacy_change' => false,
         ];
     }
