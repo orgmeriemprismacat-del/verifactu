@@ -8,6 +8,7 @@ include("../Numero.php");
 include("../Edicio.php");
 include("../PagamentGrupAutomatic.php");
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentLegacyCompatibility.php';
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -45,36 +46,20 @@ try {
     }
     else {
         /*
-         * Compatibilitat temporal per enllaços /pagaments/<legacy-token> ja enviats.
-         * És opt-in i fail-closed per defecte perquè el format històric no autentica l'IV.
-         * Retirar aquesta branca quan s'hagin migrat/expirat els enllaços antics compartits.
+         * Compatibilitat temporal només per enllaços legacy ja emesos.
+         * El bearer ja no viatja a la query: la pàgina /pagaments/<token>
+         * el converteix abans en cookie HttpOnly de path restringit i URL neta.
          */
-        $legacyEnabled = filter_var(
-            getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT') ?: '0',
-            FILTER_VALIDATE_BOOLEAN
-        );
-        $legacyUntilRaw = trim((string) (getenv('GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL') ?: ''));
-        $legacyUntilDate = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $legacyUntilRaw) === 1
-            ? DateTimeImmutable::createFromFormat(
-                '!Y-m-d',
-                $legacyUntilRaw,
-                new DateTimeZone('UTC')
-            )
-            : false;
-        $legacyCutoffValid = $legacyUntilDate instanceof DateTimeImmutable
-            && $legacyUntilDate->format('Y-m-d') === $legacyUntilRaw;
-        $legacyAllowed = $legacyEnabled
-            && $legacyCutoffValid
-            && gmdate('Y-m-d') <= $legacyUntilRaw;
-
-        if (!$legacyAllowed) {
+        if (!GroupedPaymentLegacyCompatibility::isAllowed()) {
             $connexio->desconectarBD();
             http_response_code(400);
             echo missatgeError('1501');
             return;
         }
 
-        $legacyToken = trim((string) ($_GET['keyEncr'] ?? ''));
+        $legacyToken = trim((string) (
+            $_COOKIE['grouped_payment_legacy_access'] ?? ''
+        ));
         if ($legacyToken === '' || strlen($legacyToken) > 2048) {
             $connexio->desconectarBD();
             http_response_code(400);
@@ -103,7 +88,8 @@ try {
         $ciphertext = substr($raw, $ivLength + $macLength);
         $calculatedMac = hash_hmac('sha256', $ciphertext, $keyEncr, true);
 
-        // Encara que el format legacy no cobreix l'IV, mai desxifrar abans de validar la MAC disponible.
+        // El format legacy no cobreix l'IV, però mai es desxifra abans
+        // d'autenticar la MAC que aquest format sí que proporciona.
         if (!hash_equals($mac, $calculatedMac)) {
             $connexio->desconectarBD();
             http_response_code(400);
