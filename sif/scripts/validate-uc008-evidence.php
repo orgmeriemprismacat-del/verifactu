@@ -76,6 +76,39 @@ if ($menu !== null) {
         ($menu['target_url'] ?? '') === '/sif-verifactu.php';
     $result['checks']['menu_unique_target'] = $existingCount === 1;
     $result['checks']['menu_already_present'] = $status === 'ALREADY_PRESENT';
+
+    $bridge = is_array($menu['bridge'] ?? null) ? $menu['bridge'] : [];
+    $bridgeChecks = is_array($bridge['checks'] ?? null) ? $bridge['checks'] : [];
+    $result['checks']['menu_bridge_ok'] = ($bridge['ok'] ?? false) === true;
+    $result['checks']['menu_bridge_scope_valid'] =
+        ($bridge['scope'] ?? '') === 'uc-008-intranet-bridge-contract';
+    $result['checks']['menu_bridge_read_only'] = ($bridge['read_only'] ?? false) === true;
+    $result['checks']['menu_bridge_does_not_authorize_production'] =
+        ($bridge['production_authorized'] ?? null) === false;
+    $result['checks']['menu_bridge_environment_not_production'] =
+        ($bridgeChecks['environment_not_production'] ?? false) === true;
+    $result['checks']['menu_bridge_internal_url_configured'] =
+        ($bridgeChecks['internal_url_configured'] ?? false) === true;
+    $result['checks']['menu_bridge_internal_signed_path_exact'] =
+        ($bridgeChecks['internal_signed_path_exact'] ?? false) === true;
+    $result['checks']['menu_bridge_internal_key_id_configured'] =
+        ($bridgeChecks['internal_key_id_configured'] ?? false) === true;
+    $result['checks']['menu_bridge_internal_credential_strength'] =
+        ($bridgeChecks['internal_credential_strength'] ?? false) === true;
+    $result['checks']['menu_bridge_panel_url_configured'] =
+        ($bridgeChecks['panel_url_configured'] ?? false) === true;
+    $result['checks']['menu_bridge_panel_path_exact'] =
+        ($bridgeChecks['panel_path_exact'] ?? false) === true;
+    $result['checks']['menu_bridge_panel_key_id_configured'] =
+        ($bridgeChecks['panel_key_id_configured'] ?? false) === true;
+    $result['checks']['menu_bridge_panel_credential_strength'] =
+        ($bridgeChecks['panel_credential_strength'] ?? false) === true;
+    $result['checks']['menu_bridge_internal_client_contract'] =
+        ($bridgeChecks['internal_client_contract'] ?? false) === true;
+    $result['checks']['menu_bridge_panel_launch_contract'] =
+        ($bridgeChecks['panel_launch_contract'] ?? false) === true;
+    $result['checks']['menu_bridge_same_origin_surface_contract'] =
+        ($bridgeChecks['same_origin_surface_contract'] ?? false) === true;
     $result['checks']['menu_no_secrets'] = !containsForbiddenKey($menu);
 } else {
     $result['checks']['menu_ok'] = false;
@@ -85,6 +118,26 @@ if ($menu !== null) {
     $result['checks']['menu_target_url_valid'] = false;
     $result['checks']['menu_unique_target'] = false;
     $result['checks']['menu_already_present'] = false;
+    foreach ([
+        'menu_bridge_ok',
+        'menu_bridge_scope_valid',
+        'menu_bridge_read_only',
+        'menu_bridge_does_not_authorize_production',
+        'menu_bridge_environment_not_production',
+        'menu_bridge_internal_url_configured',
+        'menu_bridge_internal_signed_path_exact',
+        'menu_bridge_internal_key_id_configured',
+        'menu_bridge_internal_credential_strength',
+        'menu_bridge_panel_url_configured',
+        'menu_bridge_panel_path_exact',
+        'menu_bridge_panel_key_id_configured',
+        'menu_bridge_panel_credential_strength',
+        'menu_bridge_internal_client_contract',
+        'menu_bridge_panel_launch_contract',
+        'menu_bridge_same_origin_surface_contract',
+    ] as $check) {
+        $result['checks'][$check] = false;
+    }
     $result['checks']['menu_no_secrets'] = false;
 }
 
