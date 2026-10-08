@@ -693,6 +693,7 @@ function uc074RenderClassificationPanel(view) {
 	}
 	html += '<div class="form-row">';
 	html += '<div class="form-group col-md-4"><label>Tipus rectificativa</label><select class="form-control form-control-sm uc074-invoice-type">';
+	html += '<option value="">— Selecciona segons el motiu —</option>';
 	[
 		['R1', 'R1 · error fundat en dret / art. 80.1, 80.2 i 80.6 LIVA'],
 		['R2', 'R2 · concurs de creditors (art. 80.3 LIVA)'],
@@ -704,6 +705,7 @@ function uc074RenderClassificationPanel(view) {
 	});
 	html += '</select><small class="form-text text-muted">El codi l’ha de validar la responsable fiscal; el sistema no el dedueix automàticament.</small></div>';
 	html += '<div class="form-group col-md-4"><label>Mode</label><select class="form-control form-control-sm uc074-mode">';
+	html += '<option value="">— Selecciona el mode —</option>';
 	html += '<option value="DIFERENCIES">Diferències</option>';
 	html += '<option value="SUBSTITUCIO">Substitució</option>';
 	html += '</select></div>';
