@@ -64,6 +64,10 @@ final class RectificationIntranetProxyContractTest
         );
 
         Assert::stringContainsString('SIF_UC005_RECTIFICATION_UI_ENABLED', $page);
+        Assert::stringContainsString('SIF_RECTIFICATION_WRITE_ROLES', $page);
+        Assert::stringContainsString('SifAuthenticatedActor::fromUser', $page);
+        Assert::stringContainsString('$configuredUc005UiRoles', $page);
+        Assert::stringContainsString('array_intersect($configuredUc005UiRoles, $currentSifRoles)', $page);
         Assert::stringContainsString('SifRectificationAccess::csrfToken()', $page);
         Assert::stringContainsString('window.sifUc005RectificationConfig', $page);
 
