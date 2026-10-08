@@ -185,6 +185,103 @@ final class DebtClaimLifecycleServiceTest
         );
     }
 
+    public function testPartialPaymentKeepsClaimOpenAndLinksPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+
+        $notice = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '46',
+            'stage' => 'FIRST',
+            'idempotency_key' => 'UC012-NOTICE-46-FIRST-001',
+            'reason_code' => 'FIRST_PAYMENT_CLAIM',
+            'extension_active' => false,
+        ]);
+        $service->completeNotice($actor, [
+            'uuid_event' => $notice['event']['uuid_event'],
+            'accepted' => true,
+            'result' => ['legacy_status' => 'OK'],
+        ]);
+
+        $resolved = $service->resolveAfterPayment($actor, [
+            'source_id' => '46',
+            'uuid_payment' => '11111111-1111-4111-8111-111111111111',
+            'uuid_factura' => '22222222-2222-4222-8222-222222222222',
+            'outstanding_after' => '25.50',
+        ]);
+
+        Assert::same(true, $resolved['case_found']);
+        Assert::same(false, $resolved['case_closed']);
+        Assert::same('OPEN', $resolved['case']['state']);
+        Assert::same('APPLIED', $resolved['event']['result']);
+
+        $row = $db->query(
+            "SELECT EVENT_TYPE, RESULT
+             FROM debt_claim_event
+             WHERE IDEMPOTENCY_KEY =
+                'UC012|PAYMENT|11111111-1111-4111-8111-111111111111'"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('PAYMENT_LINK', $row['EVENT_TYPE']);
+        Assert::same('APPLIED', $row['RESULT']);
+    }
+
+    public function testFullPaymentClosesClaimAndPaymentReplayKeepsSameClosedCase(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+
+        $notice = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '47',
+            'stage' => 'FINAL',
+            'idempotency_key' => 'UC012-NOTICE-47-FINAL-001',
+            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'extension_active' => false,
+        ]);
+        $service->completeNotice($actor, [
+            'uuid_event' => $notice['event']['uuid_event'],
+            'accepted' => true,
+            'result' => ['legacy_status' => 'OK'],
+        ]);
+
+        $input = [
+            'source_id' => '47',
+            'uuid_payment' => '33333333-3333-4333-8333-333333333333',
+            'uuid_factura' => '44444444-4444-4444-8444-444444444444',
+            'outstanding_after' => '0.00',
+        ];
+
+        $closed = $service->resolveAfterPayment($actor, $input);
+        Assert::same(true, $closed['case_closed']);
+        Assert::same('CLOSED', $closed['case']['state']);
+
+        $replay = $service->resolveAfterPayment($actor, $input);
+        Assert::same(true, $replay['case_found']);
+        Assert::same(true, $replay['case_closed']);
+        Assert::same(
+            $closed['case']['uuid_case'],
+            $replay['case']['uuid_case']
+        );
+        Assert::same(
+            $closed['event']['uuid_event'],
+            $replay['event']['uuid_event']
+        );
+        Assert::same(true, $replay['event']['idempotency_reused']);
+
+        $openKey = $db->query(
+            "SELECT OPEN_CASE_KEY
+             FROM debt_claim_case
+             WHERE UUID_CASE = '"
+            . $closed['case']['uuid_case']
+            . "'"
+        )->fetchColumn();
+        Assert::same(false, $openKey !== null);
+    }
+
     private function service(\PDO $db): DebtClaimLifecycleService
     {
         return new DebtClaimLifecycleService(
