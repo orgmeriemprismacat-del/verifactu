@@ -107,7 +107,7 @@ Crea la taula específica `invoice_before_payment_coverage` i la UNIQUE `uq_invo
 
 Efecte: dues peticions **UC-004** amb claus idempotents diferents no poden confirmar dues emissions abans de cobrar que reclamin la mateixa inscripció; el conflicte desfà tota la segona transacció. La mateixa migració fa backfill de les factures SIF preexistents marcades `EMESA_ABANS_COBRAMENT=1` a partir de `fact_rels INSCRIPCIO/ORIGIN`, i falla si el passat ja conté una doble reclamació UC-004.
 
-No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir amb variants legítimes d'altres canals (pagador dividit, USOC, grups, rectificacions). En aquesta branca, `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` implementen detecció fail-closed de cobertura fiscal prèvia; continuen pendents la matriu d'excepcions legítimes i un claim/lock compartit entre canals.
+No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè el repositori confirma variants legítimes multi-factura, especialment el curs Redsys fraccionat. `CrossChannelCoverageClassifier` + `CrossChannelCoverageRepository` i la matriu transversal ja cobreixen els casos coneguts; continua pendent un claim/lock compartit amb modes `EXCLUSIVE/ALLOCATED` i la política genèrica de split payer.
 
 ### 4.3 Tractament del conflicte
 
@@ -133,7 +133,7 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir a
 | C-03 | Contracte autenticat / anti-replay servidor-servidor | **IMPLEMENTAT AL MAIN** · timestamp + request UUID + HMAC + claim |
 | C-03b | Protecció de la pantalla intranet abans de signar/enviar el command | **IMPLEMENTADA AL MAIN** · sessió/rol vigent + CSRF |
 | C-04 | Loader servidor per IDs d'inscripció i deduplicació contra BD llegada | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentSelectionRepository` |
-| C-04b | Classificador de cobertura transversal entre canals/pagadors | **PARCIAL IMPLEMENTAT · FAIL-CLOSED:** `CrossChannelCoverageClassifier` consulta `fact_rels + factura`; bloqueja cobertura aliena com `NEEDS_REVIEW` i només permet `SAME_OPERATION` UC-004. Pendent matriu d'excepcions + claim/lock intercanal. |
+| C-04b | Classificador de cobertura transversal entre canals/pagadors | **IMPLEMENTAT FAIL-CLOSED + MATRIU TESTEJADA:** bloqueig `NEEDS_REVIEW`, reús `SAME_OPERATION`, semàntica USOC/grups/packs/fraccionament/rectificació. Pendent claim/lock intercanal + split payer genèric. |
 | C-05 | Resolver de receptor per ID intern i snapshot fiscal | **IMPLEMENTAT A LA BRANCA** · `InvoiceBeforePaymentBillingPartyRepository` |
 | C-06 | Recalculador servidor de línies i total autoritatiu | **IMPLEMENTAT PARCIALMENT A LA BRANCA** · `InvoiceBeforePaymentServerPayloadAssembler`; usa `A_PAGAR` i IVA exempt del contracte vigent, però el classificador comercial/fiscal transversal de descomptes continua pendent |
 | C-07 | Preview servidor amb fingerprint/versió abans de confirmar | **IMPLEMENTAT EN CLI + HTTP + UI** · en aquesta branca comprova també coverage UC-004 abans de retornar preview |
@@ -142,7 +142,7 @@ No s'ha aplicat una UNIQUE global sobre `fact_rels`, perquè podria interferir a
 | C-10 | Document PDF/QR per UUID/snapshot i estat READY/PENDING/ERROR | **IMPLEMENTAT BACKEND + UI UC-004** · cua, `FiscalDocumentJobProcessor`, stale recovery/lease, snapshot immutable, `VerifactuFiscalPdfRenderer`, QR AEAT, `PrivateDocumentWriter`, hash, `factura_documents READY`, polling i download amb scope UC-004; pendent E2E/normativa |
 | C-11 | Endpoint HTTP UC-004 segur | **IMPLEMENTAT AL MAIN** · `public/api/factures/before-payment.php` |
 | C-12 | E2E pantalla → SIF → document → cobrament posterior | **FALTA PROVA** |
-| C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **FALTA EXECUCIÓ** |
+| C-13 | Validar backfill de cobertura UC-004 en dades de preproducció i resoldre duplicats històrics, si n'hi ha | **GATE IMPLEMENTAT / EXECUCIÓ PENDENT** · `InvoiceBeforePaymentCoverageAuditService` + preflights detecten claims faltants, orfes i idempotència divergent |
 
 ## 6. Contracte HTTP UC-004 existent
 
