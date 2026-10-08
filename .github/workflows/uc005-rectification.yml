@@ -7,6 +7,7 @@ on:
       - "sif/src/Service/AeatRectificationMapper.php"
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Service/InternalRectificationScopeResolver.php"
+      - "sif/src/Service/InternalFiscalCorrectionScopeResolver.php"
       - "sif/src/Service/FiscalCorrectionDecisionGuard.php"
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
       - "sif/src/Service/FiscalCorrectionClassifier.php"
@@ -57,6 +58,7 @@ on:
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
+      - "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php"
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
       - "sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php"
       - "sif/tests/run-uc005-tests.php"
@@ -110,6 +112,7 @@ jobs:
           php -l sif/src/Service/ManualRectificationService.php
           php -l sif/src/Service/AeatRectificationMapper.php
           php -l sif/src/Service/InternalRectificationScopeResolver.php
+          php -l sif/src/Service/InternalFiscalCorrectionScopeResolver.php
           php -l sif/src/Service/FiscalCorrectionDecisionGuard.php
           php -l sif/src/Service/FiscalCorrectionDecisionResolver.php
           php -l sif/src/Service/FiscalCorrectionClassifier.php
@@ -153,6 +156,7 @@ jobs:
           php -l sif/tests/Integration/FiscalCorrectionIntranetProxyContractTest.php
           php -l sif/tests/Integration/Uc005PreproductionVerificationScriptTest.php
           php -l sif/tests/Integration/RectificationIntranetPreflightContractTest.php
+          php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
           php -l sif/tests/run-uc005-tests.php
 
       - name: UC-005 isolated MySQL suite
