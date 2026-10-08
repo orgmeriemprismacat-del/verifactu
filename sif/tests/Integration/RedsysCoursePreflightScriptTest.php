@@ -27,6 +27,8 @@ final class RedsysCoursePreflightScriptTest
         Assert::stringContainsString('redsys_gateway_url_https_configured', $source);
         Assert::stringContainsString('course_link_ttl_configured_and_valid', $source);
         Assert::stringContainsString("getenv('UC014_COURSE_LINK_TTL_SECONDS')", $source);
+        Assert::stringContainsString('course_intent_ttl_valid', $source);
+        Assert::stringContainsString('course_intent_ttl_seconds', $source);
         Assert::stringContainsString('legacy_db_configured', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
