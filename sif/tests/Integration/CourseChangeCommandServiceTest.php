@@ -165,6 +165,57 @@ final class CourseChangeCommandServiceTest
         Assert::same('ACADEMIC_PENDING', $fiscal['status']);
     }
 
+    public function testAcademicCompletionRequiresReplacementInvoiceOriginForTargetEnrollment(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->insertInvoice($db, 42);
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '100.00', '100.00');
+
+        $preview = $service->preview($actor, $input);
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-TEST-TARGET-COVERAGE',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Canvi de prestació',
+        ]));
+
+        $this->insertFiscalEvidence($db);
+        $service->completeFiscal($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'classification_event_uuid' => '11111111-1111-4111-8111-111111111111',
+            'rectification_invoice_uuid' => '22222222-2222-4222-8222-222222222222',
+            'replacement_invoice_uuid' => '33333333-3333-4333-8333-333333333333',
+        ]);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeAcademic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'academic_result' => ['moodle' => 'OK'],
+                ]);
+            },
+            409
+        );
+
+        $this->linkReplacementToEnrollment(
+            $db,
+            '33333333-3333-4333-8333-333333333333',
+            99
+        );
+
+        $completed = $service->completeAcademic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+            'academic_result' => ['moodle' => 'OK'],
+        ]);
+
+        Assert::same('COMPLETED', $completed['status']);
+        Assert::same(99, $completed['target_enrollment_id']);
+    }
+
     public function testSuccessiveChangeLinksPreviousCompletedEvent(): void
     {
         $db = TestDatabase::fresh();
@@ -286,6 +337,41 @@ final class CourseChangeCommandServiceTest
                 UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
              ) VALUES (?, ?, ?, ?)'
         )->execute([$paymentUuid, $uuid, '100.00', 'INVOICE_PAYMENT']);
+    }
+
+    private function linkReplacementToEnrollment(
+        \PDO $db,
+        string $uuidFactura,
+        int $idInsc
+    ): void {
+        $db->prepare(
+            'INSERT INTO factura_linia (
+                UUID_FACTURA, ORDRE, CONCEPTE, QUANTITAT, PREU_UNITARI,
+                IMPORT_BASE, BASE_IMPOSABLE, TOTAL, SOURCE_TYPE, SOURCE_ID
+             ) VALUES (?, 1, ?, 1, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuidFactura,
+            'Curs destí reemès',
+            '100.00',
+            '100.00',
+            '100.00',
+            '100.00',
+            'INSCRIPCIO',
+            $idInsc,
+        ]);
+        $lineId = (int) $db->lastInsertId();
+
+        $db->prepare(
+            'INSERT INTO fact_rels (
+                UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, ID_FACTURA_LINIA
+             ) VALUES (?, ?, ?, ?, ?)'
+        )->execute([
+            $uuidFactura,
+            'INSCRIPCIO',
+            $idInsc,
+            'ORIGIN',
+            $lineId,
+        ]);
     }
 
     private function insertFiscalEvidence(\PDO $db): void
