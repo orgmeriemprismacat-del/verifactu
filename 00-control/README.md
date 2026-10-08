@@ -36,7 +36,7 @@ Els documents `guia-xat-pont.md`, `mapa-xats.md` i `informacio-a-recuperar-del-x
 
 ## Trello
 
-Trello és la font de treball en directe. Vegeu [`trello/README.md`](trello/README.md).
+Trello és la font de treball en directe. Vegeu [`07-integracions/trello/README.md`](07-integracions/trello/README.md).
 
 Regla de traçabilitat recomanada:
 
@@ -80,3 +80,7 @@ La [migració de governança i planificació](03-inventaris/migracio-governanca-
 ## Lot de preservació històrica
 
 Els fitxers de recuperació del xat antic, la checklist datada de setembre i l'inventari històric de fonts s'han reubicat mantenint un pont d'enllaç a les rutes originals. [Registre de migració i hashes](03-inventaris/migracio-historic-i-fonts-2026-10-08.md).
+
+### Migració de la documentació Trello
+
+Els 13 documents Markdown de Trello es consulten ara des de [`07-integracions/trello/`](07-integracions/trello/README.md). Els scripts de `trello-import/` encara no s'han traslladat. [Inventari SHA del lot](03-inventaris/migracio-trello-documental-2026-10-08.md).
