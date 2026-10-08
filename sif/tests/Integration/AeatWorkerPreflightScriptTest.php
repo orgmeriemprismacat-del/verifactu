@@ -49,6 +49,10 @@ final class AeatWorkerPreflightScriptTest
             "\$submissionEnvironment = \$mode === 'production' ? 'production' : 'preproduction';",
             $source
         );
+        Assert::stringContainsString(
+            "\$submissionReleaseId = \$mode === 'production'",
+            $source
+        );
 
         if (str_contains($source, "getenv('SIF_ENV') !== 'preproduction'")) {
             Assert::fail('AEAT test sending must not require the application environment to be preproduction');
