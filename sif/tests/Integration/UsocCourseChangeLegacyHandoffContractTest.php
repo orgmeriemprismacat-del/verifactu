@@ -18,11 +18,20 @@ final class UsocCourseChangeLegacyHandoffContractTest
         $ui = file_get_contents(
             $root . '/codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js'
         );
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
         $handoff = file_get_contents(
             $root . '/sif/src/Service/UsocCourseChangeLegacyHandoffService.php'
         );
 
-        if ($controller === false || $prepare === false || $ui === false || $handoff === false) {
+        if (
+            $controller === false
+            || $prepare === false
+            || $ui === false
+            || $intranet === false
+            || $handoff === false
+        ) {
             Assert::fail('Could not read UC-013 course-change handoff files');
         }
 
@@ -36,6 +45,23 @@ final class UsocCourseChangeLegacyHandoffContractTest
         Assert::stringContainsString("'0.00'", $controller);
         Assert::stringContainsString('$targetStudentTotal', $controller);
         Assert::stringContainsString('$obsUsoc', $controller);
+
+        Assert::stringContainsString(
+            '$sifSeparateTargetIdPag = false)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'if ( $sifManaged && $sifSeparateTargetIdPag )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$idPagBD = $conWeb->reserveIdPag();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '"updInscCanviCurs"\t\t=> "UPDATE inscripcions SET PAGAMENT = 0',
+            $intranet
+        );
 
         $academic = strpos($controller, 'realitzarCanviCurs_modalCanviCurs(');
         $binding = strpos($controller, 'bindCourseChangeDestination(', $academic ?: 0);
