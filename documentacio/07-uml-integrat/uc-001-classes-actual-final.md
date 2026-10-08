@@ -1,6 +1,6 @@
 # UC-001 · Classes ACTUAL / FINAL
 
-**Base:** `main` reauditat el 2026-10-02 i reconciliació canònica `audit/uc-001-reconciled-2026-10-03` / PR #145.
+**Base:** `main` reauditat fins al 2026-10-07. PR #145/#178 integrades; mapper fiscal central integrat via #186/#187; F-112 aïllat a PR #207.
 
 ## 1. ACTUAL
 
@@ -17,7 +17,9 @@ class FiscalSequenceRepository { +next(db,series,year) int }
 class InvoiceRepository { +findByIdempotencyKey(db,key,forUpdate) array
 +lockChainState(db) array
 +createInvoiceGraph(db,payload,seq,chainState) array }
-class RegistrationSnapshot { +invoice(db,chain,payload,number,issuedAt) array }
+class FiscalSnapshotFactory { +freeze(payload,invoiceNumber,issuedAt) array }
+class FiscalMapper { +map(snapshot) array }
+class RegistrationSnapshot { +invoice(db,chain,fiscalSnapshot,generatedAt) array }
 class RecordFactory { +freeze(type,header,fields,previous,generatedAt) array }
 class RecordHash { +calculate(type,record) string }
 class HashCalculator { +calculate(payload,previousHash) string }
@@ -41,13 +43,15 @@ InvoiceService --> OperationalEventRepository
 InvoiceService --> SifAuditEventRepository
 InvoiceService --> CommercialOperationRepository : link opcional operació-factura
 InvoiceRepository --> OperationLineInvoiceLinkRepository : línia comercial-factura
+InvoiceRepository --> FiscalSnapshotFactory : congela snapshot fiscal
 InvoiceRepository --> RegistrationSnapshot
-RegistrationSnapshot --> RecordFactory
+RegistrationSnapshot --> FiscalMapper : única autoritat AEAT nativa
+FiscalMapper --> RecordFactory
 RecordFactory --> RecordHash
 InvoiceRepository --> HashCalculator
 ```
 
-**Límits ACTUAL:** l'autenticador acredita petició interna i anti-replay; el resolver comprova rol; la policy impedeix bypass Redsys/UC-004 i fixa actor/emissor servidor al generic endpoint. `InvoiceService` retorna projecció d’estats, persisteix events i, si rep `uuid_operation`, enllaça l'operació comercial transaccionalment. `InvoiceRepository` persisteix `factura_registre_control` i materialitza `operation_line_invoice_link` quan existeix `uuid_operation_line`; a la revalidació 04/10 també valida que la línia pertanyi al mateix `uuid_operation` i que el seu import net coincideixi amb la línia fiscal. `HashCalculator` i `RecordHash` són empremtes diferents.
+**Límits ACTUAL:** l'autenticador acredita petició interna i anti-replay; el resolver comprova rol; la policy impedeix bypass Redsys/UC-004. El caller no pot aportar `aeat_fields`, `aeat_header` ni `aeat`: `FiscalSnapshotFactory` congela les dades fiscals i la identitat runtime, i `Aeat\\FiscalMapper` és l'única autoritat que construeix l'estructura AEAT nativa. `InvoiceService` retorna projecció d’estats, persisteix events i, si rep `uuid_operation`, enllaça l'operació comercial transaccionalment. `InvoiceRepository` persisteix `factura_registre_control` i materialitza `operation_line_invoice_link` quan existeix `uuid_operation_line`; valida que la línia pertanyi al mateix `uuid_operation` i que el seu import net coincideixi amb la línia fiscal. `HashCalculator` i `RecordHash` són empremtes diferents.
 
 ## 1.1. Frontera intranet ACTUAL relacionada
 
@@ -114,20 +118,24 @@ classDiagram
 direction LR
 class CommercialOperationCoverageGuard { <<PARCIAL>>
 +assertIssueAllowed(operation,payload) }
-class ServerFiscalSnapshotAssembler { <<PENDENT>>
-+build(operation,issuerConfig) array }
+class FiscalSnapshotFactory { <<IMPLEMENTAT #186>>
++freeze(payload,invoiceNumber,issuedAt) array }
+class FiscalMapper { <<IMPLEMENTAT #186>>
++map(snapshot) array }
 class CommercialOperationRepository { <<IMPLEMENTAT core>> }
 class CommercialOperationLineFactory { <<PENDENT transversal>> }
 class InvoiceService
 class InvoiceRepository
 
 CommercialOperationCoverageGuard --> InvoiceService : abans de numerar
-ServerFiscalSnapshotAssembler --> InvoiceService : snapshot oficial
+InvoiceService --> InvoiceRepository
+InvoiceRepository --> FiscalSnapshotFactory : snapshot immutable
+FiscalSnapshotFactory --> FiscalMapper : mapping AEAT central
 CommercialOperationLineFactory --> InvoiceService : línies comercials tots els productes
 InvoiceService --> CommercialOperationRepository : operació origen
 ```
 
-**No acreditat:** implementació completa del diagrama FINAL, prova AEAT productiva ni desplegament.
+**No acreditat:** coverage comercial transversal, operació/línies autoritatives per tots els productes, prova AEAT real de preproducció ni desplegament. El mapper fiscal central ja no és una peça FINAL pendent.
 
 ## 3. Revalidació 03/10
 

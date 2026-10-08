@@ -1,6 +1,6 @@
 # UC-01 · Emetre o reutilitzar una factura — fitxa i UML integrats
 
-**Estat:** nucli d'emissió reauditat sobre `main` el 2026-10-02. La branca de hardening afegeix autenticació/autorització al punt d'entrada genèric, coherència monetària i vincle origen→línia quan és unívoc; les garanties comercials/AEAT pendents continuen explicitades. **Relacions:** UC-04 (abans de cobrar), UC-05 (rectificativa), UC-14/15/16/17 (orígens de venda), UC-02 (pagament sobre factura existent), UC-09/54/77 (remissió AEAT).
+**Estat:** revalidat fins al 07/10/2026. Nucli d'emissió/reús i invariants F-110/F-111 integrats; mapper fiscal central #186/#187 integrat; F-112 (doble mapper executable) aïllat i corregit a PR #207, pendent del seu CI final. **Relacions:** UC-04 (abans de cobrar), UC-05 (rectificativa), UC-14/15/16/17 (orígens de venda), UC-02 (pagament sobre factura existent), UC-09/54/77 (remissió AEAT).
 
 ## 1. Fitxa del cas d'ús
 
@@ -419,7 +419,7 @@ El nucli d'UC-001 accepta ara `uuid_operation` validat i el vincula transacciona
 
 Per al flux Alumne PrisMa, `PrismaStudentCourseCheckoutService` crea/reutilitza una `commercial_operation_line` a partir del snapshot trusted de preu/impost, congela `operation.line_uuid` a l'intent, `LegacyCourseInvoicePayloadBuilder` el propaga i `InvoiceRepository` crea `operation_line_invoice_link`. La prova d'integració cobreix la cadena checkout → intent → callback validat → factura → operació → línia de factura.
 
-Aquesta cobertura **no és encara universal**: pack, grup, regal, USOC, manual i altres fluxos que no creen una operació/línia comercial autoritativa continuen marcats com a FINAL pendent. Igualment, `aeat_fields` continua sent fail-closed en entorns qualificats però falta un assembler fiscal transversal server-side.
+Aquesta cobertura **no és encara universal**: pack, grup, regal, USOC, manual i altres fluxos que no creen una operació/línia comercial autoritativa continuen marcats com a FINAL pendent. El mapper fiscal transversal server-side ja existeix via #186: el caller no pot aportar estructures AEAT natives i el SIF congela/mapeja el snapshot centralment.
 
 
 ## 7. Revalidació 04/10/2026 — base final `main@53975091…`
@@ -433,7 +433,7 @@ La fotografia exhaustiva actual és [UC-001 · Revalidació 04/10](uc-001-revali
 
 ### 7.2. Evolució AEAT posterior a #145
 
-L'ACTUAL inclou `FiscalQueueProcessor`, intents d'enviament amb evidence id/response hash, estat `UNCERTAIN` i reconciliació des d'evidència privada verificada. Aquesta evolució redueix el deute de gestió d'incertesa, però **no resol F-109**: els builders encara necessiten un assembler server-side transversal del snapshot AEAT.
+L'ACTUAL inclou `FiscalQueueProcessor`, intents d'enviament amb evidence id/response hash, estat `UNCERTAIN` i reconciliació des d'evidència privada verificada. **F-109 queda supersedit/resolt al core per #186** amb `FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot`; resta l'acceptació E2E de preproducció.
 
 ### 7.3. Estat de les superfícies
 
@@ -447,6 +447,16 @@ L'ACTUAL inclou `FiscalQueueProcessor`, intents d'enviament amb evidence id/resp
 ### 7.4. Criteri actual
 
 **Documentat:** sí.  
-**Implementat core:** sí, amb F-110/F-111 corregides en aquesta branca.  
-**Verificat:** #145 té evidència específica integrada; les proves noves 04/10 necessiten el gate CI del head.  
-**Pendent:** preproducció, F-107 any fiscal, F-109 assembler AEAT, coverage comercial transversal i extensió d'operació/línies a tots els callers.
+**Implementat core:** sí; F-110/F-111 estan integrades i verificades via #178.  
+**Verificat:** #178, #186 i #187 tenen gates SIF/MySQL exitosos en els seus heads.  
+**Pendent:** F-112 a PR #207 fins a CI verd, preproducció, F-107 any fiscal, coverage comercial transversal i extensió d'operació/línies a tots els callers.
+
+## 8. Revalidació 07/10/2026 — mapper fiscal únic
+
+Després de fusionar #186 i #187, `InvoiceService` encara invocava `Service\\AeatFiscalMapper::sealAndMap()` abans d'entrar al repositori, mentre `FiscalSnapshotFactory` prohibeix `aeat_fields`, `aeat_header` i `aeat` aportats al payload. Amb identitat AEAT completa en un entorn qualificat, aquesta coexistència podia convertir-se en una incompatibilitat de runtime.
+
+La PR #207 elimina la crida intermèdia i deixa un únic pipeline canònic:
+
+`InvoicePayloadValidator -> InvoiceService -> InvoiceRepository -> FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot -> RecordFactory`.
+
+La prova `IssueInvoiceTest::testQualifiedEnvironmentBuildsOfficialSnapshotServerSide` cobreix PREPRODUCTION amb identitat AEAT completa i verifica que el registre oficial es construeix server-side sense estructures natives aportades pel caller. F-112 només passarà a **VERIFICAT** quan el CI del head final #207 sigui verd.

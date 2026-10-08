@@ -1,5 +1,7 @@
 # UC-001 · Revalidació exhaustiva contra `main` — 2026-10-04
 
+> **SUPERSEDIT PER LA REVALIDACIÓ 07/10/2026:** aquest document es conserva com a evidència històrica del tall anterior. Per a l'estat canònic actual d'UC-001, inclòs el mapper fiscal central #186/#187 i F-112/PR #207, vegeu [uc-001-revalidacio-2026-10-07.md](uc-001-revalidacio-2026-10-07.md).
+
 **Repositori:** `orgmeriemprismacat-del/verifactu`  
 **Base auditada inicialment:** `main@464cd16f9b3bb317ec1425cf55d3ba42d1276dd6`  
 **Base final reconciliada:** `main@539750918b48d6c861d233237f26edc7563b3130`  

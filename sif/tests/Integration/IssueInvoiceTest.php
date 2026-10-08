@@ -78,6 +78,80 @@ final class IssueInvoiceTest
         }
     }
 
+    public function testInvoiceServiceDoesNotExecuteDeprecatedLegacyFiscalMapper(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/InvoiceService.php');
+        if ($source === false) {
+            Assert::fail('Could not load InvoiceService source for fiscal mapper contract');
+        }
+
+        Assert::same(false, str_contains($source, '->sealAndMap('));
+        Assert::same(false, str_contains($source, 'new AeatFiscalMapper('));
+        Assert::stringContainsString('createInvoiceGraph(', $source);
+    }
+
+    public function testQualifiedEnvironmentBuildsOfficialSnapshotServerSide(): void
+    {
+        $environment = [
+            'SIF_ENV' => 'preproduction',
+            'SIF_ISSUER_NIF' => 'G12345678',
+            'SIF_ISSUER_NAME' => 'Associacio PrisMa Test',
+            'SIF_AEAT_SYSTEM_NAME' => 'SIF PrisMa',
+            'SIF_AEAT_SYSTEM_ID' => 'PM',
+            'SIF_AEAT_SYSTEM_VERSION' => '1.0.0-test',
+            'SIF_AEAT_INSTALLATION_ID' => 'TEST-01',
+        ];
+        $previous = [];
+
+        foreach ($environment as $name => $value) {
+            $previous[$name] = getenv($name);
+            putenv($name . '=' . $value);
+        }
+
+        try {
+            $db = TestDatabase::fresh();
+            $service = $this->makeService($db);
+            $payload = Fixtures::invoicePayload([
+                'idempotency_key' => 'INTRANET|AEAT|SERVER-SIDE-MAPPER',
+                'source_channel' => 'INTRANET',
+            ]);
+
+            Assert::same(false, array_key_exists('aeat_fields', $payload));
+            Assert::same(false, array_key_exists('aeat_header', $payload));
+
+            $result = $service->issueInvoice($payload);
+            Assert::same(true, $result['ok']);
+
+            $stored = json_decode(
+                (string) $db->query(
+                    'SELECT PAYLOAD_JSON FROM factura_registres ORDER BY FISCAL_ORDER LIMIT 1'
+                )->fetchColumn(),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            Assert::same('RegistroAlta', $stored['aeat']['type']);
+            Assert::same('G12345678', $stored['aeat']['header']['ObligadoEmision']['NIF']);
+            Assert::same('PM', $stored['aeat']['record']['SistemaInformatico']['IdSistemaInformatico']);
+            Assert::same(true, is_array($stored['fiscal_snapshot'] ?? null));
+            Assert::matchesRegularExpression(
+                '/^[0-9a-f]{64}$/',
+                (string) ($stored['fiscal_snapshot_sha256'] ?? '')
+            );
+            Assert::same(false, array_key_exists('aeat_fields', $stored));
+            Assert::same(false, array_key_exists('aeat_header', $stored));
+        } finally {
+            foreach ($previous as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
+            }
+        }
+    }
+
     public function testIssueInvoiceCreatesFiscalRecordAndQueue(): void
     {
         $db = TestDatabase::fresh();

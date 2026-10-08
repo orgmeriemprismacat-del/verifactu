@@ -37,13 +37,13 @@ final class InvoiceService
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
-        $this->aeatFiscalMapper ??= new AeatFiscalMapper();
+        // BC only: legacy mapper constructor argument is retained but never used.
+        // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
         $payload = $this->validator->validate($payload);
-        $payload = $this->aeatFiscalMapper->sealAndMap($payload);
 
         if ($this->requiresBeforePaymentCoverage($payload) && $this->beforePaymentCoverage === null) {
             throw new \RuntimeException(

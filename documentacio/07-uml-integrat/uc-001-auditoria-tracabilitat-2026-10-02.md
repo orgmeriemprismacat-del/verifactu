@@ -1,5 +1,7 @@
 # UC-001 · Auditoria i traçabilitat — 2026-10-02
 
+> **SUPERSEDIT PER LA REVALIDACIÓ 07/10/2026:** aquest document es conserva com a evidència històrica del tall anterior. Per a l'estat canònic actual d'UC-001, inclòs el mapper fiscal central #186/#187 i F-112/PR #207, vegeu [uc-001-revalidacio-2026-10-07.md](uc-001-revalidacio-2026-10-07.md).
+
 **Base de reconciliació:** `main` `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`. El `main` ha avançat amb canvis Redsys, pack, configuració i workflows; les superfícies que intersequen UC-001 s’han revalidat i el PR es manté mergeable.
 
 ## 1. Resultat executiu

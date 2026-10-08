@@ -20,18 +20,19 @@ A-->>API: actor_id + rols
 API->>R: resolve(actor)
 R-->>API: scope issue
 API->>P: prepare(payload,actor)
-P-->>API: actor + emissor + SistemaInformatico server-side
+P-->>API: actor + policy; sense estructures AEAT natives del caller
 API->>S: issueInvoice(payload)
 S->>V: validate(payload)
-V-->>S: estructura + sumes coherents
-S->>S: si PREPROD/PROD, exigir aeat_fields
+V-->>S: estructura + sumes coherents; aeat_fields/header/aeat prohibits
 S->>DB: BEGIN + lock idempotència
 alt factura existent equivalent
  S->>DB: recuperar factura
  S-->>API: resultat reutilitzat
 else factura nova
- S->>DB: numeració + cadena + factura/línies/registre/control/cua/relacions
- Note over S,DB: ID_FACTURA_LINIA si origen unívoc
+ S->>DB: numeració + lock cadena
+ S->>DB: factura/línies + snapshot fiscal immutable + mapping AEAT central
+ S->>DB: registre/control/cua/relacions
+ Note over S,DB: FiscalSnapshotFactory -> Aeat\\FiscalMapper -> RegistrationSnapshot; ID_FACTURA_LINIA si origen unívoc
  opt payment inicial no Redsys
   S->>S: exigir movement_date explícita i estable
   alt data absent/buida
@@ -92,27 +93,31 @@ W->>Q: PROCESSED
 
 **Cas Alumne PrisMa:** el checkout trusted crea/reutilitza `commercial_operation_line`, congela `operation.line_uuid` al snapshot de l'intent i el builder de curs el propaga fins a la línia de factura. Els intents legacy sense operació comercial continuen funcionant sense inventar-ne una.
 
-## 3. ACTUAL — branca AEAT condicional
+## 3. ACTUAL — snapshot fiscal i mapping AEAT central
 
 ```mermaid
 sequenceDiagram
 autonumber
 participant S as InvoiceService
 participant IR as InvoiceRepository
+participant FS as FiscalSnapshotFactory
+participant FM as Aeat::FiscalMapper
 participant RS as RegistrationSnapshot
 participant RF as RecordFactory
 participant DB as factura_registres/fiscal_queue
-S->>IR: createInvoiceGraph
-IR->>RS: invoice(chain,payload,number,issuedAt)
-alt sense aeat_fields
- RS-->>IR: null
-else amb aeat_fields
- RS->>RF: freeze RegistroAlta
- RF-->>RS: snapshot AEAT
- RS-->>IR: aeat
-end
-IR->>DB: persistir registre + cua
+S->>IR: createInvoiceGraph(payload, seq, chain)
+IR->>FS: freeze(payload, numVisible, issuedAt)
+FS-->>IR: fiscal_snapshot immutable + identitat runtime
+IR->>RS: invoice(db, chain, fiscal_snapshot, issuedAt)
+RS->>FM: map(fiscal_snapshot)
+FM-->>RS: aeat_header + aeat_fields natius
+RS->>RF: freeze RegistroAlta
+RF-->>RS: registre AEAT encadenat
+RS-->>IR: aeat
+IR->>DB: persistir fiscal_snapshot + hash + registre + cua
 ```
+
+**Regla actual:** el caller no pot aportar `aeat_fields`, `aeat_header` ni `aeat`. En entorns qualificats la identitat d'emissor/productor/SIF és obligatòria i es pren del runtime abans de persistir.
 
 ## 4. ACTUAL — `alumnes-factura.php`: consulta SIF i mutació llegada protegida
 
@@ -180,7 +185,8 @@ autonumber
 actor C as Canal autoritzat
 participant G as CoverageGuard
 participant O as CommercialOperation
-participant F as FiscalSnapshotAssembler
+participant FS as FiscalSnapshotFactory
+participant FM as Aeat::FiscalMapper
 participant S as InvoiceService
 C->>G: ordre + expected version
 G->>O: lock i cobertura
@@ -189,14 +195,15 @@ alt equivalent
 else conflicte
  G-->>C: CONFLICT
 else facturable
- G->>F: snapshot fiscal servidor
- F->>S: payload immutable
+ G->>S: ordre comercial validada
  S->>S: emetre/reutilitzar
+ S->>FS: congelar snapshot fiscal
+ FS->>FM: mapping AEAT central
  S-->>C: resultat amb estats
 end
 ```
 
-La seqüència FINAL continua pendent només en la cobertura comercial transversal i l’assembler fiscal servidor complet; la traça i la resposta d’estats ja formen part de l’ACTUAL.
+La seqüència FINAL continua pendent en la cobertura comercial transversal i la creació d'operació/línies autoritatives per tots els productes. El snapshot fiscal i el mapping AEAT server-side ja formen part de l'ACTUAL via #186; PR #207 elimina la capa de mapping duplicada detectada a F-112.
 
 ## 7. Evidència 03/10
 
