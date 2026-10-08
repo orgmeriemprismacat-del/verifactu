@@ -610,6 +610,41 @@ final class CourseChangeCommandServiceTest
         ]);
         Assert::same('ECONOMIC_PENDING', $fiscal['status']);
 
+        $this->insertAlternativeTargetInvoice($db, '120.00');
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'target_invoice_uuid' =>
+                        '44444444-4444-4444-8444-444444444444',
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            'ECONOMIC_PENDING',
+            (string) $db->query(
+                "SELECT STATUS FROM course_change_event
+                 WHERE UUID_EVENT = " . $db->quote(
+                    (string) $confirmed['uuid_event']
+                )
+            )->fetchColumn()
+        );
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM fact_rels
+                 WHERE UUID_FACTURA =
+                    '44444444-4444-4444-8444-444444444444'
+                   AND SOURCE_TYPE = 'INSCRIPCIO'
+                   AND SOURCE_ID = 99"
+            )->fetchColumn()
+        );
+
         $economic = $service->completeEconomic($actor, [
             'uuid_event' => $confirmed['uuid_event'],
             'target_enrollment_id' => 99,
@@ -1097,6 +1132,58 @@ final class CourseChangeCommandServiceTest
             $uuid,
             '100.00',
             'INVOICE_PAYMENT',
+        ]);
+    }
+
+    private function insertAlternativeTargetInvoice(
+        \PDO $db,
+        string $total
+    ): void {
+        $db->prepare(
+            'INSERT INTO factura (
+                UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT,
+                NUM_SEQ, NUM_VISIBLE, TIPUS_FACTURA, DATA_EMISSIO,
+                ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT,
+                BILLING_NOM_RAO, BILLING_NIF_CIF,
+                IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                SOURCE_CHANNEL, CREATED_BY
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '44444444-4444-4444-8444-444444444444',
+            'UC071-ALTERNATIVE-TARGET',
+            'A',
+            2026,
+            74,
+            'A2026/000074',
+            'F1',
+            '2026-10-04 10:03:00',
+            'PENDING',
+            'ISSUED',
+            'PENDING',
+            'Client Test',
+            '12345678Z',
+            $total,
+            $total,
+            $total,
+            'TEST',
+            'test',
+        ]);
+
+        $db->prepare(
+            'INSERT INTO factura_linia (
+                UUID_FACTURA, ORDRE, CONCEPTE, QUANTITAT,
+                PREU_UNITARI, IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                SOURCE_TYPE, SOURCE_ID
+             ) VALUES (?, 1, ?, 1, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            '44444444-4444-4444-8444-444444444444',
+            'Factura alternativa no autoritzada',
+            $total,
+            $total,
+            $total,
+            $total,
+            'COURSE_CHANGE',
+            42,
         ]);
     }
 
