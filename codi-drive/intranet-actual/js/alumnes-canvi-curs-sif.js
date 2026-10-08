@@ -496,7 +496,7 @@
 
         box.append(
             $('<div>', {'class': 'alert alert-warning mt-3 mb-0'})
-                .text('Ordre executable: confirmació → event → moviment econòmic → efecte fiscal → acadèmic/Moodle → comunicacions. Si l’efecte fiscal queda pendent, no es modifica ni la inscripció ni Moodle.')
+                .text('Ordre executable: confirmació → event → efecte fiscal si cal → execució econòmica UC-006 → acadèmic/Moodle → comunicacions. Si fiscal o economia queden pendents, no es modifica ni la inscripció origen ni Moodle.')
         );
         body.append(box);
     }
