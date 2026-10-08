@@ -54,15 +54,113 @@ final class CourseIntentSnapshotValidator
         }
 
         $coverageCapacity = $inscription['A_PAGAR'] ?? $inscription['a_pagar'] ?? null;
-        if (!is_numeric($coverageCapacity) || (float) $coverageCapacity <= 0) {
-            throw SifException::validation(
-                'Redsys course snapshot requires positive inscription.A_PAGAR as legacy coverage upper bound'
-            );
-        }
-        $coverageCapacity = number_format((float) $coverageCapacity, 2, '.', '');
-        if ((float) $paymentAmount - (float) $coverageCapacity > 0.01) {
+        $coverageCapacityCents = $this->moneyCents(
+            $coverageCapacity,
+            'inscription.A_PAGAR',
+            true
+        );
+        $paymentAmountCents = $this->moneyCents(
+            $paymentAmount,
+            'payment.amount',
+            true
+        );
+        if ($paymentAmountCents > $coverageCapacityCents) {
             throw SifException::conflict(
                 'Redsys course payment amount exceeds inscription.A_PAGAR upper bound'
+            );
+        }
+
+        $coverage = $snapshot['coverage'] ?? null;
+        if (!is_array($coverage)) {
+            throw SifException::validation(
+                'Redsys course snapshot requires versioned coverage context'
+            );
+        }
+        if (trim((string) ($coverage['version'] ?? '')) !== 'COURSE_ORIGIN_V1') {
+            throw SifException::validation('Unsupported Redsys course coverage context version');
+        }
+        if (strtoupper(trim((string) ($coverage['source_type'] ?? ''))) !== 'INSCRIPCIO') {
+            throw SifException::validation('Redsys course coverage source type must be INSCRIPCIO');
+        }
+        if ($this->positiveInt($coverage['source_id'] ?? null, 'coverage.source_id') !== $inscriptionId) {
+            throw SifException::conflict(
+                'Redsys course coverage source does not match inscription ID'
+            );
+        }
+
+        $contractTotalCents = $this->moneyCents(
+            $coverage['contract_total'] ?? null,
+            'coverage.contract_total',
+            true
+        );
+        $paidBeforeCents = $this->moneyCents(
+            $coverage['paid_before'] ?? null,
+            'coverage.paid_before'
+        );
+        $pendingBeforeCents = $this->moneyCents(
+            $coverage['pending_before'] ?? null,
+            'coverage.pending_before',
+            true
+        );
+        $fractional = $this->boolean(
+            $coverage['fractional'] ?? null,
+            'coverage.fractional'
+        );
+
+        if ($contractTotalCents !== $coverageCapacityCents) {
+            throw SifException::conflict(
+                'Redsys course coverage contract total does not match inscription.A_PAGAR'
+            );
+        }
+        if ($paidBeforeCents > $contractTotalCents
+            || $pendingBeforeCents !== $contractTotalCents - $paidBeforeCents
+        ) {
+            throw SifException::conflict(
+                'Redsys course coverage pending balance is inconsistent'
+            );
+        }
+        if ($paymentAmountCents > $pendingBeforeCents) {
+            throw SifException::conflict(
+                'Redsys course payment amount exceeds frozen pending balance'
+            );
+        }
+
+        foreach ([
+            'contract_total' => $contractTotalCents,
+            'paid_before' => $paidBeforeCents,
+            'pending_before' => $pendingBeforeCents,
+        ] as $field => $expectedCents) {
+            $actualCents = $this->moneyCents(
+                $payment[$field] ?? null,
+                'payment.' . $field,
+                $field !== 'paid_before'
+            );
+            if ($actualCents !== $expectedCents) {
+                throw SifException::conflict(
+                    'Redsys course payment and coverage context differ for ' . $field
+                );
+            }
+        }
+
+        $paymentFractional = $this->boolean(
+            $payment['fractional'] ?? null,
+            'payment.fractional'
+        );
+        if ($paymentFractional !== $fractional) {
+            throw SifException::conflict(
+                'Redsys course payment and coverage fractional flags differ'
+            );
+        }
+
+        $expectedCoverageMode = ($fractional
+            || $paidBeforeCents > 0
+            || $paymentAmountCents < $contractTotalCents)
+            ? 'ALLOCATED'
+            : 'EXCLUSIVE';
+        $coverageMode = strtoupper(trim((string) ($coverage['mode'] ?? '')));
+        if ($coverageMode !== $expectedCoverageMode) {
+            throw SifException::conflict(
+                'Redsys course coverage mode does not match frozen payment context'
             );
         }
 
@@ -91,6 +189,40 @@ final class CourseIntentSnapshotValidator
         if (abs(((float) $base - (float) $amount) - (float) $paymentAmount) > 0.01) {
             throw SifException::conflict('Redsys course discount snapshot does not match payment amount');
         }
+    }
+
+    private function moneyCents(
+        mixed $value,
+        string $field,
+        bool $positive = false
+    ): int {
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
+            throw SifException::validation('Invalid Redsys course ' . $field);
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+        if ($positive && $cents <= 0) {
+            throw SifException::validation('Invalid Redsys course ' . $field);
+        }
+
+        return $cents;
+    }
+
+    private function boolean(mixed $value, string $field): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if ($value === 0 || $value === '0') {
+            return false;
+        }
+        if ($value === 1 || $value === '1') {
+            return true;
+        }
+
+        throw SifException::validation('Invalid Redsys course ' . $field);
     }
 
     private function positiveInt(mixed $value, string $field): int
