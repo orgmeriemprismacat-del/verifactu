@@ -20,7 +20,8 @@ $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATE
 $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
 $checkoutUrl = trim((string) getenv('UC014_COURSE_CHECKOUT_URL'));
 $checkoutSecret = (string) getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
-$courseIntentTtl = (int) (($config['redsys']['course_intent_ttl_seconds'] ?? 0));
+$courseIntentTtlRaw = trim((string) getenv('SIF_REDSYS_COURSE_INTENT_TTL_SECONDS'));
+$courseIntentTtl = ctype_digit($courseIntentTtlRaw) ? (int) $courseIntentTtlRaw : 0;
 $courseLinkTtlRaw = trim((string) getenv('UC014_COURSE_LINK_TTL_SECONDS'));
 $courseLinkTtl = ctype_digit($courseLinkTtlRaw) ? (int) $courseLinkTtlRaw : 0;
 $legacyLinkV1CompatUntil = trim((string) getenv('UC014_LEGACY_LINK_V1_COMPAT_UNTIL'));
@@ -112,7 +113,7 @@ $checks = [
         && hash_equals($expectedPayHost, $checkoutHost),
     'course_checkout_hmac_secret_configured' => strlen($checkoutSecret) >= 32,
     'course_link_ttl_configured_and_valid' => $courseLinkTtl >= 300 && $courseLinkTtl <= 31536000,
-    'course_intent_ttl_valid' => $courseIntentTtl >= 300 && $courseIntentTtl <= 86400,
+    'course_intent_ttl_configured_and_valid' => $courseIntentTtl >= 300 && $courseIntentTtl <= 86400,
     'legacy_link_v1_compat_disabled_for_cutover' => !$courseCutoverEnabled || !$legacyLinkV1CompatActive,
     'cutover_configuration_consistent' => !$courseCutoverEnabled
         || ($callbackUrl !== '' && str_starts_with($callbackUrl, 'https://')),
