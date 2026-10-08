@@ -45,8 +45,35 @@ final class EnrollmentFundMovementRepository
         $stmt->execute([$uuidFactura, $idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
+        if (count($rows) === 1) {
+            return $rows[0];
+        }
+        if (count($rows) > 1) {
+            throw SifException::conflict(
+                'Expected exactly one direct invoice line for enrollment allocation'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT fl.ID, fl.ORDRE, fl.TOTAL
+             FROM fact_rels fr
+             JOIN factura_linia fl
+               ON fl.ID = fr.ID_FACTURA_LINIA
+              AND fl.UUID_FACTURA = fr.UUID_FACTURA
+             WHERE fr.UUID_FACTURA = ?
+               AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fr.SOURCE_ID = ?
+               AND fr.ID_FACTURA_LINIA IS NOT NULL
+             ORDER BY fr.ID
+             FOR UPDATE"
+        );
+        $stmt->execute([$uuidFactura, $idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
         if (count($rows) !== 1) {
-            throw SifException::conflict('Expected exactly one invoice line for enrollment allocation');
+            throw SifException::conflict(
+                'Expected exactly one invoice line attribution for enrollment allocation'
+            );
         }
 
         return $rows[0];
