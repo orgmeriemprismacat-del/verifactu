@@ -29,9 +29,12 @@ Existeixen:
 - `CourseChangePreviewService`;
 - `CourseChangeEconomicPlanner`;
 - `CourseChangeCommandService`;
-- `CourseChangeRepository`.
+- `CourseChangeEconomicExecutionService`;
+- `CourseChangeFundReconciliationService`;
+- `CourseChangeRepository`;
+- `OperationalEventRepository`.
 
-Aquest conjunt implementa preview, fingerprint, decisió, persistència immutable, gate fiscal, fase acadèmica i comunicacions. Però `CourseChangeCommandService` encara **no injecta** `ManualRefundService`, `CreditBalanceService` ni `EnrollmentFundMovementRepository` per materialitzar tots els moviments planificats. Per tant, `course_change_economic_movement` és avui registre de decisió/orquestració, no prova suficient de l'efecte econòmic real per a `REFUND_EXCESS`, `CREATE_CREDIT_EXCESS`, `APPLY_CREDIT` o `REALLOCATE_COLLECTED_FUNDS`.
+Aquest conjunt implementa preview, fingerprint, decisió, persistència immutable, gate fiscal, `ECONOMIC_PENDING`, execució econòmica, reconciliació del ledger, fase acadèmica i comunicacions. `course_change_economic_movement` conserva la decisió com a `PLANNED` fins que `CourseChangeEconomicExecutionService` materialitza `REALLOCATE_COLLECTED_FUNDS`, `REFUND_EXCESS`, `CREATE_CREDIT_EXCESS` o `APPLY_CREDIT`; només després passa a `COMMITTED`. L'execució deixa també `operational_event` amb snapshots abans/després. `APPLY_CREDIT` continua condicionat a una factura SIF destí única i atribuïble.
 
 ### Titularitat
 
