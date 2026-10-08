@@ -38,6 +38,8 @@ El menú només controla visibilitat. L'autorització efectiva continua sent del
 
 ## 3. Preflight read-only executable
 
+Abans del preflight de menú, executar també `preflight-sif-verifactu-bridge.php` i exigir `ok=true`: valida que la intranet-pre apunta a `pay-pre`, que paths i secrets de signatura estan configurats i que la superfície UC-008 continua same-origin. Aquest control és read-only i no substitueix la consulta de la BD del menú.
+
 A **intranet-pre.prisma.cat**, des de l'arrel on existeix `parametres-connexio-intranet.php`:
 
 ```bash
