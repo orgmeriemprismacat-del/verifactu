@@ -173,6 +173,8 @@ class SifRedsysCourseIntentClient {
 class RedsysCoursePaymentIntentService {
   <<EXISTENT>>
   +create(sifDb,legacyDb,input) array
+  -resolveCourseIntentIdentity(db,sourceId,order,expiresAt) array
+  -newIntentExpiry(input) string
   -withCourseSourceLock(db,sourceId,callback) array
 }
 
@@ -262,7 +264,7 @@ class EnrollmentFundMovementRepository {
 
 SifRedsysCourseIntentClient --> RedsysCoursePaymentIntentService : POST HMAC
 RedsysCoursePaymentIntentService --> RedsysPaymentIntentService
-RedsysCoursePaymentIntentService --> RedsysPaymentIntentRepository : reutilitza intent CURS no notificat
+RedsysCoursePaymentIntentService --> RedsysPaymentIntentRepository : reutilitza només intent CURS actiu; bloqueja VALIDATED en procés
 RedsysCallbackWorker --> RedsysCallbackQueueRepository
 RedsysCallbackWorker --> RedsysCallbackDispatcher
 RedsysCallbackDispatcher --> RedsysCourseInvoiceService : sourceType=CURS
@@ -293,7 +295,7 @@ CourseLegacyPaymentSyncService --> PaymentRepository : suma CONFIRMED per IDPAG
 | Assignar a inscripció | implícit per `IDPAG` | `CourseEnrollmentFundAllocationService` → `enrollment_fund_movement.EXTERNAL_ALLOCATION` idempotent per `DS_ORDER + ID_INSC` |
 | Assignar a inscripció | implícit per `IDPAG` | relació + moviment quantitatiu per inscripció |
 | Numeració fiscal | càlcul al canal web | seqüència central SIF |
-| Reintents | no acreditats | idempotència per intenció/notificació/factura/pagament |
+| Reintents | no acreditats | una intenció CURS activa per inscripció amb `EXPIRES_AT`; denegada/expirada es pot reemplaçar, VALIDATED en procés bloqueja; després idempotència notificació/factura/pagament |
 | Postprocessat acadèmic | barrejat amb callback | `RedsysLegacySyncingProcessor` / `CourseLegacyPaymentSyncService` posterior al SIF |
 | Notificació de pagament | correus immediats dins callback | `CoursePaymentNotificationService` → `notification_outbox`; lliurament UC-58 separat |
 
@@ -302,7 +304,7 @@ CourseLegacyPaymentSyncService --> PaymentRepository : suma CONFIRMED per IDPAG
 **DOCUMENTAT:** ACTUAL i FINAL.  
 **IMPLEMENTAT:** nucli Redsys/SIF, pont candidat d'intenció, sync llegada de curs, productor durable d'outbox CURS, retorn navegador read-only, atribució quantitativa `EXTERNAL_ALLOCATION` amb `CourseEnrollmentFundAllocationService` / `EnrollmentFundMovementRepository` i hardening del fallback fusionat via PR #118.  
 **VERIFICAT:** CI amb E2E intern simulat incloent `notification_outbox` CURS, `EXTERNAL_ALLOCATION` per inscripció, duplicat i parcial→complet, retorn autoritatiu i boundaries de preproducció; PR #95 amb `CourseEnrollmentFundAllocationServiceTest`, suites SIF **841 passed / 0 failed** i quatre workflows verds. El gate selectiu UC-014 del PR #119 va quedar en **125/0**; el PR #153 el recrea i amplia sobre el `main` actual.  
-**PENDENT:** reexecució efectiva del gate UC-014 sobre el `main` actual (els jobs recents no obtenen runner), verificació a preproducció que `factures`/`inscripcions` són transaccionals i que el lock/dedupe legacy funciona, desplegament/preproducció Redsys real, configuració de `UC014_COURSE_CHECKOUT_HMAC_SECRET`/`UC014_COURSE_CHECKOUT_URL`/host Redsys esperat, activació de MerchantURL SIF/cutover, rotació de secrets històrics, delivery UC-58 i retirada del callback fiscal llegat després de l'evidència.
+**PENDENT:** reexecució efectiva del gate UC-014 sobre el `main` actual (els jobs recents no obtenen runner), verificació a preproducció que `factures`/`inscripcions` són transaccionals i que el lock/dedupe legacy funciona, desplegament/preproducció Redsys real, configuració de `UC014_COURSE_CHECKOUT_HMAC_SECRET`/`UC014_COURSE_CHECKOUT_URL`/`SIF_REDSYS_COURSE_INTENT_TTL_SECONDS`/host Redsys esperat, activació de MerchantURL SIF/cutover, rotació de secrets històrics, delivery UC-58 i retirada del callback fiscal llegat després de l'evidència.
 
 
 **Traça detallada de codi:** [inventari PHP/JS ACTUAL, pont candidat i SIF 02/10](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md).
