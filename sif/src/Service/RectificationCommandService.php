@@ -21,12 +21,16 @@ final class RectificationCommandService
         private OperationalEventRepository $operationalEvents,
         private string $sourceEnvironment,
         private ?DocumentJobRepository $documentJobs = null,
-        private string $documentGeneratorVersion = 'invoice-documents-v1'
+        private string $documentGeneratorVersion = 'invoice-documents-v1',
+        private ?FiscalCorrectionSourceGuard $sourceGuard = null,
+        private ?FiscalCorrectionSourceFingerprint $sourceFingerprints = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         if ($this->sourceEnvironment === '') {
             throw new \RuntimeException('Rectification source environment is not configured');
         }
+        $this->sourceGuard ??= new FiscalCorrectionSourceGuard();
+        $this->sourceFingerprints ??= new FiscalCorrectionSourceFingerprint();
     }
 
     public function preview(
@@ -120,10 +124,43 @@ final class RectificationCommandService
                 ): void {
                     $lockedInput = $normalizedInput;
                     $lockedInput['type'] = $prepared['classification']['invoice_type'];
-                    $lockedOriginalAeat = $this->originalAeatSnapshot(
+
+                    $lockedFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
                         $db,
-                        $lockedOriginal,
+                        (string) $lockedOriginal['UUID_FACTURA'],
                         true
+                    );
+                    if ($lockedFiscalRecord === null) {
+                        throw SifException::conflict(
+                            'Original fiscal record disappeared before rectification commit'
+                        );
+                    }
+
+                    $this->sourceGuard->assertUsable(
+                        $lockedOriginal,
+                        $lockedFiscalRecord
+                    );
+
+                    $expectedSourceFingerprint = strtolower(trim((string) (
+                        $prepared['classification']['source_fingerprint'] ?? ''
+                    )));
+                    if ($expectedSourceFingerprint !== '') {
+                        $lockedSourceFingerprint = $this->sourceFingerprints->calculate(
+                            $lockedOriginal,
+                            $lockedFiscalRecord
+                        );
+                        if (!hash_equals(
+                            $expectedSourceFingerprint,
+                            $lockedSourceFingerprint
+                        )) {
+                            throw SifException::conflict(
+                                'UC-074 approved fiscal source changed before rectification commit'
+                            );
+                        }
+                    }
+
+                    $lockedOriginalAeat = $this->aeatSnapshotFromRecord(
+                        $lockedFiscalRecord
                     );
                     $lockedPayload = $this->builder->forOriginalInvoice(
                         $lockedOriginal,
@@ -259,11 +296,20 @@ final class RectificationCommandService
             throw SifException::validation('Original invoice UUID is required for rectification');
         }
 
-        $record = $this->invoices->findLatestFiscalRecordByUuid($db, $uuid, $forUpdate);
+        $record = $this->invoices->findLatestFiscalRecordByUuid(
+            $db,
+            $uuid,
+            $forUpdate
+        );
         if ($record === null) {
             return null;
         }
 
+        return $this->aeatSnapshotFromRecord($record);
+    }
+
+    private function aeatSnapshotFromRecord(array $record): ?array
+    {
         $json = $record['PAYLOAD_JSON'] ?? null;
         if (!is_string($json) || trim($json) === '') {
             throw SifException::conflict('Original fiscal record payload is empty');
