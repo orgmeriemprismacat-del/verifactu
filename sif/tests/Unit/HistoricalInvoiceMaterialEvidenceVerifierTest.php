@@ -93,6 +93,7 @@ final class HistoricalInvoiceMaterialEvidenceVerifierTest
                 'num_visible' => 'A2024/000123',
                 'uuid_factura' => '00000000-0000-4000-8000-000000000001',
                 'source_document_hash' => str_repeat('a', 64),
+                'legacy_material_hash' => str_repeat('c', 64),
                 'sif_material_hash' => str_repeat('b', 64),
                 'fiscal_review' => 'PENDING',
                 'source_material_review' => 'MATCH',
