@@ -367,6 +367,12 @@ PackPaymentGate --> SifPaymentIntentClient
 **Legacy:** el format antic `base64(IV + HMAC(ciphertext) + ciphertext)` queda només darrere `GroupedPaymentLegacyCompatibility`, que exigeix flag + data límit + SHA-256 exacte allowlisted. L'allowlist autentica el token complet, inclòs l'IV; l'enllaç antic es captura, passa a cookie HttpOnly, URL neta i, després d'un ús vàlid, s'actualitza one-way a `gp2`. Els productors actius PACK i GRUP ja són `gp2`; resta el cutover dels enllaços ja emesos. Estat: **IMPLEMENTAT EN BRANCA / CI + CUTOVER PENDENTS**.
 
 
+### SEC-015-07 · contracte de resposta de la intenció
+
+- `RedsysPaymentIntentRepository` retorna camps normalitzats també en creació;
+- `RedsysPaymentIntentService` retorna el mateix contracte en replay;
+- checkout PACK compara UUID, DS_ORDER, IDPAG, source type/id, import, moneda, terminal i estat abans del TPV.
+
 ### SEC-015-06 · identitat del token de confirmació
 
 - `PackConfirmationToken`: identitat = `ID_INSC` + `issued_at`;
