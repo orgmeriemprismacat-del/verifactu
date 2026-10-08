@@ -1,6 +1,6 @@
 # UC-008 · Proves executades i pendents
 
-**Revalidació 08/10/2026:** l'últim baseline global realment executable és el run `37240661111` del 04/10 amb **1343 passed / 0 failed** i les suites UC-008 principals en PASS. El PR #214 afegeix hardening prod/preprod i proves noves, però GitHub Actions no està assignant runner als jobs (`runner_id=0`, `runner_name=""`, `steps=[]`); per tant, aquestes proves noves estan **escrites però pendents d'execució efectiva**. El pendent propi UC-008 és: recuperar CI executable, desplegar `pay-pre`/`intranet-pre` i conservar les quatre evidències de tancament.
+**Revalidació 08/10/2026:** l'últim baseline global realment executable és el run `37240661111` del 04/10 amb **1343 passed / 0 failed** i les suites UC-008 principals en PASS. El PR #236 afegeix hardening prod/preprod i proves noves, però GitHub Actions no està assignant runner als jobs (`runner_id=0`, `runner_name=""`, `steps=[]`); per tant, aquestes proves noves estan **escrites però pendents d'execució efectiva**. El pendent propi UC-008 és: recuperar CI executable, desplegar `pay-pre`/`intranet-pre` i conservar les quatre evidències de tancament.
 
 ## 1. Suite PHP/MySQL
 
@@ -101,7 +101,7 @@ php sif/scripts/preflight-sif.php
 - [x] `SifPanelLaunchToken` vincula exactament `production→pay`, `preproduction→pay-pre`, `test→pay-test`, `development/dev→pay-dev` i no fa fallback implícit a producció en entorn no configurat.
 - [x] els retorns/deep-links del panell utilitzen `SIF_INTRANET_BASE_URL` i validen host segons entorn.
 - [x] la intranet es manté read-only i no es converteix en font de veritat.
-- [ ] **PENDENT CI:** executar efectivament els tests nous del PR #214 quan GitHub torni a assignar runner.
+- [ ] **PENDENT CI:** executar efectivament els tests nous del PR #236 quan GitHub torni a assignar runner.
 
 ## 8 bis. Preflight del bridge intranet
 
@@ -219,14 +219,14 @@ Per marcar UC-008 com PROVAT conservar:
 - Branca `audit/uc-008-revalidacio-2026-10-03`: corregida l'expectativa `payload_hash` de `RedsysSignatureValidatorTest` al valor real `b585ea0d53cc71fc58e366ccde647457220e9e7732734c0b904a014f589813ff`. Les cinc fallades PACK restants són externes a UC-008.
 - Run **37128124387** · PR #123 després del fix Redsys: **918 passed / 5 failed**. `RedsysSignatureValidatorTest` passa complet; les cinc fallades restants són PACK/UC-015.
 - Run **37240661111** · 04/10/2026: **1343 passed / 0 failed**. És l'últim baseline global realment executable i verd localitzat abans del hardening del 08/10.
-- PR **#214** · 08/10/2026: workflows SIF/Intranet/altres UC fallen abans de cap step. El re-run SIF mostra `runner_id=0`, `runner_name=""`, `steps=[]`; no s'interpreta com a regressió funcional UC-008.
+- PR **#236** · 08/10/2026: workflows SIF/Intranet/altres UC fallen abans de cap step. El re-run SIF mostra `runner_id=0`, `runner_name=""`, `steps=[]`; no s'interpreta com a regressió funcional UC-008.
 ## 14. CI automatitzada
 
 S'ha afegit `.github/workflows/sif-tests.yml` per executar `php sif/tests/run-tests.php` amb PHP 8.4 i MySQL 8.4 en pull requests, canvis a `main` que afectin `sif/**` i execució manual (`workflow_dispatch`).
 
 La suite SIF i els checks d'intranet ja disposen d'evidència CI satisfactòria després de la implementació de la UI. Continuen pendents E2E/preproducció i configuració productiva abans de marcar el panell verificat en runtime.
 
-**Estat actual (08/10/2026):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim baseline global executable és **1343/0** (`37240661111`, 04/10). Les proves noves del PR #214 encara no han pogut executar-se perquè els jobs no obtenen runner. Resten: obtenir CI executable del SHA final, executar preproducció real, comprovar el menú i generar les quatre evidències JSON.
+**Estat actual (08/10/2026):** `AUDIT_REVALIDATED + CORE_CODE_COMPLETE + ENVIRONMENT_BOUNDARY_HARDENED + LAST_KNOWN_REGRESSION_GREEN + CURRENT_CI_INFRA_BLOCKED + ENVIRONMENT_ACCEPTANCE_PENDING`. L'últim baseline global executable és **1343/0** (`37240661111`, 04/10). Les proves noves del PR #236 encara no han pogut executar-se perquè els jobs no obtenen runner. Resten: obtenir CI executable del SHA final, executar preproducció real, comprovar el menú i generar les quatre evidències JSON.
 
 
 Vegeu també [Evidència E2E del flux gestor](08-evidencia-gestor-uc-008.md).
@@ -251,4 +251,4 @@ El runbook executable és [10-acceptacio-operativa-uc-008-preproduccio-2026-10-0
 
 ### Hardening addicional 08/10/2026
 
-El PR #214 afegeix contractes específics perquè preproducció no pugui reutilitzar hosts productius ni per l'API interna ni pel handoff, elimina URLs productives hardcoded de P-INC-04 i fa visibles els errors de mutació al panell. Aquest bloc es considerarà **verificat** quan una execució CI del SHA final arribi a executar els steps corresponents i finalitzi satisfactòriament.
+El PR #236 afegeix contractes específics perquè preproducció no pugui reutilitzar hosts productius ni per l'API interna ni pel handoff, elimina URLs productives hardcoded de P-INC-04 i fa visibles els errors de mutació al panell. Aquest bloc es considerarà **verificat** quan una execució CI del SHA final arribi a executar els steps corresponents i finalitzi satisfactòriament.
