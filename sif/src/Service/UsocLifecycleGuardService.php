@@ -149,6 +149,8 @@ final class UsocLifecycleGuardService
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
     private function money(mixed $value): string
     {
         try {
@@ -156,7 +158,5 @@ final class UsocLifecycleGuardService
         } catch (\InvalidArgumentException) {
             throw SifException::conflict('Invalid stored USOC lifecycle monetary value');
         }
-    }
-
     }
 }
