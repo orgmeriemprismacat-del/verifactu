@@ -106,12 +106,17 @@ final class RectificationCommandService
         ]));
 
         $terminal = [];
+        $issueInput = $prepared['input'];
+        $issueInput['request_id'] = $audit['request_id'];
+        $issueInput['correlation_id'] = $audit['correlation_id'];
+        $issueInput['actor_role'] = $resolved['rectification_role'];
+        $issueInput['actor_type'] = 'HUMAN';
 
         try {
             $result = $this->issuer->issueByUuid(
                 $this->db,
                 $prepared['invoice']['UUID_FACTURA'],
-                $prepared['input'],
+                $issueInput,
                 function (
                     \PDO $db,
                     array $issued,
@@ -194,6 +199,8 @@ final class RectificationCommandService
                         }
                     }
 
+                    $terminal['document_jobs'] = $documentJobs;
+
                     $after = [
                         'uuid_factura_rectificativa' => $issued['uuid_factura'],
                         'num_visible_rectificativa' => $issued['num_visible'],
@@ -241,6 +248,23 @@ final class RectificationCommandService
             $this->appendFailureAudit($audit, $prepared, $exception);
             throw $exception;
         }
+
+        $documentJobs = (array) ($terminal['document_jobs'] ?? []);
+        if ($documentJobs !== []) {
+            $statuses = array_values(array_unique(array_map(
+                static fn (array $job): string => strtoupper((string) ($job['status'] ?? '')),
+                $documentJobs
+            )));
+            $result['documents'] = $documentJobs;
+            $result['status']['document'] = count($statuses) === 1
+                ? $statuses[0]
+                : 'MIXED';
+            $result['status']['document_type'] = implode(',', array_map(
+                static fn (array $job): string => strtoupper((string) ($job['document_type'] ?? '')),
+                $documentJobs
+            ));
+        }
+        $result['correlation_id'] = $audit['correlation_id'];
 
         return array_merge($result, [
             'action' => 'confirm',
