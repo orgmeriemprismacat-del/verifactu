@@ -599,6 +599,61 @@ final class HistoricalInvoicePayloadBuilderTest
         );
     }
 
+    public function testPersistsCanonicalValidatedBillingAndLineValues(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build(
+            $this->input([
+                'billing' => [
+                    'name' => '  Client Historic  ',
+                    'nif' => '  12345678z  ',
+                    'address' => '  Carrer Historic 1  ',
+                    'city' => '  Barcelona  ',
+                ],
+                'lines' => [[
+                    'concept' => '  Factura historica  ',
+                    'quantity' => '1.00',
+                    'unit_price' => '100.00',
+                    'base' => '100.00',
+                    'total' => '100.00',
+                    'source_type' => ' historic_web_factures ',
+                    'source_id' => '9123',
+                    'discount_origin' => ' promo ',
+                    'discount_mode' => ' fixed ',
+                    'discount_code' => ' CODE-1 ',
+                ]],
+            ])
+        );
+
+        Assert::same('Client Historic', $payload['billing']['name']);
+        Assert::same('12345678Z', $payload['billing']['nif']);
+        Assert::same('Carrer Historic 1', $payload['billing']['address']);
+        Assert::same('Barcelona', $payload['billing']['city']);
+        Assert::same('Factura historica', $payload['lines'][0]['concept']);
+        Assert::same('HISTORIC_WEB_FACTURES', $payload['lines'][0]['source_type']);
+        Assert::same(9123, $payload['lines'][0]['source_id']);
+        Assert::same('promo', $payload['lines'][0]['discount_origin']);
+        Assert::same('fixed', $payload['lines'][0]['discount_mode']);
+        Assert::same('CODE-1', $payload['lines'][0]['discount_code']);
+    }
+
+    public function testRejectsFractionalRelationVisibilityInsteadOfTruncatingIt(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn (): array => (new HistoricalInvoicePayloadBuilder())->build(
+                $this->input([
+                    'relations' => [[
+                        'source_type' => 'HISTORIC_WEB_FACTURES',
+                        'source_id' => 9123,
+                        'relation_type' => 'HISTORIC_LINK',
+                        'visible_alumne' => 1.5,
+                    ]],
+                ])
+            ),
+            422
+        );
+    }
+
     public function testRejectsInvalidExplicitRelation(): void
     {
         Assert::throws(SifException::class, function (): void {
