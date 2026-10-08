@@ -24,6 +24,7 @@ final class SifInternalApiClientTest
             'paymentReconciliationUrl' => 'https://pay.prisma.cat/sif/public/api/payments/reconcile.php',
             'creditApplyUrl' => 'https://pay.prisma.cat/sif/public/api/credits/apply.php',
             'invoiceIssueUrl' => 'https://pay.prisma.cat/sif/public/api/factures/issue.php',
+            'incidentUrl' => 'https://pay.prisma.cat/sif/public/api/incidents/manage.php',
         ] as $property => $expected) {
             Assert::same(
                 $expected,
