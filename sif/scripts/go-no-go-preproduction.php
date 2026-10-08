@@ -140,7 +140,9 @@ $checks = [
     'invoice_before_payment_cross_channel_audit_present' => allFilesPresent($baseDir, [
         'src/Service/CrossChannelOriginCoverageAuditService.php',
         'scripts/audit-cross-channel-origin-coverage.php',
+        'scripts/audit-redsys-course-fraction-capacity.php',
         'tests/Integration/CrossChannelOriginCoverageAuditServiceTest.php',
+        'tests/Integration/CrossChannelOriginCoverageAuditScriptTest.php',
     ]),
     'invoice_before_payment_document_runtime_verifier_present' => allFilesPresent($baseDir, [
         'src/Service/VerifactuFiscalPdfRenderer.php',
