@@ -55,7 +55,7 @@
 | Verificar bytes originals | sí | sí amb STORAGE_REF/PrivateDocumentStore | custody + access tests nous | CI/sif_pre pendent |
 | Inventari complet lot | sí | sí read-only | inventory tests + dimensions operativa/material | evidència material/fiscal + execució real pendents |
 | Multiemissor | sí | no | UNIQUE globals | bloquejant |
-| Canal productiu | sí | no | scripts rebutgen production | bloquejant |
+| Canal productiu | sí | sí, HMAC anti-replay + rol + gate privat batch/payload | `HistoricalInvoiceProductionGateTest` + contracte process script | configuració/gate/evidència real pendents |
 | Preflight de cada candidat | sí | sí, Builder + MigrationPreflight + claims en rollback-only | `HistoricalInvoiceCandidatePreflightServiceTest` | CI branca 08/10 pendent |
 | Cut-over llegat | sí | sí, guard existent + tests | 409/503 + ordre endpoints | prova sif_pre pendent |
 
@@ -112,7 +112,7 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 1. **Multiemissor:** `UNIQUE(NUM_VISIBLE)` i `UNIQUE(TIPUS_SERIE,ANY_FACT,NUM_SEQ)` no inclouen emissor.
 2. **Reconciliació material:** ja es distingeix d'operativa i comprova més camps de receptor/economia/claims, però `web.factures` no aporta tota la fiscalitat i encara hi ha camps de font sense mapping determinista.
 3. **Evidència real:** inventari, custòdia i cut-over estan implementats però encara s'han d'executar i conservar com a evidència a `sif_pre`.
-4. **Producció:** no hi ha canal productiu autoritzat.
+4. **Producció:** el canal governat està implementat però deshabilitat per defecte; cal configurar HMAC/rol/release/gate i conservar la prova abans d'activar-lo.
 5. **Preflight de candidats:** IMPLEMENTAT; cada `NOT_IMPORTED` necessita payload validat amb Builder + MigrationPreflight en rollback-only.
 6. **Política fiscal històrica:** RESOLTA fail-closed; veure `uc-011-politica-fiscal-historica-i-multiemissor.md`.
 
@@ -124,4 +124,5 @@ No hi ha JS executor. La consulta/cut-over UC-007 està integrada a `alumnes-fac
 - **Inventari/reconciliació:** IMPLEMENTAT read-only, evidència de lot real pendent.
 - **Custòdia privada:** IMPLEMENTADA no-production, evidència sif_pre pendent.
 - **Cut-over:** COBERT PER TESTS, prova d'entorn pendent.
-- **Migració massiva productiva:** NO TANCADA.
+- **Canal productiu:** IMPLEMENTAT FAIL-CLOSED, activació/evidència pendents.
+- **Migració massiva productiva:** NO TANCADA fins que el lot real assoleixi els gates de reconciliació/evidència.
