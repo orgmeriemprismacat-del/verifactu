@@ -74,6 +74,47 @@ final class ReleaseManifestBuilderTest
         }
     }
 
+    public function testBuilderAndVerifierCoverDatabaseSeeds(): void
+    {
+        $release = $this->tempDir();
+        $evidence = $this->tempDir();
+
+        try {
+            mkdir($release . '/src', 0700, true);
+            mkdir($release . '/database/seeds', 0700, true);
+            file_put_contents($release . '/src/runtime.php', '<?php echo 1;');
+            file_put_contents(
+                $release . '/database/seeds/seed.sql',
+                "INSERT INTO fiscal_sequence (SERIE, NEXT_VALUE) VALUES ('A', 1);"
+            );
+
+            $destination = $evidence . '/release-manifest.json';
+            (new ReleaseManifestBuilder())->build(
+                $release,
+                $destination,
+                str_repeat('a', 40)
+            );
+
+            $initial = (new ReleaseManifestVerifier())->verify($release, $destination);
+            Assert::same(true, $initial['ok']);
+
+            file_put_contents(
+                $release . '/database/seeds/seed.sql',
+                "INSERT INTO fiscal_sequence (SERIE, NEXT_VALUE) VALUES ('A', 2);"
+            );
+
+            $changed = (new ReleaseManifestVerifier())->verify($release, $destination);
+            Assert::same(false, $changed['ok']);
+            Assert::same(
+                'HASH_MISMATCH',
+                $changed['mismatches']['database/seeds/seed.sql'] ?? null
+            );
+        } finally {
+            $this->removeTree($release);
+            $this->removeTree($evidence);
+        }
+    }
+
     public function testBuilderRequiresValidRuntimeGitRevision(): void
     {
         $release = $this->tempDir();
