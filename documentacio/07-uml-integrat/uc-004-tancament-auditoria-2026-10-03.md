@@ -130,7 +130,7 @@ El HEAD històric del PR #111 havia superat els workflows següents abans de que
 - Intranet AO batch checks — success;
 - UC-111 integration verification — success.
 
-Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**. La font autoritativa per al tall final són els checks del PR #134 sobre el seu HEAD vigent. En el moment de redactar aquesta acta, els runs nous estan llançats i poden quedar temporalment en cua per concurrència de GitHub Actions.
+Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**. La font autoritativa per al tall final són els checks del **PR #221** sobre el seu HEAD vigent. Els primers intents del 08/10 van fallar abans d'executar cap pas (`runner_id=0`, `steps=[]`), de manera que no acreditaven cap error del codi. Sobre el HEAD actual s'han tornat a llançar `UC-004 SIF secure flow checks`, `SIF PHP MySQL tests`, `SIF checks`, `Intranet AO batch checks` i altres workflows relacionats; la conclusió final s'ha de llegir sobre aquests runs.
 
 ## 7. Mancances reals que queden
 
@@ -165,7 +165,7 @@ Per tant, UC-004 queda **tancat com a auditoria de repositori i documentació**,
 
 ## 9. Addendum de reconciliació · 2026-10-08
 
-**Tall contrastat:** `main@a26e58f4959b41bea76d11e500c77c524067a331`.
+**Tall contrastat inicial:** `main@a26e58f4959b41bea76d11e500c77c524067a331`. **Reconciliació final de branca:** `main@8beb42d9582febcaacebf6aea1b50a69f8478c92`, amb PR #221 `ahead` i `behind_by=0` en el moment d'aquesta actualització.
 
 Aquest addendum actualitza l'acta històrica del 03–04/10 sense reescriure'n el context:
 
@@ -173,7 +173,7 @@ Aquest addendum actualitza l'acta històrica del 03–04/10 sense reescriure'n e
 - a la branca de tancament del 08/10 s'ha implementat la integració específica de la pantalla UC-004 per consultar l'estat documental fins a `READY` i oferir-ne la descàrrega mitjançant un endpoint SIF amb scope UC-004;
 - el contracte de pricing UC-004 actual rellegeix `A_PAGAR` i construeix línies/total autoritatius amb `discount=0`, `EXEMPT` i `E1`; això no equival a un classificador comercial/fiscal transversal de tots els descomptes i canals;
 - el circuit “ACTUAL” dels UML s'ha de llegir com **ACTUAL HISTÒRIC**: el mutador llegat retorna `410 Gone`;
-- hi ha evidència CI verda en commits UC-004 previs, però la verificació final ha de correspondre al SHA exacte d'entrega;
+- hi ha evidència CI verda en commits UC-004 previs; els checks del PR #221 s'han relançat sobre el HEAD actual i són l'evidència que s'ha de conservar per al SHA d'entrega;
 - continuen oberts com a P0 operatius: matriu d'excepcions + claim/lock transversal compartit, E2E pantalla→SIF→document, E2E cobrament posterior sobre el mateix UUID, concurrència real, migracions/preflight/backfill i validació visual/normativa del document.
 
 **Estat reconciliat:** `DOCUMENTAT + IMPLEMENTAT AL CODI`; `VERIFICACIÓ OPERATIVA/PREPRODUCCIÓ PENDENT`.
