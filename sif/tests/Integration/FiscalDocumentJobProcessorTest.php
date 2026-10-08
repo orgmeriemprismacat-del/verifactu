@@ -415,6 +415,14 @@ final class FiscalDocumentJobProcessorTest
             Assert::same('DOCUMENT_JOB_EXHAUSTED', $incident['TIPUS_INCIDENCIA']);
             Assert::same('OPEN', $incident['ESTAT']);
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+            Assert::same(
+                1,
+                (int) $db->query(
+                    "SELECT COUNT(*) FROM sif_incident_action
+                     WHERE ACTION_TYPE = 'OPEN'
+                       AND INCIDENT_ID = (SELECT ID FROM errors_verifactu LIMIT 1)"
+                )->fetchColumn()
+            );
 
             Assert::same(null, $processor->processNext());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
@@ -546,6 +554,14 @@ final class FiscalDocumentJobProcessorTest
             Assert::same('DOCUMENT_RETRIES_EXHAUSTED', $incident['REASON_CODE']);
             Assert::same('OPEN', $incident['ESTAT']);
             Assert::same('ERROR', $job['STATUS']);
+            Assert::same(
+                1,
+                (int) $db->query(
+                    "SELECT COUNT(*) FROM sif_incident_action
+                     WHERE ACTION_TYPE = 'OPEN'
+                       AND INCIDENT_ID = " . (int) $result['incident_id']
+                )->fetchColumn()
+            );
             Assert::same(null, $processor->processNext());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
         } finally {
