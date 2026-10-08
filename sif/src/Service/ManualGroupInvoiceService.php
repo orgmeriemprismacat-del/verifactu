@@ -10,21 +10,49 @@ final class ManualGroupInvoiceService
     public function __construct(
         private LegacyGroupSnapshotRepository $legacySnapshots,
         private ManualGroupInvoicePayloadBuilder $manualPayloads,
-        private InvoiceService $invoices
+        private InvoiceService $invoices,
+        private ?GroupEnrollmentFundAllocationService $fundAllocations = null
     ) {
     }
 
-    public function issueFromLegacyGroupPayment(\PDO $legacyDb, int $idpag, array $input): array
-    {
+    public function issueFromLegacyGroupPayment(
+        \PDO $legacyDb,
+        int $idpag,
+        array $input,
+        ?\PDO $sifDb = null
+    ): array {
         $idpag = $this->idpag($idpag);
         $amount = $this->amount($input);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
         $payload = $this->manualPayloads->buildFromSnapshot($snapshot, array_replace($input, ['idpag' => $idpag]));
         $result = $this->invoices->issueInvoice($payload);
+
+        if ($this->fundAllocations !== null) {
+            if (!$sifDb instanceof \PDO) {
+                throw SifException::conflict(
+                    'Manual group fund allocation requires the SIF database connection'
+                );
+            }
+
+            $allocationKey = 'MANUAL|' . substr(
+                hash('sha256', (string) ($payload['idempotency_key'] ?? '')),
+                0,
+                32
+            );
+            $result['fund_allocations'] = $this->fundAllocations->allocate(
+                $sifDb,
+                $allocationKey,
+                $snapshot,
+                $result
+            );
+        }
+
         $result['legacy_sync'] = [
+            'mode' => 'GROUP_FULL_PAYMENT',
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
+            'movement_date' => (string) ($payload['payment']['movement_date'] ?? ''),
         ];
 
         return $result;
