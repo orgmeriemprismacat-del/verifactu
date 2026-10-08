@@ -325,19 +325,28 @@ final class CourseChangeEconomicExecutionService
         $invoice = is_array($preview['invoice'] ?? null)
             ? $preview['invoice']
             : [];
-        $holderName = trim((string) ($invoice['billing_name'] ?? ''));
-        $holderNif = trim((string) ($invoice['billing_nif'] ?? ''));
+        $holder = is_array($preview['holder'] ?? null)
+            ? $preview['holder']
+            : [];
+        $holderName = trim((string) (
+            $invoice['billing_name']
+            ?? $holder['name']
+            ?? ''
+        ));
+        $holderNif = trim((string) (
+            $invoice['billing_nif']
+            ?? $holder['nif_cif']
+            ?? ''
+        ));
         $invoiceUuid = trim((string) ($invoice['uuid_factura'] ?? ''));
 
-        if ($holderName === '' || $invoiceUuid === '') {
+        if ($holderName === '') {
             throw SifException::conflict(
-                'Course-change credit requires one billed SIF invoice'
+                'Course-change credit requires an authoritative holder identity'
             );
         }
 
-        return $this->credits->createCreditInTransaction(
-            $this->db,
-            [
+        $creditInput = [
                 'holder_type' => 'BILLING_PARTY',
                 'holder_name' => $holderName,
                 'holder_nif_cif' => $holderNif,
@@ -345,11 +354,17 @@ final class CourseChangeEconomicExecutionService
                 'source_type' => 'COURSE_CHANGE',
                 'source_id' => $sourceEnrollmentId,
                 'source_enrollment_id' => $sourceEnrollmentId,
-                'uuid_factura_origen' => $invoiceUuid,
                 'idempotency_key' =>
                     'UC071|' . $uuidEvent . '|CREDIT_EXCESS',
                 'correlation_id' => $correlationId,
-            ]
+            ];
+        if ($invoiceUuid !== '') {
+            $creditInput['uuid_factura_origen'] = $invoiceUuid;
+        }
+
+        return $this->credits->createCreditInTransaction(
+            $this->db,
+            $creditInput
         );
     }
 
