@@ -6,6 +6,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
 final class FiscalCorrectionClassifier
@@ -32,7 +33,8 @@ final class FiscalCorrectionClassifier
         private ManualRectificationPayloadBuilder $rectificationBuilder,
         private RectificationDecisionFingerprint $fingerprints,
         private string $sourceEnvironment,
-        private string $policyVersion
+        private string $policyVersion,
+        private ?OperationalEventRepository $operationalEvents = null
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         $this->policyVersion = trim($this->policyVersion);
@@ -107,6 +109,15 @@ final class FiscalCorrectionClassifier
                 $classification['rectification_mode']
             );
             if ($existing !== null) {
+                $reuseOperationalEventUuid = $this->appendOperationalEvent(
+                    $db,
+                    $invoice,
+                    $classification,
+                    $correction,
+                    $actor,
+                    $correlationId,
+                    'REUSED'
+                );
                 $reuseAuditEventUuid = $this->auditEvents->append($db, [
                     'request_id' => $requestId,
                     'correlation_id' => $correlationId,
@@ -133,12 +144,23 @@ final class FiscalCorrectionClassifier
                     'ok' => true,
                     'decision_event_uuid' => strtolower((string) $existing['UUID_EVENT']),
                     'reuse_audit_event_uuid' => strtolower($reuseAuditEventUuid),
+                    'reuse_operational_event_uuid' => strtolower($reuseOperationalEventUuid),
                     'idempotency_reused' => true,
                     'classification' => $classification,
                     'correction_fingerprint' => $fingerprint,
                     'correction' => $correction,
                 ];
             }
+
+            $operationalEventUuid = $this->appendOperationalEvent(
+                $db,
+                $invoice,
+                $classification,
+                $correction,
+                $actor,
+                $correlationId,
+                'APPROVED'
+            );
 
             $eventUuid = $this->auditEvents->append($db, [
                 'request_id' => $requestId,
@@ -169,6 +191,7 @@ final class FiscalCorrectionClassifier
             return [
                 'ok' => true,
                 'decision_event_uuid' => strtolower($eventUuid),
+                'operational_event_uuid' => strtolower($operationalEventUuid),
                 'idempotency_reused' => false,
                 'classification' => $classification,
                 'correction_fingerprint' => $fingerprint,
@@ -239,14 +262,10 @@ final class FiscalCorrectionClassifier
             $correction[$field] = trim($correction[$field]);
         }
 
-        if (!is_numeric($correction['amount'])) {
-            throw SifException::validation('Invalid UC-074 rectification amount');
-        }
-        $amount = (float) $correction['amount'];
-        if (!is_finite($amount) || abs($amount) > 9999999999.99) {
-            throw SifException::validation('UC-074 rectification amount is out of range');
-        }
-        $correction['amount'] = number_format($amount, 2, '.', '');
+        $correction['amount'] = $this->moneyString(
+            $correction['amount'],
+            'rectification amount'
+        );
         $correction['reason'] = strtoupper($correction['reason']);
         $correction['mode'] = strtoupper($correction['mode']);
 
@@ -360,14 +379,13 @@ final class FiscalCorrectionClassifier
         }
 
         foreach (['import_base', 'taxable_base', 'iva_pct', 'iva_import', 'total'] as $field) {
-            if (!array_key_exists($field, $fiscal) || !is_numeric($fiscal[$field])) {
+            if (!array_key_exists($field, $fiscal)) {
                 throw SifException::validation('Invalid UC-074 fiscal field: ' . $field);
             }
-            $value = (float) $fiscal[$field];
-            if (!is_finite($value) || abs($value) > 9999999999.99) {
-                throw SifException::validation('UC-074 fiscal amount is out of range: ' . $field);
-            }
-            $fiscal[$field] = number_format($value, 2, '.', '');
+            $fiscal[$field] = $this->moneyString(
+                $fiscal[$field],
+                'fiscal field ' . $field
+            );
         }
 
         $regime = strtoupper(trim((string) ($fiscal['iva_regim'] ?? '')));
@@ -388,6 +406,75 @@ final class FiscalCorrectionClassifier
         }
 
         return $fiscal;
+    }
+
+    private function moneyString(mixed $value, string $field): string
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw SifException::validation('Invalid UC-074 ' . $field);
+        }
+
+        $text = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^-?\\d{1,10}(?:\\.\\d{1,2})?$/D', $text) !== 1) {
+            throw SifException::validation('Invalid UC-074 ' . $field);
+        }
+
+        $negative = str_starts_with($text, '-');
+        if ($negative) {
+            $text = substr($text, 1);
+        }
+
+        [$whole, $decimals] = array_pad(explode('.', $text, 2), 2, '');
+        $whole = ltrim($whole, '0');
+        if ($whole === '') {
+            $whole = '0';
+        }
+        $decimals = str_pad($decimals, 2, '0');
+
+        $normalized = $whole . '.' . substr($decimals, 0, 2);
+        if ($normalized === '0.00') {
+            return '0.00';
+        }
+
+        return ($negative ? '-' : '') . $normalized;
+    }
+
+    private function appendOperationalEvent(
+        \PDO $db,
+        array $invoice,
+        array $classification,
+        array $correction,
+        array $actor,
+        string $correlationId,
+        string $status
+    ): string {
+        $repository = $this->operationalEvents
+            ?? new OperationalEventRepository(new \Prisma\Sif\Domain\UuidGenerator());
+
+        return $repository->append($db, [
+            'operation_type' => 'FISCAL_CORRECTION_CLASSIFICATION',
+            'source_type' => 'FACTURA',
+            'source_id' => $invoice['ID'] ?? null,
+            'uuid_factura' => (string) ($invoice['UUID_FACTURA'] ?? ''),
+            'fiscal_impact' => 'RECTIFICATION',
+            'economic_impact' => 'NONE',
+            'status' => $status,
+            'reason_code' => $classification['reason_code'],
+            'before_snapshot' => $this->invoiceSnapshot($invoice),
+            'after_snapshot' => [
+                'classification' => $classification,
+                'correction_fingerprint' => $this->fingerprints->calculate($correction),
+            ],
+            'actor_type' => 'HUMAN',
+            'actor_id' => $actor['actor_id'],
+            'actor_role' => $actor['rectification_role'],
+            'source_channel' => (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+            'correlation_id' => $correlationId,
+            'occurred_at' => (new \DateTimeImmutable(
+                'now',
+                new \DateTimeZone('Europe/Madrid')
+            ))->format('Y-m-d H:i:s'),
+        ]);
     }
 
     private function originalAeatSnapshot(
