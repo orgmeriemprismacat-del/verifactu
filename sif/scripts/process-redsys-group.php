@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\GroupLegacyPaymentSyncService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
@@ -72,33 +73,22 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        $legacySyncService = new LegacySyncService(new LegacySyncRepository());
-        $legacySyncService->syncAfterSifSuccess(
+        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
             (string) ($legacySync['estat_cobrament'] ?? 'PAID')
         );
-
         if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
-            $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
-            $paidTotal = trim((string) ($legacySync['paid_total'] ?? ''));
-            $idpag = (int) ($legacySync['idpag'] ?? 0);
-            if ($movementDate === '' || $paidTotal === '' || $idpag <= 0) {
-                throw new \RuntimeException(
-                    'Incomplete group payment projection for CLI legacy sync'
-                );
-            }
-            $legacySyncService->syncGroupPaymentProjection(
+            $result['group_legacy_payment_sync'] = (new GroupLegacyPaymentSyncService())->sync(
                 $legacyDb,
-                $legacySync['relations'] ?? [],
-                $paidTotal,
-                $movementDate,
-                $idpag
+                (int) ($legacySync['idpag'] ?? 0),
+                (string) ($legacySync['amount'] ?? ''),
+                (string) ($legacySync['ds_order'] ?? ''),
+                (string) ($legacySync['movement_date'] ?? '')
             );
         }
-
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;
