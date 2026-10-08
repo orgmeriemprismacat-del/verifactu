@@ -57,6 +57,8 @@ final class RedsysCallbackEvidenceVerifierTest
         Assert::same(false, $result['evidence']['invoice_before_payment_reused']);
         Assert::same(1, $result['evidence']['inscription_origin_count']);
         Assert::same(0, $result['evidence']['covered_origin_count']);
+        Assert::same(true, $result['checks']['invoice_origin_set_matches_snapshot']);
+        Assert::same(true, $result['evidence']['origin_set_matches_snapshot']);
 
         $json = json_encode($result, JSON_THROW_ON_ERROR);
         foreach ([
@@ -73,6 +75,51 @@ final class RedsysCallbackEvidenceVerifierTest
                 );
             }
         }
+    }
+
+    public function testFailsWhenPersistedInvoiceOriginsDivergeFromFrozenSnapshot(): void
+    {
+        $db = TestDatabase::fresh();
+        [$callback, $worker] = $this->circuit($db);
+        $this->createIntent($db, 'UC003EVIDENCE002');
+
+        $callback->receiveCallback(
+            $db,
+            $this->callbackPayload('UC003EVIDENCE002'),
+            true
+        );
+        $worker->runOne(
+            $db,
+            'evidence-worker',
+            new \DateTimeImmutable('2030-06-19 10:00:00')
+        );
+
+        $db->exec(
+            "UPDATE fact_rels
+             SET SOURCE_ID = 999999
+             WHERE SOURCE_TYPE = 'INSCRIPCIO'
+               AND RELATION_TYPE = 'ORIGIN'"
+        );
+
+        $result = (new RedsysCallbackEvidenceVerifier())->verify(
+            $db,
+            'UC003EVIDENCE002'
+        );
+
+        Assert::same(false, $result['ok']);
+        Assert::same(
+            false,
+            $result['checks']['invoice_origin_set_matches_snapshot']
+        );
+        Assert::same(
+            false,
+            $result['evidence']['origin_set_matches_snapshot']
+        );
+        Assert::same(true, in_array(
+            'invoice_origin_set_matches_snapshot',
+            $result['failed'],
+            true
+        ));
     }
 
     public function testUnknownOrderReturnsFailedEvidenceWithoutMutation(): void
