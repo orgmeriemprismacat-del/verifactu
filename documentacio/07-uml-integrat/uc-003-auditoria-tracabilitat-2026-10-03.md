@@ -189,6 +189,19 @@ Si falla, el cas es tracta com conflicte funcional i deriva a `INCIDENT`.
 
 **Proves:** `RedsysMultiOriginCoveredInvoicePaymentTest` i `RedsysVariantCoveredInvoiceReuseTest`.
 
+### UC03-FIX-12 — evidència exacta d'orígens congelats
+
+**Problema:** el verificador transversal acreditava nombre d'orígens i cobertura completa, però no demostrava que els `SOURCE_ID` persistits fossin exactament els mateixos que els del `SNAPSHOT_JSON`.
+
+**Correcció 08/10:** `RedsysCallbackEvidenceVerifier` llegeix internament el snapshot de la intenció, n'extreu les `INSCRIPCIO` esperades per CURS/PACK/GRUP/USOC, i compara el conjunt ordenat amb `fact_rels` i, quan la factura és UC-004, amb `invoice_before_payment_coverage`. El snapshot no es retorna a la sortida.
+
+Nous checks:
+- `invoice_origin_set_matches_snapshot`;
+- `uc004_coverage_complete_if_reused` exigeix també coincidència exacta de conjunts;
+- resum `origin_set_matches_snapshot`.
+
+La prova negativa altera `fact_rels` i exigeix `ok=false`.
+
 ## 6. Proves
 
 ### Ja existents i revisades
