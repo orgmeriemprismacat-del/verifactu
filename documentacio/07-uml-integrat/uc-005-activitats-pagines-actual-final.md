@@ -51,7 +51,9 @@ D --> E[InternalApiAuthenticator + replay guard]
 E --> F[Resolver event UC-074 persistent]
 F --> V{Policy + entorn + source fingerprint + estat AEAT vigents?}
 V -- no --> X[Bloqueig + reclassificació/subsanació/reconciliació]
-V -- sí --> G[Guard RECTIFICATION + R1-R5 + mode]
+V -- sí --> T{Tipus compatible amb original?}
+T -- no --> X2[Bloqueig: F2 només R5; F1/F3 no R5; origen R bloquejat]
+T -- sí --> G[Guard RECTIFICATION + R1-R5 + mode]
 G --> H[Builder rectificatiu fail-closed]
 H --> I[Fingerprint]
 I --> J[Audit PREVIEW/SUCCEEDED]
@@ -204,8 +206,13 @@ flowchart TD
 A[fiscal_queue] --> B[preflight AEAT]
 B --> C{ready?}
 C -- no --> D[No enviar]
-C -- sí --> E[SerialWorker]
-E --> F[SoapTransport mTLS]
+C -- sí --> E[Claim serial]
+E --> SG{És R UC-005?}
+SG -- no --> F[SoapTransport mTLS]
+SG -- sí --> V[Revalidar original + registre + source_fingerprint del confirm]
+V --> OK{ACCEPTED/ACCEPTED_WITH_ERRORS i fingerprint igual?}
+OK -- no --> R[REVIEW + incidència; no transport]
+OK -- sí --> F
 F --> G[AEAT TEST/PROD]
 G --> H[EvidenceStore]
 H --> I[SENT / RETRY / REVIEW / DEAD_LETTER]
@@ -245,6 +252,8 @@ F --> G[Descàrrega segura separada]
 | Audit SIF/operacional | **IMPLEMENTAT** |
 | Resolver/guard UC-074 | **IMPLEMENTATS** |
 | Source fingerprint + guard AEAT | **IMPLEMENTATS PR #218** |
+| Compatibilitat tipus R/original | **IMPLEMENTADA: F1/F3→R1-R4; F2→R5; origen R fail-closed** |
+| Guard pre-enviament R/original | **IMPLEMENTAT: estat AEAT + source_fingerprint abans del transport** |
 | Classificador UC-074 genèric multi-via | **PENDENT** |
 | Productor UC-074 RECTIFICATION | **IMPLEMENTAT PR #218** |
 | Mapping AEAT central | **RECONCILIAT PR #218** |
