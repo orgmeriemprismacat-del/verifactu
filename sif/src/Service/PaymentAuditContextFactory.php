@@ -30,6 +30,13 @@ final class PaymentAuditContextFactory
             (array) ($actor['roles'] ?? [])
         )));
 
+        $effectiveRole = strtoupper(trim((string) ($actor['effective_role'] ?? '')));
+        if ($effectiveRole !== '' && !in_array($effectiveRole, $roles, true)) {
+            throw new \RuntimeException(
+                'Payment audit effective role is not part of authenticated actor roles'
+            );
+        }
+
         $channel = strtoupper(trim((string) (
             $sourceChannel
             ?? ($payload['source_channel'] ?? 'SIF_API')
@@ -55,7 +62,7 @@ final class PaymentAuditContextFactory
                 ? 'HUMAN'
                 : 'PROCESS',
             'actor_id' => trim((string) ($actor['actor_id'] ?? '')),
-            'actor_role' => $roles[0] ?? null,
+            'actor_role' => $effectiveRole !== '' ? $effectiveRole : ($roles[0] ?? null),
             'reason_code' => $reasonCode,
             'occurred_at' => gmdate('Y-m-d H:i:s'),
         ];
