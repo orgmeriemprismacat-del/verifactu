@@ -9,10 +9,17 @@ final class FiscalRectificationTypeCompatibility
     public function assertCompatible(array $invoice, string $rectificationType): void
     {
         $sourceType = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
+        $sourceSeries = strtoupper(trim((string) ($invoice['TIPUS_SERIE'] ?? '')));
         $rectificationType = strtoupper(trim($rectificationType));
 
         if (!in_array($rectificationType, ['R1', 'R2', 'R3', 'R4', 'R5'], true)) {
             throw SifException::validation('Invalid rectification invoice type');
+        }
+
+        if (in_array($sourceType, ['F1', 'F2'], true) && $sourceSeries !== 'A') {
+            throw SifException::conflict(
+                'Ordinary source invoice type/series is inconsistent for UC-005'
+            );
         }
 
         if (str_starts_with($sourceType, 'R')) {
