@@ -31,6 +31,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-42-FIRST-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
         ];
 
         $first = $service->prepareNotice($actor, $input);
@@ -108,6 +114,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-43-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
         ]);
 
         Assert::throws(
@@ -119,6 +131,12 @@ final class DebtClaimLifecycleServiceTest
                 'idempotency_key' => 'UC012-NOTICE-43-001',
                 'reason_code' => 'FINAL_PAYMENT_CLAIM',
                 'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
             ])
         );
     }
@@ -136,6 +154,9 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-44-FINAL-001',
             'reason_code' => 'FINAL_PAYMENT_CLAIM',
             'extension_active' => false,
+            'course_end_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'pending_amount' => '50.00',
         ]);
 
         $completed = $service->completeNotice($actor, [
@@ -156,6 +177,9 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-44-FINAL-002',
             'reason_code' => 'FINAL_PAYMENT_CLAIM',
             'extension_active' => false,
+            'course_end_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'pending_amount' => '50.00',
         ]);
         Assert::same(false, $newAttempt['should_execute']);
         Assert::same('CASE_REVIEW_REQUIRED', $newAttempt['reason']);
@@ -177,6 +201,8 @@ final class DebtClaimLifecycleServiceTest
                 new \DateTimeZone('Europe/Madrid')
             ))->modify('-10 days')->format('Y-m-d H:i:s'),
             'extension_active' => false,
+            'enrollment_state' => 'M',
+            'pending_amount' => '50.00',
         ]);
 
         Assert::same(false, $result['allowed']);
@@ -201,6 +227,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-46-FIRST-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
         ]);
         $service->completeNotice($actor, [
             'uuid_event' => $notice['event']['uuid_event'],
@@ -244,6 +276,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-47-FINAL-001',
             'reason_code' => 'FINAL_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
         ]);
         $service->completeNotice($actor, [
             'uuid_event' => $notice['event']['uuid_event'],
@@ -299,6 +337,9 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'course_end_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'pending_amount' => '50.00',
             'payer_type' => 'INDIVIDUAL',
             'payer_key_hash' => $recipientHash,
         ]);
@@ -333,6 +374,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
             'payer_type' => 'INDIVIDUAL',
             'payer_key_hash' => $recipientHash,
         ]);
@@ -352,6 +399,12 @@ final class DebtClaimLifecycleServiceTest
                 'idempotency_key' => 'UC012-NOTICE-48-FIRST-002',
                 'reason_code' => 'FIRST_PAYMENT_CLAIM',
                 'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
                 'payer_type' => 'INDIVIDUAL',
                 'payer_key_hash' => $recipientHash,
             ]
@@ -379,6 +432,12 @@ final class DebtClaimLifecycleServiceTest
             'idempotency_key' => 'UC012-NOTICE-48-FIRST-001',
             'reason_code' => 'FIRST_PAYMENT_CLAIM',
             'extension_active' => false,
+            'enrollment_at' => '2020-01-01 00:00:00',
+            'course_start_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'paid_amount' => '0.00',
+            'pending_amount' => '50.00',
+            'has_previous_claim' => false,
             'payer_type' => 'INDIVIDUAL',
             'payer_key_hash' => $recipientHash,
         ]);
