@@ -25,7 +25,9 @@ final class Uc002PaymentApiBoundaryTest
         Assert::stringContainsString("Payment registration role is not authorized", $source);
         Assert::stringContainsString("Cache-Control: private, no-store", $source);
         Assert::stringContainsString('InstallmentEnrollmentFundAllocationService', $source);
+        Assert::stringContainsString('PaymentEnrollmentFundAllocationService', $source);
         Assert::stringContainsString('EnrollmentFundMovementRepository', $source);
+        Assert::stringContainsString("'enrollment_allocations'", $source);
         Assert::stringContainsString("'INSTALLMENT_PAYMENT'", $source);
         Assert::stringContainsString("'enrollment_fund_allocation'", $source);
         Assert::stringContainsString('registerPaymentInTransaction', $source);
