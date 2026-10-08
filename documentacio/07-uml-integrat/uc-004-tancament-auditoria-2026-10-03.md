@@ -90,7 +90,7 @@ S'han contrastat i/o modificat:
 | Rol d'escriptura SIF | Sí | **Sí** | tests | configuració real |
 | Receptor per `entity_id` | Sí | **Sí** | tests | casuística real |
 | Rellegir IDs/curs/imports | Sí | **Sí** | tests | — |
-| Cobertura transversal | Sí | **PARCIAL FAIL-CLOSED a la branca 08/10** | tests nous + revisió estàtica | matriu d'excepcions + claim/lock intercanal |
+| Cobertura transversal | Sí | **CLASSIFICADOR + MATRIU FAIL-CLOSED IMPLEMENTATS** | tests per USOC/grups/packs/fraccionament/rectificació/canvi de curs + revisió estàtica | claim/lock intercanal + split payer genèric |
 | Preview + fingerprint | Sí | **Sí** | tests | E2E |
 | Confirmació amb rellectura | Sí | **Sí** | tests | E2E |
 | Emissió sense payment | Sí | **Sí** | tests | preproducció |
@@ -139,7 +139,7 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 - **revisió normativa estàtica feta 08/10/2026:** renderer v3 alineat amb contingut de factura completa i especificació AEAT QR (ubicació inicial, 35 mm, nivell M, quiet zone, etiquetes i ASCII `numserie`); queda validar el render real visualment en preproducció;
 - executar migracions/preflight sobre `sif_test` i preproducció;
 - validar backfill de `invoice_before_payment_coverage`;
-- provar cobertura transversal entre canals/pagadors amb dades reals, incloent `CLEAR`, `SAME_OPERATION` i `NEEDS_REVIEW`; definir després la matriu d'excepcions legítimes i el claim compartit;
+- provar cobertura transversal entre canals/pagadors amb dades reals, incloent `CLEAR`, `SAME_OPERATION` i `NEEDS_REVIEW`; la matriu d'excepcions conegudes ja està definida, i queda implementar/validar el claim compartit `EXCLUSIVE/ALLOCATED`;
 - E2E pantalla → bridge → SIF → job → document;
 - executar en preproducció el flux real `/alumnes/pagaments/` sobre una UC-004 i conservar evidència que el cobrament usa el mateix UUID sense segon `ALTA`; la prova transversal de codi ja està afegida;
 - prova de dos operadors/concurrència real.
@@ -156,7 +156,7 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 **DOCUMENTAT:** sí, complet per l'abast sol·licitat.  
 **IMPLEMENTAT:** sí per la ruta segura d'emissió, idempotència, cobertura específica UC-004, auditoria i pipeline documental PDF/QR/custòdia al `main` actual.  
 **VERIFICAT:** estàticament sí; els tests del codi font recuperat havien estat verds al #111, però la verificació del **HEAD final del #134** s'ha de llegir als checks del PR.  
-**PENDENT:** matriu d'excepcions/claim transversal compartit, migració/preproducció, validació visual real del document i E2E complet. La concurrència multiprocés ja té prova executable, però encara manca executar-la sobre la punta per la incidència del runner.
+**PENDENT:** claim transversal compartit + split payer genèric, execució de migració/preproducció, validació visual real del document i E2E complet. La matriu d'excepcions conegudes i la concurrència multiprocés ja tenen contractes/proves executables, però encara manca executar-los sobre la punta per la incidència del runner.
 
 Per tant, UC-004 queda **tancat com a auditoria de repositori i documentació**, però **no tancat com a acceptació operativa/producció**.
 
