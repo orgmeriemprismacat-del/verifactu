@@ -2,6 +2,7 @@
 	'use strict';
 
 	let previewState = null;
+	let groupPreviewState = null;
 	let preparingEnrollment = null;
 
 	function csrf() {
@@ -110,6 +111,107 @@
 		}).join('');
 	}
 
+	function groupRoot(snapshot) {
+		const roots = Array.isArray(snapshot && snapshot.fiscal_roots)
+			? snapshot.fiscal_roots
+			: [];
+		const groups = roots.filter(function (invoice) {
+			return invoice && invoice.is_group_invoice === true &&
+				Number(invoice.group_idpag || 0) > 0;
+		});
+		return groups.length === 1 ? groups[0] : null;
+	}
+
+	function renderGroupRemovalContext(groupResponse) {
+		const preview = groupResponse && groupResponse.preview
+			? groupResponse.preview
+			: {};
+		const participant = preview.participant || {};
+		const group = preview.group || {};
+		const decision = preview.decision || {};
+		const panel = document.getElementById('sif-baixa-panel');
+		if (!panel) return;
+
+		const existing = document.getElementById('sif-baixa-group-context');
+		if (existing) existing.remove();
+
+		const block = document.createElement('div');
+		block.id = 'sif-baixa-group-context';
+		block.className = 'alert alert-warning text-start py-2';
+		block.innerHTML =
+			'<strong>UC-016B · participant d’una factura de grup.</strong>' +
+			'<div class="small mt-1">IDPAG: ' + esc(preview.idpag || '—') +
+			' · Línia facturada: ' + esc(money(participant.billed)) +
+			' · Fons atribuïts: ' + esc(money(participant.funds_attributed)) +
+			' · Participants després de la baixa: ' +
+			esc(group.participants_after == null ? '—' : group.participants_after) +
+			'</div>' +
+			(decision.fund_scope_ambiguous
+				? '<div class="mt-1 text-danger"><strong>Ledger a reconciliar:</strong> ' +
+					esc(decision.fund_scope_reason || 'procedència de fons ambigua') +
+				  '</div>'
+				: '') +
+			'<label class="form-label fw-bold mt-2" for="sif-baixa-group-repricing">' +
+			'Política de preu dels membres restants</label>' +
+			'<select id="sif-baixa-group-repricing" class="form-select">' +
+				option(
+					'KEEP_EXISTING_MEMBER_PRICES',
+					'Mantenir els preus/descomptes ja facturats',
+					true
+				) +
+				option(
+					'REPRICE_REMAINING_SEPARATELY',
+					'Recalcular el grup restant (requereix classificació separada)',
+					false
+				) +
+			'</select>';
+
+		panel.insertBefore(block, panel.firstChild);
+
+		const economic = document.getElementById('sif-baixa-economic-action');
+		if (economic) {
+			const compensation = economic.querySelector('option[value="COMPENSATE"]');
+			if (compensation) compensation.remove();
+			if (economic.value === 'COMPENSATE') economic.value = 'PENDING';
+		}
+	}
+
+	async function prepareGroupRemoval(id, canonicalResponse) {
+		const root = groupRoot(canonicalResponse && canonicalResponse.snapshot);
+		if (!root) {
+			groupPreviewState = null;
+			setConfirmEnabled(true);
+			return;
+		}
+
+		setConfirmEnabled(false);
+		const response = await postJson('sifCanviParticipantGrup.php', {
+			action: 'preview_remove',
+			uuid_factura: root.uuid_factura,
+			id_insc: id
+		});
+
+		groupPreviewState = {
+			root: root,
+			response: response
+		};
+		renderGroupRemovalContext(response);
+
+		if (response.preview &&
+			response.preview.decision &&
+			response.preview.decision.fund_scope_ambiguous === true
+		) {
+			setPanelStatus(
+				'La procedència dels fons del participant requereix reconciliació abans de continuar.',
+				'warning'
+			);
+			setConfirmEnabled(false);
+			return;
+		}
+
+		setConfirmEnabled(true);
+	}
+
 	function renderPreview(response) {
 		const snapshot = response.snapshot || {};
 		const caps = response.capabilities || {};
@@ -213,7 +315,9 @@
 
 		hideLegacyEconomicFields();
 		bindDecisionControls(snapshot);
-		setConfirmEnabled(true);
+		if (!groupRoot(snapshot)) {
+			setConfirmEnabled(true);
+		}
 	}
 
 	function refundEvidenceHtml() {
@@ -261,8 +365,9 @@
 					'<input id="sif-baixa-return-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>' +
 					'<div class="col-6"><label class="form-label" for="sif-baixa-credit-amount">Saldo</label>' +
 					'<input id="sif-baixa-credit-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>' +
-					'<div class="col-6"><label class="form-label" for="sif-baixa-compensation-amount">Compensació</label>' +
-					'<input id="sif-baixa-compensation-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>' +
+					(groupPreviewState ? '' :
+						'<div class="col-6"><label class="form-label" for="sif-baixa-compensation-amount">Compensació</label>' +
+						'<input id="sif-baixa-compensation-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>') +
 					'<div class="col-6"><label class="form-label" for="sif-baixa-nonreturn-amount">No retorn</label>' +
 					'<input id="sif-baixa-nonreturn-amount" type="number" min="0" step="0.01" class="form-control" value="0.00"></div>' +
 					'<div class="col-12"><label class="form-label" for="sif-baixa-target-enrollment">Inscripció destí (si hi ha compensació)</label>' +
@@ -376,6 +481,99 @@
 		return decision;
 	}
 
+	function buildGroupDecision() {
+		if (!groupPreviewState || !groupPreviewState.response) return null;
+
+		const preview = groupPreviewState.response.preview || {};
+		const participant = preview.participant || {};
+		const receiver = preview.receiver || {};
+		const canonical = buildDecision();
+		const available = Number(participant.funds_attributed || 0);
+		const economicAction = canonical.economic_action || 'PENDING';
+		const fiscalAction = canonical.fiscal_action || 'PENDING';
+
+		let refund = 0;
+		let credit = 0;
+		let nonReturn = 0;
+
+		if (economicAction === 'RETURN') {
+			refund = available;
+		} else if (economicAction === 'CREDIT') {
+			credit = available;
+		} else if (economicAction === 'NO_RETURN') {
+			nonReturn = available;
+		} else if (economicAction === 'PARTIAL') {
+			refund = Number(canonical.return_amount || 0);
+			credit = Number(canonical.credit_amount || 0);
+			nonReturn = Number(canonical.non_return_amount || 0);
+			if (Number(canonical.compensation_amount || 0) > 0) {
+				throw new Error(
+					'La compensació entre inscripcions de grup requereix un flux específic; no es pot executar des d’aquest modal.'
+				);
+			}
+		} else if (economicAction === 'COMPENSATE') {
+			throw new Error(
+				'La compensació entre inscripcions de grup no està habilitada en UC-016B.'
+			);
+		}
+
+		let groupFiscal = 'REVIEW_REQUIRED';
+		const evidence = {};
+		let rectificationAmount = '0.00';
+		if (fiscalAction === 'RECTIFICATION_COMPLETED') {
+			groupFiscal = 'RECTIFY_PARTICIPANT_ONLY';
+			rectificationAmount = (-Number(participant.billed || 0)).toFixed(2);
+			if (canonical.uuid_rectifying_invoice) {
+				evidence.uuid_rectifying_invoice =
+					canonical.uuid_rectifying_invoice;
+			}
+		} else if (fiscalAction === 'NO_FISCAL_EFFECT') {
+			groupFiscal = 'NO_RECTIFICATION_APPROVED';
+			if (canonical.classification_event_uuid) {
+				evidence.classification_event_uuid =
+					canonical.classification_event_uuid;
+			}
+		}
+
+		const decision = {
+			repricing_policy:
+				value('sif-baixa-group-repricing') ||
+				'KEEP_EXISTING_MEMBER_PRICES',
+			fiscal_action: groupFiscal,
+			rectification_amount: rectificationAmount,
+			rectification_reason: 'BAIXA_PARTICIPANT_GRUP',
+			refund_amount: refund.toFixed(2),
+			credit_amount: credit.toFixed(2),
+			non_refundable_amount: nonReturn.toFixed(2),
+			non_refundable_reason:
+				nonReturn > 0
+					? (canonical.economic_reason || 'Import no retornable aprovat')
+					: '',
+			administrative_reason: canonical.administrative_reason || '',
+			economic_reason: canonical.economic_reason || '',
+			operation_reference:
+				'UC016B-' + Number(participant.id_insc || 0)
+		};
+
+		if (refund > 0) {
+			decision.refund_confirmed = canonical.refund_confirmed === true;
+			decision.refund_method = canonical.refund_method || '';
+			decision.refund_reference = canonical.refund_reference || '';
+			decision.refund_movement_date =
+				canonical.refund_movement_date || '';
+		}
+		if (credit > 0) {
+			decision.credit_holder_type = 'RESPONSABLE';
+			decision.credit_holder_name = receiver.name || '';
+			decision.credit_holder_nif_cif = receiver.nif || '';
+		}
+
+		return {
+			decision: decision,
+			evidence: evidence
+		};
+	}
+
 	function setPanelStatus(message, level) {
 		const node = document.getElementById('sif-baixa-status');
 		if (!node) return;
@@ -389,6 +587,7 @@
 		}
 		preparingEnrollment = id;
 		previewState = null;
+		groupPreviewState = null;
 		setConfirmEnabled(false);
 
 		try {
@@ -398,6 +597,7 @@
 			});
 			previewState = response;
 			renderPreview(response);
+			await prepareGroupRemoval(id, response);
 		} catch (error) {
 			setConfirmEnabled(false);
 			const body = document.querySelector('#modalDonarBaixa .modal-body');
@@ -435,11 +635,36 @@
 		setPanelStatus('Registrant la decisió econòmica i fiscal...', 'info');
 
 		try {
-			const execution = await postJson('sifBaixa.php', {
-				action: 'execute',
-				id_insc: id,
-				decision: buildDecision()
-			});
+			let execution;
+			if (groupPreviewState) {
+				const groupCommand = buildGroupDecision();
+				if (!groupCommand) {
+					throw new Error('No s’ha pogut construir la decisió UC-016B.');
+				}
+				execution = await postJson('sifCanviParticipantGrup.php', {
+					action: 'execute_remove',
+					uuid_factura: groupPreviewState.root.uuid_factura,
+					id_insc: id,
+					decision: groupCommand.decision,
+					evidence: groupCommand.evidence
+				});
+				if (execution.can_finalize_academic !== true) {
+					setPanelStatus(
+						execution.canonical_block_reason ||
+						'El pla de grup encara requereix resolució fiscal, econòmica o de repricing.',
+						'warning'
+					);
+					setConfirmEnabled(true);
+					return;
+				}
+				execution = execution.canonical_execution || {};
+			} else {
+				execution = await postJson('sifBaixa.php', {
+					action: 'execute',
+					id_insc: id,
+					decision: buildDecision()
+				});
+			}
 
 			if (execution.can_apply_academic !== true) {
 				setPanelStatus(
