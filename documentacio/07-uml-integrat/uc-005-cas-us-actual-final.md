@@ -46,15 +46,17 @@ flowchart LR
   AUTH --> C[FiscalCorrectionClassifier]
   C --> LOCK[Factura original FOR UPDATE]
   LOCK --> B[ManualRectificationPayloadBuilder<br/>validació executabilitat]
-  B --> FP[correction_fingerprint]
-  FP --> EXIST{Decisió equivalent?}
+  B --> FP[correction_fingerprint + source_fingerprint]
+  FP --> STATE{Font AEAT usable?}
+  STATE -- REJECTED/divergent --> BLOCK74[Bloqueig / subsanació o reconciliació]
+  STATE -- sí --> EXIST{Decisió equivalent?}
   EXIST -- sí --> REUSE[REUSED + audit + operational_event]
   EXIST -- no --> EV[FISCAL_CORRECTION_CLASSIFIED]
   EV --> DEC[(sif_audit_event)]
   REUSE --> DEC
 ```
 
-Aquest productor **no és un classificador jurídic automàtic multi-via**. Registra una RECTIFICATION explícitament aprovada per un actor fiscal autoritzat, amb `policy_version` propietat del servidor, R1–R5, mode S/I i correcció executable.
+Aquest productor **no és un classificador jurídic automàtic multi-via**. Registra una RECTIFICATION explícitament aprovada per un actor fiscal autoritzat, amb `policy_version` propietat del servidor, entorn SIF, `correction_fingerprint`, `source_fingerprint`, R1–R5, mode S/I i correcció executable.
 
 ## 3. FINAL UC-005
 
@@ -91,7 +93,9 @@ El mapping executable és:
 - Una rectificativa no equival a una devolució monetària.
 - La factura original és immutable.
 - El navegador no decideix R1–R5, S/I, `policy_version`, any fiscal ni camps AEAT.
-- La decisió UC-074 queda vinculada a la correcció exacta mitjançant SHA-256 canònic.
+- La decisió UC-074 queda vinculada tant a la correcció exacta com a la font fiscal original mitjançant SHA-256 canònic.
+- Policy version i SOURCE_ENVIRONMENT han de continuar vigents.
+- Si AEAT passa a REJECTED, o factura/registre divergeixen, UC-005 queda bloquejat fins subsanació/reconciliació.
 - La R no hereta l'any fiscal de l'original; l'any es deriva del timestamp d'emissió en `Europe/Madrid`.
 - R + relació + original `RECTIFIED` + registre fiscal + cua AEAT + jobs documentals + auditoria terminal comparteixen el mateix commit.
 - Un reintent equivalent reutilitza la mateixa R.
