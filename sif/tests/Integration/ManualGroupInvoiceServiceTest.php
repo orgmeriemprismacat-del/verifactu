@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\GroupPricingSnapshotRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Service\GroupEnrollmentFundAllocationService;
 use Prisma\Sif\Service\ManualGroupInvoicePayloadBuilder;
@@ -51,6 +52,17 @@ final class ManualGroupInvoiceServiceTest
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM group_pricing_snapshot')->fetchColumn());
+        $pricing = $sifDb->query(
+            'SELECT IDPAG, ID_PREU, PARTICIPANT_COUNT, UNIT_BASE_AMOUNT, UNIT_GROUP_AMOUNT, RULE_HASH
+             FROM group_pricing_snapshot'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(970, (int) $pricing['IDPAG']);
+        Assert::same(33, (int) $pricing['ID_PREU']);
+        Assert::same(2, (int) $pricing['PARTICIPANT_COUNT']);
+        Assert::same('120.00', $pricing['UNIT_BASE_AMOUNT']);
+        Assert::same('100.00', $pricing['UNIT_GROUP_AMOUNT']);
+        Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $pricing['RULE_HASH']);
         Assert::same(2, $first['fund_allocations']['count']);
         Assert::same('200.00', $first['fund_allocations']['amount']);
         Assert::same(2, $second['fund_allocations']['count']);
@@ -102,7 +114,8 @@ final class ManualGroupInvoiceServiceTest
             IssueInvoiceTest::serviceFor($sifDb),
             new GroupEnrollmentFundAllocationService(
                 new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
+            ),
+            new GroupPricingSnapshotRepository()
         );
     }
 
