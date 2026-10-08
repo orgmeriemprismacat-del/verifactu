@@ -49,6 +49,8 @@ final class SifPanelLaunchToken
         $requiredHost = match ($environment) {
             'production' => 'pay.prisma.cat',
             'preproduction' => 'pay-pre.prisma.cat',
+            'test' => 'pay-test.prisma.cat',
+            'development', 'dev' => 'pay-dev.prisma.cat',
             default => null,
         };
         if ($requiredHost !== null && $host !== $requiredHost) {
