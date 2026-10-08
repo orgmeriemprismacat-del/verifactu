@@ -113,6 +113,14 @@ php sif/scripts/preflight-sif.php
 - [x] `preflight-sif-verifactu-menu.php` incorpora el mateix contracte com a bloc `bridge`; el gate final exigeix que aquest bloc sigui verd, de manera que el menú no pot tancar UC-008 si la intranet apunta a l'entorn incorrecte.
 - [ ] **PENDENT CI:** executar aquestes proves amb runner real.
 
+## 8 ter. Regressions del delta posterior
+
+- [x] default `SIF_INCIDENT_QUERY_MAX_RESULTS=100` alineat amb la UI i el cap del runtime.
+- [x] entorn `local/unknown` sense `SIF_INTRANET_BASE_URL` explícita no rep cap host remot per fallback.
+- [x] reconciliació AEAT principal fa rollback si una incidència activa troba un `RESOLVE` idempotent d'un cicle anterior.
+- [x] camí AEAT legacy falla tancat davant la mateixa reutilització stale després d'un nou cicle.
+- [x] proves de regressió afegides per aquests quatre contractes.
+
 ## 9. Preflight de desplegament
 
 - [x] `sif/scripts/preflight-incidents-panel.php` implementat.
