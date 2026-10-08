@@ -176,6 +176,18 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 - el contract test de la UI exigeix aquest gate.
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
+### GAP09-41 — el modal marcava com a REJECTED checks diagnòstics no bloquejants
+
+**Problema:** `AeatPreflight` conserva checks diagnòstics com `production_endpoint_allowed` o els components del release gate encara que no siguin requisits del mode TEST. La UI pintava qualsevol `false` com `REJECTED`, tot i que `ready=true` fos correcte.
+
+**Correcció:**
+- `AeatPreflight` retorna `required_checks`;
+- l'API afegeix `schema_ready` a aquesta llista bloquejant;
+- el CLI també publica la llista de checks requerits;
+- la UI mostra `REJECTED` només per falsos bloquejants i `N/A` per falsos diagnòstics/no aplicables;
+- tests unitaris i de contracte cobreixen aquesta distinció.
+
+**Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 ## 4. Runtime ACTUAL després del PR #213
 
 ### TEST
