@@ -38,7 +38,7 @@ final class Uc005PreproductionVerificationScriptTest
             "'READY'",
             "'PDF', 'XML', 'QR'",
             'verifyStoredDocument',
-            "str_starts_with($bytes, '%PDF-')",
+            'str_starts_with($bytes, \'%PDF-\')',
             'validXmlDocument',
             '"\\x89PNG\\r\\n\\x1a\\n"',
         ] as $required) {
