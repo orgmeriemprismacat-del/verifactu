@@ -6,6 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyPackInvoicePayloadBuilder
 {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(?FiscalYearResolver $fiscalYears = null)
+    {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
+    }
+
     public function build(array $snapshot): array
     {
         $pack = $this->requiredArray($snapshot, 'pack');
@@ -23,10 +30,11 @@ final class LegacyPackInvoicePayloadBuilder
 
         $packTitle = $this->requiredString($pack, ['TITOL', 'title', 'CODI', 'code'], 'pack.TITOL');
         $firstInscription = $this->itemInscription($items[0], 0);
-        $year = (int) $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY');
-        if ($year <= 0) {
+        $academicYear = (int) $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY');
+        if ($academicYear <= 0) {
             throw SifException::validation('Invalid inscription.ANY');
         }
+        $fiscalYear = $this->fiscalYears->currentIssueYear();
 
         $idpag = $this->idpag($snapshot, $firstInscription);
         $billing = $this->consistentBilling($items);
@@ -55,7 +63,7 @@ final class LegacyPackInvoicePayloadBuilder
         return [
             'idempotency_key' => 'LEGACY|PACK|IDPAG:' . $idpag,
             'series' => 'A',
-            'year' => $year,
+            'year' => $fiscalYear,
             'type' => 'F1',
             'source_type' => 'PACK',
             'source_channel' => 'REDSYS',
