@@ -30,8 +30,9 @@ Aquests casos **no són desenvolupament pendent d’UC-002**:
 | Reassignació/repartiment no determinista | UC-105 |
 | Pagament parcial d’inscripció | UC-023 |
 | Cobrament de reclamació | UC-024; endpoint específic, mai writer genèric UC-002 |
-| TPV/Redsys | UC-025 conciliació |
-| Compensació/saldo | UC-006 |
+| TPV/Redsys | UC-025 conciliació; bloquejat també a l’API genèrica |
+| Compensació/saldo | UC-006; bloquejat també a l’API genèrica |
+| Devolució | flux específic de devolució; `payments/register.php` UC-002 és `CHARGE`-only |
 
 La pantalla pot consumir un `draft_id` preparat per un flux d’emissió, però **produir aquest draft no forma part de la precondició ni del tancament d’UC-002**.
 
@@ -154,7 +155,9 @@ API-->>C: JSON + outcome
 - `request_id` UUIDv4;
 - replay guard amb `internal_api_request`;
 - `SIF_PAYMENT_WRITE_ROLES` fail-closed;
-- en actors multirole, `payment_action_event.ACTOR_ROLE` conserva el rol efectiu que ha intersectat l’allowlist, no simplement el primer rol presentat.
+- en actors multirole, `payment_action_event.ACTOR_ROLE` conserva el rol efectiu que ha intersectat l’allowlist, no simplement el primer rol presentat;
+- l’endpoint UC-002 és `CHARGE`-only i rebutja rutes TPV/Redsys, reclamació, devolució i compensació abans d’entrar al writer econòmic;
+- per cobrament intranet manual/transferència s’exigeix referència externa estable; la transferència exigeix també banc.
 
 ### Rebuigs
 
@@ -204,7 +207,9 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 6. `enrollment_allocations`, si existeix, ha de ser un array i només pot acompanyar un `CHARGE`;
 7. `INSTALLMENT_PAYMENT` exigeix exactament una assignació de factura, `inscription_id > 0` enter estricte i no pot coexistir amb `enrollment_allocations`;
 8. `CLAIM_PAYMENT` no és admissible a l’endpoint genèric UC-002: retorna conflicte auditable i deriva a UC-024;
-9. `movement_date` ha de ser una data real no futura (`Y-m-d` o `Y-m-d H:i:s`) i `source_channel` ha de pertànyer al catàleg controlat.
+9. `movement_date` ha de ser una data real no futura (`Y-m-d` o `Y-m-d H:i:s`) i `source_channel` ha de pertànyer al catàleg controlat;
+10. imports i assignacions han de cabre en `DECIMAL(12,2)`; no es permet overflow ni arrodoniment silenciós;
+11. una factura amb cobertura `INSCRIPCIO` exigeix fracció explícita o pla `enrollment_allocations` abans de crear el cobrament.
 
 `PaymentRepository` afegeix:
 
@@ -246,6 +251,8 @@ Per tant, dues claus d’interfície diferents no creen silenciosament dos CHARG
 - cada inscripció té una sola línia fiscal;
 - una mateixa `ID_INSC` no pot aparèixer dues vegades al mateix pla, ni repartida entre factures diferents;
 - cap línia queda sobreassignada;
+- el límit de línia és net de `REFUND_EXIT` de la mateixa factura+inscripció: una devolució reobre només l’import retornat;
+- un finançament net negatiu de línia és conflicte i no es compensa automàticament;
 - un `UUID_PAYMENT` existent només es reutilitza amb el mateix pla.
 
 ### 8.3 Cas ambigu
