@@ -14,7 +14,7 @@
 | Visibilitat | `LegacyGroupInvoicePayloadBuilder` crea relació principal `GRUP` i relacions a inscripcions amb `VISIBLE_ALUMNE=0`. **Aquest indicador al payload no equival a control d'accés efectiu:** UC-07 ha de validar permisos al servidor. |
 | Import del pagament | Si es cobra al TPV, una notificació `VALIDATED` origina **un** `payment_transaction CHARGE` per l'import de l'operació i una factura de grup amb N línies. |
 | Factura abans de pagar | Si el centre necessita factura abans de fer transferència, UC-21/04 emeten **sense** bloc `payment`, i UC-22/02 registren el cobrament posterior; no cridar la ruta manual de grup amb pagament inicial com si fos aquest flux. |
-| Traça per participant | Cal registrar l'import atribuït a cada `ID_INSC` en el ledger proposat, vinculat a un únic `UUID_PAYMENT` real si el grup s'ha cobrat conjuntament. |
+| Traça per participant | `GroupEnrollmentFundAllocationService` registra l'import atribuït a cada `ID_INSC` en `enrollment_fund_movement`, vinculat a un únic `UUID_PAYMENT` real. |
 
 ### 1.1. Flux principal — grup pagat per Redsys
 
@@ -49,7 +49,7 @@
 
 **G-RECEPTOR — empresa o persona física:** el xat diu que el responsable fiscal és l'entitat si és un grup d'escola/empresa, però **pot ser un particular** si és un grup d'amics. `responsible` ha d'identificar el pagador/receptor real, no copiar indiscriminadament el CIF de contacte de l'empresa ni deduir una factura separada a cada alumne. `respGrups` relaciona responsable i `IDPAG`; aquest identificador operatiu no substitueix la selecció inequívoca de la factura fiscal.
 
-**G-PREU — descompte per trams:** el preu unitari que descriu el xat es consulta a `descomptes_grup` segons el nombre de participants i les condicions de la compra. El SIF ha de congelar el **tram i l'import per persona** al moment de confirmar el grup, contrastar-ne la suma amb el cobrament real i conservar la regla comercial utilitzada. Les fitxes no acrediten la consulta SQL exacta del descompte en el canal final, ni el tractament de canvis de tram després d'emetre: correspon revisar-lo a UC-16a/16b sense editar les línies originals.
+**G-PREU — descompte per trams:** implementat a la PR #210 per a l'emissió/cobrament inicial. `GroupPaymentGate` i `LegacyGroupSnapshotRepository` reconstrueixen `ID_PREU`, preu base i un únic tram `descomptes_grup` vigent durant `DATA_INSC`, exigeixen el mateix preu de tram per cada inscrit i congelen `IMPORT_BASE`, `DESC_IMPORT`, recompte, mínim/màxim, vigència i `rule_hash`. `GroupIntentSnapshotValidator` ho revalida abans de persistir la intenció. Si la regla històrica no és inequívoca, el flux queda bloquejat per reconciliació. El **canvi de tram després d'emetre** continua classificat a UC-16A/16B; mai no edita les línies originals.
 
 **G-PRIVACITAT — decisió delimitada:** la usuària **no va decidir** si el DNI de cada participant ha d'imprimir-se a la línia de factura. Conservar-lo internament quan sigui necessari per identificar la inscripció i deixar com a criteri pendent l'eventual exposició al document/justificant. El xat sí fixa que els alumnes **no han de poder veure la factura completa de l'empresa amb els altres participants**: el receptor/responsable autoritzat la consulta per control al servidor, no només per `VISIBLE_ALUMNE=0` ni per amagar la URL al navegador.
 
@@ -86,7 +86,7 @@ P --> Group
 O --> Group
 Bank --> Redsys
 Group ..> Identify : <<include>>
-Group ..> Funds : <<include>> (quan es cobra; pendent)
+Group ..> Funds : <<include>> (quan es cobra; implementat)
 P --> Before
 O --> Later
 P --> View
@@ -226,7 +226,7 @@ participant UI as Intranet [integració pendent]
 participant IBP as InvoiceBeforePaymentService
 participant IS as InvoiceService
 participant PS as PaymentService
-participant L as EnrollmentFundMovementRepository [PROPOSTA]
+participant L as EnrollmentFundMovementRepository [PHP existent]
 P->>UI: Sol·licitar factura per N inscripcions abans de pagar
 UI->>UI: Validar receptor i imports per participant
 UI->>IBP: issueBeforePayment(payload sense payment)
@@ -249,7 +249,7 @@ sequenceDiagram
 autonumber
 actor R as Receptor fiscal/responsable
 participant UI as Gestió grup [adaptació pendent]
-participant Price as descomptes_grup [consulta a verificar]
+participant Price as descomptes_grup [reconstrucció històrica implementada]
 participant S as SIF emissor grup [nucli existent]
 participant F as Fiscal/operació posterior [PENDENT]
 R->>UI: Confirmar responsable i N inscripcions
@@ -272,5 +272,5 @@ Note over UI,F: La consulta comercial, els permisos i el classificador postemiss
 
 - **Implementat en aquesta branca:** gate servidor del checkout GRUP, intent Redsys GRUP amb snapshot validat, callback SIF, invariant aritmètica de línia, reconciliació factura/cobrament, N atribucions per participant i sincronització legacy post-SIF.
 - **Conservat temporalment:** `realitzaPagamentGrupAutomatic.php` per compatibilitat amb callbacks antics; el checkout nou ja no hi apunta.
-- **Pendent per tancar UC-016 base:** evidència de suite/preproducció, política versionada de `descomptes_grup`, cutover final del callback llegat i validació final d'autorització de consulta.
+- **Pendent per tancar UC-016 base:** evidència de suite/preproducció, cutover final del callback llegat i validació final d'autorització de consulta. La tarifa inicial ja queda congelada/revalidada; només resta la política de repricing postemissió d'UC-016A/B.
 - **Fora d'aquest tancament base:** UC-016A i UC-016B continuen pendents d'integració específica.
