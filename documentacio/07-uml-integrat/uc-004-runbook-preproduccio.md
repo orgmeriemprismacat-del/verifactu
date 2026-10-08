@@ -44,6 +44,7 @@ No utilitzar dades que puguin provocar un cobrament bancari real.
 Executar i conservar la sortida completa:
 
 ```bash
+php codi-drive/intranet-actual/preflight-uc004-sif-bridge.php
 php sif/scripts/preflight-uc004-coverage-backfill.php
 php sif/scripts/run-migrations.php
 php sif/scripts/preflight-invoice-before-payment.php
@@ -57,6 +58,21 @@ php sif/scripts/go-no-go-preproduction.php
 ### PASS obligatori
 
 Han de ser `true` com a mínim:
+
+**Bridge intranet:**
+
+- `uc004_url_configured`;
+- `uc004_url_secure`;
+- `uc004_url_matches_signed_path`;
+- `uc004_signed_path_exact`;
+- `uc004_document_signed_path_exact`;
+- `uc004_document_url_resolvable`;
+- `uc004_document_url_secure`;
+- `uc004_document_url_matches_signed_path`;
+- `internal_api_key_id_configured`;
+- `internal_api_secret_strong`.
+
+**SIF i domini:**
 
 - connectivitat SIF;
 - connectivitat legacy web/intranet;
