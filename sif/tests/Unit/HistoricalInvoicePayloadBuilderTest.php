@@ -68,6 +68,33 @@ final class HistoricalInvoicePayloadBuilderTest
         }, 422);
     }
 
+    public function testSingleIssuerModeRequiresAndMatchesConfiguredIssuer(): void
+    {
+        $builder = new HistoricalInvoicePayloadBuilder('G12345678', true);
+
+        Assert::throws(SifException::class, function () use ($builder): void {
+            $builder->build($this->input());
+        }, 422);
+
+        $error = Assert::throws(SifException::class, function () use ($builder): void {
+            $builder->build($this->input([
+                'issuer' => [
+                    'nif' => 'B87654321',
+                    'name' => 'Altre emissor',
+                ],
+            ]));
+        }, 409);
+        Assert::stringContainsString('single issuer', $error->getMessage());
+
+        $payload = $builder->build($this->input([
+            'issuer' => [
+                'nif' => 'G12345678',
+                'name' => 'Associacio Prisma',
+            ],
+        ]));
+        Assert::same('G12345678', $payload['issuer']['nif']);
+    }
+
     public function testRequiresExplicitRectifyingTypeAndRejectsSeriesTypeMismatch(): void
     {
         Assert::throws(SifException::class, function (): void {
