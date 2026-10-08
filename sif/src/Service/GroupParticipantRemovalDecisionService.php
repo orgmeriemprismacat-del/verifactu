@@ -81,11 +81,7 @@ final class GroupParticipantRemovalDecisionService
             }
         }
 
-        $actions = [[
-            'type' => 'ACADEMIC_REMOVAL',
-            'id_insc' => $idInsc,
-            'status' => 'PLANNED',
-        ]];
+        $actions = [];
 
         if ($fiscalAction === 'RECTIFY_PARTICIPANT_ONLY') {
             $actions[] = [
@@ -157,6 +153,14 @@ final class GroupParticipantRemovalDecisionService
         }
 
         $undisposedCents = max(0, $attributedCents - $economicDispositionCents);
+
+        $actions[] = [
+            'type' => 'ACADEMIC_REMOVAL',
+            'id_insc' => $idInsc,
+            'status' => $undisposedCents === 0
+                ? 'PLANNED_AFTER_ECONOMIC_FISCAL'
+                : 'BLOCKED_UNTIL_ECONOMIC_DISPOSITION_COMPLETE',
+        ];
 
         return [
             'executable' => true,
