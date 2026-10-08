@@ -511,9 +511,9 @@ AeatPreflight
         ↓
 AeatReleaseGate [obligatori en PROD]
         ↓
-SerialWorker(runtimeEnvironment)
+SerialWorker(submissionEnvironment, releaseId)
         ↓
-AeatSubmissionAttemptRepository(ENVIRONMENT real)
+AeatSubmissionAttemptRepository(ENVIRONMENT + RELEASE_ID)
         ↓
 SoapTransport
 ```
