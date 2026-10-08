@@ -279,7 +279,11 @@ I tots els checks de:
 - correlació;
 - evidència;
 - notes/criteri de tancament;
-- query read-only.
+- query read-only;
+- `manager_flow_same_cycle=true`;
+- `manager_flow_order_valid=true`;
+- `manager_flow_same_actor=true`;
+- `manager_flow_final_resolve_is_last_action=true`.
 
 ## 10. Gate final
 
@@ -309,7 +313,7 @@ El validador exigeix explícitament:
 - manager evidence de `environment=preproduction`;
 - menú únic i `ALREADY_PRESENT`;
 - el mateix `uc-008-menu-evidence.json` acredita també el bridge intranet amb `bridge.ok=true`, client intern vàlid, launch vàlid i superfície same-origin;
-- flux gestor complet;
+- flux gestor complet en ordre `ASSIGN → ADD_EVIDENCE → RESOLVE`, dins del mateix cicle, amb el mateix actor i sense cap acció posterior al `RESOLVE` final;
 - absència de secrets;
 - SHA-256 dels tres inputs.
 
