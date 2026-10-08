@@ -157,6 +157,35 @@ final class UsocEndToEndFlowTest
 
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+
+        $studentOperation = $db->query(
+            "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
+             FROM commercial_operation
+             WHERE SOURCE_TYPE='USOC_ALUMNE'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        $entityOperation = $db->query(
+            "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
+             FROM commercial_operation
+             WHERE SOURCE_TYPE='USOC_ENTITAT'"
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        Assert::same('USOC_ALUMNE', $studentOperation['SOURCE_TYPE']);
+        Assert::same('ID_INSC:880|IDPAG:980', $studentOperation['SOURCE_ID']);
+        Assert::same($studentFirst['uuid_factura'], $studentOperation['UUID_FACTURA']);
+        Assert::same('USOC_ENTITAT', $entityOperation['SOURCE_TYPE']);
+        Assert::same(
+            'ID_INSC:880|IDPAG:980|FACT_ALUMNE:' . $studentFirst['uuid_factura'],
+            $entityOperation['SOURCE_ID']
+        );
+        Assert::same($entityFirst['uuid_factura'], $entityOperation['UUID_FACTURA']);
+        Assert::same(
+            false,
+            $studentOperation['UUID_OPERATION'] === $entityOperation['UUID_OPERATION']
+        );
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
