@@ -1,6 +1,6 @@
 # UC-74 · Classificar una correcció fiscal abans d'executar-la
 
-**Objectiu del catàleg:** distingir **rectificativa, complementària, registre d'anul·lació, registre de subsanació o cap efecte fiscal** segons el fet i les evidències de l'operació; impedir l'`UPDATE` directe de la factura emesa. **Estat [DISSENY/BLOQUEJANT]:** al PHP revisat existeixen **executors concrets** per rectificativa (UC-05), registre d'anul·lació (UC-75) i subsanació (UC-76), però **no s'ha acreditat un `FiscalCorrectionClassifier` que decideixi automàticament la via correcta** ni les condicions reals de cada escenari. Les denominacions del catàleg **no són per si soles una validació jurídica de cada branca**: cal decisió fiscal documentada per cas.
+**Objectiu del catàleg:** distingir **rectificativa, complementària, registre d'anul·lació, registre de subsanació o cap efecte fiscal** segons el fet i les evidències de l'operació; impedir l'`UPDATE` directe de la factura emesa. **Revalidació 2026-10-08:** existeix `FiscalCorrectionClassifier` per persistir una **RECTIFICATION aprovada per una responsable fiscal autoritzada**, amb política server-owned, fingerprint i idempotència. Continua **pendent el classificador genèric automàtic/multi-via** i la selecció jurídica de les altres branques. Les denominacions del catàleg no són per si soles una validació jurídica: cal decisió fiscal documentada per cas.
 
 ## 1. Dades i distincions
 
@@ -17,13 +17,13 @@
 
 1. Consultar factura original, número, `UUID_FACTURA`, tipus, registres fiscals i estat de cua/AEAT, línies i receptor **immutables**, esdeveniment operatiu que origina la revisió, persones afectades i estat de cobrament real.
 2. L'operador previsualitza el **fet**: error de dada a la factura, error de registre, anul·lació d'una prestació, descompte tardà, canvi d'edició, duplicitat de factura o només canvi de contacte. Distingir el fet **econòmic** i la necessitat de retorn de diners del tipus de document/registre fiscal.
-3. El classificador **pendent** demana les proves i criteri fiscal aplicables, data/tipus de correcció, receptor, import i registre anterior. Si manca criteri per triar via o l'original no és localitzable, estat `PENDING_DECISION`, sense emetre per intuïció.
+3. Per RECTIFICATION, el productor implementat exigeix una aprovació humana explícita, factura SIF localitzable, R1–R5, S/I, policy version server-owned i correcció executable. Per a la classificació multi-via automàtica, si manca criteri per triar via, l’estat continua `PENDING_DECISION`, sense emetre per intuïció.
 4. Registrar decisió amb actor, motiu, abans/després, `REQUEST_ID/CORRELATION_ID`, `UUID_FACTURA` original i referència de l'event. El servei actual de registres d'anul·lació/subsanació **no invoca automàticament aquesta aprovació**.
 5. Derivar **una única via fiscal** per la decisió aprovada a UC-05/75/76 o a un executor de complementària **no acreditat**, preservant el document original i els registres previs. Executar per clau idempotent i comprovar resultat existent abans de qualsevol reintent.
 6. Derivar independentment, quan pertoqui, UC-28/29/105 per retornar, acreditar saldo o reassignar el valor **que realment correspon a cada inscripció**, sense crear `REFUND` únicament per haver emès una rectificativa ni un segon `CHARGE` per una subsanació.
 7. Si la cua AEAT falla després de crear un registre fiscal, UC-77 opera el **mateix registre**, no torna a classificar la incidència com a nova factura.
 
-**Proves pendents:** dos errors de naturalesa distinta en la mateixa factura; sol·licitud d'alumne però receptor empresa; document ja rectificat o cancel·lat; `NO_VERIFACTU` històrica; pagament parcial i devolució tardana; reintent concurrent del mateix event; codis de resposta AEAT. No afirmar que el classificador o la complementària estan implementats.
+**Proves pendents generals:** dos errors de naturalesa distinta en la mateixa factura; sol·licitud d'alumne però receptor empresa; document ja rectificat o cancel·lat; `NO_VERIFACTU` històrica; pagament parcial i devolució tardana; classificació de subsanació/anul·lació/none/complementària; codis de resposta AEAT. El productor RECTIFICATION sí està implementat; el classificador multi-via i la complementària no.
 
 ## 2. UML de casos d'ús
 
@@ -77,18 +77,22 @@ flowchart LR
   uc_6 -.->|extend| uc_0
 ```
 
-## 3. UML de classes — classificador absent, executors PHP reals
+## 3. UML de classes — productor RECTIFICATION implementat / classificador multi-via pendent
 
 ```mermaid
 classDiagram
 class FiscalCorrectionClassifier {
- <<DISSENY: no acreditat>>
- +preview(uuidFactura,event) options
- +approve(uuidFactura,decision,actor) classification
+ <<PHP IMPLEMENTAT: RECTIFICATION HUMANA>>
+ +approveRectification(actor,uuid,correction,approval) event
 }
 class FiscalCorrectionDecisionRepository {
- <<DISSENY: writer específic no acreditat>>
- +append(db,decision) result
+ <<PHP IMPLEMENTAT>>
+ +findEquivalentApproved(db,...) event
+ +findApprovedByUuid(db,uuid) event
+}
+class SifAuditEventRepository {
+ <<PHP IMPLEMENTAT>>
+ +append(db,event) uuid
 }
 class ManualRectificationService {
  <<PHP existent>>
@@ -103,7 +107,8 @@ class PaymentReallocationService {
  <<DISSENY: diner separat>>
  +apply(command) result
 }
-FiscalCorrectionClassifier --> FiscalCorrectionDecisionRepository : decisió i versions
+FiscalCorrectionClassifier --> FiscalCorrectionDecisionRepository : reutilització idempotent
+FiscalCorrectionClassifier --> SifAuditEventRepository : FISCAL_CORRECTION_CLASSIFIED
 FiscalCorrectionClassifier ..> ManualRectificationService : via aprovada [integració pendent]
 FiscalCorrectionClassifier ..> FiscalRecordService : via aprovada [integració pendent]
 ```
@@ -152,3 +157,50 @@ Note over C,Funds: Executar una via no equival a decidir-la ni a moure diners.
 ## 5. Traçabilitat
 
 [UC-74 original](../06-fitxes-funcionals/uc-074.md) · [UC-05 rectificativa](uc-005-rectificar-factura.md) · [UC-75 original](../06-fitxes-funcionals/uc-075.md) · [UC-76 original](../06-fitxes-funcionals/uc-076.md) · [UC-105 fons](uc-105-reassignar-repartir-pagament.md) · [ManualRectificationService](../../sif/src/Service/ManualRectificationService.php) · [FiscalRecordService](../../sif/src/Service/FiscalRecordService.php) · [FiscalRecordPayloadBuilder](../../sif/src/Service/FiscalRecordPayloadBuilder.php) · [Fluxos de facturació](../03-canvis-pendents/04-fluxos-facturacio.md).
+
+
+## 6. Seqüència ACTUAL — aprovació humana RECTIFICATION implementada
+
+```mermaid
+sequenceDiagram
+autonumber
+actor F as Responsable fiscal
+participant UI as Intranet/helper UC-074
+participant PX as sifClassificarCorreccioFiscal.php
+participant API as classify-correction.php
+participant AUTH as HMAC + rol
+participant C as FiscalCorrectionClassifier
+participant INV as ManualPaymentInvoiceRepository
+participant B as ManualRectificationPayloadBuilder
+participant D as FiscalCorrectionDecisionRepository
+participant A as SifAuditEventRepository
+participant DB as SIF DB
+
+F->>UI: aprovar correcció fiscal concreta
+UI->>PX: correction + approval + CSRF
+PX->>API: POST intern signat
+API->>AUTH: autenticar + rol UC-074
+AUTH-->>API: actor autoritzat
+API->>C: approveRectification(...)
+C->>DB: BEGIN
+C->>INV: factura FOR UPDATE + snapshot AEAT
+INV-->>C: factura immutable
+C->>B: validar que UC-005 pot executar correction
+B-->>C: payload R vàlid/fail-closed
+C->>C: correction_fingerprint
+C->>D: buscar decisió equivalent
+alt ja existeix
+ D-->>C: mateix UUID event
+ C->>DB: COMMIT
+ C-->>API: REUSED
+else nova aprovació
+ C->>A: FISCAL_CORRECTION_CLASSIFIED/SUCCEEDED
+ A->>DB: INSERT sif_audit_event
+ C->>DB: COMMIT
+ C-->>API: UUID event
+end
+API-->>PX: classificació immutable
+PX-->>UI: event UUID
+```
+
+**Frontera:** aquesta seqüència no decideix automàticament la via jurídica. Registra i valida una RECTIFICATION aprovada per un actor amb rol fiscal. El selector/criteri multi-via continua fora d’aquest camí i pendent de revisió funcional.
