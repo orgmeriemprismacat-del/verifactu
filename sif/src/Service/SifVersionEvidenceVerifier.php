@@ -248,6 +248,7 @@ final class SifVersionEvidenceVerifier
             'UUID_EVIDENCE',
             'OPERATION_TYPE',
             'ENVIRONMENT',
+            'BACKUP_HASH',
             'STATUS',
             'INTEGRITY_RESULT',
             'RPO_MINUTES',
