@@ -74,6 +74,10 @@ final class GroupedPaymentAccessTokenBoundaryTest
         Assert::stringContainsString('X-Robots-Tag: noindex', $page);
         Assert::stringContainsString("'send_page_view': false", $page);
         Assert::stringContainsString(
+            'mostrarPagamentGrupAutomatic.min.js?ver=6.2',
+            $page
+        );
+        Assert::stringContainsString(
             "require_once __DIR__ . '/inc/GroupedPaymentLegacyCompatibility.php'",
             $page
         );
@@ -87,6 +91,22 @@ final class GroupedPaymentAccessTokenBoundaryTest
             $page
         );
         Assert::stringContainsString('rawurldecode(', $page);
+        Assert::stringContainsString(
+            "\$clearGroupedPaymentCookie = static function ()",
+            $page
+        );
+        Assert::stringContainsString(
+            "\$clearGroupedLegacyPaymentCookie = static function ()",
+            $page
+        );
+        Assert::stringContainsString(
+            "\$clearGroupedPaymentCookie();",
+            $page
+        );
+        Assert::stringContainsString(
+            "\$clearGroupedLegacyPaymentCookie();",
+            $page
+        );
 
         $migration = strpos($page, 'groupedPaymentFragmentMigration');
         $google = strpos($page, 'www.googletagmanager.com');
