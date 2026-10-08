@@ -34,6 +34,29 @@ final class DocumentsAndIncidentsTest
         Assert::same('CREATED', $row['ESTAT']);
     }
 
+    public function testRegisterDocumentRejectsEmptyContents(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload());
+
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => (new DocumentRepository())->registerDocument(
+                $db,
+                $invoice['uuid_factura'],
+                'PDF',
+                'factures/2026/empty.pdf',
+                ''
+            ),
+            422
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query('SELECT COUNT(*) FROM factura_documents')->fetchColumn()
+        );
+    }
+
     public function testOpenIncidentStoresOpenFiscalIssue(): void
     {
         $db = TestDatabase::fresh();
