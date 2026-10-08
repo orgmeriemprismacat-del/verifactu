@@ -28,19 +28,26 @@ final class IncidentPanelManagerEvidenceScriptTest
             'idempotency_key' => 'TEST|UC008|MANAGER|OPEN',
         ]);
 
+        $assignOp = '11111111-1111-4111-8111-111111111111';
+        $evidenceOp = '22222222-2222-4222-8222-222222222222';
+        $resolveOp = '33333333-3333-4333-8333-333333333333';
+
         $service->assign($actor, $opened['incident_id'], [
             'assignee_id' => 'manager-e2e',
             'reason_code' => 'TRIAGE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ASSIGN',
+            'correlation_id' => $assignOp,
+            'idempotency_key' => 'PANEL|ASSIGN|' . $opened['incident_id'] . '|' . $assignOp,
         ]);
         $service->addEvidence($actor, $opened['incident_id'], [
             'reason_code' => 'E2E_EVIDENCE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|EVIDENCE',
+            'correlation_id' => $evidenceOp,
+            'idempotency_key' => 'PANEL|EVIDENCE|' . $opened['incident_id'] . '|' . $evidenceOp,
             'evidence' => ['reference' => 'UC008-E2E-EVIDENCE'],
         ]);
         $service->resolve($actor, $opened['incident_id'], [
             'reason_code' => 'E2E_VERIFIED',
-            'idempotency_key' => 'TEST|UC008|MANAGER|RESOLVE',
+            'correlation_id' => $resolveOp,
+            'idempotency_key' => 'PANEL|RESOLVE|' . $opened['incident_id'] . '|' . $resolveOp,
             'closure_criteria' => 'Manager panel flow completed successfully.',
             'resolution_notes' => 'Synthetic preproduction-equivalent lifecycle verified.',
             'evidence' => ['reference' => 'UC008-E2E-RESOLVE'],
@@ -79,6 +86,7 @@ final class IncidentPanelManagerEvidenceScriptTest
         Assert::same(true, $json['checks']['manager_flow_order_valid']);
         Assert::same(true, $json['checks']['manager_flow_same_actor']);
         Assert::same(true, $json['checks']['manager_flow_final_resolve_is_last_action']);
+        Assert::same(true, $json['checks']['manager_flow_panel_origin_contract']);
 
         Assert::same(
             $incidentCountBefore,
@@ -106,19 +114,26 @@ final class IncidentPanelManagerEvidenceScriptTest
             'idempotency_key' => 'TEST|UC008|MANAGER|ORDER|OPEN',
         ]);
 
+        $earlyEvidenceOp = '44444444-4444-4444-8444-444444444444';
+        $assignOp = '55555555-5555-4555-8555-555555555555';
+        $resolveOp = '66666666-6666-4666-8666-666666666666';
+
         $service->addEvidence($actor, $opened['incident_id'], [
             'reason_code' => 'EARLY_EVIDENCE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ORDER|EVIDENCE',
+            'correlation_id' => $earlyEvidenceOp,
+            'idempotency_key' => 'PANEL|EVIDENCE|' . $opened['incident_id'] . '|' . $earlyEvidenceOp,
             'evidence' => ['reference' => 'EARLY-EVIDENCE'],
         ]);
         $service->assign($actor, $opened['incident_id'], [
             'assignee_id' => 'manager-e2e',
             'reason_code' => 'TRIAGE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ORDER|ASSIGN',
+            'correlation_id' => $assignOp,
+            'idempotency_key' => 'PANEL|ASSIGN|' . $opened['incident_id'] . '|' . $assignOp,
         ]);
         $service->resolve($actor, $opened['incident_id'], [
             'reason_code' => 'E2E_VERIFIED',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ORDER|RESOLVE',
+            'correlation_id' => $resolveOp,
+            'idempotency_key' => 'PANEL|RESOLVE|' . $opened['incident_id'] . '|' . $resolveOp,
             'closure_criteria' => 'Final state is resolved but flow order is invalid.',
             'resolution_notes' => 'Evidence was added before assignment.',
             'evidence' => ['reference' => 'RESOLVE-EVIDENCE'],
@@ -163,19 +178,26 @@ final class IncidentPanelManagerEvidenceScriptTest
             'idempotency_key' => 'TEST|UC008|MANAGER|ACTORS|OPEN',
         ]);
 
+        $assignOp = '77777777-7777-4777-8777-777777777777';
+        $evidenceOp = '88888888-8888-4888-8888-888888888888';
+        $resolveOp = '99999999-9999-4999-8999-999999999999';
+
         $service->assign($firstActor, $opened['incident_id'], [
             'assignee_id' => 'manager-e2e',
             'reason_code' => 'TRIAGE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ACTORS|ASSIGN',
+            'correlation_id' => $assignOp,
+            'idempotency_key' => 'PANEL|ASSIGN|' . $opened['incident_id'] . '|' . $assignOp,
         ]);
         $service->addEvidence($secondActor, $opened['incident_id'], [
             'reason_code' => 'E2E_EVIDENCE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ACTORS|EVIDENCE',
+            'correlation_id' => $evidenceOp,
+            'idempotency_key' => 'PANEL|EVIDENCE|' . $opened['incident_id'] . '|' . $evidenceOp,
             'evidence' => ['reference' => 'SECOND-ACTOR-EVIDENCE'],
         ]);
         $service->resolve($secondActor, $opened['incident_id'], [
             'reason_code' => 'E2E_VERIFIED',
-            'idempotency_key' => 'TEST|UC008|MANAGER|ACTORS|RESOLVE',
+            'correlation_id' => $resolveOp,
+            'idempotency_key' => 'PANEL|RESOLVE|' . $opened['incident_id'] . '|' . $resolveOp,
             'closure_criteria' => 'Flow is ordered but not performed by one manager.',
             'resolution_notes' => 'Second actor completed the flow.',
             'evidence' => ['reference' => 'SECOND-ACTOR-RESOLVE'],
@@ -197,6 +219,60 @@ final class IncidentPanelManagerEvidenceScriptTest
         Assert::same(true, $json['checks']['manager_flow_same_cycle']);
         Assert::same(true, $json['checks']['manager_flow_order_valid']);
         Assert::same(false, $json['checks']['manager_flow_same_actor']);
+        Assert::same(true, $json['checks']['manager_flow_panel_origin_contract']);
+    }
+
+    public function testManagerEvidenceRejectsGenericServiceActionsAsPanelE2e(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->manager();
+
+        $opened = $service->open($actor, [
+            'source_type' => 'UC008_E2E',
+            'source_id' => 'manager-generic-service-actions',
+            'type' => 'UC008_E2E_MANAGER',
+            'message' => 'Synthetic incident completed outside official panel contract',
+            'severity' => 'LOW',
+            'reason_code' => 'E2E_OPEN',
+            'idempotency_key' => 'TEST|UC008|MANAGER|GENERIC|OPEN',
+        ]);
+
+        $service->assign($actor, $opened['incident_id'], [
+            'assignee_id' => 'manager-e2e',
+            'reason_code' => 'TRIAGE',
+            'idempotency_key' => 'TEST|UC008|MANAGER|GENERIC|ASSIGN',
+        ]);
+        $service->addEvidence($actor, $opened['incident_id'], [
+            'reason_code' => 'E2E_EVIDENCE',
+            'idempotency_key' => 'TEST|UC008|MANAGER|GENERIC|EVIDENCE',
+            'evidence' => ['reference' => 'GENERIC-EVIDENCE'],
+        ]);
+        $service->resolve($actor, $opened['incident_id'], [
+            'reason_code' => 'E2E_VERIFIED',
+            'idempotency_key' => 'TEST|UC008|MANAGER|GENERIC|RESOLVE',
+            'closure_criteria' => 'Lifecycle is valid but not panel-origin.',
+            'resolution_notes' => 'Generic service actions must not satisfy panel E2E.',
+            'evidence' => ['reference' => 'GENERIC-RESOLVE'],
+        ]);
+
+        $result = ScriptRunner::run(
+            'scripts/verify-incident-manager-evidence.php',
+            [
+                'SIF_ENV' => 'test',
+                'SIF_INCIDENT_READ_ROLES' => 'AUDITOR_FISCAL,SIF_ADMIN',
+                'SIF_INCIDENT_MANAGE_ROLES' => 'SIF_ADMIN',
+            ],
+            [(string) $opened['incident_id']]
+        );
+
+        Assert::same(1, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(false, $json['ok']);
+        Assert::same(true, $json['checks']['manager_flow_same_cycle']);
+        Assert::same(true, $json['checks']['manager_flow_order_valid']);
+        Assert::same(true, $json['checks']['manager_flow_same_actor']);
+        Assert::same(false, $json['checks']['manager_flow_panel_origin_contract']);
     }
 
     public function testResolvedNonSyntheticIncidentCannotCloseManagerEvidenceGate(): void
@@ -214,19 +290,26 @@ final class IncidentPanelManagerEvidenceScriptTest
             'reason_code' => 'TEST_OPEN',
             'idempotency_key' => 'TEST|UC008|MANAGER|NON-SYNTHETIC|OPEN',
         ]);
+        $assignOp = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $evidenceOp = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $resolveOp = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
         $service->assign($actor, $opened['incident_id'], [
             'assignee_id' => 'manager-e2e',
             'reason_code' => 'TRIAGE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|NON-SYNTHETIC|ASSIGN',
+            'correlation_id' => $assignOp,
+            'idempotency_key' => 'PANEL|ASSIGN|' . $opened['incident_id'] . '|' . $assignOp,
         ]);
         $service->addEvidence($actor, $opened['incident_id'], [
             'reason_code' => 'EVIDENCE',
-            'idempotency_key' => 'TEST|UC008|MANAGER|NON-SYNTHETIC|EVIDENCE',
+            'correlation_id' => $evidenceOp,
+            'idempotency_key' => 'PANEL|EVIDENCE|' . $opened['incident_id'] . '|' . $evidenceOp,
             'evidence' => ['reference' => 'NOT-E2E'],
         ]);
         $service->resolve($actor, $opened['incident_id'], [
             'reason_code' => 'VERIFIED',
-            'idempotency_key' => 'TEST|UC008|MANAGER|NON-SYNTHETIC|RESOLVE',
+            'correlation_id' => $resolveOp,
+            'idempotency_key' => 'PANEL|RESOLVE|' . $opened['incident_id'] . '|' . $resolveOp,
             'closure_criteria' => 'Resolved.',
             'resolution_notes' => 'Resolved.',
             'evidence' => ['reference' => 'NOT-E2E'],
@@ -266,6 +349,8 @@ final class IncidentPanelManagerEvidenceScriptTest
         Assert::stringContainsString('manager_flow_order_valid', $source);
         Assert::stringContainsString('manager_flow_same_actor', $source);
         Assert::stringContainsString('manager_flow_final_resolve_is_last_action', $source);
+        Assert::stringContainsString('manager_flow_panel_origin_contract', $source);
+        Assert::stringContainsString("PANEL|", $source);
 
         foreach ([
             'INSERT INTO',
