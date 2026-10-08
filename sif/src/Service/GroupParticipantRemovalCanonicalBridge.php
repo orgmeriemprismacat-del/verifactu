@@ -13,6 +13,15 @@ final class GroupParticipantRemovalCanonicalBridge
             throw SifException::validation('Invalid group participant removal preview');
         }
 
+        $decisionContext = $groupPreview['decision'] ?? [];
+        if (is_array($decisionContext)
+            && ($decisionContext['fund_scope_ambiguous'] ?? false) === true
+        ) {
+            throw SifException::conflict(
+                'Group participant fund provenance must be reconciled before canonical cancellation'
+            );
+        }
+
         $repricing = strtoupper(trim((string) ($groupDecision['repricing_policy'] ?? '')));
         if ($repricing === 'REPRICE_REMAINING_SEPARATELY') {
             throw SifException::conflict(
