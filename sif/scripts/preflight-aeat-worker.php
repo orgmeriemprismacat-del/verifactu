@@ -92,7 +92,8 @@ try {
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
     $result['ready_to_send'] = $result['ok'];
 } catch (\Throwable $exception) {
-    $result['database_error'] = $exception->getMessage();
+    $result['database_error'] = 'DATABASE_OR_SCHEMA_CHECK_FAILED';
+    $result['ready_to_send'] = false;
 }
 
 echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
