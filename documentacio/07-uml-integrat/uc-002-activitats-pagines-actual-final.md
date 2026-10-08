@@ -78,7 +78,7 @@ J --> K[PaymentActionGateway terminal]
 K --> L[JSON]
 ```
 
-**Pendent:** evidència runtime i, si UC-86 ho exigeix, events funcionals específics pels rebuigs que ocorren abans d’entrar al gateway.
+**Actual:** JSON invàlid o rol denegat després d’HMAC deixa `REJECTED`; una petició no autenticada no escriu ledger funcional. Continua pendent només l’evidència runtime.
 
 ## P-PAG-05 · Persistència i invariants
 
@@ -95,8 +95,8 @@ K --> L[JSON]
 ### ACTUAL
 La UI resol `enrollment_ids`; el fraccionament exigeix una inscripció quan n’hi ha més d’una i `PaymentRepository` valida cobertura per `fact_rels`.
 
-### FINAL PENDENT
-Quan la semàntica del cas exigeixi atribució per inscripció, persistir/reconciliar també `enrollment_fund_movement` sense crear una segona entrada de caixa.
+### ACTUAL
+`INSTALLMENT_PAYMENT` persisteix la inscripció explícita. Per un primer cobrament del 100%, si totes les línies fiscals són `INSCRIPCIO`, úniques i sumen exactament el moviment, es genera i persisteix un pla determinista. Parcials o repartiments ambigus es deriven a UC-23/UC-105 sense mutació.
 
 ## P-PAG-07 · Auditoria operacional
 
@@ -124,8 +124,8 @@ Validar capçalera, variants i devolucions amb CSV productiu real.
 ### ACTUAL
 El registre SIF és transaccional i els reintents equivalents reutilitzen el moviment. Una referència externa repetida amb economia incompatible produeix conflicte; una fallada de validació no persisteix el cobrament.
 
-### FINAL PENDENT
-Fixar un únic contracte d’entrega: mantenir HTTP + `ok/idempotency_reused/resolution` o implementar/documentar l’enum `CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
+### ACTUAL
+La resposta conserva els camps existents i afegeix `outcome = CREATED | REUSED | CONFLICT | PENDING_RETRY | ERROR`.
 
 ## P-PAG-11 · Elements fora del tancament UC-002 estricte
 
