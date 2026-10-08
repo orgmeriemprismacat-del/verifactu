@@ -115,6 +115,20 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Estat:** TANCAT EN CODI + TEST · CI HEAD NO EXECUTAT.
 
+### GAP09-37 — `release_id` productiu només residia al bundle
+
+**Problema:** l'evidència privada conservava el `release_id` del gate productiu, però el ledger MySQL de l'intent no l'ancorava de forma independent.
+
+**Correcció:**
+- migració `2026_10_08_000001_add_aeat_attempt_release_id.sql`;
+- nova columna `aeat_submission_attempt.RELEASE_ID VARCHAR(128) NULL`;
+- TEST exigeix `RELEASE_ID=NULL`;
+- PROD exigeix un release id vàlid i el persisteix abans de xarxa;
+- `reconcile_evidence` exigeix coincidència exacta `RELEASE_ID DB == release_id bundle`;
+- prova d'integració rebutja el mismatch i només concilia després d'alinear el ledger amb la mateixa release.
+
+**Estat:** TANCAT EN CODI + MIGRACIÓ + TEST · CI HEAD NO EXECUTAT.
+
 ### GAP09-36 — GitHub Actions falla abans d'assignar runner
 
 **Problema:** des del PR #194 els jobs UC-009 observats acaben en pocs segons amb `steps=null`; la reexecució manual del PR #213 reprodueix el patró.
@@ -198,7 +212,7 @@ Es podrà marcar **AUDIT_CLOSED_TECHNICALLY** quan Actions torni a assignar runn
 - el CI del HEAD #213 sigui verd;
 - fitxa, classes, seqüències i activitats reflecteixin TEST/PROD i release gate;
 - no quedi cap afirmació que descrigui `SoapTransport` com a exclusivament TEST;
-- la traçabilitat GAP09-29...36 quedi actualitzada.
+- la traçabilitat GAP09-29...37 quedi actualitzada.
 
 ### Tancament operatiu
 
