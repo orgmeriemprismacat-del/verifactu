@@ -225,6 +225,7 @@ return [
         },
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),
         'session_name' => getenv('SIF_PANEL_SESSION_NAME') ?: 'SIFPANELSESSID',
+        'incident_session_ttl_seconds' => (int) (getenv('SIF_PANEL_SESSION_MAX_AGE') ?: 1800),
         'version_session_ttl_seconds' => (int) (getenv('SIF_PANEL_VERSION_SESSION_TTL') ?: 1800),
     ],
     'redsys' => [
