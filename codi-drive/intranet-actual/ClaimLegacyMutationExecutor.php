@@ -70,16 +70,61 @@ final class ClaimLegacyMutationExecutor
         $uuidEvent = trim((string) (
             $prepared['event']['uuid_event'] ?? ''
         ));
-        if ($uuidEvent === '') {
+        $uuidNotification = trim((string) (
+            $prepared['notification']['uuid_notification'] ?? ''
+        ));
+        if ($uuidEvent === '' || $uuidNotification === '') {
             throw new RuntimeException(
-                'El SIF no ha retornat l’event de reclamació.',
+                'El SIF no ha retornat la traça/outbox de reclamació.',
+                502
+            );
+        }
+
+        $deliveryClaim = $lifecycle->claimDelivery(
+            $user,
+            $uuidNotification
+        );
+        if (($deliveryClaim['should_send'] ?? false) !== true) {
+            throw new RuntimeException(
+                self::deliveryBlockedMessage(
+                    (string) ($deliveryClaim['reason'] ?? 'DELIVERY_BLOCKED')
+                ),
+                409
+            );
+        }
+
+        $uuidAttempt = trim((string) (
+            $deliveryClaim['uuid_delivery_attempt'] ?? ''
+        ));
+        if ($uuidAttempt === '') {
+            throw new RuntimeException(
+                'El SIF no ha retornat l’intent d’enviament.',
                 502
             );
         }
 
         try {
             $legacyResult = (string) $mutation();
+            if (stripos($legacyResult, 'error') !== false) {
+                throw new RuntimeException(
+                    'El writer legacy ha retornat un error.',
+                    500
+                );
+            }
         } catch (Throwable $legacyError) {
+            try {
+                $lifecycle->completeDelivery(
+                    $user,
+                    $uuidNotification,
+                    $uuidAttempt,
+                    false,
+                    'LEGACY_MUTATION_OR_SMTP_FAILED'
+                );
+            } catch (Throwable) {
+                // Preserve the original failure. SENDING is intentionally
+                // ambiguous and cannot be reclaimed automatically.
+            }
+
             try {
                 $lifecycle->complete(
                     $user,
@@ -89,6 +134,8 @@ final class ClaimLegacyMutationExecutor
                         'legacy_status' => 'ERROR',
                         'error_class' => get_class($legacyError),
                         'error_code' => (string) $legacyError->getCode(),
+                        'uuid_notification' => $uuidNotification,
+                        'uuid_delivery_attempt' => $uuidAttempt,
                     ]
                 );
             } catch (Throwable) {
@@ -100,6 +147,13 @@ final class ClaimLegacyMutationExecutor
         }
 
         try {
+            $delivery = $lifecycle->completeDelivery(
+                $user,
+                $uuidNotification,
+                $uuidAttempt,
+                true
+            );
+
             $lifecycle->complete(
                 $user,
                 $uuidEvent,
@@ -110,7 +164,12 @@ final class ClaimLegacyMutationExecutor
                         'sha256',
                         $legacyResult
                     ),
-                    'delivery_mode' => 'LEGACY_DIRECT_SMTP',
+                    'delivery_mode' => 'OUTBOX_GATED_LEGACY_SMTP',
+                    'uuid_notification' => $uuidNotification,
+                    'uuid_delivery_attempt' => $uuidAttempt,
+                    'delivery_status' => (string) (
+                        $delivery['status'] ?? 'UNKNOWN'
+                    ),
                 ]
             );
         } catch (Throwable $completionError) {
@@ -123,6 +182,22 @@ final class ClaimLegacyMutationExecutor
         }
 
         return $legacyResult;
+    }
+
+    private static function deliveryBlockedMessage(string $reason): string
+    {
+        return match (strtoupper(trim($reason))) {
+            'ALREADY_SENT' =>
+                'La notificació ja consta enviada; no es repetirà.',
+            'AMBIGUOUS_IN_FLIGHT_REQUIRES_REVIEW' =>
+                'Hi ha un enviament anterior amb resultat ambigu. Cal revisar-lo abans de repetir.',
+            'FAILED_REQUIRES_REVIEW' =>
+                'L’enviament anterior ha fallat i requereix revisió manual.',
+            'NOT_DUE_YET' =>
+                'La notificació encara no és reclamable.',
+            default =>
+                'El SIF ha bloquejat l’enviament per protegir-lo de duplicats.',
+        };
     }
 
     private static function blockedMessage(string $reason): string
