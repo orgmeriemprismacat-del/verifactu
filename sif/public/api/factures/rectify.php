@@ -116,7 +116,8 @@ try {
         new FiscalCorrectionDecisionRepository(),
         new FiscalCorrectionDecisionGuard(),
         null,
-        (string) ($fiscalCorrectionConfig['policy_version'] ?? '')
+        (string) ($fiscalCorrectionConfig['policy_version'] ?? ''),
+        (string) ($config['env'] ?? '')
     ))->resolve(
         $db,
         $classificationEventUuid,
