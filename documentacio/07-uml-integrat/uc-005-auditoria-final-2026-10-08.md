@@ -336,8 +336,8 @@ L'endpoint UC-005 no construeix `AeatRectificationMapper` com a autoritat.
 
 `FiscalRectificationTypeCompatibility` aplica una regla server-side abans de persistir UC-074 i la torna a comprovar en executar UC-005:
 
-- original simplificada `F2` → només `R5`;
-- originals `F1/F3` → R1–R4 i `R5` rebutjat;
+- `F2` → bloquejat per UC-005 fins cobertura funcional específica;
+- `F1` → R1–R4; `R5` rebutjat en el flux acreditat actual;
 - origen ja rectificatiu `R1–R5` → bloqueig fail-closed fins a política específica;
 - la UI UC-074 només mostra les opcions compatibles amb `TIPUS_FACTURA` de l'original.
 
@@ -614,4 +614,4 @@ La suite incorpora un E2E específic que exigeix:
 - `TipoRectificativa=S`;
 - `ImporteRectificacion` derivat de l'original.
 
-La UI mostra etiquetes descriptives segons la nomenclatura AEAT, sense convertir-les en classificació automàtica. R5 només s'ofereix quan l'original és F2; en F1/F3 s'ofereixen R1–R4 i les factures ja rectificatives queden bloquejades.
+La UI mostra etiquetes descriptives segons la nomenclatura AEAT, sense convertir-les en classificació automàtica. R5 no s'ofereix en la versió 1.0.0; el flux acreditat UC-005 parteix de F1 i ofereix R1–R4 i les factures ja rectificatives queden bloquejades.
