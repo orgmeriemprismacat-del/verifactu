@@ -76,6 +76,33 @@ final class BrowserTokenExchangeAuthorizationTest
         });
     }
 
+    public function testSameSiteFetchMetadataAloneIsNotEnough(): void
+    {
+        $this->withRequest([
+            'REQUEST_METHOD' => 'POST',
+            'HTTP_SEC_FETCH_SITE' => 'same-site',
+        ], null, function (): void {
+            Assert::throws(
+                \RuntimeException::class,
+                function (): void {
+                    \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+                }
+            );
+        });
+    }
+
+    public function testAuthorizedRefererIsAcceptedWhenOriginIsMissing(): void
+    {
+        $this->withRequest([
+            'REQUEST_METHOD' => 'POST',
+            'HTTP_REFERER' => 'https://www.prisma.cat/pagaments/',
+            'HTTP_SEC_FETCH_SITE' => 'same-origin',
+        ], null, function (): void {
+            \BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+            Assert::same(true, true);
+        });
+    }
+
     public function testMissingOriginEvidenceFailsClosed(): void
     {
         $this->withRequest([
