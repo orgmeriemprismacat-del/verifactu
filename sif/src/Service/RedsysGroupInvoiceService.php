@@ -27,10 +27,18 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        $this->assertFullUnpaidGroup($snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        $result = $this->invoices->issueInvoice($payload);
+        $result['legacy_sync'] = [
+            'mode' => 'GROUP_FULL_PAYMENT',
+            'relations' => $payload['relations'] ?? [],
+            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
+            'movement_date' => (string) ($payload['payment']['movement_date'] ?? ''),
+        ];
 
-        return $this->invoices->issueInvoice($payload);
+        return $result;
     }
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
@@ -46,15 +54,65 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $idpag,
             $snapshot
         );
+        $this->assertFullUnpaidGroup($snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $result = $this->invoices->issueInvoice($payload);
         $result['legacy_sync'] = [
+            'mode' => 'GROUP_FULL_PAYMENT',
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
+            'movement_date' => (string) ($payload['payment']['movement_date'] ?? ''),
         ];
 
         return $result;
+    }
+
+    private function assertFullUnpaidGroup(array $snapshot): void
+    {
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($items) || $items === []) {
+            throw SifException::validation('GRUP snapshot requires participant items');
+        }
+
+        $total = 0.0;
+        foreach ($items as $item) {
+            $inscription = is_array($item) ? ($item['inscription'] ?? null) : null;
+            if (!is_array($inscription)) {
+                throw SifException::validation('GRUP item requires inscription');
+            }
+
+            $paid = $inscription['PAGAMENT'] ?? $inscription['pagament'] ?? '0.00';
+            $amount = $inscription['TOTAL']
+                ?? $inscription['total']
+                ?? $inscription['A_PAGAR']
+                ?? $inscription['a_pagar']
+                ?? null;
+            if (!is_numeric($paid) || !is_numeric($amount)) {
+                throw SifException::validation(
+                    'GRUP payment reconciliation data is incomplete'
+                );
+            }
+            if (number_format((float) $paid, 2, '.', '') !== '0.00') {
+                throw SifException::conflict(
+                    'Partially paid GRUP requires reconciliation before SIF invoicing'
+                );
+            }
+            $total += (float) $amount;
+        }
+
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment) || !is_numeric($payment['amount'] ?? null)) {
+            throw SifException::validation('GRUP snapshot requires payment amount');
+        }
+
+        if (number_format($total, 2, '.', '')
+            !== number_format((float) $payment['amount'], 2, '.', '')
+        ) {
+            throw SifException::conflict(
+                'GRUP payment amount must cover the complete unpaid group'
+            );
+        }
     }
 
     private function withPersistedCommercialReferences(
