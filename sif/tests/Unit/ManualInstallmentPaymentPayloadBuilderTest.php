@@ -78,7 +78,12 @@ final class ManualInstallmentPaymentPayloadBuilderTest
 
     public function testRejectsNonIntegerInstallmentEnrollmentId(): void
     {
-        foreach (['77.0', '0', '-1'] as $invalidId) {
+        foreach ([
+            '77.0',
+            '0',
+            '-1',
+            '999999999999999999999999999999999999',
+        ] as $invalidId) {
             Assert::throws(
                 SifException::class,
                 static fn (): array => (new ManualInstallmentPaymentPayloadBuilder())
