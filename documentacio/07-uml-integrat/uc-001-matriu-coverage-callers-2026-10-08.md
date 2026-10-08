@@ -8,7 +8,7 @@ Aquesta matriu respon una sola pregunta:
 | --- | --- | --- | --- | --- |
 | Alumne PrisMa / UC-020 curs | **Sí** · `PrismaStudentCourseCheckoutService` | **Sí** · `linkIntent()` | **Sí** | **FORT / EXECUTABLE** |
 | Curs Redsys normal | **Sí** · `CoursePaymentCommercialStager` | **Sí** · `RedsysCoursePaymentIntentService` | **Sí**, inclosa línia comercial única | **FORT / EXECUTABLE amb F-114** |
-| Pack Redsys | No al `RedsysPackInvoiceService` ni al servei genèric d'intenció | No per defecte | Només si preexisteix operació vinculada | **PENDENT** |
+| Pack Redsys | **Sí** · `PackPaymentCommercialStager` | **Sí** · `RedsysPackPaymentIntentService` | **Sí** · `operation.uuid` + línies per ordinal al snapshot | **FORT / EXECUTABLE amb F-114** |
 | Grup Redsys | No al `RedsysGroupInvoiceService` | No per defecte | Condicional | **PENDENT** |
 | Regal Redsys | `RedsysGiftPaymentIntentService` serialitza i valida el regal, però no crea `commercial_operation` | No | No per defecte | **PENDENT** |
 | USOC alumne Redsys | No al `RedsysUsocInvoiceService` | No per defecte | Condicional | **PENDENT** |
@@ -60,14 +60,13 @@ La factura abans de cobrar no ha d'esperar F-114 per quedar protegida: utilitza 
 
 No convé implementar-lo cegament dins UC-001:
 
-1. definir la identitat de l'obligació comercial per PACK;
-2. definir-la per GRUP;
-3. definir-la per REGAL;
-4. modelar les dues potes USOC sense fer-les col·lisionar;
-5. decidir la clau de coverage de facturació manual;
-6. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
-7. vincular la intenció Redsys quan correspongui;
-8. només després exigir `uuid_operation` al builder/caller.
+1. definir la identitat de l'obligació comercial per GRUP;
+2. definir-la per REGAL;
+3. modelar les dues potes USOC sense fer-les col·lisionar;
+4. decidir la clau de coverage de facturació manual;
+5. crear/reutilitzar `commercial_operation` i `commercial_operation_line` als canals pendents;
+6. vincular la intenció Redsys quan correspongui;
+7. només després exigir `uuid_operation` al builder/caller.
 
 ## Estat d'UC-001
 
