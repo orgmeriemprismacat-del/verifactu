@@ -74,6 +74,9 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(true, $json['checks']['menu_bridge_internal_client_contract']);
             Assert::same(true, $json['checks']['menu_bridge_panel_launch_contract']);
             Assert::same(true, $json['checks']['menu_bridge_same_origin_surface_contract']);
+            Assert::same(true, $json['checks']['preproduction_evidence_fresh']);
+            Assert::same(true, $json['checks']['menu_evidence_fresh']);
+            Assert::same(true, $json['checks']['manager_e2e_evidence_fresh']);
             Assert::same(true, $json['checks']['preproduction_no_secrets']);
             Assert::same(true, $json['checks']['menu_no_secrets']);
         } finally {
@@ -123,6 +126,47 @@ final class IncidentPanelEvidenceValidationScriptTest
             Assert::same(false, $json['ok']);
             Assert::same(false, $json['checks']['preproduction_runtime_revision_matches_expected']);
             Assert::same(false, $json['checks']['preproduction_runtime_revision_fields_match']);
+        } finally {
+            @unlink($preproduction);
+            @unlink($menu);
+            @unlink($manager);
+        }
+    }
+
+    public function testStaleEvidenceCannotCloseEnvironmentGate(): void
+    {
+        [$preproduction, $menu, $manager] = $this->evidenceFiles(
+            [
+                'ok' => true,
+                'scope' => 'uc-008-preproduction-verification',
+                'environment' => 'preproduction',
+                'production_authorized' => false,
+                'executed_at' => (new \DateTimeImmutable('-2 days'))->format(DATE_ATOM),
+                'checks' => ['preflight_ok' => true, 'e2e_ok' => true],
+            ],
+            [
+                'ok' => true,
+                'scope' => 'uc-008-intranet-menu-discovery',
+                'read_only' => true,
+                'target_url' => '/sif-verifactu.php',
+                'existing_target_count' => 1,
+                'status' => 'ALREADY_PRESENT',
+            ]
+        );
+
+        try {
+            $result = ScriptRunner::run(
+                'scripts/validate-uc008-evidence.php',
+                ['SIF_UC008_EVIDENCE_MAX_AGE_SECONDS' => '86400'],
+                [$preproduction, $menu, $manager]
+            );
+
+            Assert::same(1, $result['exit_code']);
+            $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(false, $json['ok']);
+            Assert::same(false, $json['checks']['preproduction_evidence_fresh']);
+            Assert::same(true, $json['checks']['menu_evidence_fresh']);
+            Assert::same(true, $json['checks']['manager_e2e_evidence_fresh']);
         } finally {
             @unlink($preproduction);
             @unlink($menu);
@@ -625,6 +669,10 @@ final class IncidentPanelEvidenceValidationScriptTest
         Assert::stringContainsString('preproduction_runtime_git_revision_valid', $source);
         Assert::stringContainsString('preproduction_runtime_revision_matches_expected', $source);
         Assert::stringContainsString('preproduction_runtime_revision_fields_match', $source);
+        Assert::stringContainsString('SIF_UC008_EVIDENCE_MAX_AGE_SECONDS', $source);
+        Assert::stringContainsString('preproduction_evidence_fresh', $source);
+        Assert::stringContainsString('menu_evidence_fresh', $source);
+        Assert::stringContainsString('manager_e2e_evidence_fresh', $source);
         Assert::stringContainsString('preproduction_sha256', $source);
         Assert::stringContainsString('menu_sha256', $source);
         Assert::stringContainsString('manager_e2e_sha256', $source);
@@ -666,9 +714,12 @@ final class IncidentPanelEvidenceValidationScriptTest
         array $menu,
         ?array $manager = null
     ): array {
+        $now = (new \DateTimeImmutable('now'))->format(DATE_ATOM);
+
         $preproduction += [
             'runtime_git_revision' => str_repeat('a', 40),
             'expected_git_revision' => str_repeat('a', 40),
+            'executed_at' => $now,
         ];
         $preproduction['checks'] = array_replace([
             'runtime_git_revision_valid' => true,
@@ -678,6 +729,7 @@ final class IncidentPanelEvidenceValidationScriptTest
 
         $menu += [
             'environment' => 'preproduction',
+            'checked_at' => $now,
             'bridge' => [
                 'ok' => true,
                 'scope' => 'uc-008-intranet-bridge-contract',
@@ -692,12 +744,14 @@ final class IncidentPanelEvidenceValidationScriptTest
 
         $manager ??= [
             'ok' => true,
+            'verified_at' => $now,
             'scope' => 'uc-008-manager-e2e-evidence',
             'environment' => 'preproduction',
             'read_only' => true,
             'production_authorized' => false,
             'checks' => $this->validManagerChecks(),
         ];
+        $manager += ['verified_at' => $now];
 
         $preproductionPath = tempnam(sys_get_temp_dir(), 'uc008-pre-');
         $menuPath = tempnam(sys_get_temp_dir(), 'uc008-menu-');
