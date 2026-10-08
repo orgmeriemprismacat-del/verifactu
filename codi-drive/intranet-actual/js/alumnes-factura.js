@@ -736,8 +736,8 @@ function uc074RenderClassificationPanel(view) {
 	html += '<div class="uc074-billing-fields border rounded p-2 mb-3" style="display:none">';
 	html += '<div class="alert alert-secondary py-2">En mode SUBSTITUCIO pots congelar el receptor fiscal corregit. Nom i NIF/CIF són obligatoris.</div>';
 	html += '<div class="form-row">';
-	html += '<div class="form-group col-md-7"><label>Nom / raó social</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-billing-name" value="' + uc007EscapeHtml(billing.name || '') + '" autocomplete="off"></div>';
-	html += '<div class="form-group col-md-5"><label>NIF / CIF</label><input type="text" maxlength="20" class="form-control form-control-sm uc074-billing-nif" value="' + uc007EscapeHtml(billing.nif || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-7"><label>Nom / raó social</label><input type="text" maxlength="120" class="form-control form-control-sm uc074-billing-name" value="' + uc007EscapeHtml(billing.name || '') + '" autocomplete="off"></div>';
+	html += '<div class="form-group col-md-5"><label>NIF / CIF</label><input type="text" maxlength="9" class="form-control form-control-sm uc074-billing-nif" value="' + uc007EscapeHtml(billing.nif || '') + '" autocomplete="off"></div>';
 	html += '</div>';
 	html += '<div class="form-row">';
 	html += '<div class="form-group col-md-8"><label>Adreça</label><input type="text" maxlength="180" class="form-control form-control-sm uc074-billing-address" value="' + uc007EscapeHtml(billing.address || '') + '" autocomplete="off"></div>';
@@ -815,6 +815,18 @@ function uc074BindClassificationPanel(view) {
 			return;
 		}
 
+		if (reasonCode === 'RECIPIENT_CORRECTION') {
+			var originalTotal = uc074NormalizeExactDecimal(invoiceTotals.total);
+			if (invoiceType !== 'R4' || mode !== 'SUBSTITUCIO') {
+				resultBox.html('<div class="alert alert-danger">RECIPIENT_CORRECTION exigeix R4 i mode SUBSTITUCIO.</div>');
+				return;
+			}
+			if (originalTotal === null || normalizedAmount !== originalTotal) {
+				resultBox.html('<div class="alert alert-danger">Una correcció només de receptor ha de conservar exactament els imports fiscals de la factura original. Si també canvia l’import, utilitza un motiu fiscal que descrigui la correcció combinada.</div>');
+				return;
+			}
+		}
+
 		if (!window.confirm('Confirmes que has revisat el cas i aproves aquesta classificació fiscal RECTIFICATION?')) {
 			return;
 		}
@@ -841,6 +853,11 @@ function uc074BindClassificationPanel(view) {
 
 			if (billingCorrection.name === '' || billingCorrection.nif === '') {
 				resultBox.html('<div class="alert alert-danger">En SUBSTITUCIO cal informar el nom/raó social i el NIF/CIF del receptor fiscal que quedarà congelat a la rectificativa.</div>');
+				return;
+			}
+			billingCorrection.nif = billingCorrection.nif.toUpperCase();
+			if (!/^[A-Z0-9]{9}$/.test(billingCorrection.nif)) {
+				resultBox.html('<div class="alert alert-danger">El NIF/CIF corregit ha de tenir 9 caràcters alfanumèrics.</div>');
 				return;
 			}
 			if (billingCorrection.country !== '' &&
