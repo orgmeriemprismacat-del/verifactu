@@ -123,7 +123,11 @@ més una data límit obligatòria:
 
 `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL=YYYY-MM-DD`
 
-Per defecte és **fail-closed**; si falta la data, és invàlida o ja ha vençut, el format antic també queda bloquejat. `GroupedPaymentLegacyCompatibility` aplica la data en `Europe/Madrid`. Quan és vigent, `/pagaments/<legacy-token>` es captura abans d'analytics/scripts, es converteix en `grouped_payment_legacy_access` HttpOnly restringida i es respon 303 a URL neta. El JS ja no parseja path ni envia `keyEncr`; `gp2` i legacy netegen mútuament la cookie alternativa. En compatibilitat, el consumidor valida la MAC disponible abans del decrypt, però el format històric continua sense autenticar l'IV i **no forma part del FINAL**.
+i una allowlist exacta:
+
+`GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST=<sha256-token-1>,<sha256-token-2>,...`
+
+Per defecte és **fail-closed**. Un token legacy només entra si flag + data + SHA-256 exacte coincideixen. L'allowlist autentica el token complet i, per tant, també l'IV que el format històric no protegia. `/pagaments/<legacy-token>` es captura abans d'analytics/scripts, es converteix en `grouped_payment_legacy_access` HttpOnly restringida i respon 303 a URL neta; l'AJAX revalida el hash, valida la MAC històrica abans del decrypt i, després del primer ús correcte, emet `gp2` i elimina la cookie legacy. El JS ja no parseja path ni envia `keyEncr`; `gp2` i legacy netegen mútuament la cookie alternativa.
 
 La reauditoria ha identificat el segon productor actiu de la ruta compartida: `DescompteGrup.php`. PR #216 el migra al mateix `GroupedPaymentAccessToken gp2` i adapta també la confirmació de grup perquè faci POST→cookie→303 abans del JS/AJAX compartit. Les còpies `ajax/enviarInscripcioPack_*` detectades són variants històriques/no canòniques i no s'han modificat com si fossin rutes productives. Resta establir una finestra explícita per als **enllaços legacy ja emesos** i retirar després `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
 
@@ -136,10 +140,25 @@ Contracte:
 - `WEB_ALLOWED_ORIGINS` HTTPS;
 - `Origin` autoritzat quan existeix;
 - fallback a `Referer` autoritzat;
-- només si falten tots dos, `Sec-Fetch-Site=same-origin|same-site`;
+- només si falten tots dos, `Sec-Fetch-Site=same-origin`; `same-site` tot sol no és suficient;
 - `cross-site`, origen HTTP/malformat o absència total d'evidència fallen tancat.
 
 Això impedeix la fixació cross-site del context de confirmació/pagament.
+
+## 4.5. SEC-015-04 · Identitat del pagador i PII PACK
+
+La reauditoria de la pàgina persistent ha detectat que el JS comparava el document introduït amb el mateix camp, de manera que la validació «coincideix amb la inscripció» era tautològica. A més, el formulari PACK publicava DNI i correu autoritatius en hidden inputs tot i que el checkout els torna a obtenir de BD.
+
+PR #216 corregeix la frontera:
+
+- `PackPaymentGate` compara al servidor `post['dni']` amb el document de les files PACK, després de normalitzar case/punts/guions/espais;
+- document absent o divergent → `PACK_PAYMENT_IDENTITY_MISMATCH`;
+- `PagamentGrupAutomatic` només emet `dniInscrit`/`email` hidden quan `TIPUS_INSC=G`; PACK no rep aquests PII;
+- el JS deixa de logar DNI i només compara amb `#dniInscrit` quan existeix;
+- les dues còpies de `PackPaymentGate` mantenen la mateixa política;
+- cache-buster del JS compartit: `6.3`.
+
+Això converteix el document introduït en una validació server-side real abans de crear la intenció Redsys PACK i redueix la PII exposada al DOM.
 
 ## 5. Fitxa funcional
 
@@ -148,7 +167,7 @@ La fitxa queda actualitzada per:
 - retirar `PR171_CI_PENDING`;
 - registrar 121/0 selectiu i 1305/0 global;
 - retirar l'afirmació «no queda cap gap intern»;
-- registrar SEC-015-02 i PR #216;
+- registrar SEC-015-02, SEC-015-03, SEC-015-04 i PR #216;
 - separar nucli PACK tancat de frontera persistent en cutover;
 - mantenir acceptació Redsys i UC-58 com a pendents separats.
 
@@ -161,7 +180,8 @@ S'afegeix explícitament:
 - `GroupedPaymentAccessToken`;
 - pàgina de pagament persistent;
 - consumidor AJAX segur;
-- relació amb `PagamentGrupAutomatic`, `PackPaymentGate` i `SifPaymentIntentClient`.
+- relació amb `PagamentGrupAutomatic`, `PackPaymentGate` i `SifPaymentIntentClient`;
+- `PackPaymentGate` valida el document introduït contra BD i `PagamentGrupAutomatic` no exposa DNI/correu ocults per PACK.
 
 La confirmació immediata també es corregeix documentalment: el flux principal és POST → cookie HttpOnly → 303, no fragment → GET `keyEncr`.
 
@@ -250,9 +270,9 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 - cookie Secure/HttpOnly/Strict i path restringit;
 - analytics sense pageview;
 - consumidor prioritza cookie;
-- legacy és opt-in;
+- legacy és opt-in, time-boxed i exigeix SHA-256 exacta allowlisted;
 - no parsing `REQUEST_URI`;
-- MAC legacy abans del decrypt;
+- hash exacte del token legacy abans del decrypt, MAC històrica abans del decrypt i upgrade one-way a `gp2`;
 - ruta neta;
 - helper verifica MAC abans del decrypt.
 
@@ -262,9 +282,9 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 1. Resoldre l'issue **#235** i obtenir CI verda real del PR #216; els runs actuals no executen codi.
 2. Confirmar en desplegament que només els enllaços **ja emesos** necessiten compatibilitat legacy; els productors actius PACK i GRUP ja estan migrats a `gp2`.
-3. Definir finestra de cutover i retirada de `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`; no deixar-la activada indefinidament.
+3. Inventariar/reemetre els enllaços legacy; si s'activa migració temporal, carregar `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST` només amb hashes exactes i retirar flag/allowlist en acabar.
 4. Nova passada verda del gate UC-015 sobre el HEAD resultant, inclosos SEC-015-02 i `runOneForDsOrder`.
-5. E2E navegador de PK-A04b i PK-A04c.
+5. E2E navegador de PK-A04b/PK-A04c, incloent SEC-015-04: document correcte continua, document incorrecte bloqueja abans de Redsys i PACK no exposa DNI/correu hidden.
 6. Acceptació Redsys/preproducció PK-01..PK-11 amb DS_ORDER real.
 7. Acreditar transport/cutover de notificacions sota UC-58 o deixar-lo inequívocament com a dependència externa al tancament de codi UC-015.
 8. **Implementat al PR #216:** acceptació dirigida del worker per `DS_ORDER` (`claimByDsOrder`, `recoverStaleLockByDsOrder`, `runOneForDsOrder`, CLI `--ds-order` i `--execute` canònic). Resta CI executada i prova real de preproducció.
@@ -273,10 +293,10 @@ PK-A04c era la superfície executable que faltava a RM-037 per UC-015.
 
 UC-015 podrà passar a **ENTREGABLE** quan:
 
-- SEC-015-02 estigui integrat amb CI verda;
+- SEC-015-02/03/04 estiguin integrats amb CI verda;
 - el format legacy compartit tingui un pla/cutover tancat i no sigui la via per defecte;
 - els UML/fitxa/matrius coincideixin amb el HEAD;
 - PK-A04b/PK-A04c i PK-01..PK-11 disposin d'evidència de preproducció;
 - la dependència UC-58 estigui acreditada o explícitament segregada del criteri de codi.
 
-**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02 IMPLEMENTAT EN PR #216 AMB CI+CUTOVER PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
+**Estat 08/10:** AUDITORIA REOBERTA PARCIALMENT / NUCLI IMPLEMENTAT / SEC-015-01 VERIFICAT / SEC-015-02+03+04 IMPLEMENTATS EN PR #216 / CI BLOQUEJADA PER #235 / CUTOVER LEGACY I E2E PENDENTS / WORKER DIRIGIT DS_ORDER IMPLEMENTAT / EXECUCIÓ RUNTIME REAL PENDENT.
