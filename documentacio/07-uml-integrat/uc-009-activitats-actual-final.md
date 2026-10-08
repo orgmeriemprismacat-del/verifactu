@@ -131,7 +131,7 @@ flowchart TD
     F -- No --> H[AeatDeliveryUncertainException]
 ```
 
-`SoapTransport` només accepta `TEST_ENDPOINT`.
+`SoapTransport` només accepta els endpoints canònics `TEST_ENDPOINT` i `PRODUCTION_ENDPOINT`; PROD exigeix `AeatReleaseGate` vàlid en construcció i es revalida abans de `send()`.
 
 ### FINAL
 
