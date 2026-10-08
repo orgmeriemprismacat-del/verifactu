@@ -67,6 +67,11 @@ try {
         'f3_count' => $invoiceTypeScope['f3_count'],
         'f3_absent' => $invoiceTypeScope['f3_absent'],
     ];
+    $result['checks']['declared_invoice_scope_valid'] = $invoiceTypeScope['f3_absent'] === true;
+    $result['required_checks'] = array_values(array_unique(array_merge(
+        (array) ($result['required_checks'] ?? []),
+        ['declared_invoice_scope_valid']
+    )));
     if (!$invoiceTypeScope['f3_absent']) {
         $result['alerts'][] = 'F3_OUT_OF_DECLARED_SCOPE';
     }
