@@ -381,6 +381,20 @@ final class CreditBalanceServiceTest
         Assert::same('20.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance p
+                 JOIN enrollment_fund_movement consumer
+                   ON consumer.UUID_MOVEMENT = p.UUID_MOVEMENT
+                 JOIN enrollment_fund_movement src
+                   ON src.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+                 WHERE consumer.MOVEMENT_TYPE = 'CREDIT_CREATE'
+                   AND p.RELATION_TYPE = 'CONSUMES'
+                   AND src.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+            )->fetchColumn()
+        );
     }
 
     public function testAllowsTwoLegitimateSameAmountCompensationsWithDifferentExplicitKeys(): void
