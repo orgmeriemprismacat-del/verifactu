@@ -242,10 +242,7 @@ final class ManualRectificationPayloadBuilder
         $pctRaw = $this->optional($input, ['iva_pct'])
             ?? ($originalDetail['TipoImpositivo'] ?? null)
             ?? ($invoice['IVA_PCT'] ?? '0.00');
-        if (!is_numeric($pctRaw)) {
-            throw SifException::validation('Invalid rectification VAT percentage');
-        }
-        $pct = number_format((float) $pctRaw, 2, '.', '');
+        $pct = $this->money($pctRaw, 'rectification VAT percentage');
 
         $baseRaw = $this->optional($input, ['taxable_base', 'base_imposable']);
         $vatRaw = $this->optional($input, ['iva_import', 'quota_iva']);
@@ -255,19 +252,33 @@ final class ManualRectificationPayloadBuilder
 
         if ($base === null && $vat === null) {
             if (in_array($regime, ['EXEMPT', 'NOT_SUBJECT', 'NON_SUBJECT'], true)
-                || abs((float) $pct) < 0.005
+                || $this->toCents($pct) === 0
             ) {
                 $base = $total;
                 $vat = '0.00';
             } else {
-                $baseFloat = (float) $total / (1 + ((float) $pct / 100));
-                $base = number_format($baseFloat, 2, '.', '');
-                $vat = number_format((float) $total - (float) $base, 2, '.', '');
+                $totalCents = $this->toCents($total);
+                $pctBasisPoints = $this->toCents($pct);
+                $denominator = 10000 + $pctBasisPoints;
+                if ($denominator <= 0) {
+                    throw SifException::validation('Invalid rectification VAT percentage');
+                }
+
+                $baseCents = $this->roundedDivide(
+                    $totalCents * 10000,
+                    $denominator
+                );
+                $base = $this->fromCents($baseCents);
+                $vat = $this->fromCents($totalCents - $baseCents);
             }
         } elseif ($base === null) {
-            $base = number_format((float) $total - (float) $vat, 2, '.', '');
+            $base = $this->fromCents(
+                $this->toCents($total) - $this->toCents($vat)
+            );
         } elseif ($vat === null) {
-            $vat = number_format((float) $total - (float) $base, 2, '.', '');
+            $vat = $this->fromCents(
+                $this->toCents($total) - $this->toCents($base)
+            );
         }
 
         if ($this->toCents($base) + $this->toCents($vat) !== $this->toCents($total)) {
@@ -427,7 +438,7 @@ final class ManualRectificationPayloadBuilder
             }
 
             $this->assertFiscalConsistency($totals);
-            if (abs((float) $totals['total']) < 0.005) {
+            if ($this->toCents($totals['total']) === 0) {
                 throw SifException::validation('Invalid rectification amount');
             }
 
@@ -526,7 +537,7 @@ final class ManualRectificationPayloadBuilder
     private function amount(mixed $value): string
     {
         $amount = $this->money($value, 'rectification amount');
-        if (abs((float) $amount) < 0.005) {
+        if ($this->toCents($amount) === 0) {
             throw SifException::validation('Invalid rectification amount');
         }
 
@@ -535,30 +546,71 @@ final class ManualRectificationPayloadBuilder
 
     private function money(mixed $value, string $label = 'rectification monetary value'): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid ' . $label);
-        }
-
-        return number_format((float) $value, 2, '.', '');
+        return $this->fromCents($this->decimalToCents($value, $label));
     }
 
     private function moneyOrNull(mixed $value): ?string
     {
-        return is_numeric($value) ? number_format((float) $value, 2, '.', '') : null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            return $this->money($value);
+        } catch (SifException) {
+            return null;
+        }
     }
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid rectification monetary value');
+        return $this->decimalToCents($value, 'rectification monetary value');
+    }
+
+    private function decimalToCents(mixed $value, string $label): int
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw SifException::validation('Invalid ' . $label);
         }
 
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        $text = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^([+-]?)(\\d{1,10})(?:\\.(\\d{1,2}))?$/D', $text, $match) !== 1) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        $whole = (int) $match[2];
+        $decimals = str_pad((string) ($match[3] ?? ''), 2, '0');
+        $cents = ($whole * 100) + (int) substr($decimals, 0, 2);
+
+        return ($match[1] ?? '') === '-' ? -$cents : $cents;
     }
 
     private function fromCents(int $value): string
     {
-        return number_format($value / 100, 2, '.', '');
+        $negative = $value < 0;
+        $absolute = abs($value);
+        $formatted = intdiv($absolute, 100)
+            . '.'
+            . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+
+        if ($absolute === 0) {
+            return $formatted;
+        }
+
+        return ($negative ? '-' : '') . $formatted;
+    }
+
+    private function roundedDivide(int $numerator, int $denominator): int
+    {
+        if ($denominator <= 0) {
+            throw SifException::validation('Invalid rectification fiscal divisor');
+        }
+
+        $negative = $numerator < 0;
+        $absolute = abs($numerator);
+        $quotient = intdiv($absolute + intdiv($denominator, 2), $denominator);
+
+        return $negative ? -$quotient : $quotient;
     }
 
     private function requiredString(array $data, array $keys, string $label): string
