@@ -13,6 +13,7 @@ $config = require dirname(__DIR__) . '/config/sif.php';
 $env = strtoupper((string) ($config['env'] ?? 'LOCAL'));
 $internal = $config['internal_api'] ?? [];
 $group = $config['group_participant_change'] ?? [];
+$cancellation = $config['enrollment_cancellation'] ?? [];
 
 $checks = [
     'environment_not_production' => !in_array($env, ['PROD', 'PRODUCTION'], true),
@@ -21,6 +22,12 @@ $checks = [
     'signed_path_configured' => trim((string) ($internal['group_participant_change_signed_path'] ?? '')) !== '',
     'preview_roles_configured' => (array) ($group['preview_roles'] ?? []) !== [],
     'manage_roles_configured' => (array) ($group['manage_roles'] ?? []) !== [],
+    'canonical_cancellation_signed_path_configured' =>
+        trim((string) ($internal['enrollment_cancellation_signed_path'] ?? '')) !== '',
+    'canonical_cancellation_preview_roles_configured' =>
+        (array) ($cancellation['preview_roles'] ?? []) !== [],
+    'canonical_cancellation_manage_roles_configured' =>
+        (array) ($cancellation['manage_roles'] ?? []) !== [],
     'sif_database_connectivity' => false,
     'factura_table' => false,
     'factura_linia_table' => false,
@@ -29,11 +36,19 @@ $checks = [
     'group_change_execution_table' => false,
     'group_change_step_table' => false,
     'internal_api_request_table' => false,
+    'enrollment_cancellation_case_table' => false,
+    'enrollment_cancellation_event_table' => false,
+    'academic_economic_state_event_table' => false,
+    'notification_outbox_table' => false,
 ];
 
 $warnings = [
-    'academic_gateway_productive_not_accredited' =>
-        'Preview/plan can be enabled, but confirm must remain disabled until a productive GroupParticipantAcademicGatewayInterface implementation is audited.',
+    'addition_academic_gateway_productive_not_accredited' =>
+        'UC-016A preview/plan can be enabled, but direct addition confirm remains disabled until the post-issue academic group mutation contract is versioned and audited.',
+    'direct_group_removal_confirm_disabled' =>
+        'UC-016B direct coordinator execution is intentionally disabled. Productive removal must hand off to canonical UC-027/072 cancellation.',
+    'runtime_e2e_pending' =>
+        'Backend readiness does not replace end-to-end evidence for intranet, legacy enrollment, Moodle/access and final communication.',
 ];
 
 $errors = [];
@@ -50,6 +65,14 @@ try {
         'group_participant_change_execution' => 'group_change_execution_table',
         'group_participant_change_step' => 'group_change_step_table',
         'internal_api_request' => 'internal_api_request_table',
+        'enrollment_cancellation_case' =>
+            'enrollment_cancellation_case_table',
+        'enrollment_cancellation_event' =>
+            'enrollment_cancellation_event_table',
+        'academic_economic_state_event' =>
+            'academic_economic_state_event_table',
+        'notification_outbox' =>
+            'notification_outbox_table',
     ] as $table => $check) {
         $checks[$check] = tableExists($db, $table);
     }
@@ -59,12 +82,44 @@ try {
 
 $failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
 
+$canonicalRemoveRequiredChecks = [
+    'internal_api_key_id_configured',
+    'internal_api_secret_configured',
+    'signed_path_configured',
+    'preview_roles_configured',
+    'manage_roles_configured',
+    'canonical_cancellation_signed_path_configured',
+    'canonical_cancellation_preview_roles_configured',
+    'canonical_cancellation_manage_roles_configured',
+    'sif_database_connectivity',
+    'factura_table',
+    'factura_linia_table',
+    'fact_rels_table',
+    'enrollment_fund_movement_table',
+    'internal_api_request_table',
+    'enrollment_cancellation_case_table',
+    'enrollment_cancellation_event_table',
+    'academic_economic_state_event_table',
+    'notification_outbox_table',
+];
+$canonicalRemoveBackendReady = true;
+foreach ($canonicalRemoveRequiredChecks as $check) {
+    if (($checks[$check] ?? false) !== true) {
+        $canonicalRemoveBackendReady = false;
+        break;
+    }
+}
+
 $result = [
     'ok' => $failed === [],
     'environment' => $env,
-    'scope' => 'UC-016A/UC-016B preview-plan API',
+    'scope' => 'UC-016A/UC-016B preview-plan and canonical removal handoff',
     'checks' => $checks,
-    'mutation_confirm_ready' => false,
+    'preview_plan_ready' => $failed === [],
+    'addition_direct_confirm_ready' => false,
+    'removal_direct_confirm_ready' => false,
+    'removal_canonical_backend_ready' => $canonicalRemoveBackendReady,
+    'removal_ui_e2e_verified' => false,
     'warnings' => $warnings,
 ];
 
