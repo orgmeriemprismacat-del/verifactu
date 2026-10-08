@@ -16,7 +16,9 @@ final class ManualRectificationPreproductionScriptTest
 
         Assert::stringContainsString('/src/autoload.php', $source);
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
-        Assert::stringContainsString('SIF_ENV=production', $source);
+        Assert::stringContainsString("['local', 'development', 'test']", $source);
+        Assert::stringContainsString('preproduction and production must use UC-074 -> UC-005', $source);
+        Assert::stringContainsString('SIF_UNSAFE_MANUAL_RECTIFICATION_CLI_ENABLED', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
         Assert::stringContainsString('new InvoiceService(', $source);
         Assert::stringContainsString('new ManualRectificationService(', $source);
@@ -29,6 +31,7 @@ final class ManualRectificationPreproductionScriptTest
         Assert::stringContainsString('issueByUuid', $source);
         Assert::stringContainsString('issueByNumVisible', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+        Assert::stringContainsString('/^-?\\\\d{1,10}(?:\\\\.\\\\d{1,2})?$/D', $source);
 
         if (str_contains($source, 'new PaymentService(') || str_contains($source, 'registerPayment(')) {
             Assert::fail('Manual rectification processor must not register payments.');
