@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Aeat\{SchemaManifest, XmlCodec, EvidenceStore, EvidenceVerifier};
+use Prisma\Sif\Repository\AeatSubmissionAttemptRepository;
 use Prisma\Sif\Tests\Support\{Assert, ScriptRunner};
 
 final class AeatIntegrityTest
@@ -75,6 +76,30 @@ final class AeatIntegrityTest
             Assert::same('INVALID', $verifier->verify($dir, $id)['state']);
             Assert::throws(\InvalidArgumentException::class, fn () => $verifier->verify($dir, '../escape'));
         });
+    }
+
+    public function testSubmissionAttemptEnvironmentFailsClosedOutsideAeatTargets(): void
+    {
+        Assert::same(
+            true,
+            new AeatSubmissionAttemptRepository('preproduction') instanceof AeatSubmissionAttemptRepository
+        );
+        Assert::same(
+            true,
+            new AeatSubmissionAttemptRepository('production') instanceof AeatSubmissionAttemptRepository
+        );
+        Assert::throws(
+            \InvalidArgumentException::class,
+            fn () => new AeatSubmissionAttemptRepository('test')
+        );
+        Assert::throws(
+            \InvalidArgumentException::class,
+            fn () => new AeatSubmissionAttemptRepository('development')
+        );
+        Assert::throws(
+            \InvalidArgumentException::class,
+            fn () => new AeatSubmissionAttemptRepository('staging')
+        );
     }
 
     private function withEvidence(callable $test): void
