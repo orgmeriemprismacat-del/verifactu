@@ -36,7 +36,7 @@ $checks = [
     'invoice_query_max_results_valid' => $maxResults >= 1 && $maxResults <= 100,
     'internal_api_key_id_configured' => trim((string) ($internalApi['key_id'] ?? '')) !== '',
     'internal_api_secret_configured' => (string) ($internalApi['secret'] ?? '') !== '',
-    'internal_api_clock_skew_valid' => $maxClockSkew > 0 && $maxClockSkew <= 3600,
+    'internal_api_clock_skew_valid' => $maxClockSkew >= 30 && $maxClockSkew <= 900,
     'invoice_query_signed_path_configured' => trim((string) ($internalApi['signed_path'] ?? '')) !== '',
     'document_signed_path_configured' => trim((string) ($internalApi['document_signed_path'] ?? '')) !== '',
     'document_root_configured' => !$qualifiedEnvironment || $documentRoot !== '',
