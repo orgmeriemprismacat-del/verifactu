@@ -82,7 +82,8 @@ No cal crear més diagrames només per duplicar informació. Un nou fitxer nomé
 | Auditoria operacional | `sif/src/Repository/OperationalEventRepository.php` | EXISTEIX · **INTEGRAT EN AQUESTA BRANCA** |
 | Seqüència fiscal | `sif/src/Repository/FiscalSequenceRepository.php` | EXISTEIX |
 | Preview CLI | `sif/scripts/preview-invoice-before-payment.php` | EXISTEIX |
-| Preflight CLI | `sif/scripts/preflight-invoice-before-payment.php` | EXISTEIX |
+| Preflight pre-backfill | `sif/scripts/preflight-uc004-coverage-backfill.php` | **EXISTEIX · read-only, fail-closed abans de migració** |
+| Preflight CLI post-migració | `sif/scripts/preflight-invoice-before-payment.php` | EXISTEIX · audita claims absents/orfes/idempotència |
 | Processador CLI | `sif/scripts/process-invoice-before-payment.php` | EXISTEIX |
 | Test servei | `InvoiceBeforePaymentServiceTest.php` | EXISTEIX |
 | Test flow | `InvoiceBeforePaymentFlowTest.php` | EXISTEIX |
