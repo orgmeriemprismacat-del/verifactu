@@ -235,7 +235,7 @@ erDiagram
     char UUID_ACTIVATION UK
     varchar IDEMPOTENCY_KEY UK
     char IDEMPOTENCY_PAYLOAD_HASH
-    char UUID_VERSION FK
+    char UUID_VERSION FK UK
     char PREVIOUS_UUID_VERSION FK
     char UUID_DECLARATION FK
     char UUID_BACKUP_EVIDENCE FK
@@ -251,6 +251,7 @@ erDiagram
 ## 5. Guards físics de BD
 
 - `uq_sif_version_single_active`: com a màxim una `ACTIVE`;
+- `uq_sif_version_activation_once`: com a màxim un journal d'activació per `UUID_VERSION`;
 - `chk_sif_version_status_uc010`;
 - `chk_sif_version_activation_status_uc010`;
 - `chk_sif_version_state_singleton_uc010`;
