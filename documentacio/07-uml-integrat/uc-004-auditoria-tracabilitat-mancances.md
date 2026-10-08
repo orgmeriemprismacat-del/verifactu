@@ -244,7 +244,7 @@ Això augmenta la maduresa del nucli, però no acredita el flux de la pantalla p
 | ID | Mancança | Evidència / impacte |
 | --- | --- | --- |
 | UC004-GAP-033 | **PARCIAL:** evidència CI històrica disponible; rerun de la punta bloquejat per runner | commits UC-004 previs tenen suites verdes; els runs del PR #221 es creen però fallen abans de cap step (`runner_id=0`, `steps=[]`), per tant no són una fallada funcional ni un PASS de la punta |
-| UC004-GAP-034 | Preflight/migració no s'han executat contra entorn objectiu | falta evidència BD, backfill `invoice_before_payment_coverage` i detecció/reconciliació de possibles duplicats UC-004 històrics |
+| UC004-GAP-034 | **PREPARAT AL CODI / PENDENT EXECUCIÓ:** preflight + migració + audit post-backfill | abans de migrar cal executar `preflight-uc004-coverage-backfill.php` i exigir `safe_for_backfill=true`; després de migrar, `preflight-invoice-before-payment.php` exigeix `missing_claims=0`, `orphaned_claims=0` i `idempotency_mismatches=0`. Falta evidència sobre l'entorn objectiu |
 | UC004-GAP-042 | Configuració fiscal documental real no acreditada | abans de preproducció cal configurar `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY` i la resta d'identitat/domicili; el renderer v3 falla tancat si no hi són |
 | UC004-GAP-035 | Processador CLI refusa production | és útil per preproducció, no acredita desplegament productiu |
 | UC004-GAP-036 | No hi ha prova end-to-end pantalla → adaptador → SIF → document | principal criteri de tancament |
