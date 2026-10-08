@@ -240,9 +240,43 @@ end
 
 **Estat de branca:** implementat per **CURS + cobertura UC-004**. La ruta valida una factura única, total contractual, línia d'inscripció i saldo pendent; admet parcials sense nova factura. `InvoiceService` rep el guard com a paràmetre fora del payload idempotent. Les **rutes competidores d'emissió** UC-004 i Redsys bloquegen el mateix mutex persistent `invoice_origin_guard` abans de seqüència/cadena fiscal; els IDs es deduplicen i s'ordenen numèricament per reduir deadlocks. Quan la cobertura UC-004 ja existeix, el resolver també bloqueja `invoice_origin_guard` i la fila UNIQUE d'`invoice_before_payment_coverage` dins la mateixa transacció abans de validar factura/línia/saldo i registrar el CHARGE amb `registerPaymentInTransaction()`. La prova de contenció usa dues connexions MySQL amb `READ COMMITTED`, de manera que la garantia d'emissió no depèn d'un gap lock implícit.
 
+## 8.1. FINAL — cobertura UC-004 multiorigen estricta
+
+```mermaid
+sequenceDiagram
+participant H as Handler PACK/GRUP/USOC
+participant R as RedsysCoveredInvoicePaymentService
+participant C as InvoiceBeforePaymentCoverageRepository
+participant F as factura/factura_linia
+participant P as PaymentService
+
+H->>R: registerIfCovered(order,snapshot,payload)
+R->>C: lock origins + findClaims(FOR UPDATE)
+alt cap cobertura
+  R-->>H: null
+  H->>H: emetre amb guard UC-004
+else cobertura parcial o UUID_FACTURA diferents
+  R--xH: 409
+else totes les INSCRIPCIO cobreixen el mateix UUID_FACTURA
+  R->>F: lock factura + línies
+  R->>R: validar receptor + total + conjunt exacte source_id/total
+  alt payment DS_ORDER ja existeix i és equivalent
+    R->>P: reusePaymentIfExistsInTransaction()
+    P-->>R: mateix UUID_PAYMENT
+  else payment nou
+    R->>R: validar saldo pendent
+    R->>P: registerPaymentInTransaction()
+    P-->>R: nou UUID_PAYMENT
+  end
+  R-->>H: mateix UUID_FACTURA + UUID_PAYMENT
+end
+```
+
+**Invariants:** cap cobertura parcial s'interpreta com a reutilització; no es combinen factures UC-004 diferents; la identitat fiscal del receptor i els totals per inscripció han de coincidir amb el payload congelat.
+
 ## 9. Estat
 
 **DOCUMENTAT:** recorregut ACTUAL, candidat, recepció FINAL, worker, duplicat, errors, fencing i cas de factura prèvia.  
 **IMPLEMENTAT:** seqüències 3–8 al codi SIF per CURS/UC-004, inclosos hardening del worker, cobrament sobre factura prèvia, parcials, binding estricte d'identitat Redsys i mutex durable d'origen.  
 **VERIFICAT:** el PR #156 aporta evidència històrica del hardening i de la contenció MySQL. La reconciliació 08/10 requereix una execució nova efectiva; els jobs actuals acaben abans de qualsevol step.  
-**PENDENT:** verificar la seqüència 8 al CI i a preproducció; PACK/GRUP/USOC ja fallen tancat davant solapament UC-004 i només resta decidir si necessiten reutilització funcional multiorigen; REGAL no comparteix origen `INSCRIPCIO`; cutover i evidència operativa real del worker continuen pendents.
+**PENDENT:** verificar la seqüència 8 i la reutilització multiorigen al CI/preproducció. CURS/PACK/GRUP/USOC comparteixen el resolver UC-004; cobertura parcial, factures diferents, receptor o línies incompatibles → 409. REGAL no comparteix origen `INSCRIPCIO`; cutover i evidència operativa real del worker continuen pendents.
