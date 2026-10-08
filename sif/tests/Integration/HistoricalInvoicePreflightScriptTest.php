@@ -22,6 +22,12 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
+        Assert::stringContainsString('HistoricalInvoiceCandidatePreflightService', $source);
+        Assert::stringContainsString('--payload-file=', $source);
+        Assert::stringContainsString('candidate_payloads_complete', $source);
+        Assert::stringContainsString('candidate_payloads_valid', $source);
+        Assert::stringContainsString('operationally_reconciled', $source);
+        Assert::stringContainsString('materially_reconciled', $source);
         Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $source);
         Assert::stringContainsString('SIF_UC007_QUERY_ENABLED', $source);
         Assert::stringContainsString('ready_for_controlled_migration', $source);
@@ -31,6 +37,7 @@ final class HistoricalInvoicePreflightScriptTest
 
         foreach ([
             'importHistoricalInvoice(',
+            'INSERT INTO historical_invoice_legacy_coverage',
             'issueInvoice(',
             'registerPayment(',
             'INSERT INTO factura',
