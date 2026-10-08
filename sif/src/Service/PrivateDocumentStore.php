@@ -43,7 +43,7 @@ final class PrivateDocumentStore
         }
 
         $size = filesize($resolved);
-        if ($size === false || $size > $this->maxBytes) {
+        if ($size === false || $size <= 0 || $size > $this->maxBytes) {
             throw SifException::unavailable('Document size is invalid');
         }
 
