@@ -87,6 +87,14 @@ final class RedsysCallbackTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE ACTION_TYPE = 'OPEN'
+                   AND INCIDENT_ID = (SELECT ID FROM errors_verifactu LIMIT 1)"
+            )->fetchColumn()
+        );
     }
 
     public function testUnknownOrderIsRejectedBeforeNotificationAndJob(): void
