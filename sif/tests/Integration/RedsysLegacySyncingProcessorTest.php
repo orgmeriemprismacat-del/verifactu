@@ -60,6 +60,20 @@ final class RedsysLegacySyncingProcessorTest
         Assert::stringContainsString('DATA PAG', $paymentWrites[0]['sql']);
     }
 
+    public function testProcessorContainsCumulativeGroupPaymentProjectionHook(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/src/Service/RedsysLegacySyncingProcessor.php'
+        );
+        if (!is_string($source)) {
+            Assert::fail('Could not read Redsys legacy syncing processor');
+        }
+
+        Assert::stringContainsString("GROUP_PAYMENT", $source);
+        Assert::stringContainsString("paid_total", $source);
+        Assert::stringContainsString("syncGroupPaymentProjection", $source);
+    }
+
     public function testProcessorWithoutLegacySyncDoesNotTouchLegacyDatabase(): void
     {
         $legacyDb = new RedsysLegacySyncSpyPdo();

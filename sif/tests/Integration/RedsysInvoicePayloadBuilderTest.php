@@ -66,6 +66,7 @@ final class RedsysInvoicePayloadBuilderTest
         $builder = new RedsysInvoicePayloadBuilder($notifications);
         $uuidIntent = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
         $uuidOperation = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+        $uuidLine = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 
         $db->prepare(
             'INSERT INTO redsys_payment_intent (
@@ -118,6 +119,36 @@ final class RedsysInvoicePayloadBuilderTest
             'test-runner',
         ]);
 
+        $db->prepare(
+            'INSERT INTO commercial_operation_line (
+                UUID_LINE, UUID_OPERATION, PARENT_UUID_LINE, LINE_TYPE, ORDRE,
+                PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION, PARTICIPANT_PARTY_KEY,
+                DESCRIPTION, QUANTITY, UNIT_PRICE, GROSS_AMOUNT, DISCOUNT_AMOUNT,
+                NET_AMOUNT, TAX_REGIME, TAX_RATE, TAX_AMOUNT,
+                EXEMPTION_OR_NON_SUBJECT_REASON, PRICE_RULE_VERSION, SNAPSHOT_JSON, STATUS
+            ) VALUES (?, ?, NULL, ?, 1, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuidLine,
+            $uuidOperation,
+            'PRODUCT',
+            'CURS',
+            'TEST',
+            '2026-10',
+            'Curs de prova',
+            '1.00',
+            '120.00',
+            '120.00',
+            '0.00',
+            '120.00',
+            'EXEMPT',
+            '0.00',
+            '0.00',
+            'E1',
+            'test-v1',
+            '{}',
+            'READY_FOR_PAYMENT',
+        ]);
+
         $notifications->recordReceived(
             $db,
             'ORDER302',
@@ -136,6 +167,7 @@ final class RedsysInvoicePayloadBuilderTest
         );
 
         Assert::same($uuidOperation, $payload['uuid_operation']);
+        Assert::same($uuidLine, $payload['lines'][0]['uuid_operation_line']);
 
         $result = IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
 
@@ -144,6 +176,12 @@ final class RedsysInvoicePayloadBuilderTest
             (string) $db->query(
                 'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
                 . $db->quote($uuidOperation)
+            )->fetchColumn()
+        );
+        Assert::same(
+            $uuidLine,
+            (string) $db->query(
+                'SELECT UUID_LINE FROM operation_line_invoice_link LIMIT 1'
             )->fetchColumn()
         );
     }

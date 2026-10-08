@@ -24,6 +24,12 @@ final class UsocEntityPreflightScriptTest
         Assert::stringContainsString('factura_linia_table', $source);
         Assert::stringContainsString('fact_rels_table', $source);
         Assert::stringContainsString('usoc_financing_case_table', $source);
+        Assert::stringContainsString('commercial_operation_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
+        Assert::stringContainsString('usoc_commercial_stager_present', $source);
+        Assert::stringContainsString('UsocCommercialStager.php', $source);
         Assert::stringContainsString('fiscal_chain_state_seeded', $source);
         Assert::stringContainsString('legacy_inscripcions_table', $source);
         Assert::stringContainsString('legacy_curs_table', $source);

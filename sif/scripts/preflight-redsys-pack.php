@@ -42,6 +42,15 @@ $checks = [
     'redsys_callback_queue_table' => false,
     'notification_outbox_table' => false,
     'enrollment_fund_movement_table' => false,
+    'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
+    'pack_commercial_staging_present' => is_file(
+        dirname(__DIR__) . '/src/Service/PackPaymentCommercialStager.php'
+    ) && is_file(
+        dirname(__DIR__) . '/src/Service/RedsysPackPaymentIntentService.php'
+    ),
     'callback_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/callback.php'),
     'intent_create_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/intents/create.php'),
     'worker_script_present' => is_file(dirname(__DIR__) . '/scripts/process-redsys-callback-queue.php'),
@@ -70,6 +79,10 @@ try {
     $checks['redsys_callback_queue_table'] = tableExists($sifDb, 'redsys_callback_queue');
     $checks['notification_outbox_table'] = tableExists($sifDb, 'notification_outbox');
     $checks['enrollment_fund_movement_table'] = tableExists($sifDb, 'enrollment_fund_movement');
+    $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
+    $checks['commercial_operation_party_table'] = tableExists($sifDb, 'commercial_operation_party');
+    $checks['commercial_operation_line_table'] = tableExists($sifDb, 'commercial_operation_line');
+    $checks['operation_line_invoice_link_table'] = tableExists($sifDb, 'operation_line_invoice_link');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
