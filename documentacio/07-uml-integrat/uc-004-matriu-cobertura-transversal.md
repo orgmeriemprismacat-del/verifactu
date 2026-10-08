@@ -1,0 +1,90 @@
+# UC-004 · Matriu de cobertura transversal entre canals
+
+**Data de tall:** 2026-10-08  
+**Objectiu:** definir què pot considerar-se cobertura fiscal incompatible sobre una mateixa `INSCRIPCIO/ORIGIN` abans d'implantar un claim/lock transversal compartit entre canals.
+
+> Aquesta matriu és deliberadament conservadora. Quan el model actual no conté prou informació per distingir una doble cobertura legítima d'una duplicació fiscal, el resultat és `NEEDS_REVIEW`, no una emissió automàtica.
+
+## 1. Regla base executable
+
+La cobertura transversal només es calcula sobre relacions directes:
+
+- `SOURCE_TYPE = INSCRIPCIO`;
+- `RELATION_TYPE = ORIGIN`;
+- `SOURCE_ID = ID_INSC`.
+
+Relacions auxiliars com `PARTICIPANT` no són un claim fiscal d'origen i no han de bloquejar UC-004.
+
+## 2. Matriu
+
+| Situació existent sobre la mateixa inscripció | Detecció actual | Decisió UC-004 | Motiu |
+| --- | --- | --- | --- |
+| Cap `INSCRIPCIO/ORIGIN` fiscal | cap fila | **CLEAR / PERMETRE** | No hi ha cobertura prèvia |
+| Mateixa factura UC-004, mateixa idempotency key i claim UC-004 | factura INTRANET + `EMESA_ABANS_COBRAMENT=1` + claim coincident | **SAME_OPERATION / PERMETRE REÚS** | Reintent idempotent, mateix UUID/número |
+| Factura d'un altre canal amb `INSCRIPCIO/ORIGIN` | `fact_rels + factura` | **NEEDS_REVIEW / BLOQUEJAR** | Pot ser doble cobertura fiscal |
+| Factura INTRANET diferent amb una altra clau | `INSCRIPCIO/ORIGIN` aliè | **NEEDS_REVIEW / BLOQUEJAR** | Operació fiscal diferent |
+| Factura històrica/migrada amb origen directe | `INSCRIPCIO/ORIGIN` | **NEEDS_REVIEW / BLOQUEJAR** | No es pot assumir que sigui substituïble o no fiscal |
+| Rectificativa de la factura original | `RECTIFICATIVA/RECTIFIES` | **NO COMPETEIX COM A NOU ORIGIN** | La rectificativa modifica una factura existent; no reclama de nou la inscripció |
+| Relació auxiliar `INSCRIPCIO/PARTICIPANT` | no entra a la consulta de cobertura | **IGNORAR PER COVERAGE** | Participació/visibilitat no equival a origen fiscal |
+| Split payer / múltiples pagadors | metadades actuals insuficients | **NEEDS_REVIEW** | Pot ser legítim, però falta contracte d'assignació de part d'import |
+| USOC / convenis / tercers | metadades actuals insuficients | **NEEDS_REVIEW** | Cal saber si és pagador, descompte, subvenció o receptor fiscal |
+| Grup / empresa amb diverses persones | depèn de les relacions d'origen | **NEEDS_REVIEW si l'origen ja està cobert** | La mateixa inscripció no s'ha de facturar dues vegades sense una regla explícita |
+| Cancel·lació/anul·lació sense rectificativa fiscal | depèn de l'estat fiscal existent | **NEEDS_REVIEW** | No s'ha d'ignorar una factura ja emesa només perquè el procés funcional s'hagi cancel·lat |
+
+## 3. Comportament fail-closed actual
+
+`CrossChannelCoverageClassifier`:
+
+1. extreu els `INSCRIPCIO/ORIGIN` que UC-004 vol cobrir;
+2. consulta cobertura fiscal prèvia;
+3. retorna `CLEAR` si no n'hi ha;
+4. retorna `SAME_OPERATION` només quan coincideixen:
+   - la mateixa idempotency key;
+   - el claim `invoice_before_payment_coverage`;
+   - `EMESA_ABANS_COBRAMENT=1`;
+   - canal `INTRANET`;
+5. qualsevol altra cobertura directa retorna `NEEDS_REVIEW` amb `EXISTING_CROSS_CHANNEL_FISCAL_COVERAGE`.
+
+Això evita assumir que una cobertura aliena és compatible.
+
+## 4. Condició per implantar el claim/lock transversal compartit
+
+No s'ha de crear una `UNIQUE (SOURCE_TYPE, SOURCE_ID)` global sobre `fact_rels`.
+
+Abans cal un contracte de claim que pugui representar com a mínim:
+
+- origen fiscal (`INSCRIPCIO`);
+- operació propietària;
+- canal;
+- factura/UUID;
+- tipus de cobertura;
+- import o proporció coberta quan existeixi split payer;
+- estat del claim;
+- motiu d'excepció;
+- referència a factura original en rectificacions;
+- idempotency key;
+- timestamps i actor/auditoria.
+
+### Política mínima de concurrència
+
+Per a una emissió ordinària o UC-004:
+
+1. obrir transacció;
+2. adquirir/crear el claim de l'origen fiscal;
+3. si existeix un claim incompatible → `409 / NEEDS_REVIEW`;
+4. si és el mateix claim idempotent → reús;
+5. si la matriu declara una excepció legítima → exigir metadades específiques i auditar la decisió;
+6. només després reservar/confirmar la cobertura fiscal corresponent.
+
+El claim ha de compartir el mateix domini transaccional que la creació de la factura o tenir un protocol d'idempotència/compensació equivalent; una comprovació prèvia sense lock no elimina la cursa entre dos canals concurrents.
+
+## 5. Estat
+
+- **Classificador fail-closed:** IMPLEMENTAT.
+- **Filtre estricte `INSCRIPCIO/ORIGIN`:** IMPLEMENTAT a la branca de tancament.
+- **Reús exacte UC-004:** IMPLEMENTAT.
+- **Rectificatives com a relació separada `RECTIFICATIVA/RECTIFIES`:** IMPLEMENTAT al model.
+- **Matriu d'excepcions documentada:** AQUEST DOCUMENT.
+- **Split payer / USOC / grups amb regla executable específica:** PENDENT.
+- **Claim/lock transversal compartit:** PENDENT fins modelar les excepcions anteriors.
+- **Prova concurrent entre dos canals reals:** PENDENT de preproducció.
