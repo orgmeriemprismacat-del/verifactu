@@ -347,9 +347,10 @@ E --> G[trigger no UPDATE]
 E --> H[trigger no DELETE]
 A --> I[CHECK ID=1]
 A --> J[trigger no DELETE]
+K[sif_declaration APPROVED] --> L[trigger no UPDATE]
+K --> M[trigger no DELETE]
 ```
 
-**Pendent de decisió:** immutabilitat física de `sif_declaration`.
 
 ## 13. Errors i recuperació
 
