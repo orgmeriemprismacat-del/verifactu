@@ -50,6 +50,27 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
     }
 
+    public function testCarriesGiftCommercialOperationAndLineReferences(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['operation'] = [
+            'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'line_uuid' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        ];
+
+        $payload = (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+
+        Assert::same(
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            $payload['uuid_operation']
+        );
+        Assert::same(
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            $payload['lines'][0]['uuid_operation_line']
+        );
+        Assert::same(77, $payload['lines'][0]['source_id']);
+    }
+
     public function testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment(): void
     {
         $db = TestDatabase::fresh();
