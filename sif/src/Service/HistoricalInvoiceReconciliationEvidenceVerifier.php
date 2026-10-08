@@ -96,6 +96,7 @@ final class HistoricalInvoiceReconciliationEvidenceVerifier
 
         $checks = [
             'schema_valid' => ($document['schema'] ?? null) === self::SCHEMA,
+            'report_ok' => ($document['ok'] ?? null) === true,
             'scope_valid' => ($document['scope'] ?? null) === 'historical_invoice_inventory',
             'read_only' => ($document['read_only'] ?? null) === true,
             'production_not_authorized_by_report' =>
