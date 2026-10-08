@@ -48,6 +48,7 @@ $mutationEnabled = filter_var(
     FILTER_VALIDATE_BOOLEAN
 );
 $expectedDatabase = trim((string) (getenv('SIF_UC010_E2E_EXPECTED_DB') ?: ''));
+$productionDatabase = trim((string) (getenv('SIF_UC010_E2E_PRODUCTION_DB') ?: ''));
 
 $result = [
     'ok' => false,
@@ -161,9 +162,25 @@ try {
         $expectedDatabase !== ''
         && $actualDatabase !== ''
         && hash_equals($expectedDatabase, $actualDatabase);
+    $result['checks']['production_database_configured'] = $productionDatabase !== '';
+    $result['checks']['expected_database_not_production'] =
+        $expectedDatabase !== ''
+        && $productionDatabase !== ''
+        && strcasecmp($expectedDatabase, $productionDatabase) !== 0;
+    $result['checks']['database_not_production'] =
+        $actualDatabase !== ''
+        && $productionDatabase !== ''
+        && strcasecmp($actualDatabase, $productionDatabase) !== 0;
+    $result['checks']['test_database_name_safe'] =
+        $environment !== 'test'
+        || preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $actualDatabase) === 1;
     if (!$mutationEnabled
         || !$result['checks']['expected_database_configured']
         || !$result['checks']['database_matches_expected']
+        || !$result['checks']['production_database_configured']
+        || !$result['checks']['expected_database_not_production']
+        || !$result['checks']['database_not_production']
+        || !$result['checks']['test_database_name_safe']
     ) {
         $result['failed'] = failedChecks($result['checks']);
         output($result, 1);
