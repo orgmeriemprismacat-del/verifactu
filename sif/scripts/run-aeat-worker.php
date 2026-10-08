@@ -66,6 +66,9 @@ if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEnd
 
 $aeat['runtime_environment'] = $appEnvironment;
 $submissionEnvironment = $mode === 'production' ? 'production' : 'preproduction';
+$submissionReleaseId = $mode === 'production' && $releaseGate !== null
+    ? $releaseGate->releaseId()
+    : null;
 $preflight = (new AeatPreflight())->check($aeat);
 if (($preflight['ready'] ?? false) !== true) {
     fwrite(STDERR, "AEAT preflight is not ready; no record was sent.\n");
@@ -85,7 +88,8 @@ try {
         $aeat['max_attempts'],
         $aeat['base_retry_seconds'],
         $aeat['max_retry_seconds'],
-        $submissionEnvironment
+        $submissionEnvironment,
+        $submissionReleaseId
     );
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
