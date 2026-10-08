@@ -258,7 +258,7 @@ Aquesta evolució va deixar part de la documentació UC-009 per darrere del codi
 
 **Correcció:**
 - `run-aeat-worker.php` executa `InvoiceTypeCoverageAuditService` després del schema gate i bloqueja abans de crear `SerialWorker` si `f3_absent !== true`;
-- `/api/aeat/operations.php?action=preflight` afegeix el check segur `declared_invoice_scope_valid` i el tracta com a requerit;
+- `preflight-aeat-worker.php` i `/api/aeat/operations.php?action=preflight` publiquen `declared_invoice_scope_valid` com a check requerit;
 - el workflow UC-009 incorpora `InvoiceTypeCoverageAuditService.php` als paths i al lint;
 - contract tests exigeixen el gate al worker i a l'API.
 
