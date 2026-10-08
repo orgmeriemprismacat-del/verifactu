@@ -1,6 +1,6 @@
 # UC-003 — Inventari de codi PHP/JS ACTUAL, candidat i FINAL
 
-**Data:** 07/10/2026  
+**Data:** 08/10/2026  
 **Objectiu:** identificar el codi real que participa o limita el processament asíncron de Redsys i evitar confondre una ruta web amb el callback SIF.
 
 ## 1. Resum
@@ -145,7 +145,7 @@ Serveis d'atribució localitzats:
   - emet/reutilitza factura i, amb payment inicial, retorna `uuid_payment`.
 - `sif/src/Service/PaymentService.php` / repositoris de pagament
   - nucli de moviments econòmics en fluxos de pagament dedicats;
-  - UC-003 usa `registerPaymentWithPrecondition()` per revalidar factura/cobertura dins la mateixa transacció que crea o reutilitza el CHARGE.
+  - CURS cobert usa `registerPaymentInTransaction()` dins la transacció del resolver després de bloquejar origen/cobertura/factura/línia; la resta d'emissions Redsys protegides passen pel guard de cobertura d'`InvoiceService`.
 - `sif/src/Service/RedsysCoveredInvoicePaymentService.php`
   - resol factura UC-004 existent;
   - exigeix `CHARGE/REDSYS/REDSYS`, clau `PAYMENT|REDSYS|ORDER:<DS_ORDER>`, `provider_ref=DS_ORDER`, `movement_date` determinista i coincidència IDPAG/import amb snapshot congelat;
