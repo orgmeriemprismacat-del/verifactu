@@ -18,13 +18,15 @@ final class RedsysGroupPreproductionScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
+        Assert::stringContainsString('$legacyDb = $syncLegacy ? ConnectionFactory::makeLegacy($config) : null;', $source);
         Assert::stringContainsString('new RedsysGroupInvoiceService(', $source);
         Assert::stringContainsString('new LegacySyncService(new LegacySyncRepository())', $source);
-        Assert::stringContainsString('new LegacyGroupSnapshotRepository()', $source);
+        Assert::stringContainsString('new RedsysPaymentIntentRepository()', $source);
+        Assert::stringContainsString('findByDsOrder($sifDb, $dsOrder)', $source);
+        Assert::stringContainsString('SNAPSHOT_JSON', $source);
         Assert::stringContainsString('new LegacyGroupInvoicePayloadBuilder()', $source);
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
-        Assert::stringContainsString('$service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder)', $source);
+        Assert::stringContainsString('$service->issueFromIntentSnapshot($sifDb, $dsOrder, $snapshot)', $source);
         Assert::stringContainsString('--sync-legacy', $source);
         Assert::stringContainsString('syncAfterSifSuccess(', $source);
         Assert::stringContainsString('legacy_sync_executed', $source);
