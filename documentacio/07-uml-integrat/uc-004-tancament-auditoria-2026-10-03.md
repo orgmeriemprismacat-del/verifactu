@@ -90,7 +90,7 @@ S'han contrastat i/o modificat:
 | Rol d'escriptura SIF | Sí | **Sí** | tests | configuració real |
 | Receptor per `entity_id` | Sí | **Sí** | tests | casuística real |
 | Rellegir IDs/curs/imports | Sí | **Sí** | tests | — |
-| Cobertura transversal | Sí | **CLASSIFICADOR + MATRIU FAIL-CLOSED IMPLEMENTATS** | tests per USOC/grups/packs/fraccionament/rectificació/canvi de curs + revisió estàtica | claim/lock intercanal + split payer genèric |
+| Cobertura transversal | Sí | **CLASSIFICADOR + MATRIU FAIL-CLOSED IMPLEMENTATS** | tests per USOC/grups/packs/fraccionament/rectificació/canvi de curs/cancel·lació + revisió estàtica | claim/lock intercanal; split payer genèric = review |
 | Preview + fingerprint | Sí | **Sí** | tests | E2E |
 | Confirmació amb rellectura | Sí | **Sí** | tests | E2E |
 | Emissió sense payment | Sí | **Sí** | tests | preproducció |
@@ -156,7 +156,7 @@ Aquesta evidència **no es reutilitza com a certificació del HEAD reconciliat**
 **DOCUMENTAT:** sí, complet per l'abast sol·licitat.  
 **IMPLEMENTAT:** sí per la ruta segura d'emissió, idempotència, cobertura específica UC-004, auditoria i pipeline documental PDF/QR/custòdia al `main` actual.  
 **VERIFICAT:** estàticament sí; els tests del codi font recuperat havien estat verds al #111, però la verificació del **HEAD final del #134** s'ha de llegir als checks del PR.  
-**PENDENT:** claim transversal compartit + split payer genèric, execució de migració/preproducció, validació visual real del document i E2E complet. La matriu d'excepcions conegudes i la concurrència multiprocés ja tenen contractes/proves executables, però encara manca executar-los sobre la punta per la incidència del runner.
+**PENDENT:** claim transversal compartit, execució de migració/preproducció, validació visual real del document i E2E complet. El split payer genèric no es considera funcionalitat suportada; queda `NEEDS_REVIEW`. La matriu d'excepcions conegudes i la concurrència multiprocés ja tenen contractes/proves executables, però encara manca executar-los sobre la punta per la incidència del runner.
 
 Per tant, UC-004 queda **tancat com a auditoria de repositori i documentació**, però **no tancat com a acceptació operativa/producció**.
 
