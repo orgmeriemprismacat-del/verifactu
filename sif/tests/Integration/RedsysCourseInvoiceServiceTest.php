@@ -122,6 +122,7 @@ final class RedsysCourseInvoiceServiceTest
         $beforePayload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
         $beforePayload['idempotency_key'] = 'UC004|COURSE|INSC:410|TEST';
         $beforePayload['uc004_invoice_before_payment'] = 1;
+        $beforePayload['emesa_abans_cobrament'] = 1;
         $beforePayload['source_channel'] = 'INTRANET';
         unset($beforePayload['payment']);
 
