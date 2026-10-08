@@ -476,7 +476,112 @@ final class DebtClaimLifecycleService
             );
         }
 
-        $this->assertNotificationScope($uuidNotification);
+        $notification = $this->notificationScope(
+            $uuidNotification
+        );
+
+        if (strtoupper((string) $notification['STATUS']) === 'PENDING') {
+            $payload = json_decode(
+                (string) $notification['PAYLOAD_JSON'],
+                true
+            );
+            if (!is_array($payload)) {
+                throw SifException::conflict(
+                    'Debt claim notification payload is invalid'
+                );
+            }
+
+            $uuidCase = trim((string) (
+                $payload['uuid_case'] ?? ''
+            ));
+            $uuidEvent = trim((string) (
+                $payload['uuid_event'] ?? ''
+            ));
+            $case = $this->cases->findByUuid(
+                $this->db,
+                $uuidCase
+            );
+            $event = $this->cases->findEventByUuid(
+                $this->db,
+                $uuidEvent
+            );
+
+            if ($case === null || $event === null
+                || (string) $event['UUID_CASE'] !== $uuidCase
+            ) {
+                throw SifException::conflict(
+                    'Debt claim notification has invalid lifecycle links'
+                );
+            }
+
+            if ((string) $case['STATE'] !== 'OPEN') {
+                $cancelled = $this->deliveries->cancelPending(
+                    $this->db,
+                    $uuidNotification,
+                    'CASE_' . strtoupper((string) $case['STATE'])
+                );
+
+                return [
+                    'should_send' => false,
+                    'status' => (string) $cancelled['status'],
+                    'reason' => (string) $cancelled['reason'],
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+
+            $eventPayload = json_decode(
+                (string) $event['PAYLOAD_JSON'],
+                true
+            );
+            if (!is_array($eventPayload)) {
+                throw SifException::conflict(
+                    'Debt claim event payload is invalid'
+                );
+            }
+
+            $policy = $this->policy->evaluate(
+                (string) $event['STAGE'],
+                $this->latest(
+                    $this->optionalDate(
+                        $case['LAST_NOTICE_AT'] ?? null
+                    ),
+                    $this->optionalDate(
+                        $eventPayload['legacy_last_notice_at'] ?? null
+                    )
+                ),
+                (bool) ($eventPayload['extension_active'] ?? false),
+                new \DateTimeImmutable(
+                    'now',
+                    new \DateTimeZone('Europe/Madrid')
+                ),
+                $eventPayload
+            );
+
+            if (($policy['allowed'] ?? false) !== true) {
+                $cancelReason = 'POLICY_' . strtoupper((string) (
+                    $policy['reason'] ?? 'OBSOLETE'
+                ));
+                $cancelReason = (string) preg_replace(
+                    '/[^A-Z0-9._:-]+/',
+                    '_',
+                    $cancelReason
+                );
+                $cancelReason = substr($cancelReason, 0, 120);
+
+                $cancelled = $this->deliveries->cancelPending(
+                    $this->db,
+                    $uuidNotification,
+                    $cancelReason
+                );
+
+                return [
+                    'should_send' => false,
+                    'status' => (string) $cancelled['status'],
+                    'reason' => (string) $cancelled['reason'],
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
+        }
 
         return $this->deliveries->claim(
             $this->db,
@@ -506,7 +611,7 @@ final class DebtClaimLifecycleService
         $uuidNotification = trim((string) (
             $input['uuid_notification'] ?? ''
         ));
-        $this->assertNotificationScope($uuidNotification);
+        $this->notificationScope($uuidNotification);
 
         return $this->deliveries->complete(
             $this->db,
@@ -694,9 +799,9 @@ final class DebtClaimLifecycleService
         ];
     }
 
-    private function assertNotificationScope(
+    private function notificationScope(
         string $uuidNotification
-    ): void {
+    ): array {
         $uuidNotification = trim($uuidNotification);
         if ($uuidNotification === '') {
             throw SifException::validation(
@@ -705,26 +810,28 @@ final class DebtClaimLifecycleService
         }
 
         $stmt = $this->db->prepare(
-            'SELECT TEMPLATE_CODE
+            'SELECT TEMPLATE_CODE, STATUS, PAYLOAD_JSON
              FROM notification_outbox
              WHERE UUID_NOTIFICATION = ?'
         );
         $stmt->execute([$uuidNotification]);
-        $template = $stmt->fetchColumn();
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        if ($template === false) {
+        if (!is_array($row)) {
             throw SifException::notFound(
                 'Debt claim notification not found'
             );
         }
         if (!str_starts_with(
-            strtoupper(trim((string) $template)),
+            strtoupper(trim((string) $row['TEMPLATE_CODE'])),
             'UC012_DEBT_CLAIM_'
         )) {
             throw SifException::forbidden(
                 'Notification is outside UC-012 scope'
             );
         }
+
+        return $row;
     }
 
     private function optionalMetadata(
