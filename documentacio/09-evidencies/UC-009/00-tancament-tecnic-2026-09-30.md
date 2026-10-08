@@ -141,7 +141,7 @@ Aquest document continua sent evidència històrica del tall 30/09–04/10. El U
 
 ### Estat CI del nou tall
 
-Els workflows del PR #213 es creen però finalitzen en `failure` en pocs segons sense passos/logs disponibles. Per tant, el nou tall queda **IMPLEMENTAT / CI HEAD NO ACREDITAT** i no substitueix l'evidència verda dels commits històrics.
+Els workflows del PR #213 es creen però finalitzen en `failure` en pocs segons sense passos/logs disponibles. Per tant, el nou tall queda **IMPLEMENTAT / CI HEAD NO EXECUTAT** i no substitueix l'evidència verda dels commits històrics.
 
 ### Estat operatiu
 
