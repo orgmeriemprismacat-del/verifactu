@@ -92,6 +92,7 @@ Validar a PRE:
 - [ ] el panell no exposa `RELEASE_GATE_FILE`, XML ni àncores privades;
 - [ ] incidències;
 - [ ] preflight;
+- [ ] preflight mostra `schema_ready=true`;
 - [ ] cap `PAYLOAD_JSON`, XML fiscal, secret HMAC o path privat al browser;
 - [ ] SENT i ESTAT_AEAT es mostren separadament;
 - [ ] assets/AJAX same-origin;
