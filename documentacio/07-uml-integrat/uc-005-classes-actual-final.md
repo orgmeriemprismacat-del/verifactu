@@ -153,7 +153,7 @@ class RectificationCommandService { <<IMPLEMENTAT>> }
 
 FiscalCorrectionClassifier --> FiscalCorrectionSourceGuard : valida estat AEAT/font
 FiscalCorrectionClassifier --> FiscalCorrectionSourceFingerprint : source_fingerprint
-FiscalCorrectionClassifier --> FiscalRectificationTypeCompatibility : F1/F3→R1-R4; F2→R5
+FiscalCorrectionClassifier --> FiscalRectificationTypeCompatibility : F1→R1-R4; F2/R5 bloquejats fins cobertura funcional acreditada
 FiscalCorrectionClassifier --> SifAuditEvent : FISCAL_CORRECTION_CLASSIFIED
 SifAuditEvent --> FiscalCorrectionDecisionResolver
 FiscalCorrectionDecisionResolver --> FiscalCorrectionSourceGuard : revalida estat mutable
