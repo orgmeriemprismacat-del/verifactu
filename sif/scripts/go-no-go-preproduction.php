@@ -169,6 +169,7 @@ $checks = [
         'src/Service/HistoricalInvoiceCandidatePreflightService.php',
         'src/Service/HistoricalInvoiceInventoryService.php',
         'src/Service/HistoricalInvoiceDocumentCustodyService.php',
+        'src/Service/HistoricalInvoicePreflightEvidenceVerifier.php',
         'src/Service/HistoricalInvoiceProductionGate.php',
         'src/Service/HistoricalInvoiceMigrationService.php',
         'scripts/preview-historical-invoice-migration.php',
