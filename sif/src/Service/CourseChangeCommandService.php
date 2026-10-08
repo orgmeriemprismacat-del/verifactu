@@ -382,6 +382,18 @@ final class CourseChangeCommandService
 
         $this->db->beginTransaction();
         try {
+            $row = $this->events->findByUuid($this->db, $uuid, true);
+            if ($row === null) {
+                throw SifException::notFound('Course change event not found');
+            }
+            if (strtoupper((string) $row['STATUS']) !== 'ACADEMIC_PENDING') {
+                throw SifException::conflict(
+                    'Course change is not waiting for academic completion'
+                );
+            }
+
+            $this->assertReplacementCoversTargetEnrollment($row, $targetId);
+
             $this->events->transition(
                 $this->db, $uuid, ['ACADEMIC_PENDING'], 'COMMUNICATION_PENDING', $targetId
             );
@@ -390,11 +402,6 @@ final class CourseChangeCommandService
                 array_merge($academic, ['target_enrollment_id' => $targetId]),
                 $resolved['actor_id']
             );
-
-            $row = $this->events->findByUuid($this->db, $uuid, true);
-            if ($row === null) {
-                throw SifException::notFound('Course change event not found');
-            }
             $decision = json_decode((string) $row['DECISION_JSON'], true);
             $recipients = is_array($decision) ? ($decision['notification_recipients'] ?? []) : [];
             $notificationResults = [];
@@ -440,6 +447,54 @@ final class CourseChangeCommandService
                 $this->db->rollBack();
             }
             throw $exception;
+        }
+    }
+
+    private function assertReplacementCoversTargetEnrollment(
+        array $event,
+        int $targetEnrollmentId
+    ): void {
+        $fiscalAction = strtoupper(trim((string) ($event['FISCAL_ACTION'] ?? '')));
+        if ($fiscalAction !== 'RECTIFY_AND_REISSUE') {
+            return;
+        }
+
+        $uuidEvent = strtolower(trim((string) ($event['UUID_EVENT'] ?? '')));
+        if ($uuidEvent === '') {
+            throw SifException::conflict('Course change event UUID is missing');
+        }
+
+        $effect = $this->one(
+            "SELECT UUID_FACTURA_REEMESA
+             FROM course_change_fiscal_effect
+             WHERE UUID_EVENT = ?
+               AND STATUS = 'VERIFIED'
+             LIMIT 1",
+            [$uuidEvent]
+        );
+        $replacementUuid = strtolower(trim((string) (
+            $effect['UUID_FACTURA_REEMESA'] ?? ''
+        )));
+        if ($replacementUuid === '') {
+            throw SifException::conflict(
+                'Academic completion requires a verified replacement invoice'
+            );
+        }
+
+        $relation = $this->one(
+            "SELECT ID
+             FROM fact_rels
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND SOURCE_ID = ?
+               AND RELATION_TYPE = 'ORIGIN'
+             LIMIT 1",
+            [$replacementUuid, $targetEnrollmentId]
+        );
+        if ($relation === null) {
+            throw SifException::conflict(
+                'Replacement invoice does not cover the target enrollment as INSCRIPCIO/ORIGIN'
+            );
         }
     }
 
