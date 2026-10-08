@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
