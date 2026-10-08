@@ -221,7 +221,7 @@ PHP;
                 $php
             );
             Assert::stringContainsString(
-                "$_POST['requestId']",
+                "\$_POST['requestId']",
                 $php
             );
         }
