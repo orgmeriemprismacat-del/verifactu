@@ -615,6 +615,216 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testConcurrentActivationsAreSerializedAcrossTwoRealConnections(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $dir] = $this->service($db);
+
+        try {
+            $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+
+            $first = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-CONCURRENT-A', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-concurrent-a',
+                ]
+            );
+            $second = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-CONCURRENT-B', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-concurrent-b',
+                ]
+            );
+
+            $firstUuid = $first['version']['UUID_VERSION'];
+            $secondUuid = $second['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $actor,
+                $firstUuid,
+                $this->operation('DECL-CONCURRENT-A', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1-a',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+            $service->attachDeclaration(
+                $actor,
+                $secondUuid,
+                $this->operation('DECL-CONCURRENT-B', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1-b',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+
+            $results = $this->runConcurrentActivationWorkers(
+                [
+                    'a' => $firstUuid,
+                    'b' => $secondUuid,
+                ],
+                $dir,
+                $dir . '-evidence/manifest.json',
+                $dir . '/declarations'
+            );
+
+            Assert::same(0, $results['a']['exit_code']);
+            Assert::same(0, $results['b']['exit_code']);
+
+            $a = json_decode($results['a']['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            $b = json_decode($results['b']['stdout'], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same(true, (bool) ($a['ok'] ?? false));
+            Assert::same(true, (bool) ($b['ok'] ?? false));
+            Assert::same(false, (bool) ($a['reused'] ?? true));
+            Assert::same(false, (bool) ($b['reused'] ?? true));
+
+            Assert::same(
+                1,
+                (int) $db->query("SELECT COUNT(*) FROM sif_version WHERE STATUS = 'ACTIVE'")->fetchColumn()
+            );
+            Assert::same(
+                1,
+                (int) $db->query("SELECT COUNT(*) FROM sif_version WHERE STATUS = 'SUPERSEDED'")->fetchColumn()
+            );
+            Assert::same(
+                2,
+                (int) $db->query("SELECT COUNT(*) FROM sif_version_activation WHERE STATUS = 'ACTIVATED'")->fetchColumn()
+            );
+
+            $activations = $db->query(
+                "SELECT UUID_VERSION, PREVIOUS_UUID_VERSION
+                 FROM sif_version_activation
+                 WHERE STATUS = 'ACTIVATED'
+                 ORDER BY ID ASC"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+
+            Assert::same(2, count($activations));
+            Assert::same('', trim((string) ($activations[0]['PREVIOUS_UUID_VERSION'] ?? '')));
+            Assert::same(
+                (string) $activations[0]['UUID_VERSION'],
+                (string) $activations[1]['PREVIOUS_UUID_VERSION']
+            );
+
+            $state = $db->query(
+                'SELECT ACTIVE_UUID_VERSION, LOCK_VERSION FROM sif_version_state WHERE ID = 1'
+            )->fetch(\PDO::FETCH_ASSOC);
+
+            Assert::same((string) $activations[1]['UUID_VERSION'], (string) $state['ACTIVE_UUID_VERSION']);
+            Assert::same('2', (string) $state['LOCK_VERSION']);
+            Assert::same(
+                'ACTIVE',
+                (string) $db->query(
+                    "SELECT STATUS FROM sif_version WHERE UUID_VERSION = "
+                    . $db->quote((string) $activations[1]['UUID_VERSION'])
+                )->fetchColumn()
+            );
+            Assert::same(
+                'SUPERSEDED',
+                (string) $db->query(
+                    "SELECT STATUS FROM sif_version WHERE UUID_VERSION = "
+                    . $db->quote((string) $activations[0]['UUID_VERSION'])
+                )->fetchColumn()
+            );
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
+    private function runConcurrentActivationWorkers(
+        array $versions,
+        string $runtimeDir,
+        string $manifestPath,
+        string $declarationRoot
+    ): array {
+        $barrier = sys_get_temp_dir() . '/uc010-' . bin2hex(random_bytes(8));
+        if (!mkdir($barrier, 0700, true) && !is_dir($barrier)) {
+            throw new \RuntimeException('Could not create UC-010 concurrency barrier');
+        }
+
+        $processes = [];
+        try {
+            foreach ($versions as $worker => $uuidVersion) {
+                $command = [
+                    PHP_BINARY,
+                    dirname(__DIR__) . '/Support/ConcurrentSifVersionActivationWorker.php',
+                    $barrier,
+                    (string) $worker,
+                    (string) $uuidVersion,
+                    $runtimeDir,
+                    $manifestPath,
+                    $declarationRoot,
+                ];
+                $pipes = [];
+                $process = proc_open(
+                    $command,
+                    [
+                        0 => ['pipe', 'r'],
+                        1 => ['pipe', 'w'],
+                        2 => ['pipe', 'w'],
+                    ],
+                    $pipes,
+                    dirname(__DIR__, 3),
+                    getenv(),
+                    ['bypass_shell' => true]
+                );
+                if (!is_resource($process)) {
+                    throw new \RuntimeException('Could not start UC-010 concurrency worker ' . $worker);
+                }
+                fclose($pipes[0]);
+                $processes[(string) $worker] = ['process' => $process, 'pipes' => $pipes];
+            }
+
+            $deadline = microtime(true) + 10;
+            foreach (array_keys($versions) as $worker) {
+                while (!is_file($barrier . '/ready-' . $worker)) {
+                    if (microtime(true) >= $deadline) {
+                        throw new \RuntimeException('UC-010 concurrency workers did not reach barrier');
+                    }
+                    usleep(10000);
+                }
+            }
+
+            touch($barrier . '/go');
+
+            $results = [];
+            foreach ($processes as $worker => $entry) {
+                $stdout = stream_get_contents($entry['pipes'][1]);
+                $stderr = stream_get_contents($entry['pipes'][2]);
+                fclose($entry['pipes'][1]);
+                fclose($entry['pipes'][2]);
+                $exitCode = proc_close($entry['process']);
+
+                $results[$worker] = [
+                    'exit_code' => $exitCode,
+                    'stdout' => trim((string) $stdout),
+                    'stderr' => trim((string) $stderr),
+                ];
+
+                if ($exitCode !== 0) {
+                    Assert::fail(
+                        'UC-010 concurrency worker ' . $worker . ' failed: ' . $results[$worker]['stderr']
+                    );
+                }
+            }
+
+            return $results;
+        } finally {
+            foreach ($processes as $entry) {
+                if (is_resource($entry['process'])) {
+                    @proc_terminate($entry['process']);
+                }
+                foreach ($entry['pipes'] as $pipe) {
+                    if (is_resource($pipe)) {
+                        @fclose($pipe);
+                    }
+                }
+            }
+            foreach (glob($barrier . '/*') ?: [] as $file) {
+                @unlink($file);
+            }
+            @rmdir($barrier);
+        }
+    }
+
     private function service(\PDO $db, bool $requireBackupEvidence = false): array
     {
         $dir = sys_get_temp_dir() . '/sif-uc010-integration-' . bin2hex(random_bytes(8));
