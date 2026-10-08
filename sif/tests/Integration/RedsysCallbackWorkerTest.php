@@ -267,7 +267,7 @@ final class RedsysCallbackWorkerTest
             ->fetch(\PDO::FETCH_ASSOC);
         Assert::same('PROCESSING', $row['STATUS']);
         Assert::same(1, (int) $row['ATTEMPTS']);
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM incidents')->fetchColumn());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
     }
 
     public function testTargetedWorkerNeverClaimsAnotherDsOrder(): void
