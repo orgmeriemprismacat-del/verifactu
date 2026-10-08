@@ -32,6 +32,11 @@ final class ReleaseManifestVerifier
             throw SifException::validation('Invalid release manifest');
         }
 
+        $gitRevision = strtolower(trim((string) ($manifest['git_revision'] ?? '')));
+        if (preg_match('/^[0-9a-f]{40}$/D', $gitRevision) !== 1) {
+            throw SifException::validation('Release manifest Git revision is missing or invalid');
+        }
+
         $files = $manifest['files'] ?? null;
         if (!is_array($files) || $files === [] || array_is_list($files)) {
             throw SifException::validation('Release manifest must contain a file hash map');
@@ -106,6 +111,7 @@ final class ReleaseManifestVerifier
 
         return [
             'ok' => $mismatches === [],
+            'git_revision' => $gitRevision,
             'artifact_hash' => $artifactHash,
             'file_count' => count($files),
             'verified_count' => count($verified),
