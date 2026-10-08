@@ -357,19 +357,53 @@ final class IncidentRepository
 
     public function resolveAeatQueueReview(\PDO $db, string $uuidFactura, int $queueId): int
     {
-        $prefix = 'Queue ID ' . $queueId . ':%';
-        $stmt = $db->prepare(
-            "UPDATE errors_verifactu
-             SET ESTAT = 'RESOLVED', RESOLVED_AT = COALESCE(RESOLVED_AT, NOW(6)),
-                 RESOLUTION_NOTES = COALESCE(RESOLUTION_NOTES, 'AEAT queue reconciled without resend')
-             WHERE UUID_FACTURA = ?
-               AND ESTAT IN ('OPEN', 'IN_PROGRESS')
-               AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
-               AND DETAILS LIKE ?"
-        );
-        $stmt->execute([$uuidFactura, $prefix]);
+        $incidents = $this->aeatQueueReviewIncidentsForUpdate($db, $uuidFactura, $queueId);
+        $actions = new IncidentActionRepository();
+        $resolved = 0;
 
-        return $stmt->rowCount();
+        foreach ($incidents as $incident) {
+            $incidentId = (int) ($incident['ID'] ?? 0);
+            if ($incidentId < 1) {
+                continue;
+            }
+
+            $correlationId = 'AEAT-RECONCILE-LEGACY:' . $queueId;
+            $action = $actions->append($db, [
+                'incident_id' => $incidentId,
+                'action_type' => 'RESOLVE',
+                'previous_status' => (string) ($incident['ESTAT'] ?? 'OPEN'),
+                'new_status' => 'RESOLVED',
+                'severity' => (string) ($incident['SEVERITY'] ?? 'HIGH'),
+                'assignee_id' => $incident['ASSIGNED_TO'] ?? null,
+                'actor_id' => 'aeat-reconciliation-system',
+                'actor_role' => 'SYSTEM',
+                'reason_code' => 'AEAT_RECONCILED',
+                'details' => 'AEAT queue reconciled without resend',
+                'evidence' => ['queue_id' => $queueId, 'legacy_path' => true],
+                'correlation_id' => $correlationId,
+                'idempotency_key' => 'AEAT|RECONCILE|LEGACY|INCIDENT:' . $incidentId
+                    . '|QUEUE:' . $queueId,
+            ]);
+
+            if ($action['reused']) {
+                continue;
+            }
+
+            $this->updateLifecycle(
+                $db,
+                $incidentId,
+                'RESOLVED',
+                (string) ($incident['SEVERITY'] ?? 'HIGH'),
+                $incident['ASSIGNED_TO'] ?? null,
+                (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+                    ->format('Y-m-d H:i:s.u'),
+                'AEAT queue reconciled without resend',
+                'Persisted terminal AEAT result reconciled without resend'
+            );
+            $resolved++;
+        }
+
+        return $resolved;
     }
 
     private function findByIdempotencyKey(\PDO $db, string $key, bool $currentRead = false): ?array
