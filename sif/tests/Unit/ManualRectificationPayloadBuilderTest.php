@@ -181,6 +181,49 @@ final class ManualRectificationPayloadBuilderTest
         Assert::same('-40.50', $payload['lines'][0]['total']);
     }
 
+    public function testLongValidReasonUsesBoundedDeterministicIdempotencyKey(): void
+    {
+        $builder = new ManualRectificationPayloadBuilder();
+        $input = [
+            'amount' => '-40.00',
+            'reason' => str_repeat('R', 80),
+            'mode' => 'DIFERENCIES',
+        ];
+
+        $first = $builder->forOriginalInvoice($this->invoice(), $input);
+        $second = $builder->forOriginalInvoice($this->invoice(), $input);
+
+        Assert::same($first['idempotency_key'], $second['idempotency_key']);
+        Assert::same(true, strlen($first['idempotency_key']) <= 100);
+        Assert::stringContainsString(
+            'RECTIFICATIVA|SHA256:',
+            $first['idempotency_key']
+        );
+
+        (new InvoicePayloadValidator())->validate($first);
+    }
+
+    public function testLongReferenceUsesBoundedDeterministicIdempotencyKey(): void
+    {
+        $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+            $this->invoice(),
+            [
+                'amount' => '-40.00',
+                'reason' => 'ERROR_IMPORT',
+                'mode' => 'DIFERENCIES',
+                'reference' => str_repeat('X', 100),
+            ]
+        );
+
+        Assert::same(true, strlen($payload['idempotency_key']) <= 100);
+        Assert::stringContainsString(
+            'RECTIFICATIVA|SHA256:',
+            $payload['idempotency_key']
+        );
+
+        (new InvoicePayloadValidator())->validate($payload);
+    }
+
     public function testPreservesOriginalExemptionReasonForAmountOnlyRectification(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($this->invoice([
