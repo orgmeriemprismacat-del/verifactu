@@ -124,6 +124,24 @@ final class IncidentPanelUiContractTest
         }
     }
 
+    public function testIncidentRuntimeDefaultsFailClosedAndUseConfiguredQueryCap(): void
+    {
+        $config = $this->read('config/sif.php');
+
+        Assert::stringContainsString(
+            "'max_results' => (int) (getenv('SIF_INCIDENT_QUERY_MAX_RESULTS') ?: 100)",
+            $config
+        );
+        Assert::stringContainsString("default => ''", $config);
+
+        if (str_contains(
+            $config,
+            "default => 'https://intranet-test.prisma.cat'"
+        )) {
+            Assert::fail('Unknown/local SIF environment must not receive a remote intranet fallback.');
+        }
+    }
+
     public function testLifecycleMutationsSurfaceBackendErrorsToTheOperator(): void
     {
         $app = $this->read('public/sif/incidencies/app.js');
