@@ -34,7 +34,20 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::same('A2024/000123', $result['groups'][0]['first_num_visible']);
         Assert::same('A2024/000123', $result['groups'][0]['last_num_visible']);
         Assert::same('100.00', $result['groups'][0]['legacy_total']);
-        Assert::same(true, $result['groups'][0]['reconciled']);
+        Assert::same(true, $result['operationally_reconciled']);
+        Assert::same(false, $result['materially_reconciled']);
+        Assert::same(false, $result['fully_reconciled']);
+        Assert::same(true, $result['groups'][0]['operationally_reconciled']);
+        Assert::same(false, $result['groups'][0]['materially_reconciled']);
+        Assert::same(false, $result['groups'][0]['reconciled']);
+        Assert::same('MATCH', $result['items'][0]['reconciliation']['identity']['status']);
+        Assert::same('MATCH', $result['items'][0]['reconciliation']['recipient']['status']);
+        Assert::same('MATCH', $result['items'][0]['reconciliation']['economic']['status']);
+        Assert::same('MATCH', $result['items'][0]['reconciliation']['relations']['status']);
+        Assert::same(
+            'NOT_PROVABLE_FROM_LEGACY_FACTURES',
+            $result['items'][0]['reconciliation']['fiscal']['status']
+        );
 
         $encoded = json_encode($result, JSON_UNESCAPED_SLASHES);
         Assert::same(false, str_contains((string) $encoded, '12345678Z'));
@@ -149,7 +162,10 @@ final class HistoricalInvoiceInventoryServiceTest
             $verified = $service->inventory($db, $db, 9123, $store);
             Assert::same('VERIFIED', $verified['items'][0]['documents'][0]['verification']);
             Assert::same(1, $verified['summary']['documents_verified']);
-            Assert::same(true, $verified['fully_reconciled']);
+            Assert::same(true, $verified['operationally_reconciled']);
+            Assert::same(false, $verified['materially_reconciled']);
+            Assert::same(false, $verified['fully_reconciled']);
+            Assert::same('MATCH', $verified['items'][0]['reconciliation']['documents']['status']);
 
             file_put_contents($root . '/historic.pdf', $bytes . '-tampered');
             $tampered = $service->inventory($db, $db, 9123, $store);
@@ -160,6 +176,78 @@ final class HistoricalInvoiceInventoryServiceTest
             @unlink($root . '/historic.pdf');
             @rmdir($root);
         }
+    }
+
+    public function testInventoryDetectsRecipientAndPaymentDateDifferencesWithoutLeakingValues(): void
+    {
+        $db = $this->fixture();
+        $input = [
+            'payment_date' => '2024-03-20 12:00:00',
+        ];
+        $this->import($db, $input);
+
+        $db->exec(
+            "UPDATE factures
+             SET rao = 'Nom diferent',
+                 adreca = 'Adreca diferent',
+                 cp = '99999',
+                 poblacio = 'Poblacio diferent',
+                 data_pagament = '2024-03-21 12:00:00'
+             WHERE id = 9123"
+        );
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+        $fields = array_column($result['items'][0]['differences'], 'field');
+
+        Assert::same('IMPORTED_MISMATCH', $result['items'][0]['status']);
+        Assert::same(true, in_array('billing_name', $fields, true));
+        Assert::same(true, in_array('billing_address', $fields, true));
+        Assert::same(true, in_array('billing_cp', $fields, true));
+        Assert::same(true, in_array('billing_city', $fields, true));
+        Assert::same(true, in_array('payment_date', $fields, true));
+        Assert::same('MISMATCH', $result['items'][0]['reconciliation']['recipient']['status']);
+        Assert::same('MISMATCH', $result['items'][0]['reconciliation']['economic']['status']);
+
+        $encoded = json_encode($result, JSON_UNESCAPED_SLASHES);
+        Assert::same(false, str_contains((string) $encoded, 'Nom diferent'));
+        Assert::same(false, str_contains((string) $encoded, 'Adreca diferent'));
+        Assert::same(false, str_contains((string) $encoded, 'Poblacio diferent'));
+    }
+
+    public function testInventoryRequiresCanonicalLegacyOriginClaim(): void
+    {
+        $db = $this->fixture();
+        $this->import($db);
+        $db->exec('DELETE FROM historical_invoice_legacy_coverage WHERE SOURCE_ID = 9123');
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+
+        Assert::same('IMPORTED_MISMATCH', $result['items'][0]['status']);
+        Assert::same(
+            'legacy_origin_claim',
+            $result['items'][0]['differences'][0]['field']
+        );
+        Assert::same('relations', $result['items'][0]['differences'][0]['dimension']);
+        Assert::same('MISMATCH', $result['items'][0]['reconciliation']['relations']['status']);
+        Assert::same(false, $result['operationally_reconciled']);
+        Assert::same(false, $result['fully_reconciled']);
+    }
+
+    public function testInventoryDoesNotClaimFullMaterialReconciliationForUnmappedLegacyFields(): void
+    {
+        $db = $this->fixture();
+        $this->import($db);
+
+        $result = (new HistoricalInvoiceInventoryService())->inventory($db, $db);
+        $gaps = $result['items'][0]['reconciliation']['source_material']['unreconciled_fields'];
+
+        Assert::same(true, in_array('concepte1', $gaps, true));
+        Assert::same(true, in_array('forma_pagament', $gaps, true));
+        Assert::same(true, in_array('curs', $gaps, true));
+        Assert::same(true, in_array('hores', $gaps, true));
+        Assert::same('INCOMPLETE', $result['items'][0]['reconciliation']['source_material']['status']);
+        Assert::same(false, $result['items'][0]['materially_reconciled']);
+        Assert::same(false, $result['fully_reconciled']);
     }
 
     public function testInventoryScriptIsReadOnlyAndUsesLegacyConnection(): void
