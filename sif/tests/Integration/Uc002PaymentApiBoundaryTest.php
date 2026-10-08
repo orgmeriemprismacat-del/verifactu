@@ -38,6 +38,12 @@ final class Uc002PaymentApiBoundaryTest
         Assert::stringContainsString("'ACCESS_DENIED'", $source);
         Assert::stringContainsString("'result' => 'REJECTED'", $source);
         Assert::stringContainsString("'UC002_ACCESS_DENIED'", $source);
+        Assert::stringContainsString("'CLAIM_PAYMENT'", $source);
+        Assert::stringContainsString("'UC002_CLAIM_ROUTE_REQUIRED'", $source);
+        Assert::stringContainsString(
+            'Claim payments must use the dedicated UC-024 endpoint',
+            $source
+        );
     }
 
     public function testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor(): void
