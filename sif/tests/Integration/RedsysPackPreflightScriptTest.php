@@ -34,6 +34,13 @@ final class RedsysPackPreflightScriptTest
         Assert::stringContainsString('redsys_callback_queue', $source);
         Assert::stringContainsString('notification_outbox', $source);
         Assert::stringContainsString('enrollment_fund_movement', $source);
+        Assert::stringContainsString('commercial_operation_table', $source);
+        Assert::stringContainsString('commercial_operation_party_table', $source);
+        Assert::stringContainsString('commercial_operation_line_table', $source);
+        Assert::stringContainsString('operation_line_invoice_link_table', $source);
+        Assert::stringContainsString('pack_commercial_staging_present', $source);
+        Assert::stringContainsString('PackPaymentCommercialStager.php', $source);
+        Assert::stringContainsString('RedsysPackPaymentIntentService.php', $source);
         Assert::stringContainsString('payment_transaction', $source);
         Assert::stringContainsString('factura_linia', $source);
         Assert::stringContainsString('fact_rels', $source);
