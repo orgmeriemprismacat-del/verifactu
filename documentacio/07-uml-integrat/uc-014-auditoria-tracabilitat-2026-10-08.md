@@ -101,7 +101,7 @@ La reauditoria no va trobar un `UNIQUE(num_comanda)` acreditat i un simple `SELE
 - links de reintent emesos només amb `LegacyPaymentToken v2`, sense tornar a generar CBC antic;
 - preflight que exigeix `factures` i `inscripcions` en engine transaccional (`InnoDB`/equivalent admès).
 
-Això continua sent **fallback temporal**: només es considerarà verificat quan el gate s’executi i el preflight de l’entorn real acrediti els engines. La retirada al CUTOVER continua sent l’objectiu.
+Això continua sent **fallback temporal**: el lock + dedupe evita repetir el mateix `DS_ORDER` i serialitza la numeració, però no converteix NORMAL legacy en idempotència per `ID_INSC`; dos checkouts legacy diferents iniciats abans del primer callback encara podrien tenir ordres diferents. La garantia d'«una sola intenció pendent per inscripció» és del circuit SIF. Per això el fallback s'ha de mantenir el mínim temps possible i només es considerarà verificat quan el gate s’executi i el preflight de l’entorn real acrediti els engines. La retirada al CUTOVER continua sent l’objectiu.
 
 ### P1-E — gateway Redsys només validat com HTTPS
 
