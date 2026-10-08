@@ -112,6 +112,26 @@ final class HistoricalInvoicePayloadBuilder
             );
         }
 
+        $historicalRelatedInvoice = $this->historicalRelatedInvoice(
+            $payload['relations']
+        );
+        $declaredRelatedInvoice = $this->optionalPositiveInt(
+            $input,
+            ['factura_relacionada']
+        );
+        if ($declaredRelatedInvoice !== null
+            && $declaredRelatedInvoice !== $historicalRelatedInvoice
+        ) {
+            throw SifException::validation(
+                'Conflicting historical invoice related-invoice lineage'
+            );
+        }
+        if ($payload['series'] === 'R' && $historicalRelatedInvoice === null) {
+            throw SifException::validation(
+                'Historical rectifying invoice requires legacy related invoice lineage'
+            );
+        }
+
         if (array_key_exists('document', $input) && $input['document'] !== null) {
             if (!is_array($input['document'])) {
                 throw SifException::validation('Invalid historical invoice document');
@@ -700,6 +720,23 @@ final class HistoricalInvoicePayloadBuilder
             'factura_relacionada' => $this->optionalPositiveInt($input, ['factura_relacionada']),
             'visible_alumne' => $this->optionalInt($input, ['visible_alumne']) ?? 0,
         ]];
+    }
+
+    private function historicalRelatedInvoice(array $relations): ?int
+    {
+        foreach ($relations as $relation) {
+            if (!is_array($relation)
+                || strtoupper(trim((string) ($relation['source_type'] ?? '')))
+                    !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+
+            $value = $relation['factura_relacionada'] ?? null;
+            return is_int($value) && $value > 0 ? $value : null;
+        }
+
+        return null;
     }
 
     private function historicalLegacyId(array $relations): int
