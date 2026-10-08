@@ -421,6 +421,20 @@ del worker asíncron.
 - tant el primer com els següents cobraments han de continuar apuntant a la
   mateixa factura.
 
+## 13b. Auditoria de seguretat i desplegament (08/10/2026)
+
+**Les GitHub Actions estan temporalment indisponibles:** per tant una `failure` del runner sense `steps` no es tracta com a fallada de codi. Aquesta revisió és **estàtica**; els nous tests són implementats però **encara no executats** en un entorn PHP/MySQL acreditat.
+
+**Correccions aplicades a la branca:**
+
+- Els dos fitxers d'exemple `preproduction.runtime-secrets.example.ini` i `production.runtime-secrets.example.ini` fixen per defecte **`SIF_REDSYS_GROUP_CUTOVER_ENABLED=0`** i **`SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED=0`**. No es permet que copiar un exemple habiliti el cutover ni retiri el callback antic abans de la reconciliació efectiva.
+- `/api/redsys/group-intent.php` també exigeix `CUTOVER_ENABLED=1`, a més de HMAC i rol, abans de crear una intenció. El flag de la web **no és suficient** per autoritzar la creació al SIF.
+- En ambdues còpies del checkout, el nom, DNI, import, producte i identificador s'escapen amb `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` abans d'imprimir-los a HTML/atributs.
+- `RedsysGroupCheckoutBoundaryTest` incorpora assertions sobre escapament de sortida, exemples amb flags desactivats i gate del nou endpoint.
+- El fet que un fitxer d'exemple inclogui el flag no certifica que els entorns **web/pay/SIF** comparteixin configuració efectiva, ni que les comandes antigues estiguin realment drenades.
+
+**Gates que continuen oberts:** executat PHP lint i proves MySQL en entorn controlat; concurrència i reintents entre bases SIF/legacy; verificació bilateral dels flags en entorns desplegats; prova operativa real de callbacks antics pendents abans de canviar `LEGACY_DRAIN_CONFIRMED` a 1; E2E grup 80+120 → una factura, dos pagaments, projecció legacy consistent. Aquests punts no es poden declarar `PASS` només amb revisió de codi.
+
 ## 14. Estat
 
 **CODI IMPLEMENTAT EN BRANCA / CUTOVER, GATES, REUTILITZACIÓ UC-004 I VERIFICADOR IMPLEMENTATS /
