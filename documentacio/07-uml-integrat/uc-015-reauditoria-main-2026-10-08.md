@@ -107,7 +107,6 @@ alta PACK/GRUP
  -> AJAX sense bearer a query
  -> GroupedPaymentAccessToken::decode(cookie)
  -> PagamentGrupAutomatic
- -> PagamentGrupAutomatic
  -> si TIPUS_INSC=P: PackPaymentGate
  -> SifPaymentIntentClient
 ```
