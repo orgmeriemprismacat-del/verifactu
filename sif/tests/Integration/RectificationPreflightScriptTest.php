@@ -39,6 +39,7 @@ final class RectificationPreflightScriptTest
             'document_qr_renderer_available',
             'document_dispatcher_available',
             'uc074_classifier_available',
+            'uc074_scope_resolver_available',
             'aeat_system_name_configured',
             'aeat_system_id_configured',
             'aeat_system_version_configured',
