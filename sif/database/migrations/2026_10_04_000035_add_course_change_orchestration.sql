@@ -1,7 +1,7 @@
 -- UC-026 / UC-071. SIF-owned course-change orchestration.
 -- The legacy enrollment row is no longer the economic/fiscal source of truth.
--- Phase order is: PREVIEW -> CONFIRMATION -> EVENT -> ECONOMIC -> FISCAL
--- -> ACADEMIC/MOODLE -> COMMUNICATIONS.
+-- Phase order is: PREVIEW -> CONFIRMATION -> EVENT -> FISCAL_IF_REQUIRED
+-- -> ECONOMIC_EXECUTION -> ACADEMIC/MOODLE -> COMMUNICATIONS.
 
 CREATE TABLE IF NOT EXISTS course_change_enrollment_lock (
     SOURCE_ENROLLMENT_ID BIGINT NOT NULL PRIMARY KEY,
