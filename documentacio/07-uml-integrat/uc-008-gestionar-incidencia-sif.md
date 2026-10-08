@@ -87,6 +87,7 @@ El contracte ric és:
 
 ~~~php
 IncidentRepository::openDetailed(PDO $db, array $input)
+IncidentRepository::openDetailedWithJournal(PDO $db, array $input, array $actor = [])
 ~~~
 
 i retorna:
@@ -264,13 +265,14 @@ alt conflicte funcional o intents esgotats
   W->>DB: BEGIN
   W->>Q: markIncident(job)
   Q->>DB: UPDATE queue STATUS=INCIDENT
-  W->>I: openDetailed(REDSYS_CALLBACK, job UUID)
+  W->>I: openDetailedWithJournal(REDSYS_CALLBACK, job UUID)
   I->>DB: validar factura si existeix
   I->>DB: buscar IDEMPOTENCY_KEY
   alt ja existeix
     I-->>W: reused + incident_id
   else nova
     I->>DB: INSERT errors_verifactu OPEN
+    I->>DB: INSERT sif_incident_action OPEN
     I-->>W: incident_id + uuid_incident
   end
   W->>DB: COMMIT
@@ -297,7 +299,7 @@ P->>Q: claimNext()
 alt payload/hash inconsistent
   P->>DB: BEGIN
   P->>Q: rejectIntegrity()
-  P->>I: openDetailed(FISCAL_PAYLOAD_CONFLICT)
+  P->>I: openDetailedWithJournal(FISCAL_PAYLOAD_CONFLICT)
   I->>DB: INSERT/reuse incident
   P->>DB: COMMIT
   P-->>P: DEAD_LETTER + incident_id
@@ -308,7 +310,7 @@ else payload íntegre
   else error transport i intents esgotats
     P->>DB: BEGIN
     P->>Q: fail() -> DEAD_LETTER
-    P->>I: openDetailed(AEAT_DEAD_LETTER)
+    P->>I: openDetailedWithJournal(AEAT_DEAD_LETTER)
     I->>DB: INSERT/reuse incident
     P->>DB: COMMIT
   end
@@ -358,12 +360,12 @@ flowchart TD
 A[Worker detecta error] --> B{Redsys o AEAT cobert?}
 B -->|Redsys funcional/max retries| C[Transacció]
 C --> D[Job -> INCIDENT]
-D --> E[openDetailed amb job/correlació/idempotència]
+D --> E[openDetailedWithJournal amb job/correlació/idempotència]
 E --> F[COMMIT]
 B -->|AEAT integritat| G[rejectIntegrity]
-G --> H[openDetailed FISCAL_PAYLOAD_CONFLICT]
+G --> H[openDetailedWithJournal FISCAL_PAYLOAD_CONFLICT]
 B -->|AEAT retries esgotats| I[fail -> DEAD_LETTER]
-I --> J[openDetailed AEAT_DEAD_LETTER]
+I --> J[openDetailedWithJournal AEAT_DEAD_LETTER]
 B -->|altres orígens| K[Encara requereixen integració específica]
 ~~~
 
@@ -613,7 +615,7 @@ E --> F[Resolució només al SIF]
 4. **Menú intranet:** consultar la BD real `apartats` i donar d'alta `/sif-verifactu.php` amb pare/ordre/rols reals si falta; el JSON final del menú ha d'incloure `bridge.ok=true` perquè el gate acrediti també `intranet-pre → pay-pre`, launch i same-origin.
 4. **Superfícies de reparació/navegació:** el panell deriva a superfícies reals existents de la intranet: `alumnes-factura.php?uuid_factura=...` per factura SIF i `sif-registres-aeat.php?queue_id=...` per cua AEAT. Són deep-links de navegació; UC-008 no executa reparació automàtica.
 5. **Governança operativa:** decidir SLA/prioritats i notificacions automàtiques si s'aproven.
-6. **Cobertura de detectors:** afegir integracions d'obertura per documents, conciliació, legacy i altres workers només quan el cas funcional corresponent ho requereixi.
+6. **Cobertura de detectors:** Redsys, AEAT i documents auditats obren capçalera + `OPEN` immutable mitjançant `openDetailedWithJournal()`. Qualsevol detector nou ha d'usar la mateixa via canònica o acreditar explícitament un journal equivalent.
 
 **Ja tancat al codi/CI:** UI, resum intranet, concurrència real, rollback Redsys, deduplicació Redsys/AEAT, redacció sensible, preflight, E2E tècnic read-only i deep-links a factura/AEAT.
 
