@@ -128,6 +128,12 @@ final class RedsysPackEvidenceVerifier
             $sifDb,
             'SELECT COUNT(*) AS CNT,
                     COUNT(DISTINCT oil.UUID_LINE) AS DISTINCT_LINES,
+                    COUNT(DISTINCT fl.ID) AS DISTINCT_INVOICE_LINES,
+                    COALESCE(SUM(
+                        CASE WHEN oil.LINKED_AMOUNT <> col.NET_AMOUNT
+                               OR oil.LINKED_AMOUNT <> fl.TOTAL
+                             THEN 1 ELSE 0 END
+                    ), 0) AS MISMATCH_COUNT,
                     COALESCE(SUM(oil.LINKED_AMOUNT), 0) AS TOTAL
              FROM operation_line_invoice_link oil
              INNER JOIN commercial_operation_line col ON col.UUID_LINE = oil.UUID_LINE
@@ -217,9 +223,11 @@ final class RedsysPackEvidenceVerifier
             'commercial_lines_complete' => count($commercialLines) === count($lines)
                 && count($commercialLines) >= 2
                 && (int) ($commercialLinks['CNT'] ?? 0) === count($commercialLines)
-                && (int) ($commercialLinks['DISTINCT_LINES'] ?? 0) === count($commercialLines),
+                && (int) ($commercialLinks['DISTINCT_LINES'] ?? 0) === count($commercialLines)
+                && (int) ($commercialLinks['DISTINCT_INVOICE_LINES'] ?? 0) === count($lines),
             'commercial_line_amount_matches_invoice' => $commercialLinkedTotal !== null
-                && $commercialLinkedTotal === $invoiceTotal,
+                && $commercialLinkedTotal === $invoiceTotal
+                && (int) ($commercialLinks['MISMATCH_COUNT'] ?? -1) === 0,
             'relations_complete' => $packRelations === 1
                 && count($inscriptionIds) >= 2
                 && $relationOrdersMatch,
