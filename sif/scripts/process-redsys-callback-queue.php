@@ -26,6 +26,7 @@ use Prisma\Sif\Service\CourseLegacyPaymentSyncService;
 use Prisma\Sif\Service\CoursePaymentNotificationService;
 use Prisma\Sif\Service\GiftAeatInvoicePayloadEnricher;
 use Prisma\Sif\Service\GiftPaymentNotificationService;
+use Prisma\Sif\Service\GroupLegacyPaymentSyncService;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyCourseInvoicePayloadBuilder;
@@ -156,7 +157,8 @@ try {
         new CourseLegacyPaymentSyncService(),
         new CoursePaymentNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
-        )
+        ),
+        new GroupLegacyPaymentSyncService()
     );
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
