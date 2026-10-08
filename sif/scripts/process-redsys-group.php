@@ -9,6 +9,7 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\GroupPricingSnapshotRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyGroupSnapshotRepository;
 use Prisma\Sif\Repository\LegacySyncRepository;
@@ -70,7 +71,8 @@ try {
         $invoiceService,
         new GroupEnrollmentFundAllocationService(
             new EnrollmentFundMovementRepository(new UuidGenerator())
-        )
+        ),
+        new GroupPricingSnapshotRepository()
     );
 
     $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder);
