@@ -156,6 +156,56 @@ final class InvoiceQueryServiceTest
         Assert::same(0, $deniedSearch['count']);
     }
 
+    public function testSearchAppliesLimitAfterAuthorizationFiltering(): void
+    {
+        $db = TestDatabase::fresh();
+        $issuer = IssueInvoiceTest::serviceFor($db);
+        $issued = [];
+
+        foreach ([1, 2, 3, 4] as $index) {
+            $issued[$index] = $issuer->issueInvoice(Fixtures::invoicePayload([
+                'idempotency_key' => 'QUERY|AUTH-PAGE|' . $index,
+                'relations' => [[
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => 200 + $index,
+                    'factura_relacionada' => 600 + $index,
+                    'idpag' => 300 + $index,
+                    'ds_order' => 'QUERYAUTHPAGE' . $index,
+                    'visible_alumne' => 1,
+                ]],
+            ]));
+        }
+
+        $query = new InvoiceQueryService(
+            $db,
+            new InvoiceReadRepository(),
+            new ResolvedInvoiceVisibilityPolicy()
+        );
+        $actor = [
+            'actor_id' => 'limited-reader',
+            'invoice_scope' => [
+                'invoices' => [
+                    $issued[4]['uuid_factura'] => 'FULL',
+                    $issued[1]['uuid_factura'] => 'FULL',
+                ],
+            ],
+        ];
+
+        $result = $query->search(
+            $actor,
+            ['billing_nif' => '12345678Z'],
+            1
+        );
+
+        Assert::same(1, $result['count']);
+        Assert::same($issued[4]['uuid_factura'], $result['results'][0]['uuid_factura']);
+        Assert::same(
+            true,
+            $result['has_more'],
+            'Unauthorized candidates between authorized invoices must not hide the next authorized result.'
+        );
+    }
+
     public function testSearchByEnrollmentSourceIdsCanReturnMultipleInvoicesAndCombinesCriteriaWithAnd(): void
     {
         $db = TestDatabase::fresh();
