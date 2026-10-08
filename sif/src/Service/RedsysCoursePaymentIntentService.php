@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysCoursePaymentIntentService
 {
@@ -12,8 +13,10 @@ final class RedsysCoursePaymentIntentService
         private RedsysPaymentIntentService $intents,
         private RedsysDsOrderGenerator $orders,
         private ?PrismaStudentCourseCheckoutService $prismaStudentCheckout = null,
-        private ?LegacyPrismaStudentPriceSnapshotResolver $prismaStudentPrices = null
+        private ?LegacyPrismaStudentPriceSnapshotResolver $prismaStudentPrices = null,
+        private ?RedsysPaymentIntentRepository $intentRecords = null
     ) {
+        $this->intentRecords ??= new RedsysPaymentIntentRepository();
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -116,27 +119,82 @@ final class RedsysCoursePaymentIntentService
             'fractional' => $fractional,
         ];
 
-        $result = $this->intents->create($sifDb, [
-            'ds_order' => $dsOrder,
-            'idpag' => $idpag,
-            'source_type' => 'CURS',
-            'source_id' => (string) $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
-            'expected_amount' => $requested,
-            'currency' => 'EUR',
-            'terminal' => $terminal,
-            'snapshot' => $snapshot,
-            'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
-            'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
-        ]);
+        $sourceId = (string) $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
 
-        return $result + [
-            'idpag' => $idpag,
-            'source_id' => (int) $inscription['ID'],
-            'amount' => $requested,
-            'pending_before' => $pending,
-            'currency' => 'EUR',
-            'terminal' => $terminal,
-        ];
+        return $this->withCourseSourceLock(
+            $sifDb,
+            $sourceId,
+            function () use (
+                $sifDb,
+                $sourceId,
+                $dsOrder,
+                $idpag,
+                $requested,
+                $terminal,
+                $snapshot,
+                $input,
+                $pending
+            ): array {
+                $unnotified = $this->intentRecords->findUnnotifiedBySource(
+                    $sifDb,
+                    'CURS',
+                    $sourceId
+                );
+                if (count($unnotified) > 1) {
+                    throw SifException::conflict(
+                        'Multiple unresolved Redsys course intents require manual review'
+                    );
+                }
+
+                $effectiveOrder = $dsOrder;
+                if ($unnotified !== []) {
+                    $effectiveOrder = (string) $unnotified[0]['DS_ORDER'];
+                }
+
+                $result = $this->intents->create($sifDb, [
+                    'ds_order' => $effectiveOrder,
+                    'idpag' => $idpag,
+                    'source_type' => 'CURS',
+                    'source_id' => $sourceId,
+                    'expected_amount' => $requested,
+                    'currency' => 'EUR',
+                    'terminal' => $terminal,
+                    'snapshot' => $snapshot,
+                    'created_by' => trim((string) ($input['created_by'] ?? 'pay-prisma-cat')),
+                    'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
+                ]);
+
+                return $result + [
+                    'idpag' => $idpag,
+                    'source_id' => (int) $sourceId,
+                    'amount' => $requested,
+                    'pending_before' => $pending,
+                    'currency' => 'EUR',
+                    'terminal' => $terminal,
+                ];
+            }
+        );
+    }
+
+    private function withCourseSourceLock(\PDO $db, string $sourceId, callable $callback): array
+    {
+        if ($db->inTransaction()) {
+            throw new \LogicException('Course intent source lock requires an outer transaction-free connection.');
+        }
+
+        $lockName = 'sif:redsys:course:' . $sourceId;
+        $lock = $db->prepare('SELECT GET_LOCK(?, 5)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Could not serialize Redsys course intent creation');
+        }
+
+        try {
+            return $callback();
+        } finally {
+            $release = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int
