@@ -262,6 +262,130 @@ final class RegisterPaymentTest
         );
     }
 
+    public function testExternalReceiptCanGainSecondIdentifierWithoutDuplicatingPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|DUAL-RECEIPT|INVOICE',
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $first = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-RECEIPT|FIRST',
+                'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'provider_ref' => '123456789012',
+                'ds_order' => '123456789012',
+                'reference' => null,
+            ])
+        );
+
+        $withAlias = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-RECEIPT|ALIAS',
+                'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'provider_ref' => '123456789012',
+                'ds_order' => '123456789012',
+                'reference' => 'BANK-ALIAS-001',
+            ])
+        );
+
+        $referenceOnly = $service->registerPayment(
+            $this->paymentPayload($invoice['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-RECEIPT|REFERENCE',
+                'reference' => 'BANK-ALIAS-001',
+                'provider_ref' => null,
+                'ds_order' => null,
+            ])
+        );
+
+        Assert::same($first['uuid_payment'], $withAlias['uuid_payment']);
+        Assert::same($first['uuid_payment'], $referenceOnly['uuid_payment']);
+        Assert::same(true, $withAlias['idempotency_reused']);
+        Assert::same(true, $withAlias['reconciled_existing']);
+        Assert::same(true, $referenceOnly['idempotency_reused']);
+        Assert::same(true, $referenceOnly['reconciled_existing']);
+        Assert::same(
+            1,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_external_receipt_claim'
+            )->fetchColumn()
+        );
+    }
+
+    public function testExternalReceiptIdentifiersCannotBridgeDifferentPayments(): void
+    {
+        $db = TestDatabase::fresh();
+        $issuer = IssueInvoiceTest::serviceFor($db);
+        $invoiceA = $issuer->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|DUAL-CONFLICT|INVOICE-A',
+            ])
+        );
+        $invoiceB = $issuer->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|DUAL-CONFLICT|INVOICE-B',
+            ])
+        );
+        $service = self::paymentServiceFor($db);
+
+        $service->registerPayment(
+            $this->paymentPayload($invoiceA['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-CONFLICT|PAYMENT-A',
+                'method' => 'REDSYS',
+                'source_channel' => 'REDSYS',
+                'provider_ref' => '987654321001',
+                'ds_order' => '987654321001',
+                'reference' => null,
+            ])
+        );
+        $service->registerPayment(
+            $this->paymentPayload($invoiceB['uuid_factura'], [
+                'idempotency_key' => 'UC002|DUAL-CONFLICT|PAYMENT-B',
+                'reference' => 'BANK-CONFLICT-B',
+                'ds_order' => null,
+            ])
+        );
+
+        $exception = Assert::throws(
+            SifException::class,
+            fn () => $service->registerPayment(
+                $this->paymentPayload($invoiceA['uuid_factura'], [
+                    'idempotency_key' => 'UC002|DUAL-CONFLICT|BRIDGE',
+                    'method' => 'REDSYS',
+                    'source_channel' => 'REDSYS',
+                    'provider_ref' => '987654321001',
+                    'ds_order' => '987654321001',
+                    'reference' => 'BANK-CONFLICT-B',
+                ])
+            ),
+            409
+        );
+
+        Assert::same(
+            'External receipt identifiers point to different payments',
+            $exception->getMessage()
+        );
+        Assert::same(
+            2,
+            (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
+        );
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM payment_external_receipt_claim'
+            )->fetchColumn()
+        );
+    }
+
     public static function paymentServiceFor(\PDO $db): PaymentService
     {
         return new PaymentService(
