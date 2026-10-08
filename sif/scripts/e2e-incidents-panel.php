@@ -34,6 +34,7 @@ $panelUrl = trim((string) (getenv('SIF_E2E_INCIDENT_PANEL_URL') ?: ''));
 $expectedHost = strtolower(trim((string) (getenv('SIF_E2E_INCIDENT_EXPECTED_HOST') ?: '')));
 $productionHost = strtolower(trim((string) (getenv('SIF_PRODUCTION_HOST') ?: 'pay.prisma.cat')));
 $panelHost = urlHost($panelUrl);
+$panelParts = $panelUrl === '' ? false : parse_url($panelUrl);
 $actorId = trim((string) (getenv('SIF_E2E_INCIDENT_ACTOR_ID') ?: 'uc008-e2e-reader'));
 $readRole = strtoupper(trim((string) (getenv('SIF_E2E_INCIDENT_READ_ROLE') ?: '')));
 
@@ -50,8 +51,22 @@ if ($readRole === '') {
 
 $result['checks']['panel_url_configured'] = $panelUrl !== '';
 $result['checks']['panel_url_https'] = isHttpsUrl($panelUrl);
+$result['checks']['panel_url_path_exact'] =
+    is_array($panelParts)
+    && (string) ($panelParts['path'] ?? '') === '/sif/incidencies/';
+$result['checks']['panel_url_standard_port'] =
+    is_array($panelParts)
+    && (!isset($panelParts['port']) || (int) $panelParts['port'] === 443);
+$result['checks']['panel_url_components_clean'] =
+    is_array($panelParts)
+    && !isset($panelParts['user'])
+    && !isset($panelParts['pass'])
+    && !isset($panelParts['query'])
+    && !isset($panelParts['fragment']);
 $result['checks']['panel_expected_host_configured'] =
     $env !== 'preproduction' || $expectedHost !== '';
+$result['checks']['panel_expected_host_exact_preproduction'] =
+    $env !== 'preproduction' || $expectedHost === 'pay-pre.prisma.cat';
 $result['checks']['panel_host_matches_expected'] =
     $env !== 'preproduction'
     || (
