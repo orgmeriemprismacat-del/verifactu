@@ -59,6 +59,7 @@ class PrivateDocumentStore
 class HistoricalInvoiceCandidatePreflightService
 class HistoricalInvoicePreflightEvidenceVerifier
 class HistoricalInvoiceProductionGate
+class HistoricalInvoiceCustodyProductionGate
 class InternalApiAuthenticator
 class InternalApiRequestRepository
 class PayloadIdempotencyValidator {
