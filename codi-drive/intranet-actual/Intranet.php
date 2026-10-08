@@ -8966,7 +8966,13 @@ class Intranet
 			$shortname = $any.$curs.$mes.$aula;
 			if ( !$this->__donarBaixaMoodleNou($shortname, $usuari) ) {
 				if ( !$this->__donarBaixaMoodleAntic($shortname, $usuari) ) {
-					// throw new Exception('',4061);
+					if ( $sifManaged ) {
+						throw new RuntimeException(
+							'No s’ha pogut confirmar la baixa Moodle del curs origen.',
+							409
+						);
+					}
+					// Comportament legacy històric fora del mode SIF.
 				}
 			}
 
