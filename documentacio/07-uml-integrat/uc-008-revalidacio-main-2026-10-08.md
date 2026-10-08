@@ -61,10 +61,18 @@ Un host incompatible provoca error abans de fer la crida interna o abans de gene
 
 Les mutacions del panell passen per `runMutation()`. Errors `409/422/500` queden visibles a l'operador en lloc de quedar només com una Promise rejection.
 
+### 2.5. Preflights d'entorn
+
+- el preflight SIF valida ara també `SIF_INTRANET_BASE_URL` contra l'entorn;
+- s'ha afegit `preflight-sif-verifactu-bridge.php` a la intranet: CLI-only, read-only i sense xarxa;
+- el bridge preflight valida API interna, launch, paths HMAC, secrets i contracte same-origin abans de menú/E2E.
+
 ## 3. Proves afegides
 
 - `PanelLaunchSecurityTest`: aïllament prod/preprod i absència de fallback implícit a producció;
 - `IncidentPanelIntranetBoundaryTest`: client servidor→servidor preprod→pay-pre i rebuig de pay productiu;
+- `IncidentPanelIntranetBridgePreflightScriptTest`: preflight intranet correcte, rebuig de targets productius/path divergent/secrets febles i garantia read-only;
+- `IncidentPanelPreflightScriptTest`: base d'intranet coherent amb preproducció;
 - `IncidentPanelIntranetBoundaryTest`: endpoints/assets same-origin;
 - `IncidentPanelUiContractTest`: base d'intranet configurable, absència de hardcodes productius i feedback d'errors.
 
