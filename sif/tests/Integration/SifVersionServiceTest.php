@@ -104,6 +104,7 @@ final class SifVersionServiceTest
                 'uc010_trigger_activation_no_update',
                 'uc010_trigger_activation_no_delete',
                 'uc010_trigger_state_no_delete',
+                'uc010_trigger_state_validate_pointer',
                 'uc010_trigger_declaration_no_update',
                 'uc010_trigger_declaration_no_delete',
             ] as $schemaCheck) {
@@ -353,6 +354,24 @@ final class SifVersionServiceTest
                 )
             );
 
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->prepare(
+                    "UPDATE sif_version_state
+                     SET ACTIVE_UUID_VERSION = ?
+                     WHERE ID = 1"
+                )->execute([$secondUuid])
+            );
+
+            Assert::throws(
+                \PDOException::class,
+                fn () => $db->exec(
+                    "UPDATE sif_version_state
+                     SET ACTIVE_UUID_VERSION = NULL
+                     WHERE ID = 1"
+                )
+            );
+
             Assert::same('ACTIVE', (string) $db->query(
                 "SELECT STATUS FROM sif_version WHERE UUID_VERSION = " . $db->quote($firstUuid)
             )->fetchColumn());
@@ -407,6 +426,7 @@ final class SifVersionServiceTest
             );
             $secondUuid = $second['version']['UUID_VERSION'];
 
+            $db->exec('DROP TRIGGER IF EXISTS trg_sif_version_state_validate_pointer');
             $db->prepare(
                 'UPDATE sif_version_state SET ACTIVE_UUID_VERSION = ? WHERE ID = 1'
             )->execute([$secondUuid]);
