@@ -13,7 +13,7 @@
 | `.github/` | 13 | 2 |
 | `intranet/` | 1 | 2 |
 | `web/` | 1 | 1 |
-| Arrel (fitxers) | 4 | 0 |
+| Arrel (fitxers) | 5 | 0 |
 | **TOTAL** | **14236** | **545** |
 
 La documentació actualment té el nom `documentacio-pendent-validacio/`, no `documentacio-sense-actualitzar/`. No hi ha encara nova `documentacio/` al tall. `original/` ja conté fitxers, però s'ha de preservar sense intervenir-hi. `sif/` tampoc no es toca.
