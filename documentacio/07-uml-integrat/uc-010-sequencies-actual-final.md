@@ -350,15 +350,51 @@ autonumber
 actor O as Auditor/Operador
 participant V as verify-version-governance-preproduction.php
 participant P as preflight-version-governance.php
+participant H as e2e-version-panel.php
 participant E as verify-version-governance-evidence.php
 
 O->>V: UUID_VERSION
 V->>V: exigir env test/preproduction + UUID vàlida
 V->>P: executar read-only
 P-->>V: JSON preflight + production_authorized=false
+V->>H: launch HMAC + runtime/list/logout read-only
+H-->>V: JSON panel E2E + production_authorized=false
 V->>E: executar UUID_VERSION
 E-->>V: JSON evidence + production_authorized=false
 V->>V: validar exits, ok, UUID i environment
 V-->>O: JSON agregat + production_authorized=false
 Note over V: cap INSERT/UPDATE/DELETE, cap deploy, cap activació
 ```
+
+
+## 13. FINAL L — E2E backend controlat
+
+```mermaid
+sequenceDiagram
+autonumber
+actor O as Operador preproducció
+participant E2E as e2e-version-governance-preproduction.php
+participant S as SifVersionService
+participant EV as SifVersionEvidenceVerifier
+participant DB as MySQL SIF
+
+O->>E2E: args en dry-run
+E2E->>E2E: env test/preproduction + args + runtime
+E2E-->>O: pla/checks, cap mutació
+O->>E2E: mateix RUN_ID + --execute + MUTATION_ENABLED=1
+E2E->>S: registerCurrentRuntime
+S->>DB: DRAFT o replay
+E2E->>S: attachDeclaration
+S->>DB: APPROVED o replay
+E2E->>S: preflight com activador
+S-->>E2E: GO
+E2E->>S: activate
+S->>DB: ACTIVE + journal o replay
+E2E->>S: activate mateix payload
+S-->>E2E: reused=true
+E2E->>EV: verify(active UUID)
+EV-->>E2E: evidència coherent
+E2E-->>O: JSON + production_authorized=false
+```
+
+El mode mutador requereix simultàniament entorn `test/preproduction`, `--execute` i `SIF_UC010_E2E_MUTATION_ENABLED=1`.
