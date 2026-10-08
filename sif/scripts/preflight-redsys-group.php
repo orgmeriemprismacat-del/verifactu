@@ -23,12 +23,20 @@ $checks = [
     'payment_transaction_table' => false,
     'payment_allocation_table' => false,
     'redsys_notifications_table' => false,
+    'redsys_payment_intent_table' => false,
+    'redsys_callback_queue_table' => false,
     'commercial_operation_table' => false,
     'commercial_operation_party_table' => false,
     'commercial_operation_line_table' => false,
     'operation_line_invoice_link_table' => false,
     'group_commercial_staging_present' => is_file(
         dirname(__DIR__) . '/src/Service/GroupInvoiceCommercialStager.php'
+    ),
+    'group_intent_service_present' => is_file(
+        dirname(__DIR__) . '/src/Service/RedsysGroupPaymentIntentService.php'
+    ),
+    'group_intent_endpoint_present' => is_file(
+        dirname(__DIR__) . '/public/api/redsys/group-intent.php'
     ),
     'fiscal_chain_state_seeded' => false,
     'legacy_inscripcions_table' => false,
@@ -46,6 +54,8 @@ try {
     $checks['payment_transaction_table'] = tableExists($sifDb, 'payment_transaction');
     $checks['payment_allocation_table'] = tableExists($sifDb, 'payment_allocation');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
+    $checks['redsys_payment_intent_table'] = tableExists($sifDb, 'redsys_payment_intent');
+    $checks['redsys_callback_queue_table'] = tableExists($sifDb, 'redsys_callback_queue');
     $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
     $checks['commercial_operation_party_table'] = tableExists($sifDb, 'commercial_operation_party');
     $checks['commercial_operation_line_table'] = tableExists($sifDb, 'commercial_operation_line');
