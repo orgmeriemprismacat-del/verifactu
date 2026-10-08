@@ -298,12 +298,22 @@ $report['php_sources_removed_during_validation'] = array_values(
     )
 );
 $report['checks']['php_source_inventory_unchanged'] = $postPhpFiles === $phpFiles;
+$postTrackedFiles = array_values(array_unique(array_merge(
+    $postPhpFiles,
+    glob($sifRoot . '/database/migrations/*.sql') ?: [],
+    glob($sifRoot . '/config/environments/*.example.ini') ?: [],
+    [$sifRoot . '/scripts/local-test.ps1']
+)));
+sort($postTrackedFiles);
+$report['checks']['tracked_source_inventory_unchanged'] =
+    $postTrackedFiles === $trackedFiles;
 $report['checks']['sources_unchanged_during_validation'] = $changedSources === [];
 $report['checks']['git_commit_unchanged_during_validation'] =
     $gitRevision === 'unavailable' || $git(['rev-parse', 'HEAD']) === $gitRevision;
 $staticOk = $staticOk
     && $report['checks']['sources_unchanged_during_validation']
     && $report['checks']['php_source_inventory_unchanged']
+    && $report['checks']['tracked_source_inventory_unchanged']
     && $report['checks']['git_commit_unchanged_during_validation'];
 if (!$staticOk && ($report['suite']['status'] ?? '') === 'PASSED') {
     $report['suite']['status'] = 'INVALIDATED_SOURCE_CHANGE';
