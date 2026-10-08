@@ -21,23 +21,27 @@ final class FiscalRectificationTypeCompatibility
             );
         }
 
-        if (!in_array($sourceType, ['F1', 'F2', 'F3'], true)) {
+        if ($sourceType === 'F2') {
+            throw SifException::conflict(
+                'F2 rectification is not functionally accredited for UC-005 in SIF PrisMa 1.0.0'
+            );
+        }
+
+        if ($sourceType === 'F3') {
+            throw SifException::conflict(
+                'F3 is outside the declared SIF PrisMa 1.0.0 functional scope'
+            );
+        }
+
+        if ($sourceType !== 'F1') {
             throw SifException::conflict(
                 'Unsupported source invoice type for UC-005 rectification'
             );
         }
 
-        $sourceIsSimplified = $sourceType === 'F2';
-
-        if ($sourceIsSimplified && $rectificationType !== 'R5') {
+        if ($rectificationType === 'R5') {
             throw SifException::conflict(
-                'A simplified invoice must be rectified with type R5'
-            );
-        }
-
-        if (!$sourceIsSimplified && $rectificationType === 'R5') {
-            throw SifException::conflict(
-                'R5 can only rectify a simplified invoice'
+                'R5 requires an accredited simplified-invoice source flow'
             );
         }
     }
