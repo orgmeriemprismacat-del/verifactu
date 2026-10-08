@@ -27,7 +27,10 @@
 - `sif/src/Service/CourseChangePreviewService.php`;
 - `sif/src/Service/CourseChangeEconomicPlanner.php`;
 - `sif/src/Service/CourseChangeCommandService.php`;
-- `sif/src/Repository/CourseChangeRepository.php`.
+- `sif/src/Repository/CourseChangeRepository.php`;
+- `sif/src/Service/CourseChangeEconomicExecutionService.php`;
+- `sif/src/Service/CourseChangeFundReconciliationService.php`;
+- `sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql`.
 
 ### Verificació reconciliada
 
@@ -37,7 +40,7 @@
 
 ### Gap executable que continua obert
 
-`CourseChangeEconomicPlanner` pot produir `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els persisteix a `course_change_economic_movement`, però això no equival encara a executar `ManualRefundService`, `CreditBalanceService` o el ledger UC-006. Aquest wiring és **P0**.
+`CourseChangeEconomicPlanner` produeix `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els deixa `PLANNED` i `CourseChangeEconomicExecutionService` els materialitza amb les primitives UC-006 abans de la fase acadèmica. `CourseChangeFundReconciliationService` reconstrueix de forma conservativa les atribucions SIF existents. **Pendent:** CI/E2E i garantir factura destí SIF única per a `APPLY_CREDIT`.
 
 
 **Data de tall:** 2026-10-04  
