@@ -39,11 +39,12 @@ La implementació aplica rols de lectura/gestió fail-closed, transaccions, idem
 
 | Superfície | Fitxer real | Blob SHA | Estat |
 | --- | --- | --- | --- |
-| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `e0429fc2cf8440848ef42952d4049974514338db` | IMPLEMENTAT |
+| Entrada/HTML del panell | `sif/public/sif/incidencies/index.php` | `8c51643eef075b3b879d4b8e569f0e8771659029` | IMPLEMENTAT |
 | Endpoint de sessió/accions | `sif/public/sif/incidencies/actions.php` | `a3b3d80685a3ce9562b38441fe6f266640d201f7` | IMPLEMENTAT |
 | JS de llistat/detall/lifecycle | `sif/public/sif/incidencies/app.js` | `ee249a2619b11eaf5a6ab9816ecc57785b9a8c8b` | IMPLEMENTAT |
 | Sessió del panell | `sif/src/Http/IncidentPanelSession.php` | `d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4` | IMPLEMENTAT |
 | Autenticació del launch | `sif/src/Service/PanelLaunchAuthenticator.php` | `a794fe86c41fd37abfeb4ee9ca323d72a4d906ca` | IMPLEMENTAT |
+| Configuració panell/retorn intranet | `sif/config/sif.php` | `78b85db2f46874026c0b302ca0e5e7d1abe4fa5d` | IMPLEMENTAT · ENV-BOUND |
 
 Correspondència amb activitats:
 
@@ -62,7 +63,8 @@ El JS genera identificadors d'operació amb Web Crypto, crea claus idempotents p
 | --- | --- | --- | --- |
 | Pantalla resum read-only | `codi-drive/intranet-actual/sif-verifactu.php` | `2fd8df0bd7cf4475f52717c4db4f09fb45ee0641` | IMPLEMENTAT |
 | JS resum/launch | `codi-drive/intranet-actual/js/sif-verifactu.js` | `17fc401500ad96c636547168d5e2f430f7127276` | IMPLEMENTAT |
-| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `db5bb00df901318913c9876b4a72ab010a6a6557` | IMPLEMENTAT |
+| Client intern HMAC | `codi-drive/intranet-actual/SifInternalIncidentClient.php` | `db5bb00df901318913c9876b4a72ab010a6a6557` | IMPLEMENTAT · ENV-BOUND |
+| Token handoff panell | `codi-drive/intranet-actual/SifPanelLaunchToken.php` | `1953b3387d849233172a2a1e0cccf5a48c6dd9d2` | IMPLEMENTAT · ENV-BOUND |
 | AJAX read-only | `codi-drive/intranet-actual/ajax/sif/sifIncidents.php` | `87aa720f9d4b8aab102a29baacdc75cf2732d20a` | IMPLEMENTAT |
 | AJAX launch panell | `codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php` | `482a98e77402cdb9a45fc75c22410ecbc471ca26` | IMPLEMENTAT |
 | Preflight bridge/config | `codi-drive/intranet-actual/preflight-sif-verifactu-bridge.php` | `7c9fd37c367ce227c616501315ba161c7fef854d` | IMPLEMENTAT |
@@ -76,8 +78,8 @@ La frontera està ben separada:
 - HTTP insegur només és admissible explícitament per localhost de proves;
 - no hi ha mutació UC-008 directa des de la pàgina resum de la intranet;
 - AJAX, assets i navegació interna de `sif-verifactu.php` són same-origin;
-- `SifPanelLaunchToken` bloqueja `preproduction -> pay.prisma.cat` i `production -> pay-pre.prisma.cat`;
-- `SifInternalIncidentClient` aplica la mateixa frontera al trànsit servidor→servidor, només admet hosts `pay*.prisma.cat` per HTTPS, rebutja credentials/query/fragment/ports no previstos i exigeix que el path real coincideixi amb el path HMAC signat; l'excepció HTTP queda limitada a localhost de proves.
+- `SifPanelLaunchToken` exigeix host exacte per entorn: `production→pay`, `preproduction→pay-pre`, `test→pay-test`, `development/dev→pay-dev`;
+- `SifInternalIncidentClient` aplica el mateix binding exacte al trànsit servidor→servidor, només admet hosts `pay*.prisma.cat` per HTTPS, rebutja credentials/query/fragment/ports no previstos i exigeix que el path real coincideixi amb el path HMAC signat; l'excepció HTTP queda limitada a localhost de proves i continua validant el path.
 
 ## 5. Obertura automàtica · A-INC-05
 
@@ -126,7 +128,7 @@ Aquest tooling està implementat; el pendent és executar-lo **contra preproducc
 | Lifecycle | `sif/tests/Integration/IncidentLifecycleTest.php` | `2ad4d13c84d70136216778c46091bdeda220b648` | transicions, idempotència, evidència, rols |
 | Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `497424fd80fb90789c4ab38adf2f5a93ef3b29e4` | obertura/assignació concurrent |
 | API/HMAC | `sif/tests/Integration/IncidentInternalApiSecurityTest.php` | `d23237a9abd40863cd052395cddcbb3412e288ec` | signatura, timestamp, replay, permisos |
-| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `ee19898b2b8fa848c943e30417116640cac84e23` | HTML/JS/API del panell |
+| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `77938d1c913b87018d3c87375f0de55e963a7e08` | HTML/JS/API del panell |
 | Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `34271cac45f82a4367d6c1981ca4b86da0a33ca6` | read-only/launch |
 | Launch auth | `sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php` | `fca5155b56577c9e61ce7ab949b7a572c696f09e` | HMAC launch |
 | Aïllament host launch | `sif/tests/Integration/PanelLaunchSecurityTest.php` | `c1a8b98bfd58b918851e0cafeb4bf7aaef3b8811` | prod/preprod/test/dev, host/path allowlist |
