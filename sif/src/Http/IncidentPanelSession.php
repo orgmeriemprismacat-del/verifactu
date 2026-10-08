@@ -9,9 +9,12 @@ final class IncidentPanelSession
     private const ACTOR_KEY = 'sif_incident_panel_actor';
     private const CSRF_KEY = 'sif_incident_panel_csrf';
 
-    public function __construct(private string $sessionName = 'SIFPANELSESSID')
-    {
+    public function __construct(
+        private string $sessionName = 'SIFPANELSESSID',
+        private int $maxAgeSeconds = 1800
+    ) {
         $this->sessionName = trim($this->sessionName) !== '' ? trim($this->sessionName) : 'SIFPANELSESSID';
+        $this->maxAgeSeconds = max(300, min(28800, $this->maxAgeSeconds));
     }
 
     public function start(): void
@@ -62,6 +65,12 @@ final class IncidentPanelSession
         $roles = is_array($actor['roles'] ?? null) ? $actor['roles'] : [];
         if ($actorId === '' || $roles === []) {
             throw SifException::unauthorized('Invalid SIF panel session');
+        }
+
+        $authenticatedAt = (int) ($actor['authenticated_at'] ?? 0);
+        if ($authenticatedAt <= 0 || time() - $authenticatedAt > $this->maxAgeSeconds) {
+            $this->destroy();
+            throw SifException::unauthorized('SIF incident panel session has expired');
         }
 
         return $actor;
