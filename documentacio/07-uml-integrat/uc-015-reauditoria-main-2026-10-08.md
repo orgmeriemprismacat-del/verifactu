@@ -127,6 +127,20 @@ Per defecte és **fail-closed**; si falta la data, és invàlida o ja ha vençut
 
 La reauditoria ha identificat el segon productor actiu de la ruta compartida: `DescompteGrup.php`. PR #216 el migra al mateix `GroupedPaymentAccessToken gp2` i adapta també la confirmació de grup perquè faci POST→cookie→303 abans del JS/AJAX compartit. Les còpies `ajax/enviarInscripcioPack_*` detectades són variants històriques/no canòniques i no s'han modificat com si fossin rutes productives. Resta establir una finestra explícita per als **enllaços legacy ja emesos** i retirar després `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`.
 
+## 4.4. SEC-015-03 · Autorització del POST token→cookie
+
+La mateixa reauditoria detecta que els POST de confirmació/pagament intercanviaven el bearer per cookie sense validar origen. PR #216 afegeix `BrowserTokenExchangeAuthorization` i l'executa abans de llegir el token als tres endpoints.
+
+Contracte:
+- mètode obligatori `POST`;
+- `WEB_ALLOWED_ORIGINS` HTTPS;
+- `Origin` autoritzat quan existeix;
+- fallback a `Referer` autoritzat;
+- només si falten tots dos, `Sec-Fetch-Site=same-origin|same-site`;
+- `cross-site`, origen HTTP/malformat o absència total d'evidència fallen tancat.
+
+Això impedeix la fixació cross-site del context de confirmació/pagament.
+
 ## 5. Fitxa funcional
 
 La fitxa queda actualitzada per:
