@@ -6,6 +6,22 @@ use Prisma\Sif\Exception\SifException;
 
 final class HistoricalInvoicePayloadBuilder
 {
+    private ?string $expectedIssuerNif;
+
+    public function __construct(
+        ?string $expectedIssuerNif = null,
+        private bool $requireIssuer = false
+    ) {
+        $expectedIssuerNif = strtoupper(trim((string) ($expectedIssuerNif ?? '')));
+        $this->expectedIssuerNif = $expectedIssuerNif === '' ? null : $expectedIssuerNif;
+
+        if ($this->requireIssuer && $this->expectedIssuerNif === null) {
+            throw new \InvalidArgumentException(
+                'Historical single-issuer policy requires an expected issuer NIF'
+            );
+        }
+    }
+
     public function build(array $input): array
     {
         $numVisible = $this->requiredString($input, ['num_visible', 'num_factura'], 'historical invoice visible number');
@@ -68,6 +84,7 @@ final class HistoricalInvoicePayloadBuilder
             ? null
             : $this->normalizeDate($paymentDate, 'historical invoice payment date');
         $payload['issuer'] = $this->issuer($input);
+        $this->assertIssuerPolicy($payload['issuer']);
         $payload['operation_description'] = $this->optionalString(
             $input,
             ['operation_description', 'descripcio_operacio']
@@ -249,6 +266,29 @@ final class HistoricalInvoicePayloadBuilder
         }
 
         return ['nif' => $nif, 'name' => $name];
+    }
+
+    private function assertIssuerPolicy(?array $issuer): void
+    {
+        if ($issuer === null) {
+            if ($this->requireIssuer) {
+                throw SifException::validation(
+                    'Historical invoice requires explicit issuer NIF in single-issuer mode'
+                );
+            }
+            return;
+        }
+
+        if ($this->expectedIssuerNif === null) {
+            return;
+        }
+
+        $requested = strtoupper(trim((string) ($issuer['nif'] ?? '')));
+        if ($requested !== $this->expectedIssuerNif) {
+            throw SifException::conflict(
+                'Historical invoice issuer does not match the configured single issuer'
+            );
+        }
     }
 
     private function normalizeFiscalBlock(array $block): array
