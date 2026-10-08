@@ -69,7 +69,7 @@ final class LegacyGroupInvoicePayloadBuilder
             'relations' => $relations,
         ];
 
-        $operation = $snapshot['operation'] ?? null;
+        $operation = $snapshot['group_obligation'] ?? $snapshot['operation'] ?? null;
         if (is_array($operation)) {
             $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
             if ($uuidOperation !== '') {
