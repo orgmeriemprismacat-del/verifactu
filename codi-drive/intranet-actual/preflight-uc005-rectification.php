@@ -15,6 +15,18 @@ $environment = strtolower(trim((string) (
 $queryUrl = trim((string) getenv('SIF_INTERNAL_API_URL'));
 $rectificationUrl = trim((string) getenv('SIF_RECTIFICATION_API_URL'));
 $classificationUrl = trim((string) getenv('SIF_UC074_CLASSIFICATION_API_URL'));
+$classificationUiRoles = array_values(array_filter(array_map(
+    static fn ($role): string => strtoupper(trim((string) $role)),
+    explode(
+        ',',
+        (string) (
+            getenv('SIF_UC074_CLASSIFICATION_UI_ROLES')
+                ?: getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES')
+                ?: getenv('SIF_RECTIFICATION_WRITE_ROLES')
+                ?: ''
+        )
+    )
+)));
 
 $checks = [
     'environment_is_test_or_preproduction' => in_array(
@@ -30,6 +42,7 @@ $checks = [
         getenv('SIF_UC074_CLASSIFICATION_UI_ENABLED') ?: '0',
         FILTER_VALIDATE_BOOLEAN
     ),
+    'uc074_ui_roles_configured' => $classificationUiRoles !== [],
     'query_api_https' => isHttpsUrl($queryUrl),
     'rectification_api_https' => isHttpsUrl($rectificationUrl),
     'classification_api_https_or_derivable' => isHttpsUrl($classificationUrl)
@@ -59,6 +72,7 @@ $checks = [
     'javascript_present' => is_file($root . '/js/alumnes-factura.js'),
     'internal_client_present' => is_file($root . '/SifInternalApiClient.php'),
     'rectification_access_present' => is_file($root . '/SifRectificationAccess.php'),
+    'authenticated_actor_present' => is_file($root . '/SifAuthenticatedActor.php'),
     'rectification_input_present' => is_file($root . '/SifRectificationInput.php'),
     'rectification_proxy_present' => is_file(
         $root . '/ajax/alumnes/sifRectificarFactura.php'
