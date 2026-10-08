@@ -8757,6 +8757,19 @@ class Intranet
 		$dataInsc = date('Y')."-".date('m')."-".date('d')." ".date('H').":".date('i').":".date('s');
 		$inscritNouReg = '0';
 
+		/*
+		 * SIF staging never projects money before economic_complete commits.
+		 */
+		$pagatInsert = ($sifManaged && $sifPrepareOnly)
+			? 0.0
+			: $pagatC;
+		$dataPagInsert = ($sifManaged && $sifPrepareOnly)
+			? null
+			: $dataPag;
+		$fraccionatInsert = ($sifManaged && $sifPrepareOnly)
+			? 0
+			: $faccionatBD;
+
 		echo $this->consultesBD_Web["insertRegInscCanvi"]."<br />";
 		echo  $anyC."<br>".$mesC."<br>".$cursC."<br>".$dataInsc."<br>".$nom."<br>
 		".$cognoms."<br>".$correu."<br>".$dni."<br>".$adreca."<br>".$cp."<br>".$poblacio."<br>
@@ -8768,8 +8781,8 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertRegInscCanvi"] ) ) {
 			$stmt->bind_param("dssssssssssssddsdsdsssssddssddd", $anyC, $mesC, $cursC,
 			$dataInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio,
-			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatC, $dataPag,
-			$factRel, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $faccionatBD,
+			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatInsert, $dataPagInsert,
+			$factRel, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $fraccionatInsert,
 			$usuari, $inscMailing, $conegut, $idPagBD, $tipusDesc, $validDesc);
 			$apagarC2 = $apagarC + $despesesC;
 			$stmt->execute();
