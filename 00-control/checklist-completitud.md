@@ -328,7 +328,7 @@ Una area es pot marcar com a revisada quan:
 - [x] Index documental actualitzat amb els tres documents nous.
 - [x] Confirmat que no ha calgut consultar el JSONL de `xat-original`.
 - [ ] Revisar els diagrames quan `feature/redsys-async-queue` es fusioni al checkout principal.
-- [x] UC-08 actualitzat: lifecycle, panell, autorització, integracions i hardening d'entorn documentats; acceptació real de preproducció continua separada.
+- [x] UC-08 actualitzat: lifecycle, panell, autorització, integracions i hardening d'entorn documentats; `uc-008-menu-evidence.json` lliga també el bridge intranet→SIF al gate final; acceptació real de preproducció continua separada.
 - [ ] Revisar UC-07, UC-09 i UC-10 segons els seus criteris propis de panell/worker/governança.
 
 ## Auditoria de completitud dels diagrames - 2026-09-15
