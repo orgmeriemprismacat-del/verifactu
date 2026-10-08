@@ -16,7 +16,7 @@ Aquest inventari respon de forma explícita a la pregunta de si l'UC-008 disposa
 | Peça | Fitxer real | Blob SHA verificat | Estat |
 | --- | --- | --- | --- |
 | Servei lifecycle | `sif/src/Service/IncidentLifecycleService.php` | `1def8ffda4662433af23926052ef1bdc07a8b629` | IMPLEMENTAT |
-| Capçalera incidència | `sif/src/Repository/IncidentRepository.php` | `f10abc38d1048dfb19e360e2499a6b98331b956f` | IMPLEMENTAT |
+| Capçalera incidència | `sif/src/Repository/IncidentRepository.php` | `0092dd910dc23b4e556996d91bd8f8d27a99dd29` | IMPLEMENTAT |
 | Journal append-only | `sif/src/Repository/IncidentActionRepository.php` | `6adebadef1ee4990d306c52a7c8137343581f57c` | IMPLEMENTAT |
 | API interna | `sif/public/api/incidents/manage.php` | `0cdb49140f8eaa9ae5c45febd11a4bc3bde55773` | IMPLEMENTAT |
 | Migració lifecycle | `sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql` | `f46960e3f1e831b1bda3584bd7b0ccf26fda1703` | IMPLEMENTAT |
@@ -44,7 +44,7 @@ La implementació aplica rols de lectura/gestió fail-closed, transaccions, idem
 | JS de llistat/detall/lifecycle | `sif/public/sif/incidencies/app.js` | `ee249a2619b11eaf5a6ab9816ecc57785b9a8c8b` | IMPLEMENTAT |
 | Sessió del panell | `sif/src/Http/IncidentPanelSession.php` | `d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4` | IMPLEMENTAT |
 | Autenticació del launch | `sif/src/Service/PanelLaunchAuthenticator.php` | `a794fe86c41fd37abfeb4ee9ca323d72a4d906ca` | IMPLEMENTAT |
-| Configuració panell/retorn intranet | `sif/config/sif.php` | `78b85db2f46874026c0b302ca0e5e7d1abe4fa5d` | IMPLEMENTAT · ENV-BOUND |
+| Configuració panell/retorn intranet | `sif/config/sif.php` | `e1c8cd7781c378562234635b1053243837673621` | IMPLEMENTAT · ENV-BOUND |
 
 Correspondència amb activitats:
 
@@ -87,6 +87,8 @@ La frontera està ben separada:
 | --- | --- | --- |
 | Redsys retries/conflictes | `sif/src/Service/RedsysCallbackWorker.php` | `122f305eec4303619ad53d0a647b07c201e9b409` · IMPLEMENTAT |
 | AEAT/review/dead-letter | `sif/src/Service/FiscalQueueProcessor.php` | IMPLEMENTAT i cobert per la documentació/CI UC-008/UC-009 |
+| Reconciliació AEAT review | `sif/src/Service/AeatReviewReconciliationService.php` | `d47c97e227558e4092b3f001b1f2e458975a0656` · IMPLEMENTAT · stale-cycle fail-closed |
+| Repositori incidència / legacy AEAT | `sif/src/Repository/IncidentRepository.php` | `0092dd910dc23b4e556996d91bd8f8d27a99dd29` · IMPLEMENTAT · stale-cycle fail-closed |
 
 `RedsysCallbackWorker` continua byte-a-byte igual al baseline del PR #116 i les proves actuals confirmen:
 
@@ -128,7 +130,8 @@ Aquest tooling està implementat; `uc-008-menu-evidence.json` incorpora també e
 | Lifecycle | `sif/tests/Integration/IncidentLifecycleTest.php` | `2ad4d13c84d70136216778c46091bdeda220b648` | transicions, idempotència, evidència, rols |
 | Concurrència | `sif/tests/Integration/IncidentConcurrencyTest.php` | `96170e571a4ecc9b98322fb997caa615c9db9a8f` | obertura/assignació concurrent + mateixa key/payload amb reuse |
 | API/HMAC | `sif/tests/Integration/IncidentInternalApiSecurityTest.php` | `d23237a9abd40863cd052395cddcbb3412e288ec` | signatura, timestamp, replay, permisos |
-| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `77938d1c913b87018d3c87375f0de55e963a7e08` | HTML/JS/API del panell |
+| UI contract | `sif/tests/Integration/IncidentPanelUiContractTest.php` | `e6b2dcb372759543a6ff04027b33eb09fe34d48b` | HTML/JS/API del panell + defaults runtime |
+| Reconciliació AEAT | `sif/tests/Integration/AeatReviewReconciliationServiceTest.php` | `331f6b08a3aa9d85a5c0ecf4340b502d7ad14f99` | review persisted result + rollback stale journal |
 | Frontera intranet | `sif/tests/Integration/IncidentPanelIntranetBoundaryTest.php` | `34271cac45f82a4367d6c1981ca4b86da0a33ca6` | read-only/launch |
 | Launch auth | `sif/tests/Integration/IncidentPanelLaunchAuthenticatorTest.php` | `fca5155b56577c9e61ce7ab949b7a572c696f09e` | HMAC launch |
 | Aïllament host launch | `sif/tests/Integration/PanelLaunchSecurityTest.php` | `c1a8b98bfd58b918851e0cafeb4bf7aaef3b8811` | prod/preprod/test/dev, host/path allowlist |
