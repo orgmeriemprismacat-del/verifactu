@@ -229,8 +229,11 @@ API->>S: reconcile(queueId,attemptUuid,actor)
 S->>Q: reviewForUpdate()
 Q->>DB: SELECT REVIEW FOR UPDATE
 S->>DB: carregar attempt del mateix queue
-S->>S: latest attempt + estat terminal + REQUEST_HASH
-S->>S: regenerar XML des snapshot immutable
+S->>S: latest attempt + estat terminal
+S->>S: validar ENVIRONMENT/RELEASE_ID/ENDPOINT_CODE
+S->>S: exigir EVIDENCE_ID + response SHA256 + HTTP 200 ancorats
+S->>S: validar anchors DB == RESPONSE_JSON
+S->>S: regenerar XML des snapshot immutable + validar REQUEST_HASH
 S->>Q: reconcileReview()
 Q->>DB: REVIEW -> SENT + resultat original
 S->>DB: resoldre incidència + operational_event
@@ -240,7 +243,7 @@ JS-->>U: resultat actualitzat
 
 ### FINAL
 
-Mateixa seqüència. Aquesta acció normal només accepta intents terminals persistits. Un `UNCERTAIN` es manté `REVIEW` en aquest camí i només pot passar al camí SQ09-10 si existeix evidència privada completa i verificable. Cap UI disposa d'una acció que faci un segon SOAP.
+Mateixa seqüència. Aquesta acció normal només accepta intents terminals persistits amb ledger TEST/PROD coherent i resposta ancorada (`EVIDENCE_ID` + SHA-256 + HTTP 200). Un `UNCERTAIN` es manté `REVIEW` en aquest camí i només pot passar al camí SQ09-10 si existeix evidència privada completa i verificable. Cap UI disposa d'una acció que faci un segon SOAP.
 
 ## 8. SQ09-08 · Deep-link des d'incidències
 
