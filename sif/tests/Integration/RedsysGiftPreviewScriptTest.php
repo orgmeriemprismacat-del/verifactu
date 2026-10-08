@@ -18,9 +18,10 @@ final class RedsysGiftPreviewScriptTest
         Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
         Assert::stringContainsString('SIF_ENV=production', $source);
         Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('new RedsysNotificationRepository()', $source);
-        Assert::stringContainsString('new LegacyGiftSnapshotRepository()', $source);
+        Assert::stringContainsString('new RedsysPaymentIntentRepository()', $source);
+        Assert::stringContainsString('findByDsOrder($sifDb, $dsOrder)', $source);
+        Assert::stringContainsString('SNAPSHOT_JSON', $source);
         Assert::stringContainsString('new LegacyGiftInvoicePayloadBuilder(', $source);
         Assert::stringContainsString('new GiftAeatInvoicePayloadEnricher(', $source);
         Assert::stringContainsString("(array) (\$config['issuer'] ?? [])", $source);
@@ -28,10 +29,17 @@ final class RedsysGiftPreviewScriptTest
         Assert::stringContainsString('new RedsysInvoicePayloadBuilder($notifications)', $source);
         Assert::stringContainsString('--gift-id=', $source);
         Assert::stringContainsString('--gift-code=', $source);
-        Assert::stringContainsString('loadGiftSnapshot($legacyDb, $selector)', $source);
+        Assert::stringContainsString('assertGiftSelectorMatchesSnapshot($snapshot, $selector)', $source);
         Assert::stringContainsString('assertGiftAmountMatchesNotification($snapshot, $notification)', $source);
         Assert::stringContainsString('buildFromValidatedNotification($sifDb, $dsOrder, $basePayload)', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+
+        if (str_contains($source, 'ConnectionFactory::makeLegacy($config)')
+            || str_contains($source, 'LegacyGiftSnapshotRepository')
+            || str_contains($source, 'loadGiftSnapshot(')
+        ) {
+            Assert::fail('Gift preview must use the frozen intent snapshot.');
+        }
 
         if (str_contains($source, 'new InvoiceService(')) {
             Assert::fail('Gift preview must not build InvoiceService.');
