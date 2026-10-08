@@ -24,7 +24,13 @@ final class HistoricalInvoicePayloadBuilder
 
     public function build(array $input): array
     {
-        $numVisible = $this->requiredString($input, ['num_visible', 'num_factura'], 'historical invoice visible number');
+        $this->assertCriticalAliasesConsistent($input);
+
+        $numVisible = strtoupper($this->requiredString(
+            $input,
+            ['num_visible', 'num_factura'],
+            'historical invoice visible number'
+        ));
         $this->assertMaxLength($numVisible, 30, 'historical invoice visible number');
         $parsed = $this->parseVisibleNumber($numVisible);
 
@@ -243,6 +249,20 @@ final class HistoricalInvoicePayloadBuilder
 
             $nif = strtoupper($this->requiredString($issuer, ['nif'], 'historical invoice issuer nif'));
             $name = $this->optionalString($issuer, ['name']);
+
+            $topNif = $this->optionalString($input, ['issuer_nif', 'emissor_nif']);
+            $topName = $this->optionalString($input, ['issuer_name', 'emissor_nom']);
+            if ($topNif !== null && strtoupper($topNif) !== $nif) {
+                throw SifException::validation(
+                    'Conflicting historical invoice issuer NIF aliases'
+                );
+            }
+            if ($topName !== null && $name !== null && $topName !== $name) {
+                throw SifException::validation(
+                    'Conflicting historical invoice issuer name aliases'
+                );
+            }
+
             $this->assertMaxLength($nif, 20, 'historical invoice issuer nif');
             if ($name !== null) {
                 $this->assertMaxLength($name, 180, 'historical invoice issuer name');
@@ -566,6 +586,187 @@ final class HistoricalInvoicePayloadBuilder
             'hash' => $hash,
             'status' => $status,
         ];
+    }
+
+    private function assertCriticalAliasesConsistent(array $input): void
+    {
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['num_visible', 'num_factura'],
+            'historical invoice visible number',
+            true
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['series', 'tipus_serie'],
+            'historical invoice series',
+            true
+        );
+        $this->assertIntegerAliasesConsistent(
+            $input,
+            ['year', 'any_fact'],
+            'historical invoice year'
+        );
+        $this->assertIntegerAliasesConsistent(
+            $input,
+            ['num_seq', 'numero', 'num'],
+            'historical invoice sequence'
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['type', 'tipus_factura'],
+            'historical invoice type',
+            true
+        );
+        $this->assertDateAliasesConsistent(
+            $input,
+            ['issue_date', 'data_emissio'],
+            'historical invoice issue date'
+        );
+        $this->assertDateAliasesConsistent(
+            $input,
+            ['operation_date', 'data_operacio'],
+            'historical invoice operation date'
+        );
+        $this->assertDateAliasesConsistent(
+            $input,
+            ['payment_date', 'data_pagament'],
+            'historical invoice payment date'
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['payment_status', 'estat_cobrament'],
+            'historical invoice payment status',
+            true
+        );
+        $this->assertFlagAliasesConsistent(
+            $input,
+            ['legacy_e_fact', 'e_fact', 'E_FACT'],
+            'historical invoice E_FACT'
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['created_by', 'user', 'usuari'],
+            'historical invoice created_by'
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['operation_description', 'descripcio_operacio'],
+            'historical invoice operation description'
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['issuer_nif', 'emissor_nif'],
+            'historical invoice issuer NIF',
+            true
+        );
+        $this->assertStringAliasesConsistent(
+            $input,
+            ['issuer_name', 'emissor_nom'],
+            'historical invoice issuer name'
+        );
+    }
+
+    private function assertStringAliasesConsistent(
+        array $data,
+        array $keys,
+        string $label,
+        bool $uppercase = false
+    ): void {
+        $values = [];
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null
+                || trim((string) $data[$key]) === ''
+            ) {
+                continue;
+            }
+
+            $value = trim((string) $data[$key]);
+            if ($uppercase) {
+                $value = strtoupper($value);
+            }
+            $values[$value] = true;
+        }
+
+        if (count($values) > 1) {
+            throw SifException::validation("Conflicting {$label} aliases");
+        }
+    }
+
+    private function assertIntegerAliasesConsistent(
+        array $data,
+        array $keys,
+        string $label
+    ): void {
+        $values = [];
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null
+                || $data[$key] === ''
+            ) {
+                continue;
+            }
+
+            $value = $this->positiveInteger(
+                $data[$key],
+                $label,
+                $label === 'historical invoice year' ? 9999 : 2147483647
+            );
+            $values[$value] = true;
+        }
+
+        if (count($values) > 1) {
+            throw SifException::validation("Conflicting {$label} aliases");
+        }
+    }
+
+    private function assertDateAliasesConsistent(
+        array $data,
+        array $keys,
+        string $label
+    ): void {
+        $values = [];
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null
+                || trim((string) $data[$key]) === ''
+            ) {
+                continue;
+            }
+
+            $values[$this->normalizeDate(trim((string) $data[$key]), $label)] = true;
+        }
+
+        if (count($values) > 1) {
+            throw SifException::validation("Conflicting {$label} aliases");
+        }
+    }
+
+    private function assertFlagAliasesConsistent(
+        array $data,
+        array $keys,
+        string $label
+    ): void {
+        $values = [];
+        foreach ($keys as $key) {
+            if (!array_key_exists($key, $data)
+                || $data[$key] === null
+                || $data[$key] === ''
+            ) {
+                continue;
+            }
+
+            $value = $data[$key];
+            if (!in_array($value, [0, 1, '0', '1', false, true], true)) {
+                throw SifException::validation("Invalid {$label}");
+            }
+            $values[(int) (bool) $value] = true;
+        }
+
+        if (count($values) > 1) {
+            throw SifException::validation("Conflicting {$label} aliases");
+        }
     }
 
     private function requiredArray(array $data, array $keys, string $label): array
