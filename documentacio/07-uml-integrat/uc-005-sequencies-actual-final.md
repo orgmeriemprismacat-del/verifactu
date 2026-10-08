@@ -170,7 +170,7 @@ La baseline CI del PR #131 va executar la prova multiprocés i va acabar amb **5
 sequenceDiagram
 autonumber
 actor O as Operador/Procés autoritzat
-participant C as FiscalCorrectionClassifier [PENDENT]
+participant C as FiscalCorrectionClassifier [RECTIFICATION IMPLEMENTAT]
 participant DB as SIF DB
 participant Q as InvoiceQueryService
 participant UI as alumnes-factura.js
@@ -188,7 +188,7 @@ else RECTIFICATION
 end
 ```
 
-**Pendent bloquejant:** el productor/classificador UC-074. UC-005 només és consumidor i no ha d'inventar aquesta decisió.
+**Estat:** el productor RECTIFICATION d’aprovació humana està implementat i genera l’event que UC-005 consumeix. Continua pendent el classificador genèric multi-via; UC-005 no inventa aquesta decisió.
 
 ## 6. FINAL — pipeline documental PDF/XML/QR
 
@@ -265,4 +265,4 @@ El worker AEAT transversal existeix. El que continua pendent per UC-005 és l'ev
 - **Implementat:** HMAC/replay, rol server-side, UC-074 resolver/guard, preview/confirm, fingerprint doble, `FOR UPDATE`, idempotència, atomicitat, auditoria, mapping AEAT central, jobs documentals i renderers PDF/XML/QR.
 - **Verificat prèviament:** baseline UC-005 57/57, inclosa concurrència.
 - **PR #218:** els workflows han fallat abans de qualsevol step i sense logs; cal una execució efectiva abans de considerar aquesta revalidació CI verda.
-- **Pendent:** productor UC-074, perfils fiscals complexos, correcció de total zero, E2E documental/AEAT i preproducció.
+- **Pendent:** classificador UC-074 genèric multi-via, perfils fiscals complexos, correcció de total zero, E2E documental/AEAT, CI executable i preproducció.
