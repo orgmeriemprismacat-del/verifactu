@@ -202,9 +202,13 @@ $checks = [
         'src/Service/GroupPaymentCommercialStager.php',
         'src/Service/RedsysGroupPaymentIntentService.php',
         'src/Service/RedsysGroupInvoiceService.php',
+        'src/Service/RedsysGroupEvidenceVerifier.php',
         'scripts/preflight-redsys-group.php',
         'scripts/preview-redsys-group.php',
         'scripts/process-redsys-group.php',
+        'scripts/verify-redsys-group-evidence.php',
+        '../codi-drive/pay-prisma-cat-canvis-verifactu/inc/GroupPaymentGate.php',
+        '../codi-drive/web-actual/inc/GroupPaymentGate.php',
     ]),
     'manual_group_circuit_present' => allFilesPresent($baseDir, [
         'src/Repository/LegacyGroupSnapshotRepository.php',
