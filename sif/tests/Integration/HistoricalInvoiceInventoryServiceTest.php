@@ -9,6 +9,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Service\HistoricalInvoiceInventoryService;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
+use Prisma\Sif\Service\HistoricalInvoiceMaterialEvidenceVerifier;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Tests\Support\Assert;
@@ -250,6 +251,99 @@ final class HistoricalInvoiceInventoryServiceTest
         Assert::same(false, $result['fully_reconciled']);
     }
 
+    public function testApprovedMaterialEvidenceCanCloseAndInvalidatesOnSifChange(): void
+    {
+        $db = $this->fixture();
+        $root = sys_get_temp_dir() . '/sif-uc011-material-doc-' . bin2hex(random_bytes(6));
+        if (!mkdir($root, 0700, true) && !is_dir($root)) {
+            Assert::fail('Could not create temporary historical material document root');
+        }
+
+        $evidencePath = null;
+        try {
+            $bytes = '%PDF-1.4 historical audited original';
+            $documentHash = hash('sha256', $bytes);
+            file_put_contents($root . '/historic.pdf', $bytes);
+
+            $import = $this->import($db, [
+                'document' => [
+                    'type' => 'PDF',
+                    'path' => 'historic.pdf',
+                    'hash' => $documentHash,
+                ],
+            ]);
+
+            $service = new HistoricalInvoiceInventoryService();
+            $store = new PrivateDocumentStore($root);
+            $baseline = $service->inventory($db, $db, 9123, $store);
+            $materialHash = (string) $baseline['items'][0]['sif_material_hash'];
+
+            $evidencePath = sys_get_temp_dir()
+                . '/uc011-material-evidence-'
+                . bin2hex(random_bytes(6))
+                . '.json';
+            $evidenceDocument = [
+                'schema' => 'sif-historical-invoice-material-evidence/v1',
+                'approved' => true,
+                'environment' => 'preproduction',
+                'approved_by' => 'responsable-fiscal',
+                'approved_at' => (new \DateTimeImmutable('-1 minute'))->format(DATE_ATOM),
+                'items' => [[
+                    'legacy_id' => 9123,
+                    'num_visible' => 'A2024/000123',
+                    'uuid_factura' => $import['uuid_factura'],
+                    'source_document_hash' => $documentHash,
+                    'sif_material_hash' => $materialHash,
+                    'fiscal_review' => 'MATCH',
+                    'source_material_review' => 'MATCH',
+                    'review_reference' => 'review-uc011-9123-v1',
+                ]],
+            ];
+            file_put_contents(
+                $evidencePath,
+                json_encode($evidenceDocument, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
+            );
+            @chmod($evidencePath, 0600);
+
+            $evidence = (new HistoricalInvoiceMaterialEvidenceVerifier())->load(
+                $evidencePath
+            );
+            $closed = $service->inventory($db, $db, 9123, $store, $evidence);
+
+            Assert::same(true, $closed['operationally_reconciled']);
+            Assert::same(true, $closed['materially_reconciled']);
+            Assert::same(true, $closed['fully_reconciled']);
+            Assert::same(true, $closed['groups'][0]['materially_reconciled']);
+            Assert::same(true, $closed['groups'][0]['reconciled']);
+            Assert::same('MATCH', $closed['items'][0]['reconciliation']['fiscal']['status']);
+            Assert::same('MATCH', $closed['items'][0]['reconciliation']['source_material']['status']);
+            Assert::same(true, $closed['items'][0]['material_evidence']['matches_current_sif']);
+            Assert::same(true, $closed['items'][0]['material_evidence']['source_document_verified']);
+
+            $db->exec(
+                "UPDATE factura
+                 SET IVA_REGIM = 'GENERAL', IVA_PCT = 21.00, IVA_IMPORT = 21.00
+                 WHERE UUID_FACTURA = " . $db->quote((string) $import['uuid_factura'])
+            );
+
+            $stale = $service->inventory($db, $db, 9123, $store, $evidence);
+            Assert::same(true, $stale['operationally_reconciled']);
+            Assert::same(false, $stale['materially_reconciled']);
+            Assert::same(false, $stale['fully_reconciled']);
+            Assert::same(
+                'EVIDENCE_MISMATCH',
+                $stale['items'][0]['reconciliation']['fiscal']['status']
+            );
+            Assert::same(false, $stale['items'][0]['material_evidence']['matches_current_sif']);
+        } finally {
+            if (is_string($evidencePath)) {
+                @unlink($evidencePath);
+            }
+            @unlink($root . '/historic.pdf');
+            @rmdir($root);
+        }
+    }
+
     public function testInventoryScriptIsReadOnlyAndUsesLegacyConnection(): void
     {
         $root = dirname(__DIR__, 2);
@@ -260,6 +354,8 @@ final class HistoricalInvoiceInventoryServiceTest
 
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('HistoricalInvoiceInventoryService', $source);
+        Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier', $source);
+        Assert::stringContainsString('--material-evidence-file=', $source);
         Assert::stringContainsString("'read_only' => true", $source);
         Assert::stringContainsString("\$result['production_authorized'] = false;", $source);
 
