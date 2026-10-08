@@ -895,6 +895,84 @@ final class SifVersionServiceTest
         }
     }
 
+    public function testUc010UsesDatabaseClockAndPreservesTemporalOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec("SET time_zone = '+00:00'");
+        [$service, $dir, $config] = $this->service($db);
+
+        try {
+            $actor = ['actor_id' => 'meriem', 'roles' => ['SIF_ADMIN'], 'source_channel' => 'TEST'];
+            $created = $service->registerCurrentRuntime(
+                $actor,
+                $this->operation('REGISTER-DB-CLOCK', 'RELEASE_CANDIDATE') + [
+                    'version_code' => '2026.10.08-db-clock',
+                ]
+            );
+            $uuid = $created['version']['UUID_VERSION'];
+
+            $service->attachDeclaration(
+                $actor,
+                $uuid,
+                $this->operation('DECL-DB-CLOCK', 'DECLARATION_APPROVAL') + [
+                    'declaration_version' => 'v1',
+                    'storage_key' => 'declaracio-v1.pdf',
+                ]
+            );
+            $service->activate(
+                $actor,
+                $uuid,
+                $this->operation('ACT-DB-CLOCK', 'APPROVED_RELEASE')
+            );
+
+            $row = $db->prepare(
+                "SELECT
+                    v.CREATED_AT AS version_created_at,
+                    d.APPROVED_AT AS approved_at,
+                    v.ACTIVATED_AT AS activated_at,
+                    a.CREATED_AT AS activation_created_at,
+                    ae.OCCURRED_AT AS audit_occurred_at,
+                    oe.OCCURRED_AT AS operational_occurred_at
+                 FROM sif_version v
+                 JOIN sif_version_activation a ON a.UUID_VERSION = v.UUID_VERSION
+                 JOIN sif_declaration d ON d.UUID_DECLARATION = a.UUID_DECLARATION
+                 JOIN sif_audit_event ae
+                   ON ae.ACTION = 'VERSION_ACTIVATED'
+                  AND ae.RESOURCE_TYPE = 'SIF_VERSION'
+                  AND ae.RESOURCE_ID = v.UUID_VERSION
+                 JOIN operational_event oe
+                   ON oe.OPERATION_TYPE = 'VERSION_ACTIVATED'
+                  AND oe.SOURCE_TYPE = 'SIF_VERSION'
+                  AND oe.SOURCE_ID = v.UUID_VERSION
+                 WHERE v.UUID_VERSION = ?"
+            );
+            $row->execute([$uuid]);
+            $times = $row->fetch(\PDO::FETCH_ASSOC);
+
+            Assert::same(true, (string) $times['version_created_at'] <= (string) $times['approved_at']);
+            Assert::same(true, (string) $times['approved_at'] <= (string) $times['activated_at']);
+            Assert::same(true, (string) $times['activated_at'] <= (string) $times['activation_created_at']);
+            Assert::same(true, (string) $times['activation_created_at'] <= (string) $times['audit_occurred_at']);
+            Assert::same(true, (string) $times['activation_created_at'] <= (string) $times['operational_occurred_at']);
+
+            $evidence = (new SifVersionEvidenceVerifier(
+                new RuntimeVersionInspector(
+                    $dir,
+                    new MigrationRunner(dirname(__DIR__, 2) . '/database')
+                ),
+                $config
+            ))->verify($db, $uuid);
+
+            Assert::same(true, $evidence['ok']);
+            Assert::same(true, $evidence['checks']['temporal_chain_coherent']);
+            Assert::same(true, $evidence['checks']['audit_not_before_activation']);
+            Assert::same(true, $evidence['checks']['operational_not_before_activation']);
+        } finally {
+            $this->removeTree($dir);
+            $this->removeTree($dir . '-evidence');
+        }
+    }
+
     public function testEvidenceTraceMustBeSingleAndMatchActivationJournal(): void
     {
         $db = TestDatabase::fresh();
