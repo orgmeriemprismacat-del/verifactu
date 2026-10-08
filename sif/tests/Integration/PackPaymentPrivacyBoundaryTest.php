@@ -109,8 +109,14 @@ final class PackPaymentPrivacyBoundaryTest
         $paymentJs = file_get_contents(
             $root . '/codi-drive/web-actual/js1619773569/mostrarPagamentGrupAutomatic.min.js'
         );
-        if (!is_string($paymentView) || !is_string($paymentJs)) {
-            Assert::fail('Could not load PACK persistent payment boundary');
+        $confirmationJs = file_get_contents(
+            $root . '/codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js'
+        );
+        if (!is_string($paymentView)
+            || !is_string($paymentJs)
+            || !is_string($confirmationJs)
+        ) {
+            Assert::fail('Could not load PACK payment/confirmation privacy boundary');
         }
 
         $groupOnly = strpos($paymentView, "if (\$this->tipusInsc === 'G')");
@@ -123,16 +129,28 @@ final class PackPaymentPrivacyBoundaryTest
         Assert::same(true, $groupOnly < $hiddenDni);
         Assert::same(true, $groupOnly < $hiddenEmail);
 
-        Assert::stringContainsString('normalitzarDocument(', $paymentJs);
-        Assert::stringContainsString("if (error.length == 0 && \$('#dniInscrit').length)", $paymentJs);
-        Assert::same(
-            false,
-            str_contains($paymentJs, "var dni_inscrit = \$('#dni').val().toUpperCase()")
-        );
-        Assert::same(
-            false,
-            str_contains($paymentJs, 'console.log("comprovar nif "')
-        );
+        foreach ([$paymentJs, $confirmationJs] as $browserJs) {
+            Assert::stringContainsString('normalitzarDocument(', $browserJs);
+            Assert::stringContainsString(
+                "if (error.length == 0 && \$('#dniInscrit').length)",
+                $browserJs
+            );
+            Assert::same(
+                false,
+                str_contains(
+                    $browserJs,
+                    "var dni_inscrit = \$('#dni').val().toUpperCase()"
+                )
+            );
+            Assert::same(
+                false,
+                str_contains($browserJs, 'console.log("comprovar nif "')
+            );
+            Assert::same(
+                false,
+                str_contains($browserJs, 'console.log("comprovar lletra "')
+            );
+        }
 
         foreach ([
             $root . '/codi-drive/web-actual/inc/PackPaymentGate.php',
