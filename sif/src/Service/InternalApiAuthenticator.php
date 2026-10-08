@@ -19,6 +19,9 @@ final class InternalApiAuthenticator
         if ($this->keyId === '' || $this->secret === '') {
             throw new \RuntimeException('Internal API authentication is not configured');
         }
+        if (strlen($this->secret) < 32) {
+            throw new \RuntimeException('Internal API authentication secret is too weak');
+        }
 
         $this->maxClockSkewSeconds = max(30, min(900, $this->maxClockSkewSeconds));
     }
