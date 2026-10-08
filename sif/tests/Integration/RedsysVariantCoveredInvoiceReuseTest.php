@@ -208,7 +208,8 @@ final class RedsysVariantCoveredInvoiceReuseTest
                         'ABC',
                         '120.00',
                         'Alumna Pack',
-                        '12345678Z'
+                        '12345678Z',
+                        'pack@example.test'
                     ) + [
                         'IMPORT_BASE' => '120.00',
                         'DESC_IMPORT' => '0.00',
@@ -225,7 +226,8 @@ final class RedsysVariantCoveredInvoiceReuseTest
                         'DEF',
                         '90.00',
                         'Alumna Pack',
-                        '12345678Z'
+                        '12345678Z',
+                        'pack@example.test'
                     ) + [
                         'IMPORT_BASE' => '120.00',
                         'DESC_IMPORT' => '30.00',
@@ -323,7 +325,8 @@ final class RedsysVariantCoveredInvoiceReuseTest
         string $course,
         string $amount,
         string $fullName,
-        string $nif
+        string $nif,
+        ?string $email = null
     ): array {
         [$name, $surname] = array_pad(
             explode(' ', $fullName, 2),
@@ -339,7 +342,7 @@ final class RedsysVariantCoveredInvoiceReuseTest
             'NOM' => $name,
             'COGNOMS' => $surname,
             'DNI' => $nif,
-            'CORREU' => strtolower($course) . $id . '@example.test',
+            'CORREU' => $email ?? strtolower($course) . $id . '@example.test',
             'ADRECA' => 'Carrer Test 1',
             'Codi_Postal' => '08001',
             'Poblacio' => 'Barcelona',
