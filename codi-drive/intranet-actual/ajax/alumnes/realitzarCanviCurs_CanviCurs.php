@@ -469,26 +469,44 @@ try {
         );
     }
 
-    $confirmedCompensation = 0.0;
+    $projectedTargetPaid = 0.0;
     foreach ((array) ($confirmed['movements'] ?? []) as $movement) {
-        if (!is_array($movement)
-            || strtoupper((string) ($movement['MOVEMENT_TYPE'] ?? '')) !== 'APPLY_CREDIT'
-        ) {
+        if (!is_array($movement)) {
             continue;
         }
-        $confirmedCompensation += (float) normalizeLegacyCourseChangeMoney(
+
+        $movementType = strtoupper((string) (
+            $movement['MOVEMENT_TYPE'] ?? ''
+        ));
+        if (!in_array(
+            $movementType,
+            ['REALLOCATE_COLLECTED_FUNDS', 'APPLY_CREDIT'],
+            true
+        )) {
+            continue;
+        }
+
+        $projectedTargetPaid += (float) normalizeLegacyCourseChangeMoney(
             $movement['AMOUNT'] ?? '0',
-            'compensació confirmada'
+            'fons projectats al curs destí'
         );
     }
+    $projectedTargetPaid = number_format(
+        min(
+            (float) $apagarC + (float) $despesesC,
+            max(0, $projectedTargetPaid)
+        ),
+        2,
+        '.',
+        ''
+    );
 
     $pendentC = number_format(
         max(
             0,
             (float) $apagarC
                 + (float) $despesesC
-                - (float) $source['paid']
-                - $confirmedCompensation
+                - (float) $projectedTargetPaid
         ),
         2,
         '.',
@@ -519,7 +537,7 @@ try {
                 $cursC,
                 $numeroCanvi,
                 $apagarC,
-                $source['paid'],
+                $projectedTargetPaid,
                 $pendentC,
                 $despesesC,
                 $obsCanvi . ' [SIF_EVENT:' . $uuidEvent . ']',
