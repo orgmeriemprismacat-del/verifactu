@@ -70,7 +70,6 @@ $checks = [
     'intranet_course_change_endpoint_file' => false,
     'intranet_usoc_client_file' => false,
     'intranet_pricing_resolver_file' => false,
-    'intranet_destination_reservation_file' => false,
     'intranet_course_change_ui_file' => false,
     'intranet_runtime_preflight_file' => false,
     'preflight_evidence_comparator_file' => false,
@@ -211,8 +210,6 @@ $files = [
         'codi-drive/intranet-actual/SifInternalUsocClient.php',
     'intranet_pricing_resolver_file' =>
         'codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php',
-    'intranet_destination_reservation_file' =>
-        'codi-drive/intranet-actual/LegacyUsocCourseChangeDestinationReservationService.php',
     'intranet_course_change_ui_file' =>
         'codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js',
     'intranet_runtime_preflight_file' =>
