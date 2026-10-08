@@ -224,9 +224,9 @@ UC-016B no ha de crear una segona baixa productiva. La via final és:
 
 `preview/plan grup → classificació repricing/fiscal → canonical_cancellation → UC-027/072 → fase acadèmica intranet → comunicació`.
 
-El controlador versionat `confirmacioBaixaSif_DonarBaixa.php` demostra el punt de crida a `Intranet::aplicaBaixaAcademicaSif()`, però `Intranet.php` del snapshot és buit; la implementació acadèmica interna no està auditada.
+El controlador `confirmacioBaixaSif_DonarBaixa.php` i `Intranet::aplicaBaixaAcademicaSif()` són auditables. La fase acadèmica aplica la baixa local una sola vegada, revoca Moodle nou/antic, suporta reintent sense repetir la mutació i deriva fallades Moodle a `REVIEW_REQUIRED`.
 
-**Estat:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CONFIRM_BLOCKED`.
+**Estat:** `PREVIEW_PLAN_CANONICAL_HANDOFF_IMPLEMENTED / ACADEMIC_CODE_AUDITED / UI_E2E_PENDING`.
 ## Matriu resum
 
 | Superfície | Abans | FINAL objectiu | Estat branca |
@@ -241,7 +241,7 @@ El controlador versionat `confirmacioBaixaSif_DonarBaixa.php` demostra el punt d
 | P08 sync legacy | no específic grup | post-SIF full payment | IMPLEMENTAT |
 | P09 manual | servei existent parcial | tarifa històrica + ledger + sync complet | IMPLEMENTAT TÈCNICAMENT |
 | P10 UC-016A | disseny | preview/plan + saga + suplementària | IMPLEMENTAT PARCIAL; confirm bloquejat |
-| P11 UC-016B | disseny | preview/plan + bridge UC-027/072 | IMPLEMENTAT PARCIAL; fase acadèmica no auditada |
+| P11 UC-016B | disseny | preview/plan + bridge UC-027/072 + fase acadèmica canònica | IMPLEMENTAT PARCIAL; UI/E2E pendents |
 
 ## Evidència automatitzada incorporada
 
@@ -263,6 +263,6 @@ La CI de la PR #210 s'ha iniciat, però els jobs han acabat en `failure` sense a
 2. Prova en `sif_test`/preproducció del flux web → intent → callback → worker → factura → ledger → llegat.
 3. Cutover/retirada controlada de `realitzaPagamentGrupAutomatic.php`.
 4. UC-016A: definir/implementar gateway acadèmic postemissió i política versionada de `descomptes_grup`.
-5. UC-016B: auditar la implementació real d'`aplicaBaixaAcademicaSif()` i integrar el handoff amb UC-027/072 a la UI.
+5. UC-016B: integrar el handoff amb UC-027/072 a la UI i acreditar la fase acadèmica/Moodle en E2E.
 6. Acreditar CI de PR #234 i E2E d'alta/baixa.
 7. Validar permisos finals de consulta de factura completa del responsable.
