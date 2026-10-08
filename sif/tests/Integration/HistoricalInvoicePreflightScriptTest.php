@@ -31,6 +31,7 @@ final class HistoricalInvoicePreflightScriptTest
         Assert::stringContainsString('--payload-file=', $source);
         Assert::stringContainsString('--evidence-file=', $source);
         Assert::stringContainsString('writePrivateEvidenceFile', $source);
+        Assert::stringContainsString('promotion evidence can only be written in preproduction', $source);
         Assert::stringContainsString('chmod($temporary, 0600)', $source);
         Assert::stringContainsString('evidence target already exists', $source);
         Assert::stringContainsString('outside the SIF release tree', $source);
