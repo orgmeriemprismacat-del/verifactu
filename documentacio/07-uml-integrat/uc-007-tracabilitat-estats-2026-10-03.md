@@ -180,3 +180,12 @@ No marcar encara **IMPLEMENTAT I PROVAT / TANCAT EN PRODUCCIÓ**.
 | JS canònic sense anul·lació legacy executable | `alumnes-factura.js` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
 | JS canònic sense helpers morts d'edició | `alumnes-factura.js` | `Uc007IntranetBoundaryTest` | CORREGIT · TEST PRESENT |
 | guard legacy s'activa amb UC-007 | `SifLegacyInvoiceMutationGuard::enabled()` | `LegacyInvoiceMutationGuardTest` | CORREGIT · TEST PRESENT |
+
+### 7.3. Coherència de cerca i scope
+
+| Requisit | Codi | Evidència | Estat |
+| --- | --- | --- | --- |
+| limit després de policy | `InvoiceQueryService::search()` + repository OFFSET | `testSearchAppliesLimitAfterAuthorizationFiltering` | CORREGIT · TEST PRESENT |
+| `has_more` sobre resultats autoritzats | mateix flux | mateix test | CORREGIT · TEST PRESENT |
+| FULL/MINIMAL sense solapament | `InternalInvoiceScopeResolver` | `InternalInvoiceScopeResolverTest` | CORREGIT · TEST PRESENT |
+| solapament detectat abans de rollout | `preflight-invoice-query.php` | `InvoiceQueryPreflightScriptTest` | IMPLEMENTAT · PREPROD PENDENT |
