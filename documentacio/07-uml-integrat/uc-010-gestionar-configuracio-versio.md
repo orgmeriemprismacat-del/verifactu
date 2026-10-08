@@ -170,7 +170,7 @@ i existeix exactament una ACTIVE
 end note
 ```
 
-La BD reforça el contracte amb unique guard d'ACTIVE, unicitat d'activació per versió, CHECKs (inclòs `sif_declaration.STATUS='APPROVED'`), triggers d'immutabilitat del journal i triggers d'immutabilitat de `sif_declaration`. La serialització es prova també amb dues activacions simultànies sobre dues connexions MySQL reals.
+La BD reforça el contracte amb unique guard d'ACTIVE, unicitat d'activació per versió, CHECKs (inclòs `sif_declaration.STATUS='APPROVED'`), coherència física del pointer singleton, state machine `DRAFT→ACTIVE→SUPERSEDED`, identitat/evidència immutable de `sif_version`, no-delete de versions i triggers d'immutabilitat del journal/declaració. La serialització es prova també amb dues activacions simultànies sobre dues connexions MySQL reals.
 
 ## 9. Matriu de comprovacions
 
