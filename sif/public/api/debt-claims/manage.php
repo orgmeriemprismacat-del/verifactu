@@ -83,6 +83,17 @@ try {
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
     if ($action === 'prepare_notice') {
+        $extensionGuardMode = strtoupper(trim((string) (
+            $claimConfig['extension_guard_mode'] ?? 'BLOCK'
+        )));
+        if ($extensionGuardMode !== 'LEGACY_NONE') {
+            throw SifException::conflict(
+                'Debt claim extension guard is not explicitly configured. '
+                . 'Use LEGACY_NONE only while no UC-096 extension registry '
+                . 'can contain active grants.'
+            );
+        }
+
         JsonResponse::send($service->prepareNotice($actor, $payload));
         return;
     }
