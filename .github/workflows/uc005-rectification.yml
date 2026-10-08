@@ -13,6 +13,7 @@ on:
       - "sif/src/Service/FiscalCorrectionClassifier.php"
       - "sif/src/Service/FiscalCorrectionSourceFingerprint.php"
       - "sif/src/Service/FiscalCorrectionSourceGuard.php"
+      - "sif/src/Service/FiscalRectificationTypeCompatibility.php"
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
@@ -68,6 +69,7 @@ on:
       - "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php"
       - "sif/tests/Unit/SifRectificationInputTest.php"
       - "sif/tests/Unit/FiscalCorrectionSourceGuardTest.php"
+      - "sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php"
       - "sif/tests/Unit/FiscalCorrectionSourceFingerprintTest.php"
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
       - "sif/tests/Unit/VerifactuFiscalDocumentRendererTest.php"
@@ -128,6 +130,7 @@ jobs:
           php -l sif/src/Service/FiscalCorrectionClassifier.php
           php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
           php -l sif/src/Service/FiscalCorrectionSourceGuard.php
+          php -l sif/src/Service/FiscalRectificationTypeCompatibility.php
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
@@ -176,6 +179,7 @@ jobs:
           php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
           php -l sif/tests/Unit/SifRectificationInputTest.php
           php -l sif/tests/Unit/FiscalCorrectionSourceGuardTest.php
+          php -l sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php
           php -l sif/tests/Unit/FiscalCorrectionSourceFingerprintTest.php
           php -l sif/tests/run-uc005-tests.php
 
