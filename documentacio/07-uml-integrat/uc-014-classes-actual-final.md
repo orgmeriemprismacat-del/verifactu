@@ -42,6 +42,9 @@ class RealitzaPagamentAutomatic {
   <<script PHP callback legacy>>
   +llegeix POST Redsys signat
   +valida signatura/order/import/divisa/terminal/merchant
+  +reserveNamedLock(global)
+  +dedupe num_comanda=DS_ORDER
+  +begin/commit/rollback transaction
   +extreu IDPAG/import/frac de MerchantData
   +INSERT factures
   +UPDATE inscripcions
@@ -151,7 +154,7 @@ RealitzaPagamentAutomatic --> CursLegacy
 - El callback llegat concentra validació bancària, facturació, actualització de la inscripció i correus.
 - La numeració fiscal es calcula amb patrons `SELECT últim + 1`.
 - La MerchantURL ja no transporta `idPag/order/import` per query funcional: el context mínim `IDPAG/import/frac` viatja dins `Ds_MerchantData` signat.
-- Els links nous de pagament/confirmació usen AES-256-GCM amb `purpose`; el decoder conserva compatibilitat només per als links v1 ja emesos.
+- Els links nous de pagament/confirmació usen AES-256-GCM amb `purpose`; v1 queda desactivat per defecte i només pot obrir-se una finestra temporal explícita, que ha d’estar tancada abans de DRAIN/CUTOVER.
 - El formulari emet un `CourseCheckoutToken` HMAC de 30 minuts vinculat a `IDPAG + ID_INSC`; el checkout el valida abans de BD i el contrasta amb la inscripció rellegida.
 - A la base `main` prèvia a aquesta auditoria el fallback no acreditava la comparació efectiva de signatura/order/import. El paquet fusionat via PR #118 ho endureix abans de qualsevol efecte; el risc arquitectònic restant és que el fallback encara factura fora del SIF fins al cutover.
 - El flux actual usa camps acumulatius de la inscripció per representar cobrament/fraccionament.
@@ -299,7 +302,7 @@ CourseLegacyPaymentSyncService --> PaymentRepository : suma CONFIRMED per IDPAG
 **DOCUMENTAT:** ACTUAL i FINAL.  
 **IMPLEMENTAT:** nucli Redsys/SIF, pont candidat d'intenció, sync llegada de curs, productor durable d'outbox CURS, retorn navegador read-only, atribució quantitativa `EXTERNAL_ALLOCATION` amb `CourseEnrollmentFundAllocationService` / `EnrollmentFundMovementRepository` i hardening del fallback fusionat via PR #118.  
 **VERIFICAT:** CI amb E2E intern simulat incloent `notification_outbox` CURS, `EXTERNAL_ALLOCATION` per inscripció, duplicat i parcial→complet, retorn autoritatiu i boundaries de preproducció; PR #95 amb `CourseEnrollmentFundAllocationServiceTest`, suites SIF **841 passed / 0 failed** i quatre workflows verds. El gate selectiu UC-014 del PR #119 va quedar en **125/0**; el PR #153 el recrea i amplia sobre el `main` actual.  
-**PENDENT:** reexecució efectiva del gate UC-014 sobre el `main` actual (els jobs recents no obtenen runner), verificació del constraint/idempotència del callback legacy mentre segueixi actiu, desplegament/preproducció Redsys real, configuració de `UC014_COURSE_CHECKOUT_HMAC_SECRET`/`UC014_COURSE_CHECKOUT_URL`/host Redsys esperat, activació de MerchantURL SIF/cutover, rotació de secrets històrics, delivery UC-58 i retirada del callback fiscal llegat després de l'evidència.
+**PENDENT:** reexecució efectiva del gate UC-014 sobre el `main` actual (els jobs recents no obtenen runner), verificació a preproducció que `factures`/`inscripcions` són transaccionals i que el lock/dedupe legacy funciona, desplegament/preproducció Redsys real, configuració de `UC014_COURSE_CHECKOUT_HMAC_SECRET`/`UC014_COURSE_CHECKOUT_URL`/host Redsys esperat, activació de MerchantURL SIF/cutover, rotació de secrets històrics, delivery UC-58 i retirada del callback fiscal llegat després de l'evidència.
 
 
 **Traça detallada de codi:** [inventari PHP/JS ACTUAL, pont candidat i SIF 02/10](uc-014-inventari-codi-php-js-actual-final-2026-10-02.md).
