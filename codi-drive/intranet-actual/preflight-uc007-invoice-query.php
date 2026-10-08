@@ -29,6 +29,7 @@ $documentEnabled = envBool($documentFlagRaw);
 $invoiceApiUrl = trim((string) (getenv('SIF_INTERNAL_API_URL') ?: ''));
 $documentApiUrl = trim((string) (getenv('SIF_INTERNAL_DOCUMENT_API_URL') ?: ''));
 $expectedPayHost = expectedPayHost($environment);
+$expectedIntranetHost = expectedIntranetHost($environment);
 $keyId = trim((string) (getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
 $secret = (string) (getenv('SIF_INTERNAL_API_SECRET') ?: '');
 $querySignedPath = trim((string) (
@@ -80,6 +81,10 @@ $checks = [
     'intranet_allowed_origins_configured' => !$qualifiedEnvironment || $allowedOrigins !== [],
     'intranet_allowed_origins_secure' => !$qualifiedEnvironment
         || ($allowedOrigins !== [] && allOriginsHttps($allowedOrigins)),
+    'intranet_allowed_origins_match_environment' => originsMatchEnvironment(
+        $allowedOrigins,
+        $expectedIntranetHost
+    ),
     'invoice_page_asset_1_8' => str_contains($invoicePage, '/js/alumnes-factura.js?ver=1.8'),
     'student_page_asset_2_2' => str_contains($studentPage, '/js/alumnes-mostrar-alumne.js?ver=2.2'),
     'obsolete_invoice_override_absent' => !is_file($root . '/js/alumnes-factura-sif.js'),
@@ -132,6 +137,7 @@ $result = [
     'environment' => strtolower($environment),
     'qualified_environment' => $qualifiedEnvironment,
     'expected_pay_host' => $expectedPayHost,
+    'expected_intranet_host' => $expectedIntranetHost,
     'feature_flags' => [
         'uc007_query_enabled' => $queryEnabled,
         'uc080_document_enabled' => $documentEnabled,
@@ -283,6 +289,36 @@ function expectedPayHost(string $environment): ?string
         'PROD', 'PRODUCTION' => 'pay.prisma.cat',
         default => null,
     };
+}
+
+function expectedIntranetHost(string $environment): ?string
+{
+    return match (strtoupper(trim($environment))) {
+        'DEV', 'DEVELOPMENT' => 'intranet-dev.prisma.cat',
+        'TEST' => 'intranet-test.prisma.cat',
+        'PRE', 'PREPROD', 'PREPRODUCTION' => 'intranet-pre.prisma.cat',
+        'PROD', 'PRODUCTION' => 'intranet.prisma.cat',
+        default => null,
+    };
+}
+
+function originsMatchEnvironment(array $origins, ?string $expectedHost): bool
+{
+    if ($expectedHost === null) {
+        return true;
+    }
+    if ($origins === []) {
+        return false;
+    }
+
+    foreach ($origins as $origin) {
+        $host = strtolower(trim((string) parse_url($origin, PHP_URL_HOST)));
+        if ($host !== strtolower($expectedHost)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 function hostMatchesEnvironment(string $url, ?string $expectedHost): bool
