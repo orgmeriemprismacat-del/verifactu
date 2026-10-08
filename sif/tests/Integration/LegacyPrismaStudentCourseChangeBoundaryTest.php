@@ -304,11 +304,15 @@ PHP;
             $source
         );
         Assert::stringContainsString(
+            "require_once ('../../SifInternalIncidentClient.php');",
+            $source
+        );
+        Assert::stringContainsString(
             'POST_ECONOMIC_LEGACY_FAILURE',
             $source
         );
         Assert::stringContainsString(
-            '$client->openIncident(',
+            '(new SifInternalIncidentClient())->request(',
             $source
         );
         Assert::stringContainsString(
