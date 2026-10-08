@@ -56,6 +56,30 @@ final class MigrationInfrastructureTest
         }
     }
 
+    public function testAlteredSeedHashBlocksRunnerAndReadiness(): void
+    {
+        $db = TestDatabase::fresh();
+        $runner = $this->runner();
+        $seedFiles = $runner->seedFiles();
+        Assert::same(true, $seedFiles !== []);
+
+        $file = basename($seedFiles[0]);
+        $original = hash_file('sha256', $seedFiles[0]);
+        Assert::same(
+            count($seedFiles),
+            (int) $db->query('SELECT COUNT(*) FROM sif_seed_migration')->fetchColumn()
+        );
+
+        $stmt = $db->prepare('UPDATE sif_seed_migration SET SHA256=? WHERE SEED_FILE=?');
+        try {
+            $stmt->execute([str_repeat('0', 64), $file]);
+            Assert::same(false, $runner->inspect($db)['seed:' . $file]);
+            Assert::throws(\RuntimeException::class, static fn () => $runner->migrate($db));
+        } finally {
+            $stmt->execute([$original, $file]);
+        }
+    }
+
     public function testMissingExtensionTableAndAddedColumnBlockReadiness(): void
     {
         $db = TestDatabase::fresh();
