@@ -63,6 +63,32 @@ final class SifVersionEvidenceVerifier
             [$uuidVersion]
         );
 
+        $stateLockVersion = is_array($state) ? (int) ($state['LOCK_VERSION'] ?? 0) : 0;
+        $activationPreviousUuid = is_array($activation)
+            ? trim((string) ($activation['PREVIOUS_UUID_VERSION'] ?? ''))
+            : '';
+        $expectedPreviousUuid = '';
+        if ($stateLockVersion > 1) {
+            $previous = $db->query(
+                "SELECT UUID_VERSION
+                 FROM sif_version
+                 WHERE STATUS = 'SUPERSEDED'
+                 ORDER BY ACTIVATED_AT DESC, ID DESC
+                 LIMIT 1"
+            )->fetchColumn();
+            $expectedPreviousUuid = $previous === false ? '' : trim((string) $previous);
+        }
+        $previousMatchesHistory = is_array($activation)
+            && $stateLockVersion > 0
+            && (
+                ($stateLockVersion === 1 && $activationPreviousUuid === '')
+                || (
+                    $stateLockVersion > 1
+                    && $expectedPreviousUuid !== ''
+                    && hash_equals($expectedPreviousUuid, $activationPreviousUuid)
+                )
+            );
+
         $auditCount = $this->count(
             $db,
             "SELECT COUNT(*) FROM sif_audit_event
@@ -194,6 +220,8 @@ final class SifVersionEvidenceVerifier
             'single_activation_for_version' => $activationCount === 1,
             'activation_status' => is_array($activation)
                 && strtoupper((string) ($activation['STATUS'] ?? '')) === 'ACTIVATED',
+            'singleton_lock_version_positive' => $stateLockVersion > 0,
+            'activation_previous_matches_history' => $previousMatchesHistory,
             'declaration_present' => is_array($declaration),
             'declaration_approved' => is_array($declaration)
                 && strtoupper((string) ($declaration['STATUS'] ?? '')) === 'APPROVED',
@@ -255,6 +283,7 @@ final class SifVersionEvidenceVerifier
                 'uuid_activation' => $activation['UUID_ACTIVATION'] ?? null,
                 'status' => $activation['STATUS'] ?? null,
                 'uuid_declaration' => $activation['UUID_DECLARATION'] ?? null,
+                'previous_uuid_version' => $activation['PREVIOUS_UUID_VERSION'] ?? null,
                 'uuid_backup_evidence' => $activation['UUID_BACKUP_EVIDENCE'] ?? null,
                 'created_at' => $activation['CREATED_AT'] ?? null,
             ] : null,
@@ -283,6 +312,8 @@ final class SifVersionEvidenceVerifier
                 'operational_activation_count' => $operationalCount,
                 'operational_activation_match_count' => $operationalMatchCount,
                 'version_activation_count' => $activationCount,
+                'singleton_lock_version' => $stateLockVersion,
+                'expected_previous_uuid_version' => $expectedPreviousUuid === '' ? null : $expectedPreviousUuid,
                 'temporal_chain_count' => $temporalChainCount,
                 'audit_temporal_count' => $auditTemporalCount,
                 'operational_temporal_count' => $operationalTemporalCount,
