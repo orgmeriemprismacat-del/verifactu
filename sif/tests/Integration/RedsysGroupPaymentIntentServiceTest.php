@@ -46,6 +46,9 @@ final class RedsysGroupPaymentIntentServiceTest
         Assert::same('200.00', $first['total_amount']);
         Assert::same('0.00', $first['paid_before']);
         Assert::same('200.00', $first['pending_before']);
+        Assert::same('Responsable Grup', $first['billing']['name']);
+        Assert::same('44444444G', $first['billing']['nif']);
+        Assert::same('resp@example.test', $first['billing']['email']);
 
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM commercial_operation'
