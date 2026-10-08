@@ -96,6 +96,7 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('historical_invoice_legacy_coverage', $source);
         Assert::stringContainsString('invoice_before_payment_coverage', $source);
         Assert::stringContainsString('HistoricalInvoicePreflightEvidenceVerifier.php', $source);
+        Assert::stringContainsString('HistoricalInvoiceReconciliationEvidenceVerifier.php', $source);
         Assert::stringContainsString('HistoricalInvoiceMaterialEvidenceVerifier.php', $source);
         Assert::stringContainsString('HistoricalInvoiceProductionGate.php', $source);
         Assert::stringContainsString('HistoricalInvoiceCustodyProductionGate.php', $source);
