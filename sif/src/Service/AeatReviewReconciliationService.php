@@ -139,19 +139,23 @@ final class AeatReviewReconciliationService
                         . '|ATTEMPT:' . $attemptUuid,
                 ]);
 
-                if (!$action['reused']) {
-                    $this->incidents->updateLifecycle(
-                        $db,
-                        $incidentId,
-                        'RESOLVED',
-                        (string) ($incident['SEVERITY'] ?? 'HIGH'),
-                        $incident['ASSIGNED_TO'] ?? null,
-                        (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
-                            ->format('Y-m-d H:i:s.u'),
-                        'AEAT queue reconciled without resend',
-                        'Persisted terminal AEAT result reconciled against immutable request hash'
+                if ($action['reused']) {
+                    throw SifException::conflict(
+                        'AEAT reconciliation action belongs to a previous incident lifecycle cycle'
                     );
                 }
+
+                $this->incidents->updateLifecycle(
+                    $db,
+                    $incidentId,
+                    'RESOLVED',
+                    (string) ($incident['SEVERITY'] ?? 'HIGH'),
+                    $incident['ASSIGNED_TO'] ?? null,
+                    (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+                        ->format('Y-m-d H:i:s.u'),
+                    'AEAT queue reconciled without resend',
+                    'Persisted terminal AEAT result reconciled against immutable request hash'
+                );
             }
 
             (new OperationalEventRepository(new UuidGenerator()))->append($db, [
