@@ -15,7 +15,8 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
         private ?PackPaymentNotificationService $packNotifications = null,
-        private ?PackEnrollmentFundAllocationService $fundAllocations = null
+        private ?PackEnrollmentFundAllocationService $fundAllocations = null,
+        private ?RedsysCoveredInvoicePaymentService $coveredPayments = null
     ) {
     }
 
@@ -30,7 +31,7 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
 
-        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        $result = $this->settleInvoice($sifDb, $dsOrder, $snapshot, $payload);
         if ($this->fundAllocations !== null) {
             $result['fund_allocations'] = $this->fundAllocations->allocate(
                 $sifDb,
@@ -67,13 +68,54 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $basePayload = $this->legacyPayloads->build($snapshot);
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
-        $result = $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        $result = $this->settleInvoice($sifDb, $dsOrder, $snapshot, $payload);
         $result['legacy_sync'] = [
             'relations' => $payload['relations'] ?? [],
             'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
         ];
 
         return $result;
+    }
+
+    private function settleInvoice(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $snapshot,
+        array $payload
+    ): array {
+        if ($this->coveredPayments === null) {
+            return $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        }
+
+        $covered = $this->coveredPayments->registerIfCovered(
+            $sifDb,
+            $dsOrder,
+            $snapshot,
+            $payload
+        );
+        if ($covered !== null) {
+            return $covered;
+        }
+
+        try {
+            return $this->invoices->issueInvoiceRespectingBeforePaymentCoverage($payload);
+        } catch (SifException $exception) {
+            if ($exception->getCode() !== 409) {
+                throw $exception;
+            }
+
+            $covered = $this->coveredPayments->registerIfCovered(
+                $sifDb,
+                $dsOrder,
+                $snapshot,
+                $payload
+            );
+            if ($covered !== null) {
+                return $covered;
+            }
+
+            throw $exception;
+        }
     }
 
     private function assertPaymentMatchesInvoice(array $payload): void
