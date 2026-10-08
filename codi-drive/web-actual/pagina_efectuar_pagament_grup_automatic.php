@@ -198,6 +198,12 @@ if ($validatedPackCheckout !== null) {
     $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
     $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
     $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
+} elseif ($validatedGroupCheckout !== null) {
+    $checkoutDisplayImport = (string) $validatedGroupCheckout['total_amount'];
+    $checkoutDisplayPaid = (string) $validatedGroupCheckout['already_paid_amount'];
+    $checkoutDisplayEmail = (string) (
+        $validatedGroupCheckout['snapshot']['responsible']['CORREU'] ?? ''
+    );
 }
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
