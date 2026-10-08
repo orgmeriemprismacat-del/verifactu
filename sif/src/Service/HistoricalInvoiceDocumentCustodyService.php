@@ -89,6 +89,20 @@ final class HistoricalInvoiceDocumentCustodyService
                 &$createdStorage
             ): array {
                 $invoice = $this->historicalInvoiceForUpdate($db, $uuidFactura);
+                $expectedIssuerNif = strtoupper(trim((string) (
+                    $context['expected_issuer_nif'] ?? ''
+                )));
+                if ($expectedIssuerNif !== ''
+                    && !hash_equals(
+                        $expectedIssuerNif,
+                        strtoupper(trim((string) ($invoice['EMISSOR_NIF'] ?? '')))
+                    )
+                ) {
+                    throw SifException::conflict(
+                        'Historical document custody issuer does not match the configured single issuer'
+                    );
+                }
+
                 $documents = $this->documentsForTypeForUpdate($db, $uuidFactura, $type);
 
                 $same = array_values(array_filter(
@@ -203,7 +217,7 @@ final class HistoricalInvoiceDocumentCustodyService
     private function historicalInvoiceForUpdate(\PDO $db, string $uuidFactura): array
     {
         $stmt = $db->prepare(
-            'SELECT UUID_FACTURA, NUM_VISIBLE, ESTAT_FACTURA, ESTAT_AEAT
+            'SELECT UUID_FACTURA, NUM_VISIBLE, EMISSOR_NIF, ESTAT_FACTURA, ESTAT_AEAT
              FROM factura
              WHERE UUID_FACTURA = ?
              LIMIT 1
