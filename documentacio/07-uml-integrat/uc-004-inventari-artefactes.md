@@ -18,6 +18,7 @@ Resposta: **la cobertura documental és completa; el backend SIF, el bridge de p
 | Diagrames d'activitat | `uc-004-activitats-actual-final.md` | **CREAT · 14 diagrames** |
 | Matriu cobertura transversal | `uc-004-matriu-cobertura-transversal.md` | **CREADA · CLEAR/SAME_OPERATION/NEEDS_REVIEW + prerequisits del claim compartit** |
 | Disseny claim transversal | `uc-004-disseny-claim-transversal.md` | **CREAT · lock + allocations + pla de migració, sense aplicar DDL abans de validar excepcions** |
+| Preflight claim transversal | `sif/scripts/preflight-fiscal-origin-claim.php` | **CREAT · read-only, fail-closed, classifica readiness abans de qualsevol DDL** |
 | Runbook preproducció | `uc-004-runbook-preproduccio.md` | **CREAT · gate, E2E, concurrència, document i cobrament amb evidències exigides** |
 | Traçabilitat/mancances | `uc-004-auditoria-tracabilitat-mancances.md` | **CREAT** |
 | Inventari mestre UC-004 | aquest fitxer | **CREAT** |
