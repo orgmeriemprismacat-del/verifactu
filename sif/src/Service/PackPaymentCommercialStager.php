@@ -31,7 +31,8 @@ final class PackPaymentCommercialStager
         int $idpag,
         string $expectedAmount,
         string $createdBy,
-        string $sourceChannel = 'WEB'
+        string $sourceChannel = 'WEB',
+        bool $allowAlreadyInvoiced = false
     ): array {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid PACK IDPAG');
@@ -222,7 +223,7 @@ final class PackPaymentCommercialStager
             $priceSnapshot
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '' && !$allowAlreadyInvoiced) {
             throw SifException::conflict('PACK purchase is already invoiced');
         }
 
