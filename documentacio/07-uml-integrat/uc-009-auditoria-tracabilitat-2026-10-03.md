@@ -297,6 +297,8 @@ Els canvis posteriors al PR #133 han introduït transport PROD amb `AeatReleaseG
 | GAP09-32 | plantilla runtime PROD sense flag/release id/gate file | desplegament | completar `production.runtime-secrets.example.ini` | TANCAT DOC |
 | GAP09-33 | workflow focalitzat no cobria tota la frontera runtime/config | regressió | paths runtime + lint release gate/preflight/worker | TANCAT CONFIG · PENDENT CI #213 |
 | GAP09-34 | plantilles per entorn sense `SIF_ISSUER_NIF/NAME` i endpoint TEST encara placeholder | desplegament/preflight | completar identitat fiscal, productor i endpoints canònics + contract test | TANCAT DOC+TEST · PENDENT CI #213 |
+| GAP09-35 | `reconcile_evidence` no contrastava environment/mode/endpoint/release metadata del bundle amb el ledger | integritat/auditoria | exposar metadata verificada i exigir coherència PRE/PROD abans de conciliar | TANCAT CODI+TEST · CI HEAD NO EXECUTAT |
+| GAP09-36 | GitHub Actions acaba abans de `Set up job` amb `steps=null` | evidència/release | documentar cronologia, reexecució i exigir runner real abans de declarar PASS/FAIL funcional | OBERT INFRA · FORA CODI UC-009 |
 
 ### 11.2. Evidència CI
 
