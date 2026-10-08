@@ -154,6 +154,43 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same('PARTIAL', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
     }
 
+    public function testAcceptsLegacyNullOriginRelationForCoveredInstallment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+
+        $stmt = $db->prepare(
+            "UPDATE fact_rels
+             SET RELATION_TYPE = NULL
+             WHERE UUID_FACTURA = ?
+               AND SOURCE_TYPE = 'INSCRIPCIO'
+               AND SOURCE_ID = 10"
+        );
+        $stmt->execute([$invoice['uuid_factura']]);
+
+        $result = $this->service($db)->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            [
+                'amount' => '40.00',
+                'movement_date' => '2026-06-12',
+                'id_insc' => 10,
+                'user' => 'adam',
+                'operation_id' => 'LEGACY-NULL-ORIGIN-RELATION',
+            ]
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+    }
+
     public function testRejectsInstallmentForInscriptionOutsideInvoiceCoverage(): void
     {
         $db = TestDatabase::fresh();
