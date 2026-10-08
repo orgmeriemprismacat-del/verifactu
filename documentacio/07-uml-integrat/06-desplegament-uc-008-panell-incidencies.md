@@ -38,7 +38,11 @@ SIF_PANEL_LAUNCH_SECRET=<secret aleatori llarg>
 SIF_PANEL_INCIDENTS_PATH=/sif/incidencies/
 SIF_PANEL_LAUNCH_MAX_SKEW=120
 SIF_PANEL_SESSION_NAME=SIFPANELSESSID
+SIF_PANEL_SESSION_MAX_AGE=1800
 SIF_INTRANET_BASE_URL=https://intranet-pre.prisma.cat
+
+SIF_RUNTIME_GIT_REVISION=<sha_40_hex_realment_desplegat>
+SIF_UC008_EXPECTED_GIT_REVISION=<mateix_sha_40_hex>
 
 SIF_INTERNAL_API_KEY_ID=<id API interna dedicat a preproduccio>
 SIF_INTERNAL_API_SECRET=<secret API interna aleatori >=32>
@@ -110,7 +114,7 @@ Executar al servidor/preproducció, amb les variables reals carregades al procé
 php sif/scripts/preflight-incidents-panel.php
 ```
 
-El resultat ha de retornar `"ok": true`. El script és **read-only** respecte del domini: no emet factures, no registra pagaments i no resol incidències. Comprova:
+El resultat ha de retornar `"ok": true`. El TTL de sessió UC-008 ha d'estar dins els límits admesos pel preflight i el valor recomanat és 1800 segons. El script és **read-only** respecte del domini: no emet factures, no registra pagaments i no resol incidències. Comprova:
 
 - entorn `test` o `preproduction`;
 - extensions PHP necessàries;
