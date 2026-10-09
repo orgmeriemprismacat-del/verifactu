@@ -333,6 +333,58 @@ final class UsocValidationDecisionServiceTest
         );
     }
 
+    /**
+     * These are two real PDO/MySQL connections, not a single-session replay.
+     * The calls here are sequential; a fully overlapping two-worker race
+     * remains a separate integration gate.
+     */
+    public function testSecondMysqlConnectionCannotOwnSamePendingUsocInscription(): void
+    {
+        $db = TestDatabase::fresh();
+        $secondConnection = TestDatabase::connect();
+        $legacy = $this->legacyDb(4, 0);
+        $service = $this->service();
+
+        Assert::same(
+            (string) $db->query('SELECT DATABASE()')->fetchColumn(),
+            (string) $secondConnection->query('SELECT DATABASE()')->fetchColumn()
+        );
+        $created = $service->begin(
+            $db,
+            $legacy,
+            'req-usoc-connection-a',
+            880,
+            1,
+            'secretaria-a',
+            ['ADMIN']
+        );
+        Assert::same('REQUESTED', $created['state']);
+
+        Assert::throws(SifException::class, function () use (
+            $secondConnection,
+            $legacy,
+            $service
+        ): void {
+            $service->begin(
+                $secondConnection,
+                $legacy,
+                'req-usoc-connection-b',
+                880,
+                2,
+                'secretaria-b',
+                ['ADMIN']
+            );
+        }, 409);
+
+        Assert::same(
+            1,
+            (int) $secondConnection->query(
+                "SELECT COUNT(*) FROM usoc_validation_decision
+                 WHERE ID_INSC = 880 AND STATE = 'REQUESTED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testNonUsocDiscountIsNotTrackedAndMayContinueLegacyFlow(): void
     {
         $db = TestDatabase::fresh();
