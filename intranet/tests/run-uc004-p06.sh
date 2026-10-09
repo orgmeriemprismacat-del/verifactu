@@ -16,6 +16,7 @@ php_files=(
   intranet/alumnes-genera-factura-abans-pagar.php
   intranet/SifInvoiceBeforePaymentAccess.php
   intranet/SifInternalDocumentClient.php
+  intranet/tests/test-uc004-access-document-client.php
   intranet/ajax/alumnes/sifFacturaAbansPagar.php
   intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
   intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
@@ -25,6 +26,7 @@ for file in "${php_files[@]}"; do
   php -l "$file"
 done
 
+php intranet/tests/test-uc004-access-document-client.php
 node --check intranet/js/alumnes-genera-factura-abans-pagar.js
 node --check intranet/tests/test-uc004-p06-browser.cjs
 node intranet/tests/test-uc004-p06-browser.cjs
