@@ -79,12 +79,9 @@ try {
             new UuidGenerator()
         ),
         new LegacyPrismaStudentPriceSnapshotResolver(),
-        null,
-        null,
-        null,
-        new LegacyUsocPriceSnapshotResolver(),
-        new LegacyUsocInvoicePayloadBuilder(),
-        new UsocCommercialStager(new UuidGenerator())
+        usocPrices: new LegacyUsocPriceSnapshotResolver(),
+        usocPayloads: new LegacyUsocInvoicePayloadBuilder(),
+        usocCommercialStager: new UsocCommercialStager(new UuidGenerator())
     );
 
     JsonResponse::send([

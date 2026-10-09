@@ -55,6 +55,10 @@ $checks = [
     'php_openssl' => extension_loaded('openssl'),
     'environment_not_production' => in_array($env, ['test', 'preproduction'], true),
     'core_preflight_script_present' => is_file($baseDir . '/scripts/preflight-sif.php'),
+    'invoice_issue_preflight_present' => is_file($baseDir . '/scripts/preflight-invoice-issue.php'),
+    'invoice_issue_preproduction_verifier_present' => is_file(
+        $baseDir . '/scripts/verify-invoice-issue-preproduction.php'
+    ),
     'tests_runner_present' => is_file($baseDir . '/tests/run-tests.php'),
     'migrations_runner_present' => is_file($baseDir . '/scripts/run-migrations.php'),
     'sif_database_configured' => (string) ($config['db']['dsn'] ?? '') !== '',

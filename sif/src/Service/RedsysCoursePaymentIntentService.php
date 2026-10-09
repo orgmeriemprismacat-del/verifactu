@@ -12,12 +12,12 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 final class RedsysCoursePaymentIntentService
 {
     private CoursePaymentCommercialStager $commercialStager;
-    private RedsysPaymentIntentRepository $intentRecords;
-    private RedsysNotificationRepository $notifications;
     private ?LegacyUsocPriceSnapshotResolver $usocPrices;
     private ?LegacyUsocInvoicePayloadBuilder $usocPayloads;
     private ?UsocCommercialStager $usocCommercialStager;
     private CommercialOperationRepository $commercialOperations;
+    private RedsysPaymentIntentRepository $intentRecords;
+    private RedsysNotificationRepository $notifications;
 
     public function __construct(
         private LegacyCourseSnapshotRepository $legacySnapshots,
@@ -40,7 +40,8 @@ final class RedsysCoursePaymentIntentService
         $this->usocPrices = $usocPrices;
         $this->usocPayloads = $usocPayloads;
         $this->usocCommercialStager = $usocCommercialStager;
-        $this->commercialOperations = $commercialOperations ?? new CommercialOperationRepository();
+        $this->commercialOperations = $commercialOperations
+            ?? new CommercialOperationRepository();
     }
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
@@ -84,17 +85,9 @@ final class RedsysCoursePaymentIntentService
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
             return $this->createUsocIntent(
-                $sifDb,
-                $legacyDb,
-                $context,
-                $idpag,
-                $terminal,
-                $this->dsOrder($requestedDsOrder),
-                $fractional,
-                $paidCents,
-                $pendingCents,
-                $requestedCents,
-                $input
+                $sifDb, $legacyDb, $context, $idpag, $terminal,
+                $this->dsOrder($requestedDsOrder), $fractional,
+                $paidCents, $pendingCents, $requestedCents, $input
             );
         }
 
@@ -244,6 +237,77 @@ final class RedsysCoursePaymentIntentService
             }
             throw $exception;
         }
+    }
+
+    private function existingIntentResult(
+        \PDO $db,
+        ?array $intent,
+        string $requestedDsOrder,
+        int $idpag,
+        int $inscriptionId,
+        string $amount,
+        string $terminal,
+        array $staged
+    ): array {
+        if ($intent === null) {
+            throw SifException::conflict(
+                'Course commercial operation references a missing Redsys intent'
+            );
+        }
+
+        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
+        if ($requestedDsOrder !== '' && !hash_equals($dsOrder, $requestedDsOrder)) {
+            throw SifException::conflict(
+                'Course payment event is already linked to another Redsys order'
+            );
+        }
+
+        $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
+            && (string) ($intent['SOURCE_TYPE'] ?? '') === 'CURS'
+            && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
+            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
+            && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
+            && (string) ($intent['TERMINAL'] ?? '') === $terminal;
+        if (!$matches) {
+            throw SifException::conflict(
+                'Existing Redsys intent conflicts with the staged course payment event'
+            );
+        }
+
+        // Reuse is safe only while the original intent is still pending.
+        // A failed/cancelled/completed intent without a local notification must
+        // never be returned as a fresh checkout. Reconciliation comes first.
+        if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
+            throw SifException::conflict(
+                'Course payment intent is not pending and requires reconciliation before retry'
+            );
+        }
+
+        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        if ($notification !== null) {
+            throw SifException::conflict(
+                'Course payment event already has a Redsys callback and requires reconciliation'
+            );
+        }
+
+        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($expiresAt !== '') {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+                throw SifException::conflict(
+                    'Course payment intent expired and requires reconciliation before retry'
+                );
+            }
+        }
+
+        return [
+            'uuid_intent' => (string) $intent['UUID_INTENT'],
+            'ds_order' => $dsOrder,
+            'status' => (string) ($intent['STATUS'] ?? 'PENDING'),
+            'idempotency_reused' => true,
+            'uuid_operation' => (string) $staged['uuid_operation'],
+            'uuid_operation_line' => (string) $staged['uuid_operation_line'],
+        ];
     }
 
     private function createUsocIntent(
@@ -436,7 +500,7 @@ final class RedsysCoursePaymentIntentService
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
             && (string) ($intent['SOURCE_TYPE'] ?? '') === 'USOC_ALUMNE'
             && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
-            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
+            && number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') === $amount
             && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
             && (string) ($intent['TERMINAL'] ?? '') === $terminal;
 
@@ -446,7 +510,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $storedSnapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        $storedSnapshot = json_decode(
+            (string) ($intent['SNAPSHOT_JSON'] ?? ''),
+            true
+        );
         if (!is_array($storedSnapshot)
             || $this->canonicalJson($storedSnapshot) !== $this->canonicalJson($snapshot)
         ) {
@@ -465,7 +532,9 @@ final class RedsysCoursePaymentIntentService
             );
         }
         if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
-            throw SifException::conflict('Existing USOC Redsys intent is not pending');
+            throw SifException::conflict(
+                'Existing USOC Redsys intent is not pending'
+            );
         }
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
@@ -490,8 +559,10 @@ final class RedsysCoursePaymentIntentService
 
     private function canonicalJson(array $value): string
     {
+        $normalized = $this->canonicalize($value);
+
         return json_encode(
-            $this->canonicalize($value),
+            $normalized,
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
     }
@@ -521,68 +592,6 @@ final class RedsysCoursePaymentIntentService
         }
 
         return true;
-    }
-
-    private function existingIntentResult(
-        \PDO $db,
-        ?array $intent,
-        string $requestedDsOrder,
-        int $idpag,
-        int $inscriptionId,
-        string $amount,
-        string $terminal,
-        array $staged
-    ): array {
-        if ($intent === null) {
-            throw SifException::conflict(
-                'Course commercial operation references a missing Redsys intent'
-            );
-        }
-
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($requestedDsOrder !== '' && !hash_equals($dsOrder, $requestedDsOrder)) {
-            throw SifException::conflict(
-                'Course payment event is already linked to another Redsys order'
-            );
-        }
-
-        $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
-            && (string) ($intent['SOURCE_TYPE'] ?? '') === 'CURS'
-            && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
-            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
-            && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
-            && (string) ($intent['TERMINAL'] ?? '') === $terminal;
-        if (!$matches) {
-            throw SifException::conflict(
-                'Existing Redsys intent conflicts with the staged course payment event'
-            );
-        }
-
-        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
-        if ($notification !== null) {
-            throw SifException::conflict(
-                'Course payment event already has a Redsys callback and requires reconciliation'
-            );
-        }
-
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
-                throw SifException::conflict(
-                    'Course payment intent expired and requires reconciliation before retry'
-                );
-            }
-        }
-
-        return [
-            'uuid_intent' => (string) $intent['UUID_INTENT'],
-            'ds_order' => $dsOrder,
-            'status' => (string) ($intent['STATUS'] ?? 'PENDING'),
-            'idempotency_reused' => true,
-            'uuid_operation' => (string) $staged['uuid_operation'],
-            'uuid_operation_line' => (string) $staged['uuid_operation_line'],
-        ];
     }
 
     private function dsOrder(string $requested): string

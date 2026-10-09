@@ -57,6 +57,15 @@ try {
         throw SifException::forbidden('PAYMENT_CHANNEL role is required');
     }
 
+    // The endpoint must respect the same cutover gate as the web checkout.
+    // An authenticated client alone must not activate the new fiscal circuit.
+    if (!filter_var(
+        getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
+        FILTER_VALIDATE_BOOLEAN
+    )) {
+        throw SifException::conflict('Redsys group cutover is not enabled');
+    }
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
