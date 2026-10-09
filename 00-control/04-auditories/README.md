@@ -8,3 +8,7 @@ Fotografies datades de revisió, font concreta, SHA, abast, troballes i límits 
 - [Instrucció de xat reutilitzable per cada UC](instruccio-xat-uc-2026-10-09.md).
 
 Les fitxes i UML d'una UC es desen a `documentacio/04-casos-us/UC-XXX/`; aquesta carpeta de control conserva la norma comuna i els inventaris transversals.
+
+## Fotografies de PR i integracions
+
+- [32 PR obertes contra `main` — triatge per SHA del 09/10/2026](pr-obertes-main-2026-10-09.md). La comparació no equival a revisió semàntica completa ni a permís de fusió.
