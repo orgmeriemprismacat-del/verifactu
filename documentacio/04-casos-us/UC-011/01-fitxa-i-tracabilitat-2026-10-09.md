@@ -35,7 +35,7 @@
 | A-09 | `/alumnes/factura/`: cercar/consultar | `codi-drive/intranet-actual/js/alumnes-factura.js:245–283` via `alumnes/sifFactures.php` | Consulta UC-007 SIF-first / fallback; **no executa UC-011** | CÒPIA CONTRAST, NO PROD |
 | A-10 | Formulari factura: guardar | `original/intranet/js/alumnes-factura.js:360–380` → `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php:17–28` | Mutació legacy via GET | **ORIGINAL**, no acreditar desplegament |
 | A-11 | Modal anul·lació | `original/intranet/ajax/alumnes/anularFactura_Factures.php:17–20` | Mutació legacy via GET | **ORIGINAL**, no acreditar desplegament |
-| A-12 | Claim `legacy_id` | `HistoricalInvoiceLegacyCoverageRepository::claim/findClaim`; migració `historical_invoice_legacy_coverage` | UNIQ(\`SOURCE_TYPE\`,\`SOURCE_ID\`) i FK a `factura` | **només #222** |
+| A-12 | Claim `legacy_id` | `HistoricalInvoiceLegacyCoverageRepository::claim/findClaim`; migració `historical_invoice_legacy_coverage` | UNIQUE (SOURCE_TYPE, SOURCE_ID) i FK a `factura` | **només #222** |
 | A-13 | Preflight per candidat | `HistoricalInvoiceCandidatePreflightService::check`; factory builder emissor | Contrasta idempotència, font, `E_FACT`, emissor | **només #222** |
 | A-14 | Importació productiva | CLI process candidat + `InternalApiAuthenticator`, `HistoricalInvoicePreflightEvidenceVerifier`, `HistoricalInvoiceProductionGate` | Preflight SHA-256, actor/rol signat, anti-replay, release/lot | **només #222**, deshabilitat per defecte |
 | A-15 | Reconciliació material i custòdia governada | `HistoricalInvoiceMaterialEvidenceVerifier`; `HistoricalInvoiceReconciliationEvidenceVerifier`; `HistoricalInvoiceCustodyProductionGate` | Inventari material/bytes originals i prova `fully_reconciled` | **només #222**, evidència real pendent |
@@ -82,6 +82,6 @@ Vegeu [UML U-01–U-07](02-uml-actual-final-2026-10-09.md). `PROVAT` significa h
 - **Provat:** només consta la presència de suites i les metadades de CI; no s'ha executat cap prova nova en aquest tall.
 - **Verificat:** existència de fitxers/metadades/blobs i coherència estàtica del perímetre revisat. **NO VERIFICAT** el resultat MySQL/E2E.
 - **Desplegat:** **NO VERIFICAT**.
-- **Pendent crític:** portar #222 per talls coherents sobre `main` recent, validar migració/backfill, tests amb runner real, inventari real, preflight `sif_pre`, custòdia original, criteri single-issuer, cut-over, autorizació productiva i `fully_reconciled`. **NO-GO PROD**.
+- **Pendent crític:** portar #222 per talls coherents sobre `main` recent, validar migració/backfill, tests amb runner real, inventari real, preflight `sif_pre`, custòdia original, criteri single-issuer, cut-over, autorització productiva i `fully_reconciled`. **NO-GO PROD**.
 
 No moure cap executable ni fusionar #222 com a paquet fins complir els criteris. El lliurament d'aquest PR documental és **APTE PER REVISIÓ**, no la certificació de la UC.
