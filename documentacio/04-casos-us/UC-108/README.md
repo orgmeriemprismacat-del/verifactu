@@ -27,3 +27,6 @@
 7. 06-frontera-transaccional-i-proves-2026-10-09.md — frontera TX i bloqueig opac persona+tastet, 22 checks amb fake DB i gates per integrar MySQL real.
 
 **Mòdul nou:** web/Uc108AtomicEnrollment.php i tests/uc108_atomic_enrollment_test.php. Runner canònic backend ampliat (validació 20 + parser 21 + frontera TX 22 = 63 assercions previstes; el conjunt s'ha de verificar en checkout/CI). No hi ha cap endpoint mutador connectat ni test de dues connexions MySQL.
+
+
+8. 07-contracte-ruta-real-post-2026-10-09.md — correcció de regressió en el parser POST: el JS envia `/tastets/{slug}`, no `/inscripcions/tastets/{slug}`; 24/24 proves PHP i 11/11 checks JS.

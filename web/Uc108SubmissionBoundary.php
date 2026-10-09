@@ -19,7 +19,7 @@ final class Uc108SubmissionBoundary {
 
         $route = isset($post['url']) && is_string($post['url']) ? trim($post['url']) : '';
         $matches = [];
-        if ($route !== '' && preg_match('~\A/inscripcions/tastets/([a-z0-9][a-z0-9-]{0,98})/?\z~D', $route, $matches) !== 1) {
+        if ($route !== '' && preg_match('~\A/tastets/([a-z0-9][a-z0-9-]{0,98})/?\z~D', $route, $matches) !== 1) {
             $errors[] = 'INVALID_ROUTE';
         }
 

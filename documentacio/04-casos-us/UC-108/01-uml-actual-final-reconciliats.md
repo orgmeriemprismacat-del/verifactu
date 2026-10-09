@@ -242,3 +242,8 @@ S'ha incorporat Uc108SubmissionBoundary::parse(method, post) a web/Uc108Submissi
 ## 12. Tall de bloqueig/transacció separat — B04 (09/10/2026)
 
 S'ha afegit `web/Uc108AtomicEnrollment.php` amb `lockName()` i `run()`. Té contracte de `ConnexioBBDDSTMT` per a `reserveNamedLock`, `beginTransaction`, `commitTransaction`, `rollbackTransaction` i `releaseNamedLock`. SHA font `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`. No instància la connexió ni invoca SQL, SMTP o Moodle. Les 22 comprovacions unitàries amb fake DB estan provades, però **no** demostren serialització MySQL ni unicitat B04. No canviar els diagrames ACTUAL de l'endpoint legacy. UML de classes, seqüència FINAL i activitat d'error: `06-frontera-transaccional-i-proves-2026-10-09.md`.
+
+
+## 13. Correcció de contracte de ruta JS/POST (09/10/2026)
+
+A la seqüència DESENVOLUPAT de P-TAS-03, `window.location.pathname=/inscripcions/tastets/{slug}` es transforma en `urlPagina=/tastets/{slug}` pel JS (`vectUrlPagina[2]/[3]`). `Uc108SubmissionBoundary::parse()` ha de validar aquesta **ruta abreujada** i després derivar `tastetRoute=/tastets/{slug}`. El parser de #319 era incompatible amb el frontend i s'ha corregit amb proves PHP 24/24 i comprovació estàtica JS 11/11; vegeu fitxa `07-contracte-ruta-real-post-2026-10-09.md`. El handler actual no invoca encara el parser; la seqüència ACTUAL de producció continua no verificada.

@@ -1,5 +1,8 @@
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
+> **Tall complementari 09/10/2026, posterior a #329 i #332:** [PR #334](https://github.com/orgmeriemprismacat-del/verifactu/pull/334) fusionada a `main` (`c87108f8420071bd2427594c2cd5c130f2c3378e`): `InternalFiscalCorrectionScopeResolver` separat del rol UC-005, 7/7 proves ASCII locals amb shim temporal de mbstring (no substitueix CI). [PR #348](https://github.com/orgmeriemprismacat-del/verifactu/pull/348) és **DRAFT NO MERGE**: productor UC-074, endpoint HMAC desactivat, binding estricte de font/política/entorn al resolver i guard transaccional `FOR UPDATE` abans del commit. 18 + 17 verificacions **estàtiques** en diferents talls, **cap** test PHP/MySQL/HTTP/E2E real del productor; CI continua sense evidència d'execució (`failure`, `steps=[]`). #218 encara oberta com a procedència, **no fusionar en bloc**. Producció NO-GO.
+
+
 > **Actualització posterior al tall original (09/10/2026):** la PR [#329](https://github.com/orgmeriemprismacat-del/verifactu/pull/329) s'ha fusionat a `main` (merge `10c2e42ec0089e4acffe1a8b24fa1a18a5ccbd09`). Els guards purs `FiscalRectificationTypeCompatibility`, `FiscalCorrectionSourceGuard` i `FiscalCorrectionSourceFingerprint` i els seus tests ja existeixen a `sif/`. **No estan cablejats** al classificador UC-074, al resolver transaccional ni al worker AEAT. Runner unitari amb fitxers byte-idèntics: **19/19 PASS local** (PHP 8.4.24); CI GitHub **NO VERIFICADA** (`failure`, `steps=[]`), MySQL/E2E/PRE i producció NO VERIFICATS. El contingut històric de sota descriu el tall anterior de `main`, no un estat de producció posterior. Evidència: [lot fiscal 1](04-lot-guards-fiscals-2026-10-09.md).
 
 
@@ -23,6 +26,9 @@
 1. [01-fitxa-auditoria-traçabilitat.md](01-fitxa-auditoria-tracabilitat.md): fitxa funcional, quatre estats, actors, interfícies, API, BD, fitxers/SHAs, riscos, criteris.
 2. [02-uml-actual-final.md](02-uml-actual-final.md): cas d'ús, classes, seqüència, activitats, estats i components; models MAIN i FINAL clarament diferenciats.
 3. [03-reconciliacio-pr218-i-proves.md](03-reconciliacio-pr218-i-proves.md): matriu d'extracció, conflictes, CI, 13 controls estàtics, proves i gates de merge.
+4. [04-lot-guards-fiscals-2026-10-09.md](04-lot-guards-fiscals-2026-10-09.md): tres guards purament funcionals ja fusionats a main per PR #329 i proves locals.
+5. [05-uc074-gate-rols-2026-10-09.md](05-uc074-gate-rols-2026-10-09.md): porta independent de rols humans de #334, resultat de proves i limitació mbstring.
+6. [PR #348 — productor UC-074 candidat](https://github.com/orgmeriemprismacat-del/verifactu/pull/348): el fitxer 06 i el codi executable estan **només en branca DRAFT**, no a main.
 
 ## Documents històrics que NO s'han de copiar cegament
 
