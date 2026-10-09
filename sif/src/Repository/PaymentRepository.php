@@ -57,22 +57,34 @@ final class PaymentRepository
 
         $existing = null;
         foreach ($receipts as $receipt) {
-            $sql = 'SELECT pt.*
+            $claimKeys = $receipt['aliases'] ?? [$receipt['key']];
+            $marks = implode(', ', array_fill(0, count($claimKeys), '?'));
+            $sql = "SELECT DISTINCT pt.*
                     FROM payment_external_receipt_claim c
                     INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = c.UUID_PAYMENT
-                    WHERE c.RECEIPT_KEY = ?';
+                    WHERE c.RECEIPT_KEY IN ({$marks})
+                    ORDER BY pt.ID
+                    LIMIT 2";
             if ($forUpdate) {
                 $sql .= ' FOR UPDATE';
             }
 
             $stmt = $db->prepare($sql);
-            $stmt->execute([$receipt['key']]);
-            $matched = $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+            $stmt->execute($claimKeys);
+            $claimedRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($claimedRows) > 1) {
+                throw SifException::conflict(
+                    'External receipt aliases point to different payment transactions'
+                );
+            }
+            $matched = $claimedRows[0] ?? null;
 
             if ($matched === null) {
-                $column = $receipt['type'] === 'DS_ORDER'
-                    ? 'DS_ORDER'
-                    : 'REFERENCIA_BANCARIA';
+                $column = match ($receipt['type']) {
+                    'DS_ORDER' => 'DS_ORDER',
+                    'PROVIDER_REF' => 'PROVIDER_REF',
+                    default => 'REFERENCIA_BANCARIA',
+                };
                 $sql = "SELECT * FROM payment_transaction
                         WHERE {$column} = ?
                         ORDER BY ID ASC
@@ -244,22 +256,27 @@ final class PaymentRepository
         string $uuidPayment
     ): void {
         foreach ($this->externalReceipts($payload) as $receipt) {
+            $claimKeys = $receipt['aliases'] ?? [$receipt['key']];
+            $marks = implode(', ', array_fill(0, count($claimKeys), '?'));
             $existingStmt = $db->prepare(
-                'SELECT UUID_PAYMENT
+                "SELECT UUID_PAYMENT
                  FROM payment_external_receipt_claim
-                 WHERE RECEIPT_KEY = ?
-                 FOR UPDATE'
+                 WHERE RECEIPT_KEY IN ({$marks})
+                 FOR UPDATE"
             );
-            $existingStmt->execute([$receipt['key']]);
-            $claimedPayment = $existingStmt->fetchColumn();
+            $existingStmt->execute($claimKeys);
+            $claimedRows = $existingStmt->fetchAll(\PDO::FETCH_COLUMN);
 
-            if ($claimedPayment !== false) {
-                if ((string) $claimedPayment !== $uuidPayment) {
-                    throw SifException::conflict(
-                        'External receipt is already claimed by another payment'
-                    );
+            if ($claimedRows !== []) {
+                foreach ($claimedRows as $claimedPayment) {
+                    if ((string) $claimedPayment !== $uuidPayment) {
+                        throw SifException::conflict(
+                            'External receipt is already claimed by another payment'
+                        );
+                    }
                 }
 
+                // Preserve historical receipt claims instead of duplicating aliases.
                 continue;
             }
 
@@ -284,16 +301,31 @@ final class PaymentRepository
         if ($dsOrder !== '') {
             $receipts[] = [
                 'key' => 'DS_ORDER|' . $dsOrder,
+                'aliases' => ['DS_ORDER|' . $dsOrder],
                 'type' => 'DS_ORDER',
                 'value' => $dsOrder,
+            ];
+        }
+
+        $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
+        if ($providerRef !== '') {
+            $receipts[] = [
+                'key' => 'PROVIDER_REF|' . $providerRef,
+                'aliases' => ['PROVIDER_REF|' . $providerRef],
+                'type' => 'PROVIDER_REF',
+                'value' => $providerRef,
             ];
         }
 
         $reference = trim((string) ($payload['reference'] ?? ''));
         if ($reference !== '') {
             $receipts[] = [
-                'key' => 'BANK_REF|' . $reference,
-                'type' => 'BANK_REF',
+                'key' => 'BANK_REFERENCE|' . $reference,
+                'aliases' => [
+                    'BANK_REFERENCE|' . $reference,
+                    'BANK_REF|' . $reference,
+                ],
+                'type' => 'BANK_REFERENCE',
                 'value' => $reference,
             ];
         }
@@ -305,9 +337,11 @@ final class PaymentRepository
         array $receipt,
         array $payment
     ): void {
-        $column = $receipt['type'] === 'DS_ORDER'
-            ? 'DS_ORDER'
-            : 'REFERENCIA_BANCARIA';
+        $column = match ($receipt['type']) {
+            'DS_ORDER' => 'DS_ORDER',
+            'PROVIDER_REF' => 'PROVIDER_REF',
+            default => 'REFERENCIA_BANCARIA',
+        };
         $stored = trim((string) ($payment[$column] ?? ''));
         if ($stored !== '' && $stored !== (string) $receipt['value']) {
             throw SifException::conflict(
