@@ -541,13 +541,23 @@ requestMain.done(function (message) {
         const data = new FormData();
         data.append('fitxer-tpv', input.files[0]);
 
+        const csrfToken = sifCsrfToken();
+        if (!csrfToken) {
+            sifShowError('Token CSRF de pagaments absent.');
+            return false;
+        }
+
         $.ajax({
             url: path + "alumnes/analitzarFitxerTPV.php",
             method: "POST",
             contentType: false,
             data: data,
             dataType: "json",
-            processData: false
+            processData: false,
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "X-CSRF-Token": csrfToken
+            }
         }).done(renderReconciliation).fail(function (xhr) {
             const response = xhr.responseJSON || {};
             sifShowError(response.error || "No s'ha pogut conciliar el fitxer TPV.");
