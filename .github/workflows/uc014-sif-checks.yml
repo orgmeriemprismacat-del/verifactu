@@ -15,7 +15,11 @@ on:
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
       - "documentacio/06-fitxes-funcionals/uc-014.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md"
       - "documentacio/07-uml-integrat/uc-014-*"
+      - "documentacio-pendent-validacio/07-uml-integrat/uc-014-*"
+      - "documentacio/04-casos-us/UC-014/**"
+      - "documentacio/05-proves-i-evidencies/UC-014/**"
       - ".github/workflows/uc014-sif-checks.yml"
   push:
     branches:
@@ -31,7 +35,11 @@ on:
       - "codi-drive/web-actual/respostaKoPagamentAutomatic.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
       - "documentacio/06-fitxes-funcionals/uc-014.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md"
       - "documentacio/07-uml-integrat/uc-014-*"
+      - "documentacio-pendent-validacio/07-uml-integrat/uc-014-*"
+      - "documentacio/04-casos-us/UC-014/**"
+      - "documentacio/05-proves-i-evidencies/UC-014/**"
       - ".github/workflows/uc014-sif-checks.yml"
   workflow_dispatch:
 
