@@ -60,7 +60,7 @@ final class FiscalCorrectionDecisionRepository
 
         $statement = $db->prepare(
             'SELECT UUID_EVENT, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
-                    REASON_CODE, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
+                    REASON_CODE, SOURCE_ENVIRONMENT, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT
              FROM sif_audit_event
              WHERE UUID_EVENT = ?
              LIMIT 1'
