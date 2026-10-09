@@ -49,6 +49,12 @@ Els casos T006-19…T006-30 figuren a `04-p1-vinculacio-factura-desti.md` i `05-
 
 **Evidència actual:** PR #303 fusionada només com a documentació. La PR #312 continua apilada i DRAFT (diff net 2 fitxers), sense execució acreditada. La matriu **no** marca cap prova nova com a passada.
 
+### Ampliació 09/10/2026 · handshake de reserva destí (PR #361)
+
+Les proves **T006-33…T006-38** es defineixen íntegrament a [06-reserva-desti-pre-commit-economic.md](06-reserva-desti-pre-commit-economic.md). Resum: cap economia sense target SIF reservat, reassignació de target prohibida, comprovació dels camps legacy i indicador d'inactivitat, tancament acadèmic sense economia també protegit, exclusió de dos events sobre un mateix target, i recuperació després de fallada o retards de xarxa entre BD web/SIF/Moodle. La suite candidat inclou nous mètodes `CourseChangeCommandServiceTest` i verificació estàtica del flux legacy, però **cap execució MySQL/CI/E2E acreditada**.
+
+**Registre cumulatiu:** 38 escenaris numerats T006-01…T006-38 (18 a la matriu original + 12 als dos fitxers P1/P03 + 2 al catàleg de binding fiscal + 6 a la reserva de destí). És catàleg de proves, no 38 passes. `main` només incorpora documentació; la funcionalitat resta en #217 + #312 + #361, totes tres DRAFT i sense merge.
+
 ## 3. Com registrar evidències abans d'aprovar
 
 Conservar per cada prova: ID, entorn (unit/local/Test/PRE/PROD), SHA exacta del repositori, versions PHP/MySQL, fixtures anonimitzats, ordre/comanda reproduïble, data i hora amb zona, resultat esperat/real, log o artefacte redaccionat, autor/validador i incidències. Separar test local superat d'estat CI i d'acceptació PRE. No incloure secrets, dades personals ni credencials.

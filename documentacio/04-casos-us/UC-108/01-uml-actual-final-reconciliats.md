@@ -247,3 +247,8 @@ S'ha afegit `web/Uc108AtomicEnrollment.php` amb `lockName()` i `run()`. Té cont
 ## 13. Correcció de contracte de ruta JS/POST (09/10/2026)
 
 A la seqüència DESENVOLUPAT de P-TAS-03, `window.location.pathname=/inscripcions/tastets/{slug}` es transforma en `urlPagina=/tastets/{slug}` pel JS (`vectUrlPagina[2]/[3]`). `Uc108SubmissionBoundary::parse()` ha de validar aquesta **ruta abreujada** i després derivar `tastetRoute=/tastets/{slug}`. El parser de #319 era incompatible amb el frontend i s'ha corregit amb proves PHP 24/24 i comprovació estàtica JS 11/11; vegeu fitxa `07-contracte-ruta-real-post-2026-10-09.md`. El handler actual no invoca encara el parser; la seqüència ACTUAL de producció continua no verificada.
+
+
+## 14. Gate de metadades MySQL abans del SQL adapter (09/10/2026)
+
+La classe DESENVOLUPADA `Uc108LegacySchemaReadiness` no participa en el flux de POST ni modifica dades; un CLI separat consulta exclusivament INFORMATION_SCHEMA i invoca `evaluate(tables, columns, indexes)`. Els diagrames de classes/seqüència d'aquesta precondició read-only es documenten a `08-inventari-esquema-legacy-readonly-2026-10-09.md`. `Uc108AtomicEnrollment` continua pendent d'adaptador SQL i prova de concurrència real. La vista FINAL incorpora el gate de DDL abans del desplegament; no s'afegeix cap aresta a la seqüència ACTUAL del navegador.
