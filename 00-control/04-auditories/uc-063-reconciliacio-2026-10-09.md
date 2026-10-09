@@ -61,3 +61,10 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - GitHub Actions sobre aquest merge ha reportat **7 checks failed**; logs i passos no accessibles en les consultes anteriors. Causa NO VERIFICADA; cap prova PHP/MySQL/E2E acreditada. En l'entorn de treball s'ha confirmat PHP 8.4 però **sense drivers PDO**, per tant no és possible fer aquí l'execució MySQL de T04/T05.
 - **Troballa creuada #240:** `intents/create.php` de main inclou dispatch PACK, però la versió a PR #240 només manté GRUP i perd PACK. S'ha registrat el bloqueig de regressió al fil de #240. També canvia la signatura del servei GRUP entre main i #240. No modificar el codi d'UC-016 des d'UC-063.
 - Pendents reals: prova T04/T05 amb MySQL local `sif_test*`, prova per canal (sobretot PACK i GRUP), CI verificable, paritat d'entorns, acceptació E2E i revalidació de `main` abans de qualsevol merge.
+
+## Ampliació de proves i evidències — 2026-10-09
+
+- Noves proves **driver-free** a `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` (4 escenaris d'errors PDO, replay coherent i conflicte) i runner `sif/tests/run-uc063-offline.php`. Són complements als tests reals T04/T05 amb dues connexions MySQL.
+- Sintaxi `php -l` dels dos nous fitxers: **PASS en còpia local equivalent**. No confondre-ho amb l'execució de tests del repositori: **NO EXECUTATS**.
+- Entorn aïllat local: PHP 8.4 amb extensió PDO, però **sense `pdo_mysql`** ni MySQL instal·lat; no s'ha realitzat cap mutació de base de dades ni s'ha executat el runner destructiu SIF.
+- Canvis només a la branca PR #293; pendent verificar resultats runner unitari i integració InnoDB, CI i regressions entre UC. Conservar PR DRAFT, no desplegar.
