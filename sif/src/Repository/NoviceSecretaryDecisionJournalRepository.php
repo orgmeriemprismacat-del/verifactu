@@ -332,10 +332,13 @@ final class NoviceSecretaryDecisionJournalRepository
         $sifRows = $this->many(
             $sifDb,
             "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_CODE, op.PRODUCT_TYPE,
-                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS
+                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                    dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY
              FROM commercial_operation op
              JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
                AND dv.DISCOUNT_TYPE = 'NOVICE_TEACHER'
+             JOIN commercial_operation_party cp ON cp.UUID_OPERATION = op.UUID_OPERATION
+               AND cp.PARTY_ROLE = 'PARTICIPANT'
              WHERE op.UUID_OPERATION = ? FOR UPDATE",
             [(string) $row['UUID_OPERATION']]
         );
@@ -348,6 +351,8 @@ final class NoviceSecretaryDecisionJournalRepository
                 'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
             ], true)
             || (string) $sifRows[0]['DECISION_STATUS'] !== $expected
+            || trim((string) $sifRows[0]['PARTY_KEY']) === ''
+            || (string) $sifRows[0]['PARTY_KEY'] !== (string) $sifRows[0]['SUBJECT_PARTY_KEY']
         ) {
             throw SifException::conflict('SIF has not projected the same JASOM decision.');
         }
