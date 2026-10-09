@@ -253,6 +253,8 @@ final class PaymentRepository
         if ($reference !== '') {
             return [
                 'key' => 'BANK_REFERENCE|' . $reference,
+                // BANK_REF is the historical key emitted before the
+                // BANK_REFERENCE contract was standardised.
                 'aliases' => [
                     'BANK_REFERENCE|' . $reference,
                     'BANK_REF|' . $reference,
