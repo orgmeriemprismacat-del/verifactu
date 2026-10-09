@@ -30,6 +30,17 @@ try {
         $intranet,
         '/alumnes/pagaments/'
     );
+    // A TPV reconciliation may persist SIF reconciliation state. Require
+    // the same workspace CSRF boundary as the payment mutation endpoint.
+    $csrfSession = trim((string) ($_SESSION['csrf_alumnes_pagaments'] ?? ''));
+    $csrfReceived = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    if ($csrfSession === ''
+        || $csrfReceived === ''
+        || !hash_equals($csrfSession, $csrfReceived)
+    ) {
+        throw new RuntimeException('Token CSRF de pagaments no vàlid', 403);
+    }
+
     [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
 
     $file = $_FILES['fitxer-tpv'] ?? null;
