@@ -56,3 +56,8 @@ Branca `audit/uc-108-atomic-enrollment-2026-10-09` sobre `main@2235b2d2f86e69602
 ## Incidència de contracte real JS/PHP (09/10/2026)
 
 La promoció de #319 contenia una hipòtesi incorrecta: acceptava només `/inscripcions/tastets/{slug}` mentre el JS de #310 envia `/tastets/{slug}` després de transformar `vectUrlPagina[2]/[3]`. Branca `fix/uc-108-route-contract-2026-10-09`: s'ha corregit el parser de `web/` (blob `ff77d26e87efeefc0ff18970228afb01a2897677`), test 24/24 (blob `880449351c8a7fdb8453ea7c9099fd743713ba39`) i test JS 11/11 (blob `20bf45cdd99011cf5ac196030c7cdf26e88a3805`). PHP 8.4: hashes git locals idèntics als blobs remots, 3 lints OK i 24/24 assertions. El contracte real queda provat aïlladament; **cap endpoint PHP, BD, SMTP, Moodle o producció verificat**. Vegeu `documentacio/04-casos-us/UC-108/07-contracte-ruta-real-post-2026-10-09.md`.
+
+
+## Tall preflight real MySQL preparat (09/10/2026)
+
+Branca `audit/uc-108-legacy-schema-readiness-2026-10-09` sobre main@89e3341338cf867b220754b5c4e20081ab60bf1a. `web/Uc108LegacySchemaReadiness.php` SHA `b93f51a416f1f1831a58aa8de291ef18d4ca7260`, `web/tools/uc108_schema_inventory.php` SHA `bb4e8bf6db219ef27c31ccbfeae196cdf59ce193`, test `web/tests/uc108_schema_readiness_test.php` SHA `166fc86fd3246a80d6aeab1a381b744fc1ba09f1`. 3/3 lints PHP 8.4 i **13/13** tests simulats. L'eina refusa execució sense ACK=READ_ONLY i/o configuració DB, consultes només INFORMATION_SCHEMA, no dades de persones/DDL. Runner UC-108 ampliat. **No** s'ha connectat a BD real. Semàfor NO-GO fins a DDL i índexs acreditats, adapter SQL, concurrència i política UC-125/SMTP. Referència: fitxa 08.
