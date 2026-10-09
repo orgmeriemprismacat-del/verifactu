@@ -64,3 +64,10 @@ La classe de prova nova `sif/tests/Unit/AeatSubmissionLedgerContextTest.php` s'h
 L'execució GitHub Actions [#37927927400](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37927927400) (`UC-009 AEAT ledger pure checks`) ha acabat amb `failure` però el job `uc009-ledger-pure` ha retornat `steps=null`; per tant **no** s'han executat ni `php -l` ni les proves de la suite d'aquell workflow. No classificar-la com a prova funcional fallida.
 
 **Proves pendents abans de merge**: executar `php sif/tests/run-uc009-ledger-pure.php` contra les **classes completes** del HEAD, `php sif/tests/run-uc009-tests.php` amb MySQL 8 aïllat i migració `RELEASE_ID`, més verificació del gate fiscal a PRE. `PROD NO-GO`.
+
+
+### Segona verificació aïllada del constructor
+
+Afegida una validació primerenca del context **també quan s'injecta un altre `AeatTransport`**, reutilitzant el constructor pur de `AeatSubmissionAttemptRepository`; així un entorn invàlid o una release inconsistent no pot arribar ni tan sols a adquirir locks.
+
+La versió **exacta** de `AeatSubmissionLedgerContextTest.php` (blob `f43eb97fafce842ab1b678c4f57dbe273f295c49`) s'ha reconstruït i verificat amb `git hash-object` al PHP CLI local. Sintaxi: correcta. Els **3/3 mètodes han passat** amb dobles aïllats del constructor de worker, `SoapTransport`, `AeatReleaseGate` i el validador d'intents. No s'han executat el worker complet, la base MySQL ni cap xarxa. La suite focalitzada del repositori segueix **pendent** i aquest assaig no l'ha de substituir.
