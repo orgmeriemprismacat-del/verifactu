@@ -335,6 +335,13 @@ final class PaymentService
                 'External receipt already exists with different invoice allocation semantics'
             );
         }
+
+        // Persist aliases only after the original economic movement is verified.
+        $this->payments->claimVerifiedExternalReceipts(
+            $db,
+            $payload,
+            (string) ($existing['UUID_PAYMENT'] ?? '')
+        );
     }
 
     private function toCents(string $amount): int
