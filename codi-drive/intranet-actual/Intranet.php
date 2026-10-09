@@ -8769,6 +8769,12 @@ class Intranet
 		$fraccionatInsert = ($sifManaged && $sifPrepareOnly)
 			? 0
 			: $faccionatBD;
+		// Una reserva inactiva SIF no pot heretar l'enllac fiscal
+		// FACT_REL de l'origen. La factura del nou curs s'atribueix
+		// posteriorment pel flux fiscal SIF, mai per copia del legacy.
+		$factRelInsert = ($sifManaged && $sifPrepareOnly)
+			? null
+			: $factRel;
 
 		echo $this->consultesBD_Web["insertRegInscCanvi"]."<br />";
 		echo  $anyC."<br>".$mesC."<br>".$cursC."<br>".$dataInsc."<br>".$nom."<br>
@@ -8782,7 +8788,7 @@ class Intranet
 			$stmt->bind_param("dssssssssssssddsdsdsssssddssddd", $anyC, $mesC, $cursC,
 			$dataInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio,
 			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatInsert, $dataPagInsert,
-			$factRel, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $fraccionatInsert,
+			$factRelInsert, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $fraccionatInsert,
 			$usuari, $inscMailing, $conegut, $idPagBD, $tipusDesc, $validDesc);
 			$apagarC2 = $apagarC + $despesesC;
 			$stmt->execute();
