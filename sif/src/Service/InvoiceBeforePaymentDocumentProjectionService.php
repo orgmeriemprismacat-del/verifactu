@@ -50,19 +50,17 @@ final class InvoiceBeforePaymentDocumentProjectionService
         ];
     }
 
-    public function assertCurrentDownload(array $jobs, int $documentId): void
+    public function assertCurrentDownload(array $documents, array $jobs, int $documentId): void
     {
-        $pdfJob = $this->latestPdfJob($jobs);
-        if ($pdfJob === null) {
-            return;
-        }
-
-        $status = strtoupper((string) ($pdfJob['STATUS'] ?? ''));
-        $latestDocumentId = (int) ($pdfJob['FACTURA_DOCUMENT_ID'] ?? 0);
-
-        if ($status !== 'COMPLETED' || $latestDocumentId !== $documentId) {
+        // No job is not an authorization bypass: fallback PDFs must be the latest
+        // available representation of this invoice, never any older PDF by ID.
+        $projection = $this->project($documents, $jobs);
+        if ($documentId <= 0
+            || ($projection['download_available'] ?? false) !== true
+            || (int) ($projection['document_id'] ?? 0) !== $documentId
+        ) {
             throw \Prisma\Sif\Exception\SifException::conflict(
-                'Requested document is not the current completed UC-004 PDF representation'
+                'Requested document is not the current ready UC-004 PDF representation'
             );
         }
     }
