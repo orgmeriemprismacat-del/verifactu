@@ -9,6 +9,7 @@ Aquest directori recull l'estat verificable de la UC-010 sobre el repositori des
 - `main` contrastat: `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
 - PR [#139](https://github.com/orgmeriemprismacat-del/verifactu/pull/139) — **MERGED**, 2026-10-04, commit `744020befdad20134070acb156fbb102fd536a19`.
 - PR [#165](https://github.com/orgmeriemprismacat-del/verifactu/pull/165) — **MERGED**, 2026-10-04, commit `db2bfbbf0276c21f7827ba6917fbd259b2b80213`.
+- **CI antecedent verificat directament:** [workflow UC-010 run 37240733542](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37240733542), head PR #165 `786bfdf626986af299a3441d52f9c9ad55ce0491`: PHP 8.4, MySQL 8, lints PHP/JS i **29 passed / 0 failed**. Aquesta evidència **no** valida PR #212 ni el `main` posterior.
 - PR [#212](https://github.com/orgmeriemprismacat-del/verifactu/pull/212) — **DRAFT, NO MERGED, mergeable_state=dirty**; head `f0557e789adb3468103e8e7a9a3e2ebfea4b1f31`; base divergida `8beb42d9582febcaacebf6aea1b50a69f8478c92`.
 - Aquesta branca documental, nascuda del `main` indicat, no copia ni substitueix cap fitxer funcional compartit.
 
