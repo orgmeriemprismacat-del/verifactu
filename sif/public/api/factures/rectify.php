@@ -47,6 +47,7 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $rectificationConfig = $config['rectification'] ?? [];
+    $fiscalCorrectionConfig = $config['fiscal_correction'] ?? [];
 
     if (($rectificationConfig['enabled'] ?? false) !== true) {
         throw SifException::forbidden('UC-005 rectification execution is disabled');
@@ -114,7 +115,11 @@ try {
 
     $classification = (new FiscalCorrectionDecisionResolver(
         new FiscalCorrectionDecisionRepository(),
-        new FiscalCorrectionDecisionGuard()
+        new FiscalCorrectionDecisionGuard(),
+        null,
+        (string) ($fiscalCorrectionConfig['policy_version'] ?? ''),
+        (string) ($config['env'] ?? ''),
+        true // Fail closed: UC-074 approval must bind to immutable fiscal source
     ))->resolve(
         $db,
         $classificationEventUuid,
