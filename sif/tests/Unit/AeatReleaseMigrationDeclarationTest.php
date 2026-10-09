@@ -30,7 +30,7 @@ final class AeatReleaseMigrationDeclarationTest
             $sql
         );
         foreach (['DROP ', 'TRUNCATE ', 'DELETE ', 'UPDATE aeat_submission_attempt'] as $forbidden) {
-            if (str_contains(strtoupper($sql), $forbidden)) {
+            if (str_contains(strtoupper($sql), strtoupper($forbidden))) {
                 Assert::fail('AEAT release migration must be additive: ' . $forbidden);
             }
         }
