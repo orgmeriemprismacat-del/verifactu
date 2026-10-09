@@ -65,3 +65,9 @@ PHP `8.4.24`. S'ha reconstruït el fitxer de servei aïlladament i comprovat amb
 Una segona incoherència del fallback feia que el backend retornés `ARCHIVED` amb `download_available=true`; el frontend de la PR #343, correctament, només mostra el botó quan l'estat públic és `READY`. Ara el servei projecta `READY` per qualsevol PDF pre-job descarregable i conserva l'estat real si no ho és. Afegits tests `testPreJobArchivedRepresentationUsesReadyContract` i `testPreJobNewestPendingBlocksOlderReadyRepresentation`.
 
 **Evidència sobre l'últim blob del servei `40eaf59278ae993a3a1ab88a0b746c474303cf65`:** verificat `git hash-object` de la còpia de prova i `php -l` en PHP 8.4.24; **10/10 PASS** de les proves dirigides de regressió i un onzè cas `ARCHIVED → READY` **PASS**. Es conserva la documentació de les **8/8** proves independents d'autorització i CSRF (blob exacte `6f98c46908f708d0ba5c50ba26f5e74bf876b023`). El runner formal de 11 tests segueix sense resultat acreditat d'execució sobre un checkout íntegre, de manera que no s'etiqueta com a PASS.
+
+### Execució de la classe de tests real
+
+S'ha recuperat i contrastat per `git hash-object` el fitxer **exacte** `sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php`, blob `f98e7d7cc0ab2b57a069b395f1ce396abf741cf3`; `php -l` PASS, **8/8 mètodes de prova PASS** en PHP CLI 8.4.24 sobre el servei amb SHA exacte `40eaf59278ae993a3a1ab88a0b746c474303cf65`.
+
+**Precisió de l'entorn:** la classe s'ha instanciat mitjançant `ReflectionClass` amb versions mínimes, equivalents per `same` i `throws`, dels suports `Assert` i `SifException`; no s'ha executat la suite original completa ni el runner oficial sobre un checkout Git autenticat. Els **3 tests estàtics de l'endpoint** no s'han executat contra els fitxers de runtime complets en aquest avanç. Resten les proves de MySQL/HMAC/HTTP/QR i deploy.
