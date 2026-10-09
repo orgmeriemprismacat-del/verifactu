@@ -81,3 +81,20 @@ Per cada test: data UTC/local, commit del runner i SHA dels fitxers afectats, es
 ## 7. Actualització T04/T05: proves incorporades, no executades
 
 La branca `audit/uc-063-race-ds-order-2026-10-09` incorpora dues proves de reproducció a `RedsysPaymentIntentTest.php`, amb dues connexions, transacció REPEATABLE READ, duplicat idèntic i diferent. **No s'ha executat cap test PHP/MySQL en aquesta intervenció; T04/T05 continuen PENDENTS d'evidència real.** Vegeu [04-carrera-ds-order-2026-10-09.md](04-carrera-ds-order-2026-10-09.md) per a mètodes, SQL i gates de merge.
+
+## 8. Regressió addicional sense MySQL — 2026-10-09
+
+S'han **afegit a la branca** `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` (quatre tests) i `sif/tests/run-uc063-offline.php` (runner dirigit). Aquests tests usen un doble de `PDO`/**`PDOStatement`**, injecten respostes simulades d'INSERT i de `SELECT ... FOR UPDATE`, i executen el **servei real** quan es fa servir el runner després d'un checkout:
+
+1. Duplicat `23000/1062` amb dades equivalents → mateix UUID, `idempotency_reused=true`, cap snapshot al contracte públic.
+2. Duplicat `23000/1062` amb terminal diferent → `SifException` 409.
+3. Error SQL `42000/1064` → `PDOException` original, sense relectura.
+4. Error `23000/1062` d'una altra clau sense guanyador `DS_ORDER` → propaga `PDOException`, mai fals reús.
+
+**Verificació real:** la sintaxi PHP dels dos fitxers s'ha verificat amb `php -l` en una còpia local preparada amb el mateix contingut funcional. L'execució integrada del runner contra el codi del repositori **NO ESTÀ VERIFICADA**; no s'ha fet checkout executable del repositori aquí. Això no supleix T04/T05 reals ni proves MySQL/InnoDB.
+
+Comanda de validació en un checkout de la branca: `php sif/tests/run-uc063-offline.php` (requereix PHP + extensió PDO, sense driver de BD). Després, en una BD **local i expressament aïllada** `sif_test*`, executar `php sif/tests/run-tests.php` amb `SIF_ENV=test`, `pdo_mysql` i configuració de proves adequada. **Atenció:** `run-tests.php` esborra dades de les taules de la BD de test (`TestDatabase::fresh`), mai executar en producció.
+
+Els workflows Actions del SHA anterior `fe401562...` van fallar en aproximadament tres segons sense logs de passos llegibles. El motiu concret continua **NO VERIFICAT**. L'entorn local utilitzat disposa de PHP 8.4 i PDO bàsic, però **no** de driver `pdo_mysql`; no hi ha prova MySQL real.
+
+**Gate:** tests afegits i sintaxi revisada no equivalen a verificació funcional. PR #293 continua DRAFT i NO-GO per merge.
