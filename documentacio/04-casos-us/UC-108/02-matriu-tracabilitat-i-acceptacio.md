@@ -77,3 +77,15 @@ Els SHA complets es poden obtenir fent fetch dels fitxers en el commit de refer�
 | Templates P-TAS-03/04 | `codi-drive/web-actual/pagina_*.php` | encara referencien scripts absoluts externs | D=Sí, I=original/desenvolupat, P=no, V=no, DEP=no verificat | package de cutover preproducció sense prod |
 
 La comparació detallada ORIGINAL / còpia desenvolupada / candidat està a `04-transport-frontend-post-i-token-2026-10-09.md`. No marcar com a resoltes en producció B02/B06.
+
+
+## 6. Tall backend pur i traçabilitat incremental (09/10/2026)
+
+| Acció | Codi, classe i mètode | Dades i UML | Evidència | Documentat / implementat / provat / verificat / desplegat |
+|---|---|---|---|---|
+| TAS-03B validació i normalització POST | web/Uc108SubmissionBoundary.php::parse | Entrades de formulari; Uc108Validation; UML §11 + fitxa 05 | Blob e0bf4d1b186233d053764cafd531662031be7437, php-l OK | SÍ / SÍ, desconnectat / 21/21 unitat / SÍ limitat a unitat / NO VERIFICAT |
+| TAS-03A resolució ruta/curs | Parser només retorna tastetRoute/claimedCourseCode | amigable, reptes; UML FINAL fitxa 05 | Sense SELECT de prova | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
+| TAS-03E persistir/duplicats | codi-drive/web-actual/ajax/enviarInscripcioTastet.php | inscripcions_reptes, params, mailing | B01/B03/B04, schema no verificat | SÍ / CODI LEGACY BLOQUEJAT / NO / NO / NO VERIFICAT |
+| TAS-03F notificació | MailSMTPComvive, classe compartida | SMTP + mailing/UC-125, outbox FINAL | sense SMTP ni rollback reals | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
+
+Detall de dependències, SHA i gates a 05-frontera-backend-post-2026-10-09.md. El parser no incorpora HTML, PHP de pàgina, ruta o endpoint a producció.
