@@ -61,3 +61,11 @@ Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacy
 **Validació pendent no substituïble:** sintaxi dels altres PHP, MySQL 8 (backfill/migracions), proves concurrents, efectes fiscals nuls, integracions amb UC-004/007/010 i preproducció; cap merge ni desplegament.
 
 - **Segona comprovació local de sintaxi PHP:** blob `sif/scripts/preflight-uc011-legacy-coverage.php` SHA `3795ef392ffdc8b464194194241d84abc6d25a25`, reconstruït i verificat bit a bit amb `git hash-object`, `php -l` amb PHP 8.4.24 → `No syntax errors detected`. Comprovació de sintaxi únicament, **no valida la connexió a BD ni la consulta SQL**.
+
+## Tercera revisió del 09/10 — migració fail-closed i integritat de claims
+
+- **SQL corregit:** `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` ja no usa `SELECT DISTINCT` al backfill. Una fila origen repetida (incloent repeticions idèntiques de `SOURCE_ID + UUID_FACTURA`) ha de generar violació `UNIQUE`, no desaparèixer silenciosament. El preflight read-only detecta duplicats abans de DDL; el runner general de migracions **no imposa per si sol aquest preflight**, per això no es pot autoritzar una aplicació productiva encara.
+- **Preflight reforçat:** consulta de claims amb `LEFT JOIN factura` i `f.UUID_FACTURA IS NULL`, per detectar claims orfes encara que un entorn amb FK temporalment deshabilitada hagi introduït inconsistències.
+- **Proves afegides:** `testPreflightDetectsPartialTableWithoutMigrationLedger`, `testMigrationSqlDoesNotHideDuplicateLegacyRows` (contracte estàtic) i `testPreflightDetectsOrphanLegacyClaim` (fixture sintètica amb restauració de `FOREIGN_KEY_CHECKS` i UUID en `finally`). El total és **15 tests d'integració definits**, encara **NO EXECUTATS**.
+- **Risc operatiu de DDL parcial:** `MigrationRunner::migrate` registra el ledger després d'executar el fitxer SQL, i els DDL MySQL fan implicit commit. Si el backfill falla, la taula pot quedar creada i sense ledger. Es tracta com a **NO-GO** i requereix inspecció/recuperació abans d'un nou intent.
+- **No canvia:** cap codi `original/`, `web/`, altres UC ni cap estat de producció. No s'ha executat cap migració real, ni cap test contra MySQL, ni hi ha evidència de desplegament.
