@@ -113,7 +113,7 @@ classDiagram
     +calculate(invoice,fiscalRecord)
   }
   class FiscalRectificationTypeCompatibility {
-    +assertCompatible(sourceType,rectificationType)
+    +assertCompatible(invoice,rectificationType)
   }
   class FiscalCorrectionDecisionResolver {
     +resolve(db,eventUuid,invoiceUuid,input)
@@ -127,7 +127,8 @@ classDiagram
     +assertSendable(db,rectificationUuid)
   }
   class FiscalQueueProcessor {
-    +process()
+    +processNext()
+    +processBatch(limit)
   }
   class VerifactuFiscalDocumentRenderer
   class VerifactuFiscalXmlRenderer
@@ -145,7 +146,7 @@ classDiagram
   VerifactuFiscalDocumentRenderer ..> VerifactuFiscalQrRenderer
 ```
 
-**No declarar les últimes dependències com a verificades al runtime fins inspeccionar wiring, noms/mètodes i executar tests sobre lot net.** Classes i signatures principals contrastades a #218: FiscalCorrectionClassifier.php:58; FiscalCorrectionDecisionResolver.php:48-187; RectificationCommandService.php:38-278; RectificationSourceAeatSendGuard.php:20-124. Les dependències de renderització representen el disseny objectiu, no necessàriament crides directes.
+**No declarar les últimes dependències com a verificades al runtime fins inspeccionar wiring, noms/mètodes i executar tests sobre lot net.** Classes i signatures principals contrastades a #218: FiscalCorrectionClassifier.php:58; FiscalCorrectionDecisionResolver.php:48-187; RectificationCommandService.php:38-278; RectificationSourceAeatSendGuard.php:20-124. El codi de #218 mostra la crida FiscalQueueProcessor::processNext() → RectificationSourceAeatSendGuard::assertSendable() i el dispatcher VerifactuFiscalDocumentRenderer::render() → renderers de PDF, XML i QR. La signatura de FiscalRectificationTypeCompatibility és assertCompatible(array invoice, string rectificationType).
 
 ## 5. Seqüència DESENVOLUPAT MAIN: pàgina, accions, dades i transacció
 
