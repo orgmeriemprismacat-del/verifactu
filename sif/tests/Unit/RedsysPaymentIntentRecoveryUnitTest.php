@@ -138,6 +138,9 @@ final class Uc063RaceStatement extends \PDOStatement
             $error->errorInfo = [$this->db->sqlState, $this->db->driverCode, 'simulated'];
             throw $error;
         }
+        if (!str_starts_with($this->sql, 'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?')) {
+            throw new \LogicException('Unexpected statement in UC-063 test double');
+        }
         return true;
     }
 
