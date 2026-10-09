@@ -42,7 +42,7 @@
 | `fraccio` | Configuració fraccionament | Revisar les regles i la UC responsable abans de canviar cap calendari de cobrament |
 | `datarec`, `rec`, `recPag` | Reclamació i recordatori/avís | Separar la mutació de reclamació i l'enviament de missatges; revisar dependència d'UC-012/UC-024 sense assumir que un avís és un cobrament |
 
-**Punt pendent de prova funcional:** inspeccionar `Intranet::guardarDadesPagament_modalsresultatCerca` i `Intranet::enviarNotificacioObsPagament_modalsresultatCerca` en la còpia real; separar camps de només consulta, metadades, canvi de deute, cobrament, reclamació i notificació. No migrar aquests camps al payload de `registerPayment()` per simple semblança de noms.
+**Troballa posterior verificada:** els dos mètodes s'han recuperat i contrastat a les dues còpies de `codi-drive/`: `guardarDadesPagament_modalsresultatCerca` executa un `UPDATE inscripcions` que sobrescriu imports i reclamacions, mentre `enviarNotificacioObsPagament_modalsresultatCerca` crea dos correus SMTP immediats. Vegeu [03-sql-legacy-notificacions-2026-10-09.md](03-sql-legacy-notificacions-2026-10-09.md) amb SHA, SQL i línies. Cal separar funcionalment actualització administrativa, cobrament, reclamació i notificació; NO migrar tots els camps a `registerPayment()`.
 
 ## 4. UML — flux del modal a `main` (CODI DESENVOLUPAT, NO PRODUCCIÓ)
 
@@ -201,8 +201,8 @@ flowchart TD
 | Acció / evidència | Pantalla i codi | Dades / servei | UML | Prova | Estat |
 |---|---|---|---|---|---|
 | UC002-A01 Registrar cobrament principal | `alumnes-pagaments.php` + JS + `ajax/alumnes/efectuarPagament.php` | `sif/public/api/payments/register.php`, `PaymentService::registerPaymentInTransaction`; `payment_transaction`, `payment_allocation` | Flux workspace a document 00; API en aquesta fitxa | Proves SIF a PR #215; E2E NO EXECUTADA | IMPLEMENTAT parcial a main; CSRF al PR #242; NO VERIFICAT runtime |
-| UC002-A02 Desar modal | `alumnes-mostrar-alumne.js` 1452–1510; endpoint original `guardarDades...` | `Intranet::guardarDadesPagament_modalsresultatCerca` invocat; SQL intern NO VERIFICAT | 4.1–4.3 / 5.1–5.3 | Prova E2E modal pendent | PENDENT migració semàntica; 410 implementat sense consumidor |
-| UC002-A03 Desar i notificar | Mateix JS; endpoint original `guardarEnviar...` | Mètode guardar + `enviarNotificacioObsPagament_modalsresultatCerca`; outbox final PENDENT | 4.1–4.3 / 5.1–5.3 | Duplicats / després de commit / retry pendents | PENDENT; no equivale a nou cobrament |
+| UC002-A02 Desar modal | `alumnes-mostrar-alumne.js` 1452–1510; endpoint original `guardarDades...` | `Intranet::guardarDadesPagament_modalsresultatCerca`; `UPDATE inscripcions` contrastat a `codi-drive/intranet-actual/Intranet.php` 1064–1067/7557–7562; vegeu 03 | 4.1–4.3 / 5.1–5.3 | Prova E2E modal pendent | PENDENT migració semàntica; 410 implementat sense consumidor |
+| UC002-A03 Desar i notificar | Mateix JS; endpoint original `guardarEnviar...` | Mètode guardar + `enviarNotificacioObsPagament_modalsresultatCerca`, SMTP directe per constructor `MailSMTPComvive.php` línia 71; outbox FINAL PENDENT; vegeu 03 | 4.1–4.3 / 5.1–5.3 | Duplicats / després de commit / retry pendents | PENDENT; no equivale a nou cobrament |
 | UC002-A04 Retirada GET | `intranet/ajax/alumnes/guardarDades...` i `guardarEnviar...` | Cap accés BD: 410 | 4.2, 4.3 | PR #277: `php -l`, 4 simulacions CLI segons evidència del PR | IMPLEMENTAT i FUSIONAT, **NO DESPLEGAT/NO E2E** |
 | UC002-A05 Seguretat SIF | `sif/public/api/payments/register.php` 24–95 | `InternalApiAuthenticator`, allowlist, `PaymentActionGateway` | Flux SIF a fitxa PR #215 | Preflight `preflight-uc002-payment.php` a PR #215, no executat aquí | IMPLEMENTAT main parcial, validació entorn pendent |
 
@@ -216,7 +216,7 @@ flowchart TD
 
 ## 8. Criteris d'acceptació i proves concretes pendents
 
-1. Recuperar implementació exacta dels dos mètodes legacy a `Intranet.php`, identificar SQL, dades, notificacions i errors; fixar blob i línies. Sense això no aprovar la semàntica FINAL.
+1. **Fet en còpies de contrast:** mètodes `Intranet.php`, SQL `UPDATE inscripcions` i dos enviaments `MailSMTPComvive` identificats a [03](03-sql-legacy-notificacions-2026-10-09.md) amb blob i línies. **Pendent:** localitzar font original històrica si existeix, validar el desplegament real i establir el contracte funcional de cada camp abans d'aprovar la semàntica FINAL.
 2. Inventariar totes les crides dels dos endpoints i variants `.min.js`/`-prova.js`; identificar quin JS es carrega realment per cada pàgina i el seu estat de desplegament.
 3. Desglossar amb persona responsable funcional: **cobrament nou / correcció informativa / fraccionament / reclamació / notificació**. Un canvi de metadades no pot generar un cobrament nou.
 4. Crear l'adaptador POST amb sessió, rol, same-origin, CSRF, `command_id`/payload idempotent quan hi ha diners i relectura servidor; proves HTTP per 401/403/405/409/422 i absència de side effects.
