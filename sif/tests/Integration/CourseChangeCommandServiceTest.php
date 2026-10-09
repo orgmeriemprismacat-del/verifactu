@@ -383,6 +383,56 @@ final class CourseChangeCommandServiceTest
         Assert::same('0.00', $economic['remaining_source_funds']);
     }
 
+    public function testTwoPendingEventsCannotReserveTheSameTargetEnrollment(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+
+        $events = [];
+        foreach ([10, 11] as $sourceId) {
+            $input = $this->input(
+                $sourceId, 'A', 'B', '50.00', '50.00', '0.00'
+            );
+            $preview = $service->preview($actor, $input);
+            $events[$sourceId] = $service->confirm(
+                $actor,
+                array_merge($input, [
+                    'idempotency_key' => 'UC071-DUP-TARGET-' . $sourceId,
+                    'expected_preview_fingerprint' =>
+                        $preview['preview_fingerprint'],
+                    'reason' => 'Test competing target reservations',
+                ])
+            );
+            Assert::same('ACADEMIC_PENDING', $events[$sourceId]['status']);
+        }
+
+        $first = $this->reserveForTest(
+            $service, $actor, $events[10], 99
+        );
+        Assert::same(99, $first['target_enrollment_id']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $events): void {
+                $service->reserveTarget($actor, [
+                    'uuid_event' => $events[11]['uuid_event'],
+                    'target_enrollment_id' => 99,
+                    'source_enrollment_id' => 11,
+                    'target_course' => 'B',
+                    'projection_status' => 'INACTIVE',
+                ]);
+            },
+            409
+        );
+        Assert::same(
+            null,
+            $service->status($actor, [
+                'uuid_event' => $events[11]['uuid_event'],
+            ])['target_enrollment_id']
+        );
+    }
+
     public function testAcademicWithoutFundsAlsoRequiresPriorTargetReservation(): void
     {
         $db = TestDatabase::fresh();
