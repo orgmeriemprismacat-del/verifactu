@@ -97,6 +97,6 @@ if (isset($_SERVER['SCRIPT_FILENAME'])
     $root = $argv[1] ?? dirname(__DIR__, 2);
     $result = auditUc002ModalCutover((string) $root);
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), "\n";
-    // NO_GO is a valid audit result, not a syntax/runner failure.
-    exit(0);
+    // A static scan can never authorize deploy: 2 = blockers, 3 = runtime acceptance needed.
+    exit($result['status'] === 'NO_GO' ? 2 : 3);
 }
