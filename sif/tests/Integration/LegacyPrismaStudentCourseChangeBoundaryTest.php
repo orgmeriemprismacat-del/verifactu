@@ -292,6 +292,21 @@ PHP;
             $intranet
         );
 
+        // The bound parameter is the legacy enrollment invoice FK,
+        // not the FACT_REL column of the unrelated gift table.
+        $queries = file_get_contents(
+            $root . '/codi-drive/intranet-actual/IntranetProva.php'
+        );
+        if ($queries === false) {
+            Assert::fail('Could not read IntranetProva.php');
+        }
+        $sql = strpos($queries, '"insertRegInscCanvi"');
+        Assert::same(true, $sql !== false);
+        Assert::stringContainsString(
+            'FACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC,',
+            substr($queries, (int) $sql, 1200)
+        );
+
         $stage = strpos($intranet, '$factRelInsert = ($sifManaged && $sifPrepareOnly)');
         $bind = strpos(
             $intranet,
