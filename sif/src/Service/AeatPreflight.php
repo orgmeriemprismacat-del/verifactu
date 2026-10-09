@@ -111,6 +111,7 @@ final class AeatPreflight
         return [
             'ready' => !in_array(false, $required, true),
             'checks' => $checks,
+            'required_checks' => array_keys($required),
         ];
     }
 
