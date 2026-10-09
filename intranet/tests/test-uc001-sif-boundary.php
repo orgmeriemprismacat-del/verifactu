@@ -61,7 +61,21 @@ $oldQuery = getenv('SIF_UC007_QUERY_ENABLED');
 try {
     putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0');
     putenv('SIF_UC007_QUERY_ENABLED=0');
-    check('guard disabled does not call client or actor', fn() => relation(reply(['_http_status' => 503]), 700, new stdClass()));
+    check('disabled flag blocks relation even without actor', fn() => relation(reply(['_http_status' => 503]), 700, new stdClass()), 503);
+    check('disabled flag blocks invoice', function (): void {
+        (new SifLegacyInvoiceMutationGuard(new Uc001BoundaryClient(reply())))
+            ->assertLegacyMutationAllowed(new Uc001BoundaryUser(), 12);
+    }, 503);
+    check('disabled flag blocks enrollment', function (): void {
+        (new SifLegacyInvoiceMutationGuard(new Uc001BoundaryClient(reply())))
+            ->assertLegacyEnrollmentAllowed(new Uc001BoundaryUser(), 19);
+    }, 503);
+    putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
+    check('missing flag fails closed', fn() => relation(reply()), 503);
+    putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=');
+    check('empty flag fails closed', fn() => relation(reply()), 503);
+    putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=typo');
+    check('invalid flag fails closed', fn() => relation(reply()), 503);
 
     check('actor trimmed', function (): void {
         [$id, $roles] = SifAuthenticatedActor::fromUser(new Uc001BoundaryUser(' staff-01 ', ['ADMIN']));
