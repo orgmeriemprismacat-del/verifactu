@@ -106,8 +106,11 @@ class SifInternalDocumentClient
     ): array {
         $actorId = trim($actorId);
         $roles = $this->normalizeRoles($roles);
-        if ($actorId === '' || $roles === []) {
-            throw new InvalidArgumentException('Missing SIF actor identity');
+        if ($actorId === '' || $roles === []
+            || preg_match('/[\\x00-\\x1F\\x7F]/', $actorId) === 1
+            || strlen(implode(',', $roles)) > 500
+        ) {
+            throw new InvalidArgumentException('Invalid SIF actor identity or roles');
         }
 
         $body = json_encode(
@@ -255,8 +258,14 @@ class SifInternalDocumentClient
     {
         $normalized = [];
         foreach ($roles as $role) {
-            $value = strtoupper(trim((string) $role));
+            if (!is_string($role)) {
+                throw new InvalidArgumentException('Invalid SIF actor role type');
+            }
+            $value = strtoupper(trim($role));
             if ($value !== '') {
+                if (preg_match('/[\\x00-\\x1F\\x7F,]/', $value) === 1) {
+                    throw new InvalidArgumentException('Invalid SIF actor role characters');
+                }
                 $normalized[$value] = true;
             }
         }
