@@ -93,3 +93,11 @@ La prova de carrera usa **dues connexions MySQL**, no mocks: A obre transacció 
 **Acció externa registrada:** comentari a [PR #240](https://github.com/orgmeriemprismacat-del/verifactu/pull/240) amb blob SHAs i proposta de dispatch `PACK` → servei PACK; `GRUP` → servei GRUP; resta → servei genèric. El servei GRUP també té **signatures incompatibles** segons versió: `create(PDO $sifDb, PDO $legacyDb, array $input)` a main (blob `076aed24...`) versus `create(PDO $db, array $input)` a la branca #240 (blob `4ffad676...`). Cal integrar endpoint i servei del mateix model i provar ambdós canals.
 
 **Decisió UC-063:** no tocar els fitxers d'UC-016 ni integrar #240 automàticament; aquesta PR #293 continua limitada a la recuperació de col·lisió DS_ORDER i proves pròpies. **Evidència funcional E2E:** pendent.
+
+## Proves sense driver afegides a la mateixa branca
+
+La continuació del 09/10 incorpora `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` i el runner `sif/tests/run-uc063-offline.php`. La superfície de PDO es simula i per això només valida el tractament del resultat SQL i la decisió del servei, **no** les propietats reals d'InnoDB.
+
+Proves candidates: `testEquivalentDuplicateReusesCommittedWinner`, `testDivergentDuplicateBecomesConflict409`, `testDifferentSqlFailurePropagatesWithoutRetry`, `testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay`.
+
+**Estat:** PHP lint de la còpia de fitxers PASS; execució del runner contra repositori i MySQL real **PENDENT**. El runner ordinari SIF continua exigint `pdo_mysql` i inicialitza l'esquema aïllat `sif_test*`. Sense aquests passos, prohibir merge per criteri d'acceptació.
