@@ -178,6 +178,23 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
                     );
                 }
 
+                // Binding an unrelated intent would let a validated callback
+                // pay a different fiscal amount while reusing this USOC
+                // commercial obligation. Compare server-derived totals before
+                // linking the intent to the operation.
+                $invoiceAmount = $payload['totals']['total'] ?? null;
+                $expectedAmount = $intent['EXPECTED_AMOUNT'] ?? null;
+                if (!is_numeric($invoiceAmount)
+                    || !is_numeric($expectedAmount)
+                    || number_format((float) $invoiceAmount, 2, '.', '')
+                        !== number_format((float) $expectedAmount, 2, '.', '')
+                    || strtoupper(trim((string) ($intent['CURRENCY'] ?? ''))) !== 'EUR'
+                ) {
+                    throw SifException::conflict(
+                        'Redsys USOC intent amount/currency does not match student invoice'
+                    );
+                }
+
                 $this->commercialStager->attachIntent(
                     $sifDb,
                     (string) $payload['uuid_operation'],
