@@ -9,6 +9,7 @@
 3. [UML parcials recontrastats per endpoint/acció i arquitectura FINAL](02-uml-contrastats.md).
 4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
 5. [A111-03 — bloqueig P0 de l'ordre de mutació legacy, SMTP i projecció SIF (NO-GO)](05-bloqueig-secretaria-smtp-sif-2026-10-09.md).
+6. [A111-03 — notificacions postprojecció SIF en outbox (candidat inert, MySQL pendent)](06-notificacions-post-projeccio-candidat-2026-10-09.md).
 
 ## Procedència i documentació històrica preservada
 
