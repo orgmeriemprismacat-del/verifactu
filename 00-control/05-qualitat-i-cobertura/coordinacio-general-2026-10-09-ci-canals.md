@@ -4,6 +4,7 @@
 **Base inicial:** `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
 **Base final incorporada i provada:** `2662d0fa9b50bff660ac352534e3f8bf735a3e3a`.
 **PR del lot:** [#308](https://github.com/orgmeriemprismacat-del/verifactu/pull/308), DRAFT per CI bloquejada abans d'arrencar.
+**Represa posterior:** base `c34e0aa4afe36370a044c60d92cbc1fdad0aa322`; resultat actualitzat de 96 comprovacions i 15 PHP a l'addenda final. Els recomptes anteriors documenten el primer tall.
 **Abast:** cobertura CI de les unitats ja promogudes a `intranet/` i `web/`; registre de dependències. No és una auditoria completa ni el tancament de cap UC.
 
 ## Fonts, concurrència i propietat
@@ -142,3 +143,17 @@ Metadades i llistes de fitxers llegides durant aquesta sessió. No substitueix e
 | [#144](https://github.com/orgmeriemprismacat-del/verifactu/pull/144) | OBERTA | `audit/uc-021-2026-10-03` | `7388f77d00d0` |
 | [#147](https://github.com/orgmeriemprismacat-del/verifactu/pull/147) | OBERTA | `audit/uc-016-2026-10-03` | `2d13fb1226f0` |
 | [#140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140) | DRAFT | `audit/uc-012-2026-10-03` | `76a57daf4680` |
+
+## Represa: transport web i diagnòstic UC-111 sobre c34e0aa4a
+
+Consultades les 45 PR obertes i les seves llistes de fitxers; només #308 toca el workflow nou. Reutilitzat el worktree net de la branca pròpia. Incorporats els dos commits nous de main: `291b79cef` (auditoria SMTP UC-111) i `c34e0aa4a` (transport frontend UC-108). Les dues PR funcionals #290 i #293 continuen separades; no s'integren canvis de handler o de DS_ORDER en aquest lot.
+
+El workflow prepara Node.js 22 i invoca ara `bash web/tests/run_uc108_transport_checks.sh`, que inclou la validació PHP anterior i les 10 comprovacions estàtiques del frontend. No es dupliquen assercions en un segon runner.
+
+**Execució local completa:** Windows + Git Bash, PHP 8.4.22, Node 22.17.1; lint dels 15 PHP, `run-uc001-boundary.sh` (53), `run-uc002-tombstones.sh` (4), `run_uc108_transport_checks.sh` (10 comprovacions de font + 20 assercions PHP; també sintaxi de 3 JS), `uc111-decision-request-memo-unit-test.php` (9). **96 comprovacions correctes, 0 fallades; actionlint 1.7.12 correcte.** Les 10 noves són proves estàtiques de transport, no proves de navegador.
+
+Executat també, separadament de la suite verda, `php intranet/tests/uc111-secretaria-side-effects-audit.php` sobre el checkout complet: `NO_GO_CONFIRMED`, `safe_for_cutover=false`, `runtime_proof=false`; `--require-safe` retorna **1**, tal com exigeix el gate de bloqueig. Confirmada per anàlisi estàtica la seqüència mutació legacy → SMTP → projecció SIF; no s'ha executat cap SQL, correu ni HTTP. Aquest resultat **manté el bloqueig funcional de #290** i no es compta com una prova d'integració superada.
+
+Els `source_sha` del verificador corresponen als bytes del checkout Windows (CRLF), no als blobs Git. Referències canòniques contrastades amb `git rev-parse HEAD:<ruta>`: `Intranet.php` = `daf685915414f923cec6becf07a20b127d52ee2f`, `MailSMTPComvive.php` = `d21b85ae7b96a945ef534573ba8cf1b87ebf1c76`, handler = `98c90c8ff7ec142a0ede3ceb8ec839ced99dc36d`.
+
+**Següent lot general identificat i separat:** el guard d'original pot retornar 0 si falla `git diff` dins la substitució de procés. Reproducció local amb `git diff` injectat retornant 42: missatge `OK` i sortida 0. Cap PR oberta consultada toca el guard, les seves proves ni el workflow. Cal corregir el comportament davant l'error i connectar les regressions a CI; no tocar `original/`.

@@ -56,14 +56,19 @@ jobs:
       - name: Lint PHP in developed channels
         run: find intranet intranet-alumne intranet-tutor web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: UC-001 shared intranet boundary (isolated client)
         run: bash intranet/tests/run-uc001-boundary.sh
 
       - name: UC-002 retired payment endpoints (CLI)
         run: bash intranet/tests/run-uc002-tombstones.sh
 
-      - name: UC-108 validation unit
-        run: php web/tests/uc108_validation_test.php
+      - name: UC-108 frontend transport and validation (static and unit)
+        run: bash web/tests/run_uc108_transport_checks.sh
 
       - name: UC-111 request memo unit
         run: php intranet/tests/uc111-decision-request-memo-unit-test.php
