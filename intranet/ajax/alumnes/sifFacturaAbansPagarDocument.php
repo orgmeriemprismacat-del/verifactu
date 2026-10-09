@@ -95,7 +95,7 @@ try {
         if ($status === 0 || $status === 401 || $status >= 500) {
             $status = 502;
             $decoded = ['ok' => false, 'error' => 'SIF UC-004 document service unavailable'];
-        } elseif ($status !== 200 && ($status < 300 || $status > 499)) {
+        } elseif ($status !== 200 && ($status < 400 || $status > 499)) {
             $status = 502;
             $decoded = ['ok' => false, 'error' => 'Invalid SIF UC-004 status response'];
         }
