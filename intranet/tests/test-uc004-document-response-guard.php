@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/SifUc004DocumentResponseGuard.php';
+
+// Unit tests without DB, session, HTTP or server secrets.
+$uuid = '11111111-1111-4111-8111-111111111111';
+$other = '22222222-2222-4222-8222-222222222222';
+$statusHeaders = ['content-type' => 'application/json; charset=utf-8'];
+$pdfHeaders = [
+    'content-type' => 'application/pdf',
+    'x-sif-invoice-uuid' => $uuid,
+    'x-sif-document-type' => 'PDF',
+];
+$pdf = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n";
+$tests = [
+    'status correct UUID and JSON accepted' => static function () use ($uuid, $statusHeaders): void {
+        SifUc004DocumentResponseGuard::assertStatusPayload(
+            ['ok' => true, 'uuid_factura' => $uuid, 'document_status' => 'PENDING'],
+            $statusHeaders,
+            $uuid
+        );
+    },
+    'status wrong UUID returns 409' => static function () use ($uuid, $other, $statusHeaders): void {
+        try {
+            SifUc004DocumentResponseGuard::assertStatusPayload(
+                ['ok' => true, 'uuid_factura' => $other],
+                $statusHeaders, $uuid
+            );
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 409) return;
+        }
+        throw new RuntimeException('Expected 409 for mismatched status UUID');
+    },
+    'status invalid content type returns 502' => static function () use ($uuid): void {
+        try {
+            SifUc004DocumentResponseGuard::assertStatusPayload(
+                ['ok' => true, 'uuid_factura' => $uuid],
+                ['content-type' => 'text/html'], $uuid
+            );
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 502) return;
+        }
+        throw new RuntimeException('Expected 502 for non-JSON status');
+    },
+    'status ok false returns 502' => static function () use ($uuid, $statusHeaders): void {
+        try {
+            SifUc004DocumentResponseGuard::assertStatusPayload(
+                ['ok' => false, 'uuid_factura' => $uuid], $statusHeaders, $uuid
+            );
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 502) return;
+        }
+        throw new RuntimeException('Expected 502 for malformed 200 status');
+    },
+    'valid current fiscal PDF accepted' => static function () use ($uuid, $pdfHeaders, $pdf): void {
+        SifUc004DocumentResponseGuard::assertPdf($pdfHeaders, $pdf, $uuid);
+    },
+    'PDF wrong invoice UUID returns 409' => static function () use ($other, $pdfHeaders, $pdf): void {
+        try {
+            SifUc004DocumentResponseGuard::assertPdf($pdfHeaders, $pdf, $other);
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 409) return;
+        }
+        throw new RuntimeException('Expected 409 for wrong PDF UUID');
+    },
+    'PDF missing Content-Type returns 502' => static function () use ($uuid, $pdfHeaders, $pdf): void {
+        $headers = $pdfHeaders;
+        unset($headers['content-type']);
+        try {
+            SifUc004DocumentResponseGuard::assertPdf($headers, $pdf, $uuid);
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 502) return;
+        }
+        throw new RuntimeException('Expected 502 for missing PDF media type');
+    },
+    'PDF missing fiscal document type returns 502' => static function () use ($uuid, $pdfHeaders, $pdf): void {
+        $headers = $pdfHeaders;
+        unset($headers['x-sif-document-type']);
+        try {
+            SifUc004DocumentResponseGuard::assertPdf($headers, $pdf, $uuid);
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 502) return;
+        }
+        throw new RuntimeException('Expected 502 for missing fiscal PDF type');
+    },
+    'HTML bytes disguised as PDF return 502' => static function () use ($uuid, $pdfHeaders): void {
+        try {
+            SifUc004DocumentResponseGuard::assertPdf(
+                $pdfHeaders, '<html>Internal server error</html>', $uuid
+            );
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 502) return;
+        }
+        throw new RuntimeException('Expected 502 for HTML bytes');
+    },
+];
+
+foreach ($tests as $name => $test) {
+    try {
+        $test();
+        echo '[PASS] ' . $name . PHP_EOL;
+    } catch (Throwable $error) {
+        fwrite(STDERR, '[FAIL] ' . $name . ': ' . $error->getMessage() . PHP_EOL);
+        exit(1);
+    }
+}
+echo count($tests) . " UC-004 P06 proxy response guard tests passed (no HTTP/MySQL)\n";
