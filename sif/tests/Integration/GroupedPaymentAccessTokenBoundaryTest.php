@@ -47,6 +47,30 @@ final class GroupedPaymentAccessTokenBoundaryTest
         );
     }
 
+    public function testGp2ProducersAndLegacyUpgradeRequireExplicitCutoverAndExpiry(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            'codi-drive/web-actual/DescompteGrup.php',
+            'codi-drive/web-actual/ajax/enviarInscripcioPack.php',
+            'codi-drive/web-actual/ajax/mostrar_pagina_pagament_grup_automatic.php',
+        ] as $path) {
+            $source = file_get_contents($root . '/' . $path);
+            if (!is_string($source)) {
+                Assert::fail('Could not inspect gp2 issuer: ' . $path);
+            }
+            Assert::stringContainsString(
+                'GroupedPaymentTokenPolicy::cutoverEnabled()', $source
+            );
+            Assert::stringContainsString(
+                'GroupedPaymentTokenPolicy::expiryFromEnvironment()', $source
+            );
+            Assert::stringContainsString(
+                'GROUPED_TOKEN_CUTOVER_DISABLED', $source
+            );
+        }
+    }
+
     public function testPersistentPaymentPageExchangesFragmentForHttpOnlyCookieBeforeAnalytics(): void
     {
         $root = dirname(__DIR__, 3);
