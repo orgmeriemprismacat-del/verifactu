@@ -8,8 +8,9 @@
 - [03 — Proves, evidències, riscos, CI i gates](03-proves-evidencies-i-gates-2026-10-09.md)
 - [04 — Primer lot executable: autorització de factura llegada](04-lot-autoritzacio-intranet-2026-10-09.md)
 - [05 — Segon lot: frontera compartida actor / client / guard SIF](05-frontera-compartida-intranet-sif-2026-10-09.md)
+- [06 — Tercer lot: consumidors AJAX, accions, riscos i gate de cutover](06-consumidors-ajax-i-gate-cutover-2026-10-09.md)
 
-**Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves noves **NO EXECUTADES**, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
+**Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
 **Històric:** [fitxa anterior](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md) i [revalidació 07/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md). No modificar ni esborrar el passat.
 
@@ -18,3 +19,5 @@
 **Avanç posterior:** `intranet/LegacyInvoiceMutationAuthorization.php` s'ha incorporat com a helper endurit no consumit per les rutes actuals de `intranet/`, amb test CLI local 13/13. Els dos endpoints AJAX i dependències continuen a `codi-drive/`, no migrats; aquesta prova **no** verifica cap flux HTTP ni resol el bloqueig CI general.
 
 **Segon lot (09/10):** les classes compartides `SifAuthenticatedActor`, `SifInternalApiClient` i `SifLegacyInvoiceMutationGuard` han estat preparades a `intranet/` (les dues primeres bit a bit; el guard amb comprovació `ok=true`). Proves locals del guard amb client simulat: 23/23; en total 36/36 amb primer lot. **NO** equival a desplegar ni a traslladar els AJAX; client SIF real i end-to-end encara no verificats.
+
+**Tercer lot (09/10):** inventariats els consumidors de la pantalla de factures i de la fitxa alumne, les rutes AJAX i les diferències GET/POST. S'han identificat els bloquejos de token CSRF de sessió, concurrència/TOCTOU i acoblament entre lectura i guard de mutació. **No es mouen endpoints ni JS; només queda documentat el gate amb els tests pendents.**
