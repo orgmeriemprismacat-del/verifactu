@@ -5,12 +5,14 @@ on:
     paths:
       - 'original/**'
       - '.github/scripts/check-original-immutability.sh'
+      - '.github/scripts/test-original-immutability.sh'
       - '.github/workflows/original-immutability.yml'
   push:
     branches: [main]
     paths:
       - 'original/**'
       - '.github/scripts/check-original-immutability.sh'
+      - '.github/scripts/test-original-immutability.sh'
       - '.github/workflows/original-immutability.yml'
 
 permissions:
@@ -19,10 +21,14 @@ permissions:
 jobs:
   check-original:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Test original guard policy and Git error handling
+        run: bash .github/scripts/test-original-immutability.sh
       - name: Reject modifications to previously committed originals
         env:
           BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
