@@ -113,3 +113,7 @@ S'han executat les **9 proves unitàries simulades** sobre les versions reals de
 La revisió del 09/10 ha trobat que `utf8mb4_unicode_ci` de la taula considera comparables alguns `DS_ORDER` amb caixa diferent. Com a conseqüència, `sameIntent` ha passat a comparar també **`(string) $existing['DS_ORDER'] === $intent['ds_order']`** per prohibir un fals replay. S'ha aplicat als dos camins de la mateixa funció: consulta inicial i `INSERT 1062` amb relectura `FOR UPDATE`.
 
 **Cobertura afegida però pendent de validació:** 2 tests simulats nous a `RedsysPaymentIntentRecoveryUnitTest.php` (total actual 11) i 2 tests MySQL a `RedsysPaymentIntentTest.php`. El resultat antic 9/9 PASS del document 05 correspon als blobs anteriors. Vegeu [06 · col·lació, model i gates](06-collisio-ds-order-collation-2026-10-09.md). No s'ha alterat el DDL ni s'ha modificat `original/`.
+
+## Validació de les 11 proves sobre el SHA actual — 2026-10-09
+
+Confirmat amb PHP 8.4.24: **11 PASS, 0 FAIL** amb `php sif/tests/run-uc063-offline.php` i **9/9 lint PASS**. Tots els nou fitxers del runner local s'han contrastat exactament amb els Git blob SHA de la branca, incloent les dues regressions de caixa `DS_ORDER`. [Evidència 07 amb SHA i sortida](07-evidencia-runner-11-tests-2026-10-09.md). Els textos històrics anteriors del mateix fitxer de proves «no executades» són superats per aquesta nova evidència. **PDO simulat, no concurrència MySQL**; T04/T05 i E2E continuen pendents. **NO-GO merge.**
