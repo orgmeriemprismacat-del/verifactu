@@ -383,11 +383,15 @@ final class DebtClaimCaseRepository
             true
         );
         if ($existing !== null) {
-            if ((string) $existing['EVENT_TYPE'] !== 'PAYMENT_LINK'
+            // Idempotency belongs to exactly one claim case. Comparing only
+            // the economic payload could return an event owned by another
+            // case when the payment UUID is reused through a different path.
+            if ((string) $existing['UUID_CASE'] !== $uuidCase
+                || (string) $existing['EVENT_TYPE'] !== 'PAYMENT_LINK'
                 || (string) $existing['PAYLOAD_HASH'] !== $payloadHash
             ) {
                 throw SifException::conflict(
-                    'Debt claim payment link already exists with different payload'
+                    'Debt claim payment link already exists with different case or payload'
                 );
             }
             $existing['_reused'] = true;
