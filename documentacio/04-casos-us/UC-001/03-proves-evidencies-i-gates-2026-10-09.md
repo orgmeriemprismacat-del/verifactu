@@ -67,3 +67,17 @@ Aquest runbook és **instrucció pendent**, no constància d'execució.
 ## 6. Actualització de proves de la frontera d'intranet (lots #281, #283 i 06)
 
 Després de la fotografia inicial de `main@3951b6a`, les PR **#281 i #283** van fusionar quatre helpers i els seus tests. L'evidència declarada és **13/13 + 23/23 = 36/36 proves locals** en PHP CLI 8.4.24 sobre autorització i guard amb client simulat; **no** acredita execució del client HTTP real, MySQL, navegador ni CI del head. El nou [inventari d'accions i gate de cutover (06)](06-consumidors-ajax-i-gate-cutover-2026-10-09.md) precisa **P-01..P-10 encara NO EXECUTADES**, incloent CSRF de sessió, GET/POST, rols, concurrència i regressió d'UC-005/007. **PROD NO VERIFICADA; NO-GO d'activació**.
+
+## 7. Lot 4 — evidència local nova, sense atribuir execució al CI
+
+| ID | Fitxer i prova | Execució acreditada | Límit / gate |
+|---|---|---|---|
+| T001-12 | `intranet/IntranetMutationCsrf.php` i `intranet/tests/test-uc001-intranet-mutation-csrf.php` | `php -l`: 2 PHP sense errors; **17/17 PASS** a PHP CLI 8.4.24 local; SHA de blob Git `6eba1e1...`, `61646c9...` comparats | **Només helper pur**; cap consumidor, HTTP, BD, E2E ni CI al head final. |
+
+`intranet/tests/run-uc001-boundary.sh` incorpora lint i prova del lot 4, però **no s'ha executat el runner sencer** en aquesta revisió; els 36 PASS anteriors dels lots #281/#283 són evidència històrica, no reexecució. GitHub Actions a `main@eda2f15` job `uc111-tests` run `37875757277` falla amb `steps=[]` i runner buit; no se'n pot inferir la causa exacta ni acreditar proves del core. [Contracte i UML del lot](07-csrf-preparacio-i-integracio-2026-10-09.md).
+
+## 8. Lot 5 — G-003 writer profund i gate de no-go
+
+Inspectat `Intranet.php` desenvolupat al blob `daf685915414f923cec6becf07a20b127d52ee2f`: `guardarDadesFactura_Factures` (15024–15044) i `anularFactura` (15144–15406), `ConnexioWeb.php` `052103d...`, AJAX `9c460c5...`/`3b9828a...`. El gate estàtic constata **7 bloquejos de codi** i els guards SIF presents; riscos derivats de duplicació de numeració/retorn G-010/G-011. **No inferir incidents ni producció.**
+
+`intranet/tests/test-uc001-legacy-writer-static-audit.php`: **15/15 PASS** sobre fixtures, PHP CLI 8.4.24, lint dels tres fitxers nou PASS, blob SHA Git verificats. `intranet/tests/check-uc001-legacy-writer-gate.php`: en fixture insegura → exit **2**, 7 bloquejos; en fixture estàticament neta → exit **3**, `NO_GO_PENDING_RUNTIME_VALIDATION`. Ni un exit 3 és aptitud de release. La CLI no ha analitzat localment el checkout privat complet en aquest lot, però la mateixa matriu s'ha contrastat sobre els quatre blobs reals via connector. CI, MySQL 8 amb sessions simultànies, HTTP, preproducció, deploy **NO EXECUTATS**. Dossier i UML [08](08-writers-concurrencia-i-gate-2026-10-09.md).

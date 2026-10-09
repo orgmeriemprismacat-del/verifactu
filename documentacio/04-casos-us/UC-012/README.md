@@ -1,0 +1,28 @@
+# UC-012 — Gestionar el cicle de morositat i reclamació
+
+**Reconciliació inicial:** 09/10/2026. **Base immutable d'aquesta branca:** `main@f237ad44d5728f9ee6a0f530fe60087fd363307b`. Primera inspecció: `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
+
+**Estat:** auditoria de divergències i dependències **documentada parcialment**; implementació del cicle complet **existent en branques candidates, no fusionada**; execució de proves, MySQL 8, E2E i producció **NO VERIFICADA**. **NO-GO per a cutover i desplegament.**
+
+## Documents d'aquest paquet
+- [00 — Inventari verificat, quatre estats, conflictes i decisió d'integració](00-inventari-estats-i-bloquejos.md)
+- [01 — UML i traçabilitat per pàgina i operació](01-uml-i-tracabilitat.md)
+- [02 — Proves, evidències, pla de reconciliació de PR i gates de merge](02-proves-evidencies-i-merge-gates.md)
+- [03 — Guard UC-012 inert a intranet, 40 proves locals i contracte CSRF](03-lot-guard-seguretat-2026-10-09.md)
+- [04 — Bloquejos de replay de cobrament i deute de factures compartides](04-replay-cobrament-i-factures-compartides.md)
+
+**Avanç de codi 09/10:** `intranet/ClaimLegacyMutationGuard.php` (guard de fase, permís i CSRF compartit) preparat com a helper **inert**, amb 40/40 proves CLI; no s'han connectat els sis writers. La UC-012 continua NO-GO.
+
+## Recuperació de feina feta (sense copiar-la)
+- [PR #140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140), `audit/uc-012-2026-10-03@76a57daf46800e2dc50f34fe91ebe51ea58fcf4e`: `DebtClaimCoordinator`, `DebtSnapshotRepository`, primera migració de claim, documentació i CLI de preview/process.
+- [PR #224](https://github.com/orgmeriemprismacat-del/verifactu/pull/224), `fix/uc-012-entrega-2026-10-08@1de72fc81b3ecca094cf9d43c182307cb9e6a180`: `DebtClaimLifecycleService`, política de fases, writers protegits, outbox i reconciliació després de cobrament, fitxa/UML i proves escrites.
+- Fitxa històrica: `documentacio-pendent-validacio/06-fitxes-funcionals/uc-012.md`; UML històric: `documentacio-pendent-validacio/07-uml-integrat/uc-012-morositat-reclamacio.md`. Aquest contingut es conserva, **no és automàticament vigent**.
+- Cobrament real ja desenvolupat a `main`: `sif/src/Service/ClaimPaymentService.php`, `ClaimPaymentPayloadBuilder.php`, `ClaimPaymentBalanceGuard.php` i API `sif/public/api/claim-payments/register.php`. **UC-024 no equival a tenir l'orquestració UC-012 integrada.**
+
+## Convencions d'estat
+`ORIGINAL` = fitxer de `original/`; `ACTUAL PRODUCCIÓ` = desplegament amb evidència (actualment NO VERIFICAT); `DESENVOLUPAT` = codi de `main` o branca/PR indicada (no implica desplegament); `FINAL` = contracte objectiu pendent d'acceptació.
+
+`DOCUMENTAT` no implica `IMPLEMENTAT`; un test **escrit** no és un test **executat**; `main` no és sinònim de producció.
+
+## Límits i protecció de treball paral·lel
+No modificar `original/`, ni duplicar/traslladar `sif/`, ni promoure còpies de `codi-drive/` automàticament. No reescriure les PR #140/#224. Els components compartits d'autorització i cobrament també pertanyen a UC-001/002/024 i s'han de reconciliar amb el `main` actual abans de cap canvi de codi. No s'ha fet cap desplegament.

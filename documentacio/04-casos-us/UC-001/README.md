@@ -9,6 +9,8 @@
 - [04 — Primer lot executable: autorització de factura llegada](04-lot-autoritzacio-intranet-2026-10-09.md)
 - [05 — Segon lot: frontera compartida actor / client / guard SIF](05-frontera-compartida-intranet-sif-2026-10-09.md)
 - [06 — Tercer lot: consumidors AJAX, accions, riscos i gate de cutover](06-consumidors-ajax-i-gate-cutover-2026-10-09.md)
+- [07 — Quart lot: helper CSRF de sessió preparatori, UML i gates](07-csrf-preparacio-i-integracio-2026-10-09.md)
+- [08 — Cinquè lot: writers profunds, concurrència G-003 i nou gate estàtic](08-writers-concurrencia-i-gate-2026-10-09.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -21,3 +23,7 @@
 **Segon lot (09/10):** les classes compartides `SifAuthenticatedActor`, `SifInternalApiClient` i `SifLegacyInvoiceMutationGuard` han estat preparades a `intranet/` (les dues primeres bit a bit; el guard amb comprovació `ok=true`). Proves locals del guard amb client simulat: 23/23; en total 36/36 amb primer lot. **NO** equival a desplegar ni a traslladar els AJAX; client SIF real i end-to-end encara no verificats.
 
 **Tercer lot (09/10):** inventariats els consumidors de la pantalla de factures i de la fitxa alumne, les rutes AJAX i les diferències GET/POST. S'han identificat els bloquejos de token CSRF de sessió, concurrència/TOCTOU i acoblament entre lectura i guard de mutació. **No es mouen endpoints ni JS; només queda documentat el gate amb els tests pendents.**
+
+**Quart lot (09/10):** preparat `IntranetMutationCsrf` sense cap endpoint consumidor, amb prova CLI local específica **17/17**, hash Git contrastat i runner ampliat. És una peça de seguretat **inerta** fins a la integració de pàgina/JS/POST. **No** tanca G-001/G-002 end-to-end ni G-003 (TOCTOU), CI ni desplegament.
+
+**Lot 5 (09/10):** inspeccionat `codi-drive/intranet-actual/Intranet.php` íntegre, `ConnexioWeb.php` i els dos AJAX. Set bloquejos estàtics confirmats i riscos nous de doble rectificativa/refund (G-010/011). Eina diagnòstica fail-closed a `intranet/tests/` i **15/15 proves locals de fixtures**; els writers/endpoint/JS reals **no han estat modificats ni executats**. Cap prova MySQL, CI, HTTP ni deploy.

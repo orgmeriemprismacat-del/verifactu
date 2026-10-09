@@ -58,3 +58,34 @@ Els SHA complets es poden obtenir fent fetch dels fitxers en el commit de refer�
 7. **Gates de repositori:** comparar PR contra `main`, PHP/JS lint i tests regressió, proves MySQL real o controlat, CI separada de l'evidència local. Cap merge funcional ni desplegament sense gates.
 
 **Evidència actual:** `php -l` i prova `uc108_validation_test.php` **10/10** sobre contingut de blob SHA `cae231363a864650006cea59c40467ddd74269e4` i `69415bcb2efa28fe535a84fa2a664522a028991f`; s'ha repetit localment el 09/10/2026. **No** s'han executat proves de BD/SMTP/Moodle ni s'ha acreditat producció.
+
+
+## 4. Increment de prova de contracte POST — 09/10/2026
+
+- `TAS-03B`: a la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation::validarContractePost` valida de manera **pura** els 9 camps obligatoris, confirmació d'email, NIF/NIE o document alternatiu. S'amplia la prova de 10 a **20 assercions correctes**, i els dos fitxers passen `php -l`.
+- **I/P/V limitats a aquest helper:** implementat, provat i verificat per la unitat; **DEP = ?**. No connectat al handler; `TAS-03E` continua bloquejat per B01–B04, `TAS-04A` per B05–B06. El nou contracte no resol ni idempotència ni el tipus/estat real de la BD.
+- Fonts i SHA exactes: `03-validacio-contracte-post-2026-10-09.md`. El bloc anterior de 10/10 és evidència històrica del tall #285, no s'ha d'interpretar com l'única prova vigent.
+
+
+## 5. Matriu incremental del transport frontend (09/10/2026)
+
+| Acció | Codi promogut a web | Evidència | D / I / P / V / DEP | Gate funcional |
+|---|---|---|---|---|
+| TAS-03B/E POST form | `web/js1619773569/mostrarInscripcionsTastets.min.js` | SHA `5f8206670714c9fab633bf9debcfcbd092e13177`, V8 + checks | D=Sí, I=Sí, P=estàtic, V=només estàtic, DEP=NO VERIFICAT | PHP B01/B03/B04, HTTP/BD i routing |
+| TAS-04A confirmació | `web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js` | SHA `ca84b30f57232037c4b277567b7cf2bd61da7755`, V8 + checks | D=Sí, I=Sí, P=estàtic, V=només estàtic, DEP=NO VERIFICAT | PHP B05, token v2/TTL, compatibilitat històrica |
+| Frontend test | `web/tests/uc108_frontend_contract_test.js` | 10/10 checks estàtics V8; runner `run_uc108_transport_checks.sh` | D=Sí, I=Sí, P=estàtic, V=limitada, DEP=no aplica | Node runner en checkout i CI del SHA |
+| Templates P-TAS-03/04 | `codi-drive/web-actual/pagina_*.php` | encara referencien scripts absoluts externs | D=Sí, I=original/desenvolupat, P=no, V=no, DEP=no verificat | package de cutover preproducció sense prod |
+
+La comparació detallada ORIGINAL / còpia desenvolupada / candidat està a `04-transport-frontend-post-i-token-2026-10-09.md`. No marcar com a resoltes en producció B02/B06.
+
+
+## 6. Tall backend pur i traçabilitat incremental (09/10/2026)
+
+| Acció | Codi, classe i mètode | Dades i UML | Evidència | Documentat / implementat / provat / verificat / desplegat |
+|---|---|---|---|---|
+| TAS-03B validació i normalització POST | web/Uc108SubmissionBoundary.php::parse | Entrades de formulari; Uc108Validation; UML §11 + fitxa 05 | Blob e0bf4d1b186233d053764cafd531662031be7437, php-l OK | SÍ / SÍ, desconnectat / 21/21 unitat / SÍ limitat a unitat / NO VERIFICAT |
+| TAS-03A resolució ruta/curs | Parser només retorna tastetRoute/claimedCourseCode | amigable, reptes; UML FINAL fitxa 05 | Sense SELECT de prova | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
+| TAS-03E persistir/duplicats | codi-drive/web-actual/ajax/enviarInscripcioTastet.php | inscripcions_reptes, params, mailing | B01/B03/B04, schema no verificat | SÍ / CODI LEGACY BLOQUEJAT / NO / NO / NO VERIFICAT |
+| TAS-03F notificació | MailSMTPComvive, classe compartida | SMTP + mailing/UC-125, outbox FINAL | sense SMTP ni rollback reals | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
+
+Detall de dependències, SHA i gates a 05-frontera-backend-post-2026-10-09.md. El parser no incorpora HTML, PHP de pàgina, ruta o endpoint a producció.
