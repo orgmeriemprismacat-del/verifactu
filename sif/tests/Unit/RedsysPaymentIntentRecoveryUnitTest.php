@@ -66,6 +66,68 @@ final class RedsysPaymentIntentRecoveryUnitTest
         Assert::same(1, $db->lockingReads);
     }
 
+    public function testDuplicateCodeWithNonIntegritySqlStatePropagates(): void
+    {
+        $db = $this->raceDb();
+        $db->sqlState = 'HY000'; // Do not infer a duplicate from errno alone.
+
+        Assert::throws(\PDOException::class, function () use ($db): void {
+            $this->service()->create($db, $this->input());
+        });
+        Assert::same(0, $db->lockingReads);
+        Assert::same(1, $db->insertsAttempted);
+    }
+
+    public function testForeignKeyIntegrityErrorDoesNotRecover(): void
+    {
+        $db = $this->raceDb();
+        $db->driverCode = 1452; // MySQL integrity error, but not duplicate key.
+
+        Assert::throws(\PDOException::class, function () use ($db): void {
+            $this->service()->create($db, $this->input());
+        });
+        Assert::same(0, $db->lockingReads);
+        Assert::same(1, $db->insertsAttempted);
+    }
+
+    public function testChangedFrozenSnapshotBecomesConflict409(): void
+    {
+        $db = $this->raceDb();
+        $db->winner['SNAPSHOT_JSON'] = '{"items":[1,3],"reference":"example"}';
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->service()->create($db, $this->input());
+        }, 409);
+        Assert::same(1, $db->lockingReads);
+    }
+
+    public function testReplayReturnsWinnerStatusWithoutPrivateSnapshot(): void
+    {
+        $db = $this->raceDb();
+        $db->winner['STATUS'] = 'REVIEW';
+        $reused = $this->service()->create($db, $this->input());
+
+        Assert::same('REVIEW', $reused['status']);
+        Assert::same('12.30', $reused['expected_amount']);
+        Assert::same('GRUP', $reused['source_type']);
+        Assert::same('42', $reused['source_id']);
+        Assert::same(true, $reused['idempotency_reused']);
+        Assert::same(false, array_key_exists('snapshot', $reused));
+        Assert::same(false, array_key_exists('billing', $reused));
+    }
+
+    public function testExistingIntentOnFirstSelectNeverInserts(): void
+    {
+        $db = $this->raceDb();
+        $db->initialVisible = true;
+        $reused = $this->service()->create($db, $this->input());
+
+        Assert::same('existing-uuid', $reused['uuid_intent']);
+        Assert::same(true, $reused['idempotency_reused']);
+        Assert::same(0, $db->insertsAttempted);
+        Assert::same(0, $db->lockingReads);
+    }
+
     private function service(): RedsysPaymentIntentService
     {
         return new RedsysPaymentIntentService(
@@ -117,6 +179,7 @@ final class Uc063RacePdo extends \PDO
     public int $driverCode = 1062;
     public int $lockingReads = 0;
     public int $insertsAttempted = 0;
+    public bool $initialVisible = false;
 
     public function __construct() {}
 
@@ -153,6 +216,6 @@ final class Uc063RaceStatement extends \PDOStatement
             $this->db->lockingReads++;
             return $this->db->winner ?: false;
         }
-        return false; // A consistent SELECT misses the concurrently inserted row.
+        return $this->db->initialVisible ? ($this->db->winner ?: false) : false;
     }
 }
