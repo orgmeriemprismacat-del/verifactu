@@ -3,7 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
-use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 use Prisma\Sif\Service\AeatPreflight;
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
@@ -20,7 +20,8 @@ $result = [
     'ok' => false,
     // Remain fail-closed until all database, fiscal-scope and queue checks complete.
     'ready_to_send' => false,
-    'checks' => $preflight['checks'],
+    // Database structure is unknown until the read-only migration audit succeeds.
+    'checks' => array_merge($preflight['checks'], ['schema_ready' => false]),
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
@@ -31,6 +32,13 @@ $result = [
 
 try {
     $db = ConnectionFactory::make($config);
+    $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+    $result['checks']['schema_ready'] = !in_array(false, $schemaChecks, true);
+    if (!$result['checks']['schema_ready']) {
+        $result['alerts'][] = 'SCHEMA_NOT_READY';
+        throw new \RuntimeException('SIF schema is not ready for AEAT preflight.');
+    }
+
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
         (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
