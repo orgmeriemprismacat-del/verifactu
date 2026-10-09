@@ -49,8 +49,8 @@ El `assertCurrentDownload($jobs, $documentId)` recuperat de la PR #221 retornava
 
 - **Solució aplicada:** `assertCurrentDownload($documents, $jobs, $documentId)` calcula `project(...)` i només accepta un ID positiu igual a `document_id` quan `download_available === true`. Retorna conflicte 409 per ID antic, document pendent/no disponible, sense PDF o document d'un tipus diferent.
 - **Endpoint corregit:** `sif/public/api/factures/before-payment-document.php` ara passa `findDocumentMetadata(...)` i `findDocumentJobs(...)` a la validació de **download**. El `status` ja feia servir ambdues fonts.
-- **Test formal:** `InvoiceBeforePaymentDocumentProjectionServiceTest` incrementat de 4 a **6 mètodes**, afegint regressions de fallback sense job i d'última versió no READY; comprovació de contracte de l'endpoint ampliada.
-- **Runner sense MySQL incorporat:** `php sif/tests/run-uc004-p06-unit.php` invoca 6 proves unitàries i 3 proves estàtiques de contracte via bootstrap, de forma separada de la suite SIF completa.
+- **Test formal:** `InvoiceBeforePaymentDocumentProjectionServiceTest` incrementat de 4 a **8 mètodes**, afegint regressions de fallback sense job i d'última versió no READY; comprovació de contracte de l'endpoint ampliada.
+- **Runner sense MySQL incorporat:** `php sif/tests/run-uc004-p06-unit.php` invoca 8 proves unitàries i 3 proves estàtiques de contracte via bootstrap, de forma separada de la suite SIF completa.
 
 ### Execució PHP real en entorn aïllat (sense xarxa ni MySQL)
 
@@ -59,3 +59,9 @@ PHP `8.4.24`. S'ha reconstruït el fitxer de servei aïlladament i comprovat amb
 **Validació de permisos intranet:** s'ha executat també el fitxer exacte `SifInvoiceBeforePaymentAccess.php` blob `6f98c46908f708d0ba5c50ba26f5e74bf876b023`, `php -l` PASS i **8/8 proves dirigides PHP PASS** sobre edició, identitat, rols i CSRF vàlid, absent, erroni i caducat. No s'ha provat la sessió real del servidor.
 
 **Encara no verificat:** l'execució del runner de 9 tests sobre checkout real, CI verd, HTTP autenticat, signatura HMAC real, base de dades MySQL, custòdia PDF, QR o integració amb cobrament. Cap declaració de producció feta.
+
+### Revisió de coherència de READY
+
+Una segona incoherència del fallback feia que el backend retornés `ARCHIVED` amb `download_available=true`; el frontend de la PR #343, correctament, només mostra el botó quan l'estat públic és `READY`. Ara el servei projecta `READY` per qualsevol PDF pre-job descarregable i conserva l'estat real si no ho és. Afegits tests `testPreJobArchivedRepresentationUsesReadyContract` i `testPreJobNewestPendingBlocksOlderReadyRepresentation`.
+
+**Evidència sobre l'últim blob del servei `40eaf59278ae993a3a1ab88a0b746c474303cf65`:** verificat `git hash-object` de la còpia de prova i `php -l` en PHP 8.4.24; **10/10 PASS** de les proves dirigides de regressió i un onzè cas `ARCHIVED → READY` **PASS**. Es conserva la documentació de les **8/8** proves independents d'autorització i CSRF (blob exacte `6f98c46908f708d0ba5c50ba26f5e74bf876b023`). El runner formal de 11 tests segueix sense resultat acreditat d'execució sobre un checkout íntegre, de manera que no s'etiqueta com a PASS.
