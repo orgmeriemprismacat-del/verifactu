@@ -7,7 +7,7 @@
     const csrf = app.dataset.csrf || '';
     const canManage = app.dataset.canManage === '1';
     const endpoint = './actions.php';
-    const intranetBaseUrl = String(app.dataset.intranetBase || '').replace(/\\/+$/, '');
+    const intranetBaseUrl = String(app.dataset.intranetBase || '').replace(/\/+$/, '');
 
     const intranetUrl = path => {
         if (!intranetBaseUrl) {
