@@ -44,6 +44,22 @@ $checks = [
         $intranetRoot . '/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php',
         ['http_response_code(410)', 'mutation_performed']
     ),
+    'tpv_reconciliation_csrf_present' => fileContainsAll(
+        $intranetRoot . '/ajax/alumnes/analitzarFitxerTPV.php',
+        [
+            'LegacyInvoiceMutationAuthorization::assertCanEdit',
+            'HTTP_X_CSRF_TOKEN',
+            'hash_equals($csrfSession, $csrfReceived)',
+            'reconcileTpvFile(',
+        ]
+    ) && fileContainsAll(
+        $intranetRoot . '/js/alumnes-pagaments.js',
+        [
+            'alumnes/analitzarFitxerTPV.php',
+            '"X-CSRF-Token": csrfToken',
+            '"X-Requested-With": "XMLHttpRequest"',
+        ]
+    ),
     'fiscal_chain_state_seeded' => false,
 ];
 $errors = [];
