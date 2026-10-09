@@ -49,3 +49,15 @@ Abans del lot, `RedsysCallbackWorker::runOne` feia `$this->processor->process(..
 - `RedsysLegacySyncingProcessor::process` retorna el resultat rebut del dispatcher després de les sincronitzacions (L18–124), sense substituir-ne deliberadament els UUIDs.
 
 Això és **compatibilitat de codi aparent per lectura**, no una prova integrada real. Encara s'han d'executar les variants i comprovar retries després de commit, inclosos els pagaments parcials i UC-004.
+
+## Evidència CI específica PR #314 — 09/10/2026
+
+Les GitHub Actions associades al head `c56f01d8087d60503e37940c37908ae2dcd84caf` han acabat amb conclusió `failure`, però els jobs següents mostren **zero passos** a la resposta de GitHub:
+
+| Workflow | Run | Job | Resultat de passos |
+|---|---|---|---|
+| SIF PHP MySQL tests | [37889034366](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889034366) | `sif-tests` | `steps=[]` |
+| SIF checks | [37889034435](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889034435) | `php-and-sif-tests` | `steps=[]` |
+| UC-004 SIF secure flow checks | [37889034394](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889034394) | `static-contract` | `steps=[]` |
+
+**Lectura autoritzada:** aquestes execucions **no validen ni refuten** les assercions funcionals de la UC-003, perquè no hi ha registres de cap `checkout`, `php -l`, migració ni test efectivament executat. Evitar marcar-les com a `PASS` o com a regressió de codi; cal corregir assignació/configuració de runner i repetir, o executar la mateixa suite en un entorn PHP/MySQL controlat amb evidència. No integrar aquest PR funcional amb només comprovacions estàtiques.
