@@ -46,4 +46,4 @@ if (!str_contains($lookup, 'parametres-connexio-web.php')
     throw new RuntimeException('Unverified UC-111 decision source vs writer boundary');
 }
 
-echo 'UC-111 mail-free decision writer: 20 structural checks passed, 0 failed' . PHP_EOL;
+echo 'UC-111 mail-free decision writer: 21 structural checks passed, 0 failed' . PHP_EOL;
