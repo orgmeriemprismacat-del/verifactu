@@ -68,4 +68,8 @@ sequenceDiagram
 
 ## 5. Reorganització i convivència
 
-**Modificats:** només `web/Uc108Validation.php`, el seu test i aquest document. **Intactes:** `original/`, `codi-drive/`, `sif/`, `intranet/`, `intranet-alumne/`, `intranet-tutor/`, `documentacio-pendent-validacio/`. Cap component compartit traslladat o duplicat. La nova funció continua **desconnectada** dels fluxos productius. Per tant, unitat **PROVADA** però UC completa **PENDENT/NO VERIFICADA/NO DESPLEGADA**.
+**Modificats:** `web/Uc108Validation.php`, el seu test, UML, matriu i control UC-108; **nou:** aquest document. **Intactes:** `original/`, `codi-drive/`, `sif/`, `intranet/`, `intranet-alumne/`, `intranet-tutor/`, `documentacio-pendent-validacio/`. Cap component compartit traslladat o duplicat. La nova funció continua **desconnectada** dels fluxos productius. Per tant, unitat **PROVADA** però UC completa **PENDENT/NO VERIFICADA/NO DESPLEGADA**.
+
+## 6. CI detectat al SHA d'aquest tall
+
+La PR #291 dispara `UC-111 integration verification`, run [37876953038](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37876953038): **failure**. El job `uc111-tests` reporta `steps=[]`, i la descàrrega de logs ha retornat `BlobNotFound (404)`. No hi ha evidència que s'hagi arribat a executar codi UC-108; tampoc és un CI verd. Queda com a **CI NO VERIFICAT / incident de runner pendent d'investigar**, diferenciat de les 20/20 proves locals.
