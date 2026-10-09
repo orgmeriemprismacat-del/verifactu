@@ -51,3 +51,8 @@ Nova evidència revisada de main: ConnexioBBDDSTMT ja inclou transaccions i name
 ## Tall transaccional aïllat — 09/10/2026
 
 Branca `audit/uc-108-atomic-enrollment-2026-10-09` sobre `main@2235b2d2f86e6960253caf463a55180f4eaeddea`. Nou `web/Uc108AtomicEnrollment.php`, blob exacte `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`; test `web/tests/uc108_atomic_enrollment_test.php`, blob `b222b2b3a45b8e392ebddfca8e153caeeeba0fd0`. PHP 8.4 local: lints 2/2 i 22/22 proves de fake DB, inclou errors a lock, begin, callback, commit i rollback. Runner canònic backend ampliat; no execució conjunta acreditada. Documentació i UML `documentacio/04-casos-us/UC-108/06-frontera-transaccional-i-proves-2026-10-09.md`. **No** s'ha canviat handler, original/, codi-drive/, sif/ ni component compartit. B04 segueix NO-GO fins a DDL MySQL + adapter + prova concurrència, com B01/B03/B05 i outbox.
+
+
+## Incidència de contracte real JS/PHP (09/10/2026)
+
+La promoció de #319 contenia una hipòtesi incorrecta: acceptava només `/inscripcions/tastets/{slug}` mentre el JS de #310 envia `/tastets/{slug}` després de transformar `vectUrlPagina[2]/[3]`. Branca `fix/uc-108-route-contract-2026-10-09`: s'ha corregit el parser de `web/` (blob `ff77d26e87efeefc0ff18970228afb01a2897677`), test 24/24 (blob `880449351c8a7fdb8453ea7c9099fd743713ba39`) i test JS 11/11 (blob `20bf45cdd99011cf5ac196030c7cdf26e88a3805`). PHP 8.4: hashes git locals idèntics als blobs remots, 3 lints OK i 24/24 assertions. El contracte real queda provat aïlladament; **cap endpoint PHP, BD, SMTP, Moodle o producció verificat**. Vegeu `documentacio/04-casos-us/UC-108/07-contracte-ruta-real-post-2026-10-09.md`.

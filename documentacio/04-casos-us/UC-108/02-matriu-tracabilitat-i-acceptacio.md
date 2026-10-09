@@ -100,3 +100,12 @@ Detall de dependències, SHA i gates a 05-frontera-backend-post-2026-10-09.md. E
 | TAS-03F notificació exactament una vegada | Outbox en TX pendent | `mailing`, `UC-125`, SMTP | No | PENDENT |
 
 Proves dirigides: `web/tests/uc108_atomic_enrollment_test.php` (blob `b222b2b3a45b8e392ebddfca8e153caeeeba0fd0`), runner `web/tests/run_uc108_backend_boundary_checks.sh` actualitzat. Detall: fitxa `06-frontera-transaccional-i-proves-2026-10-09.md`. **No declarar B04 resolt** sense la implementació SQL i prova de concurrència real.
+
+
+## 8. Correcció P-TAS-03: ruta real del POST (09/10/2026)
+
+| Acció | Font REAL | Incompatibilitat | Canvi verificat | Estat |
+|---|---|---|---|---|
+| TAS-03B/E enviament del tastet | `web/js1619773569/mostrarInscripcionsTastets.min.js`, `vectUrlPagina[2]/[3]`, `url: urlPagina` | JS envia `/tastets/{slug}`, parser #319 esperava `/inscripcions/tastets/{slug}` | Parser `web/Uc108SubmissionBoundary.php` actualitzat; test PHP 24/24, JS 11/11; SHA a fitxa 07 | DOCUMENTAT+IMPLEMENTAT+PROVAT PUR; HTTP/MYSQL/DEPLOY PENDENT |
+
+No modificar els diagrames ACTUAL del handler que continua desconnectat. Fitxa 07: `07-contracte-ruta-real-post-2026-10-09.md`.
