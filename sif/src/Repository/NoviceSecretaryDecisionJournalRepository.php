@@ -129,7 +129,7 @@ final class NoviceSecretaryDecisionJournalRepository
     ): array {
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
-            $status = $this->legacyStatus($legacyDb, (int) $row['ID_INSC']);
+            $status = $this->matchingLegacyStatus($sifDb, $legacyDb, $row);
             if ($status !== (int) $row['DESIRED_VALIDAT']) {
                 throw SifException::conflict('Legacy JASOM decision is pending or differs from the journal.');
             }
@@ -158,7 +158,7 @@ final class NoviceSecretaryDecisionJournalRepository
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $desired = (int) $row['DESIRED_VALIDAT'];
-            if ($this->legacyStatus($legacyDb, (int) $row['ID_INSC']) !== $desired) {
+            if ($this->matchingLegacyStatus($sifDb, $legacyDb, $row) !== $desired) {
                 throw SifException::conflict('Legacy decision drift requires manual review.');
             }
 
@@ -188,7 +188,7 @@ final class NoviceSecretaryDecisionJournalRepository
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $desired = (int) $row['DESIRED_VALIDAT'];
-            if ($this->legacyStatus($legacyDb, (int) $row['ID_INSC']) !== $desired) {
+            if ($this->matchingLegacyStatus($sifDb, $legacyDb, $row) !== $desired) {
                 throw SifException::conflict('Legacy decision drift forbids outbox checkpoint.');
             }
 
@@ -323,19 +323,44 @@ final class NoviceSecretaryDecisionJournalRepository
         return $expected;
     }
 
-    private function legacyStatus(\PDO $legacyDb, int $idInsc): int
+    /**
+     * Verify the current WEB enrollment and canonical SIF participant before
+     * each checkpoint, even on retry. Cross-DB reads are not atomic.
+     */
+    private function matchingLegacyStatus(\PDO $sifDb, \PDO $legacyDb, array $journal): int
     {
         $rows = $this->many(
             $legacyDb,
-            "SELECT r.VALIDAT
+            "SELECT r.VALIDAT, i.DNI
              FROM recent_titulat r JOIN inscripcions i ON i.ID = r.ID_INSC
              WHERE r.ID_INSC = ? AND i.CURS = 'JASOM' LIMIT 2",
-            [$idInsc]
+            [(int) $journal['ID_INSC']]
         );
         if (count($rows) !== 1 || !in_array((int) $rows[0]['VALIDAT'], [0, 1, 2], true)) {
             throw SifException::conflict('A unique JASOM novice decision is required.');
         }
+
+        $participant = $this->many(
+            $sifDb,
+            "SELECT PARTY_KEY, NIF_CIF
+             FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'",
+            [(string) $journal['UUID_OPERATION']]
+        );
+        if (count($participant) !== 1
+            || trim((string) $participant[0]['PARTY_KEY']) === ''
+            || $this->normalizedIdentity((string) $participant[0]['NIF_CIF']) === ''
+            || $this->normalizedIdentity((string) $participant[0]['NIF_CIF'])
+                !== $this->normalizedIdentity((string) $rows[0]['DNI'])
+        ) {
+            throw SifException::conflict('JASOM legacy enrollment and SIF participant identity disagree.');
+        }
         return (int) $rows[0]['VALIDAT'];
+    }
+
+    private function normalizedIdentity(string $identity): string
+    {
+        return strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($identity)));
     }
 
     private function owned(\PDO $db, string $requestId, string $actorId): array
