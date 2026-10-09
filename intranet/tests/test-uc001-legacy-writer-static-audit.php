@@ -17,7 +17,7 @@ function uc001Assert(bool $assertion, string $message): void
 }
 
 $unsafe = [
-    'writer' => <<<'PHP'
+    'writer' => <<<'CODE'
 <?php
 class Intranet {
 public function guardarDadesFactura_Factures($id) {
@@ -36,7 +36,7 @@ public function anularFactura($id) {
 }
 public function modalPrevisualitzaFactura_Factures() {}
 }
-PHP,
+CODE,
     'connection' => '<?php class ConnexioWeb {}',
     'edit_ajax' => '<?php $guard->assertLegacyMutationAllowed($user, $id);',
     'cancel_ajax' => '<?php $guard->assertLegacyMutationAllowed($user, $id);',
