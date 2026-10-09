@@ -12,9 +12,13 @@ for file in \
   intranet/IntranetMutationCsrf.php \
   intranet/tests/test-uc001-legacy-invoice-authorization.php \
   intranet/tests/test-uc001-sif-boundary.php \
-  intranet/tests/test-uc001-intranet-mutation-csrf.php; do
+  intranet/tests/test-uc001-intranet-mutation-csrf.php \
+  intranet/tests/Uc001LegacyWriterStaticAudit.php \
+  intranet/tests/test-uc001-legacy-writer-static-audit.php \
+  intranet/tests/check-uc001-legacy-writer-gate.php; do
   php -l "$file"
 done
 php intranet/tests/test-uc001-legacy-invoice-authorization.php
 php intranet/tests/test-uc001-sif-boundary.php
 php intranet/tests/test-uc001-intranet-mutation-csrf.php
+php intranet/tests/test-uc001-legacy-writer-static-audit.php

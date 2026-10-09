@@ -8,6 +8,10 @@
 - [00 — Inventari verificat, quatre estats, conflictes i decisió d'integració](00-inventari-estats-i-bloquejos.md)
 - [01 — UML i traçabilitat per pàgina i operació](01-uml-i-tracabilitat.md)
 - [02 — Proves, evidències, pla de reconciliació de PR i gates de merge](02-proves-evidencies-i-merge-gates.md)
+- [03 — Guard UC-012 inert a intranet, 40 proves locals i contracte CSRF](03-lot-guard-seguretat-2026-10-09.md)
+- [04 — Bloquejos de replay de cobrament i deute de factures compartides](04-replay-cobrament-i-factures-compartides.md)
+
+**Avanç de codi 09/10:** `intranet/ClaimLegacyMutationGuard.php` (guard de fase, permís i CSRF compartit) preparat com a helper **inert**, amb 40/40 proves CLI; no s'han connectat els sis writers. La UC-012 continua NO-GO.
 
 ## Recuperació de feina feta (sense copiar-la)
 - [PR #140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140), `audit/uc-012-2026-10-03@76a57daf46800e2dc50f34fe91ebe51ea58fcf4e`: `DebtClaimCoordinator`, `DebtSnapshotRepository`, primera migració de claim, documentació i CLI de preview/process.

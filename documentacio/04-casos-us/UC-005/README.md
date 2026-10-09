@@ -1,0 +1,51 @@
+# UC-005 · Crear rectificativa — índex canònic de reauditoria
+
+> **Actualització posterior al tall original (09/10/2026):** la PR [#329](https://github.com/orgmeriemprismacat-del/verifactu/pull/329) s'ha fusionat a `main` (merge `10c2e42ec0089e4acffe1a8b24fa1a18a5ccbd09`). Els guards purs `FiscalRectificationTypeCompatibility`, `FiscalCorrectionSourceGuard` i `FiscalCorrectionSourceFingerprint` i els seus tests ja existeixen a `sif/`. **No estan cablejats** al classificador UC-074, al resolver transaccional ni al worker AEAT. Runner unitari amb fitxers byte-idèntics: **19/19 PASS local** (PHP 8.4.24); CI GitHub **NO VERIFICADA** (`failure`, `steps=[]`), MySQL/E2E/PRE i producció NO VERIFICATS. El contingut històric de sota descriu el tall anterior de `main`, no un estat de producció posterior. Evidència: [lot fiscal 1](04-lot-guards-fiscals-2026-10-09.md).
+
+
+**Data de tall:** 2026-10-09  
+**Base de contrast:** main@21aca531d32c93044fe031e9efe6ccf58bcc6b9e  
+**Branca documental:** audit/uc-005-reconciliacio-2026-10-09  
+**PR candidata tècnica existent:** #218, head e6d16eb4383e01e738e0bd1897eab4c500f4e022  
+**Estat:** DOCUMENTACIÓ RECONCILIADA PARCIALMENT; CODI SIF A MAIN IMPLEMENTAT PARCIALMENT; VALIDACIÓ CI/E2E/PREPROD NO VERIFICADA; DESPLEGAMENT NO VERIFICAT.
+
+## Convencions de veritat
+
+- ORIGINAL = original/; referència immutable, NO equival a producció actual.
+- ACTUAL PRODUCCIÓ = únicament allò acreditat per evidència de desplegament. En aquest tall: NO VERIFICAT.
+- DESENVOLUPAT A MAIN = codi real existent a main. Presència no acredita execució ni desplegament.
+- DESENVOLUPAT EN BRANCA = #218, no fusionada i amb conflictes contra main.
+- FINAL = requisit objectiu; les parts que només existeixen a #218 són CANDIDATES NO INTEGRADES.
+- DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT són dimensions separades. Cap check estàtic acredita PHP/HTTP/BD.
+
+## Documentació d'aquesta reauditoria
+
+1. [01-fitxa-auditoria-traçabilitat.md](01-fitxa-auditoria-tracabilitat.md): fitxa funcional, quatre estats, actors, interfícies, API, BD, fitxers/SHAs, riscos, criteris.
+2. [02-uml-actual-final.md](02-uml-actual-final.md): cas d'ús, classes, seqüència, activitats, estats i components; models MAIN i FINAL clarament diferenciats.
+3. [03-reconciliacio-pr218-i-proves.md](03-reconciliacio-pr218-i-proves.md): matriu d'extracció, conflictes, CI, 13 controls estàtics, proves i gates de merge.
+
+## Documents històrics que NO s'han de copiar cegament
+
+- documentacio-pendent-validacio/06-fitxes-funcionals/uc-005.md (blob 85d0a73b642cc9bb5d371781fef5a70a22f544da).
+- documentacio-pendent-validacio/07-uml-integrat/uc-005-{cas-us,classes,sequencies,activitats-pagines}-actual-final.md.
+- documentacio-pendent-validacio/07-uml-integrat/uc-005-tancament-auditoria-2026-10-04.md (blob 14395f9089bc79a299211c86dabb78dd02400cbe).
+- PR #131 (merge real): https://github.com/orgmeriemprismacat-del/verifactu/pull/131
+- PR #189 (merge real): https://github.com/orgmeriemprismacat-del/verifactu/pull/189
+- PR #191 (merge real): https://github.com/orgmeriemprismacat-del/verifactu/pull/191
+- PR #218 (OBERTA, no integrar sense reconciliar): https://github.com/orgmeriemprismacat-del/verifactu/pull/218
+
+## Decisions de reorganització
+
+- original/ immutable; no s'hi escriu.
+- sif/ conserva totes les peces fiscalment implementades; no duplicar ni traslladar.
+- codi-drive/ és font de contrast; no tornar a escriure-hi ni promocionar-hi canvis nous.
+- intranet/ és el destí de només els fitxers realment modificats i validats de l'adaptador; reutilitzar SifAuthenticatedActor, SifInternalApiClient i SifLegacyInvoiceMutationGuard ja integrats.
+- web/, intranet-alumne/, intranet-tutor/ sense trasllats automàtics per UC-005.
+- documentacio-pendent-validacio/ es preserva íntegra i no es presenta com a documentació vigent.
+- documentacio/04-casos-us/UC-005/ és l'únic destí canònic d'aquest lot.
+
+## Estat provisional i bloqueig de merge
+
+La PR #218 té 84 fitxers i conté modificacions a codi-drive/ i rutes documentals antigues; al primer contrast, 323 commits ahead i 193 behind de main i mergeable=false. Cal reconstruir els lots funcionals necessaris **sobre main vigent**, executar les proves i comprovar dependències UC-001/002/004/006/007/009/055/074/080. No aplicar merge per força ni desplegar.
+
+Un bloqueig no impedeix lliurar aquest paquet documental, però **UC-005 no està acceptada funcionalment ni autoritzada per producció**.
