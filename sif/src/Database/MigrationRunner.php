@@ -54,6 +54,9 @@ final class MigrationRunner
                 $messages[] = "Skipped {$name} (already applied)";
                 continue;
             }
+            // Reject known unsafe legacy UC-010 states before any irreversible DDL.
+            // This read-only guard cannot make MySQL multi-statement DDL atomic.
+            (new Uc010MigrationSafetyGuard())->assertBefore($db, $name);
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
             $db->exec((string) file_get_contents($file));
             $record->execute([$name, hash_file('sha256', $file)]);

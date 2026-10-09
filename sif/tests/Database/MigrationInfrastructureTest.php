@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Database;
 
 use Prisma\Sif\Database\MigrationRunner;
+use Prisma\Sif\Database\Uc010MigrationSafetyGuard;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\ScriptRunner;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -38,6 +39,28 @@ final class MigrationInfrastructureTest
         }
         Assert::same(42, (int) $db->query('SELECT LAST_FISCAL_ORDER FROM fiscal_chain_state WHERE ID=1')->fetchColumn());
         TestDatabase::fresh();
+    }
+
+    public function testUc010ReadOnlyMigrationGuardRejectsAlreadyAppliedStatusUpgrade(): void
+    {
+        $db = TestDatabase::fresh();
+        $guard = new Uc010MigrationSafetyGuard();
+
+        // Safe read-only checks do not mutate the already-migrated test database.
+        $guard->assertBefore($db, '2026_10_08_000002_harden_uc010_single_activation.sql');
+        $guard->assertBefore($db, '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql');
+
+        // A partially applied status upgrade must not be retried after the
+        // CHECK constraint already exists but its ledger entry is absent.
+        $error = Assert::throws(
+            \RuntimeException::class,
+            static fn () => $guard->assertBefore(
+                $db,
+                '2026_10_08_000003_normalize_uc010_declaration_status.sql'
+            )
+        );
+        Assert::stringContainsString('constraint already exists', $error->getMessage());
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
     }
 
     public function testAlteredMigrationHashBlocksRunnerAndReadiness(): void
