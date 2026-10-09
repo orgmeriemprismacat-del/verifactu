@@ -81,7 +81,8 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 - `sif/src/Database/Uc010MigrationSafetyGuard.php`: comprovacions SELECT prèvies a **000002**, **000003** i **000011**. Detecta activacions duplicades, estats de declaració no suportats, aprovacions històriques incompletes, triggers protectors absents, CHECK ja existent sense ledger, singleton incoherent i `LOCK_VERSION` desfasat.
 - `MigrationRunner::migrate()` invoca el gate **abans** del `PDO::exec` de cada migració pendent; si una comprovació falla, s'atura abans de començar el DDL d'aquell fitxer.
 - `MigrationInfrastructureTest` incorpora prova dirigida del gate sobre BD de test ja migrada; **pendent executar**.
-- **Límit explícit:** el guard no fa atòmica la DDL de MySQL ni elimina una cursa si hi ha altres writers. El [protocol de migracions ja incorporat a main](02-gate-migracions-i-recuperacio-2026-10-09.md), el backup/restore UC-85 i la verificació de la BD continuen sent obligatoris.
+- **Exclusivitat entre migradors:** `MigrationRunner::migrate()` utilitza `GET_LOCK` de MySQL, amb nom derivat de `DATABASE()`, i el deixa anar en un `finally`. Si un segon runner intenta migrar el mateix esquema simultàniament, retorna error abans d'aplicar DDL. Tests de dues connexions i d'alliberament després d'una excepció **escrits, però encara sense execució**.
+- **Límit explícit:** el guard i el lock no fan atòmica la DDL de MySQL. Tampoc protegeixen davant de writers que executin SQL fora de `MigrationRunner` ni de canvis a la BD entre el SELECT i el DDL. El [protocol de migracions ja incorporat a main](02-gate-migracions-i-recuperacio-2026-10-09.md), el backup/restore UC-85 i la verificació de la BD continuen sent obligatoris.
 
 ## Reconciliació incremental 2026-10-09 (branca candidata)
 
