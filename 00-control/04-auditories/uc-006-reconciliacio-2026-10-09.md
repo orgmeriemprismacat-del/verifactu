@@ -29,3 +29,10 @@ No modifica PHP, JS, CSS, SQL, workflows o infraestructura; no arregla cap P1 ex
 - Evidència i gates T006-19…T006-24 a [documentació de troballa](../../documentacio/04-casos-us/UC-006/04-p1-vinculacio-factura-desti.md).
 - **No merge**: tests PHP/MySQL no executats; CI de la PR #312 reporta failure sense passos de job disponibles. L'entorn local de treball no té còpia privada completa del repositori per passar el runner. No confondre test escrit amb test superat.
 - Les PR #303 (documentació) i #312 (codi apilat sobre #217) estan obertes i DRAFT. No tocar main ni producció fins a validar i reconciliar.
+
+## Tercer avanç: superfície «A TORNAR» i guard legacy — 09/10/2026
+
+- Nova auditoria [P03 factures i anul·lació](../../documentacio/04-casos-us/UC-006/05-pantalla-factures-a-tornar-legacy.md). Les còpies `codi-drive/intranet-actual/js/alumnes-factura.js` i `ajax/alumnes/anularFactura_Factures.php` encara contenen modal «A TORNAR» i mutador `Intranet::anularFactura`. La UI suprimeix botons normals però l'endpoint existeix.
+- `SifLegacyInvoiceMutationGuard::enabled()` té `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` com a opt-in (default `0`); **el valor de l'entorn desplegat és NO VERIFICAT**. En mode OFF el guard no consulta SIF. El codi del writer valida POST/sessió/same-origin/permís, però no mostra token CSRF de sessió explícit.
+- **No canviar el writer ara:** compartit amb UC-005/007, i falten prova del flag, consumidor real i writes interns. Gates addicionals **T006-25…T006-29** a la fitxa P03.
+- Escenaris de prova documentats ara: 29 (els 18 inicials + 6 de factura destí + 5 de flux legacy), **no pas 29 resultats superats**. PR #303 continua parcial/documental i DRAFT.
