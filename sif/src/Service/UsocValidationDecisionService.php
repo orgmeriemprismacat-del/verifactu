@@ -141,6 +141,14 @@ final class UsocValidationDecisionService
                 && in_array($legacyType, [0, 1], true);
 
             if (!$legacyStillUsoc && !$denialReclassified) {
+                // A previously committed decision must never be returned as
+                // successful after an incompatible change in legacy type.
+                // markReviewRequired intentionally leaves COMMITTED untouched.
+                if ((string) $decision['STATE'] === 'COMMITTED') {
+                    throw SifException::conflict(
+                        'Committed USOC validation decision no longer matches legacy discount type'
+                    );
+                }
                 $decision = $this->decisions->markReviewRequired(
                     $sifDb,
                     $requestId,
