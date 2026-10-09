@@ -126,3 +126,11 @@ S'ha executat **efectivament** el runner unitari amb PHP 8.4.24 sobre una còpia
 **Documentació d'evidència més recent:** [07 · runner 11/11 PASS, SHA i sortida real](07-evidencia-runner-11-tests-2026-10-09.md). L'evidència [05](05-evidencia-execucio-php-simulat-2026-10-09.md) correspon als 9 tests del codi anterior i es conserva només com a històric.
 
 **No confondre els nivells:** la suite unitària emula PDO, **no** MySQL/InnoDB; els tests de col·lació reals i la cursa REPEATABLE READ a `RedsysPaymentIntentTest.php` encara **no s'han executat**; tampoc CI ni E2E. **NO-GO de merge/desplegament** fins a aquestes validacions.
+
+## 11. Runner focalitzat de MySQL — guardat i no executat a BD
+
+Fitxer afegit a PR #293: `sif/tests/run-uc063-mysql-races.php`, SHA de blob `03683ba0c6756a2fe2c8eda0518b7fd5a973b039`. Executa de manera dirigida **6 tests**: reús normal, 409 normal, 2 reproduccions de cursa REPEATABLE READ i 2 proves de col·lació CI. El runner comparteix el bloqueig `sif_tests:dbname` amb el runner general i exigeix `SIF_ENV=test`, `SIF_UC063_ALLOW_RESET=1`, `pdo_mysql`, DSN localhost i nom `sif_test*` validat per `TestDatabase::connect()`.
+
+**Verificat localment (PHP 8.4.24):** `php -l` PASS (blob SHA idèntic a GitHub); sense opt-in → `REFUSED`, exit 2; amb opt-in però sense `pdo_mysql` → `INFRASTRUCTURE FAIL`, exit 2. **Zero proves MySQL executades** en aquesta intervenció. La migració i `fresh()` poden truncar dades **només** d'una base de test, mai executar sobre producció.
+
+[08 · Instruccions de QA i gates del runner MySQL](08-runner-mysql-guardat-2026-10-09.md). **NO-GO merge/desplegament** fins a 6/6 amb MySQL i regressions dels canals.
