@@ -110,6 +110,33 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         Assert::same(0, count($repo->findOpen($db)));
     }
 
+    public function testSifDecisionDriftBlocksOutboxCheckpointEvenWhenMessagesExist(): void
+    {
+        [$db, $op] = $this->stage();
+        $repo = $this->repo();
+        $repo->begin($db, self::REQUEST, $op, 10, 1, self::ACTOR);
+        $db->exec('UPDATE recent_titulat SET VALIDAT = 1 WHERE ID_INSC = 10');
+        $repo->confirmLegacy($db, $db, self::REQUEST, self::ACTOR);
+        $db->exec("UPDATE discount_validation SET STATUS = 'VALIDATED', VALIDATED_AT = '2026-10-09 10:00:00'");
+        $db->exec("UPDATE commercial_operation SET STATUS = 'READY_FOR_PAYMENT', CLASSIFICATION = 'BILLABLE'");
+        $repo->confirmProjection($db, $db, self::REQUEST, self::ACTOR);
+
+        $queue = new NotificationOutboxRepository(new UuidGenerator());
+        foreach ((new NovicePromotionSecretaryNotificationPlan())->build(
+            $op, 10, 'VALIDATED', 'student@example.test', 'secretary@example.test'
+        ) as $message) {
+            $queue->enqueue($db, $message);
+        }
+
+        $db->exec("UPDATE discount_validation SET STATUS = 'REJECTED', VALIDATED_AT = NULL");
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR),
+            409
+        );
+        Assert::same('SIF_PROJECTED', $db->query('SELECT STATE FROM novice_secretary_decision_journal')->fetchColumn());
+    }
+
     private function repo(): NoviceSecretaryDecisionJournalRepository
     {
         return new NoviceSecretaryDecisionJournalRepository(
