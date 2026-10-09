@@ -110,11 +110,19 @@ La migració d'`redsys_payment_intent` utilitza `COLLATE utf8mb4_unicode_ci`: l'
 
 | Prova nova | Capa | Resultat esperat | Estat |
 | --- | --- | --- | --- |
-| `testDifferentCaseDsOrderFoundInitiallyIsConflict409` | Unitària PDO simulat | 409, 0 INSERT | **Escrita, NO executada** |
-| `testDifferentCaseDsOrderAfterInsertRaceIsConflict409` | Unitària PDO simulat | 409 després d'error duplicat i relectura | **Escrita, NO executada** |
+| `testDifferentCaseDsOrderFoundInitiallyIsConflict409` | Unitària PDO simulat | 409, 0 INSERT | **PASS (PDO simulat, SHA actual)** |
+| `testDifferentCaseDsOrderAfterInsertRaceIsConflict409` | Unitària PDO simulat | 409 després d'error duplicat i relectura | **PASS (PDO simulat, SHA actual)** |
 | `testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase` | MySQL integració | 409 a la primera consulta collated CI; 1 fila original | **Escrita, NO executada** |
 | `testConcurrentCaseInsensitiveDsOrderCollisionIsConflict` | MySQL integració | 409 en carrera REPEATABLE READ, 1 fila original | **Escrita, NO executada** |
 
 **No confondre les versions:** el document [05](05-evidencia-execucio-php-simulat-2026-10-09.md) acredita **9/9 PASS sobre el servei blob `20264fcb555bc6161f3134b0247cef330f93403b` i test blob `ca9b27db5d39808513e8a7f55c208da8093abbe2`**. El codi actual de la branca és servei `48808f7c52d5c580fd79f618850d70ab1854d137`, unit test `3e78bf13dcc7e812e4c607bd4d792df37c3611a9`, integració `cb24962c5e0d1f166bf15c4fbf2b93cb1ab4a12a`. **11 proves simulades en codi, no executades com a bloc en l'HEAD actual; MySQL no executat.**
 
 Vegeu [06 · Auditoria de col·lació, seqüències i gates](06-collisio-ds-order-collation-2026-10-09.md). `original/` immutable, `codi-drive/` sense tocar, PR #293 en DRAFT i NO-GO.
+
+## 10. Evidència d'execució vigent — 11 PASS (09/10/2026)
+
+S'ha executat **efectivament** el runner unitari amb PHP 8.4.24 sobre una còpia local dels **nou fitxers exactes** de GitHub (9/9 SHA `git hash-object` coincidents, 9/9 `php -l` PASS). El resultat ha estat **11 passed, 0 failed**, incloent les dues proves de `DS_ORDER` amb caixa diferent. El servei provat té blob `48808f7c52d5c580fd79f618850d70ab1854d137` i la suite unitària blob `3e78bf13dcc7e812e4c607bd4d792df37c3611a9`.
+
+**Documentació d'evidència més recent:** [07 · runner 11/11 PASS, SHA i sortida real](07-evidencia-runner-11-tests-2026-10-09.md). L'evidència [05](05-evidencia-execucio-php-simulat-2026-10-09.md) correspon als 9 tests del codi anterior i es conserva només com a històric.
+
+**No confondre els nivells:** la suite unitària emula PDO, **no** MySQL/InnoDB; els tests de col·lació reals i la cursa REPEATABLE READ a `RedsysPaymentIntentTest.php` encara **no s'han executat**; tampoc CI ni E2E. **NO-GO de merge/desplegament** fins a aquestes validacions.
