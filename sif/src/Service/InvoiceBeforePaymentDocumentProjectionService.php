@@ -34,10 +34,13 @@ final class InvoiceBeforePaymentDocumentProjectionService
             }
         } elseif ($pdfDocument !== null) {
             // Compatibility fallback for a pre-job document already under SIF custody.
-            $documentStatus = strtoupper((string) ($pdfDocument['ESTAT'] ?? 'READY'));
+            $storageStatus = strtoupper((string) ($pdfDocument['ESTAT'] ?? ''));
             $documentId = (int) ($pdfDocument['ID'] ?? 0);
             $downloadAvailable = $documentId > 0
-                && in_array($documentStatus, ['CREATED', 'READY', 'ARCHIVED'], true);
+                && in_array($storageStatus, ['CREATED', 'READY', 'ARCHIVED'], true);
+            // Public status is READY for any PDF representation that is
+            // downloadable, mirroring completed document_job handling.
+            $documentStatus = $downloadAvailable ? 'READY' : $storageStatus;
         } else {
             $documentStatus = 'NOT_ENQUEUED';
         }
