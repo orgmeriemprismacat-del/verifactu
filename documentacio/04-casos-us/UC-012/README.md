@@ -10,12 +10,15 @@
 - [02 — Proves, evidències, pla de reconciliació de PR i gates de merge](02-proves-evidencies-i-merge-gates.md)
 - [03 — Guard UC-012 inert a intranet, 40 proves locals i contracte CSRF](03-lot-guard-seguretat-2026-10-09.md)
 - [04 — Bloquejos de replay de cobrament i deute de factures compartides](04-replay-cobrament-i-factures-compartides.md)
+- [05 — Reintent de rebut històric verificat, model temporal, codi i evidències](05-reintent-rebut-historic-verificat-2026-10-09.md)
 
 **Avanç de codi 09/10:** `intranet/ClaimLegacyMutationGuard.php` (guard de fase, permís i CSRF compartit) preparat com a helper **inert**, amb 40/40 proves CLI; no s'han connectat els sis writers. La UC-012 continua NO-GO.
 
 **Reparació candidata 09/10 (actualitzada):** [PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337), dirigida exclusivament a la branca de #224, proposa tancar el replay contradictori de `UUID_PAYMENT` amb comprovació d'inscripció i hash. Tests d'integració i nou contracte sense MySQL (**10 escenaris escrits, no executats ni verificats**), amb validació addicional d'identitat del `UUID_CASE` al repositori; workflows fallits sense passos/logs. Es manté **NO-GO** fins a proves reals, semàntica de saldo temporal i model de factures compartides. [Detall](04-replay-cobrament-i-factures-compartides.md#evolució-0910--pr-337-reparació-proposada-i-límits-de-prova).
 
 **Nou lot integrat 09/10 — [PR #372](https://github.com/orgmeriemprismacat-del/verifactu/pull/372):** `sif/src/Domain/DebtClaimPaymentReplayInvariant.php` i dos fitxers de prova/runner són a `main`, commit `18b089b6984f4f8e2b12b0d0568117aab716613d`. Component **pur i inert**, sense consumidors de producció. Test executable amb `bash sif/tests/run-uc012-replay-invariant-no-db.sh`: **15/15 superats a PHP CLI 8.4.24**, 2 lint sense errors i 3 blobs idèntics als locals provats. Aquest PASS es limita a identitat d'inscripció/case/event/hash; **no** certifica les proves de servei/repositori/MySQL/SMTP de la [PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337), encara draft contra #224.
+
+**Progrés posterior 09/10:** [PR #395](https://github.com/orgmeriemprismacat-del/verifactu/pull/395), merge `a0d3d7c4179652095d74bee7b07b6070256d7a54`: el helper pur també valida el PAYLOAD_JSON històric i resultat APPLIED, **31/31 proves locals PHP superades**, SHA exactes. [PR #393](https://github.com/orgmeriemprismacat-del/verifactu/pull/393) continua draft i proposa consumidors a repositori/servei/API per evitar falsos 409 en reintents antics després de nous cobraments. **Només el helper i el test pur estan integrats a main; MySQL i E2E de la UC-012 encara NO-GO.** [Detall](05-reintent-rebut-historic-verificat-2026-10-09.md).
 
 ## Recuperació de feina feta (sense copiar-la)
 - [PR #140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140), `audit/uc-012-2026-10-03@76a57daf46800e2dc50f34fe91ebe51ea58fcf4e`: `DebtClaimCoordinator`, `DebtSnapshotRepository`, primera migració de claim, documentació i CLI de preview/process.
