@@ -34,7 +34,7 @@ flowchart LR
   W --> SIF
   W --> FORM["Preparar formulari signat Redsys"]
   FORM --> Bank
-  Bank -. "Callback posterior" .-> CB["UC-003/051/052, conciliació, factura i CHARGE"]
+  Bank -.->|Callback posterior| CB["UC-003/051/052, conciliació, factura i CHARGE"]
   CB --> SIF
 ~~~
 
