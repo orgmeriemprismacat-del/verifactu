@@ -365,6 +365,45 @@ final class DebtClaimLifecycleServiceTest
         );
         Assert::same(true, $replay['event']['idempotency_reused']);
 
+        // Reusing a payment UUID must only acknowledge an equivalent fact.
+        // A signed but inconsistent replay must not leak another case or
+        // silently accept a different invoice or outstanding balance.
+        foreach ([
+            'other inscription' => ['source_id' => '48'],
+            'other invoice' => [
+                'uuid_factura' => '77777777-7777-4777-8777-777777777777',
+            ],
+            'different outstanding' => ['outstanding_after' => '0.01'],
+        ] as $name => $mutations) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $service->resolveAfterPayment(
+                    $actor,
+                    array_replace($input, $mutations)
+                ),
+                409
+            );
+        }
+
+        // A different textual decimal spelling with identical cents is
+        // the same economic payload, not a new claim event.
+        $equivalent = $service->resolveAfterPayment(
+            $actor,
+            array_replace($input, ['outstanding_after' => '0'])
+        );
+        Assert::same(
+            $closed['event']['uuid_event'],
+            $equivalent['event']['uuid_event']
+        );
+        Assert::same(true, $equivalent['event']['idempotency_reused']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM debt_claim_event WHERE EVENT_TYPE = 'PAYMENT_LINK'"
+            )->fetchColumn()
+        );
+
+
         $openKey = $db->query(
             "SELECT OPEN_CASE_KEY
              FROM debt_claim_case
