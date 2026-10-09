@@ -21,7 +21,8 @@ final class CourseChangeTargetInvoiceBindingService
         string $expectedHolderNif,
         string $actorId,
         ?string $actorRole,
-        string $correlationId
+        string $correlationId,
+        bool $verifiedFiscalReplacement = false
     ): array {
         $uuidEvent = strtolower(trim($uuidEvent));
         $uuidFactura = strtolower(trim($uuidFactura));
@@ -127,6 +128,15 @@ final class CourseChangeTargetInvoiceBindingService
                 'uuid_factura' => $uuidFactura,
                 'target_enrollment_id' => $targetEnrollmentId,
             ];
+        }
+
+        // Only the replacement invoice anchored in the verified UC-005/074
+        // fiscal effect may acquire a new target relation automatically.
+        // Other invoices must already identify this enrollment explicitly.
+        if (!$verifiedFiscalReplacement) {
+            throw SifException::conflict(
+                'Course-change target invoice has no established target enrollment attribution or verified fiscal replacement'
+            );
         }
 
         $lines = $this->invoiceLines($uuidFactura);
