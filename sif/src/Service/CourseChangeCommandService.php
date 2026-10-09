@@ -546,12 +546,16 @@ final class CourseChangeCommandService
             // Serialize competing reservations of the same legacy ID and
             // reject an active course change belonging to another event.
             $this->events->lockEnrollment($this->db, $targetId);
-            $activeTarget = $this->events->activeForEnrollment(
-                $this->db, $targetId
+            $collision = $this->db->prepare(
+                "SELECT UUID_EVENT FROM course_change_event
+                 WHERE (SOURCE_ENROLLMENT_ID = ?
+                        OR TARGET_ENROLLMENT_ID = ?)
+                   AND STATUS <> 'COMPLETED'
+                   AND UUID_EVENT <> ?
+                 LIMIT 1 FOR UPDATE"
             );
-            if ($activeTarget !== null
-                && (string) $activeTarget['UUID_EVENT'] !== $uuid
-            ) {
+            $collision->execute([$targetId, $targetId, $uuid]);
+            if ($collision->fetchColumn() !== false) {
                 throw SifException::conflict(
                     'Another pending course change already owns this target enrollment'
                 );
