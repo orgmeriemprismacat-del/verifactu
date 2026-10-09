@@ -38,3 +38,15 @@ Fa `php -l` sobre tots dos fitxers i els invoca amb mètodes GET/POST simulats e
 - [PR original de la correcció #242](https://github.com/orgmeriemprismacat-del/verifactu/pull/242).
 
 Aquests fitxers són **IMPLEMENTATS A BRANCA / VALIDATS EN PROVA LOCAL AÏLLADA**. L'estat de producció és **PENDENT**; `main` no acredita el desplegament real. Cap usuari final els hauria d'utilitzar com a prova que ja s'ha retirat la mutació legacy.
+
+## Segon bloc compartit: UC-001 — frontera SIF de factures
+
+S'han incorporat a `intranet/` `LegacyInvoiceMutationAuthorization.php` (PR #281), `SifAuthenticatedActor.php`, `SifInternalApiClient.php` i `SifLegacyInvoiceMutationGuard.php`. Són components compartits i **no tenen encara endpoints migrats que els consumeixin**. Les classes d'actor i client són còpies bit a bit del desenvolupament de `codi-drive/`; el guard nou exigeix contracte de resposta SIF `ok=true` per no permetre una mutació llegada amb una resposta ambigua. **No desplegar aquesta carpeta com una intranet funcional.**
+
+Tests locals acotats:
+
+```bash
+bash intranet/tests/run-uc001-boundary.sh
+```
+
+**Evidència i límit:** [lot 2 UC-001](../documentacio/04-casos-us/UC-001/05-frontera-compartida-intranet-sif-2026-10-09.md). 36 proves unitàries locals (amb fake de client SIF), sense HTTP, MySQL ni validació del client real; cal executar-les en còpia completa abans d'activar-los. El cutover dels AJAX de factures i dels clients UC-005/007 segueix **NO-GO**.
