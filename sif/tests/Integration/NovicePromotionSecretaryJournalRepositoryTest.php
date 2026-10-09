@@ -68,7 +68,7 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         $db->exec("UPDATE discount_validation SET STATUS = 'VALIDATED', VALIDATED_AT = '2026-10-09 10:00:00'");
         $db->exec("UPDATE commercial_operation SET STATUS = 'READY_FOR_PAYMENT', CLASSIFICATION = 'BILLABLE'");
         Assert::same('SIF_PROJECTED', $repo->confirmProjection($db, $db, self::REQUEST, self::ACTOR)['state']);
-        Assert::throws(SifException::class, fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR), 409);
+        Assert::throws(SifException::class, fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'), 409);
 
         $queue = new NotificationOutboxRepository(new UuidGenerator());
         $messages = (new NovicePromotionSecretaryNotificationPlan())->build(
@@ -77,8 +77,8 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         foreach ($messages as $message) {
             $queue->enqueue($db, $message);
         }
-        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR)['state']);
-        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR)['state']);
+        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test')['state']);
+        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test')['state']);
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
@@ -131,7 +131,7 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         $db->exec("UPDATE discount_validation SET STATUS = 'REJECTED', VALIDATED_AT = NULL");
         Assert::throws(
             SifException::class,
-            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR),
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
             409
         );
         Assert::same('SIF_PROJECTED', $db->query('SELECT STATE FROM novice_secretary_decision_journal')->fetchColumn());
@@ -179,14 +179,69 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         $db->exec("UPDATE inscripcions SET DNI = 'DIFFERENT-ID' WHERE ID = 10");
         Assert::throws(
             SifException::class,
-            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR),
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
             409
         );
         Assert::same('SIF_PROJECTED', $db->query('SELECT STATE FROM novice_secretary_decision_journal')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
 
         $db->exec("UPDATE inscripcions SET DNI = '12345678Z' WHERE ID = 10");
-        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR)['state']);
+        Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test')['state']);
+    }
+
+    public function testOutboxCheckpointRefusesWrongRecipientHashOrPrematureDelivery(): void
+    {
+        [$db, $op] = $this->stage();
+        $repo = $this->repo();
+        $repo->begin($db, self::REQUEST, $op, 10, 1, self::ACTOR);
+        $db->exec('UPDATE recent_titulat SET VALIDAT = 1 WHERE ID_INSC = 10');
+        $repo->confirmLegacy($db, $db, self::REQUEST, self::ACTOR);
+        $db->exec("UPDATE discount_validation SET STATUS = 'VALIDATED', VALIDATED_AT = '2026-10-09 10:00:00'");
+        $db->exec("UPDATE commercial_operation SET STATUS = 'READY_FOR_PAYMENT', CLASSIFICATION = 'BILLABLE'");
+        $repo->confirmProjection($db, $db, self::REQUEST, self::ACTOR);
+
+        $queue = new NotificationOutboxRepository(new UuidGenerator());
+        foreach ((new NovicePromotionSecretaryNotificationPlan())->build(
+            $op, 10, 'VALIDATED', 'student@example.test', 'secretary@example.test'
+        ) as $message) {
+            $queue->enqueue($db, $message);
+        }
+
+        $db->exec("UPDATE notification_outbox SET RECIPIENT_HASH = REPEAT('0', 64) WHERE RECIPIENT_TYPE = 'ALUMNE'");
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
+            409
+        );
+        Assert::same('SIF_PROJECTED', $db->query('SELECT STATE FROM novice_secretary_decision_journal')->fetchColumn());
+        $db->exec("UPDATE notification_outbox SET RECIPIENT_HASH = " . $db->quote(hash('sha256', 'student@example.test')) . " WHERE RECIPIENT_TYPE = 'ALUMNE'");
+
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'unconfigured@example.test'),
+            409
+        );
+        $db->exec("UPDATE inscripcions SET CORREU = 'changed@example.test' WHERE ID = 10");
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
+            409
+        );
+        $db->exec("UPDATE inscripcions SET CORREU = 'student@example.test' WHERE ID = 10");
+
+        $db->exec("UPDATE notification_outbox SET STATUS = 'SENDING' WHERE RECIPIENT_TYPE = 'ALUMNE'");
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
+            409
+        );
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+
+        $db->exec("UPDATE notification_outbox SET STATUS = 'PENDING' WHERE RECIPIENT_TYPE = 'ALUMNE'");
+        Assert::same(
+            'OUTBOX_QUEUED',
+            $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test')['state']
+        );
     }
 
     private function repo(): NoviceSecretaryDecisionJournalRepository
@@ -202,7 +257,7 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         $db = TestDatabase::fresh();
         $db->exec(
             'CREATE TEMPORARY TABLE inscripcions (
-                ID INT PRIMARY KEY, CURS VARCHAR(12) NOT NULL, DNI VARCHAR(20) NOT NULL
+                ID INT PRIMARY KEY, CURS VARCHAR(12) NOT NULL, DNI VARCHAR(20) NOT NULL, CORREU VARCHAR(254) NOT NULL
             )'
         );
         $db->exec(
@@ -210,7 +265,7 @@ final class NovicePromotionSecretaryJournalRepositoryTest
                 ID INT PRIMARY KEY, ID_INSC INT NOT NULL, VALIDAT INT NOT NULL
             )'
         );
-        $db->exec("INSERT INTO inscripcions VALUES (10, 'JASOM', '12345678Z')");
+        $db->exec("INSERT INTO inscripcions VALUES (10, 'JASOM', '12345678Z', 'student@example.test')");
         $db->exec('INSERT INTO recent_titulat VALUES (1, 10, 0)');
 
         $op = (new UuidGenerator())->generate();
