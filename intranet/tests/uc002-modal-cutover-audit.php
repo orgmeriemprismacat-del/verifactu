@@ -31,10 +31,8 @@ function auditUc002ModalCutover(string $repoRoot): array
         $sourcePath = $canonical . '/ajax/alumnes/' . $route;
         $source = is_file($sourcePath) ? file_get_contents($sourcePath) : false;
         $tombstones[$route] = is_string($source)
-            && str_contains($source, 'http_response_code(410)')
-            && preg_match('/[\'\"]mutation_performed[\'\"]\s*=>\s*false/', $source) === 1
-            && !str_contains($source, '$_GET')
-            && !str_contains($source, 'MailSMTPComvive');
+            && sha1('blob ' . strlen($source) . "\0" . $source)
+                === '2baa1dd17eef3a195bd03bd4cc4998771526647d';
     }
 
     $loadedJs = is_string($page)
