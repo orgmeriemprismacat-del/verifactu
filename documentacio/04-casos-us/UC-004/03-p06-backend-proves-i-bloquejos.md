@@ -1,0 +1,43 @@
+# UC-004 · A004-P06 · Recuperació selectiva del backend documental (09/10/2026)
+
+**Estat: CANDIDAT FUNCIONAL, NO INTEGRAT A MAIN NI DESPLEGAT.** Branca `feat/uc-004-p06-backend-selectiu-2026-10-09`, creada des de `main@d0bb549aa1d7229ffcc230beca2d1e1fbc651431`. Fonts PR #221, recuperació per **blob SHA exacte**. No s'han incorporat els 88 fitxers de la PR divergent.
+
+## Fitxers recuperats
+| Fitxer | Blob Git (base PR #221 o correcció) | Funció |
+|---|---|---|
+| `sif/public/api/factures/before-payment-document.php` | `a34fc432814c2dbe9456793275465051197ba37f` | API POST signada `status` / `download`; rol UC004, factura `EMESA_ABANS_COBRAMENT=1`, UUID/documentId, PDF i custòdia privada |
+| `sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php` | `cf37badf479e566407162fe4fd56b3f3977288f0` | Job PDF vigent, projector d'estat i bloqueig de descàrrega obsoleta |
+| `sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php` | `570750bb380fd19549295d2be5710a7d835489f5` | 4 proves de representació actual i fallada segura |
+| `sif/tests/Integration/InvoiceBeforePaymentDocumentHttpEndpointTest.php` | `a389118d0a620748a8e835b1b482063ac121fe1a` | 2 comprovacions estàtiques d'endpoint; corregida asserció que depenia de salt de línia |
+
+## Comparació de dependències a main
+
+- `sif/src/Repository/InvoiceReadRepository.php`: mètodes `findByUuid`, `findDocumentMetadata`, `findDocumentJobs` existents; identitat de blob amb PR #221 (`6bb35e036580bcb797e70d0fcdc5ae40e98cb180`).
+- `sif/src/Service/InvoiceDocumentAccessService.php`: `download(actor, documentId)` existent; mateix blob (`c8a81f2afa767af7e929b62eacb5a3687337d76a`).
+- `sif/src/Repository/DocumentAccessRepository.php`, `InternalApiAuthenticator`, `InternalInvoiceBeforePaymentScopeResolver`, `PrivateDocumentStore`, `ResolvedDocumentAuthorizationPolicy` reutilitzats. **Cap d'aquests fitxers modificat.**
+- L'endpoint usa `internal_api.invoice_before_payment_document_signed_path` amb fallback `/api/factures/before-payment-document.php`. Cal comprovar configuració equivalent al client intranet abans de preproducció.
+- El `main` actual **no inclou** encara el bridge/document JS de PR #221 ni els mètodes `SifInternalDocumentClient::beforePaymentStatus/downloadBeforePayment`. Aquest backend per si sol **no habilita P06 a la pantalla**.
+
+## Proves executades en aquesta represa (sandbox PHP 8.4)
+
+Còpies locals reconstruïdes i comprovades amb `git hash-object` idèntic al blob de GitHub del codi sota prova. Suports `SifException.php` `666b776e462322f5112b52908a178e9a026cc979`, `Assert.php` `d0d2e652fd7129cc9009d9fd1091e0ef1230721f`.
+
+- `php -l`: sense errors en projecció, prova unitària, endpoint PHP i prova de contracte.
+- 4/4 proves originals de `InvoiceBeforePaymentDocumentProjectionServiceTest`: **PASS** (job nou PENDING oculta document antic, READY del job vigent, ERROR fail-closed, compatibilitat document pre-job).
+- 2/2 proves estàtiques de `InvoiceBeforePaymentDocumentHttpEndpointTest`: **PASS** després de corregir una asserció textual. La prova original fallava pel literal `['invoices' => [` que no existia perquè el fitxer dona un salt de línia després de `[`. La correcció verifica per separat `['invoice_scope'] = [` i `'invoices' => [` sense tocar el control funcional.
+
+**Limitació:** proves executades aïlladament, **no** la suite completa SIF ni endpoint via HTTP/DB real. No hi ha validació de HMAC live, consulta real MySQL, custòdia PDF en entorn o E2E de la UI. Github Actions del PR #221 anterior sense passos disponibles; CI d'aquest HEAD s'ha de comprovar. Cap PASS de preproducció o producció.
+
+## Gates abans de merge/desplegament
+
+- [x] 4 fitxers recuperats sense tocar els serveis compartits ni `codi-drive/`.
+- [x] Mètodes repositori i document validats per codi a main.
+- [x] Lint PHP i 4 proves unitàries + 2 estàtiques amb SHA contrastat.
+- [ ] Confirmar review del control de rol/scope i signedPath real.
+- [ ] Test d'endpoint HTTP autentificat i sense credencials (401/403), UUID aliè (409), no UC004 (409), PDF antic (409), READY (200), error storage (503) contra DB controlada.
+- [ ] Recuperar selectivament bridge/client/JS (en PR separada), amb inventari d'includes i sense trasllats indiscriminats.
+- [ ] Executar suite SIF MySQL completa i CI sobre HEAD final.
+- [ ] Provar pantalla→document READY→download per UUID i cobrament posterior, evitar nova factura.
+- [ ] Verificar versió de codi/config a preproducció, PDF/QR/seguretat; **no desplegar producció**.
+
+**Criteri:** conservar PR com a **draft** fins validar HTTP/auth/DB/CI i dependències de P06. La integració documental general ja és a main via PR #298.
