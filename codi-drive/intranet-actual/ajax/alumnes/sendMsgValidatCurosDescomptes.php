@@ -80,21 +80,32 @@ try {
 		$_SESSION['validar_descomptes_requests'] = [];
 	}
 
+	$idInsc = (int) $idInscRaw;
+	$verificat = (int) $verificatRaw;
+	$desiredValidDesc = $verificat === 1 ? 1 : 2;
+
 	if (array_key_exists($requestId, $_SESSION['validar_descomptes_requests'])) {
-		$resultat = (string) $_SESSION['validar_descomptes_requests'][$requestId];
+		$cached = $_SESSION['validar_descomptes_requests'][$requestId];
+		// Previous session entries held only the message, so their payload
+		// cannot be verified. Reject them rather than replaying across decisions.
+		if (!is_array($cached)
+			|| !isset($cached['idInsc'], $cached['verificat'], $cached['message'])
+			|| (int) $cached['idInsc'] !== $idInsc
+			|| (int) $cached['verificat'] !== $verificat
+		) {
+			http_response_code(409);
+			throw new Exception('Error: requestId reutilitzat amb dades diferents o sense una vinculació verificable.');
+		}
+
 		emitDiscountValidationResponse(
 			$structuredResponse,
 			true,
 			'IDEMPOTENT_REPLAY',
-			$resultat,
-			['requestId' => $requestId]
+			(string) $cached['message'],
+			['requestId' => $requestId, 'idInsc' => $idInsc]
 		);
 		return;
 	}
-
-	$idInsc = (int) $idInscRaw;
-	$verificat = (int) $verificatRaw;
-	$desiredValidDesc = $verificat === 1 ? 1 : 2;
 	$lookup = new LegacyDiscountValidationLookup();
 	$enrollment = $lookup->enrollment($idInsc);
 	$currentValidDesc = (int) ($enrollment['VALID_DESC'] ?? 0);
@@ -102,7 +113,7 @@ try {
 	if ($currentValidDesc !== 0) {
 		if ($currentValidDesc === $desiredValidDesc) {
 			$resultat = 'La decisió de descompte ja constava aplicada amb el mateix resultat.';
-			$_SESSION['validar_descomptes_requests'][$requestId] = $resultat;
+			rememberDiscountValidationRequest($requestId, $idInsc, $verificat, $resultat);
 			emitDiscountValidationResponse(
 				$structuredResponse,
 				true,
@@ -169,15 +180,7 @@ try {
 		}
 	}
 
-	$_SESSION['validar_descomptes_requests'][$requestId] = $resultat;
-	if (count($_SESSION['validar_descomptes_requests']) > 50) {
-		$_SESSION['validar_descomptes_requests'] = array_slice(
-			$_SESSION['validar_descomptes_requests'],
-			-50,
-			null,
-			true
-		);
-	}
+	rememberDiscountValidationRequest($requestId, $idInsc, $verificat, $resultat);
 
 	emitDiscountValidationResponse(
 		$structuredResponse,
@@ -215,6 +218,27 @@ try {
 	}
 }
 
+
+function rememberDiscountValidationRequest(
+	string $requestId,
+	int $idInsc,
+	int $verificat,
+	string $message
+): void {
+	$_SESSION['validar_descomptes_requests'][$requestId] = [
+		'idInsc' => $idInsc,
+		'verificat' => $verificat,
+		'message' => $message,
+	];
+	if (count($_SESSION['validar_descomptes_requests']) > 50) {
+		$_SESSION['validar_descomptes_requests'] = array_slice(
+			$_SESSION['validar_descomptes_requests'],
+			-50,
+			null,
+			true
+		);
+	}
+}
 
 function emitDiscountValidationResponse(
 	bool $structuredResponse,
