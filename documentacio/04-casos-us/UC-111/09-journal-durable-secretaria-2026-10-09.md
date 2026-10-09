@@ -31,7 +31,7 @@ Un registre únic per `REQUEST_ID`, `ID_INSC` i `UUID_OPERATION`. Camps: `UUID_J
 1. `begin(sifDb, requestId, uuidOperation, idInsc, desiredValidat, actorId)`: comprova format i operació CURS/JASOM en `PENDING_VALIDATION`, crea intenció única. Repetició exacta → reutilitza; mateixa inscripció o request amb actor/decisió/operació divergents → 409; cap mutació legacy.
 2. `confirmLegacy(sifDb, legacyDb, requestId, actorId)`: reconsulta `recent_titulat`+JASOM i exigeix 1 o 2 coincident abans de `LEGACY_COMMITTED`. Pendent o oposada → 409, sense avançar.
 3. `confirmProjection(sifDb, legacyDb, requestId, actorId)`: rellegeix legacy i `commercial_operation` + `discount_validation` SIF, bloqueja la fila, exigeix decisió idèntica i estat postprojecció, llavors `SIF_PROJECTED`. No invoca el projector.
-4. `confirmOutbox(sifDb, legacyDb, requestId, actorId)`: rellegeix legacy **i també torna a verificar SIF**; exigeix dos avisos preexistents amb claus idempotents, tipus ALUMNE i SECRETARIA, template, payload de decisió, inscripció i correlació concordants. Després registra els UUID i `OUTBOX_QUEUED`. No envia correus.
+4. `confirmOutbox(sifDb, legacyDb, requestId, actorId, secretaryEmail)`: rellegeix legacy **i també torna a verificar SIF**; exigeix dos avisos preexistents amb claus idempotents, tipus ALUMNE i SECRETARIA, template, payload de decisió, inscripció i correlació concordants. Després registra els UUID i `OUTBOX_QUEUED`. No envia correus.
 5. `requireManualReview(sifDb, requestId, actorId, reason)`: estat terminal bloquejant i codi de motiu sense PII; replays només amb el mateix motiu. No permet reobrir sense procés separat auditat.
 6. `findOpen(sifDb,limit)`: inventari de REQUESTED, LEGACY_COMMITTED o SIF_PROJECTED; **no executa res**, és una font per a futures eines internes de reconciliació autoritzades.
 
@@ -71,6 +71,17 @@ J -> Q : revalidar 2 avisos per key i payload
 J --> O : OUTBOX_QUEUED o 409
 @enduml
 ```
+
+### Enduriment addicional — verificacions d'identitat i destinatari (09/10, PR #364 DRAFT)
+
+En la revisió dels blobs de la branca s'han corregit tres mancances, sense alterar els serveis compartits:
+
+- **Titular canònic:** `confirmLegacy`, `confirmProjection` i `confirmOutbox` rellegeixen `inscripcions.DNI` i el comparen, normalitzat, amb `commercial_operation_party.NIF_CIF` del participant; una fila absent/duplicada o identitat divergent acaba en conflicte **409**. Les fases de projecció/outbox també exigeixen que `discount_validation.SUBJECT_PARTY_KEY` coincideixi amb la `PARTY_KEY` del participant canònic.
+- **Destinataris:** la signatura de `confirmOutbox` ara exigeix `secretaryEmail`, que **ha de provenir de configuració interna de confiança, MAI del navegador**. Compara `RECIPIENT_HASH` de l'alumne amb la normalització SHA-256 de `inscripcions.CORREU`, i el hash de secretaria amb l'adreça configurada; també comprova `TEMPLATE_VERSION=v1`, codi i origen JASOM, `recipient_resolution` i absència de secrets al payload.
+- **Transport prematur:** mentre el journal avança per primer cop a `OUTBOX_QUEUED`, els dos registres `notification_outbox` han de continuar en `PENDING`; `SENDING`/`SENT`/`FAILED` anticipats fan **409**, sense reconciliació automàtica. Un replay d'un journal que ja era `OUTBOX_QUEUED` no torna a enviar.
+- **Regressions incorporades:** el test MySQL `NovicePromotionSecretaryJournalRepositoryTest.php` incorpora derives de DNI i `PARTY_KEY`, hash d'adreça manipulat, canvi del correu de l'alumne, adreça de secretaria divergent, i `SENDING` anterior al checkpoint. **Tests escrits, NO executats amb MySQL**.
+
+**Limitació de cursa:** cap doble lectura legacy/SIF substitueix la transacció distribuïda. El futur worker de notificacions ha d'estar explícitament condicionat al journal i a la configuració de destinatari; l'absència de connexió entre worker i journal és motiu de **NO-GO**. Aquests canvis continuen únicament a la PR #364 i no habiliten cap notificació.
 
 ## 4. Proves i matriu d'evidències
 
