@@ -130,6 +130,36 @@ final class FiscalCorrectionDecisionResolverFakePdoTest
         Assert::same(64, strlen($value['source_fingerprint']));
     }
 
+    public function testStrictResolverRequiresExpectedPolicyVersion(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => new FiscalCorrectionDecisionResolver(
+                new FiscalCorrectionDecisionRepository(),
+                new FiscalCorrectionDecisionGuard(),
+                null,
+                null,
+                'TEST',
+                true
+            )
+        );
+    }
+
+    public function testStrictResolverRequiresExpectedEnvironment(): void
+    {
+        Assert::throws(
+            \RuntimeException::class,
+            static fn () => new FiscalCorrectionDecisionResolver(
+                new FiscalCorrectionDecisionRepository(),
+                new FiscalCorrectionDecisionGuard(),
+                null,
+                self::POLICY,
+                null,
+                true
+            )
+        );
+    }
+
     public function testRejectsApprovalWithoutSourceFingerprint(): void
     {
         $db = $this->fixture();
