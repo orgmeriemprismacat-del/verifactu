@@ -6,7 +6,7 @@
 
 - **Nova migració additiva SIF:** `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql`.
 - **Nou repositori SIF:** `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php`. API `begin`, `confirmLegacy`, `confirmProjection`, `confirmOutbox`, `requireManualReview`, `findOpen`; cada checkpoint reconsulta estat SIF/legacy/outbox real i només modifica la taula journal.
-- **Tests MySQL de la branca:** `sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php` — intents, replays, actor, checkpoints pendents/projecció, dos missatges i drift SIF, review terminal. **CREATS, NO EXECUTATS**.
+- **Tests MySQL de la branca:** `sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php` — 8 casos: intents, replays, actor, checkpoints, drift de DNI/party key, destinataris i SMTP prematur, review terminal. **CREATS, NO EXECUTATS**.
 - **Dossier d'arquitectura/seqüència:** `documentacio/04-casos-us/UC-111/09-journal-durable-secretaria-2026-10-09.md` + índex UC-111.
 
 ## Registre de contrast de main
@@ -17,6 +17,14 @@
 - PR #300, #309, #326, #335 i #359 integrades a main. No rescatar còpies obsoletes des de branches.
 - PR #290 (handler SMTP pre-SIF), #327 (outbox després projecció) i #349 (writer legacy sense SMTP) segueixen DRAFT / NO MERGE.
 - Issue [#311](https://github.com/orgmeriemprismacat-del/verifactu/issues/311) continua P0 NO-GO.
+
+## Correccions recents, sense integració (revisió del 09/10 a les 16:49+02:00)
+
+- `NoviceSecretaryDecisionJournalRepository::matchingLegacyStatus()` comprova en **cada** checkpoint que `inscripcions.DNI` i `commercial_operation_party.NIF_CIF` corresponen al mateix titular, fins i tot en replay.
+- `assertSifProjected()` exigeix també `discount_validation.SUBJECT_PARTY_KEY == commercial_operation_party.PARTY_KEY`; un canvi de titular canònic invalida la confirmació.
+- `confirmOutbox(..., secretaryEmail)` té una signatura **nova** encara només a la PR DRAFT #364: exigeix correu de secretaria des de configuració del servidor, comprova amb SHA-256 els dos destinataris reals, la versió del template i el payload JASOM, i rebutja el primer checkpoint quan un missatge ja està en `SENDING`/enviat/fallit.
+- `sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php` ja té **8 casos** amb alteració de DNI, `PARTY_KEY`, destinataris, `SENDING` prematur i drift de decisió SIF. **No han estat executats sobre MySQL 8**. No existeix cap desplegament.
+- Les PR #290, #327 i #349 **NO s'han fusionat**. Coordinar especialment #327 perquè ningú no utilitzi una signatura antiga del journal ni activi el worker sense el gate real.
 
 ## Gates de validació i dependències
 
