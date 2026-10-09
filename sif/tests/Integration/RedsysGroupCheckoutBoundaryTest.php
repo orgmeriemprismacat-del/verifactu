@@ -96,6 +96,31 @@ final class RedsysGroupCheckoutBoundaryTest
         }
     }
 
+    public function testGroupCutoverRequiresExplicitEnablementAndSafeExampleDefaults(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $endpoint = file_get_contents($root . '/sif/public/api/redsys/group-intent.php');
+        $genericIntent = file_get_contents($root . '/sif/public/api/redsys/intents/create.php');
+        if (!is_string($endpoint) || !is_string($genericIntent)) {
+            Assert::fail('Could not inspect Redsys group cutover boundary');
+        }
+
+        Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED', $endpoint);
+        Assert::stringContainsString('Redsys group cutover is not enabled', $endpoint);
+        Assert::stringContainsString('GRUP intents must use /api/redsys/group-intent.php', $genericIntent);
+
+        foreach (['preproduction', 'production'] as $environment) {
+            $file = $root . '/sif/config/environments/'
+                . $environment . '.runtime-secrets.example.ini';
+            $example = file_get_contents($file);
+            if (!is_string($example)) {
+                Assert::fail('Could not load ' . $environment . ' runtime example');
+            }
+            Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED="0"', $example);
+            Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED="0"', $example);
+        }
+    }
+
     public function testLegacyGroupCallbackHasDrainControlledRetirement(): void
     {
         foreach ([
