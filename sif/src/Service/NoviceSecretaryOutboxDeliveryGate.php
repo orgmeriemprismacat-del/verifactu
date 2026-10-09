@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-111 A111-03: fail closed before an SMTP worker claims a secretary decision.
+ *
+ * The journal row is locked FIRST, and the outbox row is subsequently locked
+ * by NotificationOutboxDeliveryService, matching the journal->outbox order of
+ * confirmOutbox(). No delivery is attempted, no email is resolved/sent here.
+ *
+ * This is a SIF-only guard. It cannot make a legacy/SIF transaction atomic,
+ * protect against unauthorized direct DB writes or replace SMTP uncertainty
+ * reconciliation. Requires the DRAFT novice_secretary_decision_journal schema.
+ */
+final class NoviceSecretaryOutboxDeliveryGate
+{
+    public function applies(array $candidate): bool
+    {
+        return str_starts_with((string) ($candidate['IDEMPOTENCY_KEY'] ?? ''), 'NOTIFY|UC111|DECISION|')
+            || str_starts_with((string) ($candidate['TEMPLATE_CODE'] ?? ''), 'NOVICE_DECISION_');
+    }
+
+    /**
+     * Must be invoked INSIDE the same SIF transaction, BEFORE the outbox row
+     * is SELECTed FOR UPDATE. Caller must verify candidate==locked outbox row.
+     */
+    public function lockReady(\PDO $db, array $candidate): void
+    {
+        if (!$this->applies($candidate)) {
+            return;
+        }
+
+        $key = (string) ($candidate['IDEMPOTENCY_KEY'] ?? '');
+        if (!preg_match(
+            '/^NOTIFY\|UC111\|DECISION\|([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\|(ALUMNE|SECRETARIA)$/D',
+            $key,
+            $matches
+        )) {
+            throw SifException::conflict('Invalid UC-111 decision notification idempotency key.');
+        }
+
+        [$whole, $uuidOperation, $recipient] = $matches;
+        try {
+            $stmt = $db->prepare(
+                'SELECT UUID_OPERATION, ID_INSC, DESIRED_VALIDAT, STATE,
+                        STUDENT_UUID_NOTIFICATION, SECRETARY_UUID_NOTIFICATION,
+                        STUDENT_RECIPIENT_HASH, SECRETARY_RECIPIENT_HASH
+                 FROM novice_secretary_decision_journal
+                 WHERE UUID_OPERATION = ? FOR UPDATE'
+            );
+            $stmt->execute([$uuidOperation]);
+            $journal = $stmt->fetch(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('UC-111 journal gate is unavailable; refuse notification delivery.');
+        }
+
+        $uuid = (string) ($candidate['UUID_NOTIFICATION'] ?? '');
+        $hash = strtolower((string) ($candidate['RECIPIENT_HASH'] ?? ''));
+        $expected = (int) ($journal['DESIRED_VALIDAT'] ?? 0);
+        $decision = $expected === 1 ? 'VALIDATED' : ($expected === 2 ? 'REJECTED' : '');
+        $uuidField = $recipient === 'ALUMNE' ? 'STUDENT_UUID_NOTIFICATION' : 'SECRETARY_UUID_NOTIFICATION';
+        $hashField = $recipient === 'ALUMNE' ? 'STUDENT_RECIPIENT_HASH' : 'SECRETARY_RECIPIENT_HASH';
+        $expectedHash = strtolower((string) ($journal[$hashField] ?? ''));
+        $payload = json_decode((string) ($candidate['PAYLOAD_JSON'] ?? ''), true);
+        $expectedPayload = [
+            'source_type' => 'CURS',
+            'course_code' => 'JASOM',
+            'inscription_id' => (int) ($journal['ID_INSC'] ?? 0),
+            'decision' => $decision,
+            'recipient_resolution' => $recipient === 'ALUMNE'
+                ? 'LEGACY_JASOM_EMAIL_HASH'
+                : 'CONFIGURED_SECRETARY_EMAIL_HASH',
+            'contains_secret_or_code' => false,
+        ];
+
+        if (!is_array($journal)
+            || (string) $journal['STATE'] !== 'OUTBOX_QUEUED'
+            || $decision === ''
+            || $uuid === ''
+            || !hash_equals((string) ($journal[$uuidField] ?? ''), $uuid)
+            || !preg_match('/^[a-f0-9]{64}$/D', $expectedHash)
+            || !hash_equals($expectedHash, $hash)
+            || (string) ($candidate['RECIPIENT_TYPE'] ?? '') !== $recipient
+            || (string) ($candidate['TEMPLATE_CODE'] ?? '')
+                !== 'NOVICE_DECISION_' . $decision . '_' . $recipient
+            || (string) ($candidate['TEMPLATE_VERSION'] ?? '') !== 'v1'
+            || (string) ($candidate['CORRELATION_ID'] ?? '')
+                !== 'NOVICE|DECISION|' . $uuidOperation
+            || !is_array($payload)
+            || $payload !== $expectedPayload
+        ) {
+            throw SifException::conflict('UC-111 notification is not authorized by a matching completed journal.');
+        }
+    }
+}
