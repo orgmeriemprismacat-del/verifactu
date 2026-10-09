@@ -30,3 +30,11 @@ La prova local sintètica del script cobreix: alta nova (permesa), modificació 
 
 - Pla canònic: [pla de reorganització](../02-planificacio/pla-reorganitzacio-repositori-2026-10-08.md).
 - [Inventari de la fase i riscos](../03-inventaris/baseline-proteccio-original-2026-10-09.md).
+
+## Reforç preventiu de secrets — 2026-10-09
+
+Per reduir el risc de noves còpies amb secrets evidents, la comprovació d'altes d'`original/` ara també rebutja **pel nom del fitxer** patrons de `client_secret*.json`, `credentials*.json`, `service-account*.json`, `service_account*.json`, `oauth*secret*.json`, `.env`, `.env.*`, `*.p12`, `*.pfx`, `*.pem` i `*.key`, fins i tot si s'han afegit amb `git add -f`. El `.gitignore` completa l'exclusió preventiva d'alguns fitxers OAuth a qualsevol aplicació.
+
+**Límits:** és filtratge per ruta/nom, no detecta credencials literals dins un PHP/JS o amb un nom innocu, no analitza l'historial i no protegeix el push directe si el check no és obligatori. `.gitignore` no deixa de versionar fitxers ja seguits. La revisió humana, l'escaneig de continguts i la rotació/revocació de credencials exposades continuen sent tasques de seguretat independents. No editar ni eliminar `original/` en aquest canvi.
+
+**Prova local reproduïble:** `bash .github/scripts/test-original-immutability.sh`; 8 de 8 escenaris van passar amb fitxers ficticis. Vegeu [el registre de QA](../05-qualitat-i-cobertura/prova-guard-original-2026-10-09.md). GitHub Actions continua sense execució fiable acreditada.
