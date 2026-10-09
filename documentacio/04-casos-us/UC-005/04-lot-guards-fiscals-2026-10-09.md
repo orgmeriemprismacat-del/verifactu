@@ -31,8 +31,9 @@
 
 - `php -l` als tres fitxers de guards: 3/3 sense errors de sintaxi.
 - `php test-smoke.php` local: **24 PASS / 0 FAIL**, cobertura de F1/R1..R4; F2/F3/R* source/R5/series absent o incoherent/tipus invàlid; guarda ALTA/històric/REJECTED/divergència; fingerprint variable i immutable; hash o payload inexistents.
-- L'executor smoke local és una prova auxiliar de les classes reals, **no és** `php sif/tests/run-uc005-fiscal-guards-unit.php` executat sobre una còpia completa del repo.
-- `run-uc005-fiscal-guards-unit.php`, runner UC-005 MySQL i CI en la branca: **encara no executats / no verificats**.
+- **Execució real del runner publicat a la branca:** `php sif/tests/run-uc005-fiscal-guards-unit.php` en una còpia local mínima amb els 3 guards, els 3 fitxers de test, `Assert.php`, `bootstrap.php`, `autoload.php` i les dependències. **19 PASS / 0 FAIL**, exit 0. Tots aquests fitxers s'han contrastat mitjançant `git hash-object` amb els blobs exactes publicats a GitHub (vegeu SHA a continuació).
+- El smoke anterior (24 PASS / 0 FAIL) és suplementari, no substitueix el runner publicat.
+- Runner UC-005 MySQL complet, navegador/HTTP, CI sobre el head de la PR i E2E: **NO EXECUTATS / NO VERIFICATS**. Les Actions de la PR han respost failure amb `steps=[]`, sense poder inferir-ne la causa.
 
 ### Evidència SHA — classes
 
@@ -61,4 +62,15 @@ a980fe18f22be3c7fac63c3057b505372946b795 FiscalRectificationTypeCompatibility.ph
 4. L5 producció documents + intranet definitiu: no duplicar components compartits.
 5. Evidència MySQL8/concurrència, CI, E2E TEST/PRE, AEAT i PDF/XML/QR, desplegament acreditat.
 
-**Estat del lot:** IMPLEMENTAT EN BRANCA; classes pures PROVADES en smoke local i SHA verificat; suite GitHub/CI i MySQL NO VERIFICADES; UC-005 global NO-GO.
+### SHA de la prova unitària executable
+```text
+f09c2422f7beb1ce5b410335fa6515a327c253fc FiscalRectificationTypeCompatibilityTest.php
+39fd6b8b2a481b31153fb214c69ffb2ca5b23341 FiscalCorrectionSourceGuardTest.php
+6ccb1dd184e9301f2c4c7c5d6472b29f36607795 FiscalCorrectionSourceFingerprintTest.php
+bd5d95a374ed8d0049fb5e8854cd93e54bbe6e44 run-uc005-fiscal-guards-unit.php
+36d925aeaedb0bf83b62ef02736514554d22389f bootstrap.php
+90a706911186688d3f4e81cdcd3ef137dddadbd8 autoload.php
+d0d2e652fd7129cc9009d9fd1091e0ef1230721f Assert.php
+```
+
+**Estat del lot:** IMPLEMENTAT EN BRANCA; 19/19 proves unitàries del runner real i 24/24 smoke local, SHA de codi i test contrastats; suite MySQL i CI GitHub NO VERIFICADES; UC-005 global NO-GO.
