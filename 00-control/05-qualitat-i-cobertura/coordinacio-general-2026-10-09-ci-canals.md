@@ -4,7 +4,7 @@
 **Base inicial:** `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
 **Base final incorporada i provada:** `2662d0fa9b50bff660ac352534e3f8bf735a3e3a`.
 **PR del lot:** [#308](https://github.com/orgmeriemprismacat-del/verifactu/pull/308), DRAFT per CI bloquejada abans d'arrencar.
-**Represa posterior:** base `c34e0aa4afe36370a044c60d92cbc1fdad0aa322`; resultat actualitzat de 96 comprovacions i 15 PHP a l'addenda final. Els recomptes anteriors documenten el primer tall.
+**Represes:** el tall `c34e0aa4afe36370a044c60d92cbc1fdad0aa322` acredita 96 comprovacions i 15 PHP a l'addenda inferior. La verificació posterior sobre `b43e49cb2ff82d7f1c78c08dc6d998c3777555e2` es registra a [canals ampliats i regressió MySQL](coordinacio-general-2026-10-09-canals-i-mysql.md). Els recomptes anteriors són històrics, no el resultat del HEAD actual.
 **Abast:** cobertura CI de les unitats ja promogudes a `intranet/` i `web/`; registre de dependències. No és una auditoria completa ni el tancament de cap UC.
 
 ## Fonts, concurrència i propietat
