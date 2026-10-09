@@ -45,6 +45,7 @@ GitHub ha informat l'estat fallit del job actual però la descàrrega del log ha
 | UC111-QA-14 | QA manual de navegador i correu | Captures anonimitzades + HTTP/status i correlation id | NO EXECUTAT |
 | UC111-QA-15 | CI actual fixada a SHA sense errors | Runner UC-111 verd, resultat i logs adjunts | **BLOQUEJAT: check-run failure** |
 | UC111-QA-16 | Compare original→còpia→directori destinatari | Diff mínim, includes/consumidors/responsables i no regressions | PARCIAL: només 4 parelles SHA i endpoints inventariats |
+| UC111-QA-17 | Mateix `requestId` reutilitzat amb una altra inscripció/decisió | 409 per payload discordant, sense retornar èxit d'una altra acció | GAP estàtic: memòria de sessió indexa només `requestId` |
 
 ## Riscos i decisions
 
@@ -52,6 +53,7 @@ GitHub ha informat l'estat fallit del job actual però la descàrrega del log ha
 | --- | --- | --- |
 | **P0** | Upload de titulació original/còpia amb `move_uploaded_file`, extensió del client i URL divergent `resguards/` vs `carnets/` (blob `5719ff2b`, línies 24–38) | No copiar a `web/`. Dissenyar autenticació de matrícula, MIME inspeccionat, límits, política de privacitat, SIF storage i migració segura amb prova de propietat |
 | **P0** | CI del main falla; motiu encara desconegut, log inaccessible | Recuperar logs GitHub, classificar infraestructura / tests, reparar en PR separat i reexecutar |
+| P1 | A `codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatProfessorNovell.php` (línies 81–87, blob `98c90c8f`) un `requestId` ja vist retorna l'èxit memoritzat sense comparar `idInsc`/`verificat` ni actor; el client normalment genera UUID nou, però no és una garantia del servidor | Comprovar fingerprint canònic de payload i context d'actor en reutilitzar la clau; 409 per conflicte; prova de reús amb paràmetres diferents abans de traslladar/integrar. |
 | P1 | Codi d'intranet desenvolupat només a `codi-drive/` i `intranet/` objectiu no conté aquesta cadena | Mapa de dependències, includes, flags, compatibilitat entre UC abans de moure |
 | P1 | No hi ha prova de hash ni versió de PROD de web/intranet/SIF | Inventari desplegament read-only, configuracions anonimitzades, prova visual de preproducció |
 | P1 | Custòdia privada SIF no garanteix connexió amb el handler legacy | Contracte de pujada segur, migració metadades/evidències i test HTTP + filesystem |
