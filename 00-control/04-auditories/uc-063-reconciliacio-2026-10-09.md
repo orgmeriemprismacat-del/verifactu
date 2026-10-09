@@ -12,7 +12,7 @@
 
 | Àrea | Determinació |
 | --- | --- |
-| original/ | IMMMUTABLE; referència de codi original, no prova de desplegament |
+| original/ | IMMUTABLE; referència de codi original, no prova de desplegament |
 | sif/ | CONSERVAR sense moviments/còpies; UC-063 reutilitza nucli existent |
 | codi-drive/ | CONSERVAR per contrast i procedència, sense migració massiva |
 | web/ | NO TRASLLADAR fins auditar PR #227 i dependències, instruccions de desplegament i canal runtime |
