@@ -36,3 +36,18 @@
 Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacyCoveragePreflight::inspect`: analitza, sense modificar dades, els orígens SIF inconsistents o duplicats, el tipus `HISTORIC_LINK`, la correspondència amb factures `HISTORICAL/MIGRACIO`, les claus idempotents amb múltiples orígens i el ledger de migracions. Retorna només comptadors agregats, sense NIF ni identificadors de factures. Rebutja execució en producció i detecta `PARTIAL_TABLE_WITHOUT_LEDGER` o `LEDGER_WITHOUT_TABLE`.
 
 `ready_for_schema_migration` només pot ser cert si encara no existeix la migració i tots els comptadors bloquejants són zero. **No substitueix** l'inventari de la BD `web.factures`, la prova amb MySQL 8, l'auditoria d'originals ni cap aprovació de producció. S'afegeixen dues proves d'integració de diagnòstic **NO EXECUTADES**. La suite `TestDatabase::fresh()` és destructiva sobre `sif_test*`.
+
+## Segona revisió del 09/10/2026 — hardening i compatibilitat
+
+**Diferències implementades en aquesta branca respecte de #222:**
+
+- `HistoricalInvoiceMigrationService::assertLegacySourceBinding` també admet els àlies de la capa històrica (`legacy_id`, `source_id`, `id_factura_web`). Un origen representat per múltiples àlies contradictoris retorna 422. Es normalitzen cadenes numèriques vàlides incloses les que tenen zeros a l'esquerra, i es rebutgen ID no positius o superiors al màxim de la columna `BIGINT` que admet l'API actual (límit de servei 2147483647).
+- `HistoricalInvoiceLegacyCoveragePreflight::inspect` valida el SHA-256 de `sif_schema_migration` contra el fitxer SQL real a `sif/database/migrations/`: `LEDGER_HASH_MISMATCH` és NO-GO. Detecta també claims absents per a orígens històrics persistits i claims presents amb UUID/relació/idempotency key incoherents.
+- Per a l'estat `APPLIED`, `read_only=true` i `already_applied=true` **no volen dir que els claims siguin coherents**: cal `blocking_count=0`. El resultat `ready_for_schema_migration` queda sempre fals si ja s'ha aplicat el DDL.
+- S'han incorporat cinc escenaris addicionals a `HistoricalInvoiceLegacyIdentityTest`: àlies equivalent, àlies contradictoris, absència de claim, claim adulterat i hash del ledger adulterat (restaurat amb `finally`). Total: **12 mètodes test definits, no executats**.
+
+**Límit de validació:** cap suite PHP/MySQL executada. GitHub Actions [run 37923014324](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37923014324) té job `sif-tests` sense passos i no es poden obtenir logs de job (`BlobNotFound`). No es dedueix cap èxit ni cap fallada funcional. Aquests canvis no habiliten producció, no executen migracions, no alteren `original/` ni representen un desplegament.
+
+**Conflicte amb main:** les fonts base compartides (builder, MigrationRepository, MigrationRunner, TestDatabase i MigrationService) es mantenien amb els mateixos SHA de blob a `main` durant aquesta revisió, però `main` avança amb altres PR i cal refrescar el diff abans del merge.
+
+**Propera validació executable:** recuperar les comandes documentades a `sif/tests/README.md` i executar `sif/scripts/local-test.ps1` en entorn PHP/MySQL 8 amb BD sintètica `sif_test*`. El runner reinicialitza/trunca taules de negoci de test. No utilitzar mai dades a conservar. Provar duplicats intercalats des de dues connexions, E_FACT, SQL DDL i recompte d'efectes fiscals nuls.
