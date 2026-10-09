@@ -186,6 +186,18 @@ final class NovicePromotionSecretaryJournalRepositoryTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
 
         $db->exec("UPDATE inscripcions SET DNI = '12345678Z' WHERE ID = 10");
+
+        // The participant's PARTY_KEY must still be the subject for whom the
+        // original novice decision was validated. NIF alone is insufficient.
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'another-party' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::throws(
+            SifException::class,
+            fn () => $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test'),
+            409
+        );
+        Assert::same('SIF_PROJECTED', $db->query('SELECT STATE FROM novice_secretary_decision_journal')->fetchColumn());
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'student:canonical:12345678Z' WHERE UUID_OPERATION = " . $db->quote($op));
+
         Assert::same('OUTBOX_QUEUED', $repo->confirmOutbox($db, $db, self::REQUEST, self::ACTOR, 'secretary@example.test')['state']);
     }
 
