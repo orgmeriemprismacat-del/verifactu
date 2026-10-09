@@ -1,0 +1,134 @@
+<?php
+/**
+ * UC-008: isolated constructor + static page contract tests (no network or database).
+ * Execute from repository root: php intranet/tests/test-uc008-intranet-boundary.php
+ */
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/SifInternalIncidentClient.php';
+require_once dirname(__DIR__) . '/SifPanelLaunchToken.php';
+
+$root = dirname(__DIR__);
+$passes = 0;
+$failures = [];
+$original = [];
+$keys = [
+    'SIF_ENV', 'PRISMA_ENV', 'SIF_INTERNAL_API_ALLOW_HTTP',
+    'SIF_INTERNAL_INCIDENTS_URL', 'SIF_PANEL_INCIDENTS_URL',
+    'SIF_INTERNAL_API_KEY_ID', 'SIF_INTERNAL_API_SECRET',
+    'SIF_PANEL_LAUNCH_KEY_ID', 'SIF_PANEL_LAUNCH_SECRET',
+];
+foreach ($keys as $key) {
+    $original[$key] = getenv($key);
+}
+
+function checkUc008(string $name, callable $assertion): void
+{
+    global $passes, $failures;
+    try {
+        if ($assertion() !== true) {
+            throw new RuntimeException('Assertion returned false');
+        }
+        ++$passes;
+        echo "PASS: {$name}\n";
+    } catch (Throwable $exception) {
+        $failures[] = $name . ': ' . $exception->getMessage();
+        fwrite(STDERR, "FAIL: {$name}: {$exception->getMessage()}\n");
+    }
+}
+
+function rejectsUc008(callable $factory, string $message): bool
+{
+    try {
+        $factory();
+    } catch (Throwable $exception) {
+        return str_contains($exception->getMessage(), $message);
+    }
+    return false;
+}
+
+try {
+    putenv('SIF_ENV=preproduction');
+    putenv('PRISMA_ENV');
+    putenv('SIF_INTERNAL_API_ALLOW_HTTP=0');
+    $secret = str_repeat('s', 32);
+    $api = static fn (string $url, string $secretArg = 'ssssssssssssssssssssssssssssssss') =>
+        new SifInternalIncidentClient($url, '/api/incidents/manage.php', 'uc008-test', $secretArg);
+    $launch = static fn (string $url, string $secretArg = 'ssssssssssssssssssssssssssssssss') =>
+        new SifPanelLaunchToken($url, '/sif/incidencies/', 'uc008-test', $secretArg);
+
+    checkUc008('API PRE host accepted', static fn () =>
+        $api('https://pay-pre.prisma.cat/api/incidents/manage.php') instanceof SifInternalIncidentClient);
+    checkUc008('API blocks PROD host in PRE', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay.prisma.cat/api/incidents/manage.php'), 'configured environment'));
+    checkUc008('API blocks TEST host in PRE', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-test.prisma.cat/api/incidents/manage.php'), 'configured environment'));
+    checkUc008('API blocks external host', static fn () =>
+        rejectsUc008(static fn () => $api('https://evil.example/api/incidents/manage.php'), 'not allowed'));
+    checkUc008('API blocks wrong signed path', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat/api/incidents/open.php'), 'signed path'));
+    checkUc008('API blocks query', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat/api/incidents/manage.php?q=x'), 'unsupported components'));
+    checkUc008('API blocks insecure remote HTTP', static fn () =>
+        rejectsUc008(static fn () => $api('http://pay-pre.prisma.cat/api/incidents/manage.php'), 'HTTPS'));
+    checkUc008('API blocks weak secret', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat/api/incidents/manage.php', 'short'), 'too weak'));
+    checkUc008('API blocks custom HTTPS port', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat:8443/api/incidents/manage.php'), 'unsupported components'));
+
+    checkUc008('Launch PRE host accepted', static fn () =>
+        $launch('https://pay-pre.prisma.cat/sif/incidencies/') instanceof SifPanelLaunchToken);
+    checkUc008('Launch blocks PROD host in PRE', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay.prisma.cat/sif/incidencies/'), 'configured environment'));
+    checkUc008('Launch blocks query and external redirects', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/incidencies/?next=https://evil.example'), 'query'));
+    checkUc008('Launch blocks wrong signed path', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/versions/'), 'signed'));
+    checkUc008('Launch blocks weak secret', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/incidencies/', 'weak'), 'too weak'));
+
+    $created = $launch('https://pay-pre.prisma.cat/sif/incidencies/')->create('u-1', ['SIF_VIEW', 'SIF_ADMIN', 'SIF_VIEW']);
+    checkUc008('Launch returns exact PRE URL and role normalization', static fn () =>
+        ($created['url'] ?? '') === 'https://pay-pre.prisma.cat/sif/incidencies/'
+        && ($created['fields']['roles'] ?? '') === 'SIF_ADMIN,SIF_VIEW'
+        && strlen((string) ($created['fields']['signature'] ?? '')) === 64);
+
+    putenv('SIF_ENV=production');
+    checkUc008('API blocks PRE host in PROD', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat/api/incidents/manage.php'), 'configured environment'));
+    checkUc008('Launch blocks PRE host in PROD', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/incidencies/'), 'configured environment'));
+
+    putenv('SIF_ENV=unconfigured');
+    checkUc008('API unknown environment fails closed', static fn () =>
+        rejectsUc008(static fn () => $api('https://pay-pre.prisma.cat/api/incidents/manage.php'), 'environment is not configured'));
+    checkUc008('Launch unknown environment fails closed', static fn () =>
+        rejectsUc008(static fn () => $launch('https://pay-pre.prisma.cat/sif/incidencies/'), 'environment is not configured'));
+
+    $page = file_get_contents($root . '/sif-verifactu.php');
+    $js = file_get_contents($root . '/js/sif-verifactu.js');
+    checkUc008('Page and JS exist', static fn () => is_string($page) && is_string($js));
+    checkUc008('Page uses same-origin CSS/JS and AEAT link', static fn () =>
+        str_contains($page, 'href="/css/sif-verifactu.css')
+        && str_contains($page, 'src="/js/sif-verifactu.js')
+        && str_contains($page, 'href="/sif-registres-aeat.php')
+        && !str_contains($page, 'https://intranet.prisma.cat/'));
+    checkUc008('AJAX uses same-origin POST endpoints', static fn () =>
+        str_contains($js, "'/ajax/sif/sifIncidents.php'")
+        && str_contains($js, "'/ajax/sif/sifPanelLaunch.php'")
+        && str_contains($js, "credentials: 'same-origin'")
+        && !str_contains($js, 'https://intranet.prisma.cat/'));
+
+    putenv('SIF_ENV=preproduction');
+    putenv('SIF_INTERNAL_API_ALLOW_HTTP=1');
+    checkUc008('Local HTTP enabled explicitly but signed path retained', static fn () =>
+        $api('http://localhost/api/incidents/manage.php') instanceof SifInternalIncidentClient
+        && rejectsUc008(static fn () => $api('http://localhost/api/wrong.php'), 'signed path'));
+} finally {
+    foreach ($original as $key => $value) {
+        $value === false ? putenv($key) : putenv($key . '=' . $value);
+    }
+}
+
+echo "UC-008 isolated boundary: {$passes} PASS / " . count($failures) . " FAIL\n";
+exit($failures === [] ? 0 : 1);
