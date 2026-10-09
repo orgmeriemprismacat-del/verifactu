@@ -1,5 +1,8 @@
 # UC-063 — Evidència real d'execució PHP unitària (2026-10-09)
 
+> **Evidència històrica vinculada a SHA, no a l'HEAD actual (09/10/2026):** la sortida de 9 PASS acredita el servei blob `20264fcb555bc6161f3134b0247cef330f93403b` i els tests blob `ca9b27db5d39808513e8a7f55c208da8093abbe2`. Posteriorment, la PR #293 ha afegit una comprovació exacta de `DS_ORDER` (servei blob `48808f7c52d5c580fd79f618850d70ab1854d137`) i **dues proves simulades addicionals** (blob `3e78bf13dcc7e812e4c607bd4d792df37c3611a9`). **Encara NO consta l'execució del runner de 11 proves sobre aquests blobs nous**. Vegeu [06](06-collisio-ds-order-collation-2026-10-09.md).
+
+
 **Àmbit:** correcció de recuperació de cursa `DS_ORDER` a la [PR #293](https://github.com/orgmeriemprismacat-del/verifactu/pull/293), en branca `audit/uc-063-race-ds-order-2026-10-09`. **Estat validat: 9 proves simulades PASS; MySQL/InnoDB i E2E PENDENTS.**
 
 ## Identitat de l'entorn i procediment
