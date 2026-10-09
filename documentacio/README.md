@@ -1,0 +1,46 @@
+# Documentació vigent del projecte VERI*FACTU / SIF
+
+**Estat de l'espai:** estructura iniciada, contingut de cada UC pendent de validació individual. Aquest README no publica ni certifica com a vigent cap fitxa o diagrama històric.
+
+La documentació històrica es conserva a [documentacio-pendent-validacio](../documentacio-pendent-validacio/README.md), que és la ruta acordada i ja existent a `main`. No fer un segon reanomenament; cal revisar-ne les referències, els enllaços i els workflows abans de retirar cap compatibilitat. No copiar ni reclassificar en bloc les fitxes antigues.
+
+## Quatre perspectives obligatòries
+
+| Perspectiva | Evidència exigida |
+|---|---|
+| ORIGINAL | Fitxer/ruta sota original/, commit i SHA de contingut; referència històrica, no necessàriament producció |
+| ACTUAL PRODUCCIÓ | Versió i hash realment desplegats i comprovats en l'entorn corresponent |
+| DESENVOLUPAT | Codi existent sota sif/ o canals, branca, commit, PR, estat de proves |
+| FINAL | Objectiu acordat i justificat, sense atribuir-li desplegament |
+
+Per cada afirmació distingim: **documentat**, **implementat**, **provat**, **evidenciat** i **desplegat**. Cap categoria implica automàticament les altres. Una prova de CI en estat failure o sense evidències no és prova superada. main no és sinònim de PROD.
+
+## Organització objectiu
+
+| Àmbit | Ruta futura |
+|---|---|
+| Política documental i fonts | 00-governanca-documental/ |
+| Arquitectura, fluxos i sistemes | 01-arquitectura-i-context/ |
+| Bases de dades i migracions | 02-model-de-dades/ |
+| HTTP, callbacks i integracions | 03-contractes-i-integracions/ |
+| Fitxes, UML i traçabilitat | 04-casos-us/UC-XXX/ |
+| Proves i evidències | 05-proves-i-evidencies/ |
+| Compliment i versions AEAT | 06-compliment-aeat/ |
+| Procediments operatius i versions desplegades | 07-operacio-i-desplegaments/ |
+
+Les carpetes objectiu només s'han de materialitzar quan hi hagi contingut revisat i traçable, no amb fitxes inventades ni documents històrics copiats.
+
+## Contracte mínim d'una UC
+
+Fitxa funcional; mapa de pàgines/apartats; PHP i JS amb rutes, mètodes, línies i commit; bases de dades, taules, escriptures, migracions i permisos; classes ACTUAL/FINAL, seqüència ACTUAL/FINAL, activitats ACTUAL/FINAL **per pàgina o apartat**; matriu de traçabilitat; proves executades; evidència reproduïble; GAPs, criteris d'acceptació i decisió de tancament.
+
+No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sense comprovació del desplegament. La vista DESENVOLUPAT es fixa per SHA; la vista FINAL descriu el futur.
+
+## Fonts de control i inici de l'auditoria
+
+- [Auditoria inicial verificada de l'estructura i migració](../00-control/03-inventaris/auditoria-baseline-main-bf4ab5e-2026-10-08.md)
+- [Governança i decisions](../00-control/README.md)
+- [Nucli executable del SIF](../sif/README.md)
+- [Còpies de contrast](../codi-drive/README.md)
+
+**Restriccions vigents:** no editar original/, no moure/reconstruir sif/, no eliminar evidències, no moure codi executable sense mapa de dependències, no modificar directament main ni desplegar en aquesta reorganització.
