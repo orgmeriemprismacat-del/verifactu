@@ -99,8 +99,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             );
             $counts['claim_relation_or_payload_mismatch'] = $this->count($db,
                 "SELECT COUNT(*) FROM historical_invoice_legacy_coverage claims
-                 INNER JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
-                 WHERE claims.SOURCE_TYPE <> {$source}
+                 LEFT JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
+                 WHERE f.UUID_FACTURA IS NULL
+                    OR claims.SOURCE_TYPE <> {$source}
                     OR claims.SOURCE_ID <= 0
                     OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
                     OR f.ESTAT_FACTURA <> 'HISTORICAL'
