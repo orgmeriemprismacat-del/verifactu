@@ -67,6 +67,22 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
         }
     }
 
+    public function testSignedDocumentPathHasExplicitConfigMapping(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/config/sif.php');
+        if ($source === false) {
+            Assert::fail('Could not read SIF config');
+        }
+        Assert::stringContainsString(
+            "'invoice_before_payment_document_signed_path' => getenv('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH')",
+            $source
+        );
+        Assert::stringContainsString(
+            "'/api/factures/before-payment-document.php'",
+            $source
+        );
+    }
+
     public function testStatusAndDownloadDelegateCurrentRepresentationRulesToProjectionService(): void
     {
         $source = file_get_contents(
