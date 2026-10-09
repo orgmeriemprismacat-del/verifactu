@@ -8,6 +8,7 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 
 - `estat-projecte.md`: resum viu de situació, avenços, riscos i pendents.
 - [`01-governanca/registre-decisions.md`](01-governanca/registre-decisions.md): decisions preses, alternatives i motiu.
+- [Política de preservació de `original/`](01-governanca/politica-preservacio-original-2026-10-09.md): controls preventius i límits mentre s'acaba la càrrega històrica.
 - `checklist-completitud.md`: control transversal de completitud.
 - [`inventari-fonts-pla-2026-09-15.md`](03-inventaris/inventari-fonts-pla-2026-09-15.md): inventari històric de fonts útil per rastrejar l'origen documental.
 - `trello/`: regles de taxonomia, propietat i reconciliació amb els taulers en directe.
