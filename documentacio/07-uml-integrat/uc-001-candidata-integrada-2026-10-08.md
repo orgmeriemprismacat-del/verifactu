@@ -17,9 +17,10 @@ Aquesta branca no substitueix ni fusiona automàticament els PR individuals. Ser
 | F-117 · PACK Redsys sense staging comercial multillínia | #231 | **Integrat**: compra `IDPAG+ID_PACK`, payer i línies per ordinal; retry reutilitza DS_ORDER; worker materialitza totes les línies i el verifier exigeix evidència comercial. |
 | F-118 · GRUP Redsys sense separació obligació/cobraments | #232 | **Integrat**: una operació/factura `GRUP_INVOICE+IDPAG`, línia per participant, primer callback emet i els següents registren UC-002; UC-004 compatible es reutilitza; coverage parcial/divergent falla tancat; verifier reforçat acredita parts/línies/links, saldo acumulat, registre fiscal/cua i projecció legacy; replay asíncron no duplica efectes. |
 | F-119 · REGAL Redsys sense staging comercial previ | #238 | **Integrat**: `GIFT_PURCHASE` per `regal.ID` es crea abans de la intenció, transporta operació/línia fins al core, materialitza el link fiscal i després origina l'entitlement; retry pendent corregit amb `\\DateTimeImmutable`. |
-| F-120 · USOC doble facturació sense coverage comercial separat | #239 | **Integrat**: dues obligacions independents `USOC_ALUMNE` i `USOC_ENTITAT`; cadascuna crea operació/línia pròpia abans de numerar i la pota alumne pot vincular-se a la intenció Redsys. El cutover web USOC continua pendent. |
+| F-120 · USOC doble facturació sense coverage comercial separat | #239 | **Integrat**: dues obligacions independents `USOC_ALUMNE` i `USOC_ENTITAT`; cadascuna crea operació/línia pròpia abans de numerar i la pota alumne pot vincular-se a la intenció Redsys. El cutover web queda completat per F-122. |
 | F-121 · manuals CURS/PACK/GRUP/REGAL bypassaven coverage comercial | candidata #229 | **Integrat**: els manuals reutilitzen els stagers dels mateixos fets comercials que Redsys, materialitzen línies abans de numerar i bloquegen intents cross-channel incompatibles. GRUP reutilitza factura existent via `PaymentService`. |
 | F-122 · USOC web no congelava split/identitat abans de Redsys | #241 | **Integrat**: `course-intent.php` detecta `TIPUS_DESC=4`, resol `preu` + `descomptes TIPUS=4` server-side, stageja `USOC_ALUMNE`, congela base/alumna/entitat i retorna billing autoritatiu al checkout. |
+| F-123 · `Passar pagaments` mantenia CSRF implícit i dos bypass GET legacy | #242 | **Integrat**: workspace POST/SIF exigeix CSRF de sessió, rol i same-origin; les dues mutacions GET antigues són `410 Gone` sense dependències ni side effects; preflight bloqueja desplegaments amb bypass. |
 
 ## 2. Pipeline final combinat
 
@@ -94,7 +95,7 @@ Això no substitueix l'E2E: encara s'ha de demostrar en l'entorn que editar/anul
 
 ## 6. Proves incorporades a la candidata
 
-La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-117/F-118/F-119/F-120/F-121/F-122:
+La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-117/F-118/F-119/F-120/F-121/F-122/F-123:
 
 - PREPRODUCTION amb identitat AEAT completa -> snapshot/RegistroAlta server-side;
 - any fiscal incompatible -> 422 sense consumir seqüència;
@@ -133,7 +134,9 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 - USOC E2E: exactament 2 factures, 2 operacions, 2 línies comercials i 2 links, sense col·lisió entre potes;
 - manuals CURS/PACK/GRUP/REGAL: operació comercial compartida amb el canal web, links comercials complets, retry exacte i fencing davant intenció Redsys en vol;
 - USOC web: split base/alumna/entitat derivat de `preu` + `descomptes TIPUS=4`, `A_PAGAR` reconciliat, intent `USOC_ALUMNE`, retry canònic i billing server-side;
-- USOC web: import manipulat, descompte no validat, pagament reprès o preu ambigu -> fail closed abans de crear una nova intenció.
+- USOC web: import manipulat, descompte no validat, pagament reprès o preu ambigu -> fail closed abans de crear una nova intenció;
+- Passar pagaments: token CSRF de sessió + `X-CSRF-Token`, autorització abans de mutació, endpoint actual/nova equivalent;
+- Passar pagaments: els dos mutadors GET antics responen 410 i no carreguen sessió, BD ni mètodes legacy.
 
 ## 7. Estat de verificació
 
@@ -144,7 +147,7 @@ La candidata conserva les proves de F-107 i afegeix les de F-112/F-114/F-116/F-1
 ## 8. Pendent real després d'aquesta candidata
 
 1. Execució real de la suite PHP/MySQL sobre la candidata integrada.
-2. Substituir la pantalla legacy `Passar pagaments` per l’adaptador SIF autoritzat. CURS queda cobert per F-116, PACK per F-117, GRUP per F-118, REGAL per F-119, USOC core per F-120 + cutover web F-122 i els quatre manuals per F-121.
+2. Completar conciliació bancària/TPV i reassignació transversal (UC-22/23/25/56/105) sense crear moviments de diners des de l'anàlisi.
 3. Definir la clau de coverage específica de cada família quan un mateix origen pugui generar obligacions fiscals legítimament diferents.
 4. E2E de preproducció: emissió, reús, conflicte, AEAT, documents, cutover legacy i rollback.
 5. Evidència externa AEAT/preproducció abans de producció.

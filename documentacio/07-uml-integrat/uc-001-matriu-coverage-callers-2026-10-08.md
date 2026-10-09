@@ -60,9 +60,8 @@ La factura abans de cobrar no ha d'esperar F-114 per quedar protegida: utilitza 
 
 No convé implementar-lo cegament dins UC-001:
 
-1. substituir definitivament l’adaptador legacy de `Passar pagaments` per POST/autorització/CSRF i serveis SIF;
-2. completar la conciliació bancària transversal UC-22/23/56/105;
-3. executar E2E de preproducció i conservar evidències.
+1. completar la conciliació bancària transversal UC-22/23/25/56/105;
+2. executar E2E de preproducció i conservar evidències.
 
 ## Estat d'UC-001
 
