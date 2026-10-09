@@ -15,6 +15,8 @@ $cases = [
     [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testProductionSoapRejectsMissingOrDifferentLedgerRelease'],
     [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testInjectedTransportsMustAlsoHaveValidLedgerContext'],
     [\Prisma\Sif\Tests\Unit\AeatIntegrityTest::class, 'testSubmissionAttemptEnvironmentFailsClosedOutsideAeatTargets'],
+    [\Prisma\Sif\Tests\Unit\AeatReleaseMigrationDeclarationTest::class, 'testReleaseMigrationIsAdditiveAndPreservesExistingAttempts'],
+    [\Prisma\Sif\Tests\Unit\AeatReleaseMigrationDeclarationTest::class, 'testMigrationRunnerProjectsExactlyOneReleaseIdColumn'],
 ];
 $passed = 0;
 $failed = 0;
