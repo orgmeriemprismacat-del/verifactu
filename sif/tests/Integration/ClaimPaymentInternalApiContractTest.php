@@ -57,6 +57,11 @@ final class ClaimPaymentInternalApiContractTest
             'DebtClaimLifecycleService',
             $api
         );
+        Assert::stringContainsString("'verified_existing_receipt' =>", $api);
+        Assert::stringContainsString("(\$result['idempotency_reused'] ?? null) === true", $api);
+        Assert::stringContainsString("(\$result['reconciled_existing'] ?? null) === true", $api);
+        Assert::stringContainsString('resolveExisting(', $api);
+
         Assert::stringContainsString('external_receipt_id', $api);
         Assert::stringContainsString('claimPaymentExternalReceiptId', $api);
         Assert::stringContainsString("'DS_ORDER' => 40", $api);
