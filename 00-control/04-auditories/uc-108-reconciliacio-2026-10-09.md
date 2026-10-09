@@ -25,3 +25,12 @@
 - Esquema real i significat de `inscripcions_reptes.INSC_CURS`, `DATA_INSC` i `USUARI_MDL`; corresponsabilitat d'activació de secretaria.
 
 **Condició d'integració:** només es pot considerar merge d'aquesta PR de documentació + mòdul pur després de contrast amb `main`; NO donar per integrats ni activats els handlers; no desplegar.
+
+
+## Increment independent de contracte POST — 09/10/2026
+
+- Branca: `audit/uc-108-contracte-post-2026-10-09`, base exacta `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. Destinació només del treball d'UC-108; no s'han modificat còpies de procedència, ni `original/`, ni `sif/`.
+- Es modifica `web/Uc108Validation.php` per validar el contracte complet de P-TAS-03 en funció pura (sense enllaçar l'endpoint), i `web/tests/uc108_validation_test.php` per provar deu casos addicionals.
+- Resultat local: `php -l` correcte sobre els dos fitxers; **20/20 assercions**. SHA blobs GitHub provats: `bc2498fedd8b64c8707b3333ac4c285fb61e7487`, `b6d196c6ab2da335d81ab6d31a427e61e4fd4738`.
+- Documentació actualitzada: `documentacio/04-casos-us/UC-108/01-uml-actual-final-reconciliats.md`, `02-matriu-tracabilitat-i-acceptacio.md`, `03-validacio-contracte-post-2026-10-09.md`.
+- **NO-GO funcional:** segueixen B01–B06 i els gates MySQL/SMTP/Moodle/CI, DEC-108-01, DEC-108-06 i mailing A→baixa→B. No hi ha cap cutover ni prova de desplegament.

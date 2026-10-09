@@ -58,3 +58,10 @@ Els SHA complets es poden obtenir fent fetch dels fitxers en el commit de refer�
 7. **Gates de repositori:** comparar PR contra `main`, PHP/JS lint i tests regressió, proves MySQL real o controlat, CI separada de l'evidència local. Cap merge funcional ni desplegament sense gates.
 
 **Evidència actual:** `php -l` i prova `uc108_validation_test.php` **10/10** sobre contingut de blob SHA `cae231363a864650006cea59c40467ddd74269e4` i `69415bcb2efa28fe535a84fa2a664522a028991f`; s'ha repetit localment el 09/10/2026. **No** s'han executat proves de BD/SMTP/Moodle ni s'ha acreditat producció.
+
+
+## 4. Increment de prova de contracte POST — 09/10/2026
+
+- `TAS-03B`: a la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation::validarContractePost` valida de manera **pura** els 9 camps obligatoris, confirmació d'email, NIF/NIE o document alternatiu. S'amplia la prova de 10 a **20 assercions correctes**, i els dos fitxers passen `php -l`.
+- **I/P/V limitats a aquest helper:** implementat, provat i verificat per la unitat; **DEP = ?**. No connectat al handler; `TAS-03E` continua bloquejat per B01–B04, `TAS-04A` per B05–B06. El nou contracte no resol ni idempotència ni el tipus/estat real de la BD.
+- Fonts i SHA exactes: `03-validacio-contracte-post-2026-10-09.md`. El bloc anterior de 10/10 és evidència històrica del tall #285, no s'ha d'interpretar com l'única prova vigent.
