@@ -102,3 +102,28 @@ bash intranet/tests/run-uc004-p06.sh
 **Signatura HMAC i protecció de capçaleres:** `intranet/SifInternalDocumentClient.php` rebutja actor ID amb caràcters ASCII de control, valors de rol no textuals, comes, CR/LF o llista canònica de rols de més de 500 bytes. No modifica el client SIF compartit de la resta de casos d'ús. Proves noves a `intranet/tests/test-uc004-access-document-client.php`: ara **13 casos definits**, incloent injecció de capçaleres. El fitxer de proves de resposta de documents conté **14 casos definits**, alguns de contracte estàtic del proxy.
 
 **Evidència i límit:** `php` CLI 8.4.24 ha verificat el predicat d'ID i els patrons de caràcters de control; els dos endpoints actualitzats s'han comparat estructuralment amb els seus blobs exactes de GitHub. El nou guard de resposta manté **9/9** regressions executades en un entorn de prova autocontingut. **Les suites formals completes de 13 i 14 casos, l'HTTP amb HMAC, MySQL i PDF real no consten executades.**
+
+## Validació de transport signat sense MySQL — 09/10/2026 (22 h, Europe/Madrid)
+
+### Risc detectat i correcció a la PR #343
+
+El transport amb cURL ja feia `CURLOPT_FOLLOWLOCATION => false`, però el fallback `file_get_contents` de `SifInternalDocumentClient.php` **no** desactivava explícitament les redireccions HTTP (PHP streams poden seguir un `Location` per defecte). Ara el context conté `follow_location => 0` i `max_redirects => 0`. Cap petició amb headers HMAC ha de ser reenviada a un destí de redirecció.
+
+El parser de capçaleres del client també **reinicia la col·lecció de headers** per cada línia d'estat `HTTP/n.n xxx`, tant a cURL com als streams; evita retenir `X-SIF-Invoice-UUID`, tipus o altres capçaleres d'una resposta `100 Continue` o d'un intermediari quan la resposta final no les proporciona.
+
+### Regressions noves
+
+- `intranet/tests/test-uc004-access-document-client.php` conté ara **15 casos definits**; els dos darrers comproven estàticament que els dos transports rebutgin redirects i que s'aïllin les capçaleres intermèdies.
+- `intranet/tests/test-uc004-document-client-loopback.php` (nou): servidor PHP local a `127.0.0.1`, secret exclusiu de prova, sense MySQL. Exercita **4 escenaris** sobre la classe real: status HTTP signat amb JSON i UUID, descàrrega PDF amb capçaleres, HMAC incorrecte i 302 amb ruta destí que no s'ha de visitar. El procés de prova restaura `SIF_INTERNAL_API_ALLOW_HTTP`, mata el servidor i esborra fitxers temporals.
+- `intranet/tests/run-uc004-p06.sh` inclou `php -l` del nou test i executa el loopback, a més de les suites PHP i JS existents.
+- Sintaxi i integració del nou test revisades documentalment amb GitHub (blob `1591edd4e98a94c75956f8b669dbb22c44dd4ccd`).
+
+**Estat acreditat:** els **6/6** tests JS de la PR #343 han estat reexecutats en V8 amb mòduls Node simulats sobre els blobs GitHub `2db4c4e492c0a99272eae087b74c6ddf25b05705` (test) i `6cafed39bb47bfde319590709889b6d8a6bb5252` (pantalla). **El loopback nou, els 15 casos PHP i el runner bash no s'han executat sobre un checkout complet**: el seu resultat no s'etiqueta com a PASS fins que existeixi log real. MySQL, navegador, PDF fiscal real i desplegament segueixen pendents.
+
+Reproducció amb checkout i PHP CLI 8.4/Node:
+```bash
+php intranet/tests/test-uc004-document-client-loopback.php
+bash intranet/tests/run-uc004-p06.sh
+```
+
+Aquestes proves fan peticions únicament a `127.0.0.1` i només habiliten HTTP local en el procés de test; no han d'accedir a servidors públics ni a secrets reals. En cas de procés PHP/port no disponible el test ha de considerar-se bloquejat per infraestructura, no PASS.
