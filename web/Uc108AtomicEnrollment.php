@@ -20,7 +20,7 @@ final class Uc108AtomicEnrollment
         }
 
         if ($documentType === 'NIF/NIE') {
-            $document = strtoupper(preg_replace('/[\\s.\\-]+/', '', $document));
+            $document = strtoupper(preg_replace('/[\s.\-]+/', '', $document));
         }
         // A digest prevents document numbers and course identifiers leaking via
         // performance_schema or diagnostic reports containing named lock keys.
