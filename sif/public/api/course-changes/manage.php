@@ -140,6 +140,7 @@ try {
         'preview' => $service->preview($actor, $payload),
         'confirm' => $service->confirm($actor, $payload),
         'fiscal_complete' => $service->completeFiscal($actor, $payload),
+        'target_reserve' => $service->reserveTarget($actor, $payload),
         'economic_complete' => $service->completeEconomic($actor, $payload),
         'academic_complete' => $service->completeAcademic($actor, $payload),
         'status' => $service->status($actor, $payload),
