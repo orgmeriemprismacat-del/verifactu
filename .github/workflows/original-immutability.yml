@@ -1,0 +1,30 @@
+name: Protect existing original sources
+
+on:
+  pull_request:
+    paths:
+      - 'original/**'
+      - '.github/scripts/check-original-immutability.sh'
+      - '.github/workflows/original-immutability.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'original/**'
+      - '.github/scripts/check-original-immutability.sh'
+      - '.github/workflows/original-immutability.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check-original:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject modifications to previously committed originals
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: bash .github/scripts/check-original-immutability.sh "$BASE_SHA" "$HEAD_SHA"
