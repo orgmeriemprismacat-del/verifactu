@@ -1,0 +1,34 @@
+# Adaptacions de la intranet principal
+
+**ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
+
+Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
+
+## Primer bloc: UC-002 — retirades de dos mutadors GET
+
+Els fitxers següents són `HTTP 410 Gone` autònoms que **no requereixen cap classe, BD, sessió ni include**:
+
+- `ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php`
+- `ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php`
+
+Cada fitxer és còpia bit a bit (mateix SHA de blob) del **canvi desenvolupat** a la branca `fix/uc-002-payment-workspace-cutover-2026-10-08` / PR #242. A la còpia de `main` els mateixos noms encara són mutadors legacy per `GET`. **No** s'ha alterat aquella còpia ni l'original.
+
+Els endpoints no substitueixen per si sols el workspace de pagaments; faltaria integrar la pantalla, JS, token CSRF, autorització i contracte SIF, així com confirmar els consumidors dels endpoints antics.
+
+## Prova local reproduïble
+
+```bash
+bash intranet/tests/run-uc002-tombstones.sh
+```
+
+Fa `php -l` sobre tots dos fitxers i els invoca amb mètodes GET/POST simulats en PHP CLI, comprovant `http_response_code() = 410`, resposta JSON amb `ok=false`, `mutation_performed=false` i ruta del nou workspace. No executa SQL, correus ni pagaments.
+
+**Límit:** una prova CLI no certifica la configuració Apache/nginx, rewrites, permisos, consumidors JS ni funcionalitat E2E amb BD i SIF. No publicar aquests fitxers en un servidor sense planificació del cutover i proves de regressió.
+
+## Referència de procedència i estat
+
+- [Matriu de procedència, SHA, proves i bloquejos](../00-control/03-inventaris/uc002-tombstones-intranet-2026-10-09.md).
+- [Auditoria documental UC-002](../documentacio/04-casos-us/UC-002/00-auditoria-baseline-cobrament-2026-10-09.md).
+- [PR original de la correcció #242](https://github.com/orgmeriemprismacat-del/verifactu/pull/242).
+
+Aquests fitxers són **IMPLEMENTATS A BRANCA / VALIDATS EN PROVA LOCAL AÏLLADA**. L'estat de producció és **PENDENT**; `main` no acredita el desplegament real. Cap usuari final els hauria d'utilitzar com a prova que ja s'ha retirat la mutació legacy.
