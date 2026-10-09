@@ -21,6 +21,13 @@ final class BankReceiptPaymentService
             ['external_receipt_id', 'receipt_id'],
             'external receipt id'
         );
+        // This is a persisted external fact, not only an idempotency key.
+        // The global claim table stores RECEIPT_VALUE as VARCHAR(120).
+        if (mb_strlen($receiptId, 'UTF-8') > 120) {
+            throw SifException::validation(
+                'External receipt id exceeds the persisted global claim limit'
+            );
+        }
         $amount = $this->money(
             $input['amount'] ?? $input['import'] ?? null,
             'bank receipt amount'
