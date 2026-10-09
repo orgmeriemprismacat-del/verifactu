@@ -21,7 +21,7 @@
 | `original/` en conjunt | **IMMUTABLE** | no reescriure | Baseline històric independent de la producció | **CONSERVAR íntegre** |
 | `documentacio-pendent-validacio/07-uml-integrat/uc-001-*.md` | — | historial auditat 02–07/10 | Ruta i conclusió anterior a les fusions #207/#244 | **CONSERVAR historial**; no copiar a cegues com a vigent |
 
-`intranet/` conté avui només els dos tombstones de cobrament UC-002 i els seus fitxers auxiliars; **cap dels candidats UC-001 anteriors s'ha incorporat a `intranet/` en aquest treball**. `web/`, `intranet-alumne/` i `intranet-tutor/` no reben còpies per UC-001 sense modificació justificada ni dependències resoltes.
+`intranet/` conté els dos tombstones UC-002 **i quatre helpers compartits d'UC-001 ja fusionats** (#281 i #283): `LegacyInvoiceMutationAuthorization`, `SifAuthenticatedActor`, `SifInternalApiClient` i `SifLegacyInvoiceMutationGuard` (amb el guard endurit). **Cap pantalla, JS, modal o endpoint AJAX de factures UC-001 no s'ha promocionat encara a `intranet/`.** `web/`, `intranet-alumne/` i `intranet-tutor/` no reben còpies per UC-001 sense modificació justificada ni dependències resoltes.
 
 ## 2. Matriu de traçabilitat funcional → artefactes
 
@@ -65,3 +65,7 @@ A la branca `fix/uc-001-legacy-invoice-auth-origin-2026-10-09` s'ha afegit **ún
 ## 6. Lot 2 de components compartits
 
 La branca `feat/uc-001-shared-intranet-sif-boundary-2026-10-09` ha afegit a `intranet/` les classes `SifAuthenticatedActor.php`, `SifInternalApiClient.php` (SHA idèntics als desenvolupats) i `SifLegacyInvoiceMutationGuard.php` (nou fail-closed sobre `ok` i `has_more`). No s'han traslladat endpoints. Proves del guard amb client simulat: **23/23**; amb el primer lot **36/36** a PHP CLI local. El client SIF real no s'ha executat localment. [Procedència i UML detallats](05-frontera-compartida-intranet-sif-2026-10-09.md). **A001-10 continua pendent d'integració HTTP i producció.**
+
+## 5. Inventari posterior de consumidors i porta AJAX
+
+El contrast del 09/10 al `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078` identifica les crides de `alumnes-factura.js`, `alumnes-mostrar-alumne.js`, els dos mutadors, dos modals, `sifFactures.php`, `sifDocument.php` i el contracte UC-005. També registra els bloquejos CSRF, concurrència i dependències abans del cutover: [lot 3 (06)](06-consumidors-ajax-i-gate-cutover-2026-10-09.md). **No equival a proves E2E ni a promoció de codi.**
