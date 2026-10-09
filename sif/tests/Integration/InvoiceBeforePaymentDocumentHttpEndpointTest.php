@@ -101,5 +101,11 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
             '(new InvoiceBeforePaymentDocumentProjectionService())->assertCurrentDownload(',
             $source
         );
+        // Regression: when no document_job exists, validating jobs alone allows
+        // an obsolete PDF. Download must also use the ordered document metadata.
+        Assert::stringContainsString(
+            "assertCurrentDownload(\n            " . '$invoiceRepository->findDocumentMetadata($db, $uuidFactura)',
+            $source
+        );
     }
 }
