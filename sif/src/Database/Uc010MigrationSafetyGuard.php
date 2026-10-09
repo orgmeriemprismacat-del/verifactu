@@ -13,6 +13,16 @@ final class Uc010MigrationSafetyGuard
     {
         switch ($migrationFile) {
             case '2026_10_08_000002_harden_uc010_single_activation.sql':
+                $existingIndex = (int) $db->query(
+                    "SELECT COUNT(*) FROM information_schema.STATISTICS
+                     WHERE TABLE_SCHEMA = DATABASE()
+                       AND TABLE_NAME = 'sif_version_activation'
+                       AND INDEX_NAME = 'uq_sif_version_activation_once'"
+                )->fetchColumn();
+                $this->require(
+                    $existingIndex === 0,
+                    'Activation unique index already exists without migration ledger entry'
+                );
                 $duplicates = (int) $db->query(
                     'SELECT COUNT(*) FROM (
                         SELECT UUID_VERSION

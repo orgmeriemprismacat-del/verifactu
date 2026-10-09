@@ -46,8 +46,18 @@ final class MigrationInfrastructureTest
         $db = TestDatabase::fresh();
         $guard = new Uc010MigrationSafetyGuard();
 
-        // Safe read-only checks do not mutate the already-migrated test database.
-        $guard->assertBefore($db, '2026_10_08_000002_harden_uc010_single_activation.sql');
+        // An already-applied unique index without a ledger entry must not
+        // be interpreted as a safe fresh migration on rerun.
+        $indexError = Assert::throws(
+            \RuntimeException::class,
+            static fn () => $guard->assertBefore(
+                $db,
+                '2026_10_08_000002_harden_uc010_single_activation.sql'
+            )
+        );
+        Assert::stringContainsString('unique index already exists', $indexError->getMessage());
+
+        // The legacy singleton gate is read-only and accepts the reset test state.
         $guard->assertBefore($db, '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql');
 
         // A partially applied status upgrade must not be retried after the
