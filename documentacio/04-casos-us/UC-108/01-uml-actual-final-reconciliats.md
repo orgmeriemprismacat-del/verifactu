@@ -1,0 +1,223 @@
+# UC-108 — UML ACTUAL (codi desenvolupat) i FINAL (objectiu)
+
+**Codi contrastat:** `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078` (09/10/2026). **ACTUAL** significa estàtica del codi a `codi-drive/web-actual/`, NO producció real; **FINAL** és disseny objectiu, NO implementació. Els diagrames històrics de `documentacio-pendent-validacio/07-uml-integrat/uc-108-*.md` es preserven sense validesa automàtica.
+
+## 1. Superfícies i accions
+
+| Pàgina | Apartats | Fitxers/accions acreditables al codi | Límits |
+|---|---|---|---|
+| P-TAS-01 `/tastets` | A portada, B gratuïtat, C llista/targetes, D modal avisos UC-125 | `pagina_tastets.php`, `Tastets.php`, `ajax/mostrar_pagina_tastets.php`, `mostrarTastets.min.js` | HTML i JS no modificats respecte ORIGINAL; modal UC-125 requereix auditoria separada |
+| P-TAS-02 `/tastets/{slug}` | A títol, B portada, C presentació, D botó alta, E curs original/previsualització | `pagina_tastet.php`, `Tastet.php`, `ajax/mostrar_pagina_tastet.php` i JS de fitxa | `Tastet.php` desenvolupat evita dependència dura de curs original |
+| P-TAS-03 `/inscripcions/tastets/{slug}` | A càrrega, B dades/doc/email, C comentaris/mailing, D errors/duplicat, E submit | `pagina_inscripcions_tastets.php`, `InscripcioTastet.php`, `mostrarInscripcionsTastets.min.js`, `obtenirCodiTastet.php`, `buscarSiHaRealitzatElTastet.php`, `enviarInscripcioTastet.php` | B01–B04 i B07/B09 bloquegen tancament |
+| P-TAS-04 `/tastets/confirmacio/{slug}#token` | A token, B petició i confirmació, C incidència/contacte | `pagina_confirmacio_tastets_automatic.php`, `mostrarConfirmacioInscripcioTastetAutomatic.min.js`, `mostrar_confirmacio_inscripcio_tastet_automatic.php`, `PaginaConfirmacioTastet.php` | B05–B06: token sensible GET, v2 no validat en endpoint |
+
+## 2. Classes ACTUALS — codi versionat, no runtime
+
+```mermaid
+classDiagram
+direction LR
+class Tastets {
+ +retornarPaginaTastets()
+ -__mostrarTastets()
+}
+class Tastet {
+ +__construct(idUrl, dispositiu)
+ +obtenirEstat()
+ +mostrarBlocTastet()
+ +retornarPaginaUnTastet()
+}
+class InscripcioTastet {
+ +__construct(idUrl, tipus, dispositiu)
+ +mostrar()
+ +mostrarInput(...)
+ +mostrarSelect(...)
+}
+class PaginaConfirmacioTastet {
+ +__construct(id)
+ +mostrarPaginaConfirmacio()
+}
+class Uc108Validation {
+ +normalitzarNifNie(doc)$
+ +validarNifNie(doc)$
+ +validarEmail(email)$
+}
+class Uc108ConfirmationToken {
+ +issue(id, url, key, iat)$
+ +verify(token, url, key)$
+ +verifyLegacy(token, key)$
+}
+class MailSMTPComvive {
+ +__construct(...)
+ +enviat()
+ +obtenirError()
+}
+class ConnexioBBDDSTMT
+Tastets ..> Tastet
+Tastet ..> ConnexioBBDDSTMT
+InscripcioTastet ..> ConnexioBBDDSTMT
+PaginaConfirmacioTastet ..> ConnexioBBDDSTMT
+MailSMTPComvive ..> PHPMailer : adapter
+```
+
+**Advertiment:** els controladors `ajax/*.php` són procedurals, no inventar classes inexistents. Encara que el handler importi `Uc108ConfirmationToken`, no invoca `verify()` en el verificador actual. No inferir cap servei transaccional a partir d'aquest diagrama.
+
+## 3. Classes FINAL proposades (encara no implementades)
+
+```mermaid
+classDiagram
+class FreeSampleRequestService {
+ +submit(command, idempotencyKey)
+ +lookupStatus(requestId)
+ +unlockExpired(personId, sampleId)
+}
+class SampleCatalogRepository {
+ +activeBySlug(slug)
+}
+class SampleRequestRepository {
+ +findLocked(person, sample)
+ +insertOrReplay(command, key)
+ +recordActivation(requestId, activatedAt, expiresAt)
+}
+class MailingSubscriptionPort {
+ +ensureWithoutResubscribeOnRetry(requestId, person)
+ +checkSuppression(person)
+}
+class NotificationOutbox {
+ +enqueueAfterCommit(requestId, kind)
+ +claimAndComplete(messageId)
+}
+class ConfirmationTokenService {
+ +issueVersioned(requestId, route, expiryPolicy)
+ +verifyVersioned(token, route)
+}
+class CampusManualOperation {
+ +activateSevenDaysFromEffectiveStart(requestId)
+ +extendAfterCredentialIncident(requestId)
+}
+class CommercialOperationPort {
+ <<optional DEC-108-06>>
+ +createNonBillableSample(requestId)
+}
+FreeSampleRequestService --> SampleCatalogRepository
+FreeSampleRequestService --> SampleRequestRepository
+FreeSampleRequestService --> MailingSubscriptionPort
+FreeSampleRequestService --> NotificationOutbox
+FreeSampleRequestService --> ConfirmationTokenService
+FreeSampleRequestService ..> CommercialOperationPort : només si decisió
+CampusManualOperation ..> SampleRequestRepository
+```
+
+**Condicionants:** DEC-108-01 (TTL/legacy), DEC-108-06 (SIF), política A→baixa→B. La notificació operacional no equival a lliurament SMTP acreditat.
+
+## 4. Activitats ACTUAL per pàgina (lectura del desenvolupat)
+
+```mermaid
+flowchart TD
+ A1[01.A/B Mostrar portada i gratuïtat] --> A2[01.C SELECT reptes actius i targetes]
+ A2 --> A3{Acció?}
+ A3 -->|Obrir tastet| B1[02.A/B/C carregar fitxa del slug]
+ A3 -->|Modal d'avisos| AV[01.D UC-125 separat]
+ B1 --> B2{Tastet actiu?}
+ B2 -->|No| NE[No disponible]
+ B2 -->|Sí| B3[02.D botó inscripció / 02.E curs original opcional]
+ B3 --> C1[03.A formulari i codi asíncron]
+ C1 --> C2[03.B/C validacions JS i mailing]
+ C2 --> C3[03.D errors i precheck no autoritatiu]
+ C3 --> C4[03.E POST amb omissions B02]
+ C4 --> BUG[Handler B01 B03 B04 sense confirmació executable]
+ BUG --> D1[04.A confirmació prevista però verificació B05/B06 incoherent]
+ D1 --> D2[04.B/C pàgina textual o error]
+ classDef danger fill:#fff1f1,stroke:#bb4444,color:#662222
+ class BUG,D1 danger
+```
+
+**No equival a un flux provat:** es dibuixen també les ruptures observades. Els blocs de llistat no modificats tenen evidència de blob, no de publicació.
+
+## 5. Seqüència ACTUAL de formulari i confirmació (defectes visibles)
+
+```mermaid
+sequenceDiagram
+ autonumber
+ actor U as Participant
+ participant JS as Form JS
+ participant H as enviarInscripcioTastet.php
+ participant DB as MySQL legacy
+ participant MAIL as MailSMTPComvive
+ participant JSC as Confirmation JS
+ participant HC as mostrar_confirmacio...php
+ U->>JS: Completa DNI, email i email_conf
+ JS->>H: POST nom,cog,dni,email,... sense email_conf/tipus_doc
+ Note over H: $request assignat; $input i $esPost no assignats localment
+ H->>DB: precheck INSC_CURS=1
+ H->>DB: INSERT inscripcions_reptes no atòmic
+ H->>MAIL: intents correu després INSERT
+ H-->>JS: echo token (apareix dues vegades al fitxer)
+ JS-->>JSC: navega #token
+ JSC->>HC: POST amb token també a query string GET
+ HC->>HC: base64 + HMAC CBC legacy manual (no verify v2)
+ HC-->>U: confirmació o error no acreditat
+```
+
+## 6. Activitats FINAL separades per pàgina
+
+```mermaid
+flowchart TD
+ P01A[01.A/B Portada i condicions] --> P01C[01.C Només tastets actius]
+ P01C --> P02A[02.A/B/C Fitxa de slug i informació verificats]
+ P02A --> P02D[02.D Formulari; 02.E enllaç curs comercial separat]
+ P02D --> P03A[03.A Resolució autoritativa de tastet]
+ P03A --> P03B[03.B Identitat i confirmació email al servidor]
+ P03B --> P03C[03.C Informació mailing obligatori i baixa posterior]
+ P03C --> P03D{03.D Estat/idempotency sota lock}
+ P03D -->|Pendent / actiu| SAME[Reutilitza estat sense SMTP duplicat]
+ P03D -->|Caducat| UNLOCK[Requereix desbloqueig i nova petició]
+ P03D -->|Alta permesa| P03E[03.E Commit petició + outbox]
+ P03E --> P04A[04.A POST token sense query i verify route/TTL]
+ P04A --> P04B[04.B Confirmar petició, NO accés campus]
+ P04B --> P04C[04.C Contacte i incidències]
+```
+
+## 7. Seqüència FINAL — sol·licitud, confirmació i secretaria
+
+```mermaid
+sequenceDiagram
+ autonumber
+ actor U as Participant
+ participant WEB as Web
+ participant S as FreeSampleRequestService (objectiu)
+ participant DB as Repositori MySQL
+ participant O as Outbox
+ participant T as TokenService
+ actor SEC as Secretaria
+ participant M as Moodle
+ U->>WEB: POST dades + email_conf/tipus_doc + clau idempotència
+ WEB->>S: submit(command)
+ S->>DB: TX SELECT/lock estat persona+tastet i validar oferta
+ alt duplicat/actiu/bloquejat
+ DB-->>S: estat existent
+ S-->>WEB: resultat tipificat sense nous efectes
+ else petició admesa
+ S->>DB: INSERT o REPLAY únic + registres duradors
+ S->>O: enqueue després commit / mateix TX si outbox
+ S->>T: issue per ruta i política TTL aprovada
+ S-->>WEB: REQUEST_RECEIVED + identificador
+ WEB-->>U: confirmació de recepció
+ end
+ SEC->>M: activació MANUAL quan correspon
+ M-->>SEC: activació efectiva timestamp
+ SEC->>DB: venciment = activació + 7 dies exactes
+ Note over SEC,M: incidència credencials que impedeix accés: 7 dies des resolució
+```
+
+## 8. Estat de verificació per tipus de diagrama
+
+| UML | Documentat en aquest fitxer | Fonts contrastades | Provat en runtime |
+|---|---|---|---|
+| Classes desenvolupat | Sí | PHP principals i sha de blobs a auditoria | NO |
+| Classes FINAL | Sí, proposta | Decisions funcionals UC-108 | NO, no implementat |
+| Activitats P-TAS-01..04 | Sí | PHP/JS i PR #8/#9/#10 | NO |
+| Seqüència actual alta+confirmació | Sí | AJAX/JS i SQL literals | NO |
+| Seqüència FINAL i secretaria | Sí, proposta | Decisions i flux campus manual | NO |
+| Estats (PENDING/ACTIVE/EXPIRED/BLOCKED) | Definits com a política, no esquema | `INSC_CURS` real sense semàntica completa | NO, pendent esquema |
+
+**Criteri:** substituir els diagrames de desenvolupat només després de corregir els bugs B01–B06, revalidar tots els endpoints i executar proves. Els 32 subdiagrames PlantUML històrics són antecedents, NO un paquet nou validat.
