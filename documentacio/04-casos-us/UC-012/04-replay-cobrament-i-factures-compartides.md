@@ -74,6 +74,22 @@ Contenidor de l'auditoria: PHP CLI 8.4.24 i PDO base disponibles, però `pdo_mys
 
 **Estat de la correcció:** IMPLEMENTAT a branca, DOCUMENTAT a main, COMPROVAT ESTÀTICAMENT; **PROVES PHP 10/10 NO EXECUTADES, MySQL/SMTP/E2E NO VERIFICATS**. No promoure a #224 ni a main fins a prova reproduïble. Continua el gate funcional de factures compartides i la decisió sobre reintents d'un cobrament antic amb saldo posterior canviat.
 
+## Lot provat i fusionat — PR #372 (09/10/2026)
+
+**Fet i verificat**: [PR #372](https://github.com/orgmeriemprismacat-del/verifactu/pull/372), merge `main@18b089b6984f4f8e2b12b0d0568117aab716613d`. Aquesta PR **no és** la #337: extreu a `main` només el component pur de comprovació d'identitat, sense connectar-lo als serveis ni endpoints que encara són a la candidata.
+
+| Fitxer integrat a `main` | Blob SHA verificat |
+| --- | --- |
+| `sif/src/Domain/DebtClaimPaymentReplayInvariant.php` | `26bf32ff0bf24ee8ee2d21100c91003002260ad7` |
+| `sif/tests/Contract/uc012-payment-replay-invariant-no-db.php` | `b227f2effce77542cf8c7eced40ca07c4d446e08` |
+| `sif/tests/run-uc012-replay-invariant-no-db.sh` | `ab617e3b76a65b32dd45bf553ac5522606c23f22` |
+
+**Execució real en CLI PHP 8.4.24** del runner anterior, amb comprovació de SHA dels tres fitxers locals comparats amb els blobs GitHub: `php -l` sense errors (helper + test), `UC-012 pure replay invariants: 15 passed, 0 failed`. Cobertura: inscripció/origen, expedient `UUID_CASE`, tipus d'esdeveniment i igualtat del hash del payload; casos invàlids rebutjats com a 409. Aquest **PASS de 15** no substitueix els **10 escenaris del servei+repo** afegits a la candidata #337, que encara **NO s'han pogut executar**, ni els tests MySQL.
+
+**Consumidors de la candidata #337:** `DebtClaimLifecycleService::resolveAfterPayment()` i `DebtClaimCaseRepository::recordPaymentLink()` importen `DebtClaimPaymentReplayInvariant` a la branca `fix/uc-012-payment-replay-invariants-2026-10-09`. No atribuir aquests consumidors a `main`: només la classe pura és allà. La PR #337 és draft i apunta a la branca de #224, encara no a main.
+
+**Gate d'acceptació restant:** executar `bash sif/tests/run-uc012-replay-no-db.sh` sobre el checkout **complet de #337**; executar suite en MySQL 8 `sif_test*` descartable (fa TRUNCATE) i verificar col·lisions/transaccions i reintent històric després de nous cobraments. Resoldre model factura/pagador compartit, integració pròrrogues i migracions incompatibles #140/#224 abans de desplegar. **UC-012 GLOBAL: NO-GO**.
+
 ## Dependències i criteri de decisió
 
 - UC-016, UC-118 (grups); UC-024 (cobrament de reclamació); UC-082 (relació factura/inscripcions i projecció legacy); UC-058 (outbox), UC-096 (pròrrogues).
