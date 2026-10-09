@@ -1,5 +1,8 @@
 # UC-005 / UC-074 · Lot 2B — productor de classificació fiscal candidata (DRAFT)
 
+> **Actualització del mateix DRAFT:** després de l'extracció del productor, s'hi han afegit els controls d'enllaç estricte al codi candidat: `FiscalCorrectionDecisionResolver` comprova `source_fingerprint`, `SOURCE_ENVIRONMENT`, `policy_version`, coherència fiscal i compatibilitat del tipus quan l'endpoint signat força `requireSourceFingerprint=true`; `RectificationCommandService` torna a comprovar el fingerprint original amb `FOR UPDATE` dins del callback transaccional, abans del commit. La consulta `FiscalCorrectionDecisionRepository::findApprovedByUuid` ja retorna `SOURCE_ENVIRONMENT`. **Implementat només a la branca DRAFT; proves MySQL i regressió no executades.** El mode permissiu del resolver queda per compatibilitat de fixtures històriques i **no** s'utilitza a l'endpoint UC-005 candidat. En el servei emissor el nou flag estricte és optatiu per a clients legacy, però és `true` al POST signat.
+
+
 **Data:** 2026-10-09. **Base inicial:** `main@c87108f8420071bd2427594c2cd5c130f2c3378e`. **Origen contrastat:** PR #218 @ `e6d16eb4383e01e738e0bd1897eab4c500f4e022`.
 
 **ESTAT: DRAFT / NO MERGE / NO ACTIVAR** fins a proves MySQL 8 controlades, conciliació de la decisió i revalidació UC-005. Aquesta documentació descriu **codi desenvolupat en branca**, no codi en producció.
@@ -20,8 +23,8 @@
 
 ## Bloquejos abans de qualsevol merge d'aquest productor
 
-1. **UC-005 resolver no revalida la font:** el codi de `main` de `FiscalCorrectionDecisionResolver` només controla `correction_fingerprint`. Cal bloquejar `source_fingerprint` absent i comprovar la foto fiscal actual, `SOURCE_ENVIRONMENT` i política vigent; evitar que una aprovació antiga autoritzi una font diferent.
-2. **Commit de rectificativa sota lock:** `RectificationCommandService` ha de comparar fingerprint del registre fiscal original bloquejat i l'aprovació immutable abans de l'emissió; mantenir l'atomicitat original+R i idempotència.
+1. **UC-005 resolver a la candidata:** hi ha comprovació de `source_fingerprint`, `SOURCE_ENVIRONMENT` i versió de política amb flag estricte activat a l'endpoint. **Pendent provar-la amb MySQL i fixtures de decisions antigues/nova font**; a main continua existint el resolver antic fins a un merge aprovat.
+2. **Commit de rectificativa sota lock:** el callback transaccional de la candidata consulta amb `FOR UPDATE`, comprova el guard d'origen i compara el fingerprint aprovat. **Pendent demostrar rollback, idempotència, concurrència i regressió** abans de fusionar.
 3. **Estats AEAT:** aprovar i executar no equival a poder enviar. Abans d'enviar R, el worker ha de confirmar estat admissible de l'original i posar `REVIEW`/incidència si no ho és. El guard `FiscalCorrectionSourceGuard` sol no fa aquesta comprovació completa.
 4. **Dades de negoci i fiscalitat:** casos taxes no estàndard, F2, F3, R5, rectificar R i import total zero queden explícitament exclosos o pendents de política.
 5. **Evidència:** unit tests amb `mbstring` real, proves d'integració MySQL, credencials/test HMAC, duplicats, concurrència, rollback, idempotència, PRE i traça AEAT. Confirmació formal fiscal i de desplegament.
