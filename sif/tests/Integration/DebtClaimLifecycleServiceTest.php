@@ -444,6 +444,106 @@ final class DebtClaimLifecycleServiceTest
         Assert::same(false, $openKey !== null);
     }
 
+    public function testReusedVerifiedReceiptAfterLaterPaymentKeepsHistoricalEvent(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+
+        $notice = $service->prepareNotice($actor, [
+            'source_type' => 'LEGACY_INSCRIPTION',
+            'source_id' => '57',
+            'stage' => 'FINAL',
+            'idempotency_key' => 'UC012-NOTICE-57-FINAL-001',
+            'reason_code' => 'FINAL_PAYMENT_CLAIM',
+            'extension_active' => false,
+            'course_end_at' => '2020-01-01 00:00:00',
+            'enrollment_state' => '1',
+            'pending_amount' => '50.00',
+        ]);
+        $service->completeNotice($actor, [
+            'uuid_event' => $notice['event']['uuid_event'],
+            'accepted' => true,
+            'result' => ['legacy_status' => 'OK'],
+        ]);
+
+        $first = [
+            'source_id' => '57',
+            'uuid_payment' => '77777777-7777-4777-8777-777777777777',
+            'uuid_factura' => '99999999-9999-4999-8999-999999999999',
+            'outstanding_after' => '25.50',
+        ];
+        $firstResult = $service->resolveAfterPayment($actor, $first);
+        Assert::same(false, $firstResult['case_closed']);
+
+        $later = [
+            'source_id' => '57',
+            'uuid_payment' => '88888888-8888-4888-8888-888888888888',
+            'uuid_factura' => $first['uuid_factura'],
+            'outstanding_after' => '0.00',
+        ];
+        $laterResult = $service->resolveAfterPayment($actor, $later);
+        Assert::same(true, $laterResult['case_closed']);
+
+        // Strict, unverified replay remains a 409 because the current
+        // outstanding value differs from the historical economic fact.
+        Assert::throws(
+            SifException::class,
+            static fn () => $service->resolveAfterPayment(
+                $actor,
+                array_replace($first, ['outstanding_after' => '0.00'])
+            ),
+            409
+        );
+
+        // Only the authoritative UC-024 receipt resolver may send this flag.
+        $reused = $service->resolveAfterPayment($actor, array_replace(
+            $first,
+            [
+                'outstanding_after' => '0.00',
+                'verified_existing_receipt' => true,
+            ]
+        ));
+        Assert::same(true, $reused['case_closed']);
+        Assert::same(true, $reused['event']['idempotency_reused']);
+        Assert::same(
+            $firstResult['event']['uuid_event'],
+            $reused['event']['uuid_event']
+        );
+        Assert::same(
+            $laterResult['case']['uuid_case'],
+            $reused['case']['uuid_case']
+        );
+
+        foreach ([
+            ['source_id' => '58'],
+            ['uuid_factura' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+        ] as $mutatedIdentity) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $service->resolveAfterPayment(
+                    $actor,
+                    array_replace(
+                        $first,
+                        ['outstanding_after' => '0.00',
+                         'verified_existing_receipt' => true],
+                        $mutatedIdentity
+                    )
+                ),
+                409
+            );
+        }
+
+        // No third PAYMENT_LINK may be created by replaying either receipt.
+        Assert::same(
+            2,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM debt_claim_event
+                 WHERE EVENT_TYPE = 'PAYMENT_LINK'"
+            )->fetchColumn()
+        );
+    }
+
     public function testPreparedNoticeUsesScopedOutboxAndDeliveryIsAtMostOnce(): void
     {
         $db = TestDatabase::fresh();
