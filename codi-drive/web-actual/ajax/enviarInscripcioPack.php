@@ -13,6 +13,8 @@ include("../Template.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -109,7 +111,6 @@ try {
 		throw new Exception('',2911);
 	}
 
-	$cipher = "AES-128-CBC";
 
 	/* ######################################################################### */
 	/* Idempotència de l'alta pública: REQUEST_ID + hash de payload. */
@@ -473,13 +474,14 @@ try {
 	$idPag = $connexio->reserveIdPag();
 	$idPagReserved = true;
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = "https://www.prisma.cat/pagaments/".$hashIdPag;
+	// SEC-015-02: els nous enllaços PACK usen la frontera agrupada versionada amb IV+ciphertext autenticats.
+	// El token viatja al fragment; la pàgina de pagament l'intercanvia per cookie HttpOnly i URL neta.
+	$hashIdPag = (GroupedPaymentTokenPolicy::cutoverEnabled()
+            ? GroupedPaymentAccessToken::encode(
+                $idPag, $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
+            )
+            : throw new RuntimeException('GROUPED_TOKEN_CUTOVER_DISABLED'));
+	$urlIdPag = "https://www.prisma.cat/pagaments/#".$hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/BrowserTokenExchangeAuthorization.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -10,10 +11,22 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 $uc015ConfirmationCookie = 'uc015_pack_confirmation';
 $uc015ConfirmationCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php';
 
+$clearGroupedConfirmationCookie = static function () {
+    setcookie('grouped_confirmation_access', '', [
+        'expires' => time() - 3600,
+        'path' => '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php',
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+};
+
 $setUc015ConfirmationCookie = static function ($token) use (
     $uc015ConfirmationCookie,
-    $uc015ConfirmationCookiePath
+    $uc015ConfirmationCookiePath,
+    $clearGroupedConfirmationCookie
 ) {
+    $clearGroupedConfirmationCookie();
     setcookie($uc015ConfirmationCookie, $token, [
         'expires' => time() + 86400,
         'path' => $uc015ConfirmationCookiePath,
@@ -24,6 +37,18 @@ $setUc015ConfirmationCookie = static function ($token) use (
 };
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
+    try {
+        BrowserTokenExchangeAuthorization::assertAllowedFormPost();
+    }
+    catch (RuntimeException $authorizationException) {
+        $statusCode = $authorizationException->getCode();
+        http_response_code(
+            is_int($statusCode) && $statusCode >= 400 && $statusCode <= 599
+                ? $statusCode
+                : 403
+        );
+        exit;
+    }
     $postedToken = trim((string) ($_POST['confirmationToken'] ?? ''));
     if (strlen($postedToken) <= 2048
         && preg_match('/^v2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
@@ -168,7 +193,7 @@ else {
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='https://www.prisma.cat/css1619773569/pagamentGrup.min.css?ver=5.0' />
-   <script async src="https://www.prisma.cat/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.3"></script>
+   <script async src="https://www.prisma.cat/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=2.4"></script>
    <script async src="https://www.prisma.cat/js1619773569/obrirTancar.min.js"></script>
    <script async src="https://www.prisma.cat/js1619773569/lazysizes.min.js"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

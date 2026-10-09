@@ -168,6 +168,7 @@ RewriteRule ^descomptes /pagina_descomptes.php
 RewriteRule ^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
 RewriteRule ^descompte-amic /pagina_descompte_amic.php
 RewriteRule ^descompte-curs-grup/confirmacioProva/(.+) /pagina_confirmacio_descompte_grup_prova.php
+RewriteRule ^descompte-curs-grup/confirmacio/?$ /pagina_confirmacio_descompte_grup.php [L,QSA]
 RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
 RewriteRule ^descompte-curs-grup/(.+) /pagina_descompte_grup.php
 RewriteRule ^descompte-curs-grup-prova /pagina_descompte_grup_prova.php
@@ -188,7 +189,8 @@ RewriteRule ^tallers/confirmacio/(.+) /pagina_confirmacio_taller_automatic.php?k
 RewriteRule ^tallers/efectuarPagament/ /pagina_efectuar_pagament_taller_automatic.php
 RewriteRule ^pagamentsProva/(.+) /pagina_pagament_grup_automatic_prova.php?key=$2
 RewriteRule ^pagamentsProva/(.+) /pagina_pagament_grup_automatic_prova.php?key=$2
-RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php?key=$2
+RewriteRule ^pagaments/?$ /pagina_pagament_grup_automatic.php [L,QSA]
+RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php [L]
 RewriteRule ^efectPagGrupsAutoProva/ /pagina_efectuar_pagament_grup_automatic_prova.php
 RewriteRule ^efectPagGrupsAuto/ /pagina_efectuar_pagament_grup_automatic.php
 

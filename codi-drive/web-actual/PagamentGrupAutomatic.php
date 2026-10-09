@@ -362,7 +362,7 @@ class PagamentGrupAutomatic {
    */
    public function obtenirMesEdicio() {
       if ($this->mes==null)
-         throw new Exception('',xx);
+         throw new Exception('',1509);
       return $this->mes;
    }
 
@@ -384,7 +384,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirCorreu() {
       if ($this->email==null)
-         throw new Exception('',xxx);
+         throw new Exception('',1514);
       return $this->email;
    }
 
@@ -395,7 +395,7 @@ class PagamentGrupAutomatic {
    */
    private function obtenirDni() {
       if ($this->dni==null)
-         throw new Exception('',xx);
+         throw new Exception('',1515);
       return $this->dni;
    }
    /*
@@ -718,9 +718,27 @@ class PagamentGrupAutomatic {
          $valueInputPayPayed = $preuPagat;
       }
 
-      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='"
+         . (int) $this->obtenirIdPag()
+         . "'>";
+      if ($this->tipusInsc === 'G') {
+         $dniInscrit = htmlspecialchars(
+            $this->obtenirDni()->obtenirText(),
+            ENT_QUOTES,
+            'UTF-8'
+         );
+         $emailInscrit = htmlspecialchars(
+            $this->obtenirCorreu()->obtenirText(),
+            ENT_QUOTES,
+            'UTF-8'
+         );
+         $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value='"
+            . $dniInscrit
+            . "'>";
+         $textInputs .= "<input type='hidden' id='email' name='email' value='"
+            . $emailInscrit
+            . "'>";
+      }
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
