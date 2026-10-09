@@ -57,6 +57,23 @@
 
 **ESTAT DEL LOT:** implementació proposada en branca; tests escrits, execució no acreditada; #224 i #140 encara NO-GO. El risc `F-012-GROUP-01` continua sense correcció.
 
+## Actualització posterior — Control de l'expedient al repositori i proves de #337
+
+**Branca candidata:** `fix/uc-012-payment-replay-invariants-2026-10-09`, [PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337), head `7aceda69ee0612ffa856609a09e75ba970aa89a6` en aquesta inspecció. **Base de PR:** `fix/uc-012-entrega-2026-10-08` / #224. L'apartat anterior amb 4 fitxers i 9 escenaris descriu la versió inicial de #337; l'estat posterior és **5 fitxers i 10 escenaris escrits**.
+
+### Canvi específic de seguretat i invariants
+- `sif/src/Repository/DebtClaimCaseRepository.php`, blob `c29bb1e22d0ccbc5fa9e53413ab5c39d724227c0`: abans de retornar un `PAYMENT_LINK` ja existent, exigeix que `existing['UUID_CASE'] === uuidCase`, a més de l'event type i el hash econòmic. Una crida directa al repositori amb el mateix pagament però expedient diferent ha de generar 409 sense mutació.
+- `sif/src/Service/DebtClaimLifecycleService.php`, blob `f64afcafc00aa4019c165f2a72e359725d0d9968`: comprova inscripció al fast path i torna a passar per `recordPaymentLink()` perquè validi la identitat i el hash, fins i tot amb case tancat.
+- Test d'integració candidat `sif/tests/Integration/DebtClaimLifecycleServiceTest.php`, blob `28a0377fad3e2640007d3d7d50e29ee326d121cf`: comprova reús idèntic, divergències, saldo equivalent i reutilització directa a expedient diferent.
+- Contracte candidat `sif/tests/Contract/uc012-payment-replay-no-db.php`, blob `9f3b36cd97e280c00ca768b654dd0dac0a9a9396`: **10 escenaris definits**, dels quals 9 travessen el servei i 1 invoca directament el repositori amb un fake de PDO que només accepta SELECT. Runner `sif/tests/run-uc012-replay-no-db.sh`, blob `248e36aded49e7f408f35ba853dcd6d119178799`: lint de servei, repositori, integració i contracte.
+
+### Comprovacions acreditades i límits
+La inspecció del commit de #337 contra la base de #224 ha donat **20/20 assertions estàtiques** sobre presència de comparacions d'identitat, hash, tests i runner; el diff afegeix 5 fitxers modificats/creats, sense SQL ni `original/`. **Són comprovacions del text de codi, NO execució dels tests PHP.**
+
+Contenidor de l'auditoria: PHP CLI 8.4.24 i PDO base disponibles, però `pdo_mysql` i `mbstring` **no instal·lats**, i cap accés DNS a `github.com` per obtenir el repositori privat. L'ús de `php sif/tests/run-tests.php` en un host extern requereix una base `sif_test*` localhost, aïllada i descartable: `TestDatabase::fresh()` aplica migracions i fa `TRUNCATE` de les taules de prova. No executar en cap BD de dades valuoses.
+
+**Estat de la correcció:** IMPLEMENTAT a branca, DOCUMENTAT a main, COMPROVAT ESTÀTICAMENT; **PROVES PHP 10/10 NO EXECUTADES, MySQL/SMTP/E2E NO VERIFICATS**. No promoure a #224 ni a main fins a prova reproduïble. Continua el gate funcional de factures compartides i la decisió sobre reintents d'un cobrament antic amb saldo posterior canviat.
+
 ## Dependències i criteri de decisió
 
 - UC-016, UC-118 (grups); UC-024 (cobrament de reclamació); UC-082 (relació factura/inscripcions i projecció legacy); UC-058 (outbox), UC-096 (pròrrogues).
