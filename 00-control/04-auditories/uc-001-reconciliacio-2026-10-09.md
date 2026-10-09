@@ -58,3 +58,9 @@ La PR de documentació només és integrable després de revisar que el diff afe
 - Nous riscos G-010 (ordre rectificatiu sota cursa) i G-011 (doble anul·lació/doble retorn) com a **riscos**, no incidents observats.
 - Fitxers nous `intranet/tests/Uc001LegacyWriterStaticAudit.php`, `check-uc001-legacy-writer-gate.php` i `test-uc001-legacy-writer-static-audit.php`; prova PHP CLI local 15/15 fixtures, gate exit 2 per insegur i exit 3 per aparentment net (mai exit 0). Runner ampliat amb el test unitari, **no** amb gate de release deliberadament fallit.
 - Dossier nou [08](../../documentacio/04-casos-us/UC-001/08-writers-concurrencia-i-gate-2026-10-09.md). No canviar `original/`, `codi-drive/`, `sif/`, AJAX, JS, cap altre UC ni producció.
+
+## Lot 6 · G-012, la flag de mutació SIF ja no és un bypass (09/10/2026)
+
+- `intranet/SifLegacyInvoiceMutationGuard.php`: abans `return` amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` a 0/absent; ara l'invocació d'una de les tres entrades mutadores activa `assertProtectionEnabled()` i **falla 503**. Abans d'activar qualsevol ruta, cal seguir exigint `SIF_UC007_QUERY_ENABLED=1` i controls reals. Referència a [09 — flag fail-closed](../../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
+- Tests existents actualitzats: `intranet/tests/test-uc001-sif-boundary.php` 28/28 PASS en PHP 8.4.24 local amb stub HTTP; `php -l` correcte i blob SHA idèntic al GitHub. Cap test MySQL, SIF remot, CI, PREPROD ni desplegament. Atenció a UCs compartides (002/005/007) i a les rutes que no invoquen el guard.
+- **NO-GO continua:** G-003/G-010/G-011 de transacció, numeració, doble abonament; endpoints/JS i CSRF encara pendents; producció NO VERIFICADA. No s'han tocat `original/`, `codi-drive/`, `sif/` ni cap endpoint.

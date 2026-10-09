@@ -30,12 +30,27 @@
 | ID | Escenari amb fixtures sintètiques | Acceptació | Estat |
 | --- | --- | --- | --- |
 | UC12-RP-01 | `UUID_PAYMENT` i input idèntics, case tancat | Retorna mateix event/case, sense segon registre | **ESCRIT** a #224; **EXECUCIÓ NO VERIFICADA** |
-| UC12-RP-02 | Mateix `UUID_PAYMENT`, `source_id` diferent | `CONFLICT`, cap informació d'expedient aliè | **PENDENT TEST/IMPLEMENTACIÓ** |
-| UC12-RP-03 | Mateix `UUID_PAYMENT`, `UUID_FACTURA` diferent | `CONFLICT`, zero mutacions | **PENDENT TEST/IMPLEMENTACIÓ** |
-| UC12-RP-04 | Mateix `UUID_PAYMENT`, `outstanding_after` diferent | Reconciliació/CONFLICT segons contracte aprovat; no acceptació silenciosa | **PENDENT TEST/IMPLEMENTACIÓ** |
+| UC12-RP-02 | Mateix `UUID_PAYMENT`, `source_id` diferent | `CONFLICT`, cap informació d'expedient aliè | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
+| UC12-RP-03 | Mateix `UUID_PAYMENT`, `UUID_FACTURA` diferent | `CONFLICT`, zero mutacions | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
+| UC12-RP-04 | Mateix `UUID_PAYMENT`, `outstanding_after` diferent | Reconciliació/CONFLICT segons contracte aprovat; no acceptació silenciosa | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
 | UC12-GR-01 | Factura empresa F amb inscripcions A+B i dos cases oberts; ingrés total imputat a A | Cap avís reclamable per deute F després de saldo zero; casos consolidats/tancats segons model | **PENDENT MODEL I E2E** |
 | UC12-GR-02 | Mateix F, ingrés parcial | Deute real restant, expedients/avisos compatibles amb el mateix pagador | **PENDENT MODEL I E2E** |
 | UC12-GR-03 | Avís pending d'un participant i cobrament total per un altre | Cancel·lació de qualsevol avís pendent de la mateixa obligació; no SMTP obsolet | **PENDENT MODEL I E2E** |
+
+
+## Evolució 09/10 — PR #337, reparació proposada i límits de prova
+
+[PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337) és una **PR en esborrany dirigida a la branca de #224**, no a `main`. Head `c58ee439a89501f0ddd1cb7eb2ade9daa5f41a01`; diff verificat de només quatre fitxers:
+- `sif/src/Service/DebtClaimLifecycleService.php` (blob `f64afcafc00aa4019c165f2a72e359725d0d9968`): comprovació de `SOURCE_TYPE` i `SOURCE_ID` abans de reús; crida a la validació de hash canònic del repositori per `uuid_payment`, `uuid_factura` i `outstanding_after`; confirmació del mateix case.
+- `sif/tests/Integration/DebtClaimLifecycleServiceTest.php` (blob `1308748e2c1d45dc7b3cc89d62ad060dc03adadb`): replays equivalents/contradictoris i verificació d'un sol event.
+- `sif/tests/Contract/uc012-payment-replay-no-db.php` (blob `e89afebfe33039021b0bdb0af101345cf9f2a09e`): nou contracte aïllat amb **9 escenaris definits**, el servei i repositori reals, i un fake de PDO que rebutja escriptures SQL.
+- `sif/tests/run-uc012-replay-no-db.sh` (blob `54e1d43d51d5e69526da3f5801c52f2723125a2f`): runner previst per `php -l` i 9 escenaris sense MySQL.
+
+**Important:** 9 escenaris **ESCRITS** no són 9 escenaris superats. Els tres workflows associats al commit head de #337 — `SIF checks` (`37922471558`), `SIF PHP MySQL tests` (`37922471735`), `UC-004 SIF secure flow checks` (`37922471542`) — consten com a `failure`, però els jobs no tenen passos consultables i els logs retornen `BlobNotFound`. **No es pot concloure ni error funcional ni PASS.** Tampoc s'ha executat MySQL 8, SMTP ni una prova d'empresa/grup real.
+
+**Nou gate de semàntica temporal:** `claim-payments/register.php` recalcula el saldo després de registrar el moviment; si després hi ha altres cobraments i es reintenta un pagament antic, el saldo actual pot diferir del saldo històric emmagatzemat. El nou check proposat a #337 és deliberadament **fail-closed a 409/reconciliació**; validar aquesta decisió de producte per no provocar falses incidències en reintents legítims amb múltiples pagaments successius. No acceptar tampoc replays silenciosos amb dades econòmiques canviades.
+
+**ESTAT DEL LOT:** implementació proposada en branca; tests escrits, execució no acreditada; #224 i #140 encara NO-GO. El risc `F-012-GROUP-01` continua sense correcció.
 
 ## Dependències i criteri de decisió
 

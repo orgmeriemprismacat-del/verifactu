@@ -1,5 +1,18 @@
 # UC-006 · P1 nou — atribució de factura destí i compensació (09/10/2026)
 
+> **ACTUALITZACIÓ del 09/10/2026 (preval sobre la cronologia històrica de més avall):** la correcció de la [PR #312](https://github.com/orgmeriemprismacat-del/verifactu/pull/312), encara **DRAFT i apilada sobre #217**, ja **no accepta cap booleà `$verifiedFiscalReplacement` proporcionat pel caller**. El servei `CourseChangeTargetInvoiceBindingService::bind()` consulta directament `course_change_fiscal_effect` amb `FOR UPDATE` i exigeix `STATUS='VERIFIED'` i `UUID_FACTURA_REEMESA` idèntic a la factura que es vol atribuir. Sense aquest efecte fiscal, només admet reutilitzar una relació `fact_rels` o línia directa `INSCRIPCIO` que **ja pertanyen** al target. **Diff final #312 vs #217: només 2 fitxers** (binder i test), 6 commits d'iteració; `CourseChangeEconomicExecutionService.php` ha quedat idèntic a #217. SHA de prova candidat: `5874606823df6f36a3477f9a88f925ee008541f3`. No s'han executat PHP/MySQL ni E2E.
+
+### Evidència nova de regressió (no executada)
+
+- El test de factura sense atribució comprova **quatre estats**: manca d'efecte fiscal → 409; efecte `PENDING` → 409; `VERIFIED` amb UUID de reemplaçament diferent → 409; `VERIFIED` amb UUID coincident → alta de `fact_rels` i reús idempotent.
+- La prova de línia directa preexistent conserva el reús sense exigir `course_change_fiscal_effect`. També es conserva la prova de factura parcial/compartida.
+- L'efecte fiscal s'ha de crear per `CourseChangeCommandService::completeFiscal()` amb evidències UC-074/UC-005; la fixture de prova no substitueix la validació terminal real.
+- **T006-31:** cap caller pot forçar un bool de «verificat» perquè el paràmetre no existeix; el binder ha de consultar directament la BD i rebutjar `PENDING`, absència d'efecte i UUID equivocat.
+- **T006-32:** repetir l'escenari `APPLY_CREDIT` amb substitució fiscal real i concurrència de dos callers sobre el mateix event: zero relacions dobles, mateix saldo i idempotència efectiva.
+
+El text original de la secció «Correcció real a PR #312» descriu les **primeres tres iteracions** i es conserva com a registre històric; els SHA i el booleà d'aquella taula **ja no representen el diff final**.
+
+
 > **Estat**: troballa de revisió estàtica contrastada, correcció proposada a la [PR #312](https://github.com/orgmeriemprismacat-del/verifactu/pull/312) (DRAFT, apilada sobre la [PR #217](https://github.com/orgmeriemprismacat-del/verifactu/pull/217)). **No provat a MySQL ni integrat en main.** Producció NO VERIFICADA.
 
 ## 1. Font original de la troballa

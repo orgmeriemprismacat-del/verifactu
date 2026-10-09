@@ -237,3 +237,8 @@ A la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation.php` 
 ## 11. Tall backend P-TAS-03 — frontera pura de l'alta (09/10/2026)
 
 S'ha incorporat Uc108SubmissionBoundary::parse(method, post) a web/Uc108SubmissionBoundary.php, amb 21/21 proves de PHP sobre l'entrada POST i el slug. És una **classe DESENVOLUPADA, no cridada pel handler actual**, i reutilitza Uc108Validation::validarContractePost. No reetiquetar les seqüències ACTUAL de MySQL ni SMTP com a verificades. UML de detall: 05-frontera-backend-post-2026-10-09.md, §4. Per a les pàgines P-TAS-03 i P-TAS-04 continuen pendents els components mutadors B01/B03/B04/B05 i les portes de dades/SMTP/confirmació.
+
+
+## 12. Tall de bloqueig/transacció separat — B04 (09/10/2026)
+
+S'ha afegit `web/Uc108AtomicEnrollment.php` amb `lockName()` i `run()`. Té contracte de `ConnexioBBDDSTMT` per a `reserveNamedLock`, `beginTransaction`, `commitTransaction`, `rollbackTransaction` i `releaseNamedLock`. SHA font `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`. No instància la connexió ni invoca SQL, SMTP o Moodle. Les 22 comprovacions unitàries amb fake DB estan provades, però **no** demostren serialització MySQL ni unicitat B04. No canviar els diagrames ACTUAL de l'endpoint legacy. UML de classes, seqüència FINAL i activitat d'error: `06-frontera-transaccional-i-proves-2026-10-09.md`.

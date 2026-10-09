@@ -38,6 +38,17 @@ No s'ha executat cap ordre PHP/SQL, cap navegador, cap càrrega de dades ni cap 
 | T006-17 | Canals fora baixa/canvi | pantalla `A TORNAR`, UC-028/029/029a: auditoria del consumidor i prova que no bypassa ledger | PRE | PENDENT |
 | T006-18 | Manifest de producció | SHA desplegat, hash de fitxers PHP/JS, flags, BD/migracions, data, pla de rollback | després d'autorització externa; **sense desplegar** aquí | NO VERIFICAT |
 
+### Ampliació del 09/10/2026 — 32 escenaris cumulatius
+
+Els casos T006-19…T006-30 figuren a `04-p1-vinculacio-factura-desti.md` i `05-pantalla-factures-a-tornar-legacy.md`; inclouen el writer `Intranet::anularFactura`, flag SIF i prova de fallada parcial. S'hi incorporen els següents sense modificar ni renumerar els 18 escenaris originals:
+
+| ID | Prova concreta | Assert obligatori | On executar | Estat |
+|---|---|---|---|---|
+| T006-31 | Evidència fiscal persistent del binder | Sense efecte, `STATUS=PENDING` o `UUID_FACTURA_REEMESA` diferent → 409 sense `fact_rels` nou. Amb `VERIFIED`+UUID exacte → relació i reús. No existeix cap bool de caller per saltar comprovació. | Suite MySQL UC-006 (PR #312) | DEFINIDA, NO EXECUTADA |
+| T006-32 | Compensació simultània i rollback | Dos `completeEconomic` del mateix event i factura: una única relació `fact_rels`, un únic consum de saldo, mateixa resposta recuperable, sense lligams a factures alienes després d'una excepció intermèdia | MySQL 8.4 amb dues sessions + PRE | DEFINIDA, NO EXECUTADA |
+
+**Evidència actual:** PR #303 fusionada només com a documentació. La PR #312 continua apilada i DRAFT (diff net 2 fitxers), sense execució acreditada. La matriu **no** marca cap prova nova com a passada.
+
 ## 3. Com registrar evidències abans d'aprovar
 
 Conservar per cada prova: ID, entorn (unit/local/Test/PRE/PROD), SHA exacta del repositori, versions PHP/MySQL, fixtures anonimitzats, ordre/comanda reproduïble, data i hora amb zona, resultat esperat/real, log o artefacte redaccionat, autor/validador i incidències. Separar test local superat d'estat CI i d'acceptació PRE. No incloure secrets, dades personals ni credencials.
