@@ -90,6 +90,7 @@ $historicHash = hash('sha256', $historicJson);
 $historicEvent = [
     'UUID_CASE' => $event['UUID_CASE'],
     'EVENT_TYPE' => 'PAYMENT_LINK',
+    'RESULT' => 'APPLIED',
     'PAYLOAD_JSON' => $historicJson,
     'PAYLOAD_HASH' => $historicHash,
 ];
@@ -112,6 +113,7 @@ foreach ([
     'historic extra field' => [['trace' => 'client'], [], null, null, null],
     'historic event wrong case' => [[], ['UUID_CASE' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'], null, null, null],
     'historic event wrong type' => [[], ['EVENT_TYPE' => 'NOTICE'], null, null, null],
+    'historic event result not applied' => [[], ['RESULT' => 'REQUESTED'], null, null, null],
     'historic event wrong stored hash' => [[], ['PAYLOAD_HASH' => str_repeat('0', 64)], null, null, null],
     'historic event wrong calculated hash' => [[], [], null, null, str_repeat('1', 64)],
     'historic event malformed JSON' => [[], ['PAYLOAD_JSON' => '[broken'], null, null, null],
