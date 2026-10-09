@@ -2,6 +2,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
+bash sif/tests/run-uc012-replay-invariant-no-db.sh
 php -l sif/src/Service/DebtClaimLifecycleService.php
 php -l sif/src/Repository/DebtClaimCaseRepository.php
 php -l sif/tests/Integration/DebtClaimLifecycleServiceTest.php
