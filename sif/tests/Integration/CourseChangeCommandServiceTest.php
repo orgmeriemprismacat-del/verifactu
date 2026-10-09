@@ -286,6 +286,7 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi abans de drift concurrent',
         ]));
         Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        $this->reserveForTest($service, $actor, $confirmed);
 
         $this->seedLegacyEnrollmentFunds($db, 42, '10.00', 'DRIFT');
 
@@ -350,6 +351,7 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi amb fons llegats atribuïts',
         ]));
         Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        $this->reserveForTest($service, $actor, $confirmed);
         Assert::matchesRegularExpression(
             '/^UC071\|[0-9a-f]{40}$/',
             (string) $confirmed['correlation_id']
@@ -510,6 +512,7 @@ final class CourseChangeCommandServiceTest
             'reason' => 'Canvi amb excés convertit en saldo',
         ]));
         Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        $this->reserveForTest($service, $actor, $confirmed);
 
         $economic = $service->completeEconomic($actor, [
             'uuid_event' => $confirmed['uuid_event'],
@@ -980,6 +983,8 @@ final class CourseChangeCommandServiceTest
             )->fetchColumn()
         );
 
+        $this->reserveForTest($service, $actor, $confirmed);
+
         $economic = $service->completeEconomic($actor, [
             'uuid_event' => $confirmed['uuid_event'],
             'target_enrollment_id' => 99,
@@ -1135,6 +1140,8 @@ final class CourseChangeCommandServiceTest
                 '33333333-3333-4333-8333-333333333333',
         ]);
         Assert::same('ECONOMIC_PENDING', $fiscal['status']);
+
+        $this->reserveForTest($service, $actor, $confirmed);
 
         $this->insertAlternativeTargetInvoice($db, '120.00');
 
@@ -1317,6 +1324,7 @@ final class CourseChangeCommandServiceTest
             'expected_preview_fingerprint' => $firstPreview['preview_fingerprint'],
             'reason' => 'A a B',
         ]));
+        $this->reserveForTest($service, $actor, $first, 20, 'B');
         $service->completeAcademic($actor, [
             'uuid_event' => $first['uuid_event'],
             'target_enrollment_id' => 20,
@@ -1332,6 +1340,22 @@ final class CourseChangeCommandServiceTest
         ]));
 
         Assert::same($first['uuid_event'], $second['parent_uuid_event']);
+    }
+
+    private function reserveForTest(
+        CourseChangeCommandService $service,
+        array $actor,
+        array $event,
+        int $targetId = 99,
+        string $targetCourse = 'B'
+    ): array {
+        return $service->reserveTarget($actor, [
+            'uuid_event' => (string) $event['uuid_event'],
+            'target_enrollment_id' => $targetId,
+            'source_enrollment_id' => (int) $event['source_enrollment_id'],
+            'target_course' => $targetCourse,
+            'projection_status' => 'INACTIVE',
+        ]);
     }
 
     private function service(\PDO $db): CourseChangeCommandService
@@ -1499,6 +1523,8 @@ final class CourseChangeCommandServiceTest
                 '33333333-3333-4333-8333-333333333333',
         ]);
         Assert::same('ECONOMIC_PENDING', $fiscal['status']);
+
+        $this->reserveForTest($service, $actor, $confirmed);
 
         return [$service, $actor, $confirmed];
     }
