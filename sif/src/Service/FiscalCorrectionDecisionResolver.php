@@ -43,6 +43,14 @@ final class FiscalCorrectionDecisionResolver
                 );
             }
         }
+
+        if ($this->requireSourceFingerprint
+            && ($this->expectedPolicyVersion === null || $this->expectedSourceEnvironment === null)
+        ) {
+            throw new \RuntimeException(
+                'UC-74 strict source verification requires fiscal policy and source environment'
+            );
+        }
     }
 
     public function resolve(
