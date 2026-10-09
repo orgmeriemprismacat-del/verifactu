@@ -183,9 +183,13 @@ final class NoviceSecretaryDecisionJournalRepository
         \PDO $sifDb,
         \PDO $legacyDb,
         string $requestId,
-        string $actorId
+        string $actorId,
+        string $secretaryEmail
     ): array {
-        return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
+        // The secretary address must come from trusted server configuration,
+        // never a browser-controlled field. Both recipient hashes are checked.
+        $secretaryHash = $this->normalizedEmailHash($secretaryEmail);
+        return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId, $secretaryHash): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $desired = (int) $row['DESIRED_VALIDAT'];
             if ($this->matchingLegacyStatus($sifDb, $legacyDb, $row) !== $desired) {
@@ -202,10 +206,30 @@ final class NoviceSecretaryDecisionJournalRepository
             $operation = strtolower((string) $row['UUID_OPERATION']);
             $prefix = 'NOTIFY|UC111|DECISION|' . $operation . '|';
 
+            // Resolve the current student address from the trusted WEB
+            // enrollment, never from the client or unverified outbox payload.
+            $emailRows = $this->many(
+                $legacyDb,
+                "SELECT i.CORREU
+                 FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
+                 WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2",
+                [(int) $row['ID_INSC']]
+            );
+            if (count($emailRows) !== 1) {
+                throw SifException::conflict('JASOM student email source is missing or ambiguous.');
+            }
+            $studentHash = $this->normalizedEmailHash((string) $emailRows[0]['CORREU']);
+            $expectedHashes = ['ALUMNE' => $studentHash, 'SECRETARIA' => $secretaryHash];
+            $expectedResolution = [
+                'ALUMNE' => 'LEGACY_JASOM_EMAIL_HASH',
+                'SECRETARIA' => 'CONFIGURED_SECRETARY_EMAIL_HASH',
+            ];
+
             $messages = $this->many(
                 $sifDb,
-                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE, TEMPLATE_CODE,
-                        CORRELATION_ID, PAYLOAD_JSON
+                'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, RECIPIENT_TYPE,
+                        RECIPIENT_HASH, TEMPLATE_CODE, TEMPLATE_VERSION,
+                        STATUS, CORRELATION_ID, PAYLOAD_JSON
                  FROM notification_outbox
                  WHERE IDEMPOTENCY_KEY IN (?, ?) FOR UPDATE',
                 [$prefix . 'ALUMNE', $prefix . 'SECRETARIA']
@@ -222,10 +246,17 @@ final class NoviceSecretaryDecisionJournalRepository
                     || isset($byRecipient[$type])
                     || (string) $message['IDEMPOTENCY_KEY'] !== $prefix . $type
                     || (string) $message['TEMPLATE_CODE'] !== 'NOVICE_DECISION_' . $expected . '_' . $type
+                    || (string) $message['TEMPLATE_VERSION'] !== 'v1'
+                    || !hash_equals($expectedHashes[$type], strtolower((string) $message['RECIPIENT_HASH']))
+                    || ($willAdvance && (string) $message['STATUS'] !== 'PENDING')
                     || (string) $message['CORRELATION_ID'] !== 'NOVICE|DECISION|' . $operation
                     || !is_array($payload)
                     || (string) ($payload['decision'] ?? '') !== $expected
                     || (int) ($payload['inscription_id'] ?? 0) !== (int) $row['ID_INSC']
+                    || (string) ($payload['source_type'] ?? '') !== 'CURS'
+                    || (string) ($payload['course_code'] ?? '') !== 'JASOM'
+                    || (string) ($payload['recipient_resolution'] ?? '') !== $expectedResolution[$type]
+                    || ($payload['contains_secret_or_code'] ?? null) !== false
                 ) {
                     throw SifException::conflict('Outbox message does not match JASOM decision checkpoint.');
                 }
@@ -356,6 +387,15 @@ final class NoviceSecretaryDecisionJournalRepository
             throw SifException::conflict('JASOM legacy enrollment and SIF participant identity disagree.');
         }
         return (int) $rows[0]['VALIDAT'];
+    }
+
+    private function normalizedEmailHash(string $email): string
+    {
+        $email = strtolower(trim($email));
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw SifException::conflict('Verified JASOM notification recipient is required.');
+        }
+        return hash('sha256', $email);
     }
 
     private function normalizedIdentity(string $identity): string
