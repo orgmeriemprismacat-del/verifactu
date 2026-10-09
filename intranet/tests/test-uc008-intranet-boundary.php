@@ -119,6 +119,23 @@ try {
         && str_contains($js, "credentials: 'same-origin'")
         && !str_contains($js, 'https://intranet.prisma.cat/'));
 
+    $incidentsAjax = file_get_contents($root . '/ajax/sif/sifIncidents.php');
+    $launchAjax = file_get_contents($root . '/ajax/sif/sifPanelLaunch.php');
+    $css = file_get_contents($root . '/css/sif-verifactu.css');
+    checkUc008('New AJAX and CSS dependencies exist', static fn () =>
+        is_string($incidentsAjax) && is_string($launchAjax) && is_string($css) && trim($css) !== '');
+    checkUc008('AJAX incident route is read-only, POST-only, CSRF-protected', static fn () =>
+        str_contains($incidentsAjax, "'REQUEST_METHOD'")
+        && str_contains($incidentsAjax, "!== 'POST'")
+        && str_contains($incidentsAjax, "['summary', 'list', 'view']")
+        && str_contains($incidentsAjax, 'hash_equals($stored, $csrf)')
+        && str_contains($incidentsAjax, "SifInternalIncidentClient.php"));
+    checkUc008('Launch AJAX is POST-only, CSRF-protected and uses token class', static fn () =>
+        str_contains($launchAjax, "!== 'POST'")
+        && str_contains($launchAjax, 'hash_equals($stored, $csrf)')
+        && str_contains($launchAjax, 'SifPanelLaunchToken.php')
+        && str_contains($launchAjax, '->create($actorId, $roles)'));
+
     putenv('SIF_ENV=preproduction');
     putenv('SIF_INTERNAL_API_ALLOW_HTTP=1');
     checkUc008('Local HTTP enabled explicitly but signed path retained', static fn () =>
