@@ -54,7 +54,9 @@ Per tant, es confirma que «A TORNAR» és un **flux de mutació econòmica i fi
 | U006-P2-04 | P2 | Writer amb `POST`, same-origin i permís però sense token CSRF explícit | Coordinar amb UC-005/007, afegir token i proves abans de qualsevol reactivació; evitar editar fitxers compartits simultàniament |
 | U006-P2-05 | P2 | `tornar` i `dataAnulacio` no són evidència autoritativa de devolució bancària ni moviment SIF | No projectar refund/cobrament/fiscal a SIF només per camps legacy; derivar a flux canònic i conciliació |
 
-**Troballa U006-P1-07:** absència de transacció econòmica unitària observable a `Intranet::anularFactura()` amb múltiples escrits sobre factura + inscripcions, agreujada pel repartiment amb segona connexió. **NO-GO d'ús amb factures SIF** fins a provar tall del writer, procedència i absència de doble operació. Registrar escenari T006-30 d'error injectat entre INSERT factura negativa i UPDATE pagaments, sense comprometre dades reals.\n\n**Cap correcció PHP/JS s'ha aplicat en aquest apartat**: les dades d'entorn i consumidors encara no justifiquen moure o alterar el writer compartit, i hi ha PR paral·leles UC-005/007. L'estratègia segura és proves de config + inventari + tall de mutadors amb feature flags i control fiscal coordinats.
+**Troballa U006-P1-07:** absència de transacció econòmica unitària observable a `Intranet::anularFactura()` amb múltiples escrits sobre factura + inscripcions, agreujada pel repartiment amb segona connexió. **NO-GO d'ús amb factures SIF** fins a provar tall del writer, procedència i absència de doble operació. Registrar escenari T006-30 d'error injectat entre INSERT factura negativa i UPDATE pagaments, sense comprometre dades reals.
+
+**Cap correcció PHP/JS s'ha aplicat en aquest apartat**: les dades d'entorn i consumidors encara no justifiquen moure o alterar el writer compartit, i hi ha PR paral·leles UC-005/007. L'estratègia segura és proves de config + inventari + tall de mutadors amb feature flags i control fiscal coordinats.
 
 ## P03 · UML de seqüència de **codi main** (no producció)
 
