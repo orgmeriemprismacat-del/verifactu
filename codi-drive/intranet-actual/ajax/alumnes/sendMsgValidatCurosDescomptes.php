@@ -109,9 +109,33 @@ try {
 	$lookup = new LegacyDiscountValidationLookup();
 	$enrollment = $lookup->enrollment($idInsc);
 	$currentValidDesc = (int) ($enrollment['VALID_DESC'] ?? 0);
+	$isUsoc = (int) ($enrollment['TIPUS_DESC'] ?? 0) === 4;
 
 	if ($currentValidDesc !== 0) {
 		if ($currentValidDesc === $desiredValidDesc) {
+			// The legacy write may have completed before the SIF acknowledgement.
+			// Never return ALREADY_APPLIED for an active USOC discount before
+			// the durable SIF decision is reconciled as COMMITTED.
+			if ($isUsoc) {
+				[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
+				$sifClient = new SifInternalUsocClient();
+				$alreadyDecision = assertSifValidationDecisionResponse(
+					$sifClient->beginValidationDecision(
+						$actorId,
+						$actorRoles,
+						$requestId,
+						$idInsc,
+						$desiredValidDesc
+					)
+				);
+				if (($alreadyDecision['tracked'] ?? false) !== true
+					|| (string) ($alreadyDecision['state'] ?? '') !== 'COMMITTED'
+					|| ($alreadyDecision['should_apply_legacy'] ?? true) !== false
+				) {
+					http_response_code(409);
+					throw new Exception('Error: la decisió USOC existent no està conciliada amb el SIF.');
+				}
+			}
 			$resultat = 'La decisió de descompte ja constava aplicada amb el mateix resultat.';
 			rememberDiscountValidationRequest($requestId, $idInsc, $verificat, $resultat);
 			emitDiscountValidationResponse(
@@ -132,7 +156,6 @@ try {
 		throw new Exception('Error: la inscripció ja té una decisió de descompte diferent. Recarrega la cua abans de continuar.');
 	}
 
-	$isUsoc = (int) ($enrollment['TIPUS_DESC'] ?? 0) === 4;
 	$beginDecision = ['tracked' => false, 'should_apply_legacy' => true];
 	$sifClient = null;
 	$actorId = '';
