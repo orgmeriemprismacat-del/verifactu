@@ -380,6 +380,20 @@ class SifInternalApiClient
         return $this->manageCourseChange($actorId, $roles, 'fiscal_complete', $payload);
     }
 
+    /**
+     * UC-006: only the authenticated backend may attest an inactive target.
+     * The SIF endpoint still independently validates the stored event state.
+     */
+    public function reserveCourseChangeTarget(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'target_reserve', $payload);
+    }
+
+    public function completeCourseChangeEconomic(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'economic_complete', $payload);
+    }
+
     public function completeCourseChangeAcademic(string $actorId, array $roles, array $payload): array
     {
         return $this->manageCourseChange($actorId, $roles, 'academic_complete', $payload);
