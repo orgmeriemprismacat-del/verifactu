@@ -63,3 +63,7 @@ Aquest runbook és **instrucció pendent**, no constància d'execució.
 - No substitueix la feina dels PR fusionats; no fusiona ni tanca PR alienes; no desplega res.
 - Aquesta PR documental es pot revisar i fusionar **només si** el diff es limita als nous fitxers de la UC-001 i no té conflictes amb el `main` del moment.
 - **Criteri d'entrega UC-001:** fitxa + traçabilitat + UML contrastats, tests reals del head, coverage funcional dels canals declarats, evidències E2E i manifest de versió desplegada. Avui només hi ha **paquet documental/inspecció estàtica**, per tant `PARCIALMENT_VALIDADA / PRODUCTION_NO_GO`.
+
+## 6. Actualització de proves de la frontera d'intranet (lots #281, #283 i 06)
+
+Després de la fotografia inicial de `main@3951b6a`, les PR **#281 i #283** van fusionar quatre helpers i els seus tests. L'evidència declarada és **13/13 + 23/23 = 36/36 proves locals** en PHP CLI 8.4.24 sobre autorització i guard amb client simulat; **no** acredita execució del client HTTP real, MySQL, navegador ni CI del head. El nou [inventari d'accions i gate de cutover (06)](06-consumidors-ajax-i-gate-cutover-2026-10-09.md) precisa **P-01..P-10 encara NO EXECUTADES**, incloent CSRF de sessió, GET/POST, rols, concurrència i regressió d'UC-005/007. **PROD NO VERIFICADA; NO-GO d'activació**.
