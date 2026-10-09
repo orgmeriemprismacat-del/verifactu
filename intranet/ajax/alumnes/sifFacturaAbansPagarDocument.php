@@ -27,6 +27,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifInternalDocumentClient.php';
+require_once $root . '/SifUc004DocumentResponseGuard.php';
 
 $user = null;
 $intranet = null;
@@ -90,8 +91,17 @@ try {
         if ($status === 0 || $status === 401 || $status >= 500) {
             $status = 502;
             $decoded = ['ok' => false, 'error' => 'SIF UC-004 document service unavailable'];
-        } elseif ($status < 100 || $status > 599) {
+        } elseif ($status !== 200 && ($status < 300 || $status > 499)) {
             $status = 502;
+            $decoded = ['ok' => false, 'error' => 'Invalid SIF UC-004 status response'];
+        }
+
+        if ($status === 200) {
+            SifUc004DocumentResponseGuard::assertStatusPayload(
+                $decoded,
+                is_array($response['headers'] ?? null) ? $response['headers'] : [],
+                $uuidFactura
+            );
         }
 
         http_response_code($status);
@@ -125,27 +135,7 @@ try {
             return;
         }
 
-        $upstreamUuid = strtolower(trim((string) ($headers['x-sif-invoice-uuid'] ?? '')));
-        if ($upstreamUuid === '' || !hash_equals($uuidFactura, $upstreamUuid)) {
-            http_response_code(409);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode([
-                'ok' => false,
-                'error' => 'Document does not belong to the requested UC-004 invoice',
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            return;
-        }
-
-        $contentType = strtolower(trim((string) ($headers['content-type'] ?? 'application/pdf')));
-        if (!str_starts_with($contentType, 'application/pdf')) {
-            http_response_code(409);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode([
-                'ok' => false,
-                'error' => 'UC-004 document endpoint returned a non-PDF representation',
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            return;
-        }
+        SifUc004DocumentResponseGuard::assertPdf($headers, $bytes, $uuidFactura);
 
         $filename = 'factura-' . $documentId . '.pdf';
         $upstreamDisposition = trim((string) ($headers['content-disposition'] ?? ''));
@@ -153,7 +143,8 @@ try {
             && preg_match('/filename="?([^";]+)"?/i', $upstreamDisposition, $matches) === 1
         ) {
             $candidate = preg_replace('/[^A-Za-z0-9._-]+/', '-', basename((string) $matches[1]));
-            if (is_string($candidate) && $candidate !== '' && strlen($candidate) <= 180) {
+            if (is_string($candidate) && $candidate !== ''
+                && strlen($candidate) <= 180 && str_ends_with(strtolower($candidate), '.pdf')) {
                 $filename = $candidate;
             }
         }
