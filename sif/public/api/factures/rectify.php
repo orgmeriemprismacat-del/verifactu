@@ -156,7 +156,8 @@ try {
         (string) ($config['env'] ?? 'unknown'),
         $aeatMapper,
         new DocumentJobRepository(new UuidGenerator()),
-        (string) ($documents['generator_version'] ?? 'invoice-documents-v1')
+        (string) ($documents['generator_version'] ?? 'invoice-documents-v1'),
+        true // Revalidate approved immutable source under the original invoice lock
     );
 
     $context = [
