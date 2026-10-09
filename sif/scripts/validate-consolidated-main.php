@@ -36,7 +36,8 @@ $git = static function (array $args) use ($repoRoot): ?string {
 $sha = $git(['rev-parse', 'HEAD']);
 if ($sha !== null && preg_match('/^[a-f0-9]{40}$/D', $sha)) {
     $gitRevision = $sha;
-    $gitDirty = ($git(['status', '--porcelain']) !== '');
+    $gitStatus = $git(['status', '--porcelain']);
+    $gitDirty = $gitStatus === null ? null : $gitStatus !== '';
 }
 $report = [
     'scope' => 'SIF integrated UC-014, UC-015, UC-016, UC-017, UC-019',
@@ -146,6 +147,31 @@ foreach (['web-actual', 'pay-prisma-cat-canvis-verifactu'] as $surface) {
     }
 }
 sort($phpFiles);
+
+// Capture an immutable evidence baseline BEFORE running lint or the suite.
+// In addition to executable PHP, migrations and sample configs can change
+// the meaning of a test run even when the PHP sources stay unchanged.
+$trackedFiles = array_values(array_unique(array_merge(
+    $phpFiles,
+    glob($sifRoot . '/database/migrations/*.sql') ?: [],
+    glob($sifRoot . '/config/environments/*.example.ini') ?: [],
+    [$sifRoot . '/scripts/local-test.ps1']
+)));
+sort($trackedFiles);
+$hashSources = static function (array $paths) use ($repoRoot): array {
+    $result = [];
+    foreach ($paths as $file) {
+        $relative = str_replace('\\', '/', substr($file, strlen($repoRoot) + 1));
+        $result[$relative] = is_file($file) && is_readable($file)
+            ? hash_file('sha256', $file) : 'MISSING_OR_UNREADABLE';
+    }
+    return $result;
+};
+$report['source_hashes_sha256'] = $hashSources($trackedFiles);
+$report['checks']['tracked_sources_readable'] = !in_array(
+    'MISSING_OR_UNREADABLE', $report['source_hashes_sha256'], true
+);
+
 foreach ($phpFiles as $path) {
     $process = proc_open([PHP_BINARY, '-l', $path],
         [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $repoRoot);
@@ -166,12 +192,6 @@ foreach ($phpFiles as $path) {
     }
 }
 $report['syntax']['checked'] = count($phpFiles);
-// Hash the exact PHP sources being linted, including any uncommitted local edits.
-$report['source_hashes_sha256'] = [];
-foreach ($phpFiles as $path) {
-    $report['source_hashes_sha256'][str_replace('\\', '/', substr($path, strlen($repoRoot) + 1))]
-        = hash_file('sha256', $path);
-}
 $staticOk = $phpFiles !== [] && $report['syntax']['failed'] === []
     && !in_array(false, $report['checks'], true);
 
@@ -227,6 +247,78 @@ if ($runTests) {
         $report['suite'] = ['status' => 'BLOCKED', 'reason' => $exception->getMessage()];
     }
 }
+// Do not endorse a test run if PHP, migrations, or runtime samples changed
+// after the manifest was captured, even if the test subprocess returned 0.
+$afterHashes = $hashSources($trackedFiles);
+$changedSources = [];
+foreach ($afterHashes as $file => $afterHash) {
+    if ($afterHash !== $report['source_hashes_sha256'][$file]) {
+        $changedSources[] = $file;
+    }
+}
+$report['source_hashes_changed_during_validation'] = $changedSources;
+
+// A PHP file added during the suite would not be in the initial lint list.
+// Treat the source inventory as a snapshot and reject unreviewed additions.
+$postPhpFiles = [];
+$postIterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($sifRoot, FilesystemIterator::SKIP_DOTS)
+);
+foreach ($postIterator as $entry) {
+    $candidate = $entry->getPathname();
+    if ($entry->isFile() && str_ends_with($candidate, '.php')
+        && !str_contains(str_replace('\\', '/', $candidate), '/sif/var/')) {
+        $postPhpFiles[] = $candidate;
+    }
+}
+foreach (['web-actual', 'pay-prisma-cat-canvis-verifactu'] as $surface) {
+    foreach (['pagina_efectuar_pagament_grup_automatic.php',
+              'realitzaPagamentGrupAutomatic.php'] as $basename) {
+        $candidate = $repoRoot . '/codi-drive/' . $surface . '/' . $basename;
+        if (is_file($candidate)) {
+            $postPhpFiles[] = $candidate;
+        }
+    }
+}
+sort($postPhpFiles);
+$report['php_sources_added_during_validation'] = array_values(
+    array_map(
+        static fn (string $file): string => str_replace(
+            '\\', '/', substr($file, strlen($repoRoot) + 1)
+        ),
+        array_diff($postPhpFiles, $phpFiles)
+    )
+);
+$report['php_sources_removed_during_validation'] = array_values(
+    array_map(
+        static fn (string $file): string => str_replace(
+            '\\', '/', substr($file, strlen($repoRoot) + 1)
+        ),
+        array_diff($phpFiles, $postPhpFiles)
+    )
+);
+$report['checks']['php_source_inventory_unchanged'] = $postPhpFiles === $phpFiles;
+$postTrackedFiles = array_values(array_unique(array_merge(
+    $postPhpFiles,
+    glob($sifRoot . '/database/migrations/*.sql') ?: [],
+    glob($sifRoot . '/config/environments/*.example.ini') ?: [],
+    [$sifRoot . '/scripts/local-test.ps1']
+)));
+sort($postTrackedFiles);
+$report['checks']['tracked_source_inventory_unchanged'] =
+    $postTrackedFiles === $trackedFiles;
+$report['checks']['sources_unchanged_during_validation'] = $changedSources === [];
+$report['checks']['git_commit_unchanged_during_validation'] =
+    $gitRevision === 'unavailable' || $git(['rev-parse', 'HEAD']) === $gitRevision;
+$staticOk = $staticOk
+    && $report['checks']['sources_unchanged_during_validation']
+    && $report['checks']['php_source_inventory_unchanged']
+    && $report['checks']['tracked_source_inventory_unchanged']
+    && $report['checks']['git_commit_unchanged_during_validation'];
+if (!$staticOk && ($report['suite']['status'] ?? '') === 'PASSED') {
+    $report['suite']['status'] = 'INVALIDATED_SOURCE_CHANGE';
+}
+
 $report['status'] = !$staticOk ? 'STATIC_FAIL'
     : (!$runTests ? 'STATIC_ONLY'
         : ($report['suite']['status'] === 'PASSED'
@@ -238,8 +330,14 @@ if (!is_dir($evidenceDir) && !mkdir($evidenceDir, 0700, true) && !is_dir($eviden
 }
 $path = $evidenceDir . '/consolidated-' . gmdate('Ymd-His')
     . '-' . bin2hex(random_bytes(4)) . '.json';
-file_put_contents($path,
-    json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+$reportJson = json_encode(
+    $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+);
+if (file_put_contents($path, $reportJson, LOCK_EX) !== strlen($reportJson)) {
+    fwrite(STDERR, "Failed to write the complete local validation evidence.\n");
+    exit(1);
+}
+@chmod($path, 0600);
 echo 'Commit: ' . $gitRevision . ($gitDirty ? ' (dirty worktree)' : '') . PHP_EOL;
 echo 'Static checks: ' . count(array_filter($report['checks'], static fn ($v): bool => !$v))
     . ' failed; PHP lint: ' . count($report['syntax']['failed'])

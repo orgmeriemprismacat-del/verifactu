@@ -7,9 +7,9 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 ## Documents vius
 
 - `estat-projecte.md`: resum viu de situació, avenços, riscos i pendents.
-- `registre-decisions.md`: decisions preses, alternatives i motiu.
+- [`01-governanca/registre-decisions.md`](01-governanca/registre-decisions.md): decisions preses, alternatives i motiu.
 - `checklist-completitud.md`: control transversal de completitud.
-- `inventari-fonts-pla-2026-09-15.md`: inventari de fonts que continua sent útil per rastrejar l'origen documental.
+- [`inventari-fonts-pla-2026-09-15.md`](03-inventaris/inventari-fonts-pla-2026-09-15.md): inventari històric de fonts útil per rastrejar l'origen documental.
 - `trello/`: regles de taxonomia, propietat i reconciliació amb els taulers en directe.
 
 ## Planificació
@@ -36,7 +36,7 @@ Els documents `guia-xat-pont.md`, `mapa-xats.md` i `informacio-a-recuperar-del-x
 
 ## Trello
 
-Trello és la font de treball en directe. Vegeu [`trello/README.md`](trello/README.md).
+Trello és la font de treball en directe. Vegeu [`07-integracions/trello/README.md`](07-integracions/trello/README.md).
 
 Regla de traçabilitat recomanada:
 
@@ -60,3 +60,27 @@ Perquè el control sigui sostenible:
 - les decisions que canvien arquitectura o criteris fiscals han de quedar al registre de decisions;
 - els plans antics no s'han d'usar com a font de veritat sense revalidació;
 - els README han d'indicar explícitament si una peça és **vigent, històrica, snapshot o evidència**.
+
+## Reorganització de carpetes (2026-10-08)
+
+La classificació per categories és progressiva. Fins que es traslladi cada document amb els enllaços i SHA verificats, els fitxers continuen sent canònics a la ruta anterior.
+
+- [Registre de classificació i criteris de migració](03-inventaris/registre-migracio-control-2026-10-08.md).
+- [Validació del reanomenament documental](03-inventaris/validacio-rename-documentacio-2026-10-08.md).
+- [Pla de reorganització inicial](02-planificacio/pla-reorganitzacio-repositori-2026-10-08.md).
+
+Les carpetes noves amb només README no indiquen encara que els documents estiguin traslladats.
+
+## Migració pilot de documents
+
+S'han reubicat els primers documents històrics i de planificació. Els documents complets es conserven al nou lloc; a les rutes antigues hi ha ponts d'enllaç. Vegeu [l'informe d'integritat del lot](03-inventaris/migracio-pilot-control-2026-10-08.md).
+
+La [migració de governança i planificació](03-inventaris/migracio-governanca-planificacio-2026-10-08.md) documenta tres ubicacions canòniques addicionals, amb integritat per SHA i ponts d'enllaç.
+
+## Lot de preservació històrica
+
+Els fitxers de recuperació del xat antic, la checklist datada de setembre i l'inventari històric de fonts s'han reubicat mantenint un pont d'enllaç a les rutes originals. [Registre de migració i hashes](03-inventaris/migracio-historic-i-fonts-2026-10-08.md).
+
+### Migració de la documentació Trello
+
+Els 13 documents Markdown de Trello es consulten ara des de [`07-integracions/trello/`](07-integracions/trello/README.md). Els scripts de `trello-import/` encara no s'han traslladat. [Inventari SHA del lot](03-inventaris/migracio-trello-documental-2026-10-08.md).

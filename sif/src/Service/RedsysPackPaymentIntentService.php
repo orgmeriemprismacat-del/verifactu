@@ -210,6 +210,12 @@ final class RedsysPackPaymentIntentService
             'ds_order' => $dsOrder,
             'status' => (string) $intent['STATUS'],
             'idempotency_reused' => true,
+            'idpag' => $idpag,
+            'source_type' => 'PACK',
+            'source_id' => (string) $packId,
+            'expected_amount' => $expectedAmount,
+            'currency' => 'EUR',
+            'terminal' => $terminal,
             'uuid_operation' => (string) $staged['uuid_operation'],
             'operation_line_uuids' => array_values(
                 (array) $staged['line_uuids_by_ordinal']

@@ -149,6 +149,9 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('credit_balance_circuit_present', $source);
         Assert::stringContainsString('manual_refund_circuit_present', $source);
         Assert::stringContainsString('redsys_usoc_circuit_present', $source);
+        Assert::stringContainsString('LegacyUsocPriceSnapshotResolver.php', $source);
+        Assert::stringContainsString('RedsysCoursePaymentIntentService.php', $source);
+        Assert::stringContainsString('public/api/redsys/course-intent.php', $source);
         Assert::stringContainsString('usoc_entity_circuit_present', $source);
         Assert::stringContainsString('UsocCommercialStager.php', $source);
         Assert::stringContainsString('redsys_group_circuit_present', $source);
@@ -165,6 +168,11 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
+        Assert::stringContainsString('bank_receipt_reconciliation_circuit_present', $source);
+        Assert::stringContainsString('BankReceiptPaymentService.php', $source);
+        Assert::stringContainsString('public/api/payments/bank-receipt.php', $source);
+        Assert::stringContainsString('preflight-bank-receipt.php', $source);
+        Assert::stringContainsString('payment_external_receipt_claim', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
         Assert::stringContainsString('redsys_payment_intent_table', $source);
         Assert::stringContainsString('redsys_callback_queue_table', $source);
