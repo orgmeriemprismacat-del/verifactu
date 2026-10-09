@@ -43,3 +43,14 @@
 | ENTREGA UC-063 | **BLOQUEJADA PARCIALMENT**; documentació revisable, no acceptació productiva |
 
 No convertir una revisió estàtica en prova de sistema ni declarar cap PR aliena com a fusionada sense evidència explícita.
+
+## Avanç executat posterior a la PR #286 — 2026-10-09
+
+* La **PR #286 consta com MERGED** (2026-10-09T02:38:57Z). Aquesta auditoria documental ja és a main; no fer-ne una altra PR de còpia.
+* Nova branca exclusiva **`audit/uc-063-race-ds-order-2026-10-09`**, base `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. La branca antiga `audit/uc-063-reconciliacio-2026-10-09` (7 ahead / 10 behind en la consulta inicial) no es reutilitza ni es força.
+* **CODI MODIFICAT, només a la nova branca:** `sif/src/Service/RedsysPaymentIntentService.php`: recuperació MySQL exclusiva de `23000/1062`, rellegida `FOR UPDATE` i verificació semàntica `sameIntent`. El repositori i la migració SQL no han canviat.
+* **TESTS AFEGITS, NO EXECUTATS:** `sif/tests/Integration/RedsysPaymentIntentTest.php`: dues proves amb dues connexions MySQL i transacció `REPEATABLE READ` per T04 i T05. Sense MySQL local `sif_test*` aïllat accessible: no hi ha PASS acreditat.
+* **DOCS+UML:** `documentacio/04-casos-us/UC-063/04-carrera-ds-order-2026-10-09.md` i addendes/enllaços a README, fitxa, UML i matriu de proves.
+* **Codi no tocat:** `original/`, `codi-drive/`, `web/`, `intranet*/`, callback i worker. No hi ha desplegament.
+* **GATES abans de merge:** executar T04/T05 + regressió; comparar PR #227 i #240; CI; evidències de preproducció per canal; mantenir NO VERIFICAT l'estat en producció.
+* **Codex i altres UC:** no modificar ni reconstruir el component compartit a cegues. El canvi al servei comú és candidat a revisió; consultar la nova branca/PR i evitar cherry-pick duplicat.
