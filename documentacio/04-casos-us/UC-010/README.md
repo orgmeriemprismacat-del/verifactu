@@ -76,6 +76,13 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 
 **Criteri de tancament:** DOCUMENTAT + IMPLEMENTAT + PROVAT + VERIFICAT + desplegament acreditat per separat. Estat present: **PARCIAL / BLOQUEJAT PER REBASE, CI I ENTORN; NO ENTREGABLE**.
 
+## Mitigació afegida a PR #320 — gate SQL read-only (pendent de proves)
+
+- `sif/src/Database/Uc010MigrationSafetyGuard.php`: comprovacions SELECT prèvies a **000002**, **000003** i **000011**. Detecta activacions duplicades, estats de declaració no suportats, aprovacions històriques incompletes, triggers protectors absents, CHECK ja existent sense ledger, singleton incoherent i `LOCK_VERSION` desfasat.
+- `MigrationRunner::migrate()` invoca el gate **abans** del `PDO::exec` de cada migració pendent; si una comprovació falla, s'atura abans de començar el DDL d'aquell fitxer.
+- `MigrationInfrastructureTest` incorpora prova dirigida del gate sobre BD de test ja migrada; **pendent executar**.
+- **Límit explícit:** el guard no fa atòmica la DDL de MySQL ni elimina una cursa si hi ha altres writers. El [protocol de migracions ja incorporat a main](02-gate-migracions-i-recuperacio-2026-10-09.md), el backup/restore UC-85 i la verificació de la BD continuen sent obligatoris.
+
 ## Reconciliació incremental 2026-10-09 (branca candidata)
 
 - Base de reconciliació: `main` SHA `d0bb549aa1d7229ffcc230beca2d1e1fbc651431`; el repositori és actiu, revisar la head SHA abans de merge.
