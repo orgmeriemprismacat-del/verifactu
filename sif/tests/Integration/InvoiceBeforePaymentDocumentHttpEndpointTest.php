@@ -67,6 +67,28 @@ final class InvoiceBeforePaymentDocumentHttpEndpointTest
         }
     }
 
+    public function testDocumentIdAndActorPayloadHaveNoCoerciveCasts(): void
+    {
+        $source = file_get_contents(
+            dirname(__DIR__, 2) . '/public/api/factures/before-payment-document.php'
+        );
+        if ($source === false) {
+            Assert::fail('Could not read UC-004 document endpoint');
+        }
+
+        foreach ([
+            'is_int($rawDocumentId)',
+            'FILTER_VALIDATE_INT',
+            "is_string(\$payload['action'] ?? null)",
+            "is_string(\$payload['uuid_factura'] ?? null)",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+        if (str_contains($source, "(int) (\$payload['document_id'] ?? 0)")) {
+            Assert::fail('Document ID must never use a permissive integer cast');
+        }
+    }
+
     public function testSignedDocumentPathHasExplicitConfigMapping(): void
     {
         $source = file_get_contents(dirname(__DIR__, 2) . '/config/sif.php');
