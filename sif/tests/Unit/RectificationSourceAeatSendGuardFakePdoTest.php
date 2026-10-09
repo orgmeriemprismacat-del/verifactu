@@ -83,7 +83,67 @@ final class RectificationSourceAeatSendGuardFakePdoTest
     {
         $db = $this->db(linkedUuid: false);
         (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
-        Assert::same(1, count($db->queries));
+        Assert::same(2, count($db->queries));
+    }
+
+    public function testUnlinkedR1CannotBypassUc005SourceEvidence(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice['TIPUS_FACTURA'] = 'R1';
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+    }
+
+    public function testUnlinkedR4CannotBypassUc005SourceEvidence(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice['TIPUS_FACTURA'] = 'R4';
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+    }
+
+    public function testUnlinkedOrdinaryF2DoesNotRequireUc005Confirmation(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice['TIPUS_FACTURA'] = 'F2';
+        (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
+        Assert::same(2, count($db->queries));
+    }
+
+    public function testUnlinkedOrdinaryF3DoesNotRequireUc005Confirmation(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice['TIPUS_FACTURA'] = 'F3';
+        (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
+        Assert::same(2, count($db->queries));
+    }
+
+    public function testUnlinkedUnknownInvoiceTypeFailsClosed(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice['TIPUS_FACTURA'] = 'UNKNOWN';
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
+    }
+
+    public function testUnlinkedMissingInvoiceFailsClosed(): void
+    {
+        $db = $this->db(linkedUuid: false);
+        $db->invoice = null;
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
     }
 
     public function testPendingOriginalIsBlocked(): void
