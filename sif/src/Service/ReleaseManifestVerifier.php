@@ -6,7 +6,7 @@ use Prisma\Sif\Exception\SifException;
 
 final class ReleaseManifestVerifier
 {
-    private const GOVERNED_ROOTS = ['src', 'public', 'config', 'scripts', 'database/migrations'];
+    private const GOVERNED_ROOTS = ['src', 'public', 'config', 'scripts', 'database/migrations', 'database/seeds', 'resources'];
 
     public static function governedRoots(): array
     {
@@ -30,6 +30,11 @@ final class ReleaseManifestVerifier
         $manifest = $raw === false ? null : json_decode($raw, true);
         if (!is_array($manifest) || (int) ($manifest['schema'] ?? 0) !== 1) {
             throw SifException::validation('Invalid release manifest');
+        }
+
+        $gitRevision = strtolower(trim((string) ($manifest['git_revision'] ?? '')));
+        if (preg_match('/^[0-9a-f]{40}$/D', $gitRevision) !== 1) {
+            throw SifException::validation('Release manifest Git revision is missing or invalid');
         }
 
         $files = $manifest['files'] ?? null;
@@ -67,9 +72,16 @@ final class ReleaseManifestVerifier
         $verified = [];
         $mismatches = [];
 
+        foreach (self::GOVERNED_ROOTS as $root) {
+            $absoluteRoot = $baseDir . '/' . $root;
+            if (!is_link($absoluteRoot) && !is_dir($absoluteRoot)) {
+                $mismatches['root:' . $root] = 'MISSING_ROOT';
+            }
+        }
+
         foreach ($files as $relative => $expectedHash) {
             $rawPath = $baseDir . '/' . $relative;
-            if (is_link($rawPath)) {
+            if ($this->pathContainsSymlink($baseDir, $relative)) {
                 $mismatches[$relative] = 'SYMLINK_NOT_ALLOWED';
                 continue;
             }
@@ -106,6 +118,7 @@ final class ReleaseManifestVerifier
 
         return [
             'ok' => $mismatches === [],
+            'git_revision' => $gitRevision,
             'artifact_hash' => $artifactHash,
             'file_count' => count($files),
             'verified_count' => count($verified),
@@ -130,6 +143,10 @@ final class ReleaseManifestVerifier
 
         foreach (self::GOVERNED_ROOTS as $root) {
             $absolute = $baseDir . '/' . $root;
+            if (is_link($absolute)) {
+                $inventory[$root] = 'symlink';
+                continue;
+            }
             if (!is_dir($absolute)) {
                 continue;
             }
@@ -154,5 +171,21 @@ final class ReleaseManifestVerifier
 
         ksort($inventory, SORT_STRING);
         return $inventory;
+    }
+
+    private function pathContainsSymlink(string $baseDir, string $relative): bool
+    {
+        $current = rtrim($baseDir, DIRECTORY_SEPARATOR);
+        foreach (explode('/', $relative) as $segment) {
+            if ($segment === '') {
+                continue;
+            }
+            $current .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

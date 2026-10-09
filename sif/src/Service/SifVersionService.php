@@ -182,7 +182,7 @@ final class SifVersionService
         }
 
         $document = $this->inspectDeclarationFile($storageKey);
-        $approvedAt = $this->now();
+        $approvedAt = $this->databaseNow($this->db);
 
         return $this->transactions->run(function (\PDO $db) use (
             $actor,
@@ -267,7 +267,7 @@ final class SifVersionService
         return [
             'ok' => true,
             'preflight' => $this->preflightOutput(
-                $this->buildPreflight($uuidVersion, $backupEvidenceUuid)
+                $this->buildPreflight($uuidVersion, $backupEvidenceUuid, $this->actorId($actor))
             ),
         ];
     }
@@ -292,7 +292,7 @@ final class SifVersionService
             return ['ok' => true, 'reused' => true, 'activation' => $this->activationOutput($existing)];
         }
 
-        $preflight = $this->buildPreflight($uuidVersion, $backupUuid);
+        $preflight = $this->buildPreflight($uuidVersion, $backupUuid, $actorId);
         if (($preflight['ok'] ?? false) !== true) {
             throw SifException::conflict(
                 'SIF version activation preflight failed: ' . implode(', ', (array) ($preflight['failed'] ?? []))
@@ -348,7 +348,7 @@ final class SifVersionService
 
             // Re-read physical/runtime evidence while holding the version-state lock.
             // No deployment is performed here: activation only records an already-observed runtime.
-            $preflight = $this->buildPreflight($uuidVersion, $backupUuid);
+            $preflight = $this->buildPreflight($uuidVersion, $backupUuid, $actorId);
             if (($preflight['ok'] ?? false) !== true) {
                 throw SifException::conflict(
                     'SIF version activation preflight changed: ' . implode(', ', (array) ($preflight['failed'] ?? []))
@@ -420,7 +420,7 @@ final class SifVersionService
         });
     }
 
-    private function buildPreflight(string $uuidVersion, ?string $backupUuid): array
+    private function buildPreflight(string $uuidVersion, ?string $backupUuid, ?string $activationActorId = null): array
     {
         $version = $this->versions->findByUuid($this->db, $uuidVersion);
         if ($version === null) {
@@ -460,6 +460,17 @@ final class SifVersionService
         $governance = (array) ($this->config['version_governance'] ?? []);
         $activationEnabled = (bool) ($governance['activation_enabled'] ?? false);
         $backupRequired = (bool) ($governance['require_backup_evidence'] ?? true);
+        $makerCheckerRequired = (bool) ($governance['require_maker_checker'] ?? false);
+        $approvedBy = is_array($declaration)
+            ? trim((string) ($declaration['APPROVED_BY'] ?? ''))
+            : '';
+        $activationActorId = trim((string) ($activationActorId ?? ''));
+        $makerCheckerSeparation = !$makerCheckerRequired
+            || (
+                $approvedBy !== ''
+                && $activationActorId !== ''
+                && !hash_equals(strtolower($approvedBy), strtolower($activationActorId))
+            );
         $backup = null;
         $backupAcceptable = !$backupRequired;
 
@@ -482,6 +493,7 @@ final class SifVersionService
             'schema_verified' => ($runtime['schema_verified'] ?? false) === true,
             'approved_declaration_present' => is_array($declaration),
             'approved_declaration_file_integrity' => $declarationIntegrity,
+            'maker_checker_separation' => $makerCheckerSeparation,
             'backup_evidence_acceptable' => $backupAcceptable,
         ];
 
@@ -496,6 +508,7 @@ final class SifVersionService
             'declaration' => $declaration,
             'declaration_error' => $declarationError,
             'backup_required' => $backupRequired,
+            'maker_checker_required' => $makerCheckerRequired,
             'backup' => $this->backupEvidenceSummary($backup),
         ];
     }
@@ -515,6 +528,7 @@ final class SifVersionService
                 : null,
             'declaration_error' => $preflight['declaration_error'] ?? null,
             'backup_required' => (bool) ($preflight['backup_required'] ?? false),
+            'maker_checker_required' => (bool) ($preflight['maker_checker_required'] ?? false),
             'backup' => isset($preflight['backup']) && is_array($preflight['backup'])
                 ? $this->backupEvidenceSummary($preflight['backup'])
                 : null,
@@ -576,23 +590,7 @@ final class SifVersionService
 
     private function backupEvidenceSummary(?array $backup): ?array
     {
-        if ($backup === null) {
-            return null;
-        }
-
-        $allowed = [
-            'UUID_EVIDENCE',
-            'OPERATION_TYPE',
-            'ENVIRONMENT',
-            'STATUS',
-            'INTEGRITY_RESULT',
-            'RPO_MINUTES',
-            'RTO_MINUTES',
-            'STARTED_AT',
-            'FINISHED_AT',
-        ];
-
-        return array_intersect_key($backup, array_fill_keys($allowed, true));
+        return $this->backupEvidence->auditSummary($backup);
     }
 
     private function inspectDeclarationFile(string $storageKey): array
@@ -643,7 +641,7 @@ final class SifVersionService
         ?array $before,
         array $after
     ): void {
-        $occurredAt = $this->now();
+        $occurredAt = $this->databaseNow($db);
         $beforeHash = $this->snapshotHash($before);
         $afterHash = $this->snapshotHash($after);
 
@@ -799,8 +797,14 @@ final class SifVersionService
         );
     }
 
-    private function now(): string
+    private function databaseNow(\PDO $db): string
     {
-        return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u');
+        $value = $db->query('SELECT NOW(6)')->fetchColumn();
+        $value = trim((string) $value);
+        if ($value === '') {
+            throw SifException::unavailable('Could not read authoritative database time');
+        }
+
+        return $value;
     }
 }

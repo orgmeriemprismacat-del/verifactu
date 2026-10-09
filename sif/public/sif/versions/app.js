@@ -96,6 +96,7 @@
             ['Entorn', r.environment || '—'],
             ['Evidència completa', r.complete ? 'SÍ' : 'NO'],
             ['Git revision', r.git_revision || '—'],
+            ['Git manifest', manifest.git_revision || '—'],
             ['Artifact hash', r.artifact_hash || '—'],
             ['Config hash', r.config_hash || '—'],
             ['Versió BD', r.database_version || '—'],

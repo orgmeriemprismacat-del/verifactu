@@ -16,6 +16,13 @@ final class MigrationRunner
         return $files;
     }
 
+    public function seedFiles(): array
+    {
+        $files = glob($this->databaseDir . '/seeds/*.sql') ?: [];
+        sort($files, SORT_STRING);
+        return $files;
+    }
+
     public function migrate(\PDO $db): array
     {
         $db->exec('CREATE TABLE IF NOT EXISTS sif_schema_migration (
@@ -32,6 +39,13 @@ final class MigrationRunner
                 throw new \RuntimeException("Applied migration {$name} is missing or has changed; create a new additive migration instead.");
             }
         }
+        $tablesBefore = $db->query(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        if (in_array('sif_seed_migration', $tablesBefore, true)) {
+            $this->validateSeedLedger($db);
+        }
+
         $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
         $messages = [];
         foreach ($files as $file) {
@@ -49,12 +63,61 @@ final class MigrationRunner
         return $messages;
     }
 
-    public function seed(\PDO $db): void
+    public function seed(\PDO $db, bool $force = false): void
     {
-        $files = glob($this->databaseDir . '/seeds/*.sql') ?: [];
-        sort($files, SORT_STRING);
+        $this->assertSeedLedgerAvailable($db);
+        $this->validateSeedLedger($db);
+        $applied = $db->query(
+            'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $files = $this->seedFiles();
+
+        $record = $db->prepare(
+            'INSERT INTO sif_seed_migration (SEED_FILE, SHA256) VALUES (?, ?)'
+        );
         foreach ($files as $file) {
+            $name = basename($file);
+            if (!$force && isset($applied[$name])) {
+                continue;
+            }
+
             $db->exec((string) file_get_contents($file));
+            if (!isset($applied[$name])) {
+                $record->execute([$name, hash_file('sha256', $file)]);
+                $applied[$name] = hash_file('sha256', $file);
+            }
+        }
+    }
+
+    private function validateSeedLedger(\PDO $db): void
+    {
+        $this->assertSeedLedgerAvailable($db);
+        $applied = $db->query(
+            'SELECT SEED_FILE, SHA256 FROM sif_seed_migration'
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $files = $this->seedFiles();
+
+        foreach ($applied as $name => $hash) {
+            $path = $this->databaseDir . '/seeds/' . $name;
+            if (!in_array($path, $files, true) || !hash_equals($hash, hash_file('sha256', $path))) {
+                throw new \RuntimeException(
+                    "Applied seed {$name} is missing or has changed; create a new additive seed instead."
+                );
+            }
+        }
+    }
+
+    private function assertSeedLedgerAvailable(\PDO $db): void
+    {
+        $exists = (int) $db->query(
+            "SELECT COUNT(*)
+             FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'sif_seed_migration'"
+        )->fetchColumn();
+
+        if ($exists !== 1) {
+            throw new \RuntimeException('Seed migration ledger is not available.');
         }
     }
 
@@ -92,6 +155,21 @@ final class MigrationRunner
             $checks['migration:' . $name] = isset($ledger[$name]) && hash_equals(hash_file('sha256', $file), $ledger[$name]);
         }
         $checks['migration_ledger_no_unknown_files'] = array_diff(array_keys($ledger), $expectedFiles) === [];
+
+        $checks['sif_seed_migration_table'] = in_array('sif_seed_migration', $tables, true);
+        $seedLedger = $checks['sif_seed_migration_table']
+            ? $db->query('SELECT SEED_FILE, SHA256 FROM sif_seed_migration')->fetchAll(\PDO::FETCH_KEY_PAIR)
+            : [];
+        $expectedSeedFiles = [];
+        foreach ($this->seedFiles() as $file) {
+            $name = basename($file);
+            $expectedSeedFiles[] = $name;
+            $checks['seed:' . $name] = isset($seedLedger[$name])
+                && hash_equals(hash_file('sha256', $file), $seedLedger[$name]);
+        }
+        $checks['seed_ledger_no_unknown_files'] =
+            array_diff(array_keys($seedLedger), $expectedSeedFiles) === [];
+
         $columns = $db->query('SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()')->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_COLUMN);
         foreach ($this->expectedSchema() as $table => $expectedColumns) {
             $checks[$table . '_table'] = in_array($table, $tables, true);

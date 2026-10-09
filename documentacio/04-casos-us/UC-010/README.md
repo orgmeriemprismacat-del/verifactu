@@ -2,7 +2,7 @@
 
 **Tall de contrast:** 2026-10-09 · **estat:** AUDITORIA EN CURS / NO ENTREGABLE / NO DESPLEGAT VERIFICAT.
 
-Aquest directori recull l'estat verificable de la UC-010 sobre el repositori després de la reorganització documental. **No substitueix la fitxa ni els UML detallats que encara estan a la PR #212**; la seva incorporació canònica queda condicionada a rebase, comprovació contra codi i proves. No reproduir cegament fitxes històriques.
+Aquest directori recull l'estat verificable de la UC-010 sobre el repositori després de la reorganització documental. La branca `audit/uc-010-reconciliada-main-2026-10-09` incorpora **fitxa i UML candidats** recuperats de PR #212 amb enllaços adaptats; la seva acceptació queda condicionada a comprovació contra codi, CI i proves d'entorn. No equival a documentació d'un desplegament verificat.
 
 ## Procedència i branques
 
@@ -49,18 +49,20 @@ Aquest directori recull l'estat verificable de la UC-010 sobre el repositori des
 | Activar candidata | panell versions | `activate` → `SifVersionService` | `sif_version_state`, `sif_version_activation`, `sif_audit_event`, `operational_event` | concurrència/migracions noves PR #212 **NO VERIFICADES EN CI** |
 | Tancar sessió | panell versions | `logout` a `actions.php` | revocació sessió / CSRF | E2E HTTP **PENDENT** |
 
-## Documentació ja escrita i pendent de reconciliar
+## Fitxa i UML reconciliats en branca candidata (NO fusionats encara)
 
-Documents de la branca PR #212 — consultar la **revisió exacta**, sense considerar-los integrats a `main`:
+Fonts dels documents: PR #212, head `f0557e789adb3468103e8e7a9a3e2ebfea4b1f31`. Aquests fitxers s'incorporen en aquesta mateixa PR, sense tornar a crear les rutes antigues:
 
-- [Fitxa funcional actualitzada](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/06-fitxes-funcionals/uc-010.md).
-- [Auditoria detallada 2026-10-08](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/07-uml-integrat/uc-010-auditoria-detallada-2026-10-08.md).
-- [Cas d'ús i UML integrat](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/07-uml-integrat/uc-010-gestionar-configuracio-versio.md).
-- [Classes ACTUAL/FINAL](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/07-uml-integrat/uc-010-classes-actual-final.md).
-- [Seqüències ACTUAL/FINAL](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/07-uml-integrat/uc-010-sequencies-actual-final.md).
-- [Activitats per pàgina/apartat ACTUAL/FINAL](https://github.com/orgmeriemprismacat-del/verifactu/blob/f0557e789adb3468103e8e7a9a3e2ebfea4b1f31/documentacio/07-uml-integrat/uc-010-activitats-pagines-actual-final.md).
+- [Fitxa funcional](uc-010-fitxa-funcional.md)
+- [Auditoria detallada 2026-10-08](uc-010-auditoria-detallada-2026-10-08.md)
+- [Casos d'ús i UML integrat](uc-010-gestionar-configuracio-versio.md)
+- [Classes ACTUAL/FINAL](uc-010-classes-actual-final.md)
+- [Seqüències ACTUAL/FINAL](uc-010-sequencies-actual-final.md)
+- [Activitats per pàgina/apartat ACTUAL/FINAL](uc-010-activitats-pagines-actual-final.md)
 
-**Decisió documental:** no reintroduir `documentacio/06-fitxes-funcionals/` ni `documentacio/07-uml-integrat/`. L'històric roman a `documentacio-pendent-validacio/`. Quan PR #212 es reconcilïi amb `main` i es validin les afirmacions, els documents vigents s'incorporaran sota aquest directori `documentacio/04-casos-us/UC-010/`, amb enllaços actualitzats i sense duplicacions.
+En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a UC-010 i **NO** representa producció verificada. **FINAL** inclou hardening que només serà executable en fusionar el codi i aplicar migracions. El valor de `main` a 2026-10-09, la versió productiva i els resultats E2E s'han de verificar per separat.
+
+**Canvi de ruta correcte:** els sis documents han passat a `documentacio/04-casos-us/UC-010/`. `documentacio-pendent-validacio/` resta immutable. El canvi de configuració `SIF_VERSION_REQUIRE_MAKER_CHECKER` s'ha traslladat sobre `sif/config/sif.php` de `main`, preservant configuracions posteriors d'altres UC.
 
 ## Riscos i requisits de fusió
 
@@ -72,3 +74,11 @@ Documents de la branca PR #212 — consultar la **revisió exacta**, sense consi
 6. **No producció**: ni fusió ni existència de PHP impliquen desplegament.
 
 **Criteri de tancament:** DOCUMENTAT + IMPLEMENTAT + PROVAT + VERIFICAT + desplegament acreditat per separat. Estat present: **PARCIAL / BLOQUEJAT PER REBASE, CI I ENTORN; NO ENTREGABLE**.
+
+## Reconciliació incremental 2026-10-09 (branca candidata)
+
+- Base de reconciliació: `main` SHA `d0bb549aa1d7229ffcc230beca2d1e1fbc651431`; el repositori és actiu, revisar la head SHA abans de merge.
+- Codi SIF i workflow proposats com a **candidat**, sense moure ni duplicar `sif/`; noves migracions SQL encara no validades en BD controlada.
+- Suite CI PR #165 realment aprovada ([run 37240733542](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37240733542), 29/0). PR #212 fallava abans d'iniciar jobs; no acredita la branca nova.
+- Tests requerits abans de fusió funcional: PHP lint, JS check, MySQL 8.0 + suite `run-uc010-tests.php`, integració amb la suite SIF, preflight de migracions SQL i E2E d'entorn no productiu.
+- Referències existents de PR #212 al document serveixen d'històric; qualsevol afirmació de fusió, E2E o desplegament d'aquesta nova branca ha de basar-se en resultats nous.
