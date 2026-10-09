@@ -269,10 +269,12 @@ final class NoviceSecretaryDecisionJournalRepository
                     "UPDATE novice_secretary_decision_journal
                      SET STATE = 'OUTBOX_QUEUED', STUDENT_UUID_NOTIFICATION = ?,
                          SECRETARY_UUID_NOTIFICATION = ?,
+                         STUDENT_RECIPIENT_HASH = ?, SECRETARY_RECIPIENT_HASH = ?,
                          OUTBOX_CONFIRMED_AT = CURRENT_TIMESTAMP(6),
                          LAST_CHECKED_AT = CURRENT_TIMESTAMP(6)
                      WHERE REQUEST_ID = ? AND STATE = 'SIF_PROJECTED'",
-                    [$byRecipient['ALUMNE'], $byRecipient['SECRETARIA'], $requestId]
+                    [$byRecipient['ALUMNE'], $byRecipient['SECRETARIA'],
+                     $studentHash, $secretaryHash, $requestId]
                 );
             }
             return $this->summary($this->loadRequired($sifDb, $requestId), false);
