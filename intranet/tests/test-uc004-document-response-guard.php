@@ -88,6 +88,14 @@ $tests = [
             throw new RuntimeException('Document proxy must reject non-string action/UUID fields');
         }
     },
+    'bridge maps SIF redirects to 502' => static function (): void {
+        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        if (!is_string($bridge)
+            || !str_contains($bridge, '$status !== 200 && ($status < 400 || $status > 499)')
+        ) {
+            throw new RuntimeException('SIF redirects must not propagate to browser from status proxy');
+        }
+    },
     'valid current fiscal PDF accepted' => static function () use ($uuid, $pdfHeaders, $pdf): void {
         SifUc004DocumentResponseGuard::assertPdf($pdfHeaders, $pdf, $uuid);
     },
