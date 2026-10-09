@@ -45,6 +45,59 @@ final class IncidentConcurrencyTest
         );
     }
 
+    public function testConcurrentSameAssignmentIdempotencyKeyCreatesOneActionAndReusesIt(): void
+    {
+        $db = TestDatabase::fresh();
+        $opened = $this->service($db)->open($this->manager(), [
+            'type' => 'CONCURRENT_ASSIGN_IDEMPOTENT',
+            'message' => 'Concurrent same-key assignment test',
+            'severity' => 'MEDIUM',
+            'resource_type' => 'TEST_CASE',
+            'resource_id' => 'UC008-CONCURRENT-ASSIGN-IDEMPOTENT',
+            'source_type' => 'TEST_CONCURRENCY',
+            'source_id' => 'UC008-CONCURRENT-ASSIGN-IDEMPOTENT',
+            'reason_code' => 'CONCURRENT_ASSIGN_IDEMPOTENT',
+            'correlation_id' => 'UC008-CONCURRENT-ASSIGN-IDEMPOTENT',
+            'idempotency_key' => 'TEST|UC08|CONCURRENT|ASSIGN|IDEMPOTENT|OPEN',
+        ]);
+
+        $results = $this->runConcurrentWorkers(
+            'assign-idempotent',
+            (int) $opened['incident_id']
+        );
+
+        Assert::same(0, $results['a']['exit_code']);
+        Assert::same(0, $results['b']['exit_code']);
+
+        $a = json_decode($results['a']['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        $b = json_decode($results['b']['stdout'], true, 512, JSON_THROW_ON_ERROR);
+
+        $reused = [(bool) $a['reused'], (bool) $b['reused']];
+        sort($reused);
+        Assert::same([false, true], $reused);
+        Assert::same($a['uuid_action'], $b['uuid_action']);
+        Assert::same('IN_PROGRESS', $a['status']);
+        Assert::same('IN_PROGRESS', $b['status']);
+
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM sif_incident_action
+                 WHERE IDEMPOTENCY_KEY = 'TEST|UC08|CONCURRENT|ASSIGN|SHARED'"
+            )->fetchColumn()
+        );
+
+        $incident = $db->query(
+            'SELECT ESTAT, SEVERITY, ASSIGNED_TO
+             FROM errors_verifactu
+             WHERE ID = ' . (int) $opened['incident_id']
+        )->fetch(PDO::FETCH_ASSOC);
+
+        Assert::same('IN_PROGRESS', $incident['ESTAT']);
+        Assert::same('HIGH', $incident['SEVERITY']);
+        Assert::same('assignee-shared', $incident['ASSIGNED_TO']);
+    }
+
     public function testConcurrentAssignmentsAreSerializedAndLeaveCoherentHistory(): void
     {
         $db = TestDatabase::fresh();
