@@ -85,3 +85,11 @@ La prova de carrera usa **dues connexions MySQL**, no mocks: A obre transacció 
 5. Sense gates superats: mantenir PR en draft; cap merge funcional ni desplegament.
 
 **Conclusió:** correcció acotada revisable i diagrama traçable, no certificat de concurrència ni de pagaments.
+
+## Reconciliació creuada comprovada: PR #240 i preservació PACK
+
+**09/10/2026 — Troballa estàtica confirmada per SHA.** A `main`, `sif/public/api/redsys/intents/create.php` (blob `5cb65378b29414193b3838c38bc632db09faf798`) fa dispatch específic per `PACK` cap a `RedsysPackPaymentIntentService::create`. La versió de la PR #240 (blob `4e137b33587b6e74b5194c4d33b2b9dd0a698cd8`) fa dispatch per `GRUP` cap a `RedsysGroupPaymentIntentService`, però **ha perdut el dispatch PACK** i envia els packs al servei genèric. Això pot ometre la validació comercial de PACK si es prioritza el codi antic al conflicte.
+
+**Acció externa registrada:** comentari a [PR #240](https://github.com/orgmeriemprismacat-del/verifactu/pull/240) amb blob SHAs i proposta de dispatch `PACK` → servei PACK; `GRUP` → servei GRUP; resta → servei genèric. El servei GRUP també té **signatures incompatibles** segons versió: `create(PDO $sifDb, PDO $legacyDb, array $input)` a main (blob `076aed24...`) versus `create(PDO $db, array $input)` a la branca #240 (blob `4ffad676...`). Cal integrar endpoint i servei del mateix model i provar ambdós canals.
+
+**Decisió UC-063:** no tocar els fitxers d'UC-016 ni integrar #240 automàticament; aquesta PR #293 continua limitada a la recuperació de col·lisió DS_ORDER i proves pròpies. **Evidència funcional E2E:** pendent.
