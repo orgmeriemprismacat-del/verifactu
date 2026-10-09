@@ -48,6 +48,57 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         );
     }
 
+    public function testTargetReservationIsAuthenticatedAndPrecedesEconomics(): void
+    {
+        $source = $this->readEndpoint();
+        $legacyStage = strpos(
+            $source,
+            '$targetEnrollmentId = (int) $targetEnrollmentId;'
+        );
+        $verify = strpos(
+            $source,
+            'assertLegacyCourseChangeTargetReservation(',
+            $legacyStage === false ? 0 : $legacyStage
+        );
+        $reserve = strpos(
+            $source,
+            '$client->reserveCourseChangeTarget(',
+            $verify === false ? 0 : $verify
+        );
+        $economic = strpos(
+            $source,
+            '$client->completeCourseChangeEconomic(',
+            $reserve === false ? 0 : $reserve
+        );
+        $academic = strpos(
+            $source,
+            '$client->completeCourseChangeAcademic(',
+            $reserve === false ? 0 : $reserve
+        );
+
+        Assert::same(true, $legacyStage !== false);
+        Assert::same(true, $verify !== false);
+        Assert::same(true, $reserve !== false);
+        Assert::same(true, $economic !== false);
+        Assert::same(true, $academic !== false);
+        Assert::same(true, $legacyStage < $verify
+            && $verify < $reserve
+            && $reserve < $economic
+            && $reserve < $academic);
+        Assert::stringContainsString(
+            'SELECT `ANY`, `MES`, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR',
+            $source
+        );
+        Assert::stringContainsString(
+            "if (!sifCourseChangeResponseOk(\$reservation)",
+            $source
+        );
+        Assert::stringContainsString(
+            "'projection_status' => 'INACTIVE'",
+            $source
+        );
+    }
+
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
