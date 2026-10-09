@@ -627,6 +627,64 @@ final class AeatWorkflowTest
         Assert::same('LEDGER-CSV', $attempt['RESPONSE_CSV']);
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $attempt['REQUEST_HASH']);
         Assert::same(1, (int) $attempt['ATTEMPT_NO']);
+        Assert::same('preproduction', $attempt['ENVIRONMENT']);
+        Assert::same(null, $attempt['RELEASE_ID']);
+    }
+
+    public function testWorkerPersistsConfiguredAeatTargetEnvironmentOnSubmissionAttempt(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            $this->payload('AEAT-PRODUCTION-ENVIRONMENT-LEDGER')
+        );
+        $transport = new class implements AeatTransport {
+            public function send(array $payload): array
+            {
+                return [
+                    'status' => 'ACCEPTED',
+                    'response' => [
+                        'csv' => 'PRODUCTION-ENV-CSV',
+                        'flow_wait_seconds' => 60,
+                        'evidence_id' => (string) ($payload['_sif_submission_attempt']['evidence_id'] ?? ''),
+                        'response_sha256' => hash('sha256', 'synthetic-production-environment-response'),
+                        'evidence_http_status' => 200,
+                    ],
+                    'request_xml' => (new XmlCodec())->request($payload['aeat']),
+                ];
+            }
+        };
+
+        $result = (new SerialWorker(
+            $db,
+            $transport,
+            3,
+            60,
+            3600,
+            'production',
+            'REL-20261008-TEST'
+        ))->runOnce();
+
+        Assert::same('ACCEPTED', $result['aeat_status']);
+        $attempt = $db->query(
+            'SELECT ENVIRONMENT, RELEASE_ID FROM aeat_submission_attempt'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('production', $attempt['ENVIRONMENT']);
+        Assert::same('REL-20261008-TEST', $attempt['RELEASE_ID']);
+    }
+
+    public function testSubmissionAttemptRepositoryRejectsInvalidReleaseContext(): void
+    {
+        Assert::throws(
+            \InvalidArgumentException::class,
+            static fn () => new AeatSubmissionAttemptRepository('production')
+        );
+        Assert::throws(
+            \InvalidArgumentException::class,
+            static fn () => new AeatSubmissionAttemptRepository(
+                'preproduction',
+                'REL-20261008-NOT-ALLOWED'
+            )
+        );
     }
 
     public function testUncertainDeliveryMovesQueueToReviewAndNeverBlindlyRetries(): void
