@@ -98,3 +98,5 @@ Comanda de validació en un checkout de la branca: `php sif/tests/run-uc063-offl
 Els workflows Actions del SHA anterior `fe401562...` van fallar en aproximadament tres segons sense logs de passos llegibles. El motiu concret continua **NO VERIFICAT**. L'entorn local utilitzat disposa de PHP 8.4 i PDO bàsic, però **no** de driver `pdo_mysql`; no hi ha prova MySQL real.
 
 **Gate:** tests afegits i sintaxi revisada no equivalen a verificació funcional. PR #293 continua DRAFT i NO-GO per merge.
+
+**Validació d'identitat de fitxers (evidència reforçada):** s'ha comparat `git hash-object` sobre els dos fitxers locals amb els blobs del GitHub privat i coincideixen exactament: `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` = `bd21933b3ae619c1d5b572ee0aa281f24c5ca60a`; `sif/tests/run-uc063-offline.php` = `68fe04921d2509f903bdf5b383d0dbe6e481f5f6`. Sobre aquests **mateixos bytes**, `php -l` amb PHP 8.4 retorna «No syntax errors detected» per ambdós. Això acredita *sintaxi*, no execució del runner ni resultat de negoci.
