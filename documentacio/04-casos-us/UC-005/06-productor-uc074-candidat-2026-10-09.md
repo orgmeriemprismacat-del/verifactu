@@ -53,3 +53,9 @@ a980fe18f22be3c7fac63c3057b505372946b795  FiscalRectificationTypeCompatibility.p
 **Limitació reproduïble:** l'extensió `mbstring` no està disponible al PHP CLI local. Per les fixtures estrictament ASCII s'ha utilitzat un shim temporal `mb_strlen` **fora del repositori**. Els tests en un servidor amb `mbstring` real encara són pendents. FakePDO no acredita MySQL, SQL real, transaccions, concurrència, endpoint signat HTTP ni comprovació abans del commit.
 
 Aquests tests han quedat registrats al runner UC-005 i al workflow d'aquesta branca DRAFT. No es declara el productor funcionalment verificat; continua **NO-MERGE / NO-PROD**.
+
+### Gate d'inicialització estricta (afegit el 09/10)
+
+La candidata `FiscalCorrectionDecisionResolver` ha estat reforçada perquè la construcció amb `requireSourceFingerprint=true` **falli immediatament** amb error de configuració si manca `expectedPolicyVersion` o `expectedSourceEnvironment`. No és acceptable comprovar el fingerprint, però ometre silenciosament la coherència de política/entorn per configuració parcial del caller.
+
+S'han afegit dos tests de constructor a `FiscalCorrectionDecisionResolverFakePdoTest`; ara hi ha **14 tests definits** en aquesta classe. Les **12 proves preexistents** s'havien executat (12/12 PASS amb shim ASCII local), però **els dos tests nous encara no consten executats sobre la classe completa**. Per tant no declarar 14/14 PASS. El guard es troba exclusivament a la PR DRAFT #366; MySQL8, HMAC, concurrència, CI i PRE continuen NO-GO.
