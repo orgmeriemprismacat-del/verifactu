@@ -53,4 +53,3 @@ final class Uc108SubmissionBoundary {
         ];
     }
 }
-
