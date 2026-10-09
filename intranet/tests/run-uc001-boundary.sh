@@ -9,9 +9,12 @@ for file in \
   intranet/SifAuthenticatedActor.php \
   intranet/SifInternalApiClient.php \
   intranet/SifLegacyInvoiceMutationGuard.php \
+  intranet/IntranetMutationCsrf.php \
   intranet/tests/test-uc001-legacy-invoice-authorization.php \
-  intranet/tests/test-uc001-sif-boundary.php; do
+  intranet/tests/test-uc001-sif-boundary.php \
+  intranet/tests/test-uc001-intranet-mutation-csrf.php; do
   php -l "$file"
 done
 php intranet/tests/test-uc001-legacy-invoice-authorization.php
 php intranet/tests/test-uc001-sif-boundary.php
+php intranet/tests/test-uc001-intranet-mutation-csrf.php

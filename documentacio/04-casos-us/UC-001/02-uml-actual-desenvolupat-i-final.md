@@ -291,3 +291,7 @@ Aquest diagrama separa **estat fiscal local, intent remot AEAT, cobrament i docu
 - `D-02`: cal inspecció de tots els handlers/callers transversals i dels seus tests, especialment variants Redsys.
 - `D-05`: codis `codi-drive/intranet-actual` contrastats parcialment amb `original/intranet/`; dependències i E2E no tancats.
 - Render Mermaid, resultat real de les proves, permisos amb sessió, MySQL concurrència i manifests de desplegament: **PENDENTS**. No etiquetar aquests diagrames com a 'VERIFICATS' fins superar els gates.
+
+## D-07 — Frontera CSRF de mutació, DESENVOLUPAT aïllat vs FINAL connectat
+
+El nou `intranet/IntranetMutationCsrf.php` aporta **només** `token($scope)` i `assertValid($scope, $server)`. El `main` de partida no incorpora encara cap pàgina/JS/endpoint que els invoqui. Per tant no s'ha d'afegir aquest control als fluxos ACTUAL de les pantalles. Vegeu els [dos diagrames de seqüència per acció del lot 4](07-csrf-preparacio-i-integracio-2026-10-09.md): primer prova CLI de la classe desenvolupada i després target FINAL (token pàgina → header JS → assert servidor → guard SIF → writer sota control de concurrència). **Render i HTTP pendents.**
