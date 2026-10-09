@@ -85,3 +85,34 @@ Vegeu [UML U-01–U-07](02-uml-actual-final-2026-10-09.md). `PROVAT` significa h
 - **Pendent crític:** portar #222 per talls coherents sobre `main` recent, validar migració/backfill, tests amb runner real, inventari real, preflight `sif_pre`, custòdia original, criteri single-issuer, cut-over, autorització productiva i `fully_reconciled`. **NO-GO PROD**.
 
 No moure cap executable ni fusionar #222 com a paquet fins complir els criteris. El lliurament d'aquest PR documental és **APTE PER REVISIÓ**, no la certificació de la UC.
+
+## Protocol d'execució de proves i evidència pendent (no executat en aquesta PR)
+
+**Comanda verificada com a existent**: `sif/tests/README.md` documenta a Windows PowerShell el helper `sif/scripts/local-test.ps1`. Des de l'arrel del repositori, **únicament amb BD sintètica `sif_test`**, si el responsable de proves ha verificat els secrets i les connexions:
+
+```powershell
+./sif/scripts/local-test.ps1 -Action Start
+./sif/scripts/local-test.ps1 -Action Migrate
+./sif/scripts/local-test.ps1 -Action Test
+./sif/scripts/local-test.ps1 -Action Preflight
+./sif/scripts/local-test.ps1 -Action GoNoGo
+./sif/scripts/local-test.ps1 -Action Stop
+```
+
+**ADVERTIMENT DE DESTRUCCIÓ:** `-Action Test` neteja les taules de negoci/control de `sif_test` segons l'actual `sif/tests/README.md`; **mai** executar amb dades a conservar ni amb `SIF_ENV=production`. Aquest bloc és un protocol documental, no una afirmació que s'hagi invocat. No copiar els exemples d'env ni cap token/HMAC real a Git.
+
+| Pas d'acceptació | Evidència exigida | Situació d'aquest tall |
+|---|---|---|
+| PHP syntax i unit tests | `php -l` sobre fitxers nous, tests builder/factory/gates, log + exit code + commit | **NO EXECUTAT** |
+| MySQL 8 esquema i transacció | migració i backfill en BD descartable; duplicat legacy_id, idempotent reentrant, col·lisió -> rollback | **NO EXECUTAT** |
+| Preflight candidat / single issuer | emissors absent/incompatible, `E_FACT`, fiscal_sequence, hash payload divergent | **NO EXECUTAT** |
+| Cua/efecte fiscal negatiu | cap `factura_registres`, cap `fiscal_queue`, cap avanç de `LAST_NUM`, cap cobrament inventat | **NO EXECUTAT** |
+| Custòdia material | original PDF/XML sintètic, SHA-256 bytes, reintents, material hash i canvi posterior | **NO EXECUTAT** |
+| Cut-over UC-007 | sessió/rol/CSRF dels mutadors, amb flags, bloqueig 409 i error 503 quan consulta falla | **NO EXECUTAT** |
+| Autorització PRE / PROD | proveïdor d'identitat, HMAC signat i anti-replay, release/lot/rol/payload exacte, secret absent -> denegar | **NO EXECUTAT** |
+| Lot controlat `sif_pre` | inventari complet, identitat única i originals privats, preflight verd del mateix payload, conciliació `fully_reconciled` | **NO VERIFICAT** |
+| Estat CI / runners | run real amb `runner_id` assignat, passos i artefactes de tests, no només l'estat de workflow | **NO VERIFICAT** |
+
+**Format mínim del registre de prova:** timestamp ISO Europe/Madrid, `main` SHA i SHA del PR, entorn/DB no sensibles, comanda, resultat `exit_code`, número de casos executats, identificadors d'evidència, error reproduïble i responsable de validació. Els fitxers d'evidència amb dades personals o documents originals han de romandre en custòdia privada i no a Git.
+
+Aquest test plan s'aplica al candidat funcional futur i NO autoritza el merge de la PR #222. Una PR merament documental pot revisar-se sense l'execució de migracions, però això no tanca la UC.
