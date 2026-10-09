@@ -107,3 +107,9 @@ Cobreixen replay d'un duplicat equivalent; divergència en terminal; SQLSTATE/co
 S'han executat les **9 proves unitàries simulades** sobre les versions reals de `RedsysPaymentIntentService` i `RedsysPaymentIntentRepository`, reconstruïdes amb nou fitxers locals de SHA idèntic a GitHub. **Resultat: 9 PASS, 0 FAIL; `php -l` PASS 9/9** amb PHP 8.4.24. Les afirmacions anteriors de «no executades» reflecteixen l'estat històric abans d'aquesta evidència. [Consulteu l'evidència amb SHA, comanda i sortida](05-evidencia-execucio-php-simulat-2026-10-09.md).
 
 **Continua NO-GO:** T04/T05 amb dues connexions MySQL/InnoDB, E2E Redsys, compatibilitat entre PRs i CI segueixen pendents. El PDO simulat **no prova** transaccions reals.
+
+## Identitat exacta en col·lació CI — nou control
+
+La revisió del 09/10 ha trobat que `utf8mb4_unicode_ci` de la taula considera comparables alguns `DS_ORDER` amb caixa diferent. Com a conseqüència, `sameIntent` ha passat a comparar també **`(string) $existing['DS_ORDER'] === $intent['ds_order']`** per prohibir un fals replay. S'ha aplicat als dos camins de la mateixa funció: consulta inicial i `INSERT 1062` amb relectura `FOR UPDATE`.
+
+**Cobertura afegida però pendent de validació:** 2 tests simulats nous a `RedsysPaymentIntentRecoveryUnitTest.php` (total actual 11) i 2 tests MySQL a `RedsysPaymentIntentTest.php`. El resultat antic 9/9 PASS del document 05 correspon als blobs anteriors. Vegeu [06 · col·lació, model i gates](06-collisio-ds-order-collation-2026-10-09.md). No s'ha alterat el DDL ni s'ha modificat `original/`.
