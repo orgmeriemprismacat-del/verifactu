@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DebtClaimPaymentReplayInvariant;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\DebtClaimCaseRepository;
 
@@ -703,13 +704,10 @@ final class DebtClaimLifecycleService
                 // A payment UUID is not permission to return a different
                 // inscription's claim. Validate case identity before exposing
                 // either the original case or its event to the caller.
-                if ((string) ($case['SOURCE_TYPE'] ?? '') !== 'LEGACY_INSCRIPTION'
-                    || (string) ($case['SOURCE_ID'] ?? '') !== $sourceId
-                ) {
-                    throw SifException::conflict(
-                        'Debt claim payment replay belongs to another inscription'
-                    );
-                }
+                DebtClaimPaymentReplayInvariant::assertCaseSource(
+                    $case,
+                    $sourceId
+                );
 
                 // The repository's canonical hash also binds uuid_factura
                 // and outstanding_after. The old fast path returned before
