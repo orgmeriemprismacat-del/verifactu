@@ -65,3 +65,16 @@ php -l intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
 ## Addenda: control de destinació d'entorn
 
 Les dues URL AJAX del snapshot #221 eren absolutes a `https://intranet.prisma.cat`; ara els AJAX utilitzen `/ajax/` per mantenir el mateix origen i el document HTML carrega `/js/alumnes-genera-factura-abans-pagar.js?ver=20261009-p06`. **NO** acredita per si sol que l'entorn QA estigui correctament aïllat: també cal revisar la configuració PHP, `inc/comprovarSessio.php`, `mostrarMain.php`, SIF URL i credencials. El CSS de la pàgina conserva enllaços absoluts a la web històrica: revisar-los abans de preproducció, sense confondre CSS amb execució d'operacions.
+
+## Paquet de proves autocontingudes incorporat
+
+- `intranet/tests/test-uc004-p06-browser.cjs`: sis simulacions JS de concurrència, UUID, autorització i separació d'entorns; **6/6 PASS en motor V8 amb mòduls Node simulats** sobre el blob `6cafed39bb47bfde319590709889b6d8a6bb5252`.
+- `intranet/tests/test-uc004-access-document-client.php`: nou test PHP amb **9 casos definits**, permisos, identitat, CSRF, secret curt, HTTP sense TLS i UUID/document_id invàlids. **NO executat** en aquest entorn; no s'afirma que passi.
+- `intranet/tests/run-uc004-p06.sh`: runner bash que comprova `php` i `node`, fa `php -l` de 8 fitxers inclòs el test, executa els 9 casos PHP i fa `node --check` i les 6 simulacions JS. **NO executat** com a script bash.
+- Limitació important: ni aquests tests ni el CI substitueixen les proves d'HTTP autenticat, HMAC real, MySQL, PDF fiscal privat, idempotència i cobrament posterior.
+
+Execució prevista a una còpia íntegra del repositori amb PHP 8.x i Node:
+
+```bash
+bash intranet/tests/run-uc004-p06.sh
+```
