@@ -64,8 +64,12 @@ try {
         return;
     }
 
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    $uuidFactura = strtolower(trim((string) ($payload['uuid_factura'] ?? '')));
+    $action = is_string($payload['action'] ?? null)
+        ? strtolower(trim($payload['action']))
+        : '';
+    $uuidFactura = is_string($payload['uuid_factura'] ?? null)
+        ? strtolower(trim($payload['uuid_factura']))
+        : '';
     if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuidFactura) !== 1) {
         http_response_code(422);
         header('Content-Type: application/json; charset=utf-8');
@@ -111,8 +115,14 @@ try {
     }
 
     if ($action === 'download') {
-        $documentId = (int) ($payload['document_id'] ?? 0);
-        if ($documentId <= 0) {
+        $rawDocumentId = $payload['document_id'] ?? null;
+        $validIdType = is_int($rawDocumentId)
+            || (is_string($rawDocumentId)
+                && preg_match('/^[1-9][0-9]*$/D', $rawDocumentId) === 1);
+        $documentId = $validIdType
+            ? filter_var($rawDocumentId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        if ($documentId === false) {
             http_response_code(422);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['ok' => false, 'error' => 'Invalid document id']);
