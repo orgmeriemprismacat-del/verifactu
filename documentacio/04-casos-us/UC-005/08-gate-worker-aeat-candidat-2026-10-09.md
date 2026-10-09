@@ -46,3 +46,10 @@ d3a408682a7c84d07ba2f562c77666382f6200c1  ManualPaymentInvoiceRepository.php
 ```
 
 Les proves utilitzen classes de producció exactes i helpers de test; **no executen MySQL, lock, rollback, `FiscalQueueProcessor::processNext` ni HTTP AEAT**. Registrades al runner UC-005 i al workflow propi. No transformar aquest PASS en un GO de producció.
+
+
+## Gate addicional: rectificativa òrfena R1 (09/10/2026)
+
+La PR #389 ha fusionat a main el canvi de `RectificationSourceAeatSendGuard` que **rebutja 409** si un element fiscal R1–R5 no té relació `factura_rectificacio`. Comprovació local de la classe byte-idèntica amb 13 casos PASS (F1/F2/F3, R1..R5, tipus desconegut, absent, UUID buit). El test FakePDO versionat al main passa de 13 a **19 casos definits**; la suite completa de 19 **no s'ha executat**.
+
+La candidata del worker afegeix `FiscalQueueProcessorTest::testOrphanRectificativeNeverReachesAeatTransport()`: crea una factura de prova, simula tipus R1 sense vincle fiscal i exigeix `REVIEW`, incidència `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED` i **zero invocacions del transport fake**. Aquesta és una **prova d'integració MySQL pendent d'executar**, no una evidència E2E. Continua DRAFT/NO-MERGE amb regressió UC-009 obligatòria.
