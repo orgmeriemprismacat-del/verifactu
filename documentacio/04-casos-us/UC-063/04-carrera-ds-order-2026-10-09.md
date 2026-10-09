@@ -101,3 +101,9 @@ El complement de la PR #293 inclou **9 proves simulades** a `sif/tests/Unit/Reds
 Cobreixen replay d'un duplicat equivalent; divergència en terminal; SQLSTATE/codi fora de `23000/1062`; duplicat d'una altra clau; divergència del snapshot; conservació d'estat de la fila existent; i hit inicial sense INSERT. La **matriu exacta de nou mètodes i l'estat d'execució** és a [03-proves-i-riscos.md](03-proves-i-riscos.md).
 
 **Proves escrites, no executades com a suite del repositori.** El `php -l` acreditat a la intervenció anterior correspon al fitxer *antic de quatre proves*, no al nou fitxer ampliat. Executar `php -l sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` i `php sif/tests/run-uc063-offline.php` sobre el checkout actual, conservar stdout/stderr i SHA. Després, amb la BD MySQL aïllada, T04/T05 i regressions de canals. Sense aquestes evidències, **no fusionar ni desplegar**.
+
+## Evidència executada posterior — 2026-10-09
+
+S'han executat les **9 proves unitàries simulades** sobre les versions reals de `RedsysPaymentIntentService` i `RedsysPaymentIntentRepository`, reconstruïdes amb nou fitxers locals de SHA idèntic a GitHub. **Resultat: 9 PASS, 0 FAIL; `php -l` PASS 9/9** amb PHP 8.4.24. Les afirmacions anteriors de «no executades» reflecteixen l'estat històric abans d'aquesta evidència. [Consulteu l'evidència amb SHA, comanda i sortida](05-evidencia-execucio-php-simulat-2026-10-09.md).
+
+**Continua NO-GO:** T04/T05 amb dues connexions MySQL/InnoDB, E2E Redsys, compatibilitat entre PRs i CI segueixen pendents. El PDO simulat **no prova** transaccions reals.
