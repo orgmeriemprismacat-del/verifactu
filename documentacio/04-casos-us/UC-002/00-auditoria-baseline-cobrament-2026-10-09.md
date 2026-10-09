@@ -96,6 +96,12 @@ L'original importa `ConnexioIntranet.php`, `ConnexioWeb.php`, `Text.php`, `Date.
 
 La PR [#242](https://github.com/orgmeriemprismacat-del/verifactu/pull/242) té com a base `integration/uc-001-delivery-candidate-2026-10-08`, no `main`, i una divergència considerable. **No fer merge directe ni portar tota la branca al directori `intranet/`.** Primer reconciliar les dependències d'UC-001, revisar el diff efectiu contra main, proves i consumidors, i separar el canvi funcional de la reorganització.
 
+## 5 bis. Avenç posterior: endpoints segregats i consumidors del modal
+
+La PR [#277](https://github.com/orgmeriemprismacat-del/verifactu/pull/277) ha integrat dos tombstones independents a `intranet/ajax/alumnes/`, validats amb `php -l` i proves PHP CLI (GET/POST a cada ruta). **No s'han desplegat** ni s'ha resolt el cutover integral d'UC-002.
+
+Una lectura directa ha identificat el consumidor a `alumnes-mostrar-alumne.php` i `js/alumnes-mostrar-alumne.js`. [Vegeu l'auditoria de dependències i bloqueig NO_GO](01-consumidors-get-pagaments-2026-10-09.md). El modal conserva `GET` per desar i desar/notificar; s'ha de migrar abans d'activar la retirada legacy.
+
 ## 6. Proper gate per crear un paquet `intranet/`
 
 1. Localitzar tots els consumidors actuals de les tres rutes i confirmar quins són lectures o mutacions.
