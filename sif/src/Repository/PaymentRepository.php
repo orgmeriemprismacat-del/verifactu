@@ -131,14 +131,47 @@ final class PaymentRepository
                 );
             }
 
-            $this->claimExternalReceipts(
-                $db,
-                $payload,
-                (string) $existing['UUID_PAYMENT']
-            );
+            // Deliberately read-only: PaymentService verifies the full
+            // economic receipt before new aliases can be persisted.
         }
 
         return $existing;
+    }
+
+    /**
+     * Only call this after PaymentService has checked the movement amount,
+     * type and invoice allocations. Isolate aliases inside the outer transaction
+     * so callers cannot accidentally commit half a claim set after a conflict.
+     */
+    public function claimVerifiedExternalReceipts(
+        \PDO $db,
+        array $payload,
+        string $uuidPayment
+    ): void {
+        if (!$db->inTransaction() || trim($uuidPayment) === '') {
+            throw new \RuntimeException(
+                'Verified external receipt claims require a payment and active transaction'
+            );
+        }
+
+        $savepoint = 'sif_verified_receipt_claims';
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->claimExternalReceipts($db, $payload, $uuidPayment);
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback partially claimed external receipt aliases',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
     }
 
     public function findAllocations(\PDO $db, string $uuidPayment): array
