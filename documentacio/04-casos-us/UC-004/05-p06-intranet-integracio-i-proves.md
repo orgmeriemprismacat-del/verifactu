@@ -87,6 +87,18 @@ bash intranet/tests/run-uc004-p06.sh
 - En `status` correcte obliga `Content-Type: application/json`, `ok === true` i mateix `uuid_factura` (mismatch 409, resposta no JSON/malformada 502).
 - En `download` 200 obliga `X-SIF-Invoice-UUID` correcte, `Content-Type: application/pdf` explícit, `X-SIF-Document-Type: PDF` i capçalera `%PDF-n.n`. **No substitueix la validació de PDF íntegre ni el SHA del magatzem SIF**; evita servir HTML/error com a PDF.
 - `sifFacturaAbansPagarDocument.php` invoca les dues comprovacions abans d'enviar bytes o JSON. Els noms rebuts només es conserven si són fitxers `.pdf` sanejats.
-- `intranet/tests/test-uc004-document-response-guard.php`: **11 proves al repositori**, nou control d'integració estàtic que exigeix que el proxy continuï invocant el guard. Runner `intranet/tests/run-uc004-p06.sh` ampliat.
+- `intranet/tests/test-uc004-document-response-guard.php`: **14 proves al repositori**, nou control d'integració estàtic que exigeix que el proxy continuï invocant el guard. Runner `intranet/tests/run-uc004-p06.sh` ampliat.
 
 **Prova real local acotada:** 9/9 regressions dirigides PHP 8.4.24 sobre el guard de SHA exacte, amb entorn de proves autònom (no pas la suite formal de 11 tests de GitHub). Els dos casos estàtics nous de la suite formal **encara no consten executats**. **HTTP/SIF/MySQL, errors de xarxa, sessió i PDF real continuen pendents.** El resultat és *implementat a branca* i *unitat PHP dirigida comprovada*, no desplegat.
+
+## Addenda: tipatge de petició, redireccions i integritat de capçaleres (09/10/2026)
+
+**Troballa: ID fiscal ambigu.** Tant el SIF com el proxy acceptaven un `document_id` mitjançant `(int)`; PHP pot convertir `"1text"` en `1`. Ara `sifFacturaAbansPagarDocument.php` comprova el tipus (`int` o cadena de dígits positius sense zeros inicials), `FILTER_VALIDATE_INT` amb `min_range=1` i `=== false`. S'ha fet la mateixa correcció a `sif/public/api/factures/before-payment-document.php` a la PR #317. `action` i `uuid_factura` es llegeixen només com a strings, sense conversions implícites d'arrays.
+
+**Prova PHP dirigida del predicat:** `1` i `"1"` acceptats; `"01"`, `"1wrong"`, `true`, `false`, `null`, `[]`, `0`, `-4`, `1.2`, overflow, `"+1"` i `" 1 "` rebutjats. Es tracta de la prova del predicat, **no** d'una invocació HTTP de l'endpoint.
+
+**Gestió d'estat:** el proxy retorna `502` per redireccions i respostes 2xx diferents de `200` en la consulta d'estat. No es segueixen redireccions cap a altres orígens.
+
+**Signatura HMAC i protecció de capçaleres:** `intranet/SifInternalDocumentClient.php` rebutja actor ID amb caràcters ASCII de control, valors de rol no textuals, comes, CR/LF o llista canònica de rols de més de 500 bytes. No modifica el client SIF compartit de la resta de casos d'ús. Proves noves a `intranet/tests/test-uc004-access-document-client.php`: ara **13 casos definits**, incloent injecció de capçaleres. El fitxer de proves de resposta de documents conté **14 casos definits**, alguns de contracte estàtic del proxy.
+
+**Evidència i límit:** `php` CLI 8.4.24 ha verificat el predicat d'ID i els patrons de caràcters de control; els dos endpoints actualitzats s'han comparat estructuralment amb els seus blobs exactes de GitHub. El nou guard de resposta manté **9/9** regressions executades en un entorn de prova autocontingut. **Les suites formals completes de 13 i 14 casos, l'HTTP amb HMAC, MySQL i PDF real no consten executades.**
