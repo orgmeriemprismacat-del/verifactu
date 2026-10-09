@@ -130,6 +130,50 @@ $tests = [
                 'staff01', ['ADMIN'], '11111111-1111-4111-8111-111111111111', 0
             ));
     },
+    'client rejects actor header injection before network' => static function (): void {
+        $client = new SifInternalDocumentClient(
+            'https://sif.example.invalid/api/factures/before-payment-document.php',
+            '/api/factures/before-payment-document.php', 'key-1', str_repeat('s', 32)
+        );
+        uc004Throws(InvalidArgumentException::class,
+            static fn () => $client->beforePaymentStatus(
+                "staff\\r\\nX-Injected: yes", ['ADMIN'],
+                '11111111-1111-4111-8111-111111111111'
+            ));
+    },
+    'client rejects roles with control characters' => static function (): void {
+        $client = new SifInternalDocumentClient(
+            'https://sif.example.invalid/api/factures/before-payment-document.php',
+            '/api/factures/before-payment-document.php', 'key-1', str_repeat('s', 32)
+        );
+        uc004Throws(InvalidArgumentException::class,
+            static fn () => $client->beforePaymentStatus(
+                'staff', ["ADMIN\\r\\nX-Injected: yes"],
+                '11111111-1111-4111-8111-111111111111'
+            ));
+    },
+    'client rejects comma-separated role spoofing' => static function (): void {
+        $client = new SifInternalDocumentClient(
+            'https://sif.example.invalid/api/factures/before-payment-document.php',
+            '/api/factures/before-payment-document.php', 'key-1', str_repeat('s', 32)
+        );
+        uc004Throws(InvalidArgumentException::class,
+            static fn () => $client->beforePaymentStatus(
+                'staff', ['ADMIN,ROOT'],
+                '11111111-1111-4111-8111-111111111111'
+            ));
+    },
+    'client rejects non-string roles' => static function (): void {
+        $client = new SifInternalDocumentClient(
+            'https://sif.example.invalid/api/factures/before-payment-document.php',
+            '/api/factures/before-payment-document.php', 'key-1', str_repeat('s', 32)
+        );
+        uc004Throws(InvalidArgumentException::class,
+            static fn () => $client->beforePaymentStatus(
+                'staff', [true],
+                '11111111-1111-4111-8111-111111111111'
+            ));
+    },
 ];
 
 foreach ($tests as $name => $test) {
