@@ -46,12 +46,11 @@ final class CourseChangeTargetInvoiceBindingServiceTest
         $service = new CourseChangeTargetInvoiceBindingService(
             $db, new OperationalEventRepository(new UuidGenerator())
         );
-        $bind = static function (bool $verified) use ($service, $uuidFactura): array {
+        $bind = static function () use ($service, $uuidFactura): array {
             return $service->bind(
                 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
                 99, $uuidFactura, '120.00', 'B12345678',
-                'operator-1', 'GESTIO', 'UC071|BIND|UNLINKED',
-                $verified
+                'operator-1', 'GESTIO', 'UC071|BIND|UNLINKED'
             );
         };
 
@@ -59,7 +58,7 @@ final class CourseChangeTargetInvoiceBindingServiceTest
         Assert::throws(
             SifException::class,
             static function () use ($bind): void {
-                $bind(false);
+                $bind();
             },
             409
         );
@@ -78,11 +77,40 @@ final class CourseChangeTargetInvoiceBindingServiceTest
             )->fetchColumn()
         );
 
-        // A verified UC-005/074 replacement may create the missing relation.
-        $created = $bind(true);
+        // Even a nominal fiscal row is not enough: require VERIFIED and
+        // this event's exact replacement invoice UUID.
+        $this->seedFiscalEffect($db, $uuidFactura);
+        Assert::throws(
+            SifException::class,
+            static function () use ($bind): void {
+                $bind();
+            },
+            409
+        );
+        $db->exec(
+            "UPDATE course_change_fiscal_effect SET STATUS = 'VERIFIED',
+             UUID_FACTURA_REEMESA = UUID_FACTURA_ORIGINAL
+             WHERE UUID_EVENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'"
+        );
+        Assert::throws(
+            SifException::class,
+            static function () use ($bind): void {
+                $bind();
+            },
+            409
+        );
+        $stmt = $db->prepare(
+            'UPDATE course_change_fiscal_effect
+             SET UUID_FACTURA_REEMESA = ? WHERE UUID_EVENT = ?'
+        );
+        $stmt->execute([
+            $uuidFactura, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        ]);
+
+        $created = $bind();
         Assert::same(false, $created['idempotency_reused']);
         Assert::same(99, $created['target_enrollment_id']);
-        Assert::same(true, $bind(false)['idempotency_reused']);
+        Assert::same(true, $bind()['idempotency_reused']);
         Assert::same(
             1,
             (int) $db->query(
@@ -93,7 +121,7 @@ final class CourseChangeTargetInvoiceBindingServiceTest
         );
     }
 
-    public function testExistingDirectEnrollmentInvoiceNeedsNoFiscalReplacementFlag(): void
+    public function testExistingDirectEnrollmentInvoiceNeedsNoFiscalEffect(): void
     {
         $db = TestDatabase::fresh();
         $uuidFactura = '99999999-9999-4999-8999-999999999999';
@@ -141,6 +169,69 @@ final class CourseChangeTargetInvoiceBindingServiceTest
                  WHERE UUID_FACTURA = '99999999-9999-4999-8999-999999999999'"
             )->fetchColumn()
         );
+    }
+
+    /**
+     * Seed a persisted fiscal effect without invoking UC-005/074 execution.
+     * The binder must validate STATUS and replacement equality itself;
+     * production authorization still belongs to completeFiscal().
+     */
+    private function seedFiscalEffect(\PDO $db, string $replacementUuid): void
+    {
+        foreach ([
+            ['11111111-1111-4111-8111-111111111181', 'A', 188, 'F1'],
+            ['22222222-2222-4222-8222-222222222282', 'R', 288, 'R1'],
+        ] as [$uuid, $serie, $number, $type]) {
+            $stmt = $db->prepare(
+                'INSERT INTO factura (
+                    UUID_FACTURA, IDEMPOTENCY_KEY, TIPUS_SERIE, ANY_FACT,
+                    NUM_SEQ, NUM_VISIBLE, TIPUS_FACTURA, DATA_EMISSIO,
+                    ESTAT_COBRAMENT, ESTAT_FACTURA, ESTAT_AEAT,
+                    BILLING_NOM_RAO, BILLING_NIF_CIF,
+                    IMPORT_BASE, BASE_IMPOSABLE, TOTAL,
+                    SOURCE_CHANNEL, CREATED_BY
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $uuid, 'UC071-BIND-SEED-' . $number, $serie, 2026,
+                $number, $serie . '2026/' . sprintf('%06d', $number),
+                $type, '2026-10-09 09:02:00',
+                'PENDING', 'ISSUED', 'PENDING', 'Empresa Test',
+                'B12345678', '120.00', '120.00', '120.00',
+                'TEST', 'test',
+            ]);
+        }
+
+        $db->prepare(
+            'INSERT INTO course_change_event (
+                UUID_EVENT, IDEMPOTENCY_KEY,
+                SOURCE_ENROLLMENT_ID, TARGET_ENROLLMENT_ID,
+                SOURCE_COURSE, TARGET_COURSE, PREVIEW_FINGERPRINT,
+                PREVIEW_JSON, DECISION_JSON, ECONOMIC_ACTION,
+                FISCAL_ACTION, STATUS, ACTOR_ID, ACTOR_ROLE,
+                CORRELATION_ID, REASON
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'UC071-BIND-EVENT', 42, 99,
+            'Course A', 'Course B', str_repeat('a', 64),
+            '{}', '{}', 'APPLY_CREDIT', 'RECTIFY_AND_REISSUE',
+            'ECONOMIC_PENDING', 'operator-1', 'GESTIO',
+            'UC071|BIND|UNLINKED', 'Fiscal attribution regression test',
+        ]);
+        $db->prepare(
+            'INSERT INTO course_change_fiscal_effect (
+                UUID_EVENT, CLASSIFICATION_EVENT_UUID,
+                UUID_FACTURA_ORIGINAL, UUID_FACTURA_RECTIFICATIVA,
+                UUID_FACTURA_REEMESA, STATUS
+             ) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+            '11111111-1111-4111-8111-111111111181',
+            '22222222-2222-4222-8222-222222222282',
+            $replacementUuid, 'PENDING',
+        ]);
     }
 
     public function testRejectsExistingTargetRelationThatOnlyCoversPartialInvoice(): void
