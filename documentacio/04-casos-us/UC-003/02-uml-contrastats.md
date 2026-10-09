@@ -80,7 +80,7 @@ classDiagram
       +markIncident(db, id, error, workerId, attempts) void
     }
     class RedsysCoveredInvoicePaymentServiceFINAL {
-      +registerAgainstCoveredInvoice(...) array
+      +registerIfCovered(db, dsOrder, snapshot, invoicePayload) array
     }
     class InvoiceOriginGuardFINAL {
       +lockSourceOrigin(sourceType, sourceId) void
