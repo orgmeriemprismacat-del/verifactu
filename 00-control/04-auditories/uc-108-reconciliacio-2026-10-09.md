@@ -66,3 +66,13 @@ Branca `audit/uc-108-legacy-schema-readiness-2026-10-09` sobre main@89e3341338cf
 ## Tall de consulta legacy i decisions de duplicat (09/10/2026)
 
 Branca `audit/uc-108-legacy-read-model-2026-10-09` sobre `main@36d26dcdb73bcf325120bfd16884cb4f02a84349`. Implementada classe desconnectada `web/Uc108LegacyRegistrationReadModel.php` (SHA Git `570aa3a5f606f956f6e5158a5914d1f4bc5e5a5c`) i test `web/tests/uc108_legacy_registration_read_model_test.php` (`b8cee255fa23890f96257fea69e4852e98e3d809`). Reproduït PHP 8.4 local amb `Uc108Validation.php` de `main` byte-a-byte (SHA `bc2498fedd8b64c8707b3333ac4c285fb61e7487`): 2/2 lints i **34/34 PASS**. Consultes `amigable`, `reptes`, `inscripcions_reptes`, només SELECT, parametritzades, resultats fail-closed; cap INSERT, SMTP o HTTP. Fitxa `documentacio/04-casos-us/UC-108/09-read-model-consultes-i-idempotencia-2026-10-09.md`. **No** s'han executat MySQL/CI/E2E; `CANDIDATE_UNVERIFIED` no autoritza alta. `original/`, `codi-drive/`, `sif/` intactes.
+
+
+## Recheck transaccional sense INSERT (09/10/2026)
+
+Branca `audit/uc-108-recheck-sota-lock-2026-10-09`, base `main@a3f576f8cd0b55eb55b566a14543aaab14440860`. Nou `web/Uc108EnrollmentReadCoordinator.php` SHA `541fcddf7c0d675daad3b67f2676efbdcdd38890`, test `web/tests/uc108_enrollment_read_coordinator_test.php` SHA `9250c12645c0ead0a5885d889809a51d58885432`; 2 lints PHP 8.4.24 i **32/32** proves locals, fitxers Git byte-a-byte idèntics. Combina frontera transaccional REAL de main (SHA `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`) amb DOBLE del model SQL: no prova MySQL. El runner canònic es modifica per incloure'ls. Política fail-closed: qualsevol decisió retorna `writeAllowed=false`. Cap handler, DML, SMTP, Moodle, original/, codi-drive/ o sif/ modificat. Fitxa `documentacio/04-casos-us/UC-108/10-revalidacio-transaccional-doble-lectura-2026-10-09.md`. Continua NO-GO fins a DDL, MySQL concurrent i outbox.
+
+
+## Evidència real de composició, amb MySQL simulat (09/10/2026)
+
+Branca `test/uc-108-composicio-real-sense-db-2026-10-09`. S'ha afegit `web/tests/uc108_composed_read_transaction_test.php` SHA `086f55258563cb4a2ee5f2a28d88476286027d28`, reproduït localment amb PHP 8.4.24: **17/17** casos + lint OK. Importa quatre classes reals (validador, read model, atomic enrollment i coordinador), sense dobles d'aquestes classes; només dobles de DB/statement. Confirma 3 SELECT abans + 3 després de lock, claus i dades vinculades, duplicat/baixa sobrevinguda, curs revocat i fail-closed sense cap DML. Runner canònic ampliat. **No** és E2E, MySQL real, CI remota verda ni prova de producció; semàfor NO-GO inalterat. No s'han tocat `original/`, `codi-drive/` ni `sif/`.

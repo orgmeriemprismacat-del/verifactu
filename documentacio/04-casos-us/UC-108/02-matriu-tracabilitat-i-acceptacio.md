@@ -131,3 +131,23 @@ Cap script nou executa INSERT/DDL. L'inventari sempre retorna NO_GO, fins i tot 
 | TAS-03F lliurament i mailing | **No implementat** | Outbox, SMTP, baixa UC-125, tokens | Sense evidència d'entorn | PENDENT |
 
 No traslladar la consulta al handler de `codi-drive/` sense corregir B01/B03 i desplegar gates MySQL/connexió real.
+
+
+## 11. P-TAS-03 — doble consulta sota lock, sense DML (09/10/2026)
+
+| Acció | Codi desenvolupat | Dependències | Provat | Verificat i desplegat |
+|---|---|---|---|---|
+| TAS-03E consulta preliminar de duplicat | `Uc108EnrollmentReadCoordinator::inspect` | `Uc108LegacyRegistrationReadModel` | 32/32 amb doble de lectura i Uc108AtomicEnrollment real | Només unitat, producció NO |
+| TAS-03E recheck amb GET_LOCK i TX | `Uc108EnrollmentReadCoordinator` → `Uc108AtomicEnrollment::run` → `Uc108LegacyRegistrationReadModel::inspect` | `ConnexioBBDDSTMT` futur caller; DDL no verificat | Ordre preflight/lock/begin/recheck/commit/release i errors provats | MySQL 2 sessions NO, INSERT NO |
+| TAS-03E decisió d'alta | **Mai `writeAllowed=true`** | Altres writers/INSC_CURS/únic normalitzat pendents | Tests contra curs canviat, duplicat aparegut, estats inesperats | **PENDENT** |
+
+SHA classe `541fcddf7c0d675daad3b67f2676efbdcdd38890`; test `9250c12645c0ead0a5885d889809a51d58885432`. Fitxa de detalls `10-revalidacio-transaccional-doble-lectura-2026-10-09.md`.
+
+
+## 12. Prova transversal de composició (09/10/2026)
+
+| Acció | Codi real provat conjuntament | Cobertura | Evidència | Gate encara pendent |
+|---|---|---|---|---|
+| TAS-03E, preflight/recheck de duplicats | `Uc108LegacyRegistrationReadModel::inspect` + `Uc108EnrollmentReadCoordinator::inspect` + `Uc108AtomicEnrollment::run` + `Uc108Validation` | SELECT parametritzats, clau opaca, relectura sota lock, canvis de curs/estat, rollback/clean-up segons casos | `web/tests/uc108_composed_read_transaction_test.php` SHA `086f55258563cb4a2ee5f2a28d88476286027d28`, **17/17 en PHP 8.4** | MySQL controlat i concurrència real; DDL i altres writers sense prova, **NO-GO** |
+
+Cap INSERT ni endpoint inclòs. El runner backend UC-108 ja ha estat actualitzat.
