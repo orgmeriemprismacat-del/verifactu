@@ -64,3 +64,9 @@ La PR de documentació només és integrable després de revisar que el diff afe
 - `intranet/SifLegacyInvoiceMutationGuard.php`: abans `return` amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` a 0/absent; ara l'invocació d'una de les tres entrades mutadores activa `assertProtectionEnabled()` i **falla 503**. Abans d'activar qualsevol ruta, cal seguir exigint `SIF_UC007_QUERY_ENABLED=1` i controls reals. Referència a [09 — flag fail-closed](../../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
 - Tests existents actualitzats: `intranet/tests/test-uc001-sif-boundary.php` 28/28 PASS en PHP 8.4.24 local amb stub HTTP; `php -l` correcte i blob SHA idèntic al GitHub. Cap test MySQL, SIF remot, CI, PREPROD ni desplegament. Atenció a UCs compartides (002/005/007) i a les rutes que no invoquen el guard.
 - **NO-GO continua:** G-003/G-010/G-011 de transacció, numeració, doble abonament; endpoints/JS i CSRF encara pendents; producció NO VERIFICADA. No s'han tocat `original/`, `codi-drive/`, `sif/` ni cap endpoint.
+
+## Lot 7 · G-013 completitud de la resposta UC-007 (09/10/2026)
+
+- `SifLegacyInvoiceMutationGuard::hasSifInvoice` ja no pot interpretar `ok=true + results=[]` sense `count` o `has_more` com una consulta de cobertura completa. Exigeix `count` enter i coherent amb `results`, `has_more` booleà explícit, i manté 503 a contractes ambigus i 409 quan s'identifica cobertura.
+- Client `SifInternalApiClient.php` i productor `sif/src/Service/InvoiceQueryService.php` contrastats: aquest últim retorna els camps requerits sense cap canvi. Test de frontera ampliat amb 10 casos i tres fixtures de resultats positius rectificades; execució PHP i HTTP/MySQL del HEAD **pendent**.
+- Dossier canònic [lot 7](../../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md). G-003/G-010/G-011 continuen oberts, i tampoc hi ha integració d'AJAX/CSRF ni deploy; producció NO VERIFICADA.
