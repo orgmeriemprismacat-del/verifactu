@@ -1,0 +1,43 @@
+# UC-009 — Port selectiu: ledger d'entorn/release i gates de worker
+
+Data: 2026-10-09. Branca: `fix/uc-009-ledger-worker-gates-2026-10-09`. Font del port: PR [#213](https://github.com/orgmeriemprismacat-del/verifactu/pull/213), HEAD `9a583db69eeaddf02b343050e1c833fdc752df71`. Aquesta és una **candidata de codi**, NO una acceptació ni un desplegament.
+
+## Fitxers canviats i decisions
+
+| Grup | Fitxer | Decisió |
+| --- | --- | --- |
+| Migració | `sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql` | Nova additiva: `RELEASE_ID VARCHAR(128) NULL` + índex entorn/release |
+| Ledger | `sif/src/Repository/AeatSubmissionAttemptRepository.php` | Constructor amb destí `preproduction/production`, release id obligatori només PROD; `begin()` persisteix els valors abans de xarxa |
+| Worker | `sif/src/Aeat/SerialWorker.php` | Propaga context AEAT al repositori sense canviar els usos existents amb valors TEST per defecte |
+| CLI | `sif/scripts/run-aeat-worker.php` | Resol entorn/release des del mode i `AeatReleaseGate`; comprova migracions amb `MigrationRunner::inspect()` i F3 amb `InvoiceTypeCoverageAuditService::audit()` **abans de** `SerialWorker` |
+| Proves | `sif/tests/Integration/AeatWorkflowTest.php` | TEST `RELEASE_ID=NULL`, PROD guarda entorn/release amb transport sintètic, rebuig de context invàlid |
+| Proves | `sif/tests/Unit/AeatIntegrityTest.php` | Validacions fail-closed del constructor d'intents |
+| Proves | `sif/tests/Database/SifSchemaTest.php` | Contracte documental/migració del nou camp i índex |
+| Proves | `sif/tests/Integration/AeatWorkerGateContractTest.php` | Contracte no xarxa: ordre schema → F3 → SerialWorker i propagació de release |
+| Runner | `sif/tests/run-uc009-tests.php` | Inscriu el test focalitzat anterior |
+
+**Fora d'abast:** `original/` immutable, `codi-drive/` procedència, `web/`, `intranet/`, `intranet-alumne/`, `intranet-tutor/` sense moviments. No s'ha duplicat SIF. No s'ha copiat documentació antiga a `documentacio/`.
+
+## Dependències i compatibilitat
+
+- `AeatReleaseGate` i `SoapTransport` ja existeixen a main. En producció, `run-aeat-worker.php` exigeix mode explícit, entorn productiu, endpoint canònic i gate aprovat. La columna `RELEASE_ID` s'ancora a l'intent.
+- `MigrationRunner` ja manté un ledger de migracions i valida l'esquema amb `inspect()`. La migració s'ha d'aplicar **a preproducció** abans d'executar un worker nou; la branca no fa desplegament.
+- `InvoiceTypeCoverageAuditService` ja existeix; si detecta F3 fora de l'abast declarat, el worker falla abans de processar. La política F3 és una decisió fiscal vigent del projecte, no una inferència de la prova.
+- Els constructors de `SerialWorker` existents continuen disponibles amb valors per defecte TEST. **No** suposar que un test amb transport sintètic acredita un enviament AEAT real.
+- La PR [#302](https://github.com/orgmeriemprismacat-del/verifactu/pull/302) tracta exclusivament la semàntica de `ready_to_send` i la redacció d'errors del preflight CLI; s'ha mantingut independent.
+- La PR [#297](https://github.com/orgmeriemprismacat-del/verifactu/pull/297) inclou la matriu, la fitxa reconciliada i els UML ACTUAL/FINAL. Els documents d'aquesta PR no substitueixen aquesta auditoria.
+
+## Límit important: reconciliació
+
+La migració i el ledger **no tanquen** el contracte complet de conciliació. Encara cal portar selectivament de #213 (i provar) `AeatReviewReconciliationService`, `AeatEvidenceReconciliationService`, `EvidenceVerifier` i els tests de mismatch DB↔bundle. En particular, la reconciliació ha d'exigir el mateix `ENVIRONMENT`, `ENDPOINT_CODE`, endpoint canònic, mode TEST/PROD i release ancorada al ledger abans de resoldre `REVIEW`/`UNCERTAIN`.
+
+## Evidència i criteris d'acceptació
+
+- **Contrast real fet:** SHA/contingut GitHub dels fitxers seleccionats main/#213; blòbs portats exactament des de #213 per als fitxers comuns; comparació de diff contra main.
+- **Proves PHP/MySQL executades ara:** NO; l'auditoria per connector no té evidència d'execució real. Les classes de test estan afegides, no es poden classificar com a PASS.
+- **CI HEAD:** pendent de runner i proves reals; els runs històrics `steps=null` no acrediten proves.
+- **Acceptació PRE:** aplicar/verificar migració en entorn aïllat; provar el gate PROD tancat, worker TEST i regressions amb MySQL; verificar schema i F3 adversarials; executar proves completes amb logs.
+- **Operació AEAT TEST:** no efectuada; secrets, certificat i request/response real pendents.
+- **PROD:** **NO-GO**.
+
+Estat: **IMPLEMENTAT EN BRANCA / PROVES ESCRITES / NO PROVAT AL HEAD / NO FUSIONAT / NO DESPLEGAT**.
