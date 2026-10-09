@@ -77,3 +77,7 @@ A main 3b50a7b5... el servei GitHub informa d'una execució fallida d'**UC-111 i
 Per cada test: data UTC/local, commit del runner i SHA dels fitxers afectats, esquema/versió MySQL, entorn sandbox, DS_ORDER pseudonimitzat, identitat de negoci anonimitzada, instrucció executada, expected vs actual, logs sanejats, estat banc/worker, UUID_INTENT/UUID_FACTURA/UUID_PAYMENT i consulta de reconciliació, validador, resultat signat. **No incloure secrets Redsys, NIF reals ni dades bancàries.**
 
 **Gate:** 100% de proves positives T01-T20 aplicables, cap bloqueig crític pendent, pagaments reconciliats i prova de paritat de desplegament. Fins llavors UC-063 **PARCIALMENT DOCUMENTADA/IMPLEMENTADA, NO PROVADA NI DESPLEGADA acreditadament**.
+
+## 7. Actualització T04/T05: proves incorporades, no executades
+
+La branca `audit/uc-063-race-ds-order-2026-10-09` incorpora dues proves de reproducció a `RedsysPaymentIntentTest.php`, amb dues connexions, transacció REPEATABLE READ, duplicat idèntic i diferent. **No s'ha executat cap test PHP/MySQL en aquesta intervenció; T04/T05 continuen PENDENTS d'evidència real.** Vegeu [04-carrera-ds-order-2026-10-09.md](04-carrera-ds-order-2026-10-09.md) per a mètodes, SQL i gates de merge.
