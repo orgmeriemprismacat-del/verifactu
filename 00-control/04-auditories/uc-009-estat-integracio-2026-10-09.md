@@ -10,8 +10,8 @@ PR #17, #23, #24 i #133: **fusionades** a main amb desenvolupament progressiu de
 
 | PR | Branca | Abast i dependències | Estat |
 | --- | --- | --- | --- |
-| [#297](https://github.com/orgmeriemprismacat-del/verifactu/pull/297) | `audit/uc-009-reconciliacio-selectiva-2026-10-09` | Auditoria, UML, traçabilitat i workflow documental | DRAFT; sense proves executades |
-| [#302](https://github.com/orgmeriemprismacat-del/verifactu/pull/302) | `fix/uc-009-preflight-result-redaction-2026-10-09` | Només CLI preflight: `ready_to_send` final coherent i errors redactats | DRAFT; independent de #313 |
+| [#297](https://github.com/orgmeriemprismacat-del/verifactu/pull/297) | `audit/uc-009-reconciliacio-selectiva-2026-10-09` | Auditoria, UML, traçabilitat i workflow documental | **MERGED** a main, squash `d78dddeb4b6bd84a03db761872663afaf33675c5`; documents i workflow, sense codi SIF executable |
+| [#302](https://github.com/orgmeriemprismacat-del/verifactu/pull/302) | `fix/uc-009-preflight-result-redaction-2026-10-09` | CLI preflight: `ready_to_send` coherent, errors redactats i `MigrationRunner::inspect()` read-only abans de mètriques/F3 | **MERGED** a main, squash `6487db3e40946f6542c3a753d1abc7256f8030c7`; lint 2/2 + 21 asserts + 5 escenaris hermètics PASS; MySQL real pendent |
 | [#313](https://github.com/orgmeriemprismacat-del/verifactu/pull/313) | `fix/uc-009-ledger-worker-gates-2026-10-09` | Migració RELEASE_ID, `ENVIRONMENT` real, worker schema/F3 i regressions | DRAFT; base necessària per #316/#324 |
 | [#316](https://github.com/orgmeriemprismacat-del/verifactu/pull/316) | `fix/uc-009-reconcile-evidence-release-2026-10-09` | REVIEW/UNCERTAIN només amb DB↔bundle/release/evidència ancorada | DRAFT; PR stacked sobre #313 |
 | [#324](https://github.com/orgmeriemprismacat-del/verifactu/pull/324) | `fix/uc-009-api-preflight-ledger-read-2026-10-09` | API preflight schema/F3 fail-closed, errors redaccionats i read model release | DRAFT; PR stacked sobre #313 |
@@ -19,9 +19,9 @@ PR #17, #23, #24 i #133: **fusionades** a main amb desenvolupament progressiu de
 
 ## Abans de qualsevol merge
 
-1. Obtenir **PASS executat** amb PHP/MySQL/Node i `SIF_ENV=test`; fins llavors tots els canvis continuen no validats operacionalment.
+1. Per a **PR #313/#316/#324/#331**, obtenir **PASS executat** amb PHP/MySQL/Node i `SIF_ENV=test`; fins llavors aquests canvis de codi continuen no validats operacionalment. La PR #302 CLI, ja integrada, només té proves de flux amb mocks, no integració MySQL real.
 2. Comprovar en cada PR base/head contra `main` recent, evitar reintroduir codi de #213 o copiar directament `codi-drive/` a altres punts.
-3. Revisar #313 primer (schema i worker) i aplicar correctament la migració en PRE. Després, reorientar #316 i #324 a `main`, cadascuna amb diff mínim i proves independents. #302 és independent i #331 és overlay; evitar provar la UI sense API compatible.
+3. Revisar #313 primer (schema i worker) i aplicar correctament la migració en PRE. Després, reorientar #316 i #324 a `main`, cadascuna amb diff mínim i proves independents. #302 ja és integrada i #331 és overlay; evitar provar la UI sense API compatible.
 4. Considerar que el workflow focalitzat de UC-009 a #297 i el workflow inert d'intranet a #331 cobreixen àrees diferents: no són dues còpies de la mateixa suite.
 5. Només després de proves de capçalera i integració, completar certificats, rols, HMAC, menú `apartats`, tests REVIEW/UNCERTAIN, un enviament AEAT **TEST** real i custòdia de request/response/CSV si escau.
 6. **PROD NO-GO** fins aprovació separada i release gate real. No hi ha cap desplegament executat en aquesta auditoria.
@@ -37,6 +37,13 @@ Les execucions del workflow **UC-009 AEAT audit** observades als HEAD inicials d
 
 No s'ha de classificar cap d'aquests runs com a PASS o com a prova de regressió funcional del codi. La causa exacta de la fallada pre-run no està acreditada.
 
+
+## Proves locals post-merge #302 (no MySQL real)
+
+- Còpies byte a byte comprovades contra GitHub: CLI blob `e90824edf6c8d5787c58956077bd8858fcf97ae1` i test blob `228dc89ebdbe580f061924e2aa32008432904d16`.
+- `php -l` correctes per a tots dos; 21 assercions del contracte i cinc escenaris hermètics amb mock de PDO/MigrationRunner/AEAT/queue: `ALL_READY`, `SCHEMA_MISSING`, `F3_PRESENT`, `AEAT_NOT_READY`, `DB_ERROR`; els cinc han passat (33 assercions).
+- Només s'ha avaluat el control de flux d'un script CLI de consulta; cap migració/SQL real, xarxa, SOAP o desplegament. [Evidència i límits](../../documentacio/04-casos-us/UC-009/07-evidencia-preflight-cli-aillat-2026-10-09.md).
+
 ## Tractament d'estats
 
-**DOCUMENTAT/IMPLEMENTAT EN BRANCA**, però **PROVAT NO** al HEAD, **VERIFICAT OPERATIVAMENT NO**, **DESPLEGAT NO**, **ENTREGABLE OPERATIU NO**. `original/` preservat immutable; `sif/` no duplicat; `codi-drive/` preservat com a procedència.
+**#297 DOCUMENTACIÓ INTEGRADA** i **#302 CLI INTEGRAT amb proves hermètiques PASS**. **#313/#316/#324/#331 DOCUMENTAT/IMPLEMENTAT EN BRANCA**, però **PROVES D'INTEGRACIÓ PENDENTS**, **VERIFICACIÓ OPERATIVA NO**, **DESPLEGAT NO**, **ENTREGABLE OPERATIU NO**. `original/` preservat immutable; `sif/` no duplicat; `codi-drive/` preservat com a procedència.
