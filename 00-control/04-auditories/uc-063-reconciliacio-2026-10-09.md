@@ -70,3 +70,9 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - Canvis només a la branca PR #293; pendent verificar resultats runner unitari i integració InnoDB, CI i regressions entre UC. Conservar PR DRAFT, no desplegar.
 
 - **Evidència exacta local/GitHub:** el `git hash-object` dels 2 fitxers nous coincideix amb blob SHAs `a7a79158f7289fb67e7dca9535c7badcc107db4d` (4 proves unitàries) i `68fe04921d2509f903bdf5b383d0dbe6e481f5f6` (runner). `php -l` PHP 8.4: 2/2 PASS. Són controls sintàctics; **no s'han executat les 4 proves unitàries del checkout real**.
+
+## Verificació de regressions sense MySQL — 2026-10-09 (ampliació)
+
+- La PR #293 ha ampliat `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` de 4 a **9 casos**. SHA de blob actual: `ca9b27db5d39808513e8a7f55c208da8093abbe2`. Cobreix SQLSTATE i errno combinats, snapshot immutable, status de la intenció existent i idempotència sense segon INSERT. El runner `sif/tests/run-uc063-offline.php` segueix igual (SHA `68fe04921d2509f903bdf5b383d0dbe6e481f5f6`).
+- **Correcció d'evidència:** el `php -l` previ (PASS) era del blob `a7a79158f7289fb67e7dca9535c7badcc107db4d` de **quatre** proves, no del blob actual de nou. No registrar lint/test PASS del blob actual fins que s'executi en checkout idèntic i amb sortida preservada.
+- Després de cada push d'altres xats, revalidar `main`, intersecció de rutes i PR #293 abans de sincronitzar o integrar. PR #240 manté incidència potencial de dispatch PACK i signatures GRUP diferents. **NO-GO** de merge fins a PHP runner real + T04/T05 MySQL + regressions per canal + CI concloent.
