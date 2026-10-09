@@ -84,6 +84,8 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('environment_not_production', $source);
         Assert::stringContainsString('core_preflight_script_present', $source);
+        Assert::stringContainsString('invoice_issue_preflight_present', $source);
+        Assert::stringContainsString('invoice_issue_preproduction_verifier_present', $source);
         Assert::stringContainsString('tests_runner_present', $source);
         Assert::stringContainsString('sif_database_connectivity', $source);
         Assert::stringContainsString('legacy_database_connectivity', $source);
