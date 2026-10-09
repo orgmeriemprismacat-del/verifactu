@@ -55,3 +55,9 @@ Per a cada candidat exigir conjunt complet: `ConnexioIntranet.php`, `ConnexioWeb
 - **B004:** preflight i verificador de UUID real, evidència sense dades sensibles, validació d'AEAT/QR/document postcommit.
 - **B005:** manifest per portal del commit realment desplegat, sense identificar `original/`, `codi-drive/` o `main` com a producció per suposició.
 - **B006:** revisar concurrència del guard comercial amb dades i índexs MySQL 8 en transaccions competidores i escenaris lifecycle legítims abans d'afirmar cobertura universal.
+
+## 5. Avanç de migració acotat posterior a la fotografia inicial
+
+A la branca `fix/uc-001-legacy-invoice-auth-origin-2026-10-09` s'ha afegit **únicament** `intranet/LegacyInvoiceMutationAuthorization.php`, amb control `Origin`/`Referer` fail-closed, i `intranet/tests/test-uc001-legacy-invoice-authorization.php`. La migració té una **diferència semàntica de seguretat justificada** respecte del blob `codi-drive@ecaa201...`; no equival a traslladar l'endpoint ni a activar-lo. Prova local PHP CLI 8.4.24: **13 pass/0 fail**, sintaxi vàlida i blob SHA dels dos fitxers contrastat. Vegeu [lot d'autorització](04-lot-autoritzacio-intranet-2026-10-09.md).
+
+**A001-10 després del lot:** helper `DOCUMENTAT + IMPLEMENTAT + PROVAT LOCALMENT`; servei AJAX/guard SIF `PENDENT` de migració integrada, autorització CSRF de sessió i E2E. L'estat de producció segueix `NO VERIFICAT`.
