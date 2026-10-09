@@ -1,6 +1,6 @@
 # Coordinació UC-111 amb Codex i altres xats — 09/10/2026
 
-**Branca exclusiva:** `feat/uc-111-secretary-outbox-post-projection-v2-2026-10-09` · **Base inicial:** `d0bb549aa1d7229ffcc230beca2d1e1fbc651431`. **Abast:** A111-03, encolament privat d'avisos de decisió de secretaria després de verificar la projecció SIF.
+**Branca exclusiva:** `feat/uc-111-secretary-outbox-post-projection-v2-2026-10-09` · **Base inicial:** `8a9053bb1f36d88d3956244d9228a31c0f818450`. **Abast:** A111-03, encolament privat d'avisos de decisió de secretaria després de verificar la projecció SIF.
 
 ## Fets i no duplicar
 
@@ -11,9 +11,9 @@
 
 ## Canvis nous en aquesta branca
 
-- Dos serveis interns a `sif/src/Service/`: `NovicePromotionSecretaryNotificationPlan` i `NovicePromotionSecretaryNotificationService`.
+- Planificador pur ja integrat a `main` via PR #326 i servei d'encolament (només en aquesta branca) a `sif/src/Service/`: `NovicePromotionSecretaryNotificationPlan` i `NovicePromotionSecretaryNotificationService`.
 - Reutilització del `NotificationOutboxRepository` existent; cap migració, cap nova cua ni SMTP.
-- Unitari i integració MySQL a `sif/tests/{Unit,Integration}/`, recollits automàticament pel runner de UC-111 pel prefix `NovicePromotion*`.
+- Unitari ja integrat a `main` per PR #326 i integració MySQL nova en aquesta branca, recollits automàticament pel runner de UC-111 pel prefix `NovicePromotion*`.
 - Fitxa/UML/QA nova a `documentacio/04-casos-us/UC-111/06-notificacions-post-projeccio-candidat-2026-10-09.md`.
 
 ## Evidències i límits
