@@ -497,6 +497,104 @@ final class CourseChangeCommandService
         }
     }
 
+    /**
+     * Persist the target reserved by the authenticated intranet adapter before
+     * any transfer, credit or refund is allowed to run. The adapter must read
+     * the inactive target row in the legacy DB and validate its SIF_EVENT
+     * marker, holder and destination. SIF cannot query that external DB here.
+     */
+    public function reserveTarget(array $actor, array $input): array
+    {
+        $resolved = $this->assertActor($actor, true);
+        $uuid = strtolower($this->required($input, 'uuid_event', 36));
+        $targetId = $this->positiveInt($input['target_enrollment_id'] ?? null);
+        $sourceId = $this->positiveInt($input['source_enrollment_id'] ?? null);
+        $targetCourse = $this->required($input, 'target_course', 180);
+        $projectionStatus = strtoupper(
+            $this->required($input, 'projection_status', 30)
+        );
+        if ($projectionStatus !== 'INACTIVE') {
+            throw SifException::conflict(
+                'Course-change target reservation must be inactive in the legacy database'
+            );
+        }
+        if ($targetId === $sourceId) {
+            throw SifException::conflict(
+                'Course-change source and target enrollment cannot be the same'
+            );
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $event = $this->events->findByUuid($this->db, $uuid, true);
+            if ($event === null) {
+                throw SifException::notFound(
+                    'Course change event not found for target reservation'
+                );
+            }
+
+            $status = strtoupper((string) $event['STATUS']);
+            if (!in_array($status, ['ECONOMIC_PENDING', 'ACADEMIC_PENDING'], true)
+                || (int) $event['SOURCE_ENROLLMENT_ID'] !== $sourceId
+                || !hash_equals((string) $event['TARGET_COURSE'], $targetCourse)
+            ) {
+                throw SifException::conflict(
+                    'Course-change target reservation does not match a pending confirmed event'
+                );
+            }
+
+            $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
+            if ($storedTarget > 0) {
+                if ($storedTarget !== $targetId) {
+                    throw SifException::conflict(
+                        'Course-change event is already reserved for another target enrollment'
+                    );
+                }
+                $this->db->commit();
+                return $this->statusResult($uuid, true);
+            }
+
+            $stmt = $this->db->prepare(
+                'UPDATE course_change_event
+                 SET TARGET_ENROLLMENT_ID = ?
+                 WHERE UUID_EVENT = ?
+                   AND TARGET_ENROLLMENT_ID IS NULL
+                   AND STATUS IN (\'ECONOMIC_PENDING\', \'ACADEMIC_PENDING\')'
+            );
+            $stmt->execute([$targetId, $uuid]);
+            if ($stmt->rowCount() !== 1) {
+                throw SifException::conflict(
+                    'Course-change target reservation could not be persisted'
+                );
+            }
+
+            $this->events->appendPhase(
+                $this->db,
+                $uuid,
+                'ACADEMIC',
+                'RESERVED',
+                [
+                    'source_enrollment_id' => $sourceId,
+                    'target_enrollment_id' => $targetId,
+                    'target_course' => $targetCourse,
+                    'projection_status' => 'INACTIVE',
+                    'verification_source' => 'INTRANET_LEGACY_DB',
+                    'reservation_verified_at' => (new \DateTimeImmutable())
+                        ->format(\DateTimeInterface::ATOM),
+                ],
+                $resolved['actor_id']
+            );
+
+            $this->db->commit();
+            return $this->statusResult($uuid, false);
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function completeEconomic(array $actor, array $input): array
     {
         $resolved = $this->assertActor($actor, true);
