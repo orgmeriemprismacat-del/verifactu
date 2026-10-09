@@ -119,3 +119,15 @@ No modificar els diagrames ACTUAL del handler que continua desconnectat. Fitxa 0
 | TAS-03E identificació d'índexs i tipus de camp | `Uc108LegacySchemaReadiness::evaluate()` | INSC_CURS, DATA_INSC, USUARI_MDL, índex únic cru i motor de taula | Bloqueja metadades incompletes o inconsistents | Només inspecció; **no acredita unicitat canònica** |
 
 Cap script nou executa INSERT/DDL. L'inventari sempre retorna NO_GO, fins i tot quan `schemaChecksPassed=true`. Fitxa: `08-inventari-esquema-legacy-readonly-2026-10-09.md`.
+
+
+## 10. Model de lectura SQL: estats i sortides de duplicat (09/10/2026)
+
+| Acció | Font i mètode | Consultes / dades | Evidència | Estat |
+|---|---|---|---|---|
+| TAS-03E validar tastet autoritatiu | `web/Uc108LegacyRegistrationReadModel::inspect` | `amigable` → `reptes`, `ESTAT=1`; codi client només comparat | SHA `570aa3a5f606f956f6e5158a5914d1f4bc5e5a5c` | Implementat, proves simulades; MySQL pendent |
+| TAS-03E comprovar registre previ | Mateix model de lectura | `inscripcions_reptes.CURS,DNI,INSC_CURS` amb normalització NIF, `LIMIT 2` per detectar ambigüitats | Test `b8cee255fa23890f96257fea69e4852e98e3d809`, 34/34; statements tancats en falles | Implementat, SQL mock provat; concurrència/DDL NO |
+| TAS-03E inserir si absent | **No implementat** | `CANDIDATE_UNVERIFIED` no és un INSERT ni un GO | Gate documentat, fitxa 09 | PENDENT |
+| TAS-03F lliurament i mailing | **No implementat** | Outbox, SMTP, baixa UC-125, tokens | Sense evidència d'entorn | PENDENT |
+
+No traslladar la consulta al handler de `codi-drive/` sense corregir B01/B03 i desplegar gates MySQL/connexió real.
