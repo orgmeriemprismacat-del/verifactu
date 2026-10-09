@@ -8,6 +8,7 @@ on:
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Service/InternalRectificationScopeResolver.php"
       - "sif/src/Service/FiscalCorrectionDecisionGuard.php"
+      - "sif/src/Service/FiscalCorrectionClassifier.php"
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
       - "sif/src/Service/FiscalCorrectionSource*.php"
       - "sif/src/Service/InternalFiscalCorrectionScopeResolver.php"
@@ -19,6 +20,9 @@ on:
       - "sif/src/Repository/RectificationRepository.php"
       - "sif/src/Repository/DocumentJobRepository.php"
       - "sif/src/Repository/FiscalCorrectionDecisionRepository.php"
+      - "sif/public/api/factures/classify-correction.php"
+      - "sif/tests/Integration/FiscalCorrectionClassifierTest.php"
+      - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/src/Repository/InvoiceReadRepository.php"
       - "sif/src/Repository/ManualPaymentInvoiceRepository.php"
       - "sif/src/Repository/SifAuditEventRepository.php"
@@ -100,6 +104,7 @@ jobs:
           php -l sif/src/Service/ManualRectificationService.php
           php -l sif/src/Service/AeatRectificationMapper.php
           php -l sif/src/Service/InternalRectificationScopeResolver.php
+          php -l sif/src/Service/FiscalCorrectionClassifier.php
           php -l sif/src/Service/FiscalCorrectionDecisionGuard.php
           php -l sif/src/Service/FiscalCorrectionDecisionResolver.php
           php -l sif/src/Service/InternalFiscalCorrectionScopeResolver.php
@@ -129,6 +134,11 @@ jobs:
           php -l sif/tests/Integration/ManualRectificationAeatMappingTest.php
           php -l sif/tests/Integration/ManualRectificationConcurrencyTest.php
           php -l sif/tests/Support/ConcurrentRectificationWorker.php
+          php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
+          php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
+          php -l sif/public/api/factures/classify-correction.php
+          php -l sif/src/Repository/FiscalCorrectionDecisionRepository.php
+          php -l sif/config/sif.php
           php -l sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php
           php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
           php -l sif/tests/run-uc074-scope-unit.php
