@@ -12,7 +12,7 @@ final class PackPaymentGateTest
     {
         $checkout = \PackPaymentGate::authorizeRows(
             $this->rows(),
-            ['importPagare' => '210.00'],
+            ['importPagare' => '210.00', 'dni' => '12345678Z'],
             910
         );
 
@@ -28,12 +28,42 @@ final class PackPaymentGateTest
         Assert::same('25.00', $checkout['snapshot']['items'][1]['inscription']['DESC_PCT']);
     }
 
+    public function testRequiresPayerDocumentMatchingPersistedPackIdentity(): void
+    {
+        Assert::throws(\RuntimeException::class, function (): void {
+            \PackPaymentGate::authorizeRows(
+                $this->rows(),
+                ['importPagare' => '210.00'],
+                910
+            );
+        });
+
+        Assert::throws(\RuntimeException::class, function (): void {
+            \PackPaymentGate::authorizeRows(
+                $this->rows(),
+                ['importPagare' => '210.00', 'dni' => '87654321X'],
+                910
+            );
+        });
+    }
+
+    public function testPayerDocumentComparisonNormalizesSeparatorsAndCase(): void
+    {
+        $checkout = \PackPaymentGate::authorizeRows(
+            $this->rows(),
+            ['importPagare' => '210.00', 'dni' => '12.345.678-z'],
+            910
+        );
+
+        Assert::same(910, $checkout['idpag']);
+    }
+
     public function testRejectsPartialAmountInEcommercePackCheckout(): void
     {
         Assert::throws(\RuntimeException::class, function (): void {
             \PackPaymentGate::authorizeRows(
                 $this->rows(),
-                ['importPagare' => '100.00'],
+                ['importPagare' => '100.00', 'dni' => '12345678Z'],
                 910
             );
         });
@@ -47,7 +77,7 @@ final class PackPaymentGateTest
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
             \PackPaymentGate::authorizeRows(
                 $rows,
-                ['importPagare' => '190.00'],
+                ['importPagare' => '190.00', 'dni' => '12345678Z'],
                 910
             );
         });
@@ -65,7 +95,7 @@ final class PackPaymentGateTest
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
             \PackPaymentGate::authorizeRows(
                 $rows,
-                ['importPagare' => '210.00'],
+                ['importPagare' => '210.00', 'dni' => '12345678Z'],
                 910
             );
         });
@@ -77,7 +107,7 @@ final class PackPaymentGateTest
         $rows[1]['OBSERVACIONS'] = str_replace('PACK|77', 'PACK|78', $rows[1]['OBSERVACIONS']);
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
     }
 
@@ -87,14 +117,14 @@ final class PackPaymentGateTest
         $rows[1]['OBSERVACIONS'] = str_replace('PACK_ORDINAL|2', 'PACK_ORDINAL|1', $rows[1]['OBSERVACIONS']);
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
 
         $rows = $this->rows();
         $rows[1]['OBSERVACIONS'] = str_replace('PACK_ORDINAL|2', 'PACK_ORDINAL|3', $rows[1]['OBSERVACIONS']);
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
     }
 
@@ -104,7 +134,7 @@ final class PackPaymentGateTest
         $rows[1]['DNI'] = '87654321X';
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
     }
 
@@ -114,7 +144,7 @@ final class PackPaymentGateTest
         $rows[1]['ADRECA'] = 'Carrer Diferent 99';
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
     }
 
@@ -128,7 +158,7 @@ final class PackPaymentGateTest
         );
 
         Assert::throws(\RuntimeException::class, function () use ($rows): void {
-            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00'], 910);
+            \PackPaymentGate::authorizeRows($rows, ['importPagare' => '210.00', 'dni' => '12345678Z'], 910);
         });
     }
 

@@ -229,6 +229,19 @@ final class PackPaymentGate
             $fraccionat = $fraccionat || ((int) ($row['FRACCIONAT'] ?? 0) === 1);
         }
 
+        $providedDocument = self::normalizeDocument(
+            (string) ($post['dni'] ?? '')
+        );
+        $expectedDocument = self::normalizeDocument(
+            (string) ($billing['nif'] ?? '')
+        );
+        if ($providedDocument === ''
+            || $expectedDocument === ''
+            || !hash_equals($expectedDocument, $providedDocument)
+        ) {
+            throw new RuntimeException('PACK_PAYMENT_IDENTITY_MISMATCH');
+        }
+
         ksort($ordinals);
         $expectedOrdinal = 1;
         foreach (array_keys($ordinals) as $ordinal) {
@@ -296,6 +309,14 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         return (int) $raw;
+    }
+
+    private static function normalizeDocument(string $value): string
+    {
+        $normalized = strtoupper(trim($value));
+        $normalized = preg_replace('/[^A-Z0-9]/', '', $normalized);
+
+        return is_string($normalized) ? $normalized : '';
     }
 
     private static function cents(string $value): int
