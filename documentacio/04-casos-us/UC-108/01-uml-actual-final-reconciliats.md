@@ -257,3 +257,8 @@ La classe DESENVOLUPADA `Uc108LegacySchemaReadiness` no participa en el flux de 
 ## 15. Model SQL de consulta P-TAS-03, sense cutover (09/10/2026)
 
 Nova classe DESENVOLUPADA `web/Uc108LegacyRegistrationReadModel.php`: `inspect(db, command)` resol `amigable.URL`, `reptes.ID_URL/ESTAT=1` i `inscripcions_reptes` amb statements preparats, sense INSERT ni mailing. Distingeix `INSC_CURS=1` com a duplicat actiu i `0` com a revisió pendent; absència de registre retorna `CANDIDATE_UNVERIFIED`, **mai** autorització. Els diagrames de classes i seqüència FINAL estan a fitxa 09. No s'ha connectat amb `Uc108AtomicEnrollment`, ni amb el handler PHP actual. Original i producció no verificats.
+
+
+## 16. Integració segura, aïllada, del recheck dins de lock (09/10/2026)
+
+Nou `Uc108EnrollmentReadCoordinator::inspect(db,command)` a `web/`. Consulta `Uc108LegacyRegistrationReadModel` primer sense lock per resoldre el curs servidor; si no hi ha coincidències, executa `Uc108AtomicEnrollment::run`, revalida tastet i duplicitat amb la mateixa connexió mentre manté GET_LOCK/TX i retorna una decisió tipificada `writeAllowed=false`. La classe és DESENVOLUPADA, no cridada pel handler actual; la seqüència ACTUAL de `codi-drive/` continua defectuosa. UML classes + seqüència + activitats: fitxa `10-revalidacio-transaccional-doble-lectura-2026-10-09.md`. Els estats inesperats i el canvi de curs passen a revisió, no a alta.
