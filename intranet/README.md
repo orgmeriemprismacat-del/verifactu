@@ -62,3 +62,9 @@ bash intranet/tests/run-uc001-boundary.sh
 ## UC-001 · Lot 7: resposta de cerca SIF incompleta no autoritza mutació
 
 El guard compartit ara requereix els quatre camps reals `ok`, `results`, `count`, `has_more` després de rebre HTTP 2xx: `count` enter igual al nombre de resultats i `has_more` booleà explícit. La manca de metadades o inconsistències provoca 503; una factura coberta continua en 409. El test `test-uc001-sif-boundary.php` incorpora 10 casos dirigits nous i actualitza les fixtures de cobertura. **Encara no s'ha executat en aquest lot la suite completa ni s'ha desplegat**; la consulta per si sola no fa transaccional el writer llegat. [Dossier 10](../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md).
+
+## UC-001 · Lot 8: retirada preparada dels dos AJAX de factura, sense deploy
+
+`ajax/alumnes/guardarDadesFactura_Factures.php` i `ajax/alumnes/anularFactura_Factures.php` són **noves versions 410** que no inclouen `Intranet.php`, no contacten MySQL/SIF i no executen cap writer. La protecció bloqueja l'operació obsoleta si els fitxers substitueixen les rutes realment; **NO s'han desplegat ni s'ha substituït el consumidor**. Contracte `ok=false`, `error_code=LEGACY_INVOICE_MUTATION_RETIRED`, `action`, `mutation_performed=false`. Tests `bash intranet/tests/run-uc001-legacy-tombstones.sh` amb **6/6 PASS en PHP CLI local** (GET/POST/PUT cadascun), SHA Git comprovats; no HTTP real ni MySQL.
+
+**PROHIBIT DESPLEGAR EL LOT AÏLLAT:** les crides residuals dels JS d'`alumnes-factura.php` i `alumnes-mostrar-alumne.php`, el flux de rectificació UC-005/UC-074 i consultes UC-007 necessiten tall coordinat. El 410 pot impedir accions operatives legítimes si no s'ha habilitat el nou flux. [Dossier/porta d'acceptació](../documentacio/04-casos-us/UC-001/11-tall-endpoints-legacy-http410-2026-10-09.md). Es confirma ara `original/intranet/Intranet.php` existent (blob `1d7ff...`), sense modificar-lo.

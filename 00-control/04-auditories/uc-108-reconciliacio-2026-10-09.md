@@ -61,3 +61,8 @@ La promoció de #319 contenia una hipòtesi incorrecta: acceptava només `/inscr
 ## Tall preflight real MySQL preparat (09/10/2026)
 
 Branca `audit/uc-108-legacy-schema-readiness-2026-10-09` sobre main@89e3341338cf867b220754b5c4e20081ab60bf1a. `web/Uc108LegacySchemaReadiness.php` SHA `b93f51a416f1f1831a58aa8de291ef18d4ca7260`, `web/tools/uc108_schema_inventory.php` SHA `bb4e8bf6db219ef27c31ccbfeae196cdf59ce193`, test `web/tests/uc108_schema_readiness_test.php` SHA `166fc86fd3246a80d6aeab1a381b744fc1ba09f1`. 3/3 lints PHP 8.4 i **13/13** tests simulats. L'eina refusa execució sense ACK=READ_ONLY i/o configuració DB, consultes només INFORMATION_SCHEMA, no dades de persones/DDL. Runner UC-108 ampliat. **No** s'ha connectat a BD real. Semàfor NO-GO fins a DDL i índexs acreditats, adapter SQL, concurrència i política UC-125/SMTP. Referència: fitxa 08.
+
+
+## Tall de consulta legacy i decisions de duplicat (09/10/2026)
+
+Branca `audit/uc-108-legacy-read-model-2026-10-09` sobre `main@36d26dcdb73bcf325120bfd16884cb4f02a84349`. Implementada classe desconnectada `web/Uc108LegacyRegistrationReadModel.php` (SHA Git `570aa3a5f606f956f6e5158a5914d1f4bc5e5a5c`) i test `web/tests/uc108_legacy_registration_read_model_test.php` (`b8cee255fa23890f96257fea69e4852e98e3d809`). Reproduït PHP 8.4 local amb `Uc108Validation.php` de `main` byte-a-byte (SHA `bc2498fedd8b64c8707b3333ac4c285fb61e7487`): 2/2 lints i **34/34 PASS**. Consultes `amigable`, `reptes`, `inscripcions_reptes`, només SELECT, parametritzades, resultats fail-closed; cap INSERT, SMTP o HTTP. Fitxa `documentacio/04-casos-us/UC-108/09-read-model-consultes-i-idempotencia-2026-10-09.md`. **No** s'han executat MySQL/CI/E2E; `CANDIDATE_UNVERIFIED` no autoritza alta. `original/`, `codi-drive/`, `sif/` intactes.

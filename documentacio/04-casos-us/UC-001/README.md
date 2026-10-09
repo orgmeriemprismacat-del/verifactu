@@ -13,6 +13,7 @@
 - [08 — Cinquè lot: writers profunds, concurrència G-003 i nou gate estàtic](08-writers-concurrencia-i-gate-2026-10-09.md)
 - [09 — Sisè lot: flag del guard SIF fail-closed i regressions](09-guard-configuracio-fail-closed-2026-10-09.md)
 - [10 — Setè lot: coherència del contracte count/has_more del guard SIF](10-g013-contracte-resposta-sif-2026-10-09.md)
+- [11 — Vuitè lot: retirada preparada dels dos endpoints llegats (HTTP 410)](11-tall-endpoints-legacy-http410-2026-10-09.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -33,3 +34,5 @@
 **Lot 6 (09/10):** el guard SIF invocat ja no retorna silenciosament amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0`/absent/invàlida: 503 als tres mutadors. Suite existent actualitzada: **28/28 PASS** local amb client stub, SHA exactes contrastats. Component desenvolupat **encara sense endpoints integrats**; G-003/G-010/G-011, HTTP, MySQL i producció continuen NO-GO.
 
 **Lot 7 (09/10):** G-013: el guard SIF ja exigeix `count` enter coherent amb `results` i `has_more` booleà obligatori; respostes incompletes/contradictòries donen 503. Suite de casos de resposta ampliada (10 negatius/positius nous), encara sense execució PHP/MySQL/HTTP del HEAD. No hi ha AJAX ni JS migrats; G-003/G-010/G-011 oberts i producció NO VERIFICADA.
+
+**Lot 8 (09/10):** ja consta `original/intranet/Intranet.php` al repositori: es comparen per fi els writers profunds originals (línies 14811 i 14931) amb el desenvolupament. Preparats dos tombstones independents en `intranet/ajax/alumnes/`, HTTP 410 per GET/POST/PUT, sense BD/SIF/invocació d'escriptura; test PHP CLI local 6/6, sintaxi i SHA blobs contrastats. **NO DESPLEGAR sols**: faltaria adaptar UI/JS i flux de rectificació SIF, validar MySQL/HTTP/PREPROD i acceptació conjunta UC-001/005/007. Ni una PR 410 no tanca G-003 ni acredita producció.

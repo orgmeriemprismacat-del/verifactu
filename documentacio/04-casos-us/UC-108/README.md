@@ -33,3 +33,6 @@
 
 
 9. 08-inventari-esquema-legacy-readonly-2026-10-09.md — eina CLI read-only de metadades MySQL, 13/13 tests, sense connexió real executada. Necessita usuari MySQL de només lectura, procedència i evidència per continuar el SQL adapter. 
+
+
+10. `09-read-model-consultes-i-idempotencia-2026-10-09.md` — tres consultes SQL legacy de lectura, model de decisions conservador per INSC_CURS, 34 proves en PHP 8.4 amb fake DB. `CANDIDATE_UNVERIFIED` no autoritza cap alta.
