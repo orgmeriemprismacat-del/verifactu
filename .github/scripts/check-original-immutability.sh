@@ -22,8 +22,18 @@ added=0
 while IFS= read -r -d '' status && IFS= read -r -d '' path; do
   case "$status" in
     A)
-      echo "NOU ORIGINAL: $path (requereix revisió de procedència i secrets)"
-      added=$((added + 1))
+      # Control només per nom/ruta, no és un escaneig del contingut ni de l'historial.
+      # Evita que un git add -f ignori els patrons .gitignore per a secrets evidents.
+      case "${path,,}" in
+        */client_secret*.json|*/credentials*.json|*/service-account*.json|*/service_account*.json|*/oauth*secret*.json|*/.env|*/.env.*|*.p12|*.pfx|*.pem|*.key)
+          echo "BLOQUEJAT: alta de fitxer amb nom potencialment sensible a original/ (no mostrar contingut)" >&2
+          blocked=$((blocked + 1))
+          ;;
+        *)
+          echo "NOU ORIGINAL: $path (requereix revisió de procedència i secrets)"
+          added=$((added + 1))
+          ;;
+      esac
       ;;
     *)
       echo "BLOQUEJAT ($status): $path" >&2
@@ -33,7 +43,7 @@ while IFS= read -r -d '' status && IFS= read -r -d '' path; do
 done < <(git diff --name-status -z --no-renames "$base" "$head" -- 'original/')
 
 if (( blocked > 0 )); then
-  echo "ERROR: $blocked fitxer(s) d'original/ modificats, eliminats o substituïts." >&2
+  echo "ERROR: $blocked canvi(s) prohibits a original/ (modificació, eliminació o alta amb nom sensible)." >&2
   exit 1
 fi
 

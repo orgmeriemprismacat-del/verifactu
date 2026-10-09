@@ -9,6 +9,10 @@ on:
       - "sif/src/Service/InternalRectificationScopeResolver.php"
       - "sif/src/Service/FiscalCorrectionDecisionGuard.php"
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
+      - "sif/src/Service/FiscalCorrectionSource*.php"
+      - "sif/src/Service/RectificationSourceAeat*.php"
+      - "sif/src/Service/InternalFiscalCorrectionScopeResolver.php"
+      - "sif/src/Service/FiscalRectificationTypeCompatibility.php"
       - "sif/src/Service/InvoiceQueryService.php"
       - "sif/src/Service/RectificationDecisionFingerprint.php"
       - "sif/src/Service/RectificationCommandService.php"
@@ -39,6 +43,14 @@ on:
       - "sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
+      - "sif/tests/Unit/FiscalCorrectionSource*Test.php"
+      - "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php"
+      - "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php"
+      - "sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php"
+      - "sif/tests/run-uc005-aeat-source-unit.php"
+      - "sif/tests/run-uc074-scope-unit.php"
+      - "sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php"
+      - "sif/tests/run-uc005-fiscal-guards-unit.php"
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
       - "sif/tests/run-uc005-tests.php"
@@ -94,6 +106,12 @@ jobs:
           php -l sif/src/Service/InternalRectificationScopeResolver.php
           php -l sif/src/Service/FiscalCorrectionDecisionGuard.php
           php -l sif/src/Service/FiscalCorrectionDecisionResolver.php
+          php -l sif/src/Service/InternalFiscalCorrectionScopeResolver.php
+          php -l sif/src/Service/FiscalCorrectionSourceGuard.php
+          php -l sif/src/Service/RectificationSourceAeatStatePolicy.php
+          php -l sif/src/Service/RectificationSourceAeatSendGuard.php
+          php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
+          php -l sif/src/Service/FiscalRectificationTypeCompatibility.php
           php -l sif/src/Service/InvoiceQueryService.php
           php -l sif/src/Service/RectificationDecisionFingerprint.php
           php -l sif/src/Service/RectificationCommandService.php
@@ -118,7 +136,25 @@ jobs:
           php -l sif/tests/Integration/ManualRectificationConcurrencyTest.php
           php -l sif/tests/Support/ConcurrentRectificationWorker.php
           php -l sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php
+          php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
+          php -l sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php
+          php -l sif/tests/Integration/RectificationSourceAeatSendGuardTest.php
+          php -l sif/tests/run-uc005-aeat-source-unit.php
+          php -l sif/tests/run-uc074-scope-unit.php
+          php -l sif/tests/Unit/FiscalCorrectionSourceGuardTest.php
+          php -l sif/tests/Unit/FiscalCorrectionSourceFingerprintTest.php
+          php -l sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php
+          php -l sif/tests/run-uc005-fiscal-guards-unit.php
           php -l sif/tests/run-uc005-tests.php
+
+      - name: UC-005 fiscal guard unit suite (no MySQL)
+        run: php sif/tests/run-uc005-fiscal-guards-unit.php
+
+      - name: UC-074 human role scope unit suite (no MySQL)
+        run: php sif/tests/run-uc074-scope-unit.php
+
+      - name: UC-005 pure AEAT source checks (no MySQL)
+        run: php sif/tests/run-uc005-aeat-source-unit.php
 
       - name: UC-005 isolated MySQL suite
         run: php sif/tests/run-uc005-tests.php

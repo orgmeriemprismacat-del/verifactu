@@ -35,9 +35,9 @@ try {
 		$prisma = new Mail();
 		$subject="[Sol·licitud de subscripció] núm.".$timestamp;
 		$prisma->addSubject($subject);
-		$prisma->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", $correu);
+		$prisma->addHeaders("Atenció a l'usuari", "atencio.usuari@formacio.prisma.cat", $correu);
 		// $prisma->addTo('PrisMa Secretaria <suport.informatic@prisma.cat>');
-		$prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@prisma.cat>');
+		$prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@formacio.prisma.cat>');
 		$missatge ="<p>".$correu."</p>";
 		$prisma->addMissatge($missatge);
 		$prisma->sendMessage();
@@ -45,7 +45,7 @@ try {
 		$alumne = new Mail();
 		$subject="Confirmació subscripció butlletí PrisMa";
 		$alumne->addSubject($subject);
-		$alumne->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", "atencio.usuari@prisma.cat");
+		$alumne->addHeaders("Atenció a l'usuari", "atencio.usuari@formacio.prisma.cat", "atencio.usuari@formacio.prisma.cat");
 		$alumne->addTo($correu);
 		$missatge ="
 		<p>Hola,</p><p>Hem rebut una sol&middot;licitud de subscripció al nostre butlletí electrònic per a l'adreça de correu electrònic <strong>".$correu."</strong>.</p>

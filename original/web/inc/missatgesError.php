@@ -20,7 +20,7 @@ function missatgeError( $codiError ) {
 	$mailError->addMissatge("<p><strong>Error</strong> ".$codiError."</p> <p><strong>Url</strong>: ".$linkPage."</p>");
 	$mailError->sendMessage();
 	if ( strpos($linkPage, "documents") !== false ) {
-		$mailError->addTo('webmaster@prisma.cat');
+		$mailError->addTo('webmaster@formacio.prisma.cat');
 		$mailError->sendMessage();
 	}
 

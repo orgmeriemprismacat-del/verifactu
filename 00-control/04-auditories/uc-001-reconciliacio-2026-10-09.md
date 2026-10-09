@@ -1,0 +1,72 @@
+# UC-001 · Registre de reconciliació i portes de lliurament — 2026-10-09
+
+**Baseline d'inspecció:** `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`.
+**Branca:** `audit/uc-001-canonical-reconcile-2026-10-09`.
+**Font canònica en elaboració:** `documentacio/04-casos-us/UC-001/`.
+**Classificació:** AUDITORIA DOCUMENTAL ACTUALITZADA / CORE IMPLEMENTAT / TESTS DEL HEAD NO EXECUTATS / PROD NO VERIFICADA / NO-GO DE PRODUCCIÓ.
+
+## Decisions
+
+- `original/` immutable: cap fitxer alterat.
+- `codi-drive/` resta contrast/procedència, no és prova de producció i no es promociona indiscriminadament.
+- `sif/` es manté al lloc. No duplicar serveis, repositoris ni scripts.
+- `web/`, `intranet/`, `intranet-alumne/` i `intranet-tutor/`: no copiar candidats fins diff semàntic, dependències, proves i contractes d'UC compartides.
+- `documentacio-pendent-validacio/` és història, no sobreescriure ni interpretar com a estat actual.
+- `documentacio/04-casos-us/UC-001/` centralitza fitxa, inventari, matriu de traçabilitat, UML i evidències amb les limitacions expressades.
+
+## PR ja contrastades
+
+| PR | Estat de GitHub verificat | Decisió |
+| --- | --- | --- |
+| #145, #178 | merged | Nucli i invariants ja integrats; no tornar a implementar |
+| #207 (F-112) | merged | Mapper AEAT únic |
+| #225 (F-114) | merged | Guard de cobertura parcial quan hi ha `uuid_operation` |
+| #226 (F-115) | merged | Gate de cutover; activació real NO VERIFICADA |
+| #228 (F-116) | merged | Eina read-only; execució E2E pendent |
+| #244 (F-107) | merged | Any fiscal separat de l'acadèmic |
+| #220 | closed, not merged | Supersedida per #244 |
+| #229 | open, draft i divergent; compare main: ahead 319 / behind 176 | **NO MERGE**, conté molts canvis fora de l'àmbit |
+
+## Evidències i bloquejos
+
+- `InvoiceService::issueInvoice` i els repositoris/mappers inspeccionats a `main@3951b6a`: implementació observable en Git, no runtime de producció.
+- `original/intranet/js/alumnes-factura.js` vs `codi-drive/intranet-actual/js/alumnes-factura.js`: SHA diferents, 755 vs 1266 línies; consumidors UC-005/007.
+- `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` i `anularFactura_Factures.php` difereixen de les còpies desenvolupades que afegeixen guards; encara **NO PROMOGUTS** a `intranet/`.
+- GitHub Actions: run `37870888932` a main (UC-111) i `37808056050` a #229 (SIF PHP MySQL) fallen amb `steps: []`; no consta execució d'una suite UC-001 al head actual.
+- Falten MySQL 8 real, concurrència/lifecycle, rutes i permisos de preproducció, manifest de deploy, evidència d'AEAT i QR/PDF, promoció segura d'UI, i acceptació formal.
+- No fer servir una PR documental per autoritzar funcionalitat o desplegament.
+
+## Propera porta per a UC-001
+
+La PR de documentació només és integrable després de revisar que el diff afegeix únicament documentació pròpia, que els enllaços interns resolen, que els diagrames tenen sintaxi/render correcte i que no hi ha conflictes amb main. Aquest gate documental és **separat** del gate de funcionalitat SIF i PREPROD.
+
+**Referència de detall:** `documentacio/04-casos-us/UC-001/README.md`.
+
+## Lot 4 — 09/10/2026, branca CSRF pròpia
+
+- Base `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`, branca `fix/uc-001-session-csrf-preparation-2026-10-09`.
+- Nou helper de sessió `intranet/IntranetMutationCsrf.php` i test `intranet/tests/test-uc001-intranet-mutation-csrf.php`; 17/17 **PASS locals** PHP 8.4.24 + `php -l` correcte; blobs Git `6eba1e1...` i `61646c9...` contrastats.
+- Runner UC-001 actualitzat; documentació canònica `07-csrf-preparacio-i-integracio-2026-10-09.md`, enllaçada des de matriu/UML/gates.
+- **Cap endpoint PHP AJAX ni JS, original, codi-drive o SIF modificat**. La correcció és preparatòria, no activa. G-001/G-002 de punta a punta i G-003 TOCTOU continuen oberts.
+- CI observat: run `37875757277` sobre main, job `uc111-tests` amb zero passos, `runner_name` buit i failure; l'origen infra/runner encara no verificat. Test MySQL i E2E sense executar.
+- **Decisió:** només PR petita de helper inert; no fusionar #229 ni activar cutover. Revalidar comparació amb main, CI i compatibilitat dels components compartits abans de merge; PROD NO VERIFICADA.
+
+## Lot 5 — G-003, numeració i retorns (09/10/2026)
+
+- Inspecció de `codi-drive/intranet-actual/Intranet.php` íntegre, blob `daf685915414f923cec6becf07a20b127d52ee2f` (editor 15024–15044; anul·lació 15144–15406), i de `ConnexioWeb.php` blob `052103d697b65c2836695a35acfb3344ad756d9f`.
+- **NO-GO confirmat per al codi DESENVOLUPAT**: manca de transacció explícita als dos writers, segon `ConnexioWeb` per PACK/GRUP, numeració `SELECT ordre` + 1 i no idempotència durable local; més absència CSRF als dos endpoints. Guards SIF presents; producció **NO VERIFICADA**.
+- Nous riscos G-010 (ordre rectificatiu sota cursa) i G-011 (doble anul·lació/doble retorn) com a **riscos**, no incidents observats.
+- Fitxers nous `intranet/tests/Uc001LegacyWriterStaticAudit.php`, `check-uc001-legacy-writer-gate.php` i `test-uc001-legacy-writer-static-audit.php`; prova PHP CLI local 15/15 fixtures, gate exit 2 per insegur i exit 3 per aparentment net (mai exit 0). Runner ampliat amb el test unitari, **no** amb gate de release deliberadament fallit.
+- Dossier nou [08](../../documentacio/04-casos-us/UC-001/08-writers-concurrencia-i-gate-2026-10-09.md). No canviar `original/`, `codi-drive/`, `sif/`, AJAX, JS, cap altre UC ni producció.
+
+## Lot 6 · G-012, la flag de mutació SIF ja no és un bypass (09/10/2026)
+
+- `intranet/SifLegacyInvoiceMutationGuard.php`: abans `return` amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` a 0/absent; ara l'invocació d'una de les tres entrades mutadores activa `assertProtectionEnabled()` i **falla 503**. Abans d'activar qualsevol ruta, cal seguir exigint `SIF_UC007_QUERY_ENABLED=1` i controls reals. Referència a [09 — flag fail-closed](../../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
+- Tests existents actualitzats: `intranet/tests/test-uc001-sif-boundary.php` 28/28 PASS en PHP 8.4.24 local amb stub HTTP; `php -l` correcte i blob SHA idèntic al GitHub. Cap test MySQL, SIF remot, CI, PREPROD ni desplegament. Atenció a UCs compartides (002/005/007) i a les rutes que no invoquen el guard.
+- **NO-GO continua:** G-003/G-010/G-011 de transacció, numeració, doble abonament; endpoints/JS i CSRF encara pendents; producció NO VERIFICADA. No s'han tocat `original/`, `codi-drive/`, `sif/` ni cap endpoint.
+
+## Lot 7 · G-013 completitud de la resposta UC-007 (09/10/2026)
+
+- `SifLegacyInvoiceMutationGuard::hasSifInvoice` ja no pot interpretar `ok=true + results=[]` sense `count` o `has_more` com una consulta de cobertura completa. Exigeix `count` enter i coherent amb `results`, `has_more` booleà explícit, i manté 503 a contractes ambigus i 409 quan s'identifica cobertura.
+- Client `SifInternalApiClient.php` i productor `sif/src/Service/InvoiceQueryService.php` contrastats: aquest últim retorna els camps requerits sense cap canvi. Test de frontera ampliat amb 10 casos i tres fixtures de resultats positius rectificades; execució PHP i HTTP/MySQL del HEAD **pendent**.
+- Dossier canònic [lot 7](../../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md). G-003/G-010/G-011 continuen oberts, i tampoc hi ha integració d'AJAX/CSRF ni deploy; producció NO VERIFICADA.

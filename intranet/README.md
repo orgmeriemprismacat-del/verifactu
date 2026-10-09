@@ -1,0 +1,64 @@
+# Adaptacions de la intranet principal
+
+**ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
+
+Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
+
+## Primer bloc: UC-002 — retirades de dos mutadors GET
+
+Els fitxers següents són `HTTP 410 Gone` autònoms que **no requereixen cap classe, BD, sessió ni include**:
+
+- `ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php`
+- `ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php`
+
+Cada fitxer és còpia bit a bit (mateix SHA de blob) del **canvi desenvolupat** a la branca `fix/uc-002-payment-workspace-cutover-2026-10-08` / PR #242. A la còpia de `main` els mateixos noms encara són mutadors legacy per `GET`. **No** s'ha alterat aquella còpia ni l'original.
+
+Els endpoints no substitueixen per si sols el workspace de pagaments; faltaria integrar la pantalla, JS, token CSRF, autorització i contracte SIF, així com confirmar els consumidors dels endpoints antics.
+
+## Bloqueig de cutover identificat (UC-002)
+
+**NO_GO de desplegament** mentre no s'hagi substituït el consumidor `codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js` (referenciat per `alumnes-mostrar-alumne.php`) que fa `GET` als dos endpoints des del modal, amb operacions `save` i `save-send`. També hi ha còpies `.min.js` i `-prova.js` que requereixen delimitació d'ús.
+
+[Traçabilitat exacta de pàgina, funcions i línies](../documentacio/04-casos-us/UC-002/01-consumidors-get-pagaments-2026-10-09.md). No n'hi ha prou amb mostrar 410: cal garantir la substitució del flux i que la notificació legítima no desapareix ni es duplica.
+
+## Prova local reproduïble
+
+```bash
+bash intranet/tests/run-uc002-tombstones.sh
+```
+
+Fa `php -l` sobre tots dos fitxers i els invoca amb mètodes GET/POST simulats en PHP CLI, comprovant `http_response_code() = 410`, resposta JSON amb `ok=false`, `mutation_performed=false` i ruta del nou workspace. No executa SQL, correus ni pagaments.
+
+**Límit:** una prova CLI no certifica la configuració Apache/nginx, rewrites, permisos, consumidors JS ni funcionalitat E2E amb BD i SIF. No publicar aquests fitxers en un servidor sense planificació del cutover i proves de regressió.
+
+## Referència de procedència i estat
+
+- [Matriu de procedència, SHA, proves i bloquejos](../00-control/03-inventaris/uc002-tombstones-intranet-2026-10-09.md).
+- [Auditoria documental UC-002](../documentacio/04-casos-us/UC-002/00-auditoria-baseline-cobrament-2026-10-09.md).
+- [PR original de la correcció #242](https://github.com/orgmeriemprismacat-del/verifactu/pull/242).
+
+Aquests fitxers són **IMPLEMENTATS A BRANCA / VALIDATS EN PROVA LOCAL AÏLLADA**. L'estat de producció és **PENDENT**; `main` no acredita el desplegament real. Cap usuari final els hauria d'utilitzar com a prova que ja s'ha retirat la mutació legacy.
+
+## Segon bloc compartit: UC-001 — frontera SIF de factures
+
+S'han incorporat a `intranet/` `LegacyInvoiceMutationAuthorization.php` (PR #281), `SifAuthenticatedActor.php`, `SifInternalApiClient.php` i `SifLegacyInvoiceMutationGuard.php`. Són components compartits i **no tenen encara endpoints migrats que els consumeixin**. Les classes d'actor i client són còpies bit a bit del desenvolupament de `codi-drive/`; el guard nou exigeix contracte de resposta SIF `ok=true` per no permetre una mutació llegada amb una resposta ambigua. **No desplegar aquesta carpeta com una intranet funcional.**
+
+Tests locals acotats:
+
+```bash
+bash intranet/tests/run-uc001-boundary.sh
+```
+
+**Evidència i límit:** [lot 2 UC-001](../documentacio/04-casos-us/UC-001/05-frontera-compartida-intranet-sif-2026-10-09.md). 36 proves unitàries locals (amb fake de client SIF), sense HTTP, MySQL ni validació del client real; cal executar-les en còpia completa abans d'activar-los. El cutover dels AJAX de factures i dels clients UC-005/007 segueix **NO-GO**.
+
+## Tercer bloc preparatori: UC-001 — CSRF de sessió (encara sense endpoints)
+
+`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 17/17 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
+
+## UC-001 · Enduriment posterior del guard SIF (lot 6, 09/10)
+
+`SifLegacyInvoiceMutationGuard` **ja no és un bypass silenciós** quan `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` no està activada: `assertLegacyMutationAllowed`, `assertLegacyEnrollmentAllowed` i `assertLegacyRelationAllowed` retornen error **503**. Si la protecció està activada però UC-007 no, també 503; si SIF demostra cobertura, 409. És un canvi del **codi preparat**, no dels servidors desplegats. `test-uc001-sif-boundary.php` actualitzat: **28/28 casos locals PHP 8.4.24 amb client stub**, SHA PHP exactes comprovats, sense HTTP ni MySQL. El canvi altera intencionadament la semàntica de la flag 0 per a futurs consumidors: revisar regressions UC-002/005/007 abans de cutover. [Detall, UML i limitacions](../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
+
+## UC-001 · Lot 7: resposta de cerca SIF incompleta no autoritza mutació
+
+El guard compartit ara requereix els quatre camps reals `ok`, `results`, `count`, `has_more` després de rebre HTTP 2xx: `count` enter igual al nombre de resultats i `has_more` booleà explícit. La manca de metadades o inconsistències provoca 503; una factura coberta continua en 409. El test `test-uc001-sif-boundary.php` incorpora 10 casos dirigits nous i actualitza les fixtures de cobertura. **Encara no s'ha executat en aquest lot la suite completa ni s'ha desplegat**; la consulta per si sola no fa transaccional el writer llegat. [Dossier 10](../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md).

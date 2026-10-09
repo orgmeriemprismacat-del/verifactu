@@ -1,0 +1,45 @@
+# Auditoria UC-005 · tall 2026-10-09
+
+> **Estat actualitzat 09/10/2026 — lot AEAT:** [#357](https://github.com/orgmeriemprismacat-del/verifactu/pull/357) **FUSIONADA** a `main` (commit `89e3341338cf867b220754b5c4e20081ab60bf1a`): `RectificationSourceAeatStatePolicy` i `RectificationSourceAeatSendGuard` preparatoris, **no cablejats** al worker, 10/10 unitàries PHP pures PASS amb SHA verificat; 6 proves del guard MySQL encara sense executar. [#366](https://github.com/orgmeriemprismacat-del/verifactu/pull/366) **DRAFT NO MERGE** substitueix #348 (tancada) i reconcilia productor UC-074/resolver/commit sense perdre cobertura de #357. [#362](https://github.com/orgmeriemprismacat-del/verifactu/pull/362) **DRAFT NO MERGE** porta el preflight al `FiscalQueueProcessor` (compartit UC-009), HOLD/REVIEW abans d'intent/HTTP; MySQL/regressió/CI pendents. **No fusionar #218 sencera, ni els DRAFT sense proves. Producció NO-GO.**
+
+
+> **Tall complementari 09/10/2026, posterior a #329 i #332:** [PR #334](https://github.com/orgmeriemprismacat-del/verifactu/pull/334) fusionada a `main` (`c87108f8420071bd2427594c2cd5c130f2c3378e`): `InternalFiscalCorrectionScopeResolver` separat del rol UC-005, 7/7 proves ASCII locals amb shim temporal de mbstring (no substitueix CI). [PR #348](https://github.com/orgmeriemprismacat-del/verifactu/pull/348) és **DRAFT NO MERGE**: productor UC-074, endpoint HMAC desactivat, binding estricte de font/política/entorn al resolver i guard transaccional `FOR UPDATE` abans del commit. 18 + 17 verificacions **estàtiques** en diferents talls, **cap** test PHP/MySQL/HTTP/E2E real del productor; CI continua sense evidència d'execució (`failure`, `steps=[]`). #218 encara oberta com a procedència, **no fusionar en bloc**. Producció NO-GO.
+
+
+> **Actualització posterior al tall original (09/10/2026):** la PR [#329](https://github.com/orgmeriemprismacat-del/verifactu/pull/329) s'ha fusionat a `main` (merge `10c2e42ec0089e4acffe1a8b24fa1a18a5ccbd09`). Els guards purs `FiscalRectificationTypeCompatibility`, `FiscalCorrectionSourceGuard` i `FiscalCorrectionSourceFingerprint` i els seus tests ja existeixen a `sif/`. **No estan cablejats** al classificador UC-074, al resolver transaccional ni al worker AEAT. Runner unitari amb fitxers byte-idèntics: **19/19 PASS local** (PHP 8.4.24); CI GitHub **NO VERIFICADA** (`failure`, `steps=[]`), MySQL/E2E/PRE i producció NO VERIFICATS. El contingut històric de sota descriu el tall anterior de `main`, no un estat de producció posterior. Evidència: [lot fiscal 1](../../documentacio/04-casos-us/UC-005/04-lot-guards-fiscals-2026-10-09.md).
+
+
+**Branca exclusiva:** `audit/uc-005-reconciliacio-2026-10-09` (base `main@21aca531d32c93044fe031e9efe6ccf58bcc6b9e`).  
+**Documentació verificable:** `documentacio/04-casos-us/UC-005/`.
+
+## Fonts contrastades
+- Codi immutable de `original/intranet/ajax/alumnes/anularFactura_Factures.php` (GET legacy) i `original/intranet/js/alumnes-factura.js`.
+- Còpia de contrast `codi-drive/intranet-actual` (pantalla, panell i proxy rectificatiu).
+- Codi de `sif/src/Service`, `sif/src/Repository`, endpoint SIF i runner `sif/tests/run-uc005-tests.php` de main.
+- PR #131, #189, #191 ja fusionades; PR #218 oberta i conflictuada, amb canvis UC-074, guard AEAT i documents que no s'han integrat.
+- Infraestructura CI: el head `e6d16eb4383e01e738e0bd1897eab4c500f4e022` de #218 registra workflow UC-005 amb conclusion=failure; steps=[] i log inaccesible (404). Causa exacta NO VERIFICADA.
+
+## Evidència d'aquest tall
+- **13/13 comprovacions estàtiques** de text/SHA sobre les fonts GitHub enumerades a `documentacio/04-casos-us/UC-005/03-reconciliacio-pr218-i-proves.md`.
+- **0** proves PHP, MySQL, HTTP o E2E executades per aquest lot.
+- El codi de `main` no s'ha alterat, `original/` i `codi-drive/` no s'han modificat, no hi ha alteració de flags ni desplegament.
+- **Producció:** NO VERIFICADA. **Acceptació final:** NO-GO.
+
+## Decisions de control de concurrència entre UC
+1. Preservar tota la implementació SIF existent sense duplicar-la.
+2. Reutilitzar `intranet/SifInternalApiClient.php` SHA `56ce9a61d20d6f667bad7fd7fc286db792379cc4` (idèntic al `codi-drive/` examinat); no fer un segon client.
+3. No portar `alumnes-factura.js` sencer de `codi-drive`, perquè comparteix consumidors UC-001/007.
+4. No integrar la PR #218 globalment: migra fitxers de còpies històriques i de documentació a ubicacions ja reconvertides, i no té CI verda en l'últim head.
+5. Extreure per lots separats UC-074 productor i source fingerprint, control d'enviament AEAT, worker documents, adaptador UI.
+6. Revisar el `main` vigent i els caps de PR actives just abans de cada patch i merge.
+
+## Bloquejos reals
+- CI fallida sense diagnòstic recuperable; no confondre error infraestructura amb regressió de codi.
+- `main` **sí incorpora els guards purs** de font fiscal i l'allowlist de rols de UC-074; **no** incorpora el productor ni la validació completa de policy/entorn i `source_fingerprint` cablejada als endpoints (proposta DRAFT #348).
+- SENSE evidència d'execució de la suite UC-005 sobre la versió exacta que es pretengui entregar.
+- SENSE prova MySQL real de concurrència/rollback ni HTTP intranet completa.
+- SENSE AEAT TEST/PRE ACCEPTED i PDF/XML/QR READY amb storage SHA, certificat i traça.
+- SENSE constància de desplegament.
+- SENSE regla fiscal acreditada per perfils complexos, total zero o rectificar una R.
+
+**Seguiment:** consultar el dossier canònic actualitzat de `documentacio/04-casos-us/UC-005/` per fitxa detallada, UML i traçabilitat; aquest document és el resum global, no una segona fitxa.

@@ -1287,3 +1287,13 @@ Traçabilitat:
 - `sif/src/Service/InvoiceTypeCoverageAuditService.php`
 - `sif/scripts/audit-f3-scope.php`
 - `sif/scripts/preflight-aeat-worker.php`
+
+## 2026-10-09 — Auditoria i reorganització per UC com a procediment comú
+
+**Decisió:** les auditories detallades, els canvis de codi, els UML per pàgina/apartat, les proves i les integracions es desenvolupen **al xat de cada UC**, recuperant primer tot el treball ja existent. El xat global de reorganització manté l'arbre, la política, les dependències transversals, la CI/seguretat comuna i el control de coherència. No duplicar la feina específica de cada UC en una auditoria massiva.
+
+**Motiu:** les dependències detectades a UC-002 (dos mutadors GET i els seus consumidors) demostren que copiar fitxers sense auditar tot el flux pot trencar funcionalitat. Cal prendre decisions de trasllat després de contrastar ORIGINAL, ACTUAL PRODUCCIÓ amb evidència, DESENVOLUPAT i FINAL.
+
+**Regla:** `original/` immutable; `sif/` ja desenvolupat, no duplicar ni moure; `codi-drive/` de contrast; traslladar únicament canvis validats a `web/`, `intranet/`, `intranet-alumne/` o `intranet-tutor/`; fitxa, UML i traçabilitat vigents a `documentacio/04-casos-us/UC-XXX/`; documentació històrica preservada. Els components compartits tenen ubicació única. Separar DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT, DESPLEGAT i PENDENT. No fusionar canvis insegurs ni assumir que main és PROD.
+
+**Aplicació:** [protocol complet](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md) i [instrucció per als xats](../04-auditories/instruccio-xat-uc-2026-10-09.md). Aquesta decisió **no valida automàticament** cap UC ni modifica els xats que ja estan oberts.
