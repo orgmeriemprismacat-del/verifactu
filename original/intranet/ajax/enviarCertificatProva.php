@@ -62,7 +62,7 @@
 					$correuReplyHead = $emailInsc;
 
 					$nomTo = "PrisMa Secretaria";
-					$correuTo = "resguard.secretaria@prisma.cat";
+					$correuTo = "resguard.secretaria@formacio.prisma.cat";
 					
 					$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,

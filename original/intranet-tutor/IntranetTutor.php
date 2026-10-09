@@ -1139,7 +1139,6 @@ class IntranetTutor
 					["+34678123687", "682 64 76 44", ""],
 				]
 			],
-			["coord", "Coordinació", [["jordi-catala", "Jordi Català"]], [["+34638272362", "638 27 23 62", ""]] ],
 			["fac", "Facturació", [["adam-carmona", "Adam Carmona"]], [["+34618695033", "618 69 50 33", ""]] ],
 		];
 
@@ -1174,13 +1173,13 @@ class IntranetTutor
 			  <div id='dept-".$dept[$i][0]."' class='people-selecciona py-2'>SELECCIONA</div>
 			</div>";
 
-			if ( $i == 0 || $i == 2 )
-				$peoples .= "<div class='d-flex flex-column flex-sm-row mb-3 justify-content-center text-center w-100'>";
+			// if ( $i == 0 || $i == 2 )
+			// 	$peoples .= "<div class='d-flex flex-column flex-sm-row mb-3 justify-content-center text-center w-100'>";
 
 			$peoples .= $people;
 
-			if ( $i == 1 || $i == 3 )
-				$peoples .= "</div>";
+			// if ( $i == 1 || $i == 3 )
+			// 	$peoples .= "</div>";
 		}
 
 		$apartat = "<div id='cnt-tipusConsulta' class='d-flex flex-column align-items-center justify-content-center w-100 px-md-2'>
@@ -1400,15 +1399,15 @@ class IntranetTutor
 			$correuTo = "consultes@prisma.cat";
 			$correuReplyHeadAl = "consultes@prisma.cat";
 		}
-		else if ( $typeCons == 'dept-coord' ) {
-			$tipusConsulta = "Coordinació";
-			$correuTo = "tutoria@prisma.cat";
-			$correuReplyHeadAl = "tutoria@prisma.cat";
-		}
+		// else if ( $typeCons == 'dept-coord' ) {
+		// 	$tipusConsulta = "Coordinació";
+		// 	$correuTo = "tutoria@prisma.cat";
+		// 	$correuReplyHeadAl = "tutoria@prisma.cat";
+		// }
 		else if ( $typeCons == 'dept-fac' ) {
 			$tipusConsulta = "Facturació";
-			$correuTo = "facturacio@prisma.cat";
-			$correuReplyHeadAl = "facturacio@prisma.cat";
+			$correuTo = "facturacio@formacio.prisma.cat";
+			$correuReplyHeadAl = "facturacio@formacio.prisma.cat";
 		}
 
 		$missatgePrisMa = "<p>Hola,</p>
