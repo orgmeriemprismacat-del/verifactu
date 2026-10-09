@@ -30,3 +30,26 @@
 5. **Evidència:** unit tests amb `mbstring` real, proves d'integració MySQL, credencials/test HMAC, duplicats, concurrència, rollback, idempotència, PRE i traça AEAT. Confirmació formal fiscal i de desplegament.
 
 **Relació amb altres PR:** #329 i #334 estan integrades a main i **no s'han de duplicar**. #218 es conserva com a origen i NO s'ha de fusionar en bloc. Aquesta branca conté únicament el productor UC-074 proposat i les proves; cap habilitació en producció.
+
+
+## Validació addicional del resolver estricte (09/10/2026)
+
+S'han afegit `sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php` i `sif/tests/run-uc005-resolver-fakepdo-unit.php`, executats sobre còpies locals amb PHP CLI 8.4.24:
+
+- **12 PASS / 0 FAIL** de `FiscalCorrectionDecisionResolver::resolve()` amb FakePDO. Escenaris: acceptació vàlida; absència o canvi de fingerprint font; mutació de dades de facturació; canvi de hash fiscal; entorn incorrecte; política obsoleta; canvi d'import; R5 incompatible amb F1; esdeveniment d'una altra factura; esdeveniment no aprovat; registre i factura original inexistents.
+- `php -l` classe de test, runner i resolver: PASS.
+- Verificats amb `git hash-object` idèntic als blobs de GitHub:
+
+```text
+59103aaf92fda82dde0f580454f57fc413c8dd1f  FiscalCorrectionDecisionResolverFakePdoTest.php
+04cc1f84512edaf4b22d24d3edcac5c50b54950f  run-uc005-resolver-fakepdo-unit.php
+ce71e8258b4a7c7ded8f09f3cc1f138a3cf016cf  FiscalCorrectionDecisionResolver.php
+13ec3287b613e59f77fb8395cf9188f855958797  FiscalCorrectionDecisionRepository.php
+7b24af84bfb12feb979498220f534077a7ea0cb3  FiscalCorrectionDecisionGuard.php
+566fb9422e9b2a9e4929e62bd40d0c8fdcd22448  RectificationDecisionFingerprint.php
+a980fe18f22be3c7fac63c3057b505372946b795  FiscalRectificationTypeCompatibility.php
+```
+
+**Limitació reproduïble:** l'extensió `mbstring` no està disponible al PHP CLI local. Per les fixtures estrictament ASCII s'ha utilitzat un shim temporal `mb_strlen` **fora del repositori**. Els tests en un servidor amb `mbstring` real encara són pendents. FakePDO no acredita MySQL, SQL real, transaccions, concurrència, endpoint signat HTTP ni comprovació abans del commit.
+
+Aquests tests han quedat registrats al runner UC-005 i al workflow d'aquesta branca DRAFT. No es declara el productor funcionalment verificat; continua **NO-MERGE / NO-PROD**.
