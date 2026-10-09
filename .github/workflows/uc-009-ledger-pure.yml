@@ -8,6 +8,8 @@ on:
       - "sif/src/Aeat/AeatReleaseGate.php"
       - "sif/src/Repository/AeatSubmissionAttemptRepository.php"
       - "sif/tests/Unit/AeatSubmissionLedgerContextTest.php"
+      - "sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php"
+      - "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql"
       - "sif/tests/Unit/AeatIntegrityTest.php"
       - "sif/tests/run-uc009-ledger-pure.php"
       - ".github/workflows/uc-009-ledger-pure.yml"
@@ -35,6 +37,7 @@ jobs:
           php -l sif/src/Aeat/SerialWorker.php
           php -l sif/src/Repository/AeatSubmissionAttemptRepository.php
           php -l sif/tests/Unit/AeatSubmissionLedgerContextTest.php
+          php -l sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php
           php -l sif/tests/run-uc009-ledger-pure.php
 
       - name: Run isolated ledger context tests

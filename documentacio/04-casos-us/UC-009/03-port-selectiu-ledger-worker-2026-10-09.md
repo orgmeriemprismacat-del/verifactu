@@ -71,3 +71,12 @@ L'execució GitHub Actions [#37927927400](https://github.com/orgmeriemprismacat-
 Afegida una validació primerenca del context **també quan s'injecta un altre `AeatTransport`**, reutilitzant el constructor pur de `AeatSubmissionAttemptRepository`; així un entorn invàlid o una release inconsistent no pot arribar ni tan sols a adquirir locks.
 
 La versió **exacta** de `AeatSubmissionLedgerContextTest.php` (blob `f43eb97fafce842ab1b678c4f57dbe273f295c49`) s'ha reconstruït i verificat amb `git hash-object` al PHP CLI local. Sintaxi: correcta. Els **3/3 mètodes han passat** amb dobles aïllats del constructor de worker, `SoapTransport`, `AeatReleaseGate` i el validador d'intents. No s'han executat el worker complet, la base MySQL ni cap xarxa. La suite focalitzada del repositori segueix **pendent** i aquest assaig no l'ha de substituir.
+
+
+### Prova de contracte de migració sense MySQL (09/10/2026)
+
+S'ha afegit `sif/tests/Unit/AeatReleaseMigrationDeclarationTest.php`, registrat al runner PHP pur, al focalitzat i al workflow `uc-009-ledger-pure.yml`. Comprova SQL estrictament additiu, índex `(ENVIRONMENT, RELEASE_ID)` i que `MigrationRunner::expectedSchema()` projecti `RELEASE_ID` exactament una vegada conservant `ENVIRONMENT`, `ENDPOINT_CODE` i `REQUEST_HASH`.
+
+**Evidència independent:** quatre migracions relacionades amb `aeat_submission_attempt` contrastades contra GitHub: `2026_09_15_000003_add_functional_audit_control.sql` (CREATE, 18 columnes), `2026_10_04_000033_add_aeat_attempt_evidence_id.sql` (+1), `2026_10_04_000034_anchor_aeat_evidence_response.sql` (+2), `2026_10_08_000001_add_aeat_attempt_release_id.sql` (+1). Emulació del parser d'esquema: 22 columnes i exactament un `RELEASE_ID`; no és una inspecció de la base desplegada.
+
+La còpia local exacta de la classe PHP de prova s'ha validat amb `php -l` (**PASS**) i `git hash-object` = `120b5049264115420406ae49cb0d743fef4af0c8`, el mateix blob GitHub. **No** s'ha executat el mètode `testMigrationRunnerProjectsExactlyOneReleaseIdColumn()` sobre tots els fitxers del projecte, ni s'ha aplicat SQL MySQL 8. Falten execució de suite, migra a PRE, verificació de hash ledger i rollback operatiu.
