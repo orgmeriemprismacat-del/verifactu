@@ -137,7 +137,7 @@ $tests = [
         );
         uc004Throws(InvalidArgumentException::class,
             static fn () => $client->beforePaymentStatus(
-                "staff\\r\\nX-Injected: yes", ['ADMIN'],
+                "staff\r\nX-Injected: yes", ['ADMIN'],
                 '11111111-1111-4111-8111-111111111111'
             ));
     },
@@ -148,7 +148,7 @@ $tests = [
         );
         uc004Throws(InvalidArgumentException::class,
             static fn () => $client->beforePaymentStatus(
-                'staff', ["ADMIN\\r\\nX-Injected: yes"],
+                'staff', ["ADMIN\r\nX-Injected: yes"],
                 '11111111-1111-4111-8111-111111111111'
             ));
     },
