@@ -29,6 +29,15 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString("'ready_to_send' => false", $source);
         Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
         Assert::stringContainsString('DATABASE_OR_SCHEMA_CHECK_FAILED', $source);
+        Assert::stringContainsString('new MigrationRunner(', $source);
+        Assert::stringContainsString('->inspect($db)', $source);
+        Assert::stringContainsString("'schema_ready' => false", $source);
+        Assert::stringContainsString('SCHEMA_NOT_READY', $source);
+        Assert::same(true, strpos($source, 'new MigrationRunner(') < strpos($source, 'new FiscalQueueMetricsRepository()'));
+        Assert::same(true, strpos($source, 'new MigrationRunner(') < strpos($source, 'new InvoiceTypeCoverageAuditService()'));
+        if (str_contains($source, '->migrate(')) {
+            Assert::fail('AEAT CLI preflight must remain read-only and must never apply migrations.');
+        }
         if (str_contains($source, '$exception->getMessage()')) {
             Assert::fail('AEAT CLI preflight must not expose raw database exception messages.');
         }
