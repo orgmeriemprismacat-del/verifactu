@@ -107,6 +107,38 @@ final class Uc002LegacyPaymentBoundaryTest
         );
     }
 
+    public function testTpvReconciliationRequiresWorkspaceCsrfBeforeSifAction(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $js = file_get_contents($root . '/codi-drive/intranet-actual/js/alumnes-pagaments.js');
+        $endpoint = file_get_contents(
+            $root . '/codi-drive/intranet-actual/ajax/alumnes/analitzarFitxerTPV.php'
+        );
+
+        if (!is_string($js) || !is_string($endpoint)) {
+            Assert::fail('Could not load TPV reconciliation CSRF boundary');
+        }
+
+        Assert::stringContainsString('alumnes/analitzarFitxerTPV.php', $js);
+        Assert::stringContainsString('const csrfToken = sifCsrfToken();', $js);
+        Assert::stringContainsString('"X-Requested-With": "XMLHttpRequest"', $js);
+        Assert::stringContainsString('"X-CSRF-Token": csrfToken', $js);
+
+        Assert::stringContainsString('HTTP_X_CSRF_TOKEN', $endpoint);
+        Assert::stringContainsString('csrf_alumnes_pagaments', $endpoint);
+        Assert::stringContainsString('hash_equals($csrfSession, $csrfReceived)', $endpoint);
+        Assert::stringContainsString('reconcileTpvFile(', $endpoint);
+
+        $authorization = strpos($endpoint, 'LegacyInvoiceMutationAuthorization::assertCanEdit');
+        $csrf = strpos($endpoint, 'HTTP_X_CSRF_TOKEN');
+        $reconcile = strpos($endpoint, 'reconcileTpvFile(');
+        Assert::same(
+            true,
+            $authorization !== false && $csrf !== false && $reconcile !== false
+                && $authorization < $csrf && $csrf < $reconcile
+        );
+    }
+
     public function testLegacyGetPaymentMutationEndpointsAreRetiredBeforeDependencies(): void
     {
         $root = dirname(__DIR__, 3);
