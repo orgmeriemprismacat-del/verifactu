@@ -57,6 +57,11 @@ final class DebtClaimPaymentReplayInvariant
         string $canonicalPayloadHash
     ): void {
         self::assertEventIdentity($event, $uuidCase, $canonicalPayloadHash);
+        if (($event['RESULT'] ?? null) !== 'APPLIED') {
+            throw SifException::conflict(
+                'Debt claim historical payment event is not applied'
+            );
+        }
 
         $raw = $event['PAYLOAD_JSON'] ?? null;
         if (!is_string($raw)) {
