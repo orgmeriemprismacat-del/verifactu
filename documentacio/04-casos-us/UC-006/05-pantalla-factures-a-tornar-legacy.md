@@ -17,11 +17,33 @@
 ## P03 · Comportament que es pot demostrar, i el que NO
 
 - La cerca actual elimina botons `.anula-factura` dels resultats llegats a `js/alumnes-factura.js` L919–922, i la consulta informativa treu controls d'edició L969–973. **Això només afecta la UI**: el mètode de modal i l'endpoint de mutació encara existeixen al codi de la còpia.
-- L'endpoint `anularFactura_Factures.php` **manté un writer legacy**. El valor `tornar` i la data entren com a cadenes al mètode `Intranet::anularFactura`; aquí **no** es constata una invocació directa al ledger/refund del SIF. No afirmar que aquesta ruta crea una devolució canònica o una rectificativa UC-005.
+- L'endpoint `anularFactura_Factures.php` **manté un writer legacy real**. `Intranet::anularFactura()` insereix una factura negativa a la BD web i modifica pagaments/observacions de les inscripcions. No hi ha evidència que aquestes escriptures siguin un `REFUND` SIF confirmat, un `REFUND_EXIT` de ledger ni una rectificativa UC-005; són **operacions llegades independents**.
 - En el guard `SifLegacyInvoiceMutationGuard::enabled()`, l'activació depèn de `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` amb valor per defecte `0`. Si el flag no és actiu, `assertLegacyMutationAllowed()` retorna sense consultar SIF. **Aquesta configuració real d'entorn és NO VERIFICADA**; si estigués inactiva, el writer no quedaria protegit per aquesta comprovació SIF.
 - `LegacyInvoiceMutationAuthorization::assertSameOrigin()`, blob `ecaa201f0c55ee776ac048afac13f330ea6d3799`, exigeix `X-Requested-With: XMLHttpRequest` i revisa Origin/Referer quan hi són. L'endpoint examinat no valida un token CSRF de sessió explícit, a diferència dels endpoints canònics baixa/canvi. Això és un gap de defensa en profunditat a contrastar amb els controls reals del navegador i del servidor. No interpretar automàticament absència de token com una vulnerabilitat explotable sense prova.
 - La funció JS `mostrarModalAnulaFactura` pot ser codi llegat sense consumidor de botó en el flux UI ordinari; cal inventariar tots els consumidors/entrada directa abans de retirar-la.
 - El procediment original/actiu a producció, la presència exacta de `Intranet::anularFactura` i els seus writes SQL, l'estat de la factura afectada i la política fiscal de «A TORNAR» **requereixen contrast addicional**.
+
+## P03 · Traçat SQL del writer `Intranet::anularFactura` (font contrastada)
+
+S'ha consultat complet el fitxer `codi-drive/intranet-actual/Intranet.php`, blob `daf685915414f923cec6becf07a20b127d52ee2f` a main (39.513 línies), i localitzat:
+
+| Línies | Acció/executora | Taules o efecte deduïble |
+|---|---|---|
+| 15050–15131 | `modalAnularFactura_Factures()`, `__mostrarInput` | Presenta import «A TORNAR» inicial igual a l'import original; entrada editable i data |
+| 15144–15178 | `anularFactura()`, `buscarInfoFacturaId`, `buscarInfoFactInsc2` | Llegeix factura i inscripcions llegades; determina nombres d'inscripcions relacionades |
+| 15182–15216 | `buscarLastOrdreFact` i `R + anyFiscal + nouOrdre` | Calcula manualment la numeració fiscal de factura negativa, sense lock/seqüència central visible al mètode |
+| 15219–15235 | `insertFacturaAut`, `$importDev = 0 - floatval($tornar)` | **INSERT de factura negativa** a la BD web |
+| 15238–15286 | `updPayInscrByIdPag2`, `updPagObsByIdPag`, `updInscDataPagAnulFact` | **UPDATE** de pagament, observacions i data de pagament en inscripció individual |
+| 15289–15376 | `searchMembresGrup2`, `updPayInscr2`, `updDateInscr`, `updInscFraccAnulFact` | Reparteeix import entre membres packs/grups amb **segona connexió** `ConnexioWeb` |
+| 15379–15405 | `updObsFact` | Marca observacions de factura original com «Retornada» i retorna missatge d'èxit |
+
+**Integritat transaccional:** al cos `anularFactura()` no hi ha `begin_transaction` / `commit` / `rollback`, i `ConnexioWeb::connectarBD()` (blob `052103d697b65c2836695a35acfb3344ad756d9f`) obre una connexió `mysqli` sense desactivar explícitament autocommit. La ruta usa fins i tot dues connexions en packs/grups. Sense una transacció distribuïda comprovada, una excepció després de crear la factura negativa podria deixar pagaments només parcialment ajustats. **P1 de consistència potencial contrastat al codi**, no fallada reproduïda en base de dades.
+
+**Concurrència/numeració:** la consulta `buscarLastOrdreFact` seguida de `nouOrdre = lastOrdre + 1` no mostra lock fiscal; cal verificar constraints i triggers abans de concloure que es poden duplicar números. Tot i així, **no equival a la numeració immutable central SIF**.
+
+**Abast de dades:** `buscarInfoFactInsc2` consulta `numInscripcionsRelacionades` i només entra al repartiment de cobrament quan és una única relació (L15238). Cal revisar el comportament exacte per factures compartides; no declarar correcta la distribució de fons.
+
+Per tant, es confirma que «A TORNAR» és un **flux de mutació econòmica i fiscal llegat independent del SIF**, i no simplement una representació visual d'un refund existent. No es pot incorporar a `intranet/` sense reformular la frontera UC-005 + UC-006 + UC-028.
 
 ## Troballes i decisions
 
@@ -32,7 +54,7 @@
 | U006-P2-04 | P2 | Writer amb `POST`, same-origin i permís però sense token CSRF explícit | Coordinar amb UC-005/007, afegir token i proves abans de qualsevol reactivació; evitar editar fitxers compartits simultàniament |
 | U006-P2-05 | P2 | `tornar` i `dataAnulacio` no són evidència autoritativa de devolució bancària ni moviment SIF | No projectar refund/cobrament/fiscal a SIF només per camps legacy; derivar a flux canònic i conciliació |
 
-**Cap correcció PHP/JS s'ha aplicat en aquest apartat**: les dades d'entorn i consumidors encara no justifiquen moure o alterar el writer compartit, i hi ha PR paral·leles UC-005/007. L'estratègia segura és proves de config + inventari + tall de mutadors amb feature flags i control fiscal coordinats.
+**Troballa U006-P1-07:** absència de transacció econòmica unitària observable a `Intranet::anularFactura()` amb múltiples escrits sobre factura + inscripcions, agreujada pel repartiment amb segona connexió. **NO-GO d'ús amb factures SIF** fins a provar tall del writer, procedència i absència de doble operació. Registrar escenari T006-30 d'error injectat entre INSERT factura negativa i UPDATE pagaments, sense comprometre dades reals.\n\n**Cap correcció PHP/JS s'ha aplicat en aquest apartat**: les dades d'entorn i consumidors encara no justifiquen moure o alterar el writer compartit, i hi ha PR paral·leles UC-005/007. L'estratègia segura és proves de config + inventari + tall de mutadors amb feature flags i control fiscal coordinats.
 
 ## P03 · UML de seqüència de **codi main** (no producció)
 
