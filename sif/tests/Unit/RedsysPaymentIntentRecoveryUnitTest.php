@@ -128,6 +128,32 @@ final class RedsysPaymentIntentRecoveryUnitTest
         Assert::same(0, $db->lockingReads);
     }
 
+    public function testDifferentCaseDsOrderFoundInitiallyIsConflict409(): void
+    {
+        $db = $this->raceDb();
+        $db->initialVisible = true;
+        // The DB unique index uses a case-insensitive collation.
+        $db->winner['DS_ORDER'] = 'raceuc06301';
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->service()->create($db, $this->input());
+        }, 409);
+        Assert::same(0, $db->insertsAttempted);
+        Assert::same(0, $db->lockingReads);
+    }
+
+    public function testDifferentCaseDsOrderAfterInsertRaceIsConflict409(): void
+    {
+        $db = $this->raceDb();
+        $db->winner['DS_ORDER'] = 'raceuc06301';
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->service()->create($db, $this->input());
+        }, 409);
+        Assert::same(1, $db->insertsAttempted);
+        Assert::same(1, $db->lockingReads);
+    }
+
     private function service(): RedsysPaymentIntentService
     {
         return new RedsysPaymentIntentService(
