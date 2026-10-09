@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
+use Prisma\Sif\Domain\DebtClaimPaymentReplayInvariant;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -386,14 +387,11 @@ final class DebtClaimCaseRepository
             // Idempotency belongs to exactly one claim case. Comparing only
             // the economic payload could return an event owned by another
             // case when the payment UUID is reused through a different path.
-            if ((string) $existing['UUID_CASE'] !== $uuidCase
-                || (string) $existing['EVENT_TYPE'] !== 'PAYMENT_LINK'
-                || (string) $existing['PAYLOAD_HASH'] !== $payloadHash
-            ) {
-                throw SifException::conflict(
-                    'Debt claim payment link already exists with different case or payload'
-                );
-            }
+            DebtClaimPaymentReplayInvariant::assertEventIdentity(
+                $existing,
+                $uuidCase,
+                $payloadHash
+            );
             $existing['_reused'] = true;
             return $existing;
         }
