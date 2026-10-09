@@ -234,17 +234,19 @@ flowchart TD
   MOD --> DOC["Descarregar: POST sifDocument.php"]
   MOD --> REC["Si UC-005 habilitat: preview/confirm rectificativa"]
   Q -- "No / no representable" --> LEG["Fallback cerca llegat"]
-  LEG --> ACT{"Accio editar / anul-lar?"}
-  ACT -- "Editar" --> SAVE["POST guardarDadesFactura_Factures.php"]
-  ACT -- "Anul-lar" --> CANCEL["POST anularFactura_Factures.php"]
+  LEG --> MODLEG["Modal consultiu: JS elimina .editar-apartat / .save-result / .cancelar-apartat"]
+  LEG --> HIDE["Llistat: JS elimina .anula-factura"]
+  OTHER["Altres consumidors potencials NO INVENTARIATS"] --> SAVE["POST guardarDadesFactura_Factures.php"]
+  OTHER --> CANCEL["POST anularFactura_Factures.php"]
   SAVE --> GUARD["Sessio + rol + same-origin + guard SIF"]
   CANCEL --> GUARD
-  GUARD --> ALLOW{"SIF governa factura i flags actius?"}
+  GUARD --> ALLOW{"Factura SIF coberta? flags actius?"}
   ALLOW -- "Si" --> DENY["409 bloquejar mutacio llegada"]
-  ALLOW -- "No / verificacio requerida" --> VAL["Només circuit legacy autoritzat"]
+  ALLOW -- "No" --> VAL["Només circuit legacy autoritzat"]
+  ALLOW -- "Consulta SIF indisponible / flags actius" --> FAIL["503 fail-closed"]
 ```
 
-**Important:** gràfic de **còpia desenvolupada a `codi-drive/`**, no desplegada ni promoguda a `intranet/`. El cas `SIF` indisponible amb flags activats ha de ser fail-closed, i no un bypass de `ALLOW`. L'estat del desplegament és NO VERIFICAT.
+**Important:** gràfic de **còpia desenvolupada a `codi-drive/`**, no desplegada ni promoguda a `intranet/`. En el JS examinat (`alumnes-factura.js` aprox. línies 919–980), els resultats eliminen `.anula-factura` i el modal elimina `.editar-apartat`, `.save-result` i `.cancelar-apartat`. Això NO permet concloure que els endpoints mutadors no tinguin altres consumidors; s'han de localitzar abans de promocionar-los. Quan el SIF no respon i el guard és actiu el flux ha de ser fail-closed, no bypass. Desplegament NO VERIFICAT.
 
 ### D-05F · Activitat FINAL de cobertura universal
 
