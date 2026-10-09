@@ -11,9 +11,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyMutationAllowed($user, $legacyInvoiceId): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -51,9 +49,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyEnrollmentAllowed($user, $enrollmentId): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -91,9 +87,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyRelationAllowed($user, $legacyRelation): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -225,6 +219,21 @@ final class SifLegacyInvoiceMutationGuard
     private function actor($user): array
     {
         return SifAuthenticatedActor::fromUser($user);
+    }
+
+    /**
+     * A guard invocation must never be a no-op when the rollout flag is absent.
+     * Legacy mutation endpoints must explicitly opt into SIF query protection;
+     * any other state is non-authoritative and blocks the write.
+     */
+    private function assertProtectionEnabled(): void
+    {
+        if (!$this->enabled()) {
+            throw new RuntimeException(
+                'La protecció de mutacions llegades SIF no està habilitada',
+                503
+            );
+        }
     }
 
     private function enabled(): bool
