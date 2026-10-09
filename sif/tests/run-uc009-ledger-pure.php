@@ -10,21 +10,21 @@ declare(strict_types=1);
  */
 require __DIR__ . '/bootstrap.php';
 
-$test = new \Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest();
-$reflection = new \ReflectionClass($test);
+$cases = [
+    [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testTestTransportIsOnlyCompatibleWithPreproductionLedger'],
+    [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testProductionSoapRejectsMissingOrDifferentLedgerRelease'],
+    [\Prisma\Sif\Tests\Unit\AeatIntegrityTest::class, 'testSubmissionAttemptEnvironmentFailsClosedOutsideAeatTargets'],
+];
 $passed = 0;
 $failed = 0;
 
-foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
-    }
+foreach ($cases as [$class, $method]) {
     try {
-        $method->invoke($test);
-        echo '[PASS] ' . $method->getName() . PHP_EOL;
+        (new $class())->$method();
+        echo "[PASS] {$class}::{$method}" . PHP_EOL;
         $passed++;
     } catch (\Throwable $exception) {
-        fwrite(STDERR, '[FAIL] ' . $method->getName() . ': ' . $exception->getMessage() . PHP_EOL);
+        fwrite(STDERR, "[FAIL] {$class}::{$method}: {$exception->getMessage()}" . PHP_EOL);
         $failed++;
     }
 }
