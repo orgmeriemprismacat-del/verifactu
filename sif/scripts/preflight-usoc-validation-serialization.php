@@ -90,6 +90,10 @@ $result = [
     'unique_active_inscription_index_present' => $indexReady,
     'migration_can_be_considered' => $ok && !$indexReady,
     'migration_already_indexed' => $ok && $indexReady,
+    // A SELECT-only snapshot is not a lock: writers could race the ALTER TABLE.
+    // Operations must separately prove writers are quiesced before any DDL.
+    'writers_quiesced_and_verified' => false,
+    'authorized_to_execute_migration' => false,
     'runtime_and_concurrency_tests_passed' => false,
 ];
 if ($failure !== null) {
