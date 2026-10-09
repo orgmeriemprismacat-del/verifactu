@@ -2,7 +2,7 @@
 
 **Estat de l'espai:** estructura iniciada, contingut de cada UC pendent de validació individual. Aquest README no publica ni certifica com a vigent cap fitxa o diagrama històric.
 
-La documentació històrica és actualment a [documentacio-pendent-validacio](../documentacio-pendent-validacio/README.md). El trasllat al nom acordat documentacio-sense-actualitzar/ s'ha de tramitar en un PR separat, amb verificació de blobs, enllaços i workflows. No copiar ni reclassificar en bloc les fitxes antigues.
+La documentació històrica es conserva a [documentacio-pendent-validacio](../documentacio-pendent-validacio/README.md), que és la ruta acordada i ja existent a `main`. No fer un segon reanomenament; cal revisar-ne les referències, els enllaços i els workflows abans de retirar cap compatibilitat. No copiar ni reclassificar en bloc les fitxes antigues.
 
 ## Quatre perspectives obligatòries
 
