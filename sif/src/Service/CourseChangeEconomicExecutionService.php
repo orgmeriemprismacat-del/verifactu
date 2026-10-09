@@ -542,8 +542,7 @@ final class CourseChangeEconomicExecutionService
             ),
             $actorId,
             $actorRole,
-            $correlationId,
-            $verifiedReplacementUuid !== ''
+            $correlationId
         );
 
         $result = $this->credits->applyCreditByUuidInTransaction(
