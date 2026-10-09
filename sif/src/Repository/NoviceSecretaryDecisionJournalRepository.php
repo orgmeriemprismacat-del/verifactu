@@ -162,29 +162,7 @@ final class NoviceSecretaryDecisionJournalRepository
                 throw SifException::conflict('Legacy decision drift requires manual review.');
             }
 
-            $sifRows = $this->many(
-                $sifDb,
-                "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_CODE, op.PRODUCT_TYPE,
-                        op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS
-                 FROM commercial_operation op
-                 JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
-                   AND dv.DISCOUNT_TYPE = 'NOVICE_TEACHER'
-                 WHERE op.UUID_OPERATION = ? FOR UPDATE",
-                [(string) $row['UUID_OPERATION']]
-            );
-            $expected = $this->policy->statusForLegacy($desired);
-            if (count($sifRows) !== 1
-                || (string) $sifRows[0]['SOURCE_TYPE'] !== 'CURS'
-                || (string) $sifRows[0]['PRODUCT_TYPE'] !== 'CURS'
-                || (string) $sifRows[0]['PRODUCT_CODE'] !== 'JASOM'
-                || (string) $sifRows[0]['SOURCE_ID'] !== (string) $row['ID_INSC']
-                || !in_array((string) $sifRows[0]['OPERATION_STATUS'], [
-                    'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-                ], true)
-                || (string) $sifRows[0]['DECISION_STATUS'] !== $expected
-            ) {
-                throw SifException::conflict('SIF has not projected the same JASOM decision.');
-            }
+            $expected = $this->assertSifProjected($sifDb, $row);
 
             if ($this->policy->shouldAdvance((string) $row['STATE'], 'SIF_PROJECTED')) {
                 $this->exec(
@@ -213,6 +191,10 @@ final class NoviceSecretaryDecisionJournalRepository
             if ($this->legacyStatus($legacyDb, (int) $row['ID_INSC']) !== $desired) {
                 throw SifException::conflict('Legacy decision drift forbids outbox checkpoint.');
             }
+
+            // Re-read SIF and legacy even on replay: a drifted decision must
+            // never authorize notification checkpoint or appear as safe.
+            $this->assertSifProjected($sifDb, $row);
 
             // Do not permit notification checkpoint without prior verification.
             $willAdvance = $this->policy->shouldAdvance((string) $row['STATE'], 'OUTBOX_QUEUED');
@@ -311,6 +293,34 @@ final class NoviceSecretaryDecisionJournalRepository
         $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    private function assertSifProjected(\PDO $sifDb, array $row): string
+    {
+        $expected = $this->policy->statusForLegacy((int) $row['DESIRED_VALIDAT']);
+        $sifRows = $this->many(
+            $sifDb,
+            "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_CODE, op.PRODUCT_TYPE,
+                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS
+             FROM commercial_operation op
+             JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
+               AND dv.DISCOUNT_TYPE = 'NOVICE_TEACHER'
+             WHERE op.UUID_OPERATION = ? FOR UPDATE",
+            [(string) $row['UUID_OPERATION']]
+        );
+        if (count($sifRows) !== 1
+            || (string) $sifRows[0]['SOURCE_TYPE'] !== 'CURS'
+            || (string) $sifRows[0]['PRODUCT_TYPE'] !== 'CURS'
+            || (string) $sifRows[0]['PRODUCT_CODE'] !== 'JASOM'
+            || (string) $sifRows[0]['SOURCE_ID'] !== (string) $row['ID_INSC']
+            || !in_array((string) $sifRows[0]['OPERATION_STATUS'], [
+                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
+            ], true)
+            || (string) $sifRows[0]['DECISION_STATUS'] !== $expected
+        ) {
+            throw SifException::conflict('SIF has not projected the same JASOM decision.');
+        }
+        return $expected;
     }
 
     private function legacyStatus(\PDO $legacyDb, int $idInsc): int
