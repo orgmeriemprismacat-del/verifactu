@@ -14,6 +14,9 @@ final class SerialWorker
         private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
         private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null)
     {
+        // Validate even injected/custom transports before the first DB write.
+        new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId);
+
         // The ledger must describe the actual SOAP destination even when this
         // worker is instantiated directly (outside run-aeat-worker.php).
         // Refuse mismatches before acquiring queue locks or persisting attempts.
