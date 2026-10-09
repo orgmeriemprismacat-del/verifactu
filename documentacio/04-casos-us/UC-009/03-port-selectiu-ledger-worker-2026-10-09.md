@@ -41,3 +41,17 @@ La migració i el ledger **no tanquen** el contracte complet de conciliació. En
 - **PROD:** **NO-GO**.
 
 Estat: **IMPLEMENTAT EN BRANCA / PROVES ESCRITES / NO PROVAT AL HEAD / NO FUSIONAT / NO DESPLEGAT**.
+
+
+## Ampliació 09/10/2026: frontera de coherència entre transport i ledger
+
+**Problema addicional detectat:** instanciar `SerialWorker` directament amb un `SoapTransport` de producció i sense informar explícitament els paràmetres d'entorn/release podia crear intents amb `ENVIRONMENT=preproduction`, tot i que el transport SOAP anés a producció. El CLI controlava el context en el camí canònic, però no el constructor compartit del worker.
+
+**Correcció a aquesta mateixa PR:**
+- `sif/src/Aeat/SoapTransport.php`: `submissionLedgerContext()` exposa únicament `environment` i `release_id` que el transport ja coneix; **no** obre xarxa ni facilita certificat o claus.
+- `sif/src/Aeat/SerialWorker.php`: si rep el `SoapTransport` real, comprova `ENVIRONMENT` i `RELEASE_ID` en construir-se; el mismatch provoca `InvalidArgumentException` **abans de qualsevol query o inserció**. Els dobles de `AeatTransport` usats en tests continuen admesos.
+- `sif/tests/Unit/AeatSubmissionLedgerContextTest.php`: prova pura de TEST i PROD, incloent diferents mismatches i cas vàlid, amb `PDO` inerta; els dobles de transport per reflexió **no** proven autorització ni fitxer de release, que tenen tests separats.
+- `sif/tests/run-uc009-ledger-pure.php`: runner amb tres mètodes de prova sense dependència de MySQL (dos de l'anterior test i validació del constructor d'intents a `AeatIntegrityTest`).
+- `sif/tests/run-uc009-tests.php`: inclou també la nova classe al runner d'integració.
+
+**Gate:** executar `php sif/tests/run-uc009-ledger-pure.php` i `php sif/tests/run-uc009-tests.php` abans de fer merge. Les proves afegides encara **no** estan acreditades com a executades sobre el HEAD complet; GitHub Actions no ha executat passos. Sense DB, PRE, ni enviament AEAT reals. **PROD NO-GO.**
