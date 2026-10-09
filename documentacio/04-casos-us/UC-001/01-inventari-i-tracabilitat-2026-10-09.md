@@ -69,3 +69,11 @@ La branca `feat/uc-001-shared-intranet-sif-boundary-2026-10-09` ha afegit a `int
 ## 5. Inventari posterior de consumidors i porta AJAX
 
 El contrast del 09/10 al `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078` identifica les crides de `alumnes-factura.js`, `alumnes-mostrar-alumne.js`, els dos mutadors, dos modals, `sifFactures.php`, `sifDocument.php` i el contracte UC-005. També registra els bloquejos CSRF, concurrència i dependències abans del cutover: [lot 3 (06)](06-consumidors-ajax-i-gate-cutover-2026-10-09.md). **No equival a proves E2E ni a promoció de codi.**
+
+## 7. Lot 4 — CSRF de sessió preparatori, sense cutover
+
+| Acció / gap | Pàgina/JS | PHP candidat | Nou component / prova | Quatre estats i gate |
+|---|---|---|---|---|
+| A001-10 · G-001/G-002, editar/anul·lar | `codi-drive/intranet-actual/alumnes-factura.php` + `js/alumnes-factura.js` (**NO migrats**) | `guardarDadesFactura_Factures.php` + `anularFactura_Factures.php` (**NO migrats**) | `intranet/IntranetMutationCsrf.php` (`token`, `assertValid`; blob `6eba1e1...`); `intranet/tests/test-uc001-intranet-mutation-csrf.php` (blob `61646c9...`, 17 PASS locals) | ORIGINAL GET sense CSRF; PROD **NO VERIFICAT**; DESENVOLUPAT helper pur no connectat; FINAL token sessió + POST + origen + rol + guard + atomicitat. **NO-GO** fins P-01..P-10. |
+
+Traça detallada i UML DESENVOLUPAT/FINAL: [07 — Lot 4](07-csrf-preparacio-i-integracio-2026-10-09.md). No tocar `original/`, `codi-drive/`, SIF ni l'endpoint/JS encara; preservar UC-005/007 i resoldre TOCTOU G-003.

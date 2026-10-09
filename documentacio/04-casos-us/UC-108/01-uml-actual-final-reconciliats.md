@@ -40,6 +40,7 @@ class Uc108Validation {
  +normalitzarNifNie(doc)$
  +validarNifNie(doc)$
  +validarEmail(email)$
+ +validarContractePost(request)$
 }
 class Uc108ConfirmationToken {
  +issue(id, url, key, iat)$
@@ -59,7 +60,7 @@ PaginaConfirmacioTastet ..> ConnexioBBDDSTMT
 MailSMTPComvive ..> PHPMailer : adapter
 ```
 
-**Advertiment:** els controladors `ajax/*.php` són procedurals, no inventar classes inexistents. Encara que el handler importi `Uc108ConfirmationToken`, no invoca `verify()` en el verificador actual. No inferir cap servei transaccional a partir d'aquest diagrama.
+**Advertiment de versió:** `validarContractePost()` existeix només a `web/Uc108Validation.php` d'aquesta branca, no a `codi-drive/web-actual/Uc108Validation.php`. No és cridat encara per cap controlador.\n\n**Advertiment:** els controladors `ajax/*.php` són procedurals, no inventar classes inexistents. Encara que el handler importi `Uc108ConfirmationToken`, no invoca `verify()` en el verificador actual. No inferir cap servei transaccional a partir d'aquest diagrama.
 
 ## 3. Classes FINAL proposades (encara no implementades)
 
@@ -221,3 +222,8 @@ sequenceDiagram
 | Estats (PENDING/ACTIVE/EXPIRED/BLOCKED) | Definits com a política, no esquema | `INSC_CURS` real sense semàntica completa | NO, pendent esquema |
 
 **Criteri:** substituir els diagrames de desenvolupat només després de corregir els bugs B01–B06, revalidar tots els endpoints i executar proves. Els 32 subdiagrames PlantUML històrics són antecedents, NO un paquet nou validat.
+
+
+## 9. Tall verificat posterior — validació pura P-TAS-03 (09/10/2026)
+
+A la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation.php` incorpora `validarContractePost(request)` amb 20 assercions unitàries i lint PHP correcte. **És codi desenvolupat que encara no és invocat pel handler**; la seqüència ACTUAL de §5 segueix essent la mateixa i els defectes B01–B06 continuen bloquejant el camí d'alta/confirmació. Referència: `03-validacio-contracte-post-2026-10-09.md`. No extrapolar els tests purs a HTTP, BD, SMTP o producció.

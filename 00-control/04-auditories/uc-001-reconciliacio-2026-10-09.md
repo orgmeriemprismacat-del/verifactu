@@ -41,3 +41,12 @@
 La PR de documentació només és integrable després de revisar que el diff afegeix únicament documentació pròpia, que els enllaços interns resolen, que els diagrames tenen sintaxi/render correcte i que no hi ha conflictes amb main. Aquest gate documental és **separat** del gate de funcionalitat SIF i PREPROD.
 
 **Referència de detall:** `documentacio/04-casos-us/UC-001/README.md`.
+
+## Lot 4 — 09/10/2026, branca CSRF pròpia
+
+- Base `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`, branca `fix/uc-001-session-csrf-preparation-2026-10-09`.
+- Nou helper de sessió `intranet/IntranetMutationCsrf.php` i test `intranet/tests/test-uc001-intranet-mutation-csrf.php`; 17/17 **PASS locals** PHP 8.4.24 + `php -l` correcte; blobs Git `6eba1e1...` i `61646c9...` contrastats.
+- Runner UC-001 actualitzat; documentació canònica `07-csrf-preparacio-i-integracio-2026-10-09.md`, enllaçada des de matriu/UML/gates.
+- **Cap endpoint PHP AJAX ni JS, original, codi-drive o SIF modificat**. La correcció és preparatòria, no activa. G-001/G-002 de punta a punta i G-003 TOCTOU continuen oberts.
+- CI observat: run `37875757277` sobre main, job `uc111-tests` amb zero passos, `runner_name` buit i failure; l'origen infra/runner encara no verificat. Test MySQL i E2E sense executar.
+- **Decisió:** només PR petita de helper inert; no fusionar #229 ni activar cutover. Revalidar comparació amb main, CI i compatibilitat dels components compartits abans de merge; PROD NO VERIFICADA.
