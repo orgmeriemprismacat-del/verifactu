@@ -48,6 +48,8 @@ on:
       - "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php"
       - "sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php"
       - "sif/tests/Unit/RectificationQueuePreflightContractTest.php"
+      - "sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php"
+      - "sif/tests/run-uc005-aeat-guard-fakepdo-unit.php"
       - "sif/src/Service/FiscalQueueProcessor.php"
       - "sif/tests/Integration/FiscalQueueProcessorTest.php"
       - "sif/tests/run-uc005-aeat-source-unit.php"
@@ -116,6 +118,8 @@ jobs:
           php -l sif/src/Service/FiscalQueueProcessor.php
           php -l sif/tests/Integration/FiscalQueueProcessorTest.php
           php -l sif/tests/Unit/RectificationQueuePreflightContractTest.php
+          php -l sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php
+          php -l sif/tests/run-uc005-aeat-guard-fakepdo-unit.php
           php -l sif/src/Service/FiscalCorrectionSourceFingerprint.php
           php -l sif/src/Service/FiscalRectificationTypeCompatibility.php
           php -l sif/src/Service/InvoiceQueryService.php
@@ -161,6 +165,9 @@ jobs:
 
       - name: UC-005 pure AEAT source checks (no MySQL)
         run: php sif/tests/run-uc005-aeat-source-unit.php
+
+      - name: UC-005 source guard fake PDO suite (no database driver)
+        run: php sif/tests/run-uc005-aeat-guard-fakepdo-unit.php
 
       - name: UC-005 isolated MySQL suite
         run: php sif/tests/run-uc005-tests.php
