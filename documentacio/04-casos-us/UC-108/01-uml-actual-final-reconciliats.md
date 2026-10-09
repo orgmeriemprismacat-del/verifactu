@@ -60,7 +60,7 @@ PaginaConfirmacioTastet ..> ConnexioBBDDSTMT
 MailSMTPComvive ..> PHPMailer : adapter
 ```
 
-**Advertiment:** els controladors `ajax/*.php` són procedurals, no inventar classes inexistents. Encara que el handler importi `Uc108ConfirmationToken`, no invoca `verify()` en el verificador actual. No inferir cap servei transaccional a partir d'aquest diagrama.
+**Advertiment de versió:** `validarContractePost()` existeix només a `web/Uc108Validation.php` d'aquesta branca, no a `codi-drive/web-actual/Uc108Validation.php`. No és cridat encara per cap controlador.\n\n**Advertiment:** els controladors `ajax/*.php` són procedurals, no inventar classes inexistents. Encara que el handler importi `Uc108ConfirmationToken`, no invoca `verify()` en el verificador actual. No inferir cap servei transaccional a partir d'aquest diagrama.
 
 ## 3. Classes FINAL proposades (encara no implementades)
 
