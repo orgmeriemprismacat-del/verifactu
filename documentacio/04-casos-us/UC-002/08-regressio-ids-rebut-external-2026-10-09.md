@@ -34,3 +34,13 @@ El test és integració MySQL i queda descobert pel runner existent `sif/tests/r
 - **No fusionar el conjunt #215** mentre aquesta regressió i les proves de compatibilitat del servei compartit siguin pendents.
 
 Per la matriu de consumidors, vegeu [`06-matriu-consumidors-api-i-regressions`](06-matriu-consumidors-api-i-regressions-2026-10-09.md).
+
+## Segona troballa: reclamar àlies abans de validar la coincidència econòmica
+
+A la branca original de #215, `PaymentRepository::findByExternalReceipt()` cridava `claimExternalReceipts()` abans que `PaymentService::assertSameEconomicReceipt()` comprovés import, tipus de moviment i assignacions. Quan `registerPaymentInTransaction()` participa en una transacció externa que captura el conflicte i continua, és possible conservar un àlies nou associat a un pagament econòmicament diferent. No s'ha provat cap incidència real de producció.
+
+A la [PR correctiva apilada #386](https://github.com/orgmeriemprismacat-del/verifactu/pull/386) he deixat `findByExternalReceipt()` només de lectura, he traslladat la reivindicació d'àlies després de `assertSameEconomicReceipt()` i he envoltat el conjunt amb `SAVEPOINT`. Inclou el test `Uc002VerifiedReceiptAliasAtomicityTest`: genera un reintent econòmicament inconsistent, captura el conflicte a la transacció externa, en fa `COMMIT` i comprova que no apareix cap claim nou. També inclou `PaymentReceiptIdentityTest` pur. **Les proves MySQL i les de concurrència continuen pendents, i #386 resta en esborrany.**
+
+## Verificació sintàctica local dels tests
+
+S'ha verificat amb PHP CLI 8.4.24 `php -l` sobre el test MySQL exacte d'aquesta PR (blob `020d5bd7f16bd50a224ba755ac8d30e353934926`, SHA `git hash-object` coincident): **sense errors de sintaxi**. Igualment s'han validat sintàcticament els dos nous tests de #386 (blobs `83d134d12a9529b27f2b30db945fa8a73e42124d` i `cf7230da5da02c04462764b3a09cfa111e9af463`). Això **no equival** a una execució de test ni a una certificació de l'arxiu `PaymentRepository.php` modificat o de les proves de CI.
