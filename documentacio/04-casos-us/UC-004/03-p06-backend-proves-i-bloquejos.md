@@ -41,3 +41,21 @@ Còpies locals reconstruïdes i comprovades amb `git hash-object` idèntic al bl
 - [ ] Verificar versió de codi/config a preproducció, PDF/QR/seguretat; **no desplegar producció**.
 
 **Criteri:** conservar PR com a **draft** fins validar HTTP/auth/DB/CI i dependències de P06. La integració documental general ja és a main via PR #298.
+## Addenda de seguretat i proves dirigides — 09/10/2026, segona represa
+
+### Troballa i correcció
+
+El `assertCurrentDownload($jobs, $documentId)` recuperat de la PR #221 retornava sense comprovar el document quan `latestPdfJob($jobs) === null`. Això permetia demanar un PDF antic de la mateixa factura en absència de cua documental, perquè la comprovació de propietat per UUID i tipus PDF a l'endpoint no garantien la **vigència**.
+
+- **Solució aplicada:** `assertCurrentDownload($documents, $jobs, $documentId)` calcula `project(...)` i només accepta un ID positiu igual a `document_id` quan `download_available === true`. Retorna conflicte 409 per ID antic, document pendent/no disponible, sense PDF o document d'un tipus diferent.
+- **Endpoint corregit:** `sif/public/api/factures/before-payment-document.php` ara passa `findDocumentMetadata(...)` i `findDocumentJobs(...)` a la validació de **download**. El `status` ja feia servir ambdues fonts.
+- **Test formal:** `InvoiceBeforePaymentDocumentProjectionServiceTest` incrementat de 4 a **6 mètodes**, afegint regressions de fallback sense job i d'última versió no READY; comprovació de contracte de l'endpoint ampliada.
+- **Runner sense MySQL incorporat:** `php sif/tests/run-uc004-p06-unit.php` invoca 6 proves unitàries i 3 proves estàtiques de contracte via bootstrap, de forma separada de la suite SIF completa.
+
+### Execució PHP real en entorn aïllat (sense xarxa ni MySQL)
+
+PHP `8.4.24`. S'ha reconstruït el fitxer de servei aïlladament i comprovat amb `git hash-object` **idèntic al blob GitHub `7d7b31d8111ddb3ab6e0101fa91167015eeeee55`**. `php -l`: PASS. Un script de regressió separat ha executat **10/10 verificacions PASS** de fallback, PDF anterior, job més recent, document pendent, no disponible, sense PDF i document no PDF. Aquestes 10 verificacions són **proves dirigides del servei**, no execució de la suite de test del repositori.
+
+**Validació de permisos intranet:** s'ha executat també el fitxer exacte `SifInvoiceBeforePaymentAccess.php` blob `6f98c46908f708d0ba5c50ba26f5e74bf876b023`, `php -l` PASS i **8/8 proves dirigides PHP PASS** sobre edició, identitat, rols i CSRF vàlid, absent, erroni i caducat. No s'ha provat la sessió real del servidor.
+
+**Encara no verificat:** l'execució del runner de 9 tests sobre checkout real, CI verd, HTTP autenticat, signatura HMAC real, base de dades MySQL, custòdia PDF, QR o integració amb cobrament. Cap declaració de producció feta.
