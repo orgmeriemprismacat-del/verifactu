@@ -110,6 +110,18 @@ final class MigrationInfrastructureTest
             $stmt->execute([str_repeat('0', 64), $file]);
             Assert::same(false, $runner->inspect($db)['migration:' . $file]);
             Assert::throws(\RuntimeException::class, static fn () => $runner->migrate($db));
+
+            // A ledger failure must release the session-scoped migration lock
+            // so that a different connection can investigate or retry safely.
+            $observer = TestDatabase::connect();
+            $schema = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+            $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $schema), 0, 32);
+            $probe = $observer->prepare('SELECT GET_LOCK(?, 0)');
+            $unlock = $observer->prepare('SELECT RELEASE_LOCK(?)');
+            $probe->execute([$lockName]);
+            Assert::same(1, (int) $probe->fetchColumn());
+            $unlock->execute([$lockName]);
+            Assert::same(1, (int) $unlock->fetchColumn());
         } finally {
             $stmt->execute([$original, $file]);
         }
