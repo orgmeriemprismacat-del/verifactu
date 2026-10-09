@@ -132,6 +132,7 @@ try {
         }
 
         (new InvoiceBeforePaymentDocumentProjectionService())->assertCurrentDownload(
+            $invoiceRepository->findDocumentMetadata($db, $uuidFactura),
             $invoiceRepository->findDocumentJobs($db, $uuidFactura),
             $documentId
         );
