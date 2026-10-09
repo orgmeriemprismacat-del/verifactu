@@ -13,18 +13,30 @@ final class HistoricalInvoiceLegacyCoveragePreflight
     {
         $tableExists = $this->tableExists($db, 'historical_invoice_legacy_coverage');
         $ledgerExists = $this->tableExists($db, 'sif_schema_migration');
-        $recorded = false;
+        $recordedHash = null;
         if ($ledgerExists) {
             $stmt = $db->prepare(
-                'SELECT COUNT(*) FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
+                'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
             );
             $stmt->execute([self::MIGRATION_FILE]);
-            $recorded = (int) $stmt->fetchColumn() === 1;
+            $value = $stmt->fetchColumn();
+            if (is_string($value)) {
+                $recordedHash = $value;
+            }
         }
-        $state = !$ledgerExists ? 'MISSING_MIGRATION_LEDGER'
-            : ($tableExists
-                ? ($recorded ? 'APPLIED' : 'PARTIAL_TABLE_WITHOUT_LEDGER')
-                : ($recorded ? 'LEDGER_WITHOUT_TABLE' : 'NOT_APPLIED'));
+
+        $migrationPath = dirname(__DIR__, 2)
+            . '/database/migrations/' . self::MIGRATION_FILE;
+        $expectedHash = is_file($migrationPath) ? hash_file('sha256', $migrationPath) : false;
+        $recorded = $recordedHash !== null;
+        $state = $expectedHash === false ? 'MISSING_MIGRATION_FILE'
+            : ($recorded && !hash_equals($expectedHash, $recordedHash)
+                ? 'LEDGER_HASH_MISMATCH'
+                : ($tableExists && !$recorded
+                    ? 'PARTIAL_TABLE_WITHOUT_LEDGER'
+                    : (!$ledgerExists ? 'MISSING_MIGRATION_LEDGER'
+                        : ($tableExists ? 'APPLIED'
+                            : ($recorded ? 'LEDGER_WITHOUT_TABLE' : 'NOT_APPLIED')))));
         $source = "'HISTORIC_WEB_FACTURES'";
         $counts = [
             'invalid_source_id' => $this->count($db,
@@ -71,6 +83,37 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 ) grouped"
             ),
         ];
+        if ($tableExists) {
+            // The DDL ledger alone does not prove the backfilled claims are complete.
+            $counts['unclaimed_legacy_sources'] = $this->count($db,
+                "SELECT COUNT(*) FROM (
+                    SELECT SOURCE_ID FROM fact_rels
+                    WHERE SOURCE_TYPE = {$source} AND SOURCE_ID > 0
+                    GROUP BY SOURCE_ID
+                ) origins
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM historical_invoice_legacy_coverage claims
+                    WHERE claims.SOURCE_TYPE = {$source}
+                      AND claims.SOURCE_ID = origins.SOURCE_ID
+                )"
+            );
+            $counts['claim_relation_or_payload_mismatch'] = $this->count($db,
+                "SELECT COUNT(*) FROM historical_invoice_legacy_coverage claims
+                 INNER JOIN factura f ON f.UUID_FACTURA = claims.UUID_FACTURA
+                 WHERE claims.SOURCE_TYPE <> {$source}
+                    OR claims.SOURCE_ID <= 0
+                    OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
+                    OR f.ESTAT_FACTURA <> 'HISTORICAL'
+                    OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                    OR NOT EXISTS (
+                        SELECT 1 FROM fact_rels fr
+                        WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
+                          AND fr.SOURCE_ID = claims.SOURCE_ID
+                          AND fr.UUID_FACTURA = claims.UUID_FACTURA
+                          AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                    )"
+            );
+        }
         $blocking = array_sum($counts);
         return [
             'ok' => true,
