@@ -1,0 +1,30 @@
+# UC-111 — Control transversal: journal durable secretaria, 09/10/2026
+
+**Branca DRAFT:** `feat/uc-111-secretary-decision-journal-v2-2026-10-09`. Base inicial `main@89e3341338cf867b220754b5c4e20081ab60bf1a`; creada després de fusionar política pura [PR #359](https://github.com/orgmeriemprismacat-del/verifactu/pull/359). No es duplica aquesta política.
+
+## Treball desenvolupat en aquesta branca, NO integrat
+
+- **Nova migració additiva SIF:** `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql`.
+- **Nou repositori SIF:** `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php`. API `begin`, `confirmLegacy`, `confirmProjection`, `confirmOutbox`, `requireManualReview`, `findOpen`; cada checkpoint reconsulta estat SIF/legacy/outbox real i només modifica la taula journal.
+- **Tests MySQL de la branca:** `sif/tests/Integration/NovicePromotionSecretaryJournalRepositoryTest.php` — intents, replays, actor, checkpoints pendents/projecció, dos missatges i drift SIF, review terminal. **CREATS, NO EXECUTATS**.
+- **Dossier d'arquitectura/seqüència:** `documentacio/04-casos-us/UC-111/09-journal-durable-secretaria-2026-10-09.md` + índex UC-111.
+
+## Registre de contrast de main
+
+- `NovicePromotionSecretaryDecisionProjector` i `NovicePromotionDecisionReconciler` existents; **NO duplicar**.
+- `NotificationOutboxRepository` existent; **NO duplicar**.
+- `UsocValidationDecisionRepository` i migració USOC de 30/09 ja estableixen patró precedent de journal de decisions, però no són intercanviables amb JASOM.
+- PR #300, #309, #326, #335 i #359 integrades a main. No rescatar còpies obsoletes des de branches.
+- PR #290 (handler SMTP pre-SIF), #327 (outbox després projecció) i #349 (writer legacy sense SMTP) segueixen DRAFT / NO MERGE.
+- Issue [#311](https://github.com/orgmeriemprismacat-del/verifactu/issues/311) continua P0 NO-GO.
+
+## Gates de validació i dependències
+
+1. Test real MySQL 8 sobre `sif_test*` i BD legacy de prova isolada. Inspeccionar schema, hashes migració i UNIQUE keys, més repositoris existents.
+2. Dues sessions simultànies amb conflicte del mateix `ID_INSC`, mateix/diferent actor i requestId; rollback després d'error; assegurar 409 sense efectes.
+3. Verificar índexs, cost de bloqueig amb connexions SIF+legacy; evitar transacció distribuïda fictícia.
+4. Revalidar lligam DNI SIF/legacy; roles/CSRF/actor real al controlador; reconciliador intern de `findOpen` amb una identitat de servei auditable, no impersonar l'actor.
+5. Integrar únicament després de tests, sense tocar SMTP de producció fins tancar issue #311 i assegurar templates SMTP privats.
+6. No fer cap acció en `original/`, `codi-drive/`, `sif/` econòmic existent, producció ni dades reals.
+
+**Evidència parcial acreditada:** política pura de la PR #359: PHP 8.4.24 local, 3 proves/14 asserts PASS, hash Git exacte. **NO** interpretar això com a prova del repositori MySQL ni migració.
