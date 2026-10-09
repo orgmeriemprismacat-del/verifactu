@@ -127,3 +127,16 @@ bash intranet/tests/run-uc004-p06.sh
 ```
 
 Aquestes proves fan peticions únicament a `127.0.0.1` i només habiliten HTTP local en el procés de test; no han d'accedir a servidors públics ni a secrets reals. En cas de procés PHP/port no disponible el test ha de considerar-se bloquejat per infraestructura, no PASS.
+
+### Evidència complementària: semàntica real del PHP HTTP stream
+
+S'ha executat PHP CLI **8.4.24** contra un servidor temporal `php -S 127.0.0.1:35697` amb ruta `/r` que retorna `302 Location: /target`, i una ruta `/target` que deixa un marcador de visita. Resultats observats:
+
+```text
+default_stream_body=TARGET
+default_redirect_was_followed=yes
+patched_stream_body=REDIRECT
+patched_redirect_was_followed=no
+```
+
+Aquesta execució **demostra en el runtime disponible** que la configuració per defecte segueix redireccions i que `follow_location=0; max_redirects=0` les evita. **No és una execució de `SifInternalDocumentClient`**; el test de loopback que fa servir el client complet es manté com a pendent.
