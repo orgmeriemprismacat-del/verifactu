@@ -88,18 +88,18 @@ A la branca de la [PR #293](https://github.com/orgmeriemprismacat-del/verifactu/
 
 | Mètode | Comportament a comprovar | Estat |
 |---|---|---|
-| `testEquivalentDuplicateReusesCommittedWinner` | `23000/1062`; mateix DS_ORDER i payload → mateix UUID, reús, lectura FOR UPDATE | Escrit, no executat |
-| `testDivergentDuplicateBecomesConflict409` | Terminal diferent → conflicte 409 | Escrit, no executat |
-| `testDifferentSqlFailurePropagatesWithoutRetry` | `42000/1064` → es propaga, sense relectura | Escrit, no executat |
-| `testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay` | `23000/1062` sense guanyador DS_ORDER → no fals èxit | Escrit, no executat |
-| `testDuplicateCodeWithNonIntegritySqlStatePropagates` | Codi `1062` amb SQLSTATE `HY000` → no recuperació indeguda | Escrit, no executat |
-| `testForeignKeyIntegrityErrorDoesNotRecover` | SQLSTATE `23000` però codi `1452` → no recuperar | Escrit, no executat |
-| `testChangedFrozenSnapshotBecomesConflict409` | Snapshot immutable diferent → 409 | Escrit, no executat |
-| `testReplayReturnsWinnerStatusWithoutPrivateSnapshot` | Estat `REVIEW` conservat i cap snapshot/PII al contracte | Escrit, no executat |
-| `testExistingIntentOnFirstSelectNeverInserts` | Primera consulta ja troba la intenció → cap INSERT ni bloqueig | Escrit, no executat |
+| `testEquivalentDuplicateReusesCommittedWinner` | `23000/1062`; mateix DS_ORDER i payload → mateix UUID, reús, lectura FOR UPDATE | **PASS (PDO simulat, 09/10)** |
+| `testDivergentDuplicateBecomesConflict409` | Terminal diferent → conflicte 409 | **PASS (PDO simulat, 09/10)** |
+| `testDifferentSqlFailurePropagatesWithoutRetry` | `42000/1064` → es propaga, sense relectura | **PASS (PDO simulat, 09/10)** |
+| `testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay` | `23000/1062` sense guanyador DS_ORDER → no fals èxit | **PASS (PDO simulat, 09/10)** |
+| `testDuplicateCodeWithNonIntegritySqlStatePropagates` | Codi `1062` amb SQLSTATE `HY000` → no recuperació indeguda | **PASS (PDO simulat, 09/10)** |
+| `testForeignKeyIntegrityErrorDoesNotRecover` | SQLSTATE `23000` però codi `1452` → no recuperar | **PASS (PDO simulat, 09/10)** |
+| `testChangedFrozenSnapshotBecomesConflict409` | Snapshot immutable diferent → 409 | **PASS (PDO simulat, 09/10)** |
+| `testReplayReturnsWinnerStatusWithoutPrivateSnapshot` | Estat `REVIEW` conservat i cap snapshot/PII al contracte | **PASS (PDO simulat, 09/10)** |
+| `testExistingIntentOnFirstSelectNeverInserts` | Primera consulta ja troba la intenció → cap INSERT ni bloqueig | **PASS (PDO simulat, 09/10)** |
 
-**Validesa de l'evidència existent:** l'anterior versió de quatre tests (blob `a7a79158f7289fb67e7dca9535c7badcc107db4d`) i el runner (blob `68fe04921d2509f903bdf5b383d0dbe6e481f5f6`) van superar `php -l` en una còpia local amb SHA coincident. **Això NO acredita el lint del nou blob de nou tests**, ni l'execució de cap dels nou mètodes; aquestes comprovacions segueixen **pendents** sobre el checkout actual. El doble `PDO` es va provar de manera aïllada, però això tampoc és una execució del servei real.
+**Evidència real actualitzada (09/10/2026):** s'han reconstruït els **nou fitxers PHP necessaris** amb SHA de GitHub exactes. **PHP 8.4.24: `php -l` PASS 9/9 fitxers i `php sif/tests/run-uc063-offline.php` 9 PASS, 0 FAIL**, sobre el servei i repositori reals amb un doble de PDO. Consulteu l'[evidència amb fitxers, SHA i sortida](05-evidencia-execucio-php-simulat-2026-10-09.md). **No** valida MySQL/InnoDB, el TPV ni els tests d'integració T04/T05.
 
-Per provar aquesta cobertura sense MySQL: `php sif/tests/run-uc063-offline.php` sobre una còpia íntegra de la branca. Per validar concurrència real T04/T05, configurar **exclusivament** base local `sif_test*`, `SIF_ENV=test`, `pdo_mysql`, migracions correctes i executar `php sif/tests/run-tests.php`. Aquest runner modifica/trunca l'esquema de test; **prohibit executar-lo en producció**.
+Per reproduir aquesta cobertura sense MySQL: `php sif/tests/run-uc063-offline.php` sobre una còpia íntegra de la branca. Per validar concurrència real T04/T05, configurar **exclusivament** base local `sif_test*`, `SIF_ENV=test`, `pdo_mysql`, migracions correctes i executar `php sif/tests/run-tests.php`. Aquest runner modifica/trunca l'esquema de test; **prohibit executar-lo en producció**.
 
 **CI:** els checks GitHub fallaven en pocs segons, els jobs inspeccionats no tenien passos llegibles i els logs retornaven `404 BlobNotFound`. No hi ha evidència que la causa sigui el codi o la infraestructura. Mantenir PR #293 en **DRAFT / NO-GO** fins a execució real, revisió dels logs/CI i regressions per canals.
