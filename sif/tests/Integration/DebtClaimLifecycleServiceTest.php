@@ -404,6 +404,36 @@ final class DebtClaimLifecycleServiceTest
         );
 
 
+
+        // Repository defense-in-depth: a direct caller cannot reuse this
+        // payment event for a different case even if its economic payload is
+        // otherwise identical. The event remains owned by the original case.
+        Assert::throws(
+            SifException::class,
+            static function () use ($db, $input, $actor): void {
+                (new DebtClaimCaseRepository(
+                    new UuidGenerator(),
+                    new PayloadIdempotencyValidator()
+                ))->recordPaymentLink(
+                    $db,
+                    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    $input['uuid_payment'],
+                    $input['uuid_factura'],
+                    $actor['request_id'],
+                    $actor['actor_id'],
+                    'GESTIO',
+                    'INTERNAL_API',
+                    $input['outstanding_after'],
+                    null,
+                    (new \DateTimeImmutable(
+                        'now',
+                        new \DateTimeZone('Europe/Madrid')
+                    ))->format('Y-m-d H:i:s.u')
+                );
+            },
+            409
+        );
+
         $openKey = $db->query(
             "SELECT OPEN_CASE_KEY
              FROM debt_claim_case
