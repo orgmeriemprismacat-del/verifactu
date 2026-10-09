@@ -21,8 +21,7 @@ final class CourseChangeTargetInvoiceBindingService
         string $expectedHolderNif,
         string $actorId,
         ?string $actorRole,
-        string $correlationId,
-        bool $verifiedFiscalReplacement = false
+        string $correlationId
     ): array {
         $uuidEvent = strtolower(trim($uuidEvent));
         $uuidFactura = strtolower(trim($uuidFactura));
@@ -130,14 +129,9 @@ final class CourseChangeTargetInvoiceBindingService
             ];
         }
 
-        // Only the replacement invoice anchored in the verified UC-005/074
-        // fiscal effect may acquire a new target relation automatically.
-        // Other invoices must already identify this enrollment explicitly.
-        if (!$verifiedFiscalReplacement) {
-            throw SifException::conflict(
-                'Course-change target invoice has no established target enrollment attribution or verified fiscal replacement'
-            );
-        }
+        // This binding is a fiscal cross-document attribution. A caller's
+        // assertion is not evidence: verify the immutable fiscal effect in DB.
+        $this->assertVerifiedFiscalReplacement($uuidEvent, $uuidFactura);
 
         $lines = $this->invoiceLines($uuidFactura);
         if (count($lines) !== 1) {
@@ -227,6 +221,31 @@ final class CourseChangeTargetInvoiceBindingService
             'target_enrollment_id' => $targetEnrollmentId,
             'uuid_operational_event' => $operationalEventUuid,
         ];
+    }
+
+    private function assertVerifiedFiscalReplacement(
+        string $uuidEvent,
+        string $uuidFactura
+    ): void {
+        $stmt = $this->db->prepare(
+            'SELECT UUID_FACTURA_REEMESA, STATUS
+             FROM course_change_fiscal_effect
+             WHERE UUID_EVENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $stmt->execute([$uuidEvent]);
+        $effect = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!is_array($effect)
+            || strtoupper(trim((string) ($effect['STATUS'] ?? ''))) !== 'VERIFIED'
+            || !hash_equals(
+                strtolower(trim((string) ($effect['UUID_FACTURA_REEMESA'] ?? ''))),
+                $uuidFactura
+            )
+        ) {
+            throw SifException::conflict(
+                'Course-change invoice target binding requires a verified fiscal replacement for this event'
+            );
+        }
     }
 
     private function invoice(string $uuidFactura): array
