@@ -21,6 +21,10 @@ final class RedsysCallbackWorker
 
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
+        // An invalid invocation must never reclaim another worker's queue lease.
+        if (trim($workerId) === '') {
+            throw SifException::validation('Redsys worker identity is required');
+        }
         $this->queue->recoverStaleLocks($db, $now);
         $job = $this->queue->claimNext($db, $workerId, $now);
 
@@ -33,6 +37,10 @@ final class RedsysCallbackWorker
         string $workerId,
         \DateTimeImmutable $now
     ): ?array {
+        // Validate before recovery: a malformed targeted request must be read-only.
+        if (trim($workerId) === '' || trim($dsOrder) === '' || strlen(trim($dsOrder)) > 40) {
+            throw SifException::validation('Valid DS_ORDER and Redsys worker identity are required');
+        }
         $this->queue->recoverStaleLockByDsOrder($db, $dsOrder, $now);
         $job = $this->queue->claimByDsOrder($db, $dsOrder, $workerId, $now);
 
