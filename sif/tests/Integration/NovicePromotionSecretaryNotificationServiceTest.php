@@ -111,7 +111,10 @@ final class NovicePromotionSecretaryNotificationServiceTest
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $uuid, 'NOVICE|NOTIFY|TEST|' . $uuid, 'ENROLLMENT', 'WEB',
-            'CURS', '10', 'CURS', 'JASOM', 'BILLABLE', 'NOVICE_DECIDED', $status,
+            'CURS', '10', 'CURS', 'JASOM',
+            $status === 'PENDING_VALIDATION' ? 'PENDING_VALIDATION' : 'BILLABLE',
+            $status === 'PENDING_VALIDATION' ? 'NOVICE_REVIEW' : 'NOVICE_DECIDED',
+            $status,
             'EUR', '90.00', '0.00', '90.00', '{}', '{}',
         ]);
 
@@ -124,12 +127,15 @@ final class NovicePromotionSecretaryNotificationServiceTest
         $db->prepare(
             'INSERT INTO discount_validation
              (UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, SUBJECT_PARTY_KEY,
-              STATUS, RULE_VERSION, RULE_SNAPSHOT_JSON, REQUESTED_AT, IDEMPOTENCY_KEY)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+              STATUS, RULE_VERSION, RULE_SNAPSHOT_JSON, REQUESTED_AT, IDEMPOTENCY_KEY,
+              VALIDATED_AT, REJECTION_REASON)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             (new UuidGenerator())->generate(), $uuid, 'NOVICE_TEACHER',
             'test-student-12345678Z', $decision, 'NOVICE_JASOM_V1',
             '{"test":true}', '2026-09-22 07:00:00', 'NOVICE|TEST|VALID|' . $uuid,
+            $decision === 'VALIDATED' ? '2026-09-22 08:00:00' : null,
+            $decision === 'REJECTED' ? 'SECRETARY_DENIED' : null,
         ]);
 
         return [$db, $uuid];
