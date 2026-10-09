@@ -45,15 +45,17 @@ on:
       - "sif/public/api/factures/classify-correction.php"
       - "sif/tests/Integration/FiscalCorrectionClassifierTest.php"
       - "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php"
+      - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php"
       - "sif/tests/run-uc005-resolver-fakepdo-unit.php"
-      - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/FiscalCorrectionSource*Test.php"
       - "sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php"
       - "sif/tests/Integration/RectificationSourceAeatSendGuardTest.php"
       - "sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php"
+      - "sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php"
+      - "sif/tests/run-uc005-aeat-guard-fakepdo-unit.php"
       - "sif/tests/run-uc005-aeat-source-unit.php"
       - "sif/tests/run-uc074-scope-unit.php"
       - "sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php"
@@ -119,9 +121,9 @@ jobs:
           php -l sif/public/api/factures/classify-correction.php
           php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
           php -l sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php
+          php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/tests/Unit/FiscalCorrectionDecisionResolverFakePdoTest.php
           php -l sif/tests/run-uc005-resolver-fakepdo-unit.php
-          php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/src/Service/InternalFiscalCorrectionScopeResolver.php
           php -l sif/src/Service/FiscalCorrectionSourceGuard.php
           php -l sif/src/Service/RectificationSourceAeatStatePolicy.php
@@ -154,6 +156,8 @@ jobs:
           php -l sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php
           php -l sif/tests/Unit/InternalFiscalCorrectionScopeResolverTest.php
           php -l sif/tests/Unit/RectificationSourceAeatStatePolicyTest.php
+          php -l sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php
+          php -l sif/tests/run-uc005-aeat-guard-fakepdo-unit.php
           php -l sif/tests/Integration/RectificationSourceAeatSendGuardTest.php
           php -l sif/tests/run-uc005-aeat-source-unit.php
           php -l sif/tests/run-uc074-scope-unit.php
@@ -172,7 +176,10 @@ jobs:
       - name: UC-005 pure AEAT source checks (no MySQL)
         run: php sif/tests/run-uc005-aeat-source-unit.php
 
-      - name: UC-005 UC-074 resolver FakePDO tests
+      - name: UC-005 source guard tests with FakePDO (no driver)
+        run: php sif/tests/run-uc005-aeat-guard-fakepdo-unit.php
+
+      - name: UC-005 UC-074 resolver strict FakePDO tests
         run: php sif/tests/run-uc005-resolver-fakepdo-unit.php
 
       - name: UC-005 isolated MySQL suite

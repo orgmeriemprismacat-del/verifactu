@@ -63,7 +63,7 @@ try {
 
 	$subject = "Inscripció al curs ".$titolCurs;
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	$correuTo = 'meriem.prisma.cat@gmail.com';
 
 

@@ -1,5 +1,8 @@
 # Auditoria UC-005 · tall 2026-10-09
 
+> **Estat actualitzat 09/10/2026 — lot AEAT:** [#357](https://github.com/orgmeriemprismacat-del/verifactu/pull/357) **FUSIONADA** a `main` (commit `89e3341338cf867b220754b5c4e20081ab60bf1a`): `RectificationSourceAeatStatePolicy` i `RectificationSourceAeatSendGuard` preparatoris, **no cablejats** al worker, 10/10 unitàries PHP pures PASS amb SHA verificat; 6 proves del guard MySQL encara sense executar. [#366](https://github.com/orgmeriemprismacat-del/verifactu/pull/366) **DRAFT NO MERGE** substitueix #348 (tancada) i reconcilia productor UC-074/resolver/commit sense perdre cobertura de #357. [#362](https://github.com/orgmeriemprismacat-del/verifactu/pull/362) **DRAFT NO MERGE** porta el preflight al `FiscalQueueProcessor` (compartit UC-009), HOLD/REVIEW abans d'intent/HTTP; MySQL/regressió/CI pendents. **No fusionar #218 sencera, ni els DRAFT sense proves. Producció NO-GO.**
+
+
 > **Tall complementari 09/10/2026, posterior a #329 i #332:** [PR #334](https://github.com/orgmeriemprismacat-del/verifactu/pull/334) fusionada a `main` (`c87108f8420071bd2427594c2cd5c130f2c3378e`): `InternalFiscalCorrectionScopeResolver` separat del rol UC-005, 7/7 proves ASCII locals amb shim temporal de mbstring (no substitueix CI). [PR #348](https://github.com/orgmeriemprismacat-del/verifactu/pull/348) és **DRAFT NO MERGE**: productor UC-074, endpoint HMAC desactivat, binding estricte de font/política/entorn al resolver i guard transaccional `FOR UPDATE` abans del commit. 18 + 17 verificacions **estàtiques** en diferents talls, **cap** test PHP/MySQL/HTTP/E2E real del productor; CI continua sense evidència d'execució (`failure`, `steps=[]`). #218 encara oberta com a procedència, **no fusionar en bloc**. Producció NO-GO.
 
 
