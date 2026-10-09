@@ -2,7 +2,7 @@
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
-use Prisma\Sif\Database\{ConnectionFactory, TransactionRunner};
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, TransactionRunner};
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\{
@@ -16,7 +16,8 @@ use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatPreflight,
     AeatReviewReconciliationService,
-    InternalApiAuthenticator
+    InternalApiAuthenticator,
+    InvoiceTypeCoverageAuditService
 };
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
@@ -104,9 +105,32 @@ try {
         return;
     }
     if ($action === 'preflight') {
+        $aeatPreflight = (new AeatPreflight())->check((array) ($config['aeat'] ?? []));
+        $schemaChecks = (new MigrationRunner(dirname(__DIR__, 3) . '/database'))->inspect($db);
+        $schemaReady = !in_array(false, $schemaChecks, true);
+        $scopeReady = false;
+        if ($schemaReady) {
+            $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
+            $scopeReady = ($invoiceTypeScope['f3_absent'] ?? false) === true;
+        }
+
+        $checks = (array) ($aeatPreflight['checks'] ?? []);
+        $checks['schema_ready'] = $schemaReady;
+        $checks['declared_invoice_scope_valid'] = $scopeReady;
+        $requiredChecks = array_values(array_unique(array_merge(
+            (array) ($aeatPreflight['required_checks'] ?? []),
+            ['schema_ready', 'declared_invoice_scope_valid']
+        )));
+
         JsonResponse::send([
             'ok' => true,
-            'data' => (new AeatPreflight())->check((array) ($config['aeat'] ?? [])),
+            'data' => [
+                'ready' => ($aeatPreflight['ready'] ?? false) === true
+                    && $schemaReady
+                    && $scopeReady,
+                'checks' => $checks,
+                'required_checks' => $requiredChecks,
+            ],
         ]);
         return;
     }
@@ -143,6 +167,11 @@ try {
     }
 
     throw SifException::validation('Unknown AEAT operations action');
-} catch (\Throwable $exception) {
+} catch (SifException $exception) {
     JsonResponse::fromThrowable($exception);
+} catch (\Throwable $exception) {
+    JsonResponse::send([
+        'ok' => false,
+        'error' => 'SIF AEAT operation failed',
+    ], 500);
 }
