@@ -45,7 +45,12 @@ final class CourseChangeEconomicExecutionService
 
             $status = strtoupper((string) $event['STATUS']);
             $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
-            if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {
+            if ($storedTarget <= 0) {
+                throw SifException::conflict(
+                    'Course-change economic execution requires a previously reserved target enrollment'
+                );
+            }
+            if ($storedTarget !== $targetEnrollmentId) {
                 throw SifException::conflict(
                     'Course change economic execution target changed'
                 );
