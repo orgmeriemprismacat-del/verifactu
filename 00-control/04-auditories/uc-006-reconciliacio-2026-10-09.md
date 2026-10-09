@@ -20,3 +20,12 @@
 ## Exclusió de feina d'aquest PR documental
 
 No modifica PHP, JS, CSS, SQL, workflows o infraestructura; no arregla cap P1 executable; no afirma que els UML hagin estat verificats en runtime. Un merge documental no allibera cap bloqueig funcional ni autoritza un deploy.
+
+## Segon avanç: P1 vinculació de factura de destí — 09/10/2026
+
+- Troballa demostrada per lectura de `CourseChangeEconomicExecutionService::executeCreditCompensation` i `CourseChangeTargetInvoiceBindingService::bind` de #217: si no hi ha substitució fiscal, l'UUID de factura aportat podia crear un nou `fact_rels` només per coincidència de total i titular, sense atribució prèvia al target.
+- **Codi corregit sense tocar #217:** [PR #312](https://github.com/orgmeriemprismacat-del/verifactu/pull/312), branca pròpia `fix/uc-006-invoice-provenance-2026-10-09`, apilada exclusivament sobre #217. Tres fitxers: executor, binding de factura destí i proves d'integració (2 tests nous). Commit final `7ac4de7bbf4590c765da7bd68a659ba3738471d2`.
+- Sense substitució fiscal: només reusar `fact_rels` o línia directa de la inscripció destí; no crear nova atribució. Amb `UUID_FACTURA_REEMESA` verificat i concordant, es manté alta controlada de `fact_rels` sense alterar `factura_linia`.
+- Evidència i gates T006-19…T006-24 a [documentació de troballa](../../documentacio/04-casos-us/UC-006/04-p1-vinculacio-factura-desti.md).
+- **No merge**: tests PHP/MySQL no executats; CI de la PR #312 reporta failure sense passos de job disponibles. L'entorn local de treball no té còpia privada completa del repositori per passar el runner. No confondre test escrit amb test superat.
+- Les PR #303 (documentació) i #312 (codi apilat sobre #217) estan obertes i DRAFT. No tocar main ni producció fins a validar i reconciliar.
