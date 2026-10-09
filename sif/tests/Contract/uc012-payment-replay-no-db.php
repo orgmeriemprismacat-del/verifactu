@@ -131,6 +131,11 @@ $event = [
     'RESULT' => 'APPLIED',
     'CORRELATION_ID' => 'UC012-FAKE-CASE',
     'PAYLOAD_HASH' => $hash,
+    'PAYLOAD_JSON' => json_encode([
+        'outstanding_after' => '0.00',
+        'uuid_factura' => $invoice,
+        'uuid_payment' => $payment,
+    ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
 ];
 $input = [
     'source_id' => '47',
@@ -155,6 +160,31 @@ $checks = [
     'wrong stored claim source ID' => [[], ['SOURCE_ID' => '999'], [], 409],
     'stored event not a payment' => [[], [], ['EVENT_TYPE' => 'NOTICE'], 409],
     'corrupt stored payload hash' => [[], [], ['PAYLOAD_HASH' => str_repeat('0', 64)], 409],
+    // Only a server-verified pre-existing receipt can bypass comparison with
+    // today's outstanding balance. All identifiers and the historical stored
+    // payload/hash still have to match the original PAYMENT_LINK event.
+    'verified historical balance drift' => [
+        ['outstanding_after' => '5.25', 'verified_existing_receipt' => true], [], [], null,
+    ],
+    'unverified historical balance drift denied' => [
+        ['outstanding_after' => '5.25'], [], [], 409,
+    ],
+    'client-like string flag is not authoritative' => [
+        ['outstanding_after' => '5.25', 'verified_existing_receipt' => 'true'], [], [], 409,
+    ],
+    'verified replay wrong invoice' => [
+        ['verified_existing_receipt' => true,
+         'uuid_factura' => '77777777-7777-4777-8777-777777777777'], [], [], 409,
+    ],
+    'verified replay wrong inscription' => [
+        ['verified_existing_receipt' => true, 'source_id' => '88'], [], [], 409,
+    ],
+    'verified replay stored payload corrupt' => [
+        ['verified_existing_receipt' => true], [], ['PAYLOAD_JSON' => '{broken'], 409,
+    ],
+    'verified replay wrong historic event result' => [
+        ['verified_existing_receipt' => true], [], ['RESULT' => 'REQUESTED'], 409,
+    ],
 ];
 $pass = 0;
 $failures = [];
@@ -231,6 +261,33 @@ try {
     }
 } catch (Throwable $e) {
     $failures[] = 'direct repository cross-case replay: ' . $e->getMessage();
+}
+
+
+// A verified replay must not INSERT/UPDATE or attach another claim case even
+// when invoked directly against the repository.
+$verifiedDb = new Uc012ReplayDb($claim, $event);
+try {
+    $reused = (new DebtClaimCaseRepository(
+        new UuidGenerator(),
+        new PayloadIdempotencyValidator()
+    ))->verifyHistoricalPaymentLink(
+        $verifiedDb,
+        $caseId,
+        $payment,
+        $invoice
+    );
+    if (($reused['_reused'] ?? false) === true
+        && $reused['UUID_CASE'] === $caseId
+        && $verifiedDb->queries === 1
+        && !$verifiedDb->transaction
+    ) {
+        ++$pass;
+    } else {
+        $failures[] = 'direct historical repository validation: unexpected result or SQL queries';
+    }
+} catch (Throwable $error) {
+    $failures[] = 'direct historical repository validation: ' . $error->getMessage();
 }
 
 foreach ($failures as $failure) fwrite(STDERR, $failure . PHP_EOL);
