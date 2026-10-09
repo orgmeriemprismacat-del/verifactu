@@ -1,0 +1,14 @@
+# UC-001 · Emetre o reutilitzar factura
+
+**Reconciliació canònica:** 09/10/2026; base inspeccionada `main@3951b6a0d2e4513b7b65e92f855929c87371e8f8`.
+
+- [00 — Fitxa funcional i quatre estats](00-fitxa-i-estat-2026-10-09.md)
+- [01 — Inventari codi, originals i matriu d'accions](01-inventari-i-tracabilitat-2026-10-09.md)
+- [02 — UML ACTUAL codi desenvolupat / FINAL](02-uml-actual-desenvolupat-i-final.md)
+- [03 — Proves, evidències, riscos, CI i gates](03-proves-evidencies-i-gates-2026-10-09.md)
+
+**Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves noves **NO EXECUTADES**, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
+
+**Històric:** [fitxa anterior](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md) i [revalidació 07/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md). No modificar ni esborrar el passat.
+
+**No duplicar SIF:** `sif/` conserva implementació; `original/` immutable; `codi-drive/` provinença; cap promoció cega als quatre portals.
