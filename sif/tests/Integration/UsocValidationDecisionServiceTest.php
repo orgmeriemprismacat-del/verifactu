@@ -227,6 +227,43 @@ final class UsocValidationDecisionServiceTest
         Assert::same('LEGACY_NO_LONGER_USOC', $result['review_reason']);
     }
 
+    public function testCommittedUsocDecisionRejectsIncompatibleLegacyTypeDrift(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = $this->legacyDb(4, 0);
+        $service = $this->service();
+
+        $service->begin(
+            $db,
+            $legacy,
+            'req-usoc-committed-type-drift',
+            880,
+            1,
+            'secretaria-test',
+            ['ADMIN']
+        );
+        $legacy->exec('UPDATE inscripcions SET VALID_DESC = 1 WHERE ID = 880');
+        Assert::same(
+            'COMMITTED',
+            $service->complete(
+                $db,
+                $legacy,
+                'req-usoc-committed-type-drift',
+                'secretaria-test'
+            )['state']
+        );
+
+        $legacy->exec('UPDATE inscripcions SET TIPUS_DESC = 5 WHERE ID = 880');
+        Assert::throws(SifException::class, function () use ($db, $legacy, $service): void {
+            $service->complete(
+                $db,
+                $legacy,
+                'req-usoc-committed-type-drift',
+                'secretaria-test'
+            );
+        }, 409);
+    }
+
     public function testSameRequestIdCannotBeReusedForDifferentDecision(): void
     {
         $db = TestDatabase::fresh();
