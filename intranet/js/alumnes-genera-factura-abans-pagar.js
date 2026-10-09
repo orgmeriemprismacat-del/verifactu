@@ -1,5 +1,5 @@
 let urlPagina = window.location.pathname.split('?')[0];
-let path = "https://intranet.prisma.cat/ajax/";
+let path = "/ajax/";
 let idsInsc = [];
 let uc004EntityId = 0;
 let uc004CsrfToken = '';
@@ -23,7 +23,7 @@ $(document).bind("ajaxSend", function(){
 });
 
 var requestMain = $.ajax({
-    url: "https://intranet.prisma.cat/ajax/mostrarMain.php?url=" + urlPagina,
+    url: path + "mostrarMain.php?url=" + encodeURIComponent(urlPagina),
     method: "GET",
     data: { url: urlPagina },
     dataType: "html"
