@@ -59,6 +59,7 @@ Fonts dels documents: PR #212, head `f0557e789adb3468103e8e7a9a3e2ebfea4b1f31`. 
 - [Classes ACTUAL/FINAL](uc-010-classes-actual-final.md)
 - [Seqüències ACTUAL/FINAL](uc-010-sequencies-actual-final.md)
 - [Activitats per pàgina/apartat ACTUAL/FINAL](uc-010-activitats-pagines-actual-final.md)
+- [Gate de migracions SQL i pla de recuperació (ja fusionat a `main` en PR #333)](02-gate-migracions-i-recuperacio-2026-10-09.md)
 
 En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a UC-010 i **NO** representa producció verificada. **FINAL** inclou hardening que només serà executable en fusionar el codi i aplicar migracions. El valor de `main` a 2026-10-09, la versió productiva i els resultats E2E s'han de verificar per separat.
 

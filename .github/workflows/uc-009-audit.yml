@@ -7,16 +7,25 @@ on:
       - "sif/src/Exception/AeatDeliveryUncertainException.php"
       - "sif/src/Service/AeatReviewReconciliationService.php"
       - "sif/src/Service/AeatEvidenceReconciliationService.php"
+      - "sif/src/Service/AeatPreflight.php"
+      - "sif/src/Service/InvoiceTypeCoverageAuditService.php"
+      - "sif/src/Database/MigrationRunner.php"
       - "sif/src/Service/FiscalQueueProcessor.php"
       - "sif/src/Repository/AeatOperationsReadRepository.php"
       - "sif/src/Repository/AeatSubmissionAttemptRepository.php"
       - "sif/src/Repository/FiscalQueueRepository.php"
       - "sif/public/api/aeat/**"
       - "sif/config/sif.php"
+      - "sif/config/load-runtime-secrets.php"
+      - "sif/config/README.md"
+      - "sif/config/aeat-production-release.example.json"
+      - "sif/config/environments/*.runtime-secrets.example.ini"
       - "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql"
       - "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql"
+      - "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql"
       - "sif/scripts/*aeat*"
       - "sif/tests/**/*Aeat*Test.php"
+      - "sif/tests/Database/SifSchemaTest.php"
       - "sif/tests/Integration/FiscalQueue*Test.php"
       - "sif/tests/Integration/InternalApiAuthenticatorTest.php"
       - "sif/tests/Integration/PayloadIdempotencyFlowTest.php"
@@ -28,6 +37,9 @@ on:
       - "codi-drive/intranet-actual/js/general_v5.js"
       - "codi-drive/intranet-actual/css/sif-registres-aeat.css"
       - "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php"
+      - "documentacio/04-casos-us/UC-009/**"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-009.md"
+      - "documentacio-pendent-validacio/07-uml-integrat/uc-009-*"
       - "documentacio/06-fitxes-funcionals/uc-009.md"
       - "documentacio/07-uml-integrat/uc-009-*"
       - ".github/workflows/uc-009-audit.yml"
@@ -91,7 +103,13 @@ jobs:
           php -l sif/src/Aeat/ClientCertificate.php
           php -l sif/src/Aeat/SoapTransport.php
           php -l sif/src/Aeat/FlowControlledTransport.php
+          php -l sif/src/Aeat/AeatReleaseGate.php
+          php -l sif/src/Aeat/SerialWorker.php
+          php -l sif/src/Service/AeatPreflight.php
+          php -l sif/src/Service/InvoiceTypeCoverageAuditService.php
           php -l sif/src/Repository/AeatSubmissionAttemptRepository.php
+          php -l sif/scripts/run-aeat-worker.php
+          php -l sif/scripts/preflight-aeat-worker.php
           php -l sif/src/Exception/AeatDeliveryUncertainException.php
           php -l sif/public/api/aeat/operations.php
           node --check codi-drive/intranet-actual/js/sif-registres-aeat.js
