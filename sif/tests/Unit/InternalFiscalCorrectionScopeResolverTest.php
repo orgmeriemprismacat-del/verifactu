@@ -59,6 +59,7 @@ final class InternalFiscalCorrectionScopeResolverTest
             403
         );
     }
+
     public function testDoesNotTrustCallerProvidedScope(): void
     {
         Assert::throws(
