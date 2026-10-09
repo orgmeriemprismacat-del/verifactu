@@ -75,7 +75,7 @@ final class InternalInvoiceScopeResolver
     private function rolesWithinAuditLimit(array $roles): bool
     {
         foreach ($roles as $role) {
-            if (mb_strlen((string) $role, 'UTF-8') > 80) {
+            if (strlen((string) $role) > 80) {
                 return false;
             }
         }
