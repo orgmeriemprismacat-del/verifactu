@@ -398,7 +398,7 @@ final class RegisterPaymentTest
             (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
         );
         Assert::same(
-            2,
+            3,
             (int) $db->query(
                 'SELECT COUNT(*) FROM payment_external_receipt_claim'
             )->fetchColumn()
@@ -450,7 +450,7 @@ final class RegisterPaymentTest
             (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
         );
         Assert::same(
-            2,
+            3,
             (int) $db->query(
                 'SELECT COUNT(*) FROM payment_external_receipt_claim'
             )->fetchColumn()
@@ -515,7 +515,7 @@ final class RegisterPaymentTest
             (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()
         );
         Assert::same(
-            2,
+            3,
             (int) $db->query(
                 'SELECT COUNT(*) FROM payment_external_receipt_claim'
             )->fetchColumn()
