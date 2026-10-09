@@ -84,6 +84,75 @@ final class FiscalQueueProcessorTest
         );
     }
 
+    public function testRectificationIsHeldForReviewWhenOriginalWasRejected(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = IssueInvoiceTest::serviceFor($db);
+
+        $original = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECTIFICATION-SOURCE|ORIGINAL',
+        ]));
+        $rectification = $service->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECTIFICATION-SOURCE|R',
+        ]));
+
+        $db->prepare(
+            "INSERT INTO factura_rectificacio (
+                UUID_FACTURA_RECTIFICATIVA,
+                UUID_FACTURA_RECTIFICADA,
+                MOTIU,
+                MODE_RECTIFICACIO
+             ) VALUES (?, ?, 'TEST', 'DIFERENCIES')"
+        )->execute([
+            $rectification['uuid_factura'],
+            $original['uuid_factura'],
+        ]);
+
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+
+            public function send(array $fiscalPayload): array
+            {
+                $this->calls++;
+
+                return [
+                    'status' => 'REJECTED',
+                    'request_xml' => '<test-request/>',
+                    'response' => [
+                        'error_code' => 'ORIGINAL_REJECTED',
+                        'error_message' => 'Synthetic rejection',
+                    ],
+                ];
+            }
+        };
+
+        $processor = $this->processor($db, $transport);
+        $first = $processor->processNext();
+        Assert::same('REJECTED', $first['aeat_status']);
+        Assert::same(1, $transport->calls);
+
+        $second = $processor->processNext();
+
+        Assert::same(false, $second['ok']);
+        Assert::same(true, $second['processed']);
+        Assert::same('REVIEW', $second['queue_status']);
+        Assert::same(1, $transport->calls);
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                "SELECT STATUS FROM fiscal_queue
+                 WHERE UUID_FACTURA = " . $db->quote($rectification['uuid_factura'])
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu
+                 WHERE TIPUS_INCIDENCIA = 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRetriesAndMovesPermanentTransportFailureToDeadLetter(): void
     {
         $db = TestDatabase::fresh();
