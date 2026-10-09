@@ -229,6 +229,69 @@ final class RedsysPaymentIntentTest
         }, 409);
     }
 
+
+    public function testConcurrentEquivalentDsOrderRecoversFromStaleRepeatableRead(): void
+    {
+        $this->assertStaleSnapshotConcurrentInsert(false);
+    }
+
+    public function testConcurrentDivergentDsOrderReturnsTypedConflict(): void
+    {
+        $this->assertStaleSnapshotConcurrentInsert(true);
+    }
+
+    /**
+     * Deterministic MySQL race: connection A holds a REPEATABLE READ snapshot
+     * that predates B's committed intent. A's ordinary SELECT still sees no
+     * row, its INSERT hits UNIQUE(DS_ORDER), and the service must use a
+     * current/locking read to recover the winner (or reject a changed payload).
+     * Both connections are guarded by TestDatabase against production DSNs.
+     */
+    private function assertStaleSnapshotConcurrentInsert(bool $different): void
+    {
+        $dbA = TestDatabase::fresh();
+        $dbB = TestDatabase::connect();
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+        $input = $this->intentInput($different ? 'ORDERINTENTRACE2' : 'ORDERINTENTRACE1');
+
+        $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $dbA->beginTransaction();
+        try {
+            $probe = $dbA->prepare(
+                'SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER = ?'
+            );
+            $probe->execute([$input['ds_order']]);
+            Assert::same(false, $probe->fetchColumn());
+
+            // The other connection commits after A established its snapshot.
+            $winner = $service->create($dbB, $input);
+            if ($different) {
+                $changed = $input;
+                $changed['terminal'] = '2';
+                Assert::throws(SifException::class, static function () use ($dbA, $service, $changed): void {
+                    $service->create($dbA, $changed);
+                }, 409);
+            } else {
+                $reused = $service->create($dbA, $input);
+                Assert::same($winner['uuid_intent'], $reused['uuid_intent']);
+                Assert::same(true, $reused['idempotency_reused']);
+            }
+
+            $dbA->commit();
+            $count = $dbB->prepare('SELECT COUNT(*) FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $count->execute([$input['ds_order']]);
+            Assert::same(1, (int) $count->fetchColumn());
+        } catch (\Throwable $error) {
+            if ($dbA->inTransaction()) {
+                $dbA->rollBack();
+            }
+            throw $error;
+        }
+    }
+
     public function testRejectsUnsupportedSourceType(): void
     {
         $db = TestDatabase::fresh();
