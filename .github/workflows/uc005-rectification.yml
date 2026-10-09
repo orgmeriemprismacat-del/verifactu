@@ -22,6 +22,7 @@ on:
       - "sif/src/Repository/FiscalCorrectionDecisionRepository.php"
       - "sif/public/api/factures/classify-correction.php"
       - "sif/tests/Integration/FiscalCorrectionClassifierTest.php"
+      - "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php"
       - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/src/Repository/InvoiceReadRepository.php"
       - "sif/src/Repository/ManualPaymentInvoiceRepository.php"
@@ -134,6 +135,7 @@ jobs:
           php -l sif/tests/Integration/ManualRectificationAeatMappingTest.php
           php -l sif/tests/Integration/ManualRectificationConcurrencyTest.php
           php -l sif/tests/Support/ConcurrentRectificationWorker.php
+          php -l sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php
           php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
           php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/public/api/factures/classify-correction.php
