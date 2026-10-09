@@ -269,7 +269,11 @@ final class RedsysPaymentIntentService
             return false;
         }
 
-        return $this->nullableInt($existing['IDPAG']) === $intent['idpag']
+        // MySQL utf8mb4_unicode_ci may match DS_ORDER values differing only
+        // by letter case. Redsys identifiers must match byte-for-byte:
+        // an index match alone does not establish an idempotent replay.
+        return (string) $existing['DS_ORDER'] === $intent['ds_order']
+            && $this->nullableInt($existing['IDPAG']) === $intent['idpag']
             && (string) $existing['SOURCE_TYPE'] === $intent['source_type']
             && $this->nullableString($existing['SOURCE_ID']) === $intent['source_id']
             && $this->amount($existing['EXPECTED_AMOUNT']) === $intent['expected_amount']
