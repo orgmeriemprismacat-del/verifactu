@@ -1,0 +1,64 @@
+name: Developed channels checks
+
+# These isolated checks cover promoted code, not deployed HTTP/MySQL flows.
+on:
+  pull_request:
+    paths:
+      - 'intranet/**'
+      - 'intranet-alumne/**'
+      - 'intranet-tutor/**'
+      - 'web/**'
+      - 'documentacio/04-casos-us/UC-001/**'
+      - 'documentacio/04-casos-us/UC-002/**'
+      - 'documentacio/04-casos-us/UC-108/**'
+      - '.github/workflows/developed-channels-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'intranet/**'
+      - 'intranet-alumne/**'
+      - 'intranet-tutor/**'
+      - 'web/**'
+      - 'documentacio/04-casos-us/UC-001/**'
+      - 'documentacio/04-casos-us/UC-002/**'
+      - 'documentacio/04-casos-us/UC-108/**'
+      - '.github/workflows/developed-channels-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: developed-channels-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-php-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Lint PHP in developed channels
+        run: find intranet intranet-alumne intranet-tutor web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+      - name: UC-001 shared intranet boundary (isolated client)
+        run: bash intranet/tests/run-uc001-boundary.sh
+
+      - name: UC-002 retired payment endpoints (CLI)
+        run: bash intranet/tests/run-uc002-tombstones.sh
+
+      - name: UC-108 validation unit
+        run: php web/tests/uc108_validation_test.php

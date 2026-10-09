@@ -7,6 +7,7 @@ Workflows actuals del repositori:
 - `uc004-sif-checks.yml`: validacions dirigides d'UC-004.
 - `uc111-integration.yml`: integració dirigida d'UC-111.
 - `intranet-ao-checks.yml`: controls de la integració d'intranet corresponent.
+- `developed-channels-checks.yml`: lint dels quatre canals desenvolupats i proves aïllades canòniques d'UC-001/002/108; [abast, evidència i coordinació](../../00-control/05-qualitat-i-cobertura/coordinacio-general-2026-10-09-ci-canals.md). No acredita HTTP/MySQL ni desplegament.
 
 ## Criteri
 
