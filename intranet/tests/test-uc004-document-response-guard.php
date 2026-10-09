@@ -69,6 +69,25 @@ $tests = [
             throw new RuntimeException('Missing PDF Content-Type must never default to application/pdf');
         }
     },
+    'bridge rejects permissive PHP document_id casts' => static function (): void {
+        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        if (!is_string($bridge)
+            || !str_contains($bridge, 'is_int($rawDocumentId)')
+            || !str_contains($bridge, 'FILTER_VALIDATE_INT')
+            || str_contains($bridge, '(int) ($payload[\'document_id\'] ?? 0)')
+        ) {
+            throw new RuntimeException('Document proxy must reject booleans, arrays and numeric prefixes');
+        }
+    },
+    'bridge validates UUID and action scalar types' => static function (): void {
+        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        if (!is_string($bridge)
+            || !str_contains($bridge, 'is_string($payload[\'action\'] ?? null)')
+            || !str_contains($bridge, 'is_string($payload[\'uuid_factura\'] ?? null)')
+        ) {
+            throw new RuntimeException('Document proxy must reject non-string action/UUID fields');
+        }
+    },
     'valid current fiscal PDF accepted' => static function () use ($uuid, $pdfHeaders, $pdf): void {
         SifUc004DocumentResponseGuard::assertPdf($pdfHeaders, $pdf, $uuid);
     },
