@@ -90,3 +90,13 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - `php -l` en **9 fitxers: 9/9 PASS**. `php sif/tests/run-uc063-offline.php`: **9 PASS, 0 FAIL**; servei i repositori reals, doble de PDO per simular consultes i errors MySQL.
 - Evidència perdurable: [`05-evidencia-execucio-php-simulat-2026-10-09.md`](../../documentacio/04-casos-us/UC-063/05-evidencia-execucio-php-simulat-2026-10-09.md). Els paràgrafs anteriors amb «zero execucions» reflecteixen l'estat anterior a aquesta prova.
 - **NO validat**: concurrència real InnoDB T04/T05, MySQL, CI, regressions de canals i E2E. **Mantenir PR #293 DRAFT, no fer merge/desplegament.**
+
+## Troballa crítica DS_ORDER / col·lació — 2026-10-09
+
+- La taula `redsys_payment_intent` usa `COLLATE=utf8mb4_unicode_ci`, amb `UNIQUE(DS_ORDER)`; la consulta `findByDsOrder` també segueix la col·lació. `sameIntent` de `main` no contrastava `DS_ORDER` exacte: dos valors amb diferència de majúscules podien tractar-se com a mateix reintent.
+- **Correcció aplicada només a la branca #293:** `(string) $existing['DS_ORDER'] === $intent['ds_order']` al predicat semàntic comú. Servei blob `48808f7c52d5c580fd79f618850d70ab1854d137`, commit `7a5784a56b6ba49d87f4dedfa5d7d33a621655f6`.
+- Dues proves unitàries noves, amb cas de consulta inicial i cas de `INSERT 1062` + `FOR UPDATE` (11 mètodes unitaris totals), test blob `3e78bf13dcc7e812e4c607bd4d792df37c3611a9`, commit `7037ee2c26eebf009f70fc3c9ecffd6adf0a2051`.
+- Dues proves MySQL noves: col·lisió cas abans d'INSERT i sota `REPEATABLE READ` de dues connexions, integració blob `cb24962c5e0d1f166bf15c4fbf2b93cb1ab4a12a`, commit `fb36a11c0aa4aff995236509f028decca5b1ebfb`.
+- **Evidència PASS anterior 9/9 és vàlida només per als blobs antics** de servei `20264fcb555bc6161f3134b0247cef330f93403b` i test `ca9b27db5d39808513e8a7f55c208da8093abbe2`. **El nou bloc de 11 tests i les 2 proves MySQL noves encara no s'han executat en aquesta intervenció.** No modificar la classificació a VERIFICAT fins a tenir stdout/sha actuals.
+- Comparació exhaustiva dels **onze fitxers previs** de la UC-063 entre la darrera base fusionada `main@9691409823372435639b9878806d495a508a0d1f` i la versió actual de `main`: SHA idèntics o absència en ambdós. Cap solapament detectat, encara que la comparació de commits general arribi al límit de fitxers de GitHub. `original/` no modificat.
+- **Documentació:** [06 · identitat exacta DS_ORDER i regressions](../../documentacio/04-casos-us/UC-063/06-collisio-ds-order-collation-2026-10-09.md). **GATE NO-GO:** PHP 11/11 a SHA nou, MySQL col·lació + T04/T05, CI i E2E per canals. Mantenir PR DRAFT / sense merge ni desplegament.
