@@ -78,6 +78,12 @@ final class NoviceSecretaryOutboxDeliveryGate
             'contains_secret_or_code' => false,
         ];
 
+        // MySQL JSON columns may reorder object keys; compare canonical maps.
+        if (is_array($payload)) {
+            ksort($payload, SORT_STRING);
+        }
+        ksort($expectedPayload, SORT_STRING);
+
         if (!is_array($journal)
             || (string) $journal['STATE'] !== 'OUTBOX_QUEUED'
             || $decision === ''
