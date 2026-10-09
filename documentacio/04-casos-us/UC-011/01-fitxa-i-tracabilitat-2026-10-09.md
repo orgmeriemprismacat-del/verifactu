@@ -1,0 +1,87 @@
+# UC-011 — Fitxa funcional, inventari executiu i traçabilitat (09/10/2026)
+
+**Tall:** `main@f237ad44d5728f9ee6a0f530fe60087fd363307b` amb contrast PR #222 (`25dc437a2fd91dfa2630fb18ac0480fd6db48154`). **Estat: documentat parcial, desenvolupament productiu candidat, acceptació NO VERIFICADA.** Complementa [l'auditoria de fonts](00-auditoria-contrastada-2026-10-09.md), no substitueix les evidències de runtime.
+
+## Identitat, actors i objectiu
+
+- **Títol:** UC-011 — Importar factura històrica sense reemetre-la.
+- **Actor principal a main:** operador tècnic o procés **CLI no productiu** amb accés autoritzat al fitxer JSON i a la BD SIF, sense endpoint públic.
+- **Actors secundaris:** responsable fiscal/operatiu que aprova lot i evidència (FINAL; el gate està implementat només al PR #222), sistema legacy `web.factures`, operador de custòdia documental, serveis de consulta SIF i intranet.
+- **Objectiu:** preservar identitat, número visible, data, receptor, línies, totals, fiscalitat coneguda i relacions de factures ja emeses. `HISTORICAL`, `NO_VERIFACTU`, `MIGRACIO`, sense emissió ni pagament nou.
+- **Fora d'abast:** generar factura retrospectiva AEAT, reenviar registre fiscal, crear cobrament artificial, activar producció automàticament, suport multiemissor transversal sense canvi d'esquema.
+
+## Precondicions, autorització i postcondicions
+
+**main / implementat:** `PHP_SAPI=cli`; `SIF_ENV` diferent de `prod/production` per preview i process; JSON vàlid; número visible, data d'emissió, receptor, totals i línies vàlids; coherència sèrie/any/seqüència/tipus; DB disponible. Process obre transacció, comprova número i `fiscal_sequence`; cerca clau idempotent sota lock, inserta o reutilitza; preserva `E_FACT` i audita. La clau igual amb hash material diferent és conflicte, no reús silenciós.
+
+**FINAL / només #222:** procedència `HISTORIC_WEB_FACTURES + legacy_id` unívoca, emissor configurat únic, preflight per candidat amb idempotència exacta, document privat amb bytes i hash comprovat, autorització actor/rol/release/lot amb HMAC i anti-replay, resultat `sif_pre` aprovat i *production gate* explícit. Tota manca ha de fallar tancada.
+
+**Postcondició èxit:** a `factura` i `factura_linia` consta l'històric; a `fact_rels` l'origen; a `factura_documents` hi pot haver metadada opcional; els esdeveniments `operational_event` i `sif_audit_event` registren l'operació; resposta amb UUID, número, estat AEAT i correlació. **No** escriu `factura_registres`, `fiscal_queue`, `payment_transaction` ni `payment_allocation`; no modifica `fiscal_sequence` ni `fiscal_chain_state`.
+
+**Excepcions i alternatives:** JSON no vàlid o dades incompletes → error; número ocupat per altra identitat o per davant del checkpoint fiscal → conflicte; reintent exactament equivalent → reutilització; mateix idempotency key i payload material divergent → conflicte; relacions `E_FACT` incompletes/atribuïdes a altra factura → error i rollback; preflight sense decisió de coexistència → fail-closed. Els codis HTTP 409/422 en CLI provenen d'excepcions de domini, no d'una ruta HTTP de migració.
+
+## Inventari per superfície i acció
+
+| ID | Pàgina/canal i acció | Codi / mètode | Escriptura / consulta | Estat |
+|---|---|---|---|---|
+| A-01 | CLI preview, carregar JSON i validar | `sif/scripts/preview-historical-invoice-migration.php:16–25`; `HistoricalInvoicePayloadBuilder::build` | Validació, sense DB ni preflight transaccional | **main** |
+| A-02 | CLI process, importar o reuse | `sif/scripts/process-historical-invoice-migration.php:18–45`; `HistoricalInvoiceMigrationService::importHistoricalInvoice:35–46` | `factura`, línies, relacions, audit + transacció | **main**, NO PROD |
+| A-03 | Idempotència / fiscal_sequence | `HistoricalInvoiceMigrationRepository::findByIdempotencyKey:50–61`; `HistoricalInvoiceMigrationPreflight::assertSafe:9–59` | SELECT FOR UPDATE; número fiscal i hash material | **main** |
+| A-04 | Legacy `E_FACT` | `HistoricalInvoiceMigrationService::reconcileBeforePaymentCoverage:48–116` | `invoice_before_payment_coverage` per origen INSCRIPCIO/ORIGIN | **main**, comportament E2E pendent |
+| A-05 | Inventari read-only del llegat | `sif/scripts/inventory-historical-invoices.php`; `HistoricalInvoiceInventoryService::inventory:11+` | SELECT `web.factures` + SIF, agregats, divergències | **main**, lot real pendent |
+| A-06 | Preflight de lot i cut-over | `sif/scripts/preflight-historical-invoices.php:56–99` | Checks read-only, `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` i `SIF_UC007_QUERY_ENABLED` | **main**, entorn pendent |
+| A-07 | Custòdia d'original privat | `sif/scripts/custody-historical-invoice-document.php`; `HistoricalInvoiceDocumentCustodyService::custody:39+` | Storage privat + evidència/document metadata | **main** no-production; PROD candidat #222 |
+| A-08 | Guard mutuació legacy | `intranet/SifLegacyInvoiceMutationGuard.php:12+,204+` | Consulta SIF, 409/503 en condicions previstes | **main**, servei compartit |
+| A-09 | `/alumnes/factura/`: cercar/consultar | `codi-drive/intranet-actual/js/alumnes-factura.js:245–283` via `alumnes/sifFactures.php` | Consulta UC-007 SIF-first / fallback; **no executa UC-011** | CÒPIA CONTRAST, NO PROD |
+| A-10 | Formulari factura: guardar | `original/intranet/js/alumnes-factura.js:360–380` → `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php:17–28` | Mutació legacy via GET | **ORIGINAL**, no acreditar desplegament |
+| A-11 | Modal anul·lació | `original/intranet/ajax/alumnes/anularFactura_Factures.php:17–20` | Mutació legacy via GET | **ORIGINAL**, no acreditar desplegament |
+| A-12 | Claim `legacy_id` | `HistoricalInvoiceLegacyCoverageRepository::claim/findClaim`; migració `historical_invoice_legacy_coverage` | UNIQ(\`SOURCE_TYPE\`,\`SOURCE_ID\`) i FK a `factura` | **només #222** |
+| A-13 | Preflight per candidat | `HistoricalInvoiceCandidatePreflightService::check`; factory builder emissor | Contrasta idempotència, font, `E_FACT`, emissor | **només #222** |
+| A-14 | Importació productiva | CLI process candidat + `InternalApiAuthenticator`, `HistoricalInvoicePreflightEvidenceVerifier`, `HistoricalInvoiceProductionGate` | Preflight SHA-256, actor/rol signat, anti-replay, release/lot | **només #222**, deshabilitat per defecte |
+| A-15 | Reconciliació material i custòdia governada | `HistoricalInvoiceMaterialEvidenceVerifier`; `HistoricalInvoiceReconciliationEvidenceVerifier`; `HistoricalInvoiceCustodyProductionGate` | Inventari material/bytes originals i prova `fully_reconciled` | **només #222**, evidència real pendent |
+
+**Cap formulari, modal ni JS nou d'importació al navegador** està justificat. La pantalla d'intranet és **upstream / consulta / cut-over**; les seves accions d'edició pertanyen al govern de factures llegades i altres UC, no al procés CLI d'UC-011.
+
+## Taules i coherència transaccional
+
+- **Font:** `web.factures` (via `ConnectionFactory::makeLegacy`); camps `id, factura_relacionada, TIPUS, any, ordre, num, data, import, E_FACT` entre altres (SELECT a `HistoricalInvoiceInventoryService:22+`).
+- **Destí principal:** `factura` (inclou `UUID_FACTURA, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH, NUM_VISIBLE, ESTAT_FACTURA, ESTAT_AEAT`), `factura_linia`, `fact_rels`, `factura_documents` opcional.
+- **Proveniència / cobertura:** `invoice_before_payment_coverage` per E_FACT ja existent a `main`; `historical_invoice_legacy_coverage` (nova, només #222) amb UNIQUE `SOURCE_TYPE + SOURCE_ID`, `UUID_FACTURA` i `IDEMPOTENCY_KEY`. Backfill incompatible ha de fallar i requerir conciliació; no esborrar conflictes silenciosament.
+- **Traça:** `operational_event`, `sif_audit_event` dins la transacció (segons `HistoricalInvoiceMigrationService::appendAudit`).
+- **Exclusions:** no crear registre AEAT, no tocar `fiscal_chain_state`, `fiscal_sequence`, `fiscal_queue` ni escriure ledger de pagaments.
+
+## Matriu traçabilitat UC → acció → fitxer → dades → diagrama → prova
+
+| Acció | Estat a main / #222 | Fitxer principal | Dades/contracte | UML | Prova disponible (execució en aquest tall) |
+|---|---|---|---|---|---|
+| A-01 | Implementat / millorats #222 | `preview-historical-invoice-migration.php` | normalització, data, imports | U-01 / U-02 | `HistoricalInvoiceMigrationPreviewScriptTest` (**NO EXECUTADA**) |
+| A-02 | Implementat / complement #222 | `HistoricalInvoiceMigrationService.php` | insert/reuse + audit | U-01 / U-03 | `HistoricalInvoiceMigrationServiceTest` (**NO EXECUTADA**) |
+| A-03 | Implementat / complement #222 | `MigrationRepository.php`, `MigrationPreflight.php` | locks / key / fiscal_sequence | U-02 / U-03 | `HistoricalInvoiceMigrationGovernanceTest` (**NO EXECUTADA**) |
+| A-04 | Implementat / reforç #222 | `MigrationService.php` | `invoice_before_payment_coverage` | U-03 | `HistoricalInvoiceMigrationServiceTest` (**NO EXECUTADA**) |
+| A-05/A-06 | Implementat / més checks #222 | `InventoryService.php`, `preflight-historical-invoices.php` | read-only source/claim/docs | U-04 | `HistoricalInvoiceInventoryServiceTest`, `HistoricalInvoicePreflightScriptTest` (**NO EXECUTADES**) |
+| A-07 | Implementat no-prod / gate només #222 | `HistoricalInvoiceDocumentCustodyService.php` | originals, hash, storage | U-05 | `HistoricalInvoiceDocumentCustodyServiceTest` (**NO EXECUTADA**) |
+| A-08/A-09 | Guard main / estat PROD desconegut | `SifLegacyInvoiceMutationGuard.php`, JS `alumnes-factura.js` | consulta SIF, cut-over | U-06 | `HistoricalInvoiceLegacyCutoverGuardTest` (**NO EXECUTADA**) |
+| A-10/A-11 | ORIGINAL | endpoints GET | `web.factures` | U-06 | Sense test runtime verificat |
+| A-12/A-13 | Només PR #222 | `HistoricalInvoiceLegacyCoverageRepository.php`, `CandidatePreflightService.php` | claim/unicitat + preflight per candidat | U-07 | `HistoricalInvoicePreflightLegacySourceBindingTest` (**NO EXECUTADA**) |
+| A-14 | Només PR #222 | `ProductionGate.php`, `PreflightEvidenceVerifier.php` | HMAC/rol/gate/sha | U-07 | `HistoricalInvoiceProductionCliTest` (**NO EXECUTADA**) |
+| A-15 | Només PR #222 | `MaterialEvidenceVerifier.php`, `ReconciliationEvidenceVerifier.php` | hash material i custòdia | U-07 | `HistoricalInvoiceReconciliationEvidenceScriptTest` (**NO EXECUTADA**) |
+
+Vegeu [UML U-01–U-07](02-uml-actual-final-2026-10-09.md). `PROVAT` significa haver executat un test amb logs; presència d'una classe Test no ho acredita.
+
+## Dependencies, permisos i seguretat
+
+- Compartits amb **UC-007** (consulta SIF/cut-over), **UC-004** (factura abans de pagar/E_FACT), **UC-001/005** (emissió/rectificació i protecció de mutacions), **UC-010** (go/no-go i governança del release); altres UC de cobrament poden consumir els mateixos repositoris, sense autoritzar canvis cross-UC en aquesta branca.
+- CLI no té CSRF de formulari perquè no és HTTP. **Això no exonera de garantir autenticació forta i permisos** abans d'acceptar un canal productiu; #222 proposa HMAC timestamp/request anti-replay i rols.
+- La consulta HTTP/JS a intranet ha de mantenir sessió, rol, origen i CSRF en **les mutacions** corresponents; els GET del snapshot original són risc d'herència, no prova de vulnerabilitat desplegada.
+- No publicar NIF/CIF complets, paths físics, payloads amb dades personals ni secrets/HMAC als registres d'evidència de la PR. Custòdia privada i hash/metadata mínims.
+
+## Acceptació i estat final
+
+- **Documentat:** aquest tall identifica la superfície principal, el model de dades, el comportament, errors i pendents; part dels UML històrics encara no ha estat validada íntegrament.
+- **Implementat:** CLI no-productiu i serveis de `main`; futures garanties a #222 no són encara implementació a `main`.
+- **Provat:** només consta la presència de suites i les metadades de CI; no s'ha executat cap prova nova en aquest tall.
+- **Verificat:** existència de fitxers/metadades/blobs i coherència estàtica del perímetre revisat. **NO VERIFICAT** el resultat MySQL/E2E.
+- **Desplegat:** **NO VERIFICAT**.
+- **Pendent crític:** portar #222 per talls coherents sobre `main` recent, validar migració/backfill, tests amb runner real, inventari real, preflight `sif_pre`, custòdia original, criteri single-issuer, cut-over, autorizació productiva i `fully_reconciled`. **NO-GO PROD**.
+
+No moure cap executable ni fusionar #222 com a paquet fins complir els criteris. El lliurament d'aquest PR documental és **APTE PER REVISIÓ**, no la certificació de la UC.
