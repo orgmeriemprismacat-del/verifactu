@@ -82,21 +82,24 @@ Per cada test: data UTC/local, commit del runner i SHA dels fitxers afectats, es
 
 La branca `audit/uc-063-race-ds-order-2026-10-09` incorpora dues proves de reproducció a `RedsysPaymentIntentTest.php`, amb dues connexions, transacció REPEATABLE READ, duplicat idèntic i diferent. **No s'ha executat cap test PHP/MySQL en aquesta intervenció; T04/T05 continuen PENDENTS d'evidència real.** Vegeu [04-carrera-ds-order-2026-10-09.md](04-carrera-ds-order-2026-10-09.md) per a mètodes, SQL i gates de merge.
 
-## 8. Regressió addicional sense MySQL — 2026-10-09
+## 8. Proves del tractament d'errors sense MySQL — 2026-10-09
 
-S'han **afegit a la branca** `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` (quatre tests) i `sif/tests/run-uc063-offline.php` (runner dirigit). Aquests tests usen un doble de `PDO`/**`PDOStatement`**, injecten respostes simulades d'INSERT i de `SELECT ... FOR UPDATE`, i executen el **servei real** quan es fa servir el runner després d'un checkout:
+A la branca de la [PR #293](https://github.com/orgmeriemprismacat-del/verifactu/pull/293) s'han afegit **9 tests unitàris simulats** a `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php`. Empren `PDO`/`PDOStatement` simulats, el repositori i el **servei real**, sense connexió de xarxa ni base de dades, quan s'executen amb el runner `sif/tests/run-uc063-offline.php`. La darrera versió del test té blob GitHub **`ca9b27db5d39808513e8a7f55c208da8093abbe2`**.
 
-1. Duplicat `23000/1062` amb dades equivalents → mateix UUID, `idempotency_reused=true`, cap snapshot al contracte públic.
-2. Duplicat `23000/1062` amb terminal diferent → `SifException` 409.
-3. Error SQL `42000/1064` → `PDOException` original, sense relectura.
-4. Error `23000/1062` d'una altra clau sense guanyador `DS_ORDER` → propaga `PDOException`, mai fals reús.
+| Mètode | Comportament a comprovar | Estat |
+|---|---|---|
+| `testEquivalentDuplicateReusesCommittedWinner` | `23000/1062`; mateix DS_ORDER i payload → mateix UUID, reús, lectura FOR UPDATE | Escrit, no executat |
+| `testDivergentDuplicateBecomesConflict409` | Terminal diferent → conflicte 409 | Escrit, no executat |
+| `testDifferentSqlFailurePropagatesWithoutRetry` | `42000/1064` → es propaga, sense relectura | Escrit, no executat |
+| `testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay` | `23000/1062` sense guanyador DS_ORDER → no fals èxit | Escrit, no executat |
+| `testDuplicateCodeWithNonIntegritySqlStatePropagates` | Codi `1062` amb SQLSTATE `HY000` → no recuperació indeguda | Escrit, no executat |
+| `testForeignKeyIntegrityErrorDoesNotRecover` | SQLSTATE `23000` però codi `1452` → no recuperar | Escrit, no executat |
+| `testChangedFrozenSnapshotBecomesConflict409` | Snapshot immutable diferent → 409 | Escrit, no executat |
+| `testReplayReturnsWinnerStatusWithoutPrivateSnapshot` | Estat `REVIEW` conservat i cap snapshot/PII al contracte | Escrit, no executat |
+| `testExistingIntentOnFirstSelectNeverInserts` | Primera consulta ja troba la intenció → cap INSERT ni bloqueig | Escrit, no executat |
 
-**Verificació real:** la sintaxi PHP dels dos fitxers s'ha verificat amb `php -l` en una còpia local preparada amb el mateix contingut funcional. L'execució integrada del runner contra el codi del repositori **NO ESTÀ VERIFICADA**; no s'ha fet checkout executable del repositori aquí. Això no supleix T04/T05 reals ni proves MySQL/InnoDB.
+**Validesa de l'evidència existent:** l'anterior versió de quatre tests (blob `a7a79158f7289fb67e7dca9535c7badcc107db4d`) i el runner (blob `68fe04921d2509f903bdf5b383d0dbe6e481f5f6`) van superar `php -l` en una còpia local amb SHA coincident. **Això NO acredita el lint del nou blob de nou tests**, ni l'execució de cap dels nou mètodes; aquestes comprovacions segueixen **pendents** sobre el checkout actual. El doble `PDO` es va provar de manera aïllada, però això tampoc és una execució del servei real.
 
-Comanda de validació en un checkout de la branca: `php sif/tests/run-uc063-offline.php` (requereix PHP + extensió PDO, sense driver de BD). Després, en una BD **local i expressament aïllada** `sif_test*`, executar `php sif/tests/run-tests.php` amb `SIF_ENV=test`, `pdo_mysql` i configuració de proves adequada. **Atenció:** `run-tests.php` esborra dades de les taules de la BD de test (`TestDatabase::fresh`), mai executar en producció.
+Per provar aquesta cobertura sense MySQL: `php sif/tests/run-uc063-offline.php` sobre una còpia íntegra de la branca. Per validar concurrència real T04/T05, configurar **exclusivament** base local `sif_test*`, `SIF_ENV=test`, `pdo_mysql`, migracions correctes i executar `php sif/tests/run-tests.php`. Aquest runner modifica/trunca l'esquema de test; **prohibit executar-lo en producció**.
 
-Els workflows Actions del SHA anterior `fe401562...` van fallar en aproximadament tres segons sense logs de passos llegibles. El motiu concret continua **NO VERIFICAT**. L'entorn local utilitzat disposa de PHP 8.4 i PDO bàsic, però **no** de driver `pdo_mysql`; no hi ha prova MySQL real.
-
-**Gate:** tests afegits i sintaxi revisada no equivalen a verificació funcional. PR #293 continua DRAFT i NO-GO per merge.
-
-**Validació d'identitat de fitxers (evidència reforçada):** s'ha comparat `git hash-object` sobre els dos fitxers locals amb els blobs del GitHub privat i coincideixen exactament: `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` = `a7a79158f7289fb67e7dca9535c7badcc107db4d`; `sif/tests/run-uc063-offline.php` = `68fe04921d2509f903bdf5b383d0dbe6e481f5f6`. Sobre aquests **mateixos bytes**, `php -l` amb PHP 8.4 retorna «No syntax errors detected» per ambdós. Això acredita *sintaxi*, no execució del runner ni resultat de negoci.
+**CI:** els checks GitHub fallaven en pocs segons, els jobs inspeccionats no tenien passos llegibles i els logs retornaven `404 BlobNotFound`. No hi ha evidència que la causa sigui el codi o la infraestructura. Mantenir PR #293 en **DRAFT / NO-GO** fins a execució real, revisió dels logs/CI i regressions per canals.
