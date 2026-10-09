@@ -83,3 +83,10 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - El SHA de la branca `55bb4a7f...` mostra **7/7 checks de GitHub Actions fallats** en aproximadament 2–3 segons.
 - Contrast amb la branca principal independent: `main@d78dddeb4b6bd84a03db761872663afaf33675c5` també té `uc111-tests` fallit en uns 2 segons, i commits anteriors de `main` mostren fallades semblants de `sif-tests`, `uc014-tests`, `uc015-tests` i `uc006-tests`. Els jobs inspeccionats abans no tenien passos accessibles i el servei de logs retornava `404 BlobNotFound`. La incidència **no és exclusiva de PR #293**, però **no està demostrada la causa** (runner, infraestructura, quota, configuració o codi). No inferir tests PASS.
 - La unit suite actual té **9 proves escrites** i **zero execucions acreditades** amb el blob actual, T04/T05 MySQL no executades, E2E per canals no executat. **PR #293 roman DRAFT / NO-GO**.
+
+## Proves PHP executades i verificades per SHA — 2026-10-09
+
+- **Execució real** del runner de la PR #293 sobre una còpia local amb **nou fitxers exactes**, cadascun verificat amb `git hash-object` contra el Git blob SHA de GitHub. PHP 8.4.24, PDO disponible, `pdo_mysql` absent.
+- `php -l` en **9 fitxers: 9/9 PASS**. `php sif/tests/run-uc063-offline.php`: **9 PASS, 0 FAIL**; servei i repositori reals, doble de PDO per simular consultes i errors MySQL.
+- Evidència perdurable: [`05-evidencia-execucio-php-simulat-2026-10-09.md`](../../documentacio/04-casos-us/UC-063/05-evidencia-execucio-php-simulat-2026-10-09.md). Els paràgrafs anteriors amb «zero execucions» reflecteixen l'estat anterior a aquesta prova.
+- **NO validat**: concurrència real InnoDB T04/T05, MySQL, CI, regressions de canals i E2E. **Mantenir PR #293 DRAFT, no fer merge/desplegament.**
