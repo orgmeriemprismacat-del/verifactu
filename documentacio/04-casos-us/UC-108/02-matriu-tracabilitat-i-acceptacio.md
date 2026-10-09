@@ -1,0 +1,60 @@
+# UC-108 — Matriu executable de traçabilitat i portes d'acceptació
+**Data:** 09/10/2026 · **Base:** `main@3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078` · **No equiparar codi versionat amb producció.**
+
+## 1. Matriu d'accions i components
+Llegenda: **D** = documentat en fitxa/UML; **I** = implementat al codi desenvolupat; **P** = prova executada; **V** = resultat verificat; **DEP** = desplegament verificat; **?** = pendent/no verificat. **I** no implica correcció ni validesa.
+
+| Acció | Pàgina/apartat | PHP/JS i mètode o endpoint | Taula/integració | UML | D | I | P/V | DEP | Evidència i porta |
+|---|---|---|---|---|---|---|---|---|---|
+| TAS-01A mostrar gratuïtat | 01.A/B | `Tastets.php::__mostrarSeccio1-3` | contingut web | UML §4/6 | Sí | Sí, blob com original | ? | ? | smoke navegador |
+| TAS-01C llistar | 01.C | `Tastets::__mostrarTastets`, JS llistat | `reptes.ESTAT` | UML §4/6 | Sí | Sí, blob com original | ? | ? | tastet actiu/inactiu |
+| TAS-01D avisos | 01.D | modal `Tastets` / JS | mailing, UC-125 | UML §4/6 | Sí | Parcial | ? | ? | contracte UC-125 separat |
+| TAS-02A fitxa | 02.A–C | `Tastet::__construct`, `retornarPaginaUnTastet` | `reptes`, `Curs` opcional | UML §2/4 | Sí | Sí, hardening #9/#10 | ? | ? | 404 slug/inactiu |
+| TAS-02D alta des de fitxa | 02.D | `Tastet::__mostraBotoInscripcio` | `Url` | UML §4/6 | Sí | Sí | ? | ? | ruta exacta |
+| TAS-02E curs relacionat | 02.E | `Tastet::__mostrarSeccio5` | `Curs` | UML §4/6 | Sí | Sí | ? | ? | sense curs comercial |
+| TAS-03A render formulari | 03.A | `InscripcioTastet::mostrar`, PHP de pàgina | `reptes` | UML §4/6 | Sí | Sí | ? | ? | comprovació estat |
+| TAS-03B camps/doc/email | 03.B | `InscripcioTastet::mostrarInput`; `Uc108Validation`; JS | dades d'usuari | UML §2/4/5 | Sí | Parcial amb B01/B02 | **P/V unitat 10/10 només validator** | ? | B01/B02; HTTP contract |
+| TAS-03C mailing/comentaris | 03.C | JS + `enviarInscripcioTastet.php` | `mailing`; UC-125 | UML §4/5 | Sí | Parcial B03/B09 | ? | ? | prova baixa A→B |
+| TAS-03D missatge duplicat | 03.D | `buscarSiHaRealitzatElTastet.php`; handler final | `inscripcions_reptes.INSC_CURS` | UML §4/5 | Sí | Parcial no atòmic | ? | ? | esquema + 2 workers |
+| TAS-03E POST persistir | 03.E | `enviarInscripcioTastet.php:345-355` | `inscripcions_reptes` | UML §4/5/7 | Sí | Codi existent però B01–B04 bloquegen | ? | ? | rollback / unicitat / JSON |
+| TAS-03F notificacions | post-commit | `MailSMTPComvive`; handler | SMTP i `mailing` | UML §5/7 | Sí | Parcial; sense outbox | ? | ? | fallada SMTP/replay |
+| TAS-04A token/verificació | 04.A | `Uc108ConfirmationToken`, confirm JS, AJAX PHP | `params.keyEncriptar` | UML §2/5/6 | Sí | Helpers però B05/B06 | ? | ? | v2/legacy, URL no-store |
+| TAS-04B confirmació textual | 04.B | `PaginaConfirmacioTastet::mostrarPaginaConfirmacio` | `inscripcions_reptes` | UML §2/4 | Sí | Sí, sense prova d'accés | ? | ? | històric i inactiu |
+| TAS-04C contacte | 04.C | HTML confirmació | secretaria | UML §4/6 | Sí | Parcial | ? | ? | navegador i accessibilitat |
+| TAS-05 activació | fora web | secretaria → Moodle manual | Moodle + venciment | UML §7 | Sí com a procés | No acreditat en repositori | ? | ? | evidència timestamp+7 dies |
+| TAS-06 incidència accés | fora web | secretaria → Isa → desenvolupament | Moodle | UML §7 | Sí com a procés | No acreditat | ? | ? | provar pròrroga justificable |
+| TAS-07 repetició | web/suport | desbloqueig persona+tastet; nova alta | historial inscripcions | UML §6/7 | Sí com a regla | No acreditat | ? | ? | caducat desbloquejat |
+
+## 2. Candidats de migració a web
+| Fitxer | ORIGINAL (SHA blob) | DESENVOLUPAT (SHA blob) | Decisió d'aquesta PR |
+|---|---|---|---|
+| `Tastets.php` | `a7c7102` | `a7c7102` | NO COPIAR (sense delta) |
+| `pagina_tastets.php` | `656d94b` | `656d94b` | NO COPIAR |
+| `pagina_tastet.php` | `788125a` | `788125a` | NO COPIAR |
+| `js1619773569/mostrarTastets.min.js` | `e620c51` | `e620c51` | NO COPIAR |
+| `js1619773569/mostrarTastet.min.js` | `5b63d2a` | `5b63d2a` | NO COPIAR |
+| `Tastet.php` | `8fa65e6` | `89372a5` | PENDENT, compartir deps |
+| `InscripcioTastet.php` | `6bf6fa6` | `891e967` | PENDENT, contracte formulari |
+| `PaginaConfirmacioTastet.php` | `5eeb945` | `31d2f55` | PENDENT, verificar confirmació |
+| `MailSMTPComvive.php` | `ebf6ecc` | `8fd9d1f` | PENDENT, política de notificació compartida |
+| `ajax/enviarInscripcioTastet.php` | `6c3357c` | `bb36968` | BLOQUEJAT B01–B04 |
+| `ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php` | `1dcae17` | `a271900` | BLOQUEJAT B05/B06 |
+| `js1619773569/mostrarInscripcionsTastets.min.js` | `4ef0b70` | `71ef7c6` | BLOQUEJAT B02 |
+| `js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js` | `1663be5` | `b9240f6` | BLOQUEJAT B06 |
+| `.htaccess` | `53239f8` | `eafeb7b` | PENDENT, impacte sobre rutes d'altres UC |
+| `Uc108Validation.php` | NO EXISTEIX | `cae2313` | **INCORPORAT** a `web/`, copia exacta |
+| `tests/uc108_validation_test.php` | NO EXISTEIX | `69415bc` | **INCORPORAT** a `web/tests/`, còpia exacta |
+| `Uc108ConfirmationToken.php` | NO EXISTEIX | `588dd6c` | NO PROMOGUT EN AQUEST BLOC; falta contracte v2 end-to-end i DEC-108-01 |
+
+Els SHA complets es poden obtenir fent fetch dels fitxers en el commit de referència. `codi-drive` i `original` es conserven intactes.
+
+## 3. Criteris de tancament i evidències requerides
+1. **P0 sintaxi i request:** `php -l` dels endpoints, detectar tots els `Undefined variable` amb `E_ALL`, dades GET antigues tractades només amb compatibilitat documentada i migració de clients; JS i PHP coincideixen en camps requerits.
+2. **P1 integritat:** resposta **única** JSON tipificada i cap sortida abans de decidir el resultat; CSRF/same-origin/abús segons política de formulari públic; limitar peticions; no enviar PII a URL/log.
+3. **P1 concurrència:** schema real, constraints/índexs, 2+ peticions simultànies, replay amb mateix payload i conflicte amb payload diferent, proves de transaction commit/rollback.
+4. **P1 token:** POST únic sense duplicació query; v2 amb emissor/verificador compatible, prova de manipulació IV/ruta, compatibilitat històrica sota termini explícit DEC-108-01.
+5. **P1 notificacions:** outbox i prova SMTP fallit, no perdre petició ni duplicar correu; baixa UC-125 respectada; política A→baixa→B decidida.
+6. **P2 operació:** confirmació no promet accés immediat, tramitació 24–48 hores laborals, activació i venciment Moodle a set dies exactes, gestió de credencials i repetició per venciment.
+7. **Gates de repositori:** comparar PR contra `main`, PHP/JS lint i tests regressió, proves MySQL real o controlat, CI separada de l'evidència local. Cap merge funcional ni desplegament sense gates.
+
+**Evidència actual:** `php -l` i prova `uc108_validation_test.php` **10/10** sobre contingut de blob SHA `cae231363a864650006cea59c40467ddd74269e4` i `69415bcb2efa28fe535a84fa2a664522a028991f`; s'ha repetit localment el 09/10/2026. **No** s'han executat proves de BD/SMTP/Moodle ni s'ha acreditat producció.
