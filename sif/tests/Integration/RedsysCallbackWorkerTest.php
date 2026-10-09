@@ -270,6 +270,46 @@ final class RedsysCallbackWorkerTest
         Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
     }
 
+    public function testMalformedWorkerInvocationDoesNotRecoverAnotherClaim(): void
+    {
+        $db = TestDatabase::fresh();
+        $job = $this->queuedJob($db, '910000000045');
+        $db->exec(
+            "UPDATE redsys_callback_queue
+             SET STATUS = 'PROCESSING', ATTEMPTS = 1,
+                 LOCKED_AT = '2030-06-19 09:00:00', LOCKED_BY = 'active-owner'"
+        );
+
+        $worker = $this->workerWithOutcome(['ok' => true]);
+        $now = new \DateTimeImmutable('2030-06-19 10:00:00');
+
+        Assert::throws(
+            SifException::class,
+            fn (): ?array => $worker->runOne($db, '   ', $now),
+            422
+        );
+        Assert::throws(
+            SifException::class,
+            fn (): ?array => $worker->runOneForDsOrder($db, '910000000045', '', $now),
+            422
+        );
+        Assert::throws(
+            SifException::class,
+            fn (): ?array => $worker->runOneForDsOrder($db, str_repeat('1', 41), 'worker-new', $now),
+            422
+        );
+
+        $state = $db->prepare(
+            'SELECT STATUS, ATTEMPTS, LOCKED_BY, LOCKED_AT FROM redsys_callback_queue WHERE UUID_JOB = ?'
+        );
+        $state->execute([$job['UUID_JOB']]);
+        $row = $state->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PROCESSING', $row['STATUS']);
+        Assert::same(1, (int) $row['ATTEMPTS']);
+        Assert::same('active-owner', $row['LOCKED_BY']);
+        Assert::same('2030-06-19 09:00:00', $row['LOCKED_AT']);
+    }
+
     public function testTargetedWorkerNeverClaimsAnotherDsOrder(): void
     {
         $db = TestDatabase::fresh();
