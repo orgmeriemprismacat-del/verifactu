@@ -230,6 +230,62 @@ final class RedsysPaymentIntentTest
     }
 
 
+    public function testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+
+        $first = $this->intentInput('CASEORDERUC063');
+        $created = $service->create($db, $first);
+        $second = $this->intentInput('caseorderuc063');
+
+        Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
+            $service->create($db, $second);
+        }, 409);
+        $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
+        Assert::same(['CASEORDERUC063'], $rows);
+        Assert::same(false, $created['idempotency_reused']);
+    }
+
+    public function testConcurrentCaseInsensitiveDsOrderCollisionIsConflict(): void
+    {
+        $dbA = TestDatabase::fresh();
+        $dbB = TestDatabase::connect();
+        $service = new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(),
+            new UuidGenerator()
+        );
+
+        $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $dbA->beginTransaction();
+        try {
+            $inputA = $this->intentInput('caseorderuc063race');
+            $stmt = $dbA->prepare('SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$inputA['ds_order']]);
+            Assert::same(false, $stmt->fetchColumn());
+
+            $inputB = $this->intentInput('CASEORDERUC063RACE');
+            $service->create($dbB, $inputB); // committed after A's read-view
+
+            Assert::throws(SifException::class, static function () use ($dbA, $service, $inputA): void {
+                $service->create($dbA, $inputA);
+            }, 409);
+            $dbA->commit();
+
+            $stmt = $dbB->prepare('SELECT COUNT(*) FROM redsys_payment_intent WHERE DS_ORDER = ?');
+            $stmt->execute([$inputB['ds_order']]);
+            Assert::same(1, (int) $stmt->fetchColumn());
+        } catch (\Throwable $error) {
+            if ($dbA->inTransaction()) {
+                $dbA->rollBack();
+            }
+            throw $error;
+        }
+    }
+
     public function testConcurrentEquivalentDsOrderRecoversFromStaleRepeatableRead(): void
     {
         $this->assertStaleSnapshotConcurrentInsert(false);
