@@ -167,7 +167,10 @@ class SifInternalDocumentClient
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use (&$responseHeaders): int {
                     $trimmed = trim($line);
-                    if ($trimmed !== '' && str_contains($trimmed, ':')) {
+                    if (preg_match('~^HTTP/\\S+\\s+\\d{3}\\b~', $trimmed) === 1) {
+                        // Do not retain headers from an interim 100 Continue or a proxy.
+                        $responseHeaders = [];
+                    } elseif ($trimmed !== '' && str_contains($trimmed, ':')) {
                         [$name, $value] = explode(':', $trimmed, 2);
                         $responseHeaders[strtolower(trim($name))] = trim($value);
                     }
@@ -200,6 +203,10 @@ class SifInternalDocumentClient
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                // PHP streams follow redirects by default. Signed requests must
+                // never be replayed to an untrusted Location target.
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
 
@@ -213,6 +220,7 @@ class SifInternalDocumentClient
         foreach (($http_response_header ?? []) as $line) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', (string) $line, $matches) === 1) {
                 $status = (int) $matches[1];
+                $responseHeaders = [];
             } elseif (str_contains((string) $line, ':')) {
                 [$name, $value] = explode(':', (string) $line, 2);
                 $responseHeaders[strtolower(trim($name))] = trim($value);
