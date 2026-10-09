@@ -645,7 +645,12 @@ final class CourseChangeCommandService
             $storedTarget = (int) (
                 $current['TARGET_ENROLLMENT_ID'] ?? 0
             );
-            if ($storedTarget > 0 && $storedTarget !== $targetId) {
+            if ($storedTarget <= 0) {
+                throw SifException::conflict(
+                    'Course-change academic completion requires a previously reserved target enrollment'
+                );
+            }
+            if ($storedTarget !== $targetId) {
                 throw SifException::conflict(
                     'Course change academic target changed'
                 );
