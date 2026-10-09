@@ -1,0 +1,79 @@
+# UC-063 · Proves, riscos, acceptació i evidències
+
+**Tall d'auditoria:** main 3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078 (2026-10-09). Aquesta matriu diferencia **test localitzat**, **test executat**, **evidència revisada** i **evidència absent**. Les proves PHP/MySQL de la UC no s'han executat en aquesta sessió: accés al codi a través del connector GitHub, sense BBDD de proves MySQL ni paritat d'entorn constatada. Per això no hi ha aprovació operativa.
+
+## 1. Inventari de proves existents localitzades al repositori
+
+| Test a main (sif/tests) | Cobertura que es pot deduir del codi del test o el nom | Execució sessió | Resultat de test |
+| --- | --- | --- | --- |
+| Integration/RedsysPaymentIntentTest.php | Comprovacions de creació, DS_ORDER, snapshot PACK/CURS, idempotència, rebutjos de dades; mètodes revisats a main | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysCoursePaymentIntentServiceTest.php | Serveis preparació curs i llegat, no equival a TPV real | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysPackPaymentIntentServiceTest.php | Servei PACK | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysGroupPaymentIntentServiceTest.php | Servei GRUP | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysGiftPaymentIntentServiceTest.php | Servei REGAL | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysCourseCutoverBoundaryTest.php | Separació legacy/SIF al pagament CURS | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysCourseEndToEndSimulatedTest.php | Circuit simulat de curs, sense substitució d'una operació bancària real | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysAsyncFlowTest.php | Processament posterior d'UC-003 | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysCallbackWorkerTest.php | Worker i cua; hi ha PR #267 i #211 en curs | NO EXECUTAT | **NO VERIFICAT** |
+| Integration/RedsysPackWorkerEndToEndTest.php, RedsysGroupWorkerEndToEndTest.php, RedsysGiftWorkerEndToEndTest.php | Simulacions post-acceptació per família | NO EXECUTAT | **NO VERIFICAT** |
+| Unit/RedsysDsOrderGeneratorTest.php, Unit/PayloadIdempotencyValidatorTest.php | Generació d'ordres / validador genèric. No prova integració del validador a RedsysPaymentIntentService | NO EXECUTAT | **NO VERIFICAT** |
+
+**Ordre candidata en MySQL de proves aïllat:** executar el runner sif/tests/run-tests.php amb els valors d'entorn de TestDatabase i extensions pdo_mysql, openssl i mbstring configurats. El runner refresca l'esquema: **mai** executar-lo amb cap dada real ni una BD productiva. Després executar el preflight per cada canal sobre preproducció amb mocks o credencials de sandbox, separant el resultat de les proves unitàries i el de la transacció real simulada.
+
+## 2. Matriu d'acceptació executable pendent
+
+| ID | Escenari | Resultat exigible | Estat |
+| --- | --- | --- | --- |
+| UC63-T01 | Alta correcta CURS | Intent PENDING + UUID + DS_ORDER + snapshot congelat, sense cap CHARGE | PENDENT PROVA |
+| UC63-T02 | Duplicat equivalent mateix DS_ORDER | Reutilitzar UUID, exactament una fila | PENDENT PROVA |
+| UC63-T03 | Duplicat DS_ORDER però import/snapshot diferents | Conflicte tipificat i cap mutació de l'existent | PENDENT PROVA |
+| UC63-T04 | Carrera de dues sessions MySQL amb payload idèntic | Una sola intenció, dues respostes coherents, sense error HTTP 500 | PENDENT, RISC CRÍTIC |
+| UC63-T05 | Carrera de dues sessions MySQL amb payload divergent | Una intenció, una resposta conflictiva tipificada; no modificar l'existent | PENDENT, RISC CRÍTIC |
+| UC63-T06 | POST invàlid/manca HMAC/rol absent/replay id request | HTTP apropiat, sense intent | PENDENT PROVA |
+| UC63-T07 | CURS: import diferent del saldo, fracció no autoritzada | Bloqueig abans de Redsys, sense deure doble | PENDENT PROVA |
+| UC63-T08 | PACK: suma i ordre d'inscripcions o titular incongruent | Rebuig, sense estructura comercial parcial | PENDENT PROVA |
+| UC63-T09 | GRUP: pagaments ja existents/mescla participants | Idempotència comercial i no duplicació factura | PENDENT PROVA; revisar #240 |
+| UC63-T10 | REGAL: reserva vençuda, ús, pagament o codi duplicat | Rebuig/conciliació sense nova factura | PENDENT PROVA |
+| UC63-T11 | USOC: canvi de pagador i split fiscal | Identitat fiscal autoritativa i cobertura correcta | PENDENT PROVA |
+| UC63-T12 | Retorn TPV sense notificació servidor | No marcar cobrament ni factura automàticament | PENDENT E2E |
+| UC63-T13 | Callback correcte duplicat/tardà amb nova DS_ORDER | Un únic fet monetari per transacció; reconciliació de competidors | PENDENT E2E; UC-003, #267 |
+| UC63-T14 | Factura prèvia empresa + pagament posterior | No emetre una segona factura | PENDENT E2E; UC-004 |
+| UC63-T15 | Baixa/canvi de curs entre intenció i callback | Conserva evidència de cobrament i concilia destinació; no aplica deute obsolet | PENDENT E2E; UC-026/027 |
+| UC63-T16 | Doble enviament formulari / refresh navegador | No duplica càrrec ni nova obligació | PENDENT E2E |
+| UC63-T17 | Host erroni, credencial absent, Redsys gateway caigut | Fail-closed, error comprensible, no fuita de secrets | PENDENT PROVA |
+| UC63-T18 | Disponibilitat preproducció PHP i esquema | Migració existent, unique DS_ORDER, permís de BD, UTC/timezone, flags i URL coincidents | PENDENT VALIDACIÓ OPERATIVA |
+| UC63-T19 | Dades sensibles en HTML/JSON/logs | Sense exposar snapshot complet, dades bancàries o clau HMAC | PENDENT REVISIÓ DE SEGURETAT |
+| UC63-T20 | Migració de còpies cap a web/ | Dependències i rutes adaptades, resultats de regressió comparables a main, zero fitxers duplicats sense motiu | PENDENT, BLOQUEJADA PER PR |
+
+## 3. GitHub Actions observat
+
+A main 3b50a7b5... el servei GitHub informa d'una execució fallida d'**UC-111 integration verification**, run **37874491012**, job **113639819116**, 2026-10-09. Les comprovacions de commit generals retornaren una llista d'estats buida. Els logs del job no foren accessibles (404 BlobNotFound) i el resum de steps no exposà passos; per tant **causa de la fallada NO VERIFICADA** i **cap prova d'UC-063 superada a CI**. No imputar aquesta fallada a UC-063 sense diagnòstic.
+
+## 4. PRs relacionades i evitació de duplicats
+
+| PR | Estat constatat 2026-10-09 | Interferència amb UC-063 | Decisió |
+| --- | --- | --- | --- |
+| #27 | MERGED (CURS, integració autoritativa) | Components CURe i endpoint existent a main | Reutilitzar; no refer l'adaptador |
+| #227 | OPEN/DRAFT, no mergeable/divergida | Cambia repo RedsysPaymentIntentRepository i course-intent, pàgines web i worker | No tocar compartits abans de reconciliar/rebase + proves |
+| #240 | OPEN/DRAFT, no mergeable | Modifica sif/public/api/redsys/intents/create.php, grup i proves | No fusionar ni copiar fins resolver conflictes |
+| #211 | OPEN/DRAFT, no mergeable | Callback worker UC-003 | Separar de creació UC-063 |
+| #267 | OPEN/DRAFT, mergeable | Worker + fencing; frontera posterior | Revisió i proves worker abans merge; sense canvis aquí |
+| #230, #231, #232, #238 | Closed sense merge directe (segons consultes) | Desenvolupament de canals reutilitzat/reconciliat en altres branques | Revisar descendència abans de cherry-pick, evitar duplicar |
+
+## 5. Riscos i mitigacions
+
+| Risc | Severitat | Acció d'acceptació |
+| --- | --- | --- |
+| SELECT/INSERT DS_ORDER sense recuperació explícita d'UNIQUE en create() | ALT | Test carrera MySQL; dissenyar transacció/relectura i retry tipificat si hi ha evidència |
+| Sessió web sense prova d'abast/CSRF de cada canal | ALT | Test negatiu de manipulació POST i tokens per pantalla |
+| Còpia de codi-drive interpretada com a producció | ALT | Manifest de desplegament + hash i evidència de preproducció i producció |
+| PRs divergides en API/repositori/worker | ALT | Rebase selectiu; auditar diff per fitxer; proves de regressió |
+| Factura prèvia i pagaments parcials | ALT | E2E amb cobertures de pagament/empreses, no duplicar UUID_FACTURA |
+| Caducitat i abandonament del TPV | MITJÀ | Política TTL, replay i vista de conciliació; cap càrrec per intent |
+| Fals CI verd per manca d'estats | ALT | Comprovar checks i logs concrets, no tractar [] com a PASS |
+
+## 6. Evidència mínima abans de validar o desplegar
+
+Per cada test: data UTC/local, commit del runner i SHA dels fitxers afectats, esquema/versió MySQL, entorn sandbox, DS_ORDER pseudonimitzat, identitat de negoci anonimitzada, instrucció executada, expected vs actual, logs sanejats, estat banc/worker, UUID_INTENT/UUID_FACTURA/UUID_PAYMENT i consulta de reconciliació, validador, resultat signat. **No incloure secrets Redsys, NIF reals ni dades bancàries.**
+
+**Gate:** 100% de proves positives T01-T20 aplicables, cap bloqueig crític pendent, pagaments reconciliats i prova de paritat de desplegament. Fins llavors UC-063 **PARCIALMENT DOCUMENTADA/IMPLEMENTADA, NO PROVADA NI DESPLEGADA acreditadament**.
