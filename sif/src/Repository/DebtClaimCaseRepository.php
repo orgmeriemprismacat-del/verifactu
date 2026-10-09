@@ -469,6 +469,55 @@ final class DebtClaimCaseRepository
         return $created;
     }
 
+    /**
+     * Verify an already-confirmed receipt using its immutable historic
+     * PAYMENT_LINK payload. A later payment can legitimately change the
+     * current outstanding balance without changing this original fact.
+     *
+     * Only call after the authoritative receipt resolver has established
+     * the same invoice, IDPAG and paid amount. This method never writes.
+     */
+    public function verifyHistoricalPaymentLink(
+        \PDO $db,
+        string $uuidCase,
+        string $uuidPayment,
+        string $uuidFactura
+    ): array {
+        $uuidCase = $this->uuid($uuidCase, 'case UUID');
+        $uuidPayment = $this->uuid($uuidPayment, 'payment UUID');
+        $uuidFactura = $this->uuid($uuidFactura, 'invoice UUID');
+
+        $existing = $this->findEventByIdempotencyKey(
+            $db,
+            'UC012|PAYMENT|' . $uuidPayment,
+            true
+        );
+        if ($existing === null) {
+            throw SifException::conflict(
+                'Debt claim historic payment link is unavailable'
+            );
+        }
+
+        $raw = $existing['PAYLOAD_JSON'] ?? null;
+        $payload = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($payload)) {
+            throw SifException::conflict(
+                'Debt claim historic payment payload is invalid'
+            );
+        }
+
+        DebtClaimPaymentReplayInvariant::assertRecordedPaymentFact(
+            $existing,
+            $uuidCase,
+            $uuidPayment,
+            $uuidFactura,
+            $this->payloads->calculateHash($payload)
+        );
+
+        $existing['_reused'] = true;
+        return $existing;
+    }
+
     public function findOpenBySource(
         \PDO $db,
         string $sourceType,
