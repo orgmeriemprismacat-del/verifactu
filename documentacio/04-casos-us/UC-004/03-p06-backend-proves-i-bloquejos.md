@@ -71,3 +71,9 @@ Una segona incoherència del fallback feia que el backend retornés `ARCHIVED` a
 S'ha recuperat i contrastat per `git hash-object` el fitxer **exacte** `sif/tests/Unit/InvoiceBeforePaymentDocumentProjectionServiceTest.php`, blob `f98e7d7cc0ab2b57a069b395f1ce396abf741cf3`; `php -l` PASS, **8/8 mètodes de prova PASS** en PHP CLI 8.4.24 sobre el servei amb SHA exacte `40eaf59278ae993a3a1ab88a0b746c474303cf65`.
 
 **Precisió de l'entorn:** la classe s'ha instanciat mitjançant `ReflectionClass` amb versions mínimes, equivalents per `same` i `throws`, dels suports `Assert` i `SifException`; no s'ha executat la suite original completa ni el runner oficial sobre un checkout Git autenticat. Els **3 tests estàtics de l'endpoint** no s'han executat contra els fitxers de runtime complets en aquest avanç. Resten les proves de MySQL/HMAC/HTTP/QR i deploy.
+
+## Addenda: validació estricta de document_id (09/10/2026)
+
+Una entrada com `{"action":"download","uuid_factura":"...","document_id":"1incorrecte"}` passava el cast permissiu `(int)` i podia interpretar-se com l'ID `1`. El nou endpoint SIF de la PR #317 rebutja explícitament qualsevol identificador que no sigui `int` positiu o cadena decimal positiva, amb `FILTER_VALIDATE_INT` (límit inferior 1, rebuig de desbordaments). `action` i `uuid_factura` també exigeixen cadenes per evitar avisos PHP de conversió d'arrays.
+
+**Proves de predicat en PHP 8.4.24:** `1` i `"1"` acceptats; booleans, arrays, `"1wrong"`, `"01"`, decimals, valors negatius, overflow i prefixos `+` rebutjats. El fitxer `InvoiceBeforePaymentDocumentHttpEndpointTest.php` ara té **4 mètodes estàtics** (un més per exigir absència de casts permissius). El runner `php sif/tests/run-uc004-p06-unit.php` en conté 8 unitàries + 4 estàtiques sobre un checkout real **pendent d'execució completa**. L'evidència del predicat no és prova HTTP/MySQL.
