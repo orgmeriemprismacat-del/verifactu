@@ -41,3 +41,33 @@ La migració i el ledger **no tanquen** el contracte complet de conciliació. En
 - **PROD:** **NO-GO**.
 
 Estat: **IMPLEMENTAT EN BRANCA / PROVES ESCRITES / NO PROVAT AL HEAD / NO FUSIONAT / NO DESPLEGAT**.
+
+
+## Ampliació 09/10/2026: frontera de coherència entre transport i ledger
+
+**Problema addicional detectat:** instanciar `SerialWorker` directament amb un `SoapTransport` de producció i sense informar explícitament els paràmetres d'entorn/release podia crear intents amb `ENVIRONMENT=preproduction`, tot i que el transport SOAP anés a producció. El CLI controlava el context en el camí canònic, però no el constructor compartit del worker.
+
+**Correcció a aquesta mateixa PR:**
+- `sif/src/Aeat/SoapTransport.php`: `submissionLedgerContext()` exposa únicament `environment` i `release_id` que el transport ja coneix; **no** obre xarxa ni facilita certificat o claus.
+- `sif/src/Aeat/SerialWorker.php`: si rep el `SoapTransport` real, comprova `ENVIRONMENT` i `RELEASE_ID` en construir-se; el mismatch provoca `InvalidArgumentException` **abans de qualsevol query o inserció**. Els dobles de `AeatTransport` usats en tests continuen admesos.
+- `sif/tests/Unit/AeatSubmissionLedgerContextTest.php`: prova pura de TEST i PROD, incloent diferents mismatches i cas vàlid, amb `PDO` inerta; els dobles de transport per reflexió **no** proven autorització ni fitxer de release, que tenen tests separats.
+- `sif/tests/run-uc009-ledger-pure.php`: runner amb tres mètodes de prova sense dependència de MySQL (dos de l'anterior test i validació del constructor d'intents a `AeatIntegrityTest`).
+- `sif/tests/run-uc009-tests.php`: inclou també la nova classe al runner d'integració.
+
+**Gate:** executar `php sif/tests/run-uc009-ledger-pure.php` i `php sif/tests/run-uc009-tests.php` abans de fer merge. Les proves afegides encara **no** estan acreditades com a executades sobre el HEAD complet; GitHub Actions no ha executat passos. Sense DB, PRE, ni enviament AEAT reals. **PROD NO-GO.**
+
+
+## Evidència parcial de prova aïllada (09/10/2026)
+
+La classe de prova nova `sif/tests/Unit/AeatSubmissionLedgerContextTest.php` s'ha reconstruït **exactament** a PHP CLI local; `git hash-object` del fitxer coincideix amb el blob de la PR: `f79fe139033b8cced893c2a6449710aa01142755`. Resultats: **lint PHP correcte** i **2/2 mètodes PASS** executats contra dobles aïllats que reprodueixen el nou constructor i el getter del transport, sense BD, SOAP ni fitxers de release. També han passat **12/12 comprovacions estructurals** de les fonts recuperades directament de GitHub. Això **no és** una prova de l'objecte `SoapTransport`/ `SerialWorker` complets carregats directament del repositori i no acredita MySQL.
+
+L'execució GitHub Actions [#37927927400](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37927927400) (`UC-009 AEAT ledger pure checks`) ha acabat amb `failure` però el job `uc009-ledger-pure` ha retornat `steps=null`; per tant **no** s'han executat ni `php -l` ni les proves de la suite d'aquell workflow. No classificar-la com a prova funcional fallida.
+
+**Proves pendents abans de merge**: executar `php sif/tests/run-uc009-ledger-pure.php` contra les **classes completes** del HEAD, `php sif/tests/run-uc009-tests.php` amb MySQL 8 aïllat i migració `RELEASE_ID`, més verificació del gate fiscal a PRE. `PROD NO-GO`.
+
+
+### Segona verificació aïllada del constructor
+
+Afegida una validació primerenca del context **també quan s'injecta un altre `AeatTransport`**, reutilitzant el constructor pur de `AeatSubmissionAttemptRepository`; així un entorn invàlid o una release inconsistent no pot arribar ni tan sols a adquirir locks.
+
+La versió **exacta** de `AeatSubmissionLedgerContextTest.php` (blob `f43eb97fafce842ab1b678c4f57dbe273f295c49`) s'ha reconstruït i verificat amb `git hash-object` al PHP CLI local. Sintaxi: correcta. Els **3/3 mètodes han passat** amb dobles aïllats del constructor de worker, `SoapTransport`, `AeatReleaseGate` i el validador d'intents. No s'han executat el worker complet, la base MySQL ni cap xarxa. La suite focalitzada del repositori segueix **pendent** i aquest assaig no l'ha de substituir.
