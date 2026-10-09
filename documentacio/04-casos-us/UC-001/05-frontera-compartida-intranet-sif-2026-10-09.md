@@ -49,7 +49,7 @@ sequenceDiagram
 
 A `codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php`, el comprovador acceptava `_http_status=200` i `results=[]` fins i tot amb `ok=false` o `ok` absent. La nova còpia **falla tancada (503)** també per aquests casos, així com per `has_more=true` amb `results=[]` (resposta ambigua). El servei real `sif/src/Service/InvoiceQueryService.php` retorna `ok=true`, `results`, `count` i `has_more`. Amb un resultat positiu el guard continua bloquejant la mutació amb 409.
 
-`SifInternalApiClient` i `SifAuthenticatedActor` no han canviat. El guard exigeix `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` i `SIF_UC007_QUERY_ENABLED=1` per a la protecció activa; amb la primera flag a 0 queda inactiu, i per tant **no és un cutover**.
+`SifInternalApiClient` i `SifAuthenticatedActor` no han canviat. El guard en la fotografia inicial d'aquest segon lot exigia `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1` i `SIF_UC007_QUERY_ENABLED=1` per a la protecció activa; amb la primera flag a 0 retornava silenciosament. **Aquest comportament històric ha estat corregit al [lot 6](09-guard-configuracio-fail-closed-2026-10-09.md): a `intranet/`, un guard invocat però no configurat ara retorna 503.** Ni abans ni després això és una prova de cutover executat.
 
 ## 4. Proves i evidències sense sobreafirmar
 
