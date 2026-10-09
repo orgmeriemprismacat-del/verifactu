@@ -8,6 +8,7 @@
 2. [Matriu de traçabilitat, fitxers, mètodes i decisions de trasllat](01-tracabilitat-i-reorganitzacio.md).
 3. [UML parcials recontrastats per endpoint/acció i arquitectura FINAL](02-uml-contrastats.md).
 4. [Proves, riscos, evidències, criteris d'acceptació](03-proves-evidencies-i-bloquejos.md).
+5. [Addenda A111-03 — idempotència de secretaria lligada a actor/payload, candidat no desplegable](04-idempotencia-secretaria-candidat-2026-10-09.md).
 
 ## Procedència i documentació històrica preservada
 
