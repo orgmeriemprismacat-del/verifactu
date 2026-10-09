@@ -721,6 +721,44 @@ try {
                 'completed' => false,
             ];
         }
+
+        // Bind the authenticated event to the actual inactive legacy row
+        // BEFORE any SIF transfer/refund/credit or Moodle side effect.
+        $targetTotal = normalizeLegacyCourseChangeMoney(
+            (float) $apagarC + (float) $despesesC,
+            'total curs destí'
+        );
+        assertLegacyCourseChangeTargetReservation(
+            $targetEnrollmentId,
+            $uuidEvent,
+            $source,
+            $anyC,
+            $mesC,
+            $cursC,
+            $targetTotal
+        );
+        $reservation = $client->reserveCourseChangeTarget(
+            $actorId,
+            $roles,
+            [
+                'uuid_event' => $uuidEvent,
+                'target_enrollment_id' => $targetEnrollmentId,
+                'source_enrollment_id' => $idInsc,
+                'target_course' => $cursC,
+                'projection_status' => 'INACTIVE',
+            ]
+        );
+        if (!sifCourseChangeResponseOk($reservation)
+            || (int) ($reservation['target_enrollment_id'] ?? 0)
+                !== $targetEnrollmentId
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: el SIF no ha pogut fixar la reserva destí. '
+                . 'No es poden executar efectes econòmics. Event: '
+                . $uuidEvent
+            );
+        }
     } finally {
         releaseLegacyCourseChangeProjectionLock(
             $projectionLock,
