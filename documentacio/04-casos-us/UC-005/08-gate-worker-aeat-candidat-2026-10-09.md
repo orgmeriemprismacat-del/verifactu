@@ -26,3 +26,23 @@
 5. MySQL controlat, `php -l`, suite UC-005/009, test del worker amb transport fake, CI i PRE AEAT. No publicar en producció sense validació formal.
 
 **Relació amb PR #348:** productor UC-074 i flux rectificatiu encara en DRAFT, no fusionats. Aquest lot també és DRAFT. No tocar `original/`, `codi-drive/`, `intranet/` ni regenerar SIF.
+
+
+### Prova addicional executable sense MySQL (09/10/2026)
+
+S'han afegit `sif/tests/Unit/RectificationSourceAeatSendGuardFakePdoTest.php` i `sif/tests/run-uc005-aeat-guard-fakepdo-unit.php` a la candidata. La prova exerceix **el guard de producció real** amb un `PDO` fals que només modela les respostes dels `SELECT`. S'ha executat en còpia local amb **PHP CLI 8.4.24, 13 PASS / 0 FAIL**. Cobreix origen ACCEPTED/ACCEPTED_WITH_ERRORS, no relacionat amb UC-005, PENDING, REJECTED, estat AEAT divergent, no-ALTA, factura inexistent, auditoria inexistent/malformada, fingerprint absent, mutació posterior i UUID buit.
+
+Verificació amb `git hash-object` idèntic als blobs GitHub de la candidata:
+
+```text
+3e962fa900f8087e3a7408be05572c0cf33497a3  RectificationSourceAeatSendGuardFakePdoTest.php
+d49213c7f11fed6c02f9d1fdd620389c197cf138  run-uc005-aeat-guard-fakepdo-unit.php
+bcb2e6c9b91e3cce46f030f8839cbe4e6f23eaf9  RectificationSourceAeatSendGuard.php
+c792f7105bd0529c06a4a6869a3e63bc3151c55c  RectificationSourceAeatStatePolicy.php
+7abf37ab3b6c38e56efd99a9b579d970388dbd44  FiscalCorrectionSourceFingerprint.php
+24df774570dd05f78227ee933fb13df90d284450  FiscalCorrectionSourceGuard.php
+d3a408682a7c84d07ba2f562c77666382f6200c1  ManualPaymentInvoiceRepository.php
+6d2403e986e3e9e552bab898b6eaa24a7e13d109  PayloadIdempotencyValidator.php
+```
+
+Les proves utilitzen classes de producció exactes i helpers de test; **no executen MySQL, lock, rollback, `FiscalQueueProcessor::processNext` ni HTTP AEAT**. Registrades al runner UC-005 i al workflow propi. No transformar aquest PASS en un GO de producció.
