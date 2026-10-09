@@ -43,6 +43,7 @@ final class InvoiceBeforePaymentDocumentProjectionServiceTest
         Assert::throws(
             SifException::class,
             fn () => $service->assertCurrentDownload(
+                [['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY']],
                 [
                     [
                         'UUID_JOB' => 'job-v1',
@@ -82,23 +83,21 @@ final class InvoiceBeforePaymentDocumentProjectionServiceTest
             ],
         ];
 
-        $projection = $service->project(
-            [
-                ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
-                ['ID' => 20, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
-            ],
-            $jobs
-        );
+        $documents = [
+            ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+            ['ID' => 20, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+        ];
+        $projection = $service->project($documents, $jobs);
 
         Assert::same('READY', $projection['document_status']);
         Assert::same(true, $projection['download_available']);
         Assert::same(20, $projection['document_id']);
 
-        $service->assertCurrentDownload($jobs, 20);
+        $service->assertCurrentDownload($documents, $jobs, 20);
 
         Assert::throws(
             SifException::class,
-            fn () => $service->assertCurrentDownload($jobs, 10),
+            fn () => $service->assertCurrentDownload($documents, $jobs, 10),
             409
         );
     }
@@ -133,6 +132,44 @@ final class InvoiceBeforePaymentDocumentProjectionServiceTest
 
         Assert::same('ERROR', $notReady['document_status']);
         Assert::same(false, $notReady['download_available']);
+    }
+
+    public function testPreJobFallbackRejectsOlderPdfWithSameInvoice(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+            ['ID' => 20, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+        ];
+
+        Assert::same(20, $service->project($documents, [])['document_id']);
+        $service->assertCurrentDownload($documents, [], 20);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $service->assertCurrentDownload($documents, [], 10),
+            409
+        );
+    }
+
+    public function testFailClosedWhenLatestCompletedPdfIsNotReady(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+            ['ID' => 20, 'TIPUS' => 'PDF', 'ESTAT' => 'PENDING'],
+        ];
+        $jobs = [
+            ['UUID_JOB' => 'old', 'DOCUMENT_TYPE' => 'PDF',
+                'STATUS' => 'COMPLETED', 'FACTURA_DOCUMENT_ID' => 10],
+            ['UUID_JOB' => 'new', 'DOCUMENT_TYPE' => 'PDF',
+                'STATUS' => 'COMPLETED', 'FACTURA_DOCUMENT_ID' => 20],
+        ];
+
+        Assert::throws(SifException::class,
+            fn () => $service->assertCurrentDownload($documents, $jobs, 10), 409);
+        Assert::throws(SifException::class,
+            fn () => $service->assertCurrentDownload($documents, $jobs, 20), 409);
     }
 
     public function testPreJobReadyDocumentRemainsAvailableForCompatibility(): void
