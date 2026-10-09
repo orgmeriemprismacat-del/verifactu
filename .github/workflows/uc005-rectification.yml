@@ -9,6 +9,7 @@ on:
       - "sif/src/Service/InternalRectificationScopeResolver.php"
       - "sif/src/Service/FiscalCorrectionDecisionGuard.php"
       - "sif/src/Service/FiscalCorrectionDecisionResolver.php"
+      - "sif/src/Service/FiscalCorrectionClassifier.php"
       - "sif/src/Service/FiscalCorrectionSource*.php"
       - "sif/src/Service/RectificationSourceAeat*.php"
       - "sif/src/Service/InternalFiscalCorrectionScopeResolver.php"
@@ -41,6 +42,10 @@ on:
       - "sif/tests/Integration/RectificationIntranetProxyContractTest.php"
       - "sif/tests/Integration/RectificationDecisionReadModelTest.php"
       - "sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php"
+      - "sif/public/api/factures/classify-correction.php"
+      - "sif/tests/Integration/FiscalCorrectionClassifierTest.php"
+      - "sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php"
+      - "sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php"
       - "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php"
       - "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php"
       - "sif/tests/Unit/FiscalCorrectionSource*Test.php"
@@ -106,6 +111,13 @@ jobs:
           php -l sif/src/Service/InternalRectificationScopeResolver.php
           php -l sif/src/Service/FiscalCorrectionDecisionGuard.php
           php -l sif/src/Service/FiscalCorrectionDecisionResolver.php
+          php -l sif/src/Service/FiscalCorrectionClassifier.php
+          php -l sif/src/Repository/FiscalCorrectionDecisionRepository.php
+          php -l sif/config/sif.php
+          php -l sif/public/api/factures/classify-correction.php
+          php -l sif/tests/Integration/FiscalCorrectionClassifierTest.php
+          php -l sif/tests/Integration/FiscalCorrectionUc005EndToEndTest.php
+          php -l sif/tests/Integration/FiscalCorrectionClassificationHttpEndpointTest.php
           php -l sif/src/Service/InternalFiscalCorrectionScopeResolver.php
           php -l sif/src/Service/FiscalCorrectionSourceGuard.php
           php -l sif/src/Service/RectificationSourceAeatStatePolicy.php
