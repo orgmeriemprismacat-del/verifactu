@@ -7,6 +7,7 @@
 - [02 — UML ACTUAL codi desenvolupat / FINAL](02-uml-actual-desenvolupat-i-final.md)
 - [03 — Proves, evidències, riscos, CI i gates](03-proves-evidencies-i-gates-2026-10-09.md)
 - [04 — Primer lot executable: autorització de factura llegada](04-lot-autoritzacio-intranet-2026-10-09.md)
+- [05 — Segon lot: frontera compartida actor / client / guard SIF](05-frontera-compartida-intranet-sif-2026-10-09.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves noves **NO EXECUTADES**, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -15,3 +16,5 @@
 **No duplicar SIF:** `sif/` conserva implementació; `original/` immutable; `codi-drive/` provinença; cap promoció cega als quatre portals.
 
 **Avanç posterior:** `intranet/LegacyInvoiceMutationAuthorization.php` s'ha incorporat com a helper endurit no consumit per les rutes actuals de `intranet/`, amb test CLI local 13/13. Els dos endpoints AJAX i dependències continuen a `codi-drive/`, no migrats; aquesta prova **no** verifica cap flux HTTP ni resol el bloqueig CI general.
+
+**Segon lot (09/10):** les classes compartides `SifAuthenticatedActor`, `SifInternalApiClient` i `SifLegacyInvoiceMutationGuard` han estat preparades a `intranet/` (les dues primeres bit a bit; el guard amb comprovació `ok=true`). Proves locals del guard amb client simulat: 23/23; en total 36/36 amb primer lot. **NO** equival a desplegar ni a traslladar els AJAX; client SIF real i end-to-end encara no verificats.
