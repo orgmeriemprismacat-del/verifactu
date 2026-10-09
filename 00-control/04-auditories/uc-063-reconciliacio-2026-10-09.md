@@ -54,3 +54,10 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 * **Codi no tocat:** `original/`, `codi-drive/`, `web/`, `intranet*/`, callback i worker. No hi ha desplegament.
 * **GATES abans de merge:** executar T04/T05 + regressió; comparar PR #227 i #240; CI; evidències de preproducció per canal; mantenir NO VERIFICAT l'estat en producció.
 * **Codex i altres UC:** no modificar ni reconstruir el component compartit a cegues. El canvi al servei comú és candidat a revisió; consultar la nova branca/PR i evitar cherry-pick duplicat.
+
+## Seguiment de sincronització i col·lisió entre UC — 2026-10-09
+
+- Branca UC-063 sincronitzada amb `main@2662d0fa9b50bff660ac352534e3f8bf735a3e3a` via merge no destructiu `a5a25a3580e21e572cd644237a2175ce0ac71a4f`; **0 behind, 8 fitxers UC-063 al diff**; PR #293 segueix DRAFT (mergeable a nivell Git, no validada funcionalment).
+- GitHub Actions sobre aquest merge ha reportat **7 checks failed**; logs i passos no accessibles en les consultes anteriors. Causa NO VERIFICADA; cap prova PHP/MySQL/E2E acreditada. En l'entorn de treball s'ha confirmat PHP 8.4 però **sense drivers PDO**, per tant no és possible fer aquí l'execució MySQL de T04/T05.
+- **Troballa creuada #240:** `intents/create.php` de main inclou dispatch PACK, però la versió a PR #240 només manté GRUP i perd PACK. S'ha registrat el bloqueig de regressió al fil de #240. També canvia la signatura del servei GRUP entre main i #240. No modificar el codi d'UC-016 des d'UC-063.
+- Pendents reals: prova T04/T05 amb MySQL local `sif_test*`, prova per canal (sobretot PACK i GRUP), CI verificable, paritat d'entorns, acceptació E2E i revalidació de `main` abans de qualsevol merge.
