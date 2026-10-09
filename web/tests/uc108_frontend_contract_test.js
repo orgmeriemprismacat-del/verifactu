@@ -33,6 +33,15 @@ check("P-TAS-04 elimina token de query string AJAX", () => {
   assert.doesNotMatch(confirmation, /ajax\/mostrar_confirmacio_inscripcio_tastet_automatic\.php\?keyEncr/);
 });
 
+check("AJAX i navegació d'inscripció fan servir same-origin", () => {
+  assert.match(form, /path\s*=\s*window\.location\.origin\s*\+\s*'\/'/);
+  assert.match(form, /var urlConf\s*=\s*window\.location\.origin\s*\+/);
+  assert.doesNotMatch(form, /url:\s*"https:\/\/www\.prisma\.cat\/ajax\//);
+});
+check("Confirmació fa servir same-origin", () => {
+  assert.match(confirmation, /path\s*=\s*window\.location\.origin\s*\+\s*'\/'/);
+});
+
 let errors = 0;
 for (const [label, fn] of tests) {
   try { fn(); process.stdout.write("PASS " + label + "\n"); }
