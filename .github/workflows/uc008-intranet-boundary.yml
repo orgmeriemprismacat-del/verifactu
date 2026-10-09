@@ -7,6 +7,9 @@ on:
       - "intranet/SifPanelLaunchToken.php"
       - "intranet/sif-verifactu.php"
       - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifIncidents.php"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/css/sif-verifactu.css"
       - "intranet/tests/test-uc008-intranet-boundary.php"
       - ".github/workflows/uc008-intranet-boundary.yml"
   workflow_dispatch:
@@ -28,6 +31,8 @@ jobs:
           php -l intranet/SifInternalIncidentClient.php
           php -l intranet/SifPanelLaunchToken.php
           php -l intranet/sif-verifactu.php
+          php -l intranet/ajax/sif/sifIncidents.php
+          php -l intranet/ajax/sif/sifPanelLaunch.php
           php -l intranet/tests/test-uc008-intranet-boundary.php
       - name: JavaScript syntax
         run: node --check intranet/js/sif-verifactu.js
