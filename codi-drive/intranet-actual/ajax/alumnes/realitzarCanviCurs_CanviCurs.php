@@ -283,6 +283,83 @@ function findLegacyCourseChangeTargetByEvent(string $uuidEvent): ?array
     }
 }
 
+/**
+ * Check the actual legacy destination row under the per-event projection lock.
+ * Only the signed intranet/SIF backend sends the reservation: browsers cannot
+ * provide a target ID or make this attestation themselves.
+ */
+function assertLegacyCourseChangeTargetReservation(
+    int $targetEnrollmentId,
+    string $uuidEvent,
+    array $source,
+    string $targetYear,
+    string $targetMonth,
+    string $targetCourse,
+    string $targetTotal
+): void {
+    if ($targetEnrollmentId <= 0 || $uuidEvent === '') {
+        throw new RuntimeException(
+            'Error: reserva acadèmica sense destinació o esdeveniment.',
+            409
+        );
+    }
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $stmt = $conWeb->prepare(
+            'SELECT ANY, MES, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR
+             FROM inscripcions WHERE ID = ? LIMIT 1'
+        );
+        $stmt->bind_param('i', $targetEnrollmentId);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: inscripció destí absent o ambigua.',
+                409
+            );
+        }
+        $stmt->bind_result(
+            $year, $month, $course, $nif, $obs,
+            $inscrit, $inCourse, $total
+        );
+        $stmt->fetch();
+        $conWeb->closeStmt();
+        $actualNif = preg_replace(
+            '/[^A-Z0-9]/',
+            '',
+            strtoupper(trim((string) $nif))
+        );
+        $sourceNif = preg_replace(
+            '/[^A-Z0-9]/',
+            '',
+            strtoupper(trim((string) ($source['dni'] ?? '')))
+        );
+        if ((int) $year !== (int) $targetYear
+            || (string) $month !== (string) $targetMonth
+            || (string) $course !== $targetCourse
+            || $sourceNif === '' || $actualNif !== $sourceNif
+            || !str_contains(
+                (string) $obs,
+                '[SIF_EVENT:' . strtolower($uuidEvent) . ']'
+            )
+            || trim((string) $inscrit) !== '0'
+            || trim((string) $inCourse) !== '0'
+            || normalizeLegacyCourseChangeMoney(
+                $total, 'import total de la reserva destí'
+            ) !== $targetTotal
+        ) {
+            throw new RuntimeException(
+                'Error: la reserva destí no coincideix amb el canvi SIF confirmat.',
+                409
+            );
+        }
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
 function markLegacyCourseChangeAcademicComplete(int $targetEnrollmentId, string $uuidEvent): void
 {
     $conWeb = new ConnexioWeb();
