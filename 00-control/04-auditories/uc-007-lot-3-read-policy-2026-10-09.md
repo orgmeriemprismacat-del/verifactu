@@ -1,6 +1,6 @@
 # UC-007 · Lot 3 — autorització de lectura de factura (09/10/2026)
 
-**Estat:** implementat en branca + test unitari amb BD simulada **10/10 PASS local**; sense integració HTTP/BD real, sense desplegament, **NO-GO de cutover**.
+**Estat:** helper integrat a `main` via [PR #339](https://github.com/orgmeriemprismacat-del/verifactu/pull/339) (merge `f6352c6a1ffc6cfff888c39fc30265165826b6cf`); prova local amb BD simulada **10/10 PASS**; HTTP/BD real, CI, desplegament i cutover **NO VERIFICATS / NO-GO**.
 
 ## 1. Punt de partida real
 
@@ -53,3 +53,11 @@ Resultats en PHP CLI 8.4.24:
 **Defensa en profunditat obligatòria:** validar el permís de pàgina (aquest helper) **no** concedeix automàticament accés a totes les factures. Cada UUID i cada document requereixen la política SIF `canView/project` per actor/rol/objecte. Les peticions navegador també requereixen controls same-origin, CSRF quan correspongui, sessió i revalidació de rols.
 
 **Punts crítics abans d'integrar endpoints:** executar tests mysqli sobre taula `apartats`, comprovar actualització de rols en sessió, autoritzar per objecte al SIF, provar errors i denegacions sense PII, i validar que els components ja promoguts a `intranet/` siguin consumits realment. **No fer merge com a tancament de UC-007 ni desplegar.**
+
+## 6. Resultat de la integració (posterior a l'auditoria inicial)
+
+- **09/10/2026, PR #339 fusionada a main**: commit `f6352c6a1ffc6cfff888c39fc30265165826b6cf`.
+- Les rutes `intranet/LegacyInvoiceReadAuthorization.php` i `intranet/tests/test-uc007-invoice-read-authorization.php` conserven els blobs inspeccionats `3ca78423c89e1f9f102aafa42264dc72f2b1ed97` i `4eaf2067d5a5badaa8efd3fe674282cf7f05d3a7`, respectivament; runner `f63bffc4af4ed401e5988aa03d31667208c21c68`.
+- La integració **no significa** que `LegacyInvoiceReadContext` ni `sifFactures.php` o `sifDocument.php` siguin a `intranet/`; els endpoints consumidors, sessions i dependències segueixen pendents.
+- **No s'ha fet cap desplegament** ni prova mysqli/HTTP. La validació 10/10 és només del helper amb DB simulada, i no certifica l'ús de permisos actualitzats o d'autorització SIF per objecte.
+- Les PR #301 i #321 romanen independents: no s'han fusionat com a part de #339. Actualitzar `main` abans de qualsevol treball nou sobre components compartits.
