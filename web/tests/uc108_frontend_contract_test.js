@@ -22,7 +22,7 @@ check("POST conserva origen i codi per a contrast del servidor", () => {
   assert.match(submit[1], /\burl:\s*urlPagina\b/);
 });
 check("P-TAS-03 transforma la URL de pàgina a /tastets/slug abans del POST", () => {
-  assert.match(form, /urlPagina\s*=\s*"\\/"\s*\+\s*vectUrlPagina\[2\]\s*\+\s*"\\/"\s*\+\s*vectUrlPagina\[3\]/);
+  assert.ok(form.includes('urlPagina = "/" + vectUrlPagina[2] + "/" + vectUrlPagina[3];'));
   const parts = "/inscripcions/tastets/tastet-neuro".split("/");
   assert.equal("/" + parts[2] + "/" + parts[3], "/tastets/tastet-neuro");
 });
