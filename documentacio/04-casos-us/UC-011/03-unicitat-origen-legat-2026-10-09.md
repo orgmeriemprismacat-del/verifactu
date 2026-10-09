@@ -69,3 +69,7 @@ Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacy
 - **Proves afegides:** `testPreflightDetectsPartialTableWithoutMigrationLedger`, `testMigrationSqlDoesNotHideDuplicateLegacyRows` (contracte estàtic) i `testPreflightDetectsOrphanLegacyClaim` (fixture sintètica amb restauració de `FOREIGN_KEY_CHECKS` i UUID en `finally`). El total és **15 tests d'integració definits**, encara **NO EXECUTATS**.
 - **Risc operatiu de DDL parcial:** `MigrationRunner::migrate` registra el ledger després d'executar el fitxer SQL, i els DDL MySQL fan implicit commit. Si el backfill falla, la taula pot quedar creada i sense ledger. Es tracta com a **NO-GO** i requereix inspecció/recuperació abans d'un nou intent.
 - **No canvia:** cap codi `original/`, `web/`, altres UC ni cap estat de producció. No s'ha executat cap migració real, ni cap test contra MySQL, ni hi ha evidència de desplegament.
+
+## Evidència de lint del servei de preflight (09/10, nova)
+
+S'ha recuperat el contingut exacte de `sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php` del GitHub commit vigent de la PR #338, reconstruït a l'entorn local i comprovat amb `git hash-object`, resultat `7c6cb702aac446d7e53c9740adcc02050603d695` (coincideix amb el SHA de blob de GitHub). `php -l` amb PHP 8.4.24: `No syntax errors detected`. **És només comprovació de sintaxi del servei**, no execució d'`inspect()`, ni prova SQL/MySQL, ni autorització productiva.
