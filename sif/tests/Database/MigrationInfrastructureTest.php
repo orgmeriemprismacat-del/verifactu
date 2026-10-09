@@ -41,6 +41,32 @@ final class MigrationInfrastructureTest
         TestDatabase::fresh();
     }
 
+    public function testMigrationRunnerRejectsConcurrentMigrationConnections(): void
+    {
+        $db = TestDatabase::fresh();
+        $otherConnection = TestDatabase::connect();
+        $schema = (string) $db->query('SELECT DATABASE()')->fetchColumn();
+        $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $schema), 0, 32);
+        $acquire = $otherConnection->prepare('SELECT GET_LOCK(?, 0)');
+        $release = $otherConnection->prepare('SELECT RELEASE_LOCK(?)');
+        $acquire->execute([$lockName]);
+        Assert::same(1, (int) $acquire->fetchColumn());
+
+        try {
+            $error = Assert::throws(
+                \RuntimeException::class,
+                fn () => $this->runner()->migrate($db)
+            );
+            Assert::stringContainsString('Another migration is running', $error->getMessage());
+        } finally {
+            $release->execute([$lockName]);
+            Assert::same(1, (int) $release->fetchColumn());
+        }
+
+        $this->runner()->migrate($db);
+        Assert::same(false, in_array(false, $this->runner()->inspect($db), true));
+    }
+
     public function testUc010ReadOnlyMigrationGuardRejectsAlreadyAppliedStatusUpgrade(): void
     {
         $db = TestDatabase::fresh();

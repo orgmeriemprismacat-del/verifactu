@@ -25,6 +25,32 @@ final class MigrationRunner
 
     public function migrate(\PDO $db): array
     {
+        // The advisory lock is scoped to one MySQL schema, not to an
+        // application worker or deployment process.
+        $database = trim((string) $db->query('SELECT DATABASE()')->fetchColumn());
+        if ($database === '') {
+            throw new \RuntimeException('Migration requires an explicitly selected MySQL schema.');
+        }
+
+        $lockName = 'sif:schema-migrate:' . substr(hash('sha256', $database), 0, 32);
+        $acquire = $db->prepare('SELECT GET_LOCK(?, 0)');
+        $acquire->execute([$lockName]);
+        if ((int) $acquire->fetchColumn() !== 1) {
+            throw new \RuntimeException('Another migration is running on this MySQL schema.');
+        }
+
+        try {
+            return $this->migrateLocked($db);
+        } finally {
+            $release = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+            // MySQL session locks, rather than DDL transactions, serialize
+            // migration runners; they do not roll back a failed DDL file.
+        }
+    }
+
+    private function migrateLocked(\PDO $db): array
+    {
         $db->exec('CREATE TABLE IF NOT EXISTS sif_schema_migration (
             MIGRATION_FILE VARCHAR(255) NOT NULL PRIMARY KEY,
             SHA256 CHAR(64) NOT NULL,
