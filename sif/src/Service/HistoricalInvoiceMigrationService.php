@@ -39,7 +39,7 @@ final class HistoricalInvoiceMigrationService
     public function importHistoricalInvoice(array $input): array
     {
         $payload = $this->payloadBuilder->build($input);
-        $this->assertLegacySourceBinding($payload);
+        $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
             $this->preflight->assertSafe($db, $payload);
@@ -56,19 +56,40 @@ final class HistoricalInvoiceMigrationService
      * contains exactly one matching HISTORIC_WEB_FACTURES/HISTORIC_LINK relation.
      * Validate before the transaction to reject inconsistent payloads on reuse.
      */
-    private function assertLegacySourceBinding(array $payload): void
+    private function assertLegacySourceBinding(array $payload): int
     {
-        $legacyId = $payload['legacy_id'] ?? null;
-        if (is_string($legacyId) && ctype_digit($legacyId)) {
-            $legacyId = filter_var($legacyId, FILTER_VALIDATE_INT, [
-                'options' => ['min_range' => 1],
-            ]);
+        // The historical builder already accepts three top-level aliases.
+        // Preserve that contract, but reject contradictory aliases.
+        $ids = [];
+        foreach (['legacy_id', 'source_id', 'id_factura_web'] as $alias) {
+            if (!array_key_exists($alias, $payload)
+                || $payload[$alias] === null || $payload[$alias] === ''
+            ) {
+                continue;
+            }
+
+            $value = $payload[$alias];
+            if (is_string($value) && ctype_digit($value)) {
+                $trimmed = ltrim($value, '0');
+                $value = $trimmed !== '' ? (int) $trimmed : 0;
+                if ($trimmed !== (string) $value) {
+                    $value = 0;
+                }
+            }
+            if (!is_int($value) || $value <= 0 || $value > 2147483647) {
+                throw \Prisma\Sif\Exception\SifException::validation(
+                    'Historical invoice requires a positive legacy invoice ID'
+                );
+            }
+            $ids[$value] = true;
         }
-        if (!is_int($legacyId) || $legacyId <= 0) {
+
+        if (count($ids) !== 1) {
             throw \Prisma\Sif\Exception\SifException::validation(
-                'Historical invoice requires a positive legacy invoice ID'
+                'Historical invoice requires one consistent legacy invoice ID'
             );
         }
+        $legacyId = (int) array_key_first($ids);
 
         $matches = 0;
         foreach ($payload['relations'] ?? [] as $relation) {
@@ -77,7 +98,6 @@ final class HistoricalInvoiceMigrationService
             ) {
                 continue;
             }
-
             $matches++;
             if ((int) ($relation['source_id'] ?? 0) !== $legacyId
                 || strtoupper(trim((string) ($relation['relation_type'] ?? '')))
@@ -88,12 +108,13 @@ final class HistoricalInvoiceMigrationService
                 );
             }
         }
-
         if ($matches !== 1) {
             throw \Prisma\Sif\Exception\SifException::validation(
                 'Historical invoice requires exactly one historical source relation'
             );
         }
+
+        return $legacyId;
     }
 
     private function reconcileLegacyIdentity(
