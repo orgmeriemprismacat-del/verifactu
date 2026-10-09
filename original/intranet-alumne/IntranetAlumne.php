@@ -1996,7 +1996,7 @@ class IntranetAlumne
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = "Secretaria PrisMa";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
@@ -2006,7 +2006,7 @@ class IntranetAlumne
 							$subjAlumne, $msgAlumne, $this->firmes['Equip']['qui'], $this->firmes['Equip']['dept']);
 
 		$nomTo = "Inscripcions PrisMa";
-		$correuTo = "inscripcions@prisma.cat";
+		$correuTo = "inscripcions@formacio.prisma.cat";
 		// $correuTo = "meriem.prisma.cat@gmail.com";
 		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
@@ -3123,21 +3123,11 @@ class IntranetAlumne
 	}
 
 	/**
-   * @brief Busca les dades d'autentificació del correu SMTP de secretaria
-   * @return Busca les dades d'autentificació del correu SMTP de secretaria
-   */
-	public function getAuthSMTP_Coordinacio() {
-		$tipus = 'autentificacioCoordinacio';
-		$autentificacio = $this->__getAuthSMTP( $tipus );
-		return $autentificacio;
-	}
-
-	/**
    * @brief Busca les dades d'autentificació del correu SMTP de atencio.usuari
    * @return Busca les dades d'autentificació del correu SMTP de  atencio.usuari
    */
 	public function getAuthSMTP_AtencioUsuari() {
-		$tipus = 'autentificacioAtencioUsuari';
+		$tipus = 'autentificacioAtencioUsuariFormacio';
 		$autentificacio = $this->__getAuthSMTP( $tipus );
 		return $autentificacio;
 	}
