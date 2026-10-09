@@ -1,0 +1,36 @@
+# Auditoria UC-005 · tall 2026-10-09
+
+**Branca exclusiva:** `audit/uc-005-reconciliacio-2026-10-09` (base `main@21aca531d32c93044fe031e9efe6ccf58bcc6b9e`).  
+**Documentació verificable:** `documentacio/04-casos-us/UC-005/`.
+
+## Fonts contrastades
+- Codi immutable de `original/intranet/ajax/alumnes/anularFactura_Factures.php` (GET legacy) i `original/intranet/js/alumnes-factura.js`.
+- Còpia de contrast `codi-drive/intranet-actual` (pantalla, panell i proxy rectificatiu).
+- Codi de `sif/src/Service`, `sif/src/Repository`, endpoint SIF i runner `sif/tests/run-uc005-tests.php` de main.
+- PR #131, #189, #191 ja fusionades; PR #218 oberta i conflictuada, amb canvis UC-074, guard AEAT i documents que no s'han integrat.
+- Infraestructura CI: el head `e6d16eb4383e01e738e0bd1897eab4c500f4e022` de #218 registra workflow UC-005 amb conclusion=failure; steps=[] i log inaccesible (404). Causa exacta NO VERIFICADA.
+
+## Evidència d'aquest tall
+- **13/13 comprovacions estàtiques** de text/SHA sobre les fonts GitHub enumerades a `documentacio/04-casos-us/UC-005/03-reconciliacio-pr218-i-proves.md`.
+- **0** proves PHP, MySQL, HTTP o E2E executades per aquest lot.
+- El codi de `main` no s'ha alterat, `original/` i `codi-drive/` no s'han modificat, no hi ha alteració de flags ni desplegament.
+- **Producció:** NO VERIFICADA. **Acceptació final:** NO-GO.
+
+## Decisions de control de concurrència entre UC
+1. Preservar tota la implementació SIF existent sense duplicar-la.
+2. Reutilitzar `intranet/SifInternalApiClient.php` SHA `56ce9a61d20d6f667bad7fd7fc286db792379cc4` (idèntic al `codi-drive/` examinat); no fer un segon client.
+3. No portar `alumnes-factura.js` sencer de `codi-drive`, perquè comparteix consumidors UC-001/007.
+4. No integrar la PR #218 globalment: migra fitxers de còpies històriques i de documentació a ubicacions ja reconvertides, i no té CI verda en l'últim head.
+5. Extreure per lots separats UC-074 productor i source fingerprint, control d'enviament AEAT, worker documents, adaptador UI.
+6. Revisar el `main` vigent i els caps de PR actives just abans de cada patch i merge.
+
+## Bloquejos reals
+- CI fallida sense diagnòstic recuperable; no confondre error infraestructura amb regressió de codi.
+- `main` no incorpora els guards de source fingerprint/policy/entorn ni el classificador humà UC-074 de la #218.
+- SENSE evidència d'execució de la suite UC-005 sobre la versió exacta que es pretengui entregar.
+- SENSE prova MySQL real de concurrència/rollback ni HTTP intranet completa.
+- SENSE AEAT TEST/PRE ACCEPTED i PDF/XML/QR READY amb storage SHA, certificat i traça.
+- SENSE constància de desplegament.
+- SENSE regla fiscal acreditada per perfils complexos, total zero o rectificar una R.
+
+**Seguiment:** consultar els quatre documents de `documentacio/04-casos-us/UC-005/` per fitxa detallada, UML i traçabilitat; aquest document és el resum global, no una segona fitxa.
