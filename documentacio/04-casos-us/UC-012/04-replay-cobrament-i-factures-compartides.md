@@ -1,0 +1,68 @@
+# UC-012 — Bloquejos de coherència: replay de cobrament i factures compartides
+
+**Revisió estàtica del 09/10/2026.** Font principal: PR [#224](https://github.com/orgmeriemprismacat-del/verifactu/pull/224), head `1de72fc81b3ecca094cf9d43c182307cb9e6a180`, no fusionada. No hi ha cap resultat d'execució MySQL ni desplegament verificat. Aquest document **no** autoritza cap canvi de migració ni cutover.
+
+## F-012-REPLAY-01 — Reús d'esdeveniment sense comparar la nova petició (BLOQUEJANT)
+
+**Evidència d'implementació:**
+- `sif/src/Service/DebtClaimLifecycleService.php`, `resolveAfterPayment()`, aproximadament línies 653-723: forma la clau `UC012|PAYMENT|{uuid_payment}`, consulta `findEventByIdempotencyKey` i, si existeix, retorna immediatament `case` i `event` del primer registre. Aquesta branca **no** compara el nou `source_id`, `uuid_factura` ni `outstanding_after`.
+- `sif/src/Repository/DebtClaimCaseRepository.php`, `recordPaymentLink()`, aproximadament línies 343-400: sí genera hash de `uuid_payment`, `uuid_factura` i `outstanding_after` i rebutja payload contradictori; però en la branca anterior aquest mètode no s'executa.
+- `sif/tests/Integration/DebtClaimLifecycleServiceTest.php`, `testFullPaymentClosesClaimAndPaymentReplayKeepsSameClosedCase()`, línies 321-366: prova reús **amb el mateix input**, no cobreix una reutilització contraditòria d'identitat o saldo.
+
+**Risc:** un reintent signat, però associat accidentalment a una altra inscripció/factura o amb nou saldo, pot rebre l'expedient anterior sense cap conflicte. No s'afirma que el cas s'hagi produït ni que un actor sense rol pugui explotar-ho; sí que el contracte d'idempotència de la UC ha de comparar peticions equivalents.
+
+**Correcció exigida:** abans de retornar el registre existent, tornar a verificar la identitat canònica de l'expedient i factura; comparar el payload econòmic normatiu (o mantenir el hash d'un payload canònic complet). Si divergeix: resposta tipificada `CONFLICT` sense exposar un case aliè ni aplicar side effects. Per imports, normalització decimal exacta en cèntims.
+
+## F-012-GROUP-01 — Un cas per ID_INSC vs una obligació compartida (BLOQUEJANT DE DISSENY)
+
+**Evidència d'implementació:**
+- `SifInternalDebtClaimClient::prepareNotice()` envia `source_type=LEGACY_INSCRIPTION` i `source_id=idInsc`.
+- `DebtClaimCaseRepository::openOrReuse()` calcula `OPEN_CASE_KEY='DEBT_CLAIM|'.SOURCE_TYPE.'|'.SOURCE_ID` (aprox. línies 25-47).
+- `DebtClaimLifecycleService::resolveAfterPayment()` consulta `findOpenBySource($db,'LEGACY_INSCRIPTION',$sourceId,true)` i enllaça/regularitza **aquell únic expedient**.
+- `sif/public/api/claim-payments/register.php` usa `ClaimPaymentBalanceGuard::outstandingBalance` sobre el `UUID_FACTURA` fiscal i passa `source_inscription_id` i saldo a `resolveAfterPayment` després del commit econòmic.
+
+**Control existent a `main` (UC-024, verificat per lectura de codi):** `sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php`, `assertMatches()`, consulta `fact_rels` per `SOURCE_TYPE='INSCRIPCIO'` i `RELATION_TYPE='ORIGIN'` i compta les inscripcions diferents de la factura. Si el recompte és diferent d'1, retorna `SifException::conflict` (HTTP 409): **`Claim payment invoice has multiple inscription origins and requires explicit allocation`**. Això aplica a `resolveUniqueOriginForInscription()`, `assertUuidMatches()` i `assertNumVisibleMatches()`, cridats des de `sif/public/api/claim-payments/register.php` **abans del cobrament econòmic**. En conseqüència, **aquest endpoint no hauria de registrar una imputació compartida implícita**. No hi ha prova d'execució d'aquest contracte en MySQL durant aquesta auditoria ni evidència de producció.
+
+**Test ja escrit a `main` (UC-024):** `sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php::testRejectsInvoiceWithMultipleInscriptionOrigins()` construeix una segona relació `fact_rels` i espera `SifException` 409. **TEST ESCRIT, NO EXECUTAT en aquesta auditoria.**
+
+**Risc pendent, ara delimitat:** la facturació de grup/empresa **no queda resolta**: aquest flux rebutja les factures amb múltiples orígens, de manera que cal dissenyar una imputació explícita per pagador, factura, participants i obligacions. Si en el futur s'habilita un altre canal o s'elimina el guard, es podria tancar un sol case i mantenir reclamacions pendents d'altres inscripcions; no presumir que aquest cas ja es produeix a través de l'API actual. Verificar a banda altres canals de cobrament.
+
+**Decisió d'arquitectura pendent:** establir si la unitat de reclamació és l'**obligació del pagador/factura** o una inscripció concreta. Quan factura i pagador existeixen, han de ser els identificadors autoritatius per evitar N reclamacions econòmiques d'un sol deute; en llegat sense factura cal una equivalència explícita i traçable. No fusionar cegament l'esquema invoice-centric #140 amb l'esquema source-centric #224: les seves claus i taules són incompatibles, tal com recull `00-inventari-estats-i-bloquejos.md`.
+
+## Proves necessàries, absents del contracte actual
+
+| ID | Escenari amb fixtures sintètiques | Acceptació | Estat |
+| --- | --- | --- | --- |
+| UC12-RP-01 | `UUID_PAYMENT` i input idèntics, case tancat | Retorna mateix event/case, sense segon registre | **ESCRIT** a #224; **EXECUCIÓ NO VERIFICADA** |
+| UC12-RP-02 | Mateix `UUID_PAYMENT`, `source_id` diferent | `CONFLICT`, cap informació d'expedient aliè | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
+| UC12-RP-03 | Mateix `UUID_PAYMENT`, `UUID_FACTURA` diferent | `CONFLICT`, zero mutacions | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
+| UC12-RP-04 | Mateix `UUID_PAYMENT`, `outstanding_after` diferent | Reconciliació/CONFLICT segons contracte aprovat; no acceptació silenciosa | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
+| UC12-GR-00 | Factura F amb dos orígens A+B enviada a l'API UC-024 sense imputació explícita | `409` abans del moviment; no es registra cap pagament implícit | **TEST ESCRIT a `main` (UC-024); EXECUCIÓ NO VERIFICADA** |
+| UC12-GR-01 | Factura empresa F amb inscripcions A+B i dos cases oberts; futur ingrés explícitament imputat | Cap avís reclamable per deute F després de saldo zero; casos consolidats/tancats segons model | **PENDENT MODEL D'IMPUTACIÓ I E2E** |
+| UC12-GR-02 | Mateix F, ingrés parcial | Deute real restant, expedients/avisos compatibles amb el mateix pagador | **PENDENT MODEL I E2E** |
+| UC12-GR-03 | Avís pending d'un participant i cobrament total per un altre | Cancel·lació de qualsevol avís pendent de la mateixa obligació; no SMTP obsolet | **PENDENT MODEL I E2E** |
+
+
+## Evolució 09/10 — PR #337, reparació proposada i límits de prova
+
+[PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337) és una **PR en esborrany dirigida a la branca de #224**, no a `main`. Head `c58ee439a89501f0ddd1cb7eb2ade9daa5f41a01`; diff verificat de només quatre fitxers:
+- `sif/src/Service/DebtClaimLifecycleService.php` (blob `f64afcafc00aa4019c165f2a72e359725d0d9968`): comprovació de `SOURCE_TYPE` i `SOURCE_ID` abans de reús; crida a la validació de hash canònic del repositori per `uuid_payment`, `uuid_factura` i `outstanding_after`; confirmació del mateix case.
+- `sif/tests/Integration/DebtClaimLifecycleServiceTest.php` (blob `1308748e2c1d45dc7b3cc89d62ad060dc03adadb`): replays equivalents/contradictoris i verificació d'un sol event.
+- `sif/tests/Contract/uc012-payment-replay-no-db.php` (blob `e89afebfe33039021b0bdb0af101345cf9f2a09e`): nou contracte aïllat amb **9 escenaris definits**, el servei i repositori reals, i un fake de PDO que rebutja escriptures SQL.
+- `sif/tests/run-uc012-replay-no-db.sh` (blob `54e1d43d51d5e69526da3f5801c52f2723125a2f`): runner previst per `php -l` i 9 escenaris sense MySQL.
+
+**Important:** 9 escenaris **ESCRITS** no són 9 escenaris superats. Els tres workflows associats al commit head de #337 — `SIF checks` (`37922471558`), `SIF PHP MySQL tests` (`37922471735`), `UC-004 SIF secure flow checks` (`37922471542`) — consten com a `failure`, però els jobs no tenen passos consultables i els logs retornen `BlobNotFound`. **No es pot concloure ni error funcional ni PASS.** Tampoc s'ha executat MySQL 8, SMTP ni una prova d'empresa/grup real.
+
+**Nou gate de semàntica temporal:** `claim-payments/register.php` recalcula el saldo després de registrar el moviment; si després hi ha altres cobraments i es reintenta un pagament antic, el saldo actual pot diferir del saldo històric emmagatzemat. El nou check proposat a #337 és deliberadament **fail-closed a 409/reconciliació**; validar aquesta decisió de producte per no provocar falses incidències en reintents legítims amb múltiples pagaments successius. No acceptar tampoc replays silenciosos amb dades econòmiques canviades.
+
+**ESTAT DEL LOT:** implementació proposada en branca; tests escrits, execució no acreditada; #224 i #140 encara NO-GO. El risc `F-012-GROUP-01` continua sense correcció.
+
+## Dependències i criteri de decisió
+
+- UC-016, UC-118 (grups); UC-024 (cobrament de reclamació); UC-082 (relació factura/inscripcions i projecció legacy); UC-058 (outbox), UC-096 (pròrrogues).
+- Cap prova local del guard UC-012 (`PR #322`, 40/40) cobreix aquests casos: aquell helper només valida frontera HTTP/permisos. No extrapolar.
+- **NO-GO del model de claims:** no integrar #140/#224 ni migracions claim, ni habilitar `SIF_DEBT_CLAIM_LIFECYCLE_ENABLED=1` fins que s'acordi la clau de deute canònica, es resolgui el replay i es passin aquestes proves i les MR-12 del paquet d'acceptació.
+
+**Font addicional UC-024 contrastada a `main`:** `sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php` blob `d9f8d50a307c799fb3fdf43cdf248ce1d29bb1ec`; test d'integració amb multi-origen `sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php` blob `86218dc9034890009d083ee0aec61e250648d654`. Els blobs acrediten el codi, **no** l'execució del test.
+
+**Fonts de codi i SHA Git:** `DebtClaimLifecycleService.php` blob `4e7f36f36e9f08f07a966712f49c09f685da42f4`; `DebtClaimCaseRepository.php` blob `d8db7bba70b3b68072c80465b11bea953c15fd3e`; `SifInternalDebtClaimClient.php` blob `cd192a0f7ca52500e7f69ca6b5b2ce5f098ff19a`; `sif/tests/Integration/DebtClaimLifecycleServiceTest.php` blob `8147efb8a2bc2254691cf9bff2e7b48e19ed8e83`; API de cobrament blob `7f9d6247e6e2e8f2c50da58b84cf57a75dbce09e`.

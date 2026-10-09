@@ -9,8 +9,11 @@
 - [01 — UML i traçabilitat per pàgina i operació](01-uml-i-tracabilitat.md)
 - [02 — Proves, evidències, pla de reconciliació de PR i gates de merge](02-proves-evidencies-i-merge-gates.md)
 - [03 — Guard UC-012 inert a intranet, 40 proves locals i contracte CSRF](03-lot-guard-seguretat-2026-10-09.md)
+- [04 — Bloquejos de replay de cobrament i deute de factures compartides](04-replay-cobrament-i-factures-compartides.md)
 
 **Avanç de codi 09/10:** `intranet/ClaimLegacyMutationGuard.php` (guard de fase, permís i CSRF compartit) preparat com a helper **inert**, amb 40/40 proves CLI; no s'han connectat els sis writers. La UC-012 continua NO-GO.
+
+**Reparació candidata 09/10:** [PR #337](https://github.com/orgmeriemprismacat-del/verifactu/pull/337), dirigida exclusivament a la branca de #224, proposa tancar el replay contradictori de `UUID_PAYMENT` amb comprovació d'inscripció i hash. Tests d'integració i nou contracte sense MySQL (9 escenaris) **escrits però no executats ni verificats**; workflows fallits sense passos/logs. Es manté **NO-GO** fins a proves reals, semàntica de saldo temporal i model de factures compartides. [Detall](04-replay-cobrament-i-factures-compartides.md#evolució-0910--pr-337-reparació-proposada-i-límits-de-prova).
 
 ## Recuperació de feina feta (sense copiar-la)
 - [PR #140](https://github.com/orgmeriemprismacat-del/verifactu/pull/140), `audit/uc-012-2026-10-03@76a57daf46800e2dc50f34fe91ebe51ea58fcf4e`: `DebtClaimCoordinator`, `DebtSnapshotRepository`, primera migració de claim, documentació i CLI de preview/process.
