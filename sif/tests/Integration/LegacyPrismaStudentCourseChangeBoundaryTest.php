@@ -270,6 +270,37 @@ PHP;
         );
     }
 
+    public function testStagedSifTargetDoesNotInheritSourceLegacyInvoiceLink(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+        Assert::stringContainsString(
+            '$factRelInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '? null' . "\n" . "\t\t\t: $factRel;",
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$factRelInsert, $inscritNouReg, $tipusInsc',
+            $intranet
+        );
+
+        $stage = strpos($intranet, '$factRelInsert = ($sifManaged && $sifPrepareOnly)');
+        $bind = strpos(
+            $intranet,
+            '$factRelInsert, $inscritNouReg, $tipusInsc',
+            $stage === false ? 0 : $stage
+        );
+        Assert::same(true, $stage !== false && $bind !== false && $stage < $bind);
+    }
+
     public function testStagedDestinationHasNoMoneyUntilEconomicCommit(): void
     {
         $root = dirname(__DIR__, 3);
