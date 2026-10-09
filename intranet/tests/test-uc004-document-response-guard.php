@@ -54,6 +54,21 @@ $tests = [
         }
         throw new RuntimeException('Expected 502 for malformed 200 status');
     },
+    'bridge enforces status and PDF checks' => static function (): void {
+        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        if (!is_string($bridge)
+            || !str_contains($bridge, 'SifUc004DocumentResponseGuard::assertStatusPayload(')
+            || !str_contains($bridge, 'SifUc004DocumentResponseGuard::assertPdf(')
+        ) {
+            throw new RuntimeException('Document proxy must validate both status and binary PDF');
+        }
+    },
+    'bridge has no permissive missing MIME fallback' => static function (): void {
+        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        if (!is_string($bridge) || str_contains($bridge, "['content-type'] ?? 'application/pdf'")) {
+            throw new RuntimeException('Missing PDF Content-Type must never default to application/pdf');
+        }
+    },
     'valid current fiscal PDF accepted' => static function () use ($uuid, $pdfHeaders, $pdf): void {
         SifUc004DocumentResponseGuard::assertPdf($pdfHeaders, $pdf, $uuid);
     },
