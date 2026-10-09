@@ -50,3 +50,11 @@ La PR de documentació només és integrable després de revisar que el diff afe
 - **Cap endpoint PHP AJAX ni JS, original, codi-drive o SIF modificat**. La correcció és preparatòria, no activa. G-001/G-002 de punta a punta i G-003 TOCTOU continuen oberts.
 - CI observat: run `37875757277` sobre main, job `uc111-tests` amb zero passos, `runner_name` buit i failure; l'origen infra/runner encara no verificat. Test MySQL i E2E sense executar.
 - **Decisió:** només PR petita de helper inert; no fusionar #229 ni activar cutover. Revalidar comparació amb main, CI i compatibilitat dels components compartits abans de merge; PROD NO VERIFICADA.
+
+## Lot 5 — G-003, numeració i retorns (09/10/2026)
+
+- Inspecció de `codi-drive/intranet-actual/Intranet.php` íntegre, blob `daf685915414f923cec6becf07a20b127d52ee2f` (editor 15024–15044; anul·lació 15144–15406), i de `ConnexioWeb.php` blob `052103d697b65c2836695a35acfb3344ad756d9f`.
+- **NO-GO confirmat per al codi DESENVOLUPAT**: manca de transacció explícita als dos writers, segon `ConnexioWeb` per PACK/GRUP, numeració `SELECT ordre` + 1 i no idempotència durable local; més absència CSRF als dos endpoints. Guards SIF presents; producció **NO VERIFICADA**.
+- Nous riscos G-010 (ordre rectificatiu sota cursa) i G-011 (doble anul·lació/doble retorn) com a **riscos**, no incidents observats.
+- Fitxers nous `intranet/tests/Uc001LegacyWriterStaticAudit.php`, `check-uc001-legacy-writer-gate.php` i `test-uc001-legacy-writer-static-audit.php`; prova PHP CLI local 15/15 fixtures, gate exit 2 per insegur i exit 3 per aparentment net (mai exit 0). Runner ampliat amb el test unitari, **no** amb gate de release deliberadament fallit.
+- Dossier nou [08](../../documentacio/04-casos-us/UC-001/08-writers-concurrencia-i-gate-2026-10-09.md). No canviar `original/`, `codi-drive/`, `sif/`, AJAX, JS, cap altre UC ni producció.
