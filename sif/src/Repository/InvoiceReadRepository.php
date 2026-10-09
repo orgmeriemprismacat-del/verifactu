@@ -214,7 +214,7 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    public function search(\PDO $db, array $criteria, int $limit = 50): array
+    public function search(\PDO $db, array $criteria, int $limit = 50, int $offset = 0): array
     {
         $allowed = [
             'uuid_factura' => 'f.UUID_FACTURA = ?',
@@ -279,11 +279,12 @@ final class InvoiceReadRepository
         }
 
         $limit = max(1, min(101, $limit));
+        $offset = max(0, $offset);
         $sql = 'SELECT f.*
                 FROM factura f
                 WHERE ' . implode(' AND ', $where) . '
                 ORDER BY f.ANY_FACT DESC, f.TIPUS_SERIE ASC, f.NUM_SEQ DESC
-                LIMIT ' . $limit;
+                LIMIT ' . $limit . ' OFFSET ' . $offset;
 
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
