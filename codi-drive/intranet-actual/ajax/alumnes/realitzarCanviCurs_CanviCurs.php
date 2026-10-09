@@ -307,7 +307,7 @@ function assertLegacyCourseChangeTargetReservation(
     $conWeb->connectarBD();
     try {
         $stmt = $conWeb->prepare(
-            'SELECT ANY, MES, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR
+            'SELECT `ANY`, `MES`, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR
              FROM inscripcions WHERE ID = ? LIMIT 1'
         );
         $stmt->bind_param('i', $targetEnrollmentId);
@@ -337,7 +337,7 @@ function assertLegacyCourseChangeTargetReservation(
             strtoupper(trim((string) ($source['dni'] ?? '')))
         );
         if ((int) $year !== (int) $targetYear
-            || (string) $month !== (string) $targetMonth
+            || (int) $month !== (int) $targetMonth
             || (string) $course !== $targetCourse
             || $sourceNif === '' || $actualNif !== $sourceNif
             || !str_contains(
