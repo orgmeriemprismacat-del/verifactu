@@ -10,7 +10,7 @@
 | `codi-drive/intranet-actual/inc/comprovarSessio.php` | `43cd0fe69ff80a89de3120091bf1a60dc82538d5` | Desenvolupat: reconsulta usuari, contrasenya i rols de BD, i crida `replaceRols($rols)` abans de reserialitzar la sessió |
 | `codi-drive/intranet-actual/Usuari.php` | `1b24e7839b3950be3ec9449f7a32bfa79a143e91` | `setRols` només afegeix rols absents; `replaceRols` (línies 189–199) buida primer i carrega rols únics actuals. Per tant, *no* són equivalents davant revocacions |
 | `codi-drive/intranet-actual/LegacyInvoiceReadContext.php` | `9aa7ac23ae848ec992e417392b457e4f33f58067` | Candidat: `open()` inclou `comprovarSessio.php`, requereix `$configOk` i objectes de sessió, i invoca la política de visualització; `persist()` serialitza els dos objectes |
-| `codi-drive/intranet-actual/Intranet.php` | `daf685915414f923cec6becf07a20b127d52ee2f` | **Blob buit** en la còpia; aquesta dependència no és promocionable com a implementació completa |
+| `codi-drive/intranet-actual/Intranet.php` | `daf685915414f923cec6becf07a20b127d52ee2f` | **Fitxer real de 1.484.356 bytes**. El lector de fitxers de GitHub retorna el contingut buit per la mida, però el contingut complet és accessible per l'endpoint de consulta REST; **no** es pot considerar buit ni absent |
 | `intranet/LegacyInvoiceReadAuthorization.php` | `3ca78423c89e1f9f102aafa42264dc72f2b1ed97` | Promogut a main en PR #339; verifica `apartats.ROLS_VISUALITZAR` amb SQL parametritzada; prova amb fake, no mysqli real |
 
 **Risc de revocació:** en el codi original, `setRols` pot mantenir un rol revocat que encara sigui a la sessió. El desenvolupat utilitza `replaceRols` per reemplaçar-lo, però el seu resultat només serà vàlid a la intranet desplegada quan `Usuari.php`, `comprovarSessio.php` i la sessió del servidor utilitzin exactament les versions compatibles. No afirmar que producció revoca rols correctament sense prova.
@@ -40,7 +40,7 @@ bash intranet/tests/run-uc007-read-context-cutover.sh
 
 ## 4. Tasques bloquejants per a Codex i altres xats UC
 
-1. Recuperar **font complet i verificable** de `Intranet.php` per al tall comparatiu, sense inventar codi absent ni sobrescriure `original/`.
+1. **Font localitzada:** contrastar per mètodes/accions el `Intranet.php` original (1.475.034 bytes) i desenvolupat (1.484.356 bytes), sense copiar 1,4 MB a `intranet/` ni sobrescriure `original/`. El contingut REST sí és llegible malgrat la limitació del lector de blobs.
 2. Reconciliar `Usuari::replaceRols` amb versió real a producció i comprovar revocacions de rols en una sessió viva.
 3. Aïllar `LegacyInvoiceReadContext::open/persist` perquè gestioni els buffers i `chdir` amb `finally`, deserialitzi d'acord amb la confiança establerta, i retorni 401/403/503 de forma coherent.
 4. Revisar la possible confusió de flag `FEATURE_DISABLED=200` de `sifFactures.php`; provar que mai és una comprovació d'accés superada.
@@ -48,3 +48,9 @@ bash intranet/tests/run-uc007-read-context-cutover.sh
 6. Sincronitzar amb [PR #301](https://github.com/orgmeriemprismacat-del/verifactu/pull/301) (dossier, guard) i [PR #321](https://github.com/orgmeriemprismacat-del/verifactu/pull/321) (cerca, família R); ambdues continuen sense merge mentre falten proves dirigides.
 
 **Tancament:** auditoria contrastada de sessió, gate d'inventari i tests locals; **NO CUTOVER, NO DEPLOY**, original i codi-drive intactes.
+
+## Rectificació de la troballa de mida i seguiment del lot 5 (09/10/2026)
+
+**Correcció explícita:** les tres versions `Intranet.php` del repositori **no són buides**: `original/intranet/Intranet.php` té **1.475.034 bytes** (`1d7ffcab5eaf13231f262520d7f75ad6979cbf13`), `codi-drive/intranet-actual/Intranet.php` té **1.484.356 bytes** (`daf685915414f923cec6becf07a20b127d52ee2f`) i `codi-drive/intranet-nova-canvis-verifactu/Intranet.php` té **1.414.883 bytes** (`85ba427e683281a9649163cf1dc225be7ae098bb`). Les respostes buides provenien de la limitació de l'operació de lectura sobre fitxers grans. Els mètodes `consultaRolsEdiicio`, `mostrarTotesFacturesUsuari_Factures`, `modalConsultaInformacio_Factures`, `guardarDadesFactura_Factures` i `anularFactura` existeixen tant a l'original com a la còpia `intranet-actual`, però cal contrastar els seus diffs complets abans de migrar-los.
+
+**Lot 5 independent:** `intranet/Usuari.php` és una còpia exacta de `codi-drive/intranet-actual/Usuari.php` amb `replaceRols`. Prova d'usuari i actor SIF: **12/12 comprovacions PASS en PHP CLI 8.4.24**, blobs de classe i test verificats. Aquest codi **no** canvia el validador `inc/comprovarSessio.php` ni un endpoint actiu. Cal revalidació de revocació en sessió real i BD abans de cutover.

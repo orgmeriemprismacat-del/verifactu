@@ -36,3 +36,6 @@
 
 
 10. `09-read-model-consultes-i-idempotencia-2026-10-09.md` — tres consultes SQL legacy de lectura, model de decisions conservador per INSC_CURS, 34 proves en PHP 8.4 amb fake DB. `CANDIDATE_UNVERIFIED` no autoritza cap alta.
+
+
+11. `10-revalidacio-transaccional-doble-lectura-2026-10-09.md` — coordina preflight i reconsulta de ruta/curs/duplicat sota GET_LOCK i transacció. 32/32 proves amb frontera transaccional real i doble de lectura; mai autoritza INSERT ni acredita MySQL.
