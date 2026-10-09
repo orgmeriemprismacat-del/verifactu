@@ -96,7 +96,7 @@ try {
     putenv('SIF_UC007_QUERY_ENABLED=1');
 
     check('valid empty answer', fn() => relation(reply()));
-    check('covered relation blocked', fn() => relation(reply(['results' => [['uuid_factura' => 'u']]])), 409);
+    check('covered relation blocked', fn() => relation(reply(['results' => [['uuid_factura' => 'u']], 'count' => 1])), 409);
     check('status 503 blocked', fn() => relation(reply(['_http_status' => 503])), 503);
     check('missing status blocked', fn() => relation(['ok' => true, 'results' => []]), 503);
     check('ok false blocked', fn() => relation(reply(['ok' => false])), 503);
@@ -105,6 +105,29 @@ try {
     check('results associative blocked', fn() => relation(reply(['results' => ['key' => 'value']])), 503);
     check('results scalar blocked', fn() => relation(reply(['results' => 'missing'])), 503);
     check('empty paginated results blocked', fn() => relation(reply(['has_more' => true])), 503);
+    check('missing count blocked', function (): void {
+        $response = reply();
+        unset($response['count']);
+        relation($response);
+    }, 503);
+    check('count string blocked', fn() => relation(reply(['count' => '0'])), 503);
+    check('count null blocked', fn() => relation(reply(['count' => null])), 503);
+    check('count negative blocked', fn() => relation(reply(['count' => -1])), 503);
+    check('count mismatch nonempty blocked', fn() => relation(reply([
+        'results' => [['uuid_factura' => 'u']], 'count' => 0,
+    ])), 503);
+    check('missing has_more blocked', function (): void {
+        $response = reply();
+        unset($response['has_more']);
+        relation($response);
+    }, 503);
+    check('has_more string false blocked', fn() => relation(reply(['has_more' => 'false'])), 503);
+    check('has_more numeric zero blocked', fn() => relation(reply(['has_more' => 0])), 503);
+    check('has_more null blocked', fn() => relation(reply(['has_more' => null])), 503);
+    check('valid nonempty with more still covered', fn() => relation(reply([
+        'results' => [['uuid_factura' => 'u']], 'count' => 1, 'has_more' => true,
+    ])), 409);
+
     check('invalid relation id', fn() => relation(reply(), 'not-an-id'), 422);
     check('user without identity', fn() => relation(reply(), 700, new stdClass()), 401);
     check('criteria and actor', function (): void {
@@ -116,7 +139,7 @@ try {
         ]) throw new LogicException('Wrong query arguments');
     });
     check('historic invoice covered before DB', function (): void {
-        $client = new Uc001BoundaryClient(reply(['results' => [['uuid_factura' => 'u']]]));
+        $client = new Uc001BoundaryClient(reply(['results' => [['uuid_factura' => 'u']], 'count' => 1]));
         try {
             (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc001BoundaryUser(), 12);
         } catch (Throwable $e) {
@@ -127,7 +150,7 @@ try {
         }
     }, 409);
     check('enrollment covered before DB', function (): void {
-        $client = new Uc001BoundaryClient(reply(['results' => [['uuid_factura' => 'u']]]));
+        $client = new Uc001BoundaryClient(reply(['results' => [['uuid_factura' => 'u']], 'count' => 1]));
         try {
             (new SifLegacyInvoiceMutationGuard($client))->assertLegacyEnrollmentAllowed(new Uc001BoundaryUser(), 19);
         } catch (Throwable $e) {
