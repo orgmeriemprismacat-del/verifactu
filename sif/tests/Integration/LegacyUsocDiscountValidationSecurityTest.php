@@ -35,6 +35,12 @@ final class LegacyUsocDiscountValidationSecurityTest
         Assert::stringContainsString('->enrollment($idInsc)', $endpoint);
         Assert::stringContainsString("'ALREADY_APPLIED'", $endpoint);
         Assert::stringContainsString("'IDEMPOTENT_REPLAY'", $endpoint);
+        // Session replay must be bound to the original enrollment and decision.
+        Assert::stringContainsString("is_array(\$cached)", $endpoint);
+        Assert::stringContainsString("(int) \$cached['idInsc'] !== \$idInsc", $endpoint);
+        Assert::stringContainsString("(int) \$cached['verificat'] !== \$verificat", $endpoint);
+        Assert::stringContainsString("http_response_code(409)", $endpoint);
+        Assert::stringContainsString("rememberDiscountValidationRequest(", $endpoint);
         Assert::stringContainsString("responseFormat", $endpoint);
         Assert::stringContainsString("application/json", $endpoint);
         Assert::stringContainsString("beginValidationDecision", $endpoint);
