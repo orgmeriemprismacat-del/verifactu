@@ -35,4 +35,12 @@ No modifica PHP, JS, CSS, SQL, workflows o infraestructura; no arregla cap P1 ex
 - Nova auditoria [P03 factures i anul·lació](../../documentacio/04-casos-us/UC-006/05-pantalla-factures-a-tornar-legacy.md). Les còpies `codi-drive/intranet-actual/js/alumnes-factura.js` i `ajax/alumnes/anularFactura_Factures.php` encara contenen modal «A TORNAR» i mutador `Intranet::anularFactura`. La UI suprimeix botons normals però l'endpoint existeix.
 - `SifLegacyInvoiceMutationGuard::enabled()` té `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` com a opt-in (default `0`); **el valor de l'entorn desplegat és NO VERIFICAT**. En mode OFF el guard no consulta SIF. El codi del writer valida POST/sessió/same-origin/permís, però no mostra token CSRF de sessió explícit.
 - **No canviar el writer ara:** compartit amb UC-005/007, i falten prova del flag, consumidor real i writes interns. Gates addicionals **T006-25…T006-29** a la fitxa P03.
-- Escenaris de prova documentats ara: 29 (els 18 inicials + 6 de factura destí + 5 de flux legacy), **no pas 29 resultats superats**. PR #303 continua parcial/documental i DRAFT.
+- Escenaris de prova documentats ara: 30 (els 18 inicials + 6 de factura destí + 5 de flux legacy + T006-30 de fallada parcial de writer), **no pas 30 resultats superats**. PR #303 continua parcial/documental i DRAFT.
+
+## Quart avanç: codi SQL real del writer — 09/10/2026
+
+- Contrastat `codi-drive/intranet-actual/Intranet.php` a main, blob `daf685915414f923cec6becf07a20b127d52ee2f`, línies 15050–15405, amb les entrades `anularFactura_Factures.php`.
+- **Efectes reals al codi:** `insertFacturaAut` insereix factura negativa; `updPayInscrByIdPag2`, `updPayInscr2`, `updDateInscr`, `updObsFact` i altres `UPDATE` modifiquen cobraments/inscripcions i observacions. La numeració `R + anyFiscal + (maxOrdre+1)` es calcula fora de la seqüència fiscal central.
+- **Nou P1 condicional U006-P1-07:** no s'han identificat `begin_transaction/commit/rollback` al cos d'`Intranet::anularFactura`; hi ha dues connexions `ConnexioWeb` per packs/grups. En absència d'un mecanisme extern provat, una fallada intermèdia pot deixar escrits parcials i fer divergents SIF / legacy. **No és prova d'una fallada executada.**
+- El nou pla de prova T006-30 exigeix injecció de fallada en BD aïllada entre INSERT de factura negativa i UPDATE de pagament, per confirmar la manca o existència de rollback; sense tocar dades productives.
+- La fitxa P03 [05-pantalla-factures-a-tornar-legacy.md](../../documentacio/04-casos-us/UC-006/05-pantalla-factures-a-tornar-legacy.md) ara conté SQL/funcions/línies exactes. **Cap canvi de codi funcional** en el flux llegat per evitar col·lisió amb UC-005 i UC-007.
