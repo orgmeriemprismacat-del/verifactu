@@ -59,3 +59,5 @@ Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacy
 - **Comanda de suite per entorn equipat:** `php sif/tests/run-uc011-tests.php` des de l'arrel amb les variables/connexions segures de `sif/tests/README.md`. Aquest executor és **destructiu sobre la BD de proves**; el responsable de l'entorn ha de validar prèviament que `TestDatabase` apunta només a dades descartables. Conservar recompte PASS/FAIL, hash del commit i logs abans d'acceptar la PR.
 
 **Validació pendent no substituïble:** sintaxi dels altres PHP, MySQL 8 (backfill/migracions), proves concurrents, efectes fiscals nuls, integracions amb UC-004/007/010 i preproducció; cap merge ni desplegament.
+
+- **Segona comprovació local de sintaxi PHP:** blob `sif/scripts/preflight-uc011-legacy-coverage.php` SHA `3795ef392ffdc8b464194194241d84abc6d25a25`, reconstruït i verificat bit a bit amb `git hash-object`, `php -l` amb PHP 8.4.24 → `No syntax errors detected`. Comprovació de sintaxi únicament, **no valida la connexió a BD ni la consulta SQL**.
