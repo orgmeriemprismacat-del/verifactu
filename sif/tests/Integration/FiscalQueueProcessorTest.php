@@ -153,6 +153,54 @@ final class FiscalQueueProcessorTest
         );
     }
 
+    public function testOrphanRectificativeNeverReachesAeatTransport(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'AEAT|UC005|ORPHAN-R-WORKER',
+            ])
+        );
+
+        // Simulate an incomplete/corrupted SIF rectification: an R1 invoice
+        // without a required factura_rectificacio relationship.
+        $stmt = $db->prepare(
+            "UPDATE factura SET TIPUS_FACTURA = 'R1' WHERE UUID_FACTURA = ?"
+        );
+        $stmt->execute([$issued['uuid_factura']]);
+
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+
+            public function send(array $fiscalPayload): array
+            {
+                ++$this->calls;
+                throw new \RuntimeException('Orphan R must never reach AEAT transport');
+            }
+        };
+
+        $result = $this->processor($db, $transport)->processNext();
+        Assert::same(false, $result['ok']);
+        Assert::same(true, $result['processed']);
+        Assert::same('REVIEW', $result['queue_status']);
+        Assert::same(0, $transport->calls);
+
+        Assert::same(
+            'REVIEW',
+            (string) $db->query(
+                'SELECT STATUS FROM fiscal_queue WHERE UUID_FACTURA = '
+                . $db->quote($issued['uuid_factura'])
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu
+                 WHERE TIPUS_INCIDENCIA = 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRetriesAndMovesPermanentTransportFailureToDeadLetter(): void
     {
         $db = TestDatabase::fresh();
