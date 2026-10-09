@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Aeat\{AeatReleaseGate, SerialWorker, SoapTransport};
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Contract\AeatTransport;
 
 /**
  * Pure PHP checks of SOAP destination vs submission ledger identity.
@@ -59,6 +60,29 @@ final class AeatSubmissionLedgerContextTest
             true,
             new SerialWorker($db, $transport, 3, 60, 3600, 'production', $releaseId) instanceof SerialWorker
         );
+    }
+
+    public function testInjectedTransportsMustAlsoHaveValidLedgerContext(): void
+    {
+        $transport = new class implements AeatTransport {
+            public function send(array $payload): array
+            {
+                throw new \LogicException('No transport send is allowed in this unit test.');
+            }
+        };
+        $db = self::inertPdo();
+
+        Assert::same(true, new SerialWorker($db, $transport) instanceof SerialWorker);
+        foreach ([
+            ['development', null],
+            ['production', null],
+            ['preproduction', 'REL-20261009-NOT-ALLOWED'],
+        ] as [$environment, $release]) {
+            Assert::throws(
+                \InvalidArgumentException::class,
+                static fn () => new SerialWorker($db, $transport, 3, 60, 3600, $environment, $release)
+            );
+        }
     }
 
     private static function inertPdo(): \PDO
