@@ -227,3 +227,8 @@ sequenceDiagram
 ## 9. Tall verificat posterior — validació pura P-TAS-03 (09/10/2026)
 
 A la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation.php` incorpora `validarContractePost(request)` amb 20 assercions unitàries i lint PHP correcte. **És codi desenvolupat que encara no és invocat pel handler**; la seqüència ACTUAL de §5 segueix essent la mateixa i els defectes B01–B06 continuen bloquejant el camí d'alta/confirmació. Referència: `03-validacio-contracte-post-2026-10-09.md`. No extrapolar els tests purs a HTTP, BD, SMTP o producció.
+
+
+## 10. Tall frontend posterior — B02/B06 (branca 09/10/2026)
+
+`web/js1619773569/mostrarInscripcionsTastets.min.js` ja inclou `email_conf` i `tipus_doc` en el POST de P-TAS-03; `web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js` transporta `keyEncr` només al body POST de P-TAS-04. Les crides AJAX utilitzen `window.location.origin`. Són **candidats desenvolupats, encara no servits**; la seqüència ACTUAL anterior continua essent la del `codi-drive` integrat a main. El diagrama de comparació i els SHA estan al document `04-transport-frontend-post-i-token-2026-10-09.md`. El backend de B01/B03/B04/B05 no és compatible i no s'ha provat cap servei real. No alterar les classes FINAL sense demostrar el consumidor.
