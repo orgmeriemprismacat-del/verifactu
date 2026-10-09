@@ -143,6 +143,85 @@ final class HistoricalInvoiceLegacyIdentityTest
         Assert::same(false, $report['ready_for_schema_migration']);
     }
 
+    public function testLegacyIdAliasesRemainCompatible(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        unset($input['legacy_id']);
+        $input['id_factura_web'] = '0009123';
+
+        $first = $this->service($db)->importHistoricalInvoice($input);
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(9123, (int) $db->query(
+            'SELECT SOURCE_ID FROM historical_invoice_legacy_coverage LIMIT 1'
+        )->fetchColumn());
+    }
+
+    public function testConflictingLegacyIdAliasesAreRejected(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['source_id'] = 9999;
+
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->service($db)->importHistoricalInvoice($input),
+            422
+        );
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testPreflightDetectsMissingLegacyClaim(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec('DELETE FROM historical_invoice_legacy_coverage');
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+
+        Assert::same(1, $report['blocking_group_counts']['unclaimed_legacy_sources']);
+        Assert::same(false, $report['ready_for_schema_migration']);
+    }
+
+    public function testPreflightDetectsTamperedLegacyClaim(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec(
+            "UPDATE historical_invoice_legacy_coverage
+             SET IDEMPOTENCY_KEY = 'HISTORIC|INVALID-CLAIM'"
+        );
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+
+        Assert::same(1, $report['blocking_group_counts']['claim_relation_or_payload_mismatch']);
+        Assert::same(false, $report['ready_for_schema_migration']);
+    }
+
+    public function testPreflightDetectsMigrationLedgerHashMismatch(): void
+    {
+        $db = TestDatabase::fresh();
+        $migration = '2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql';
+        $get = $db->prepare(
+            'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
+        );
+        $get->execute([$migration]);
+        $original = $get->fetchColumn();
+        Assert::same(64, strlen((string) $original));
+
+        $set = $db->prepare(
+            'UPDATE sif_schema_migration SET SHA256 = ? WHERE MIGRATION_FILE = ?'
+        );
+        try {
+            $set->execute([str_repeat('0', 64), $migration]);
+            $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+            Assert::same('LEDGER_HASH_MISMATCH', $report['schema_state']);
+            Assert::same(false, $report['ready_for_schema_migration']);
+        } finally {
+            // TestDatabase::fresh() validates the ledger before every test.
+            $set->execute([$original, $migration]);
+        }
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
