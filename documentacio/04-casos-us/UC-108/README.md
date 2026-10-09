@@ -30,3 +30,6 @@
 
 
 8. 07-contracte-ruta-real-post-2026-10-09.md — correcció de regressió en el parser POST: el JS envia `/tastets/{slug}`, no `/inscripcions/tastets/{slug}`; 24/24 proves PHP i 11/11 checks JS.
+
+
+9. 08-inventari-esquema-legacy-readonly-2026-10-09.md — eina CLI read-only de metadades MySQL, 13/13 tests, sense connexió real executada. Necessita usuari MySQL de només lectura, procedència i evidència per continuar el SQL adapter. 
