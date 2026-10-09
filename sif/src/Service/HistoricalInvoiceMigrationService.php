@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
@@ -12,6 +13,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 final class HistoricalInvoiceMigrationService
 {
     private HistoricalInvoiceMigrationPreflight $preflight;
+    private HistoricalInvoiceLegacyCoverageRepository $legacyCoverage;
     private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
@@ -23,9 +25,11 @@ final class HistoricalInvoiceMigrationService
         ?HistoricalInvoiceMigrationPreflight $preflight = null,
         ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         ?OperationalEventRepository $operationalEvents = null,
-        ?SifAuditEventRepository $auditEvents = null
+        ?SifAuditEventRepository $auditEvents = null,
+        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
+        $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
         $this->beforePaymentCoverage = $beforePaymentCoverage
             ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
@@ -35,14 +39,97 @@ final class HistoricalInvoiceMigrationService
     public function importHistoricalInvoice(array $input): array
     {
         $payload = $this->payloadBuilder->build($input);
+        $this->assertLegacySourceBinding($payload);
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
+            $this->reconcileLegacyIdentity($db, $payload, $result);
             $this->reconcileBeforePaymentCoverage($db, $payload, $result);
 
             return $this->appendAudit($db, $payload, $result);
         });
+    }
+
+    /**
+     * A durable legacy claim is meaningful only when the imported invoice also
+     * contains exactly one matching HISTORIC_WEB_FACTURES/HISTORIC_LINK relation.
+     * Validate before the transaction to reject inconsistent payloads on reuse.
+     */
+    private function assertLegacySourceBinding(array $payload): void
+    {
+        $legacyId = $payload['legacy_id'] ?? null;
+        if (is_string($legacyId) && ctype_digit($legacyId)) {
+            $legacyId = filter_var($legacyId, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1],
+            ]);
+        }
+        if (!is_int($legacyId) || $legacyId <= 0) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical invoice requires a positive legacy invoice ID'
+            );
+        }
+
+        $matches = 0;
+        foreach ($payload['relations'] ?? [] as $relation) {
+            if (strtoupper(trim((string) ($relation['source_type'] ?? '')))
+                !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+
+            $matches++;
+            if ((int) ($relation['source_id'] ?? 0) !== $legacyId
+                || strtoupper(trim((string) ($relation['relation_type'] ?? '')))
+                    !== 'HISTORIC_LINK'
+            ) {
+                throw \Prisma\Sif\Exception\SifException::validation(
+                    'Historical invoice legacy ID does not match the historical source relation'
+                );
+            }
+        }
+
+        if ($matches !== 1) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical invoice requires exactly one historical source relation'
+            );
+        }
+    }
+
+    private function reconcileLegacyIdentity(
+        \PDO $db,
+        array $payload,
+        array $result
+    ): void {
+        $legacyInvoiceId = (int) $payload['legacy_id'];
+
+        $claim = $this->legacyCoverage->findClaim($db, $legacyInvoiceId);
+        if ($claim === null) {
+            try {
+                $this->legacyCoverage->claim(
+                    $db,
+                    $legacyInvoiceId,
+                    (string) $result['uuid_factura'],
+                    (string) $payload['idempotency_key']
+                );
+            } catch (\PDOException $exception) {
+                if ((string) $exception->getCode() === '23000') {
+                    throw \Prisma\Sif\Exception\SifException::conflict(
+                        'Historical legacy invoice origin is already claimed by another SIF invoice'
+                    );
+                }
+                throw $exception;
+            }
+            return;
+        }
+
+        if ((string) ($claim['UUID_FACTURA'] ?? '') !== (string) $result['uuid_factura']
+            || (string) ($claim['IDEMPOTENCY_KEY'] ?? '') !== (string) $payload['idempotency_key']
+        ) {
+            throw \Prisma\Sif\Exception\SifException::conflict(
+                'Historical legacy invoice origin is owned by another SIF invoice'
+            );
+        }
     }
 
     private function reconcileBeforePaymentCoverage(
