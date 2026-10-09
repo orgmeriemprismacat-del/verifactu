@@ -17,6 +17,15 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 
 Els fitxers `pla-*.md`, estimacions i matrius de planificació són eines de treball. Quan hi hagi conflicte amb l'estat real del codi, CI o una decisió posterior, preval la font més recent i verificable.
 
+## Protocol vigent de treball per cas d'ús
+
+La revisió i reorganització funcional de cada UC es fa **dins del seu xat especialitzat**, no en un únic xat global. Les instruccions, el contracte de traçabilitat i els gates de merge es documenten a:
+
+- [Protocol comú d'auditoria, reorganització, UML i lliurament per UC](04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md).
+- [Instrucció reutilitzable per reprendre els xats d'UC](04-auditories/instruccio-xat-uc-2026-10-09.md).
+
+Aquest xat global manté estructura, seguretat, components compartits i coherència entre PR. La situació individual de cada UC es comprova a `documentacio/04-casos-us/UC-XXX/` i al codi/PR que correspongui. **Main no equival a producció.**
+
 ## Auditories
 
 Les carpetes i documents d'auditoria conserven:
