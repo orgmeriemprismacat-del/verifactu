@@ -24,6 +24,12 @@
 | Alumne | `b96dc32ec679c01a72e352af34a72ad17fc7f247` | `b96dc32ec679c01a72e352af34a72ad17fc7f247` |
 | Tutor | `c85e872467ecc4fc0ccc645428b22a7b03ef47cc` | `d70533d5bbe50ccc6c7f2913106d7f13be233446` |
 
+## Matriu operativa de candidats
+
+La [matriu per ruta i blob SHA de codi candidat](matriu-candidats-codi-php-js-css-2026-10-09.jsonl) conté **546 rutes** PHP/JS/CSS/.htaccess canviades o exclusives de les còpies candidates: web **71 modificades + 143 només candidates**, intranet **37 + 248**, tutors **0 + 47**. Només conté camins i hashes; no inclou continguts, documents ni imatges.
+
+S'han deixat fora de la matriu, expressament, **269 rutes de codi exclusives de l'original web** i **5.962 de l'original intranet**. Aquest volum de codi exclusiu de l'original intranet impedeix considerar la candidata un reemplaçament complet. Cal revisar cobertura d'aplicació i dependències abans de moure res.
+
 ## Classificació inicial
 
 - **Alumne:** `codi-drive/intranet-alumne-actual/` no és un diferencial del codi original al tall. No duplicar-lo a `intranet-alumne/`. Necessita una implementació nova contrastada i dependències executables abans d'afegir res.
