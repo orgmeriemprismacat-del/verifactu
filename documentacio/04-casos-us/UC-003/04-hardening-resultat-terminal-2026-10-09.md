@@ -39,3 +39,13 @@ Abans del lot, `RedsysCallbackWorker::runOne` feia `$this->processor->process(..
 - Validar PRE/entorn/callback signat i flux de factures UC-004; **sense desplegament en aquest lot**.
 
 **Estat de la UC:** DOCUMENTAT/IMPLEMENTAT com a candidat; PROVAT NO, VERIFICAT dinàmic NO, DESPLEGAT NO VERIFICAT.
+
+## Compatibilitat dels handlers existents (lectura estàtica de `main`)
+
+- `sif/src/Service/RedsysInvoicePayloadBuilder.php` L81–97 construeix el bloc `payment` de les notificacions `VALIDATED` abans de cridar `InvoiceService`.
+- `sif/src/Service/InvoiceService.php` L109–120 retorna `ok=true`, `uuid_factura` i, si el bloc de cobrament s'ha persistit, `uuid_payment`. El nou contracte exigeix aquesta última postcondició en el worker TPV; la falta de `payment` deixarà d'aparèixer com a èxit fals.
+- `RedsysCourseInvoiceService::issueFromIntentSnapshot` L31–38, `RedsysPackInvoiceService::issueFromIntentSnapshot` L27–57, `RedsysGiftInvoiceService` L83–113 i `RedsysUsocInvoiceService` L39–80 consumeixen el payload Redsys i retornen el resultat de `InvoiceService` amb les extensions comercials corresponents.
+- `RedsysGroupInvoiceService` L71–118 té dues rutes: emissió amb `InvoiceService` i cobrament posterior; aquesta última retorna explícitament `ok=true`, `uuid_factura` i `uuid_payment` a L174–179.
+- `RedsysLegacySyncingProcessor::process` retorna el resultat rebut del dispatcher després de les sincronitzacions (L18–124), sense substituir-ne deliberadament els UUIDs.
+
+Això és **compatibilitat de codi aparent per lectura**, no una prova integrada real. Encara s'han d'executar les variants i comprovar retries després de commit, inclosos els pagaments parcials i UC-004.
