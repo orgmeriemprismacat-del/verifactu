@@ -21,7 +21,11 @@
 - `DebtClaimLifecycleService::resolveAfterPayment()` consulta `findOpenBySource($db,'LEGACY_INSCRIPTION',$sourceId,true)` i enllaça/regularitza **aquell únic expedient**.
 - `sif/public/api/claim-payments/register.php` usa `ClaimPaymentBalanceGuard::outstandingBalance` sobre el `UUID_FACTURA` fiscal i passa `source_inscription_id` i saldo a `resolveAfterPayment` després del commit econòmic.
 
-**Risc potencial:** si una factura d'empresa o grup cobreix diverses inscripcions, un cobrament total de la factura associat a un participant podria tancar únicament el seu case, mentre altres cases oberts per la mateixa factura podrien conservar avisos. Això depèn de si el sistema permet aquests cases per participant: verificar amb dades sintètiques, no inventar comportament productiu.
+**Control existent a `main` (UC-024, verificat per lectura de codi):** `sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php`, `assertMatches()`, consulta `fact_rels` per `SOURCE_TYPE='INSCRIPCIO'` i `RELATION_TYPE='ORIGIN'` i compta les inscripcions diferents de la factura. Si el recompte és diferent d'1, retorna `SifException::conflict` (HTTP 409): **`Claim payment invoice has multiple inscription origins and requires explicit allocation`**. Això aplica a `resolveUniqueOriginForInscription()`, `assertUuidMatches()` i `assertNumVisibleMatches()`, cridats des de `sif/public/api/claim-payments/register.php` **abans del cobrament econòmic**. En conseqüència, **aquest endpoint no hauria de registrar una imputació compartida implícita**. No hi ha prova d'execució d'aquest contracte en MySQL durant aquesta auditoria ni evidència de producció.
+
+**Test ja escrit a `main` (UC-024):** `sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php::testRejectsInvoiceWithMultipleInscriptionOrigins()` construeix una segona relació `fact_rels` i espera `SifException` 409. **TEST ESCRIT, NO EXECUTAT en aquesta auditoria.**
+
+**Risc pendent, ara delimitat:** la facturació de grup/empresa **no queda resolta**: aquest flux rebutja les factures amb múltiples orígens, de manera que cal dissenyar una imputació explícita per pagador, factura, participants i obligacions. Si en el futur s'habilita un altre canal o s'elimina el guard, es podria tancar un sol case i mantenir reclamacions pendents d'altres inscripcions; no presumir que aquest cas ja es produeix a través de l'API actual. Verificar a banda altres canals de cobrament.
 
 **Decisió d'arquitectura pendent:** establir si la unitat de reclamació és l'**obligació del pagador/factura** o una inscripció concreta. Quan factura i pagador existeixen, han de ser els identificadors autoritatius per evitar N reclamacions econòmiques d'un sol deute; en llegat sense factura cal una equivalència explícita i traçable. No fusionar cegament l'esquema invoice-centric #140 amb l'esquema source-centric #224: les seves claus i taules són incompatibles, tal com recull `00-inventari-estats-i-bloquejos.md`.
 
@@ -33,7 +37,8 @@
 | UC12-RP-02 | Mateix `UUID_PAYMENT`, `source_id` diferent | `CONFLICT`, cap informació d'expedient aliè | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
 | UC12-RP-03 | Mateix `UUID_PAYMENT`, `UUID_FACTURA` diferent | `CONFLICT`, zero mutacions | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
 | UC12-RP-04 | Mateix `UUID_PAYMENT`, `outstanding_after` diferent | Reconciliació/CONFLICT segons contracte aprovat; no acceptació silenciosa | **CORRECCIÓ PROPOSADA A #337, TESTS ESCRITS; NO EXECUTATS** |
-| UC12-GR-01 | Factura empresa F amb inscripcions A+B i dos cases oberts; ingrés total imputat a A | Cap avís reclamable per deute F després de saldo zero; casos consolidats/tancats segons model | **PENDENT MODEL I E2E** |
+| UC12-GR-00 | Factura F amb dos orígens A+B enviada a l'API UC-024 sense imputació explícita | `409` abans del moviment; no es registra cap pagament implícit | **TEST ESCRIT a `main` (UC-024); EXECUCIÓ NO VERIFICADA** |
+| UC12-GR-01 | Factura empresa F amb inscripcions A+B i dos cases oberts; futur ingrés explícitament imputat | Cap avís reclamable per deute F després de saldo zero; casos consolidats/tancats segons model | **PENDENT MODEL D'IMPUTACIÓ I E2E** |
 | UC12-GR-02 | Mateix F, ingrés parcial | Deute real restant, expedients/avisos compatibles amb el mateix pagador | **PENDENT MODEL I E2E** |
 | UC12-GR-03 | Avís pending d'un participant i cobrament total per un altre | Cancel·lació de qualsevol avís pendent de la mateixa obligació; no SMTP obsolet | **PENDENT MODEL I E2E** |
 
@@ -57,5 +62,7 @@
 - UC-016, UC-118 (grups); UC-024 (cobrament de reclamació); UC-082 (relació factura/inscripcions i projecció legacy); UC-058 (outbox), UC-096 (pròrrogues).
 - Cap prova local del guard UC-012 (`PR #322`, 40/40) cobreix aquests casos: aquell helper només valida frontera HTTP/permisos. No extrapolar.
 - **NO-GO del model de claims:** no integrar #140/#224 ni migracions claim, ni habilitar `SIF_DEBT_CLAIM_LIFECYCLE_ENABLED=1` fins que s'acordi la clau de deute canònica, es resolgui el replay i es passin aquestes proves i les MR-12 del paquet d'acceptació.
+
+**Font addicional UC-024 contrastada a `main`:** `sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php` blob `d9f8d50a307c799fb3fdf43cdf248ce1d29bb1ec`; test d'integració amb multi-origen `sif/tests/Integration/ClaimPaymentInvoiceLinkRepositoryTest.php` blob `86218dc9034890009d083ee0aec61e250648d654`. Els blobs acrediten el codi, **no** l'execució del test.
 
 **Fonts de codi i SHA Git:** `DebtClaimLifecycleService.php` blob `4e7f36f36e9f08f07a966712f49c09f685da42f4`; `DebtClaimCaseRepository.php` blob `d8db7bba70b3b68072c80465b11bea953c15fd3e`; `SifInternalDebtClaimClient.php` blob `cd192a0f7ca52500e7f69ca6b5b2ce5f098ff19a`; `sif/tests/Integration/DebtClaimLifecycleServiceTest.php` blob `8147efb8a2bc2254691cf9bff2e7b48e19ed8e83`; API de cobrament blob `7f9d6247e6e2e8f2c50da58b84cf57a75dbce09e`.
