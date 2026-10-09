@@ -15,7 +15,7 @@
 ## Fronteres de procedència (invariants)
 
 - `original/`: **immutabilitat obligatòria**, base històrica. Mai moure-hi desenvolupaments.
-- `codi-drive/`: **còpia d'evidència**, no és automàticament producció. Els SHA dels fitxers traslladats a `intranet/` estan a [05-p06-intranet-integracio-i-proves](../../../documentacio/04-casos-us/UC-004/05-p06-intranet-integracio-i-proves.md).
+- `codi-drive/`: **còpia d'evidència**, no és automàticament producció. Els SHA dels fitxers traslladats a `intranet/` estan a [05-p06-intranet-integracio-i-proves](../../documentacio/04-casos-us/UC-004/05-p06-intranet-integracio-i-proves.md).
 - `sif/`: tot desenvolupat SIF, sense duplicacions ni moviments; PR #317 només toca l'endpoint/document/config/test SIF.
 - `intranet/`: només codi nou/modificat per UC-004, sense sobreescriure `intranet/SifInternalApiClient.php` compartit.
 - `documentacio-pendent-validacio/`: històric, no vigència automàtica. `documentacio/04-casos-us/UC-004/`: dossier contrastat, **amb pendents explícits**.
