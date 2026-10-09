@@ -13,6 +13,7 @@ require __DIR__ . '/bootstrap.php';
 $cases = [
     [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testTestTransportIsOnlyCompatibleWithPreproductionLedger'],
     [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testProductionSoapRejectsMissingOrDifferentLedgerRelease'],
+    [\Prisma\Sif\Tests\Unit\AeatSubmissionLedgerContextTest::class, 'testInjectedTransportsMustAlsoHaveValidLedgerContext'],
     [\Prisma\Sif\Tests\Unit\AeatIntegrityTest::class, 'testSubmissionAttemptEnvironmentFailsClosedOutsideAeatTargets'],
 ];
 $passed = 0;
