@@ -96,8 +96,8 @@ La prova de carrera usa **dues connexions MySQL**, no mocks: A obre transacció 
 
 ## Proves sense driver afegides a la mateixa branca
 
-La continuació del 09/10 incorpora `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` i el runner `sif/tests/run-uc063-offline.php`. La superfície de PDO es simula i per això només valida el tractament del resultat SQL i la decisió del servei, **no** les propietats reals d'InnoDB.
+El complement de la PR #293 inclou **9 proves simulades** a `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` (blob actual `ca9b27db5d39808513e8a7f55c208da8093abbe2`) i un runner focalitzat `sif/tests/run-uc063-offline.php`. El doble de `PDO` només simula errors i lectures; **no certifica** la semàntica d'InnoDB, bloquejos ni concurrència amb dues connexions reals.
 
-Proves candidates: `testEquivalentDuplicateReusesCommittedWinner`, `testDivergentDuplicateBecomesConflict409`, `testDifferentSqlFailurePropagatesWithoutRetry`, `testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay`.
+Cobreixen replay d'un duplicat equivalent; divergència en terminal; SQLSTATE/codi fora de `23000/1062`; duplicat d'una altra clau; divergència del snapshot; conservació d'estat de la fila existent; i hit inicial sense INSERT. La **matriu exacta de nou mètodes i l'estat d'execució** és a [03-proves-i-riscos.md](03-proves-i-riscos.md).
 
-**Estat:** PHP lint de la còpia de fitxers PASS; execució del runner contra repositori i MySQL real **PENDENT**. El runner ordinari SIF continua exigint `pdo_mysql` i inicialitza l'esquema aïllat `sif_test*`. Sense aquests passos, prohibir merge per criteri d'acceptació.
+**Proves escrites, no executades com a suite del repositori.** El `php -l` acreditat a la intervenció anterior correspon al fitxer *antic de quatre proves*, no al nou fitxer ampliat. Executar `php -l sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` i `php sif/tests/run-uc063-offline.php` sobre el checkout actual, conservar stdout/stderr i SHA. Després, amb la BD MySQL aïllada, T04/T05 i regressions de canals. Sense aquestes evidències, **no fusionar ni desplegar**.
