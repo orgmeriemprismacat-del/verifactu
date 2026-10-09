@@ -1,6 +1,6 @@
 # UC-111 · A111-03 — Candidat de notificació privada POST-projecció SIF
 
-**Data:** 2026-10-09 · **Branca:** `feat/uc-111-secretary-outbox-post-projection-v2-2026-10-09` · **Base inicial:** `main@d0bb549aa1d7229ffcc230beca2d1e1fbc651431`.  
+**Data:** 2026-10-09 · **Branca:** `feat/uc-111-secretary-outbox-post-projection-v2-2026-10-09` · **Base inicial:** `main@8a9053bb1f36d88d3956244d9228a31c0f818450` (ja inclou el pla pur via PR #326).  
 **Estat:** CODI IMPLEMENTAT EN BRANCA; **NO CONNECTAT, NO DESPLEGAT, NO MERGE FINS MySQL 8 I CI**. Complement de [bloqueig P0](05-bloqueig-secretaria-smtp-sif-2026-10-09.md), [issue #311](https://github.com/orgmeriemprismacat-del/verifactu/issues/311), i [PR #290](https://github.com/orgmeriemprismacat-del/verifactu/pull/290) DRAFT.
 
 ## Què s'ha contrastat abans de fer codi
@@ -73,7 +73,7 @@ end note
 | `php -l` sobre blob exacte `NovicePromotionSecretaryNotificationPlan.php` SHA Git `325f5f6e...` | **PASS, PHP 8.4.24 local** |
 | 4 comprovacions independents de constructor d'intencions | **PASS 4/4, 0 FAIL** sobre el mateix blob |
 | `php -l` servei SIF sobre blob exacte SHA `c3e1b2d4...` | **PASS, PHP 8.4.24 local** |
-| Fitxers de proves de la branca | **CREATS, NO EXECUTATS** |
+| Fitxers de proves de la branca | **UNITÀRIES: 3 mètodes / 21 assercions PASS local amb stub; INTEGRACIÓ MySQL: CREADES, NO EXECUTADES** |
 | Suite MySQL 8 | **NO EXECUTADA**: entorn local sense `pdo_mysql` ni servidor MySQL de prova |
 | HTTP i transport SMTP | **NO EXECUTATS**, cap adaptador connectat |
 | CI del HEAD d'aquesta branca | **PENDENT**, no inferir PASS dels SHA antics |
