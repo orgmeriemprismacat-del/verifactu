@@ -34,3 +34,8 @@
 - Resultat local: `php -l` correcte sobre els dos fitxers; **20/20 assercions**. SHA blobs GitHub provats: `bc2498fedd8b64c8707b3333ac4c285fb61e7487`, `b6d196c6ab2da335d81ab6d31a427e61e4fd4738`.
 - Documentació actualitzada: `documentacio/04-casos-us/UC-108/01-uml-actual-final-reconciliats.md`, `02-matriu-tracabilitat-i-acceptacio.md`, `03-validacio-contracte-post-2026-10-09.md`.
 - **NO-GO funcional:** segueixen B01–B06 i els gates MySQL/SMTP/Moodle/CI, DEC-108-01, DEC-108-06 i mailing A→baixa→B. No hi ha cap cutover ni prova de desplegament.
+
+
+## Tall incremental frontend 09/10/2026
+
+Branca `audit/uc-108-frontend-transport-2026-10-09` (base `49c688706daf7c02f6019d5d02fdbc304b3f41c0`). Còpies modificades i justificades a `web/js1619773569/` per B02 i B06; eliminades crides AJAX hardcoded a producció a favor de same-origin. Scripts de pàgina no canviats; el nou JS no és desplegat ni carregat per cap plantilla. Test sense dependències externes: `web/tests/uc108_frontend_contract_test.js` amb 10/10 comprovacions de font en V8, sintaxi dels tres JS correcta; runner de PHP/Node disponible a `web/tests/run_uc108_transport_checks.sh`. Evidències detallades: `documentacio/04-casos-us/UC-108/04-transport-frontend-post-i-token-2026-10-09.md`. **NO-GO backend B01/B03/B04/B05**, ni proves HTTP/SQL/SMTP/Moodle o CI. Conservar originals i còpies intactes.
