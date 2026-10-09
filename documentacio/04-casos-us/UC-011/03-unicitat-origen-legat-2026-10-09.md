@@ -51,3 +51,11 @@ Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacy
 **Conflicte amb main:** les fonts base compartides (builder, MigrationRepository, MigrationRunner, TestDatabase i MigrationService) es mantenien amb els mateixos SHA de blob a `main` durant aquesta revisió, però `main` avança amb altres PR i cal refrescar el diff abans del merge.
 
 **Propera validació executable:** recuperar les comandes documentades a `sif/tests/README.md` i executar `sif/scripts/local-test.ps1` en entorn PHP/MySQL 8 amb BD sintètica `sif_test*`. El runner reinicialitza/trunca taules de negoci de test. No utilitzar mai dades a conservar. Provar duplicats intercalats des de dues connexions, E_FACT, SQL DDL i recompte d'efectes fiscals nuls.
+
+## Suite selectiva i prova local reproduïble
+
+- Afegit `sif/tests/run-uc011-tests.php`, que aplica el protocol de bloqueig MySQL de les suites per UC ja existents i exigeix `SIF_ENV=test` + `sif_test*`. Abans de crear o truncar dades, passa pels controls `TestDatabase::connect/fresh`. Inclou 11 classes de prova: builder, servei, idempotència/governança, inventari, custòdia, tall de mutacions llegades, accés privat documental i scripts de preproducció. **La suite no s'ha executat** perquè no hi ha MySQL amb `pdo_mysql` i base sintètica disponible a l'entorn d'aquesta revisió.
+- **Comprovació local real (2026-10-09):** s'ha recuperat el blob de GitHub del runner, s'ha reconstruït una còpia byte a byte, s'ha verificat amb `git hash-object` = `702b39fdbd47c208277e4cc313ad8200798a8ad2`, i s'ha executat `php -l` amb PHP CLI 8.4.24: `No syntax errors detected`. **Abast de l'evidència:** només sintaxi de `run-uc011-tests.php`, no de tota la UC ni del servei.
+- **Comanda de suite per entorn equipat:** `php sif/tests/run-uc011-tests.php` des de l'arrel amb les variables/connexions segures de `sif/tests/README.md`. Aquest executor és **destructiu sobre la BD de proves**; el responsable de l'entorn ha de validar prèviament que `TestDatabase` apunta només a dades descartables. Conservar recompte PASS/FAIL, hash del commit i logs abans d'acceptar la PR.
+
+**Validació pendent no substituïble:** sintaxi dels altres PHP, MySQL 8 (backfill/migracions), proves concurrents, efectes fiscals nuls, integracions amb UC-004/007/010 i preproducció; cap merge ni desplegament.
