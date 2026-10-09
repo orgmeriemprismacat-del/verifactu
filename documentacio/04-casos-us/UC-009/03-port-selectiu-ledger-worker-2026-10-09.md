@@ -55,3 +55,12 @@ Estat: **IMPLEMENTAT EN BRANCA / PROVES ESCRITES / NO PROVAT AL HEAD / NO FUSION
 - `sif/tests/run-uc009-tests.php`: inclou també la nova classe al runner d'integració.
 
 **Gate:** executar `php sif/tests/run-uc009-ledger-pure.php` i `php sif/tests/run-uc009-tests.php` abans de fer merge. Les proves afegides encara **no** estan acreditades com a executades sobre el HEAD complet; GitHub Actions no ha executat passos. Sense DB, PRE, ni enviament AEAT reals. **PROD NO-GO.**
+
+
+## Evidència parcial de prova aïllada (09/10/2026)
+
+La classe de prova nova `sif/tests/Unit/AeatSubmissionLedgerContextTest.php` s'ha reconstruït **exactament** a PHP CLI local; `git hash-object` del fitxer coincideix amb el blob de la PR: `f79fe139033b8cced893c2a6449710aa01142755`. Resultats: **lint PHP correcte** i **2/2 mètodes PASS** executats contra dobles aïllats que reprodueixen el nou constructor i el getter del transport, sense BD, SOAP ni fitxers de release. També han passat **12/12 comprovacions estructurals** de les fonts recuperades directament de GitHub. Això **no és** una prova de l'objecte `SoapTransport`/ `SerialWorker` complets carregats directament del repositori i no acredita MySQL.
+
+L'execució GitHub Actions [#37927927400](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37927927400) (`UC-009 AEAT ledger pure checks`) ha acabat amb `failure` però el job `uc009-ledger-pure` ha retornat `steps=null`; per tant **no** s'han executat ni `php -l` ni les proves de la suite d'aquell workflow. No classificar-la com a prova funcional fallida.
+
+**Proves pendents abans de merge**: executar `php sif/tests/run-uc009-ledger-pure.php` contra les **classes completes** del HEAD, `php sif/tests/run-uc009-tests.php` amb MySQL 8 aïllat i migració `RELEASE_ID`, més verificació del gate fiscal a PRE. `PROD NO-GO`.
