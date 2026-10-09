@@ -198,6 +198,41 @@ foreach ($checks as $name => [$changedInput, $changedCase, $changedEvent, $expec
     }
 }
 
+
+// Test the repository directly, not just the service wrapper. Identical
+// economic data must never reassign the payment event to another case.
+$directDb = new Uc012ReplayDb($claim, $event);
+try {
+    (new DebtClaimCaseRepository(
+        new UuidGenerator(),
+        new PayloadIdempotencyValidator()
+    ))->recordPaymentLink(
+        $directDb,
+        'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+        $payment,
+        $invoice,
+        $actor['request_id'],
+        $actor['actor_id'],
+        'GESTIO',
+        'INTERNAL_API',
+        '0.00',
+        null,
+        (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
+            ->format('Y-m-d H:i:s.u')
+    );
+    $failures[] = 'direct repository cross-case replay: accepted unexpectedly';
+} catch (SifException $e) {
+    if ($e->getCode() === 409
+        && !$directDb->transaction
+        && $directDb->queries === 1) {
+        ++$pass;
+    } else {
+        $failures[] = 'direct repository cross-case replay: ' . $e->getMessage();
+    }
+} catch (Throwable $e) {
+    $failures[] = 'direct repository cross-case replay: ' . $e->getMessage();
+}
+
 foreach ($failures as $failure) fwrite(STDERR, $failure . PHP_EOL);
 echo sprintf("UC-012 payment replay (no DB): %d passed, %d failed\n", $pass, count($failures));
 exit($failures === [] ? 0 : 1);
