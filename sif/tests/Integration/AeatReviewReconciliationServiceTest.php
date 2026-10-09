@@ -27,19 +27,30 @@ final class AeatReviewReconciliationServiceTest
         $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
         $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
         $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $evidenceId = '20261008T120000Z-aaaaaaaaaaaaaaaaaaaaaaaa';
+        $evidenceHash = str_repeat('e', 64);
         $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW', LAST_ERROR = 'remote result pending local commit'");
         $db->prepare(
             "INSERT INTO aeat_submission_attempt
              (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
-              ENDPOINT_CODE, REQUEST_HASH, RESPONSE_CSV, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
-             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
+              ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
+              EVIDENCE_HTTP_STATUS, RESPONSE_CSV, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200, ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
         )->execute([
             '11111111-2222-4333-8444-555555555555',
             (int) $record,
             (int) $queue['ID'],
             $requestHash,
+            $evidenceId,
+            $evidenceHash,
             'CSV-RECONCILED',
-            json_encode(['csv' => 'CSV-RECONCILED', 'flow_wait_seconds' => 60]),
+            json_encode([
+                'csv' => 'CSV-RECONCILED',
+                'flow_wait_seconds' => 60,
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ]),
         ]);
         (new IncidentRepository())->open(
             $db,
@@ -143,17 +154,27 @@ final class AeatReviewReconciliationServiceTest
         $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
         $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
         $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+        $evidenceId = '20261008T120100Z-bbbbbbbbbbbbbbbbbbbbbbbb';
+        $evidenceHash = str_repeat('d', 64);
         $db->prepare(
             "INSERT INTO aeat_submission_attempt
              (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
-              ENDPOINT_CODE, REQUEST_HASH, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
-             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
+              ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
+              EVIDENCE_HTTP_STATUS, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200, ?, 'ACCEPTED', NOW(6), NOW(6))"
         )->execute([
             'bbbbbbbb-cccc-4ddd-8eee-ffffffffffff',
             (int) $record,
             (int) $queue['ID'],
             str_repeat('f', 64),
-            json_encode(['csv' => 'WRONG-HASH']),
+            $evidenceId,
+            $evidenceHash,
+            json_encode([
+                'csv' => 'WRONG-HASH',
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ]),
         ]);
 
         Assert::throws(
@@ -173,6 +194,127 @@ final class AeatReviewReconciliationServiceTest
         Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
     }
 
+
+    public function testRejectsTerminalAttemptWithoutAnchoredEvidence(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issue($db, 'AEAT|RECONCILE|NO-EVIDENCE-ANCHOR');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+        $attemptUuid = 'dddddddd-eeee-4fff-8000-222222222222';
+
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
+              ENDPOINT_CODE, REQUEST_HASH, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, 'ACCEPTED', NOW(6), NOW(6))"
+        )->execute([
+            $attemptUuid,
+            (int) $record,
+            (int) $queue['ID'],
+            $requestHash,
+            json_encode(['csv' => 'CSV-WITHOUT-ANCHOR']),
+        ]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => (new AeatReviewReconciliationService(
+                new TransactionRunner($db),
+                new FiscalQueueRepository(),
+                new IncidentRepository()
+            ))->reconcile(
+                (int) $queue['ID'],
+                $attemptUuid,
+                'tester',
+                'AEAT_RECONCILER'
+            ),
+            409
+        );
+
+        Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+    }
+
+    public function testProductionTerminalReconciliationRequiresValidReleaseId(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->issue($db, 'AEAT|RECONCILE|PRODUCTION-RELEASE');
+
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+        $attemptUuid = 'cccccccc-dddd-4eee-8fff-111111111111';
+        $evidenceId = '20261008T120200Z-cccccccccccccccccccccccc';
+        $evidenceHash = str_repeat('c', 64);
+
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT,
+              ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
+              EVIDENCE_HTTP_STATUS, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'production', 'AEAT_WORKER', NULL, ?, ?, ?, 200, ?, 'ACCEPTED', NOW(6), NOW(6))"
+        )->execute([
+            $attemptUuid,
+            (int) $record,
+            (int) $queue['ID'],
+            $requestHash,
+            $evidenceId,
+            $evidenceHash,
+            json_encode([
+                'csv' => 'CSV-PRODUCTION-RECONCILE',
+                'flow_wait_seconds' => 60,
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ]),
+        ]);
+
+        $service = new AeatReviewReconciliationService(
+            new TransactionRunner($db),
+            new FiscalQueueRepository(),
+            new IncidentRepository()
+        );
+
+        Assert::throws(
+            SifException::class,
+            fn () => $service->reconcile(
+                (int) $queue['ID'],
+                $attemptUuid,
+                'tester',
+                'AEAT_RECONCILER'
+            ),
+            409
+        );
+        Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+
+        $db->prepare(
+            'UPDATE aeat_submission_attempt SET RELEASE_ID = ? WHERE UUID_ATTEMPT = ?'
+        )->execute(['REL-20261008-TERMINAL', $attemptUuid]);
+
+        $result = $service->reconcile(
+            (int) $queue['ID'],
+            $attemptUuid,
+            'tester',
+            'AEAT_RECONCILER'
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        Assert::same(
+            'REL-20261008-TERMINAL',
+            $db->query(
+                "SELECT JSON_UNQUOTE(JSON_EXTRACT(BEFORE_SNAPSHOT_JSON, '$.release_id'))
+                 FROM operational_event
+                 WHERE OPERATION_TYPE = 'AEAT_RECONCILE'
+                 ORDER BY ID DESC LIMIT 1"
+            )->fetchColumn()
+        );
+    }
 
     public function testRejectsMalformedAttemptUuidBeforeDatabaseReconciliation(): void
     {
