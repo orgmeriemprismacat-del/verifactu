@@ -364,3 +364,7 @@ flowchart LR
 **NO VERIFICAT:** producció; flux browser-to-SIF de PACK/GRUP/REGAL; proves concurrents; equivalència de dades runtime; event final Redsys; totes les classes marcades OBJECTIU.
 
 **No donar per VALIDAT com a E2E:** aquests UML són traçables al codi visible però no substitueixen el banc de proves ni les evidències funcionals.
+
+## 12. Complements UML — col·lisió DS_ORDER
+
+Els diagrames de seqüència ACTUAL (main) i FINAL candidata (branca amb recuperació de duplicat) són a [04-carrera-ds-order-2026-10-09.md](04-carrera-ds-order-2026-10-09.md). **No equivalen a una validació runtime.** El mètode nou `isDuplicateKeyViolation(PDOException)` només existeix a la branca de treball mentre no hi hagi merge.
