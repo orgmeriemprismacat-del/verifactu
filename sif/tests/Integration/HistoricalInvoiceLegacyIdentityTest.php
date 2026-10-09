@@ -8,6 +8,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationService;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
 use Prisma\Sif\Tests\Support\Assert;
@@ -108,6 +109,38 @@ final class HistoricalInvoiceLegacyIdentityTest
             422
         );
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testPreflightReportsDuplicateHistoricalRelation(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $preflight = new HistoricalInvoiceLegacyCoveragePreflight();
+        $clean = $preflight->inspect($db);
+
+        Assert::same(true, $clean['read_only']);
+        Assert::same('APPLIED', $clean['schema_state']);
+        Assert::same(0, $clean['blocking_count']);
+
+        $db->exec(
+            "INSERT INTO fact_rels (UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, VISIBLE_ALUMNE)
+             SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, VISIBLE_ALUMNE
+             FROM fact_rels WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES' LIMIT 1"
+        );
+        $violations = $preflight->inspect($db);
+        Assert::same(1, $violations['blocking_group_counts']['duplicate_relation_rows']);
+        Assert::same(false, $violations['ready_for_schema_migration']);
+    }
+
+    public function testPreflightFlagsInvalidHistoricalSourceId(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec("UPDATE fact_rels SET SOURCE_ID = 0
+                   WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'");
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+        Assert::same(1, $report['blocking_group_counts']['invalid_source_id']);
+        Assert::same(false, $report['ready_for_schema_migration']);
     }
 
     private function service(\PDO $db): HistoricalInvoiceMigrationService

@@ -30,3 +30,9 @@
 4. Abans de migrar dades reals: inventari/duplicats, còpia i retorn segur si el backfill falla.
 5. Comparar amb main i altres PR d'UC-004/007/010. Aprovar revisió de seguretat.
 6. Deixar `production_enabled=false`; cap desplegament inclòs.
+
+## Preflight de migració de només lectura
+
+Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacyCoveragePreflight::inspect`: analitza, sense modificar dades, els orígens SIF inconsistents o duplicats, el tipus `HISTORIC_LINK`, la correspondència amb factures `HISTORICAL/MIGRACIO`, les claus idempotents amb múltiples orígens i el ledger de migracions. Retorna només comptadors agregats, sense NIF ni identificadors de factures. Rebutja execució en producció i detecta `PARTIAL_TABLE_WITHOUT_LEDGER` o `LEDGER_WITHOUT_TABLE`.
+
+`ready_for_schema_migration` només pot ser cert si encara no existeix la migració i tots els comptadors bloquejants són zero. **No substitueix** l'inventari de la BD `web.factures`, la prova amb MySQL 8, l'auditoria d'originals ni cap aprovació de producció. S'afegeixen dues proves d'integració de diagnòstic **NO EXECUTADES**. La suite `TestDatabase::fresh()` és destructiva sobre `sif_test*`.
