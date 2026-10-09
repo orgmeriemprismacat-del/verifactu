@@ -78,3 +78,15 @@ Execució prevista a una còpia íntegra del repositori amb PHP 8.x i Node:
 ```bash
 bash intranet/tests/run-uc004-p06.sh
 ```
+
+## Addenda: guard del límit SIF → intranet (09/10/2026)
+
+**Troballa de seguretat:** al proxy P06, `Content-Type` absent s'interpretava com `application/pdf`. A més, una resposta d'estat amb HTTP 200 podia ser retransmesa sense comprovar l'UUID contra el sol·licitat (el JavaScript ho rebutjava, però la frontera de confiança del servidor havia de rebutjar-ho igualment).
+
+- Afegit `intranet/SifUc004DocumentResponseGuard.php`, blob Git `f055b88398bd9f800755633669cb13492dd4fa4e`. **Comprovat amb `git hash-object` local: igual al blob GitHub; `php -l` PASS.**
+- En `status` correcte obliga `Content-Type: application/json`, `ok === true` i mateix `uuid_factura` (mismatch 409, resposta no JSON/malformada 502).
+- En `download` 200 obliga `X-SIF-Invoice-UUID` correcte, `Content-Type: application/pdf` explícit, `X-SIF-Document-Type: PDF` i capçalera `%PDF-n.n`. **No substitueix la validació de PDF íntegre ni el SHA del magatzem SIF**; evita servir HTML/error com a PDF.
+- `sifFacturaAbansPagarDocument.php` invoca les dues comprovacions abans d'enviar bytes o JSON. Els noms rebuts només es conserven si són fitxers `.pdf` sanejats.
+- `intranet/tests/test-uc004-document-response-guard.php`: **11 proves al repositori**, nou control d'integració estàtic que exigeix que el proxy continuï invocant el guard. Runner `intranet/tests/run-uc004-p06.sh` ampliat.
+
+**Prova real local acotada:** 9/9 regressions dirigides PHP 8.4.24 sobre el guard de SHA exacte, amb entorn de proves autònom (no pas la suite formal de 11 tests de GitHub). Els dos casos estàtics nous de la suite formal **encara no consten executats**. **HTTP/SIF/MySQL, errors de xarxa, sessió i PDF real continuen pendents.** El resultat és *implementat a branca* i *unitat PHP dirigida comprovada*, no desplegat.
