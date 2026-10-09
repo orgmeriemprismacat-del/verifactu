@@ -33,6 +33,7 @@ Les execucions del workflow **UC-009 AEAT audit** observades als HEAD inicials d
 - #313: [run 37888950503](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37888950503).
 - #316: [run 37889062015](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889062015).
 - #324: [run 37889218315](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889218315).
+- #331 (workflow inert d'intranet): [run 37889570083](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37889570083), job `uc009-intranet` amb `steps=null`.
 
 No s'ha de classificar cap d'aquests runs com a PASS o com a prova de regressió funcional del codi. La causa exacta de la fallada pre-run no està acreditada.
 
