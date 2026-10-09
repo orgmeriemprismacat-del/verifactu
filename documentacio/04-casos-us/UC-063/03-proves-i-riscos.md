@@ -103,3 +103,18 @@ A la branca de la [PR #293](https://github.com/orgmeriemprismacat-del/verifactu/
 Per reproduir aquesta cobertura sense MySQL: `php sif/tests/run-uc063-offline.php` sobre una còpia íntegra de la branca. Per validar concurrència real T04/T05, configurar **exclusivament** base local `sif_test*`, `SIF_ENV=test`, `pdo_mysql`, migracions correctes i executar `php sif/tests/run-tests.php`. Aquest runner modifica/trunca l'esquema de test; **prohibit executar-lo en producció**.
 
 **CI:** els checks GitHub fallaven en pocs segons, els jobs inspeccionats no tenien passos llegibles i els logs retornaven `404 BlobNotFound`. No hi ha evidència que la causa sigui el codi o la infraestructura. Mantenir PR #293 en **DRAFT / NO-GO** fins a execució real, revisió dels logs/CI i regressions per canals.
+
+## 9. Regressió DS_ORDER col·lació CI — nova cobertura (2026-10-09)
+
+La migració d'`redsys_payment_intent` utilitza `COLLATE utf8mb4_unicode_ci`: l'índex `UNIQUE(DS_ORDER)` i `WHERE DS_ORDER = ?` poden identificar com a iguals valors amb caixa diferent. **`sameIntent` ara exigeix igualtat estricta del DS_ORDER** perquè un valor diferent no sigui classificat com a replay.
+
+| Prova nova | Capa | Resultat esperat | Estat |
+| --- | --- | --- | --- |
+| `testDifferentCaseDsOrderFoundInitiallyIsConflict409` | Unitària PDO simulat | 409, 0 INSERT | **Escrita, NO executada** |
+| `testDifferentCaseDsOrderAfterInsertRaceIsConflict409` | Unitària PDO simulat | 409 després d'error duplicat i relectura | **Escrita, NO executada** |
+| `testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase` | MySQL integració | 409 a la primera consulta collated CI; 1 fila original | **Escrita, NO executada** |
+| `testConcurrentCaseInsensitiveDsOrderCollisionIsConflict` | MySQL integració | 409 en carrera REPEATABLE READ, 1 fila original | **Escrita, NO executada** |
+
+**No confondre les versions:** el document [05](05-evidencia-execucio-php-simulat-2026-10-09.md) acredita **9/9 PASS sobre el servei blob `20264fcb555bc6161f3134b0247cef330f93403b` i test blob `ca9b27db5d39808513e8a7f55c208da8093abbe2`**. El codi actual de la branca és servei `48808f7c52d5c580fd79f618850d70ab1854d137`, unit test `3e78bf13dcc7e812e4c607bd4d792df37c3611a9`, integració `cb24962c5e0d1f166bf15c4fbf2b93cb1ab4a12a`. **11 proves simulades en codi, no executades com a bloc en l'HEAD actual; MySQL no executat.**
+
+Vegeu [06 · Auditoria de col·lació, seqüències i gates](06-collisio-ds-order-collation-2026-10-09.md). `original/` immutable, `codi-drive/` sense tocar, PR #293 en DRAFT i NO-GO.
