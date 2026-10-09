@@ -61,3 +61,7 @@ Per a cada candidat exigir conjunt complet: `ConnexioIntranet.php`, `ConnexioWeb
 A la branca `fix/uc-001-legacy-invoice-auth-origin-2026-10-09` s'ha afegit **únicament** `intranet/LegacyInvoiceMutationAuthorization.php`, amb control `Origin`/`Referer` fail-closed, i `intranet/tests/test-uc001-legacy-invoice-authorization.php`. La migració té una **diferència semàntica de seguretat justificada** respecte del blob `codi-drive@ecaa201...`; no equival a traslladar l'endpoint ni a activar-lo. Prova local PHP CLI 8.4.24: **13 pass/0 fail**, sintaxi vàlida i blob SHA dels dos fitxers contrastat. Vegeu [lot d'autorització](04-lot-autoritzacio-intranet-2026-10-09.md).
 
 **A001-10 després del lot:** helper `DOCUMENTAT + IMPLEMENTAT + PROVAT LOCALMENT`; servei AJAX/guard SIF `PENDENT` de migració integrada, autorització CSRF de sessió i E2E. L'estat de producció segueix `NO VERIFICAT`.
+
+## 6. Lot 2 de components compartits
+
+La branca `feat/uc-001-shared-intranet-sif-boundary-2026-10-09` ha afegit a `intranet/` les classes `SifAuthenticatedActor.php`, `SifInternalApiClient.php` (SHA idèntics als desenvolupats) i `SifLegacyInvoiceMutationGuard.php` (nou fail-closed sobre `ok` i `has_more`). No s'han traslladat endpoints. Proves del guard amb client simulat: **23/23**; amb el primer lot **36/36** a PHP CLI local. El client SIF real no s'ha executat localment. [Procedència i UML detallats](05-frontera-compartida-intranet-sif-2026-10-09.md). **A001-10 continua pendent d'integració HTTP i producció.**
