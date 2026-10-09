@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
+use Prisma\Sif\Tests\Support\TestDatabase;
+
+final class Uc002VerifiedReceiptAliasAtomicityTest
+{
+    public function testFailedExternalEconomicMatchCannotPersistNewAliasIfCallerCommits(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|ALIAS-ATOMIC|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $invoiceId = (string) $invoice['uuid_factura'];
+
+        $base = [
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'movement_date' => '2026-06-02 10:00:00',
+            'reference' => 'UC002|ALIAS-ATOMIC|BANK',
+            'amount' => '60.00',
+            'allocations' => [[
+                'uuid_factura' => $invoiceId,
+                'amount' => '60.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ];
+        $first = $service->registerPayment([
+            'idempotency_key' => 'UC002|ALIAS-ATOMIC|FIRST',
+        ] + $base);
+        Assert::same(true, $first['ok']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+
+        $db->beginTransaction();
+        try {
+            $conflicting = [
+                'idempotency_key' => 'UC002|ALIAS-ATOMIC|DIFFERENT',
+                'provider_ref' => 'PSP-ALIAS-MUST-NOT-CLAIM',
+                'amount' => '30.00',
+                'allocations' => [[
+                    'uuid_factura' => $invoiceId,
+                    'amount' => '30.00',
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                ]],
+            ] + $base;
+
+            Assert::throws(
+                SifException::class,
+                static fn () => $service->registerPaymentInTransaction($db, $conflicting),
+                409
+            );
+
+            // Emulate a caller that correctly handles a rejected payment but
+            // commits unrelated work in its outer transaction.
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+        Assert::same(
+            'BANK_REFERENCE|UC002|ALIAS-ATOMIC|BANK',
+            (string) $db->query('SELECT RECEIPT_KEY FROM payment_external_receipt_claim')->fetchColumn()
+        );
+    }
+}
