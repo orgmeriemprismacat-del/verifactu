@@ -85,7 +85,7 @@ Consulta de GitHub Actions a aquest tall: diverses execucions recents de main, i
 | codi-drive/old-intranet/** | històric | conservar a codi-drive/** | No promocionar automàticament |
 | codi-drive/intranet-nova-canvis-verifactu/** | candidata | comparar i portar diffs a intranet/** | No copiar en bloc |
 | codi-drive/pay-prisma-cat-canvis-verifactu/** | candidata d'integració | contrastar amb sif/ i canals | No duplicar el nucli SIF |
-| documentacio-pendent-validacio/** | històric no validat | documentacio-sense-actualitzar/** segons decisió de projecte | Rename en PR separat, proves d'integritat i actualització de rutes |
+| documentacio-pendent-validacio/** | històric no validat | conservar documentacio-pendent-validacio/** | No fer un segon rename; revisar enllaços, workflows i referències amb evidència |
 | documentacio/** | futura font documental vigent | documentacio/** | Només contingut contrastat, amb fonts |
 | 00-control/** | governança, control i auditoria | 00-control/<categoria>/** | Ja hi ha divisió parcial; només migracions justificades amb ponts |
 | .github/** | automatització | .github/** | Canvis posteriors amb evidència de triggers |
