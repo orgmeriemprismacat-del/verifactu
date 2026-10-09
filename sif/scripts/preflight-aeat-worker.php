@@ -18,7 +18,8 @@ $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
 $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
 $result = [
     'ok' => false,
-    'ready_to_send' => $preflight['ready'],
+    // Remain fail-closed until all database, fiscal-scope and queue checks complete.
+    'ready_to_send' => false,
     'checks' => $preflight['checks'],
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
@@ -64,8 +65,11 @@ try {
     }
 
     $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
+    $result['ready_to_send'] = $result['ok'];
 } catch (\Throwable $exception) {
-    $result['database_error'] = $exception->getMessage();
+    // Never return DB/schema/credential details in an exportable diagnostic.
+    $result['database_error'] = 'DATABASE_OR_SCHEMA_CHECK_FAILED';
+    $result['ready_to_send'] = false;
 }
 
 echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
