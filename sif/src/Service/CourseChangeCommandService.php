@@ -543,6 +543,20 @@ final class CourseChangeCommandService
                 );
             }
 
+            // Serialize competing reservations of the same legacy ID and
+            // reject an active course change belonging to another event.
+            $this->events->lockEnrollment($this->db, $targetId);
+            $activeTarget = $this->events->activeForEnrollment(
+                $this->db, $targetId
+            );
+            if ($activeTarget !== null
+                && (string) $activeTarget['UUID_EVENT'] !== $uuid
+            ) {
+                throw SifException::conflict(
+                    'Another pending course change already owns this target enrollment'
+                );
+            }
+
             $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
             if ($storedTarget > 0) {
                 if ($storedTarget !== $targetId) {
