@@ -23,7 +23,7 @@ Branca `fix/uc-006-invoice-provenance-2026-10-09`, nascuda exactament de `#217@9
 ## 3. Proves i evidències
 
 - Revisió del diff i del runner de #217: `sif/tests/run-uc006-tests.php` ja inclou la classe `CourseChangeTargetInvoiceBindingServiceTest`. Les dues noves proves no necessiten modificar el runner.
-- PR #312 crea automàticament execucions CI, però les observades per `7ac4de7b...` són `completed/failure` i els jobs reporten `steps=null`; no hi ha resultat de PHP/MySQL atribuïble al nou codi.
+- PR #312 ha generat execucions CI genèriques per `7ac4de7b...` (`SIF checks`, `SIF PHP MySQL tests`, `UC-004 SIF secure flow checks`), però són `completed/failure` i els jobs reporten `steps=null`; no hi ha resultat PHP/MySQL atribuïble al nou codi. **El workflow dirigit `UC-006 SIF economic flow checks` de `.github/workflows/uc006-sif-checks.yml` està limitat a `pull_request.branches: main`; no es dispara automàticament per una PR apilada sobre `audit/uc-006-reconciliada-2026-10-08`.**
 - L'entorn de treball local no té una còpia de checkout privada i la consulta remota sense autenticació de git no pot resoldre `github.com`; per tant, no es pot executar una suite local sobre l'arbre complet en aquest avanç.
 - El codi és una **candidata de correcció**, no prova d'èxit ni evidència de desplegament.
 
