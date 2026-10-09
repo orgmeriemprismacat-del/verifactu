@@ -50,3 +50,7 @@ bash intranet/tests/run-uc001-boundary.sh
 ```
 
 **Evidència i límit:** [lot 2 UC-001](../documentacio/04-casos-us/UC-001/05-frontera-compartida-intranet-sif-2026-10-09.md). 36 proves unitàries locals (amb fake de client SIF), sense HTTP, MySQL ni validació del client real; cal executar-les en còpia completa abans d'activar-los. El cutover dels AJAX de factures i dels clients UC-005/007 segueix **NO-GO**.
+
+## Tercer bloc preparatori: UC-001 — CSRF de sessió (encara sense endpoints)
+
+`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 17/17 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
