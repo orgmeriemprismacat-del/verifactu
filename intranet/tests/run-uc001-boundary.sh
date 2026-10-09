@@ -22,3 +22,4 @@ php intranet/tests/test-uc001-legacy-invoice-authorization.php
 php intranet/tests/test-uc001-sif-boundary.php
 php intranet/tests/test-uc001-intranet-mutation-csrf.php
 php intranet/tests/test-uc001-legacy-writer-static-audit.php
+bash intranet/tests/run-uc001-legacy-tombstones.sh
