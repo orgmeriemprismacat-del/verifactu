@@ -31,6 +31,7 @@ $classes = [
     Prisma\Sif\Tests\Integration\AeatIntranetUiContractTest::class,
     Prisma\Sif\Tests\Integration\AeatOperationsReadRepositoryTest::class,
     Prisma\Sif\Tests\Integration\AeatReviewReconciliationServiceTest::class,
+    Prisma\Sif\Tests\Integration\AeatWorkerGateContractTest::class,
     Prisma\Sif\Tests\Integration\AeatWorkerPreflightScriptTest::class,
     Prisma\Sif\Tests\Integration\AeatWorkflowTest::class,
     Prisma\Sif\Tests\Integration\FiscalQueueMetricsRepositoryTest::class,
