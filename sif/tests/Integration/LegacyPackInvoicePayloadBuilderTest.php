@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyPackInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -123,6 +124,36 @@ final class LegacyPackInvoicePayloadBuilderTest
         Assert::same(900, (int) $payment['IDPAG']);
     }
 
+    public function testCarriesCommercialOperationAndLineReferencesByOrdinal(): void
+    {
+        $snapshot = $this->packSnapshot();
+        $snapshot['operation'] = [
+            'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        ];
+        $snapshot['items'][0]['operation_line_uuid'] =
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $snapshot['items'][1]['operation_line_uuid'] =
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+        $snapshot['items'] = array_reverse($snapshot['items']);
+
+        $payload = (new LegacyPackInvoicePayloadBuilder())->build($snapshot);
+
+        Assert::same(
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            $payload['uuid_operation']
+        );
+        Assert::same(
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            $payload['lines'][0]['uuid_operation_line']
+        );
+        Assert::same(301, $payload['lines'][0]['source_id']);
+        Assert::same(
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+            $payload['lines'][1]['uuid_operation_line']
+        );
+        Assert::same(302, $payload['lines'][1]['source_id']);
+    }
+
     public function testUsesCommercialOrdinalWhenSnapshotItemsArriveOutOfOrder(): void
     {
         $snapshot = $this->packSnapshot();
@@ -189,6 +220,23 @@ final class LegacyPackInvoicePayloadBuilderTest
         Assert::throws(SifException::class, function () use ($snapshot): void {
             (new LegacyPackInvoicePayloadBuilder())->build($snapshot);
         }, 422);
+    }
+
+    public function testFiscalYearIsIndependentFromPackAcademicYears(): void
+    {
+        $snapshot = $this->packSnapshot();
+        foreach ($snapshot['items'] as $index => $item) {
+            $snapshot['items'][$index]['inscription']['ANY'] = 2025;
+        }
+
+        $builder = new LegacyPackInvoicePayloadBuilder(
+            new FiscalYearResolver(new \DateTimeImmutable('2027-02-01T09:00:00+01:00'))
+        );
+        $payload = $builder->build($snapshot);
+
+        Assert::same(2027, $payload['year']);
+        Assert::same('Convocatoria 06 2025', $payload['lines'][0]['detail']);
+        Assert::same('Convocatoria 07 2025', $payload['lines'][1]['detail']);
     }
 
     private function packSnapshot(): array

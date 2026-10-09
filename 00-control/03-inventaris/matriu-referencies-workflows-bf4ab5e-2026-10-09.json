@@ -1,0 +1,3603 @@
+{
+  "schema": "prisma-github-workflow-path-references-v1",
+  "snapshot_date": "2026-10-09",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_commit": "bf4ab5e61edb8a5059ecc902a20c504c29572e3f",
+  "method": "Lexical extraction of literal repository paths and globs in 11 YAML files, cross-checked against Git recursive tree blobs (no runtime execution). Globs are not treated as missing files. Does not include dynamic path construction or scripts called transitively.",
+  "workflow_count": 11,
+  "workflows": [
+    {
+      "file": ".github/workflows/intranet-ao-checks.yml",
+      "unique_references": 2,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/tests/run_ao_checks.sh",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/sif-checks.yml",
+      "unique_references": 82,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            163
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            30,
+            153
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/usocFinancament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22,
+            160
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16,
+            180
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/mostrarSideBarMenu.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            161
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            142
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            152
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21,
+            159
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-validar-descomptes.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            162
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            20,
+            184
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17,
+            181
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            19,
+            183
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            18,
+            182
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            185
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29,
+            148
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-usoc-financament.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            174
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            175
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/claim-payment-sif.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            186
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10,
+            145
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            8,
+            141
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            7,
+            140
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            31,
+            154
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalClaimPaymentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            179
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalUsocClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            158
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/ajax/efectuarPagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            78,
+            218
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/GiftPaymentReturnStatus.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            70,
+            210
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            79,
+            219
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            71,
+            211
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            62,
+            202
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_regal_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            76,
+            216
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            77,
+            217
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaKoPagamentRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            73,
+            213
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            72,
+            212
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftIntentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            74,
+            214
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftStatusClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            75,
+            215
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/bescanviaUnCurs.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            41,
+            233
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/buscarCursRegalat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            40,
+            232
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/codiRegalValid.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            39,
+            231
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            52,
+            165
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio2.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            53,
+            166
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            54,
+            167
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            43,
+            55,
+            168,
+            235
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            56,
+            169,
+            196
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            68,
+            208
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioTaller.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            82,
+            170
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/inscripcioDuplicada.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            42,
+            234
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            44,
+            236
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_formulari_afortunat_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            67,
+            207
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            38,
+            230
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/previsualitza_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            66,
+            206
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/BescanviaRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            33,
+            65,
+            205,
+            225
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            32,
+            164,
+            190
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/EdicioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            47,
+            191
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/buscantPacksDisponibles.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            49,
+            193
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            50,
+            194
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/SifGiftRedemptionClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            37,
+            229
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            51,
+            195
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            45,
+            237
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            46,
+            238
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            59,
+            221
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            69,
+            209
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/Pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            48,
+            192
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            35,
+            227
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_confirmacio_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            36,
+            228
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            61,
+            199
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            58,
+            198
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            63,
+            203
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            57,
+            197
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/RegalCurs.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            34,
+            64,
+            204,
+            226
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaKoPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            81,
+            201
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaOkPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            80,
+            200
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/templates/inscripcions/enviamentPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            60,
+            220
+          ]
+        },
+        {
+          "path": "documentacio-pendent-validacio/05-governanca-operacio/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            84
+          ]
+        },
+        {
+          "path": "documentacio-pendent-validacio/06-fitxes-funcionals/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            86
+          ]
+        },
+        {
+          "path": "documentacio-pendent-validacio/07-uml-integrat/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            88
+          ]
+        },
+        {
+          "path": "documentacio/05-governanca-operacio/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            83
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            85
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            87
+          ]
+        },
+        {
+          "path": "sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "path": "sif/tests/run-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            241
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/sif-tests.yml",
+      "unique_references": 103,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixa_DonarBaixa.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            108,
+            218,
+            345
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            98,
+            208,
+            335
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            37,
+            89,
+            147,
+            199,
+            320,
+            382
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            99,
+            209,
+            336
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            100,
+            210,
+            337
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            107,
+            217,
+            344
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            106,
+            216,
+            343
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            101,
+            211,
+            338
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            97,
+            207,
+            334
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifSituacioEconomica.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            93,
+            203,
+            348
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/facturacio/registerClaimPaymentSif.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            81,
+            191,
+            390
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            42,
+            152,
+            355
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-factura.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            96,
+            206,
+            333
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            91,
+            201,
+            330
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-pagaments.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            87,
+            197,
+            380
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            45,
+            155
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-control-morosos.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            85,
+            195,
+            394
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-primera-reclamacio-pagament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            82,
+            192,
+            391
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-reclamacio-final.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            84,
+            194,
+            393
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-recordatori-pagament-final.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            83,
+            193,
+            392
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            88,
+            94,
+            198,
+            204,
+            331,
+            381,
+            395
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/IntranetProva.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            95,
+            205,
+            332
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            105,
+            215,
+            342
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            92,
+            202,
+            347
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            109,
+            219,
+            346
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            110,
+            220,
+            349
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-pagaments.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            38,
+            90,
+            148,
+            200,
+            322,
+            385
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/claim-payment-sif.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            80,
+            190,
+            396
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/general_v5.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            44,
+            154,
+            358
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            43,
+            153,
+            357
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            75,
+            185,
+            326
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/LegacyUsocLifecycleGuard.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            76,
+            186,
+            327
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            46,
+            156,
+            356
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            40,
+            150,
+            353
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifAuthenticatedActor.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            77,
+            187,
+            328
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            41,
+            151,
+            354
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            102,
+            212,
+            339
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalClaimPaymentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            79,
+            189,
+            389
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalDocumentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            104,
+            214,
+            341
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalInstallmentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            86,
+            196,
+            379
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalUsocClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            78,
+            188,
+            329
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            103,
+            213,
+            340
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            39,
+            149,
+            321
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/ajax/efectuarPagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            73,
+            183,
+            309
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/GiftCheckoutToken.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            64,
+            174,
+            300
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/GiftPaymentReturnStatus.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            65,
+            175,
+            301
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            35,
+            145,
+            315
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            74,
+            184,
+            310
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            66,
+            176,
+            302
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            36,
+            146,
+            282,
+            316
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_regal_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            71,
+            181,
+            307
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            72,
+            182,
+            308
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaKoPagamentRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            68,
+            178,
+            304
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/respostaOkPagamentRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            67,
+            177,
+            303
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftIntentClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            69,
+            179,
+            305
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysGiftStatusClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            70,
+            180,
+            306
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/bescanviaUnCurs.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16,
+            126,
+            371
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/buscarCursRegalat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            125,
+            370
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/codiRegalValid.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            124,
+            369
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioBescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            18,
+            128,
+            373
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            136,
+            276
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            62,
+            172,
+            298
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/inscripcioDuplicada.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17,
+            127,
+            372
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            19,
+            129,
+            374
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            52,
+            162,
+            288
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_formulari_afortunat_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            61,
+            171,
+            297
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            123,
+            368
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_regal_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            51,
+            161,
+            287
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/previsualitza_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            60,
+            170,
+            296
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/BescanviaRegal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            8,
+            59,
+            118,
+            169,
+            295,
+            363
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            7,
+            117,
+            271
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/EdicioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22,
+            132,
+            272
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/GiftCheckoutToken.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            48,
+            158,
+            284
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/GiftLegacyLinkToken.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            49,
+            159,
+            285
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/buscantPacksDisponibles.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            134,
+            274
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PackPaymentGate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            31,
+            141,
+            313
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            135,
+            275
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/SifGiftRedemptionClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            122,
+            367
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/SifGiftReservationNotificationClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            47,
+            157,
+            283
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarBescanvia.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            20,
+            130,
+            375
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioBescanvia.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21,
+            131,
+            376
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            54,
+            164,
+            290
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29,
+            139,
+            312
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarPagamentRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            53,
+            163,
+            289
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarRegal.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            63,
+            173,
+            299
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/Pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            133,
+            273
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/PagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            50,
+            160,
+            286
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10,
+            120,
+            365
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_confirmacio_bescanvia.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11,
+            121,
+            366
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            32,
+            142,
+            279,
+            314
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            138,
+            278
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_regal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            57,
+            167,
+            293
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/preflight-uc017-gift-web.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            56,
+            166,
+            292
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            137,
+            277
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentRegalAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            55,
+            165,
+            291
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/RegalCurs.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            9,
+            58,
+            119,
+            168,
+            294,
+            364
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaKoPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            34,
+            144,
+            281
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaOkPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            33,
+            143,
+            280
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/templates/inscripcions/enviamentPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            30,
+            140,
+            311
+          ]
+        },
+        {
+          "path": "sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            6,
+            116
+          ]
+        },
+        {
+          "path": "sif/public/api/payments/installment.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            383
+          ]
+        },
+        {
+          "path": "sif/src/Service/InternalInstallmentPaymentGateway.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            384
+          ]
+        },
+        {
+          "path": "sif/tests/run-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            399
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc-009-audit.yml",
+      "unique_references": 33,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            85
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/general_v5.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            98
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            97
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            30,
+            86
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            83
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            84
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-009.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            31
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-009-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            32
+          ]
+        },
+        {
+          "path": "sif/config/sif.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15
+          ]
+        },
+        {
+          "path": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16
+          ]
+        },
+        {
+          "path": "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17
+          ]
+        },
+        {
+          "path": "sif/public/api/aeat/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            14
+          ]
+        },
+        {
+          "path": "sif/public/api/aeat/operations.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            96
+          ]
+        },
+        {
+          "path": "sif/scripts/*aeat*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            18
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/ClientCertificate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            91
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/EvidenceStore.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            90
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/EvidenceVerifier.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            89
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/FlowControlledTransport.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            93
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/SoapTransport.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            92
+          ]
+        },
+        {
+          "path": "sif/src/Exception/AeatDeliveryUncertainException.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            7,
+            95
+          ]
+        },
+        {
+          "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            94
+          ]
+        },
+        {
+          "path": "sif/src/Repository/FiscalQueueRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13
+          ]
+        },
+        {
+          "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            9,
+            88
+          ]
+        },
+        {
+          "path": "sif/src/Service/AeatReviewReconciliationService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            8,
+            87
+          ]
+        },
+        {
+          "path": "sif/src/Service/FiscalQueueProcessor.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "path": "sif/tests/**/*Aeat*Test.php",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            19
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/FiscalQueue*Test.php",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            20
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/InternalApiAuthenticatorTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/PayloadIdempotencyFlowTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc009-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            101
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc004-sif-checks.yml",
+      "unique_references": 12,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagar*.php",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            9
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-genera-factura-abans-pagar.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInvoiceBeforePaymentAccess.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            7
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            36
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/tests/uc004_sif_static_test.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/Usuari.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            8
+          ]
+        },
+        {
+          "path": "sif/database/migrations/*internal_api*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            16
+          ]
+        },
+        {
+          "path": "sif/database/migrations/*uc004*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            17
+          ]
+        },
+        {
+          "path": "sif/public/api/factures/before-payment.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14
+          ]
+        },
+        {
+          "path": "sif/scripts/*invoice-before-payment*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            15
+          ]
+        },
+        {
+          "path": "sif/src/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc005-rectification.yml",
+      "unique_references": 44,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/sifRectificarFactura.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            109
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/alumnes-factura.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            110
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29,
+            111
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifInternalApiClient.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            107
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifRectificationAccess.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            108
+          ]
+        },
+        {
+          "path": "sif/config/sif.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            30
+          ]
+        },
+        {
+          "path": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            45
+          ]
+        },
+        {
+          "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            46
+          ]
+        },
+        {
+          "path": "sif/public/api/factures/rectify.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            105
+          ]
+        },
+        {
+          "path": "sif/scripts/preflight-rectification.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            106
+          ]
+        },
+        {
+          "path": "sif/src/Aeat/RecordFactory.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            100
+          ]
+        },
+        {
+          "path": "sif/src/Repository/DocumentJobRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17,
+            102
+          ]
+        },
+        {
+          "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            18,
+            103
+          ]
+        },
+        {
+          "path": "sif/src/Repository/InvoiceReadRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            19,
+            104
+          ]
+        },
+        {
+          "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            20
+          ]
+        },
+        {
+          "path": "sif/src/Repository/OperationalEventRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22
+          ]
+        },
+        {
+          "path": "sif/src/Repository/RectificationRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16
+          ]
+        },
+        {
+          "path": "sif/src/Repository/SifAuditEventRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21,
+            101
+          ]
+        },
+        {
+          "path": "sif/src/Service/AeatRectificationMapper.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            7,
+            93
+          ]
+        },
+        {
+          "path": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10,
+            95
+          ]
+        },
+        {
+          "path": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11,
+            96
+          ]
+        },
+        {
+          "path": "sif/src/Service/InternalRectificationScopeResolver.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            9,
+            94
+          ]
+        },
+        {
+          "path": "sif/src/Service/InvoiceQueryService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            97
+          ]
+        },
+        {
+          "path": "sif/src/Service/InvoiceService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            8,
+            90
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRectification*.php",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            6
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            91
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRectificationService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            92
+          ]
+        },
+        {
+          "path": "sif/src/Service/RectificationCommandService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            99
+          ]
+        },
+        {
+          "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            98
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/FiscalCorrectionDecisionResolverTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            39,
+            120
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/ManualRectification*Test.php",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            31
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/ManualRectificationAeatMappingTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            33,
+            117
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/ManualRectificationConcurrencyTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            118
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            34
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/RectificationDecisionReadModelTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            38,
+            116
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/RectificationHttpEndpointTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            35,
+            113
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/RectificationIntranetProxyContractTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            37,
+            115
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/RectificationPreflightScriptTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            36,
+            114
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc005-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            44,
+            121,
+            124
+          ]
+        },
+        {
+          "path": "sif/tests/Support/ConcurrentRectificationWorker.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            32,
+            119
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/AeatRectificationProtocolTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            43,
+            112
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/FiscalCorrectionDecisionGuardTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            41
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/InternalRectificationScopeResolverTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            42
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc006-sif-checks.yml",
+      "unique_references": 37,
+      "references": [
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-006.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            9,
+            19
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-029.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            10,
+            20
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-006-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            11,
+            21
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-029-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            12,
+            22
+          ]
+        },
+        {
+          "path": "sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            8,
+            18
+          ]
+        },
+        {
+          "path": "sif/scripts/preview-credit-balance.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            87
+          ]
+        },
+        {
+          "path": "sif/scripts/preview-credit-compensation.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            91
+          ]
+        },
+        {
+          "path": "sif/scripts/preview-enrollment-fund-transfer-reversal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            95
+          ]
+        },
+        {
+          "path": "sif/scripts/preview-enrollment-fund-transfer.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            93
+          ]
+        },
+        {
+          "path": "sif/scripts/preview-manual-refund.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            89
+          ]
+        },
+        {
+          "path": "sif/scripts/process-credit-balance.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            88
+          ]
+        },
+        {
+          "path": "sif/scripts/process-credit-compensation.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            92
+          ]
+        },
+        {
+          "path": "sif/scripts/process-enrollment-fund-transfer-reversal.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            96
+          ]
+        },
+        {
+          "path": "sif/scripts/process-enrollment-fund-transfer.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            94
+          ]
+        },
+        {
+          "path": "sif/scripts/process-manual-refund.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            90
+          ]
+        },
+        {
+          "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            76
+          ]
+        },
+        {
+          "path": "sif/src/Service/CreditBalanceActionService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            86
+          ]
+        },
+        {
+          "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            84
+          ]
+        },
+        {
+          "path": "sif/src/Service/CreditBalanceService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            85
+          ]
+        },
+        {
+          "path": "sif/src/Service/EnrollmentFundTransferActionService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            79
+          ]
+        },
+        {
+          "path": "sif/src/Service/EnrollmentFundTransferPayloadBuilder.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            77
+          ]
+        },
+        {
+          "path": "sif/src/Service/EnrollmentFundTransferService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            78
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRefundActionService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            83
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRefundPayloadBuilder.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            81
+          ]
+        },
+        {
+          "path": "sif/src/Service/ManualRefundService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            82
+          ]
+        },
+        {
+          "path": "sif/src/Service/PaymentService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            80
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/CreditBalanceActionServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            104
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/CreditBalanceServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            103
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferActionServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            98
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferPreproductionScriptTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            100
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferPreviewScriptTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            99
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferReversalPreproductionScriptTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            102
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferReversalPreviewScriptTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            101
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/EnrollmentFundTransferServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            97
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/ManualRefundActionServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            106
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/ManualRefundServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            105
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc006-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            107,
+            110
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc010-sif-checks.yml",
+      "unique_references": 35,
+      "references": [
+        {
+          "path": "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            37,
+            76,
+            140
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/js/sif-verifactu.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            38,
+            77,
+            146
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/sif-verifactu.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            39,
+            78,
+            141
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/SifPanelLaunchToken.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            36,
+            75,
+            139
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-010.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            40,
+            79
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-010-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            41,
+            80
+          ]
+        },
+        {
+          "path": "sif/config/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            8,
+            47
+          ]
+        },
+        {
+          "path": "sif/database/migrations/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            9,
+            48
+          ]
+        },
+        {
+          "path": "sif/public/sif/versions/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            10,
+            49
+          ]
+        },
+        {
+          "path": "sif/public/sif/versions/app.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            145
+          ]
+        },
+        {
+          "path": "sif/scripts/build-release-manifest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11,
+            50
+          ]
+        },
+        {
+          "path": "sif/scripts/preflight-version-governance.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            51
+          ]
+        },
+        {
+          "path": "sif/scripts/verify-version-governance-evidence.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            52
+          ]
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            53
+          ]
+        },
+        {
+          "path": "sif/src/Http/VersionPanelSession.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            54
+          ]
+        },
+        {
+          "path": "sif/src/Repository/BackupRestoreEvidenceRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16,
+            55
+          ]
+        },
+        {
+          "path": "sif/src/Repository/InternalApiRequestRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17,
+            56
+          ]
+        },
+        {
+          "path": "sif/src/Repository/OperationalEventRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            18,
+            57
+          ]
+        },
+        {
+          "path": "sif/src/Repository/SifAuditEventRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            19,
+            58
+          ]
+        },
+        {
+          "path": "sif/src/Repository/SifDeclarationRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            20,
+            59
+          ]
+        },
+        {
+          "path": "sif/src/Repository/SifVersionActivationRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21,
+            60
+          ]
+        },
+        {
+          "path": "sif/src/Repository/SifVersionRepository.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22,
+            61
+          ]
+        },
+        {
+          "path": "sif/src/Service/PanelLaunchAuthenticator.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            62
+          ]
+        },
+        {
+          "path": "sif/src/Service/ReleaseManifestVerifier.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            63
+          ]
+        },
+        {
+          "path": "sif/src/Service/RuntimeConfigFingerprint.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            64
+          ]
+        },
+        {
+          "path": "sif/src/Service/RuntimeVersionInspector.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            65
+          ]
+        },
+        {
+          "path": "sif/src/Service/SifVersionEvidenceVerifier.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            67
+          ]
+        },
+        {
+          "path": "sif/src/Service/SifVersionService.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            66
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/PanelLaunchSecurityTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            30,
+            69
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/SifVersionServiceTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29,
+            68
+          ]
+        },
+        {
+          "path": "sif/tests/Integration/VersionPanelUiContractTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            31,
+            70
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc010-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            35,
+            74,
+            149
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/ReleaseManifestVerifierTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            32,
+            71
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/RuntimeConfigFingerprintTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            33,
+            72
+          ]
+        },
+        {
+          "path": "sif/tests/Unit/VersionPanelSessionTest.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            34,
+            73
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc014-sif-checks.yml",
+      "unique_references": 12,
+      "references": [
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            16,
+            32
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/apiRedsys.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11,
+            27
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/JasomNovicePaymentGate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10,
+            26
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/PagamentCursAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            9,
+            25
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            28
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            29
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaKoPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            31
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaOkPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            30
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-014.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            17,
+            33
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-014-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            18,
+            34
+          ]
+        },
+        {
+          "path": "sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            8,
+            24
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc014-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            87,
+            90
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc015-sif-checks.yml",
+      "unique_references": 25,
+      "references": [
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            28,
+            57,
+            129
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            29,
+            58,
+            130
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/.htaccess",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            9,
+            38
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            16,
+            45,
+            119
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            18,
+            47,
+            121
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            10,
+            39,
+            113
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/EdicioPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            11,
+            40,
+            114
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/buscantPacksDisponibles.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            13,
+            42,
+            116
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PackConfirmationToken.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            17,
+            46,
+            120
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PackPaymentGate.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            15,
+            44,
+            118
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/inc/PublicWebMutationAuthorization.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            14,
+            43,
+            117
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            20,
+            49,
+            132
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            22,
+            51,
+            131
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/Pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            12,
+            41,
+            115
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_confirmacio_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            19,
+            48,
+            122
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_efectuar_pagament_grup_automatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            24,
+            53,
+            125
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            21,
+            50,
+            123
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentPackAutomaticProva.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            25,
+            54,
+            126
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaKoPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            27,
+            56,
+            128
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/respostaOkPagamentAutomatic.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            26,
+            55,
+            127
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/templates/inscripcions/enviamentPack.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            23,
+            52,
+            124
+          ]
+        },
+        {
+          "path": "documentacio/06-fitxes-funcionals/uc-015.md",
+          "kind": "literal",
+          "status": "not_found_at_baseline",
+          "lines": [
+            30,
+            59
+          ]
+        },
+        {
+          "path": "documentacio/07-uml-integrat/uc-015-*",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            31,
+            60
+          ]
+        },
+        {
+          "path": "sif/**",
+          "kind": "glob",
+          "status": "pattern-only",
+          "lines": [
+            8,
+            37
+          ]
+        },
+        {
+          "path": "sif/tests/run-uc015-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            112,
+            135
+          ]
+        }
+      ]
+    },
+    {
+      "file": ".github/workflows/uc111-integration.yml",
+      "unique_references": 1,
+      "references": [
+        {
+          "path": "sif/tests/run-uc111-tests.php",
+          "kind": "literal",
+          "status": "exists_at_baseline",
+          "lines": [
+            49
+          ]
+        }
+      ]
+    }
+  ]
+}

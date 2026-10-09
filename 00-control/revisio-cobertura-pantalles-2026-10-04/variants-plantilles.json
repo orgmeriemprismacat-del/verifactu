@@ -1,0 +1,482 @@
+[
+  {
+    "path": "codi-drive/intranet-collaboradors/agendes/agenda_option2.php",
+    "sha": "e6797463b34f72d40efdc8efb61e799ea84bed8c",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/agendes/agenda_option2.php",
+    "family": "GAP-12",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/agendes/calendari2.php",
+    "sha": "8bb4a84f7c5f50e301febab35c9c46f6d51d80b4",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/agendes/calendari2.php",
+    "family": "GAP-12",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_2-TUTORES-GED.php",
+    "sha": "4b5355bab1a24c47b58af659708cb6bc865685c7",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_2-TUTORES-GED.php",
+    "family": "AMP-03",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_AMB_MINIMS_15.php",
+    "sha": "4bfdce7b284132264c0dd0dd17449ab6754d00fd",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/cobraments/gestio-cobraments_AMB_MINIMS_15.php",
+    "family": "AMP-03",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/aco.php",
+    "sha": "8ec39a53f081998a9b37a0c6441ce69f8602d6e3",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/aco.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/acre.php",
+    "sha": "2ae2c6768f3558d8513fb226b92ea215ddb785ba",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/acre.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/adop.php",
+    "sha": "a8811720e96d78f6d0be496e2bd4bd0b406c1333",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/adop.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/agc.php",
+    "sha": "b0e561e91b860ab257168fabdbf4569847eee988",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/agc.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/album.php",
+    "sha": "739ddd88ecf8bc7d9e8de6b2374cb8e070c7e9de",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/album.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/art.php",
+    "sha": "3f6cee46a31f3518837ce46689b29dc73869ee31",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/art.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/audoc.php",
+    "sha": "ccda04565629a481dbe5e4b1fe3486dee678e43f",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/audoc.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/bull.php",
+    "sha": "c3ff43b8b81265dc297925132206995d3c4b5c24",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/bull.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/canva.php",
+    "sha": "9029f1713375c70c68542d3f00b6e260cc911847",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/canva.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/cat.php",
+    "sha": "76c595e679208269acd5df871fe8697f64196ec9",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/cat.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/cemi.php",
+    "sha": "525900194879748504d0ee71f3767bec883ca541",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/cemi.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/clee.php",
+    "sha": "b0d58a45725a6f688b9ad767a63cffae2293087b",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/clee.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/cnv.php",
+    "sha": "a7896a6103abf2a3f1fba9cd08f6552c638a3dbb",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/cnv.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/coa.php",
+    "sha": "5d2b19838b363a977a1aa2afc9fd43a4b50dcfb0",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/coa.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/dam.php",
+    "sha": "34060c4413868de5e61c525f2bcb601ef2a96792",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/dam.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/dfd.php",
+    "sha": "5e51f48bf96cfa17a684934e4f58d157e1b4d58f",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/dfd.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/dib.php",
+    "sha": "c15fbb148414aabf59d1b7e0cf22cbf75e4ea669",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/dib.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/dol.php",
+    "sha": "678e866e3a3ac5c2c40ffac45f3ad7be8d4ab1bb",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/dol.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/edem.php",
+    "sha": "1b9907a0a506647c93c1de20302999d7523a9ae6",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/edem.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/eidoc.php",
+    "sha": "ccda04565629a481dbe5e4b1fe3486dee678e43f",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/eidoc.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/eines.php",
+    "sha": "cf684b3b099fbcbef87fa76090fc1f4a7b26c077",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/eines.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/fang.php",
+    "sha": "efedecd7f4300024b032ab904302513e6aa7e0fe",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/fang.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/fon.php",
+    "sha": "9a21fa5a6fd4a3d2ef1177b2854e2f1cf9602e6d",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/fon.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/ged.php",
+    "sha": "7f6510c36aa4870063e9d362f56b48f101f38af0",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/ged.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/gest.php",
+    "sha": "5d0366493a78d620090db92c5e8a78fe8535e11b",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/gest.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/gust.php",
+    "sha": "afaadc8a2e88ac216c1dcb169289cb491e9e04e5",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/gust.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/htp.php",
+    "sha": "65879678c826b3a3ccb6d8e710955a9ef4311d1d",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/htp.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/ia.php",
+    "sha": "3be2ae5488ba3d19ad51db4471c56ea5c9bbbdfd",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/ia.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/informes.php",
+    "sha": "04ff08d0295c4cf78a505b9c6e9535fd11881ee4",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/informes.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/intel.php",
+    "sha": "140452ef787b28eb5972e1e197357fe91da4296a",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/intel.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/jasom.php",
+    "sha": "d883119fd6ed30cb35ebc9bb435bee3f090a8e75",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/jasom.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/ling.php",
+    "sha": "1724280f968f01c79886ce55d35aa1eb10fd26dd",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/ling.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/logo.php",
+    "sha": "32f61eaa49f21d3d48d928b92da6c59f8978befb",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/logo.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/mans.php",
+    "sha": "3d5e352bc1007e4481739aad8a6c2c00b32d7f82",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/mans.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/matinf.php",
+    "sha": "f3da1d460d690edf2658fd8be1714d26986a91df",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/matinf.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/med.php",
+    "sha": "b0c06b74d831ca8e9f5b4815efdbbfce91bfbfa8",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/med.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/micro.php",
+    "sha": "eb346bcd8a00021fe4020520524384a9ba0e84bb",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/micro.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/mpia.php",
+    "sha": "e824f4b5768de1f74a6db281612c5da59515fdee",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/mpia.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/neuro.php",
+    "sha": "3b27d931888122351733be0b070d6e428805187f",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/neuro.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/ort.php",
+    "sha": "ef13ec994c7f98b870d74cad41abf292898beaa5",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/ort.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/pnl.php",
+    "sha": "0f16a08b01bc151bb20672a714dbb2611d293424",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/pnl.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/primat.php",
+    "sha": "6e393f25f6760a8962099cd21e59df727aaf65b2",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/primat.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/proj.php",
+    "sha": "62c8ff45a60140d24399b7ee1fec9260671ace42",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/proj.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/reg.php",
+    "sha": "d8a5370d3e5c88f8c029ed77b54a9414a6ef8fd4",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/reg.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/regin.php",
+    "sha": "13744bd4e257c91a97a6e53e3f09f632bcd4d8fa",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/regin.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/relax.php",
+    "sha": "b77c76bb453ca19d78d942ba81260c31cdb4b026",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/relax.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/rep.php",
+    "sha": "d92d777462264f5ab86c48bca3eed7fcacec79f4",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/rep.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/sda.php",
+    "sha": "7bb0ec0b63ca32418b674b06979732a191bdd720",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/sda.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/sist.php",
+    "sha": "b56646c350ab34b2e1bd3c7658255afe1d778380",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/sist.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/sui.php",
+    "sha": "bf0f927cc3f1b12c75b01be17f5d9928c4500ff8",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/sui.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/tea.php",
+    "sha": "c185105b268e9764d40b4f2dcdaf1d3244390cd3",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/tea.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/tel.php",
+    "sha": "e5a076398c5468e5c78d61e9878e1294e8730f91",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/tel.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/tsa.php",
+    "sha": "24e0f0d26ea6a5409fb5e483bc71e099fbddf8a4",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/tsa.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/tut.php",
+    "sha": "24363bb8fa4cfa0f30aee67fb29482412a2c7db3",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/tut.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/informes/veu.php",
+    "sha": "de98c6ce774396a06396f95f3397c59aa78478d2",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/informes/veu.php",
+    "family": "GAP-09",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  },
+  {
+    "path": "codi-drive/intranet-collaboradors/revisions/100_hores_2.php",
+    "sha": "6022c724d52893d7ed2ef9a7abdd97f19a50ef35",
+    "source": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d3fcc829c319b27ec97d8e02d1cf800ec953739b/codi-drive/intranet-collaboradors/revisions/100_hores_2.php",
+    "family": "GAP-10",
+    "read": true,
+    "note": "Font llegida en aquesta revisió"
+  }
+]

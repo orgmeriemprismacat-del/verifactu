@@ -24,9 +24,30 @@ final class GoNoGoPreproductionScriptTest
         Assert::same(true, $json['checks']['academic_reconciliation_item_table']);
         Assert::same(false, $json['checks']['redsys_merchant_key_configured']);
         Assert::same(false, $json['checks']['legacy_database_configured']);
+        Assert::same(false, $json['checks']['legacy_invoice_mutation_guard_enabled']);
+        Assert::same(false, $json['checks']['legacy_invoice_query_protection_enabled']);
+        Assert::same(false, $json['checks']['legacy_invoice_cutover_consistent']);
         Assert::same('technical_preflight_only', $json['scope']);
         Assert::same(false, $json['production_authorized']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testExecutableRecognizesEnabledLegacyInvoiceCutoverGuards(): void
+    {
+        TestDatabase::fresh();
+        $result = ScriptRunner::run('scripts/go-no-go-preproduction.php', [
+            'SIF_BLOCK_LEGACY_INVOICE_MUTATIONS' => '1',
+            'SIF_UC007_QUERY_ENABLED' => '1',
+            'SIF_REDSYS_MERCHANT_KEY' => '',
+            'SIF_LEGACY_DB_DSN' => '',
+        ]);
+
+        Assert::same(1, $result['exit_code']);
+        $json = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
+        Assert::same(true, $json['checks']['legacy_invoice_mutation_guard_enabled']);
+        Assert::same(true, $json['checks']['legacy_invoice_query_protection_enabled']);
+        Assert::same(true, $json['checks']['legacy_invoice_cutover_consistent']);
+        Assert::same('NO-GO', $json['go_no_go_decision']);
     }
 
     public function testExecutableRejectsMissingExtensionTableAndProductionEnvironment(): void
@@ -63,6 +84,9 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('environment_not_production', $source);
         Assert::stringContainsString('core_preflight_script_present', $source);
+        Assert::stringContainsString('invoice_issue_preflight_present', $source);
+        Assert::stringContainsString('invoice_issue_preproduction_verifier_present', $source);
+        Assert::stringContainsString('verify-invoice-issue-preproduction.php', $source);
         Assert::stringContainsString('tests_runner_present', $source);
         Assert::stringContainsString('sif_database_connectivity', $source);
         Assert::stringContainsString('legacy_database_connectivity', $source);
@@ -85,6 +109,11 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('incident_panel_launch_secret_strong', $source);
         Assert::stringContainsString('incident_panel_circuit_present', $source);
         Assert::stringContainsString('preflight-incidents-panel.php', $source);
+        Assert::stringContainsString('legacy_invoice_mutation_guard_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_query_protection_enabled', $source);
+        Assert::stringContainsString('legacy_invoice_cutover_consistent', $source);
+        Assert::stringContainsString('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS', $source);
+        Assert::stringContainsString('SIF_UC007_QUERY_ENABLED', $source);
         Assert::stringContainsString('manual_payment_circuit_present', $source);
         Assert::stringContainsString('manual_installment_circuit_present', $source);
         Assert::stringContainsString('manual_rectification_circuit_present', $source);
@@ -104,6 +133,7 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('giftPayCallbackIsRetired', $source);
         Assert::stringContainsString('redsys_gift_aeat_configured', $source);
         Assert::stringContainsString('GiftAeatInvoicePayloadEnricher.php', $source);
+        Assert::stringContainsString('GiftPurchaseCommercialStager.php', $source);
         Assert::stringContainsString('RedsysGiftPaymentIntentService.php', $source);
         Assert::stringContainsString('RedsysGiftPaymentStatusService.php', $source);
         Assert::stringContainsString('GiftPaymentNotificationService.php', $source);
@@ -112,15 +142,37 @@ final class GoNoGoPreproductionScriptTest
         Assert::stringContainsString('verify-redsys-gift-preproduction.php', $source);
         Assert::stringContainsString('redsys_course_circuit_present', $source);
         Assert::stringContainsString('redsys_pack_circuit_present', $source);
+        Assert::stringContainsString('PackPaymentCommercialStager.php', $source);
+        Assert::stringContainsString('RedsysPackPaymentIntentService.php', $source);
         Assert::stringContainsString('verify-redsys-pack-preproduction.php', $source);
         Assert::stringContainsString('verify-redsys-pack-evidence.php', $source);
         Assert::stringContainsString('credit_balance_circuit_present', $source);
         Assert::stringContainsString('manual_refund_circuit_present', $source);
         Assert::stringContainsString('redsys_usoc_circuit_present', $source);
+        Assert::stringContainsString('LegacyUsocPriceSnapshotResolver.php', $source);
+        Assert::stringContainsString('RedsysCoursePaymentIntentService.php', $source);
+        Assert::stringContainsString('public/api/redsys/course-intent.php', $source);
         Assert::stringContainsString('usoc_entity_circuit_present', $source);
+        Assert::stringContainsString('UsocCommercialStager.php', $source);
         Assert::stringContainsString('redsys_group_circuit_present', $source);
+        Assert::stringContainsString('GroupInvoiceCommercialStager.php', $source);
+        Assert::stringContainsString('RedsysGroupPaymentIntentService.php', $source);
+        Assert::stringContainsString('public/api/redsys/group-intent.php', $source);
+        Assert::stringContainsString('verify-redsys-group-preproduction.php', $source);
+        Assert::stringContainsString('redsys_group_cutover_enabled', $source);
+        Assert::stringContainsString('redsys_group_legacy_drain_confirmed', $source);
+        Assert::stringContainsString('redsys_group_cutover_and_drain_consistent', $source);
+        Assert::stringContainsString('redsys_group_pay_legacy_callback_retired', $source);
+        Assert::stringContainsString('groupLegacyCallbackRetired', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_CUTOVER_ENABLED', $source);
+        Assert::stringContainsString('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED', $source);
         Assert::stringContainsString('manual_group_circuit_present', $source);
         Assert::stringContainsString('claim_payment_circuit_present', $source);
+        Assert::stringContainsString('bank_receipt_reconciliation_circuit_present', $source);
+        Assert::stringContainsString('BankReceiptPaymentService.php', $source);
+        Assert::stringContainsString('public/api/payments/bank-receipt.php', $source);
+        Assert::stringContainsString('preflight-bank-receipt.php', $source);
+        Assert::stringContainsString('payment_external_receipt_claim', $source);
         Assert::stringContainsString('redsys_async_circuit_present', $source);
         Assert::stringContainsString('redsys_payment_intent_table', $source);
         Assert::stringContainsString('redsys_callback_queue_table', $source);

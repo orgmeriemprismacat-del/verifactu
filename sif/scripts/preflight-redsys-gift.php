@@ -117,6 +117,9 @@ $checks = [
     'redsys_payment_intent_table' => false,
     'redsys_callback_queue_table' => false,
     'commercial_operation_table' => false,
+    'commercial_operation_party_table' => false,
+    'commercial_operation_line_table' => false,
+    'operation_line_invoice_link_table' => false,
     'commercial_entitlement_table' => false,
     'commercial_entitlement_event_table' => false,
     'callback_endpoint_present' => is_file($root . '/public/api/redsys/callback.php'),
@@ -127,6 +130,9 @@ $checks = [
     ),
     'worker_script_present' => is_file($root . '/scripts/process-redsys-callback-queue.php'),
     'gift_intent_service_present' => is_file($root . '/src/Service/RedsysGiftPaymentIntentService.php'),
+    'gift_commercial_stager_present' => is_file(
+        $root . '/src/Service/GiftPurchaseCommercialStager.php'
+    ),
     'gift_entitlement_service_present' => is_file($root . '/src/Service/GiftEntitlementIssuerService.php'),
     'gift_aeat_enricher_present' => is_file($root . '/src/Service/GiftAeatInvoicePayloadEnricher.php'),
     'fiscal_chain_state_seeded' => false,
@@ -150,6 +156,18 @@ try {
     $checks['redsys_payment_intent_table'] = tableExists($sifDb, 'redsys_payment_intent');
     $checks['redsys_callback_queue_table'] = tableExists($sifDb, 'redsys_callback_queue');
     $checks['commercial_operation_table'] = tableExists($sifDb, 'commercial_operation');
+    $checks['commercial_operation_party_table'] = tableExists(
+        $sifDb,
+        'commercial_operation_party'
+    );
+    $checks['commercial_operation_line_table'] = tableExists(
+        $sifDb,
+        'commercial_operation_line'
+    );
+    $checks['operation_line_invoice_link_table'] = tableExists(
+        $sifDb,
+        'operation_line_invoice_link'
+    );
     $checks['commercial_entitlement_table'] = tableExists($sifDb, 'commercial_entitlement');
     $checks['commercial_entitlement_event_table'] = tableExists($sifDb, 'commercial_entitlement_event');
     $checks['fiscal_chain_state_seeded'] = rowExists(

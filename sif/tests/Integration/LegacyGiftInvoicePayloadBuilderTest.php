@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -48,6 +49,27 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('REGAL-77', $payload['gift']['code']);
         Assert::same('Compradora Regal', $payload['gift']['buyer_name']);
         Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
+    }
+
+    public function testCarriesGiftCommercialOperationAndLineReferences(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['operation'] = [
+            'uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'line_uuid' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        ];
+
+        $payload = (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+
+        Assert::same(
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            $payload['uuid_operation']
+        );
+        Assert::same(
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+            $payload['lines'][0]['uuid_operation_line']
+        );
+        Assert::same(77, $payload['lines'][0]['source_id']);
     }
 
     public function testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment(): void
@@ -162,6 +184,20 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::throws(SifException::class, function () use ($snapshot): void {
             (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
         }, 422);
+    }
+
+    public function testGiftAcademicYearCannotSelectFiscalSequenceYear(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['ANY'] = 2025;
+
+        $builder = new LegacyGiftInvoicePayloadBuilder(
+            null,
+            new FiscalYearResolver(new \DateTimeImmutable('2027-04-01T09:00:00+02:00'))
+        );
+        $payload = $builder->build($snapshot);
+
+        Assert::same(2027, $payload['year']);
     }
 
     private function giftSnapshot(): array

@@ -14,11 +14,14 @@ final class AeatPreflight
 {
     public function check(array $config): array
     {
-        $mode = strtolower(trim((string) ($config['transport_mode'] ?? '')));
+        $mode = strtolower(trim((string) ($config['mode'] ?? 'disabled')));
         $endpoint = trim((string) ($config['endpoint'] ?? ''));
         $runtimeEnvironment = trim((string) ($config['runtime_environment'] ?? getenv('SIF_ENV') ?: ''));
 
         $checks = [
+            'aeat_mode_valid' => in_array($mode, ['test', 'production'], true),
+            'aeat_mode_test' => $mode === 'test',
+            'aeat_mode_production' => $mode === 'production',
             'soap_extension' => extension_loaded('soap'),
             'curl_extension' => extension_loaded('curl'),
             'dom_extension' => extension_loaded('dom'),
@@ -32,7 +35,6 @@ final class AeatPreflight
             'system_id_present' => $this->hasValue($config['system_id'] ?? null),
             'system_version_present' => $this->hasValue($config['system_version'] ?? null),
             'installation_id_present' => $this->hasValue($config['installation_id'] ?? null),
-            'transport_mode_valid' => in_array($mode, ['test', 'production'], true),
             'test_endpoint_allowed' => $endpoint === SoapTransport::TEST_ENDPOINT,
             'production_endpoint_allowed' => $endpoint === SoapTransport::PRODUCTION_ENDPOINT,
             'endpoint_allowed_for_mode' => ($mode === 'test' && $endpoint === SoapTransport::TEST_ENDPOINT)
@@ -95,6 +97,8 @@ final class AeatPreflight
                 'xsd_readable',
                 'test_endpoint_allowed',
                 'production_endpoint_allowed',
+                'aeat_mode_test',
+                'aeat_mode_production',
             ], true)) {
                 continue;
             }

@@ -3,19 +3,25 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationLineRepository;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysInvoicePayloadBuilder
 {
+    private CommercialOperationLineRepository $commercialOperationLines;
+
     public function __construct(
         private RedsysNotificationRepository $notifications,
         private ?RedsysPaymentIntentRepository $intents = null,
-        private ?CommercialOperationRepository $commercialOperations = null
+        private ?CommercialOperationRepository $commercialOperations = null,
+        ?CommercialOperationLineRepository $commercialOperationLines = null
     ) {
         $this->intents ??= new RedsysPaymentIntentRepository();
         $this->commercialOperations ??= new CommercialOperationRepository();
+        $this->commercialOperationLines = $commercialOperationLines
+            ?? new CommercialOperationLineRepository();
     }
 
     public function buildFromValidatedNotification(\PDO $db, string $dsOrder, array $invoicePayload): array
@@ -52,7 +58,22 @@ final class RedsysInvoicePayloadBuilder
             return $payload;
         }
 
-        $payload['uuid_operation'] = (string) $operation['UUID_OPERATION'];
+        $uuidOperation = (string) $operation['UUID_OPERATION'];
+        $payload['uuid_operation'] = $uuidOperation;
+
+        // Single-line commercial operations can be materialised without
+        // guessing. Multi-line products (PACK/GRUP) must carry explicit
+        // line UUIDs from their own authoritative staging.
+        if (count((array) ($payload['lines'] ?? [])) === 1) {
+            $operationLine = $this->commercialOperationLines->findByOperationAndOrder(
+                $db,
+                $uuidOperation,
+                1
+            );
+            if ($operationLine !== null) {
+                $payload['lines'][0]['uuid_operation_line'] = (string) $operationLine['UUID_LINE'];
+            }
+        }
 
         return $payload;
     }

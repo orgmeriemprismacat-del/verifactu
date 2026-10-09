@@ -1,0 +1,226 @@
+@font-face
+{
+  font-family: 'Gobold CUTS';
+    src: url('../../fonts/Gobold_CUTS.otf'); /* Para Internet Explorer */
+    src: local('Gobold CUTS'), /* Para el resto de navegadores */
+         url('../../fonts/Gobold_CUTS.otf') format('opentype');
+}
+
+@font-face
+{
+	font-family: 'SignPainter';
+    src: url('../../fonts/SignPainter-HouseScript-Regular.otf'); /* Para Internet Explorer */
+    src: local('SignPainter'), /* Para el resto de navegadores */
+         url('../../fonts/SignPainter-HouseScript-Regular.ttf') format('truetype');
+}
+
+@font-face
+{
+	font-family: 'Gobold Bold';
+    src: url('../../fonts/Gobold_Bold.otf'); /* Para Internet Explorer */
+    src: local('Gobold Bold'), /* Para el resto de navegadores */
+         url('../../fonts/Gobold_Bold.otf') format('opentype');
+}
+
+.vale
+{
+	background-image:url(../img/valmailnadal.jpg);
+	background-repeat:no-repeat;
+	background-position:top;
+	margin:0 auto;
+	height:716px;
+	width:800px;
+}
+
+#divnom
+{
+	text-align: center;
+	padding-top: 30px;
+	font-family: Gobold CUTS, Myriad Pro, Arial, Verdana;
+	text-transform: uppercase;
+	font-size:29px;
+}
+
+#divdedicatoria
+{
+	width: 329px;
+	height: 177px;
+	margin-top: 70px;
+	margin-left: 36px;
+	padding: 10px 20px;
+	text-align: center;
+	vertical-align:middle;
+	font-family: SignPainter, Myriad Pro, Arial, Verdana;
+	font-size:25px;
+	display: table;
+	float:left;
+}
+
+#divdedicatoria2
+{
+  	display: table-cell;
+	vertical-align: middle;
+}
+
+#divcodi
+{
+	float:left;
+	margin-left: 122px;
+	margin-top: 153px;
+	font-family: Gobold Bold, Myriad Pro, Arial, Verdana;
+	font-size:17px;
+	text-align:center;
+	width: 113px;
+	height: 26px;
+}
+
+#divcurs
+{
+	float: left;
+	width: 344px;
+	height: 47px;
+	margin-top: 33px;
+	font-family: Gobold CUTS, Myriad Pro, Arial, Verdana;
+	text-align:center;
+	display:table;
+}
+
+#divcurs2
+{
+  	display: table-cell;
+	vertical-align: middle;
+	text-transform: uppercase;
+}
+
+
+/* versi� 1 */
+
+.versio1_vale
+{
+	background-image:url(../img/valmailnadal.jpg);
+	background-repeat:no-repeat;
+	background-position:top;
+	margin:0 auto;
+	height:716px;
+	width:800px;
+}
+
+.versio1_nom
+{
+	color: #5a669f;
+}
+
+.versio1_dedicatoria
+{
+	color: #5a669f;
+}
+
+.versio1_codi
+{
+	color: #ffffff;
+
+}
+
+.versio1_curs
+{
+	color: #c3355d;
+}
+
+
+/* versi� 2 */
+
+/*.versio2_vale
+{
+	background-image:url(../img/valmail.jpg);
+	background-repeat:no-repeat;
+	background-position:center;
+	margin:0 auto;
+	height:716px;
+	width:800px;
+}
+
+.versio2_nom
+{
+	color: #5a669f;
+}
+
+.versio2_dedicatoria
+{
+	color: #5a669f;
+}
+
+.versio2_codi
+{
+	color: #ffffff;
+}
+
+.versio2_curs
+{
+	color: #c3355d;
+}*/
+
+
+/* versi� 2 Nadal */
+
+.versio2_vale
+{
+	background-image:url(../img/valmailnadal.jpg);
+	background-repeat:no-repeat;
+	background-position:center;
+	margin:0 auto;
+	height:716px;
+	width:800px;
+}
+
+.versio2_nom
+{
+	color: #ac323a;
+}
+
+.versio2_dedicatoria
+{
+	color: #457982;
+}
+
+.versio2_codi
+{
+	color: #457982;
+}
+
+.versio2_curs
+{
+	color: #457982;
+}
+
+
+/* versi� 3 */
+
+.versio3_vale
+{
+	background-image:url(../img/valmailnadal.jpg);
+	background-repeat:no-repeat;
+	background-position:bottom;
+	margin:0 auto;
+	height:716px;
+	width:800px;
+}
+
+.versio3_nom
+{
+	color: #5a669f;
+}
+
+.versio3_dedicatoria
+{
+	color: #5a669f;
+}
+
+.versio3_codi
+{
+	color: #ffffff;
+}
+
+.versio3_curs
+{
+	color: #16954e;
+}

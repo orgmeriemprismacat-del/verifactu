@@ -1,0 +1,337 @@
+<?php
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+
+final class RedsysPackPaymentIntentService
+{
+    private PackPaymentCommercialStager $commercialStager;
+    private RedsysPaymentIntentRepository $intentRecords;
+    private RedsysNotificationRepository $notifications;
+
+    public function __construct(
+        private RedsysPaymentIntentService $intents,
+        ?PackPaymentCommercialStager $commercialStager = null,
+        ?RedsysPaymentIntentRepository $intentRecords = null,
+        ?RedsysNotificationRepository $notifications = null
+    ) {
+        $this->commercialStager = $commercialStager
+            ?? new PackPaymentCommercialStager(new UuidGenerator());
+        $this->intentRecords = $intentRecords ?? new RedsysPaymentIntentRepository();
+        $this->notifications = $notifications ?? new RedsysNotificationRepository();
+    }
+
+    public function create(\PDO $db, array $input): array
+    {
+        $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
+        if ($sourceType !== 'PACK') {
+            throw SifException::validation('PACK payment intent requires source_type PACK');
+        }
+
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'PACK IDPAG');
+        $expectedAmount = $this->positiveMoney(
+            $input['expected_amount'] ?? null,
+            'PACK expected amount'
+        );
+        $currency = strtoupper(trim((string) ($input['currency'] ?? 'EUR')));
+        if ($currency !== 'EUR') {
+            throw SifException::validation('PACK payment intent currency must be EUR');
+        }
+        $terminal = trim((string) ($input['terminal'] ?? ''));
+        if (!preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+            throw SifException::validation('Invalid PACK Redsys terminal');
+        }
+
+        $snapshot = $input['snapshot'] ?? null;
+        if (!is_array($snapshot) || $snapshot === []) {
+            throw SifException::validation('PACK payment intent snapshot is required');
+        }
+        $pack = $snapshot['pack'] ?? null;
+        if (!is_array($pack)) {
+            throw SifException::validation('PACK snapshot requires pack metadata');
+        }
+        $packId = $this->positiveInt(
+            $pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null,
+            'pack.ID_PACK'
+        );
+        $sourceId = trim((string) ($input['source_id'] ?? ''));
+        if ($sourceId !== (string) $packId) {
+            throw SifException::conflict('PACK source ID does not match authoritative snapshot');
+        }
+
+        $createdBy = trim((string) ($input['created_by'] ?? ''));
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $staged = $this->commercialStager->stage(
+                $db,
+                $snapshot,
+                $idpag,
+                $expectedAmount,
+                $createdBy
+            );
+
+            $snapshot = $this->withCommercialReferences(
+                $snapshot,
+                (string) $staged['uuid_operation'],
+                (array) $staged['line_uuids_by_ordinal']
+            );
+
+            if ($staged['uuid_intent'] !== null) {
+                $existing = $this->intentRecords->findByUuid(
+                    $db,
+                    (string) $staged['uuid_intent'],
+                    true
+                );
+                $result = $this->existingIntentResult(
+                    $db,
+                    $existing,
+                    $input,
+                    $idpag,
+                    $packId,
+                    $expectedAmount,
+                    $terminal,
+                    $snapshot,
+                    $staged
+                );
+
+                if ($ownsTransaction) {
+                    $db->commit();
+                }
+
+                return $result;
+            }
+
+            $intentInput = $input;
+            $intentInput['idpag'] = $idpag;
+            $intentInput['source_type'] = 'PACK';
+            $intentInput['source_id'] = (string) $packId;
+            $intentInput['expected_amount'] = $expectedAmount;
+            $intentInput['currency'] = 'EUR';
+            $intentInput['terminal'] = $terminal;
+            $intentInput['snapshot'] = $snapshot;
+            $intentInput['created_by'] = $createdBy;
+
+            $intent = $this->intents->create($db, $intentInput);
+            $this->commercialStager->attachIntent(
+                $db,
+                (string) $staged['uuid_operation'],
+                (string) $intent['uuid_intent']
+            );
+
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+
+            return $intent + [
+                'uuid_operation' => (string) $staged['uuid_operation'],
+                'operation_line_uuids' => array_values(
+                    (array) $staged['line_uuids_by_ordinal']
+                ),
+            ];
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    private function existingIntentResult(
+        \PDO $db,
+        ?array $intent,
+        array $input,
+        int $idpag,
+        int $packId,
+        string $expectedAmount,
+        string $terminal,
+        array $snapshot,
+        array $staged
+    ): array {
+        if ($intent === null) {
+            throw SifException::conflict(
+                'PACK commercial operation references a missing Redsys intent'
+            );
+        }
+
+        $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
+            && (string) ($intent['SOURCE_TYPE'] ?? '') === 'PACK'
+            && (string) ($intent['SOURCE_ID'] ?? '') === (string) $packId
+            && $this->moneyEquals($intent['EXPECTED_AMOUNT'] ?? null, $expectedAmount)
+            && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
+            && (string) ($intent['TERMINAL'] ?? '') === $terminal
+            && $this->canonicalSnapshot((string) ($intent['SNAPSHOT_JSON'] ?? ''))
+                === $this->canonicalSnapshot($snapshot);
+
+        if (!$matches) {
+            throw SifException::conflict(
+                'Existing Redsys intent conflicts with staged PACK purchase'
+            );
+        }
+
+        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
+        if ($dsOrder === '') {
+            throw SifException::conflict('Staged PACK intent has no DS_ORDER');
+        }
+
+        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        if ($notification !== null) {
+            throw SifException::conflict(
+                'PACK purchase already has a Redsys callback and requires reconciliation'
+            );
+        }
+
+        $status = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
+        if ($status !== 'PENDING') {
+            throw SifException::conflict(
+                'PACK purchase has a non-pending Redsys intent and requires reconciliation'
+            );
+        }
+
+        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($expiresAt !== '') {
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+                throw SifException::conflict(
+                    'PACK payment intent expired and requires reconciliation before retry'
+                );
+            }
+        }
+
+        return [
+            'uuid_intent' => (string) $intent['UUID_INTENT'],
+            'ds_order' => $dsOrder,
+            'status' => (string) $intent['STATUS'],
+            'idempotency_reused' => true,
+            'idpag' => $idpag,
+            'source_type' => 'PACK',
+            'source_id' => (string) $packId,
+            'expected_amount' => $expectedAmount,
+            'currency' => 'EUR',
+            'terminal' => $terminal,
+            'uuid_operation' => (string) $staged['uuid_operation'],
+            'operation_line_uuids' => array_values(
+                (array) $staged['line_uuids_by_ordinal']
+            ),
+        ];
+    }
+
+    private function withCommercialReferences(
+        array $snapshot,
+        string $uuidOperation,
+        array $lineUuidsByOrdinal
+    ): array {
+        $snapshot['operation'] = ['uuid' => $uuidOperation];
+        $items = $snapshot['items'] ?? null;
+        if (!is_array($items)) {
+            throw SifException::validation('PACK snapshot items are required');
+        }
+
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                throw SifException::validation('Invalid PACK snapshot item');
+            }
+            $ordinal = $this->positiveInt($item['ordinal'] ?? null, 'PACK item ordinal');
+            $uuidLine = trim((string) ($lineUuidsByOrdinal[$ordinal] ?? ''));
+            if ($uuidLine === '') {
+                throw SifException::conflict(
+                    'PACK commercial operation line is missing for snapshot ordinal'
+                );
+            }
+            $snapshot['items'][$index]['operation_line_uuid'] = $uuidLine;
+        }
+
+        return $snapshot;
+    }
+
+    private function canonicalSnapshot(string|array $snapshot): string
+    {
+        if (is_string($snapshot)) {
+            $decoded = json_decode($snapshot, true);
+            if (!is_array($decoded)) {
+                throw SifException::conflict('Persisted PACK intent snapshot is invalid');
+            }
+            $snapshot = $decoded;
+        }
+
+        $json = json_encode(
+            $this->canonicalize($snapshot),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
+        if ($json === false) {
+            throw SifException::validation('PACK intent snapshot is not serializable');
+        }
+
+        return $json;
+    }
+
+    private function canonicalize(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+        if (!$this->isList($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+
+        return true;
+    }
+
+    private function positiveInt(mixed $value, string $label): int
+    {
+        $raw = trim((string) $value);
+        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return (int) $raw;
+    }
+
+    private function positiveMoney(mixed $value, string $label): string
+    {
+        $raw = trim(str_replace(',', '.', (string) $value));
+        if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    private function moneyEquals(mixed $left, mixed $right): bool
+    {
+        return is_numeric($left)
+            && is_numeric($right)
+            && number_format((float) $left, 2, '.', '')
+                === number_format((float) $right, 2, '.', '');
+    }
+}

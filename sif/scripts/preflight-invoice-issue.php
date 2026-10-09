@@ -30,6 +30,14 @@ $qualifiedEnvironment = in_array(
     true
 );
 $aeat = $config['aeat'] ?? [];
+$legacyInvoiceMutationGuardEnabled = filter_var(
+    getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$uc007QueryEnabled = filter_var(
+    getenv('SIF_UC007_QUERY_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 
 $checks = [
     'php_openssl' => extension_loaded('openssl'),
@@ -47,6 +55,12 @@ $checks = [
         || trim((string) ($aeat['system_version'] ?? '')) !== '',
     'aeat_installation_id_configured' => !$qualifiedEnvironment
         || trim((string) ($aeat['installation_id'] ?? '')) !== '',
+    'legacy_invoice_mutation_guard_enabled' => !$qualifiedEnvironment
+        || $legacyInvoiceMutationGuardEnabled,
+    'legacy_invoice_query_protection_enabled' => !$qualifiedEnvironment
+        || $uc007QueryEnabled,
+    'legacy_invoice_cutover_consistent' => !$qualifiedEnvironment
+        || ($legacyInvoiceMutationGuardEnabled && $uc007QueryEnabled),
     'sif_database_connectivity' => false,
     'internal_api_request_table' => false,
     'sif_audit_event_table' => false,

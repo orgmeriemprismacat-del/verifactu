@@ -34,12 +34,12 @@ Cada script nou hauria d'indicar entorns admesos, efectes, dependències, sortid
 
 `run-aeat-worker.php` exigeix seleccionar exactament un objectiu:
 
-- `--send-test`: només amb `SIF_ENV=preproduction` i `SIF_AEAT_TRANSPORT_MODE=test`.
-- `--send-production`: només amb `SIF_ENV=production`, mode `production` i porta de release oberta.
+- `--send-test`: amb `SIF_AEAT_MODE=test` i `SIF_ENV=development`, `test` o `preproduction`.
+- `--send-production`: només amb `SIF_ENV=production`, `SIF_AEAT_MODE=production` i porta de release oberta.
 
 No existeix fallback automàtic de TEST a PROD ni selecció per hostname. L'endpoint configurat ha de coincidir exactament amb el canònic del mode.
 
-Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortida inclou `transport_mode` i `production_release_gate_ready`, però no exposa el path del fitxer privat, contrasenyes ni contingut del certificat.
+Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortida inclou el mode AEAT actiu i `production_release_gate_ready`, però no exposa el path del fitxer privat, contrasenyes ni contingut del certificat.
 
 La porta productiva és deliberadament doble: el script worker valida l'autorització i `SoapTransport` la revalida. Un preflight verd, per si sol, no obre producció.
 

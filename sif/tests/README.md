@@ -149,3 +149,39 @@ i conservar un manifest/evidència nou.
 absent i les taules legacy `inscripcions`, `curs`, `regal` i `respGrups` absents.
 Les proves AEAT fan servir dobles de transport; no s'ha enviat res a serveis
 externs. La validació local no substitueix les portes de producció.
+
+
+## Comprovació consolidada després dels merges del 08/10/2026
+
+GitHub Actions no està disponible. El commit actual de main requereix evidència nova:
+les execucions històriques no certifiquen els canvis recents.
+
+Validador estàtic (no connecta a la BD):
+
+```powershell
+./sif/var/runtime/php/php.exe sif/scripts/validate-consolidated-main.php
+```
+
+Amb les dades locals exclusivament de prova configurades a `sif/var/test-env.json`,
+el validador complet utilitza el helper Windows existent:
+
+```powershell
+./sif/scripts/local-test.ps1 -Action ValidateConsolidated
+```
+
+Aquest segon comandament executa la suite general, que reinicialitza
+la BD local de proves `sif_test*`. Les proteccions existents exigeixen
+`SIF_ENV=test`, localhost i el nom explícit de BD de test.
+
+El validador també invalida el resultat si es modifica algun PHP, una migració
+SQL, un exemple de configuració o el helper local mentre s'executen les proves,
+si apareix o desapareix algun d'aquests fitxers, o si canvia el commit de Git.
+Verifica que l'informe JSON s'hagi desat íntegrament, amb permisos restringits
+quan el sistema de fitxers ho permet. Un resultat invalidat **no acredita**
+la versió analitzada, encara que el runner MySQL retorni codi 0.
+
+Els resultats queden a `sif/var/evidence/consolidated-*.json`
+(fora de Git), amb els hashes de les fonts, les comprovacions de sintaxi i,
+només quan s'executa la suite, el resultat dels tests de CURS, PACK, GRUP,
+REGAL i USOC. Ni una validació estàtica ni una suite local satisfactòria
+equivalen a preproducció validada o autorització de desplegament.

@@ -6,8 +6,13 @@ use Prisma\Sif\Exception\SifException;
 
 final class LegacyGiftInvoicePayloadBuilder
 {
-    public function __construct(private ?GiftAeatInvoicePayloadEnricher $aeatEnricher = null)
-    {
+    private FiscalYearResolver $fiscalYears;
+
+    public function __construct(
+        private ?GiftAeatInvoicePayloadEnricher $aeatEnricher = null,
+        ?FiscalYearResolver $fiscalYears = null
+    ) {
+        $this->fiscalYears = $fiscalYears ?? new FiscalYearResolver();
     }
 
     public function build(array $snapshot): array
@@ -21,21 +26,36 @@ final class LegacyGiftInvoicePayloadBuilder
         $amount = $this->money($this->required($gift, ['IMPORT', 'import', 'amount'], 'gift.IMPORT'));
         $code = $this->requiredString($gift, ['CODI', 'code', 'codi'], 'gift.CODI');
         $courseTitle = $this->requiredString($gift, ['NOM_CURS', 'course_title', 'nom_curs'], 'gift.NOM_CURS');
+        $line = $this->line($giftId, $courseTitle, $amount);
+        $operation = $snapshot['operation'] ?? null;
+        if (is_array($operation)) {
+            $uuidLine = trim((string) ($operation['line_uuid'] ?? ''));
+            if ($uuidLine !== '') {
+                $line['uuid_operation_line'] = $uuidLine;
+            }
+        }
 
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',
-            'year' => (int) ($gift['ANY'] ?? date('Y')),
+            'year' => $this->fiscalYears->currentIssueYear(),
             'type' => 'F1',
             'source_type' => 'REGAL',
             'source_channel' => 'REDSYS',
             'created_by' => 'legacy-gift',
             'billing' => $this->billing($gift),
             'totals' => $this->totals($amount),
-            'lines' => [$this->line($giftId, $courseTitle, $amount)],
+            'lines' => [$line],
             'relations' => [$this->relation($gift, $giftId)],
             'gift' => $this->giftMetadata($gift, $code),
         ];
+
+        if (is_array($operation)) {
+            $uuidOperation = trim((string) ($operation['uuid'] ?? ''));
+            if ($uuidOperation !== '') {
+                $payload['uuid_operation'] = $uuidOperation;
+            }
+        }
 
         if ($this->requiresOfficialAeatSnapshot()) {
             if ($this->aeatEnricher === null) {

@@ -32,6 +32,16 @@ $giftCheckoutHost = strtolower((string) (parse_url($giftCheckoutUrl, PHP_URL_HOS
 $giftCheckoutPath = rtrim((string) (parse_url($giftCheckoutUrl, PHP_URL_PATH) ?: ''), '/');
 $giftCheckoutSecret = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
 $giftIntentTtl = (int) (getenv('SIF_REDSYS_GIFT_INTENT_TTL_SECONDS') ?: 1800);
+$groupCutoverEnabled = filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+$groupLegacyDrainConfirmed = filter_var(getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+$legacyInvoiceMutationGuardEnabled = filter_var(
+    getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
+$uc007QueryEnabled = filter_var(
+    getenv('SIF_UC007_QUERY_ENABLED') ?: '0',
+    FILTER_VALIDATE_BOOLEAN
+);
 $repoRoot = dirname($baseDir);
 $checks = [
     'schema_verified' => false,
@@ -39,6 +49,10 @@ $checks = [
     'php_openssl' => extension_loaded('openssl'),
     'environment_not_production' => in_array($env, ['test', 'preproduction'], true),
     'core_preflight_script_present' => is_file($baseDir . '/scripts/preflight-sif.php'),
+    'invoice_issue_preflight_present' => is_file($baseDir . '/scripts/preflight-invoice-issue.php'),
+    'invoice_issue_preproduction_verifier_present' => is_file(
+        $baseDir . '/scripts/verify-invoice-issue-preproduction.php'
+    ),
     'tests_runner_present' => is_file($baseDir . '/tests/run-tests.php'),
     'migrations_runner_present' => is_file($baseDir . '/scripts/run-migrations.php'),
     'sif_database_configured' => (string) ($config['db']['dsn'] ?? '') !== '',
@@ -85,6 +99,10 @@ $checks = [
     'incident_internal_api_secret_strong' => strlen((string) ($config['internal_api']['secret'] ?? '')) >= 32,
     'incident_panel_launch_secret_strong' => strlen((string) ($config['panel']['launch_secret'] ?? '')) >= 32,
     'incident_panel_launch_path_exact' => (string) ($config['panel']['launch_path'] ?? '') === '/sif/incidencies/',
+    'legacy_invoice_mutation_guard_enabled' => $legacyInvoiceMutationGuardEnabled,
+    'legacy_invoice_query_protection_enabled' => $uc007QueryEnabled,
+    'legacy_invoice_cutover_consistent' =>
+        $legacyInvoiceMutationGuardEnabled && $uc007QueryEnabled,
     'sif_database_connectivity' => false,
     'legacy_database_connectivity' => false,
     'factura_table' => false,
@@ -135,6 +153,12 @@ $checks = [
         'scripts/preview-claim-payment.php',
         'scripts/process-claim-payment.php',
     ]),
+    'bank_receipt_reconciliation_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/BankReceiptPaymentService.php',
+        'public/api/payments/bank-receipt.php',
+        'scripts/preflight-bank-receipt.php',
+    ]) && trim((string) ($config['internal_api']['bank_receipt_signed_path'] ?? '')) !== ''
+       && normalizeRoles((array) ($config['payments']['reconcile_roles'] ?? [])) !== [],
     'manual_installment_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/ManualInstallmentPaymentPayloadBuilder.php',
         'src/Service/ManualInstallmentPaymentService.php',
@@ -183,6 +207,8 @@ $checks = [
         'scripts/process-credit-compensation.php',
     ]),
     'redsys_pack_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/PackPaymentCommercialStager.php',
+        'src/Service/RedsysPackPaymentIntentService.php',
         'src/Service/RedsysPackInvoiceService.php',
         'scripts/preflight-redsys-pack.php',
         'scripts/preview-redsys-pack.php',
@@ -196,7 +222,18 @@ $checks = [
         'scripts/preview-manual-pack.php',
         'scripts/process-manual-pack.php',
     ]),
+    'redsys_group_cutover_enabled' => $groupCutoverEnabled,
+    'redsys_group_legacy_drain_confirmed' => $groupLegacyDrainConfirmed,
+    'redsys_group_cutover_and_drain_consistent' =>
+        $groupCutoverEnabled && $groupLegacyDrainConfirmed,
+    'redsys_group_pay_legacy_callback_retired' =>
+        groupLegacyCallbackRetired($repoRoot . '/codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php')
+        && groupLegacyCallbackRetired($repoRoot . '/codi-drive/web-actual/realitzaPagamentGrupAutomatic.php'),
     'redsys_group_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/GroupInvoiceCommercialStager.php',
+        'src/Service/RedsysGroupPaymentIntentService.php',
+        'public/api/redsys/group-intent.php',
+        'scripts/verify-redsys-group-preproduction.php',
         'src/Repository/LegacyGroupSnapshotRepository.php',
         'src/Service/LegacyGroupInvoicePayloadBuilder.php',
         'src/Service/RedsysGroupInvoiceService.php',
@@ -221,6 +258,7 @@ $checks = [
     ]),
     'redsys_gift_circuit_present' => allFilesPresent($baseDir, [
         'src/Service/GiftAeatInvoicePayloadEnricher.php',
+        'src/Service/GiftPurchaseCommercialStager.php',
         'src/Service/GiftPaymentNotificationService.php',
         'src/Service/RedsysGiftInvoiceService.php',
         'src/Service/RedsysGiftPaymentIntentService.php',
@@ -273,12 +311,17 @@ $checks = [
             true
         ),
     'redsys_usoc_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/UsocCommercialStager.php',
+        'src/Service/LegacyUsocPriceSnapshotResolver.php',
+        'src/Service/RedsysCoursePaymentIntentService.php',
+        'public/api/redsys/course-intent.php',
         'src/Service/RedsysUsocInvoiceService.php',
         'scripts/preflight-redsys-usoc.php',
         'scripts/preview-redsys-usoc.php',
         'scripts/process-redsys-usoc.php',
     ]),
     'usoc_entity_circuit_present' => allFilesPresent($baseDir, [
+        'src/Service/UsocCommercialStager.php',
         'src/Service/UsocEntityInvoiceService.php',
         'scripts/preflight-usoc-entity.php',
         'scripts/preview-usoc-entity.php',
@@ -328,6 +371,7 @@ try {
         'fiscal_queue',
         'payment_transaction',
         'payment_allocation',
+        'payment_external_receipt_claim',
         'redsys_notifications',
         'redsys_payment_intent',
         'redsys_callback_queue',
@@ -413,6 +457,15 @@ function normalizeRoles(array $roles): array
     $result = array_keys($normalized);
     sort($result, SORT_STRING);
     return $result;
+}
+
+function groupLegacyCallbackRetired(string $path): bool
+{
+    $source = @file_get_contents($path);
+    return is_string($source)
+        && str_contains($source, 'SIF_REDSYS_GROUP_CUTOVER_ENABLED')
+        && str_contains($source, 'SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED')
+        && str_contains($source, 'http_response_code(410)');
 }
 
 function giftPayCallbackIsRetired(string $path): bool

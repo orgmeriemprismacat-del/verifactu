@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /documents/
+Disallow: /menu/
+Disallow: /proves/
+Disallow: /app/
+Disallow: /mailing/
+Disallow: /targetes-regal/
+Disallow: /comptes-anuals/
+

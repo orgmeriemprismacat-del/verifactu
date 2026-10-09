@@ -111,6 +111,14 @@ final class InvoiceRepository
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
         $issuedAt = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
+        // If this transaction spans midnight on 31 December, the year chosen
+        // before the sequence lock must not disagree with the actual issue date.
+        // Throwing here rolls back both the reserved sequence and fiscal graph.
+        if ((int) $issuedAt->format('Y') !== $year) {
+            throw SifException::validation(
+                'Fiscal year changed during issuance; retry with the new issue year'
+            );
+        }
         $fiscalSnapshot = $this->fiscalSnapshots->freeze($payload, $numVisible, $issuedAt);
         $recordPayload = $this->recordPayload(
             $payload,

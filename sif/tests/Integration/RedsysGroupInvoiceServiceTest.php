@@ -56,6 +56,14 @@ final class RedsysGroupInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(3, (int) $sifDb->query('SELECT COUNT(*) FROM fact_rels WHERE VISIBLE_ALUMNE = 0')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(3, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $sifDb->query('SELECT UUID_FACTURA FROM commercial_operation')->fetchColumn()
+        );
         Assert::same(8, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
@@ -84,6 +92,60 @@ final class RedsysGroupInvoiceServiceTest
         Assert::same('200.00', $payment['IMPORT']);
         Assert::same('ORDERGROUP950', $payment['DS_ORDER']);
         Assert::same(950, (int) $payment['IDPAG']);
+    }
+
+    public function testSecondRedsysOrderCannotCreateSecondInvoiceForSameGroup(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGroupLegacySpyPdo(array_merge(
+            $this->legacyGroupRows(),
+            $this->legacyGroupRows()
+        ));
+        $notifications = new RedsysNotificationRepository();
+        $service = $this->service($notifications, $sifDb);
+
+        foreach (['ORDERGROUP952', 'ORDERGROUP953'] as $order) {
+            $notifications->recordReceived(
+                $sifDb,
+                $order,
+                950,
+                '200.00',
+                '0000',
+                true,
+                ['source' => 'group-double-order-test'],
+                'VALIDATED'
+            );
+        }
+
+        $first = $service->issueFromValidatedNotification(
+            $sifDb,
+            $legacyDb,
+            'ORDERGROUP952'
+        );
+
+        Assert::throws(SifException::class, function () use ($service, $sifDb, $legacyDb): void {
+            $service->issueFromValidatedNotification(
+                $sifDb,
+                $legacyDb,
+                'ORDERGROUP953'
+            );
+        }, 409);
+
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $sifDb->query('SELECT UUID_FACTURA FROM commercial_operation')->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $sifDb->query(
+                'SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026'
+            )->fetchColumn()
+        );
     }
 
     public function testRejectsNonValidatedNotificationBeforeLoadingLegacySnapshot(): void
@@ -244,7 +306,7 @@ final class RedsysGroupLegacySpyStatement extends \PDOStatement
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->isList($this->row)) {
             return array_shift($this->row) ?: false;
         }
 
@@ -256,7 +318,7 @@ final class RedsysGroupLegacySpyStatement extends \PDOStatement
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
-        if (is_array($this->row) && array_is_list($this->row)) {
+        if (is_array($this->row) && $this->isList($this->row)) {
             return $this->row;
         }
 
@@ -265,5 +327,17 @@ final class RedsysGroupLegacySpyStatement extends \PDOStatement
         }
 
         return [];
+    }    private function isList(array $value): bool
+    {
+        $expected = 0;
+        foreach (array_keys($value) as $key) {
+            if ($key !== $expected) {
+                return false;
+            }
+            $expected++;
+        }
+
+        return true;
     }
+
 }

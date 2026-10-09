@@ -20,7 +20,7 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('DUE_QUEUE_THRESHOLD', $source);
         Assert::stringContainsString('STALE_WORKER_LOCK', $source);
         Assert::stringContainsString('production_release_gate_ready', $source);
-        Assert::stringContainsString('transport_mode', $source);
+        Assert::stringContainsString('aeat_mode', $source);
         Assert::stringContainsString('new InvoiceTypeCoverageAuditService()', $source);
         Assert::stringContainsString('invoice_type_scope', $source);
         Assert::stringContainsString('DEC-AEAT-F3-2026-10-04', $source);
@@ -30,6 +30,24 @@ final class AeatWorkerPreflightScriptTest
             if (str_contains($source, $forbidden)) {
                 Assert::fail('AEAT preflight must not send or process fiscal records: ' . $forbidden);
             }
+        }
+    }
+
+    public function testWorkerSeparatesApplicationEnvironmentFromAeatMode(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/scripts/run-aeat-worker.php');
+        if ($source === false) {
+            Assert::fail('Could not read AEAT worker script');
+        }
+
+        Assert::stringContainsString("SIF_AEAT_MODE=test", $source);
+        Assert::stringContainsString("'development', 'test', 'preproduction'", $source);
+        Assert::stringContainsString("--send-test", $source);
+        Assert::stringContainsString("SIF_AEAT_MODE=production", $source);
+        Assert::stringContainsString("--send-production", $source);
+
+        if (str_contains($source, "getenv('SIF_ENV') !== 'preproduction'")) {
+            Assert::fail('AEAT test sending must not require the application environment to be preproduction');
         }
     }
 }

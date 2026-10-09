@@ -13,8 +13,14 @@ use Prisma\Sif\Aeat\{
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\AeatPreflight;
 
+$config = require dirname(__DIR__) . '/config/sif.php';
+$aeat = $config['aeat'] ?? [];
+$appEnvironment = strtolower(trim((string) ($config['env'] ?? '')));
+$mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
+$allowedTestEnvironments = ['development', 'test', 'preproduction'];
+
 if (PHP_SAPI !== 'cli') {
-    fwrite(STDERR, "AEAT worker can only run from CLI.\n");
+    fwrite(STDERR, "AEAT worker requires CLI.\n");
     exit(1);
 }
 
@@ -28,47 +34,46 @@ if ($sendTest === $sendProduction) {
     exit(1);
 }
 
+$releaseGate = null;
+
+if ($sendTest) {
+    if ($mode !== 'test' || !in_array($appEnvironment, $allowedTestEnvironments, true)) {
+        fwrite(
+            STDERR,
+            "AEAT TEST requires SIF_AEAT_MODE=test and SIF_ENV=development|test|preproduction.\n"
+        );
+        exit(1);
+    }
+    $expectedEndpoint = SoapTransport::TEST_ENDPOINT;
+} else {
+    if ($mode !== 'production' || $appEnvironment !== 'production') {
+        fwrite(
+            STDERR,
+            "AEAT production requires SIF_AEAT_MODE=production and SIF_ENV=production.\n"
+        );
+        exit(1);
+    }
+    $expectedEndpoint = SoapTransport::PRODUCTION_ENDPOINT;
+    $releaseGate = AeatReleaseGate::fromConfig($aeat, $appEnvironment);
+    $releaseGate->assertProductionAllowed($expectedEndpoint);
+}
+
+$configuredEndpoint = trim((string) ($aeat['endpoint'] ?? ''));
+if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEndpoint)) {
+    fwrite(STDERR, "Configured AEAT endpoint does not match selected AEAT mode.\n");
+    exit(1);
+}
+
+$aeat['runtime_environment'] = $appEnvironment;
+$preflight = (new AeatPreflight())->check($aeat);
+if (($preflight['ready'] ?? false) !== true) {
+    fwrite(STDERR, "AEAT preflight is not ready; no record was sent.\n");
+    exit(1);
+}
+
 try {
-    $config = require dirname(__DIR__) . '/config/sif.php';
-    $aeat = $config['aeat'];
-    $runtimeEnvironment = strtolower(trim((string) ($config['env'] ?? 'local')));
-    $mode = strtolower(trim((string) ($aeat['transport_mode'] ?? '')));
-    $releaseGate = null;
-
-    if ($sendTest) {
-        if ($runtimeEnvironment !== 'preproduction' || $mode !== 'test') {
-            throw new \RuntimeException(
-                'AEAT TEST requires SIF_ENV=preproduction and SIF_AEAT_TRANSPORT_MODE=test.'
-            );
-        }
-        $expectedEndpoint = SoapTransport::TEST_ENDPOINT;
-    } else {
-        if ($runtimeEnvironment !== 'production' || $mode !== 'production') {
-            throw new \RuntimeException(
-                'AEAT PROD requires SIF_ENV=production and SIF_AEAT_TRANSPORT_MODE=production.'
-            );
-        }
-        $expectedEndpoint = SoapTransport::PRODUCTION_ENDPOINT;
-        $releaseGate = AeatReleaseGate::fromConfig($aeat, $runtimeEnvironment);
-        // Worker boundary check. SoapTransport repeats the same gate check so a
-        // direct transport construction cannot bypass release authorization.
-        $releaseGate->assertProductionAllowed($expectedEndpoint);
-    }
-
-    $configuredEndpoint = trim((string) ($aeat['endpoint'] ?? ''));
-    if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEndpoint)) {
-        throw new \RuntimeException('Configured AEAT endpoint does not match selected transport mode.');
-    }
-
-    $aeat['runtime_environment'] = $runtimeEnvironment;
-    $preflight = (new AeatPreflight())->check($aeat);
-    if (($preflight['ready'] ?? false) !== true) {
-        throw new \RuntimeException('AEAT worker preflight is not ready for the selected transport mode.');
-    }
-
-    $transport = new SoapTransport(
-        new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
-        new EvidenceStore(getenv('SIF_AEAT_EVIDENCE_DIR') ?: ''),
+    $transport = new SoapTransport(new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
+        new EvidenceStore((string) ($aeat['evidence_directory'] ?? '')),
         $expectedEndpoint,
         getenv('SIF_AEAT_CA_FILE') ?: null,
         $releaseGate
@@ -81,7 +86,7 @@ try {
         $aeat['max_retry_seconds']
     );
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
-    $result['transport_mode'] = $mode;
+    $result['aeat_mode'] = $mode;
     if ($mode === 'production' && $releaseGate !== null) {
         $result['release_id'] = $releaseGate->releaseId();
     }
