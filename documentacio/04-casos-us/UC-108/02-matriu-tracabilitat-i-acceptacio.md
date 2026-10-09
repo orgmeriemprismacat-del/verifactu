@@ -89,3 +89,14 @@ La comparació detallada ORIGINAL / còpia desenvolupada / candidat està a `04-
 | TAS-03F notificació | MailSMTPComvive, classe compartida | SMTP + mailing/UC-125, outbox FINAL | sense SMTP ni rollback reals | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
 
 Detall de dependències, SHA i gates a 05-frontera-backend-post-2026-10-09.md. El parser no incorpora HTML, PHP de pàgina, ruta o endpoint a producció.
+
+
+## 7. Matriu incremental B04 — transacció desenvolupada però desconnectada (09/10/2026)
+
+| Acció | Implementat a web/ | BD i dependències | Provat | Verificat / desplegat |
+|---|---|---|---|---|
+| TAS-03E serialització persona+tastet | `Uc108AtomicEnrollment::lockName`, `run` | `ConnexioBBDDSTMT` preexistent: GET_LOCK, BEGIN, COMMIT, ROLLBACK, RELEASE_LOCK | 22/22 fake tests, PHP lint OK, SHA font `20ef20a1ddde1070ab98d99ab3a5651b93602fc1` | Només unitat; **MySQL/HTTP/producció NO** |
+| TAS-03E dedupe autoritatiu | Callback futur dins de `run` | índex/lock amb altres writers, `inscripcions_reptes` i semàntica `INSC_CURS` | No | PENDENT |
+| TAS-03F notificació exactament una vegada | Outbox en TX pendent | `mailing`, `UC-125`, SMTP | No | PENDENT |
+
+Proves dirigides: `web/tests/uc108_atomic_enrollment_test.php` (blob `b222b2b3a45b8e392ebddfca8e153caeeeba0fd0`), runner `web/tests/run_uc108_backend_boundary_checks.sh` actualitzat. Detall: fitxa `06-frontera-transaccional-i-proves-2026-10-09.md`. **No declarar B04 resolt** sense la implementació SQL i prova de concurrència real.

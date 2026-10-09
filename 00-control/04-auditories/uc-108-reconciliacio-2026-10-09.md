@@ -46,3 +46,8 @@ Branca `audit/uc-108-frontend-transport-2026-10-09` (base `49c688706daf7c02f6019
 Branca audit/uc-108-backend-boundary-2026-10-09, base main@c34e0aa4afe36370a044c60d92cbc1fdad0aa322. Fitxers exclusius UC-108 nous: web/Uc108SubmissionBoundary.php (blob e0bf4d1b186233d053764cafd531662031be7437), web/tests/uc108_submission_boundary_test.php (blob 902bb743231363d80f51e7abdd60296465610e47), web/tests/run_uc108_backend_boundary_checks.sh i documentacio/04-casos-us/UC-108/05-frontera-backend-post-2026-10-09.md. PHP 8.4: 21/21 assercions i lints correctes sobre els bytes SHA. Sense cap codi endpoint nou, ni còpies històriques o nucli SIF modificats.
 
 Nova evidència revisada de main: ConnexioBBDDSTMT ja inclou transaccions i named locks, però el handler legacy no inicialitza la seva connexió; buscarPagina() té connexió pròpia. El codi continua B01/B03/B04/B05 NO-GO, sense schema MySQL, SMTP, Moodle, GET/POST HTTP o CI. No confondre unitat pura amb desplegament.
+
+
+## Tall transaccional aïllat — 09/10/2026
+
+Branca `audit/uc-108-atomic-enrollment-2026-10-09` sobre `main@2235b2d2f86e6960253caf463a55180f4eaeddea`. Nou `web/Uc108AtomicEnrollment.php`, blob exacte `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`; test `web/tests/uc108_atomic_enrollment_test.php`, blob `b222b2b3a45b8e392ebddfca8e153caeeeba0fd0`. PHP 8.4 local: lints 2/2 i 22/22 proves de fake DB, inclou errors a lock, begin, callback, commit i rollback. Runner canònic backend ampliat; no execució conjunta acreditada. Documentació i UML `documentacio/04-casos-us/UC-108/06-frontera-transaccional-i-proves-2026-10-09.md`. **No** s'ha canviat handler, original/, codi-drive/, sif/ ni component compartit. B04 segueix NO-GO fins a DDL MySQL + adapter + prova concurrència, com B01/B03/B05 i outbox.
