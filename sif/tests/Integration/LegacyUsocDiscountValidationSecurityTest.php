@@ -6,6 +6,35 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class LegacyUsocDiscountValidationSecurityTest
 {
+    /**
+     * Static boundary contract: a previously applied active USOC validation
+     * must reconcile the durable SIF state before the UI receives success.
+     * This does not replace a multi-connection MySQL/race integration test.
+     */
+    public function testAlreadyAppliedActiveUsocCannotSkipSifReconciliation(): void
+    {
+        $endpoint = file_get_contents(
+            dirname(__DIR__, 3) . '/codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php'
+        );
+        if (!is_string($endpoint)) {
+            Assert::fail('Could not read UC-020 validation endpoint');
+        }
+
+        $alreadyBranch = strpos($endpoint, 'if ($currentValidDesc === $desiredValidDesc)');
+        $usocGuard = strpos($endpoint, 'if ($isUsoc)', $alreadyBranch === false ? 0 : $alreadyBranch);
+        $begin = strpos($endpoint, 'beginValidationDecision(', $usocGuard === false ? 0 : $usocGuard);
+        $committed = strpos($endpoint, "!== 'COMMITTED'", $begin === false ? 0 : $begin);
+        $success = strpos($endpoint, "'ALREADY_APPLIED'", $alreadyBranch === false ? 0 : $alreadyBranch);
+
+        Assert::same(true, $alreadyBranch !== false);
+        Assert::same(true, $usocGuard !== false && $usocGuard > $alreadyBranch);
+        Assert::same(true, $begin !== false && $begin > $usocGuard);
+        Assert::same(true, $committed !== false && $committed > $begin);
+        Assert::same(true, $success !== false && $success > $committed);
+        Assert::stringContainsString('($alreadyDecision[\'tracked\'] ?? false) !== true', $endpoint);
+        Assert::stringContainsString('($alreadyDecision[\'should_apply_legacy\'] ?? true) !== false', $endpoint);
+    }
+
     public function testLegacyDiscountValidationUsesPostCsrfAndEditPermission(): void
     {
         $root = dirname(__DIR__, 3);
