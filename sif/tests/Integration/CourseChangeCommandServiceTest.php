@@ -269,6 +269,154 @@ final class CourseChangeCommandServiceTest
         );
     }
 
+    public function testEconomicRequiresPersistedTargetReservationAndRejectsRetarget(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->seedLegacyEnrollmentFunds($db, 42, '40.00');
+
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(42, 'A', 'B', '100.00', '120.00', '40.00');
+        $preview = $service->preview($actor, $input);
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-REQUIRE-RESERVED-TARGET',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Verify immutable target reservation',
+        ]));
+        Assert::same('ECONOMIC_PENDING', $confirmed['status']);
+        Assert::same(null, $confirmed['target_enrollment_id']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 99,
+                ]);
+            },
+            409
+        );
+
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'INTERNAL_TRANSFER'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            '40.00',
+            (new EnrollmentFundMovementRepository(new UuidGenerator()))
+                ->availableAmountForInscription($db, 42)
+        );
+
+        foreach ([
+            [
+                'source_enrollment_id' => 41,
+                'target_course' => 'B',
+                'projection_status' => 'INACTIVE',
+            ],
+            [
+                'source_enrollment_id' => 42,
+                'target_course' => 'ANOTHER',
+                'projection_status' => 'INACTIVE',
+            ],
+            [
+                'source_enrollment_id' => 42,
+                'target_course' => 'B',
+                'projection_status' => 'ACTIVE',
+            ],
+        ] as $bad) {
+            Assert::throws(
+                SifException::class,
+                static function () use ($service, $actor, $confirmed, $bad): void {
+                    $service->reserveTarget($actor, array_merge([
+                        'uuid_event' => $confirmed['uuid_event'],
+                        'target_enrollment_id' => 99,
+                    ], $bad));
+                },
+                409
+            );
+        }
+
+        $first = $this->reserveForTest($service, $actor, $confirmed);
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(99, $first['target_enrollment_id']);
+        $second = $this->reserveForTest($service, $actor, $confirmed);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM course_change_phase_event
+                 WHERE PHASE = 'ACADEMIC' AND RESULT = 'RESERVED'"
+            )->fetchColumn()
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->reserveTarget($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 100,
+                    'source_enrollment_id' => 42,
+                    'target_course' => 'B',
+                    'projection_status' => 'INACTIVE',
+                ]);
+            },
+            409
+        );
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeEconomic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 100,
+                ]);
+            },
+            409
+        );
+        $economic = $service->completeEconomic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 99,
+        ]);
+        Assert::same('ACADEMIC_PENDING', $economic['status']);
+        Assert::same('0.00', $economic['remaining_source_funds']);
+    }
+
+    public function testAcademicWithoutFundsAlsoRequiresPriorTargetReservation(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $actor = $this->actor();
+        $input = $this->input(10, 'A', 'B', '50.00', '50.00', '0.00');
+        $preview = $service->preview($actor, $input);
+        $confirmed = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-ACADEMIC-TARGET-REQUIRED',
+            'expected_preview_fingerprint' => $preview['preview_fingerprint'],
+            'reason' => 'Reject academic finalization without target reservation',
+        ]));
+        Assert::same('ACADEMIC_PENDING', $confirmed['status']);
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $confirmed): void {
+                $service->completeAcademic($actor, [
+                    'uuid_event' => $confirmed['uuid_event'],
+                    'target_enrollment_id' => 20,
+                    'academic_result' => ['moodle' => 'OK'],
+                ]);
+            },
+            409
+        );
+        $this->reserveForTest($service, $actor, $confirmed, 20);
+        $result = $service->completeAcademic($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+            'target_enrollment_id' => 20,
+            'academic_result' => ['moodle' => 'OK'],
+        ]);
+        Assert::same('COMPLETED', $result['status']);
+        Assert::same(20, $result['target_enrollment_id']);
+    }
+
     public function testEconomicCompleteRejectsLedgerDriftAfterConfirmation(): void
     {
         $db = TestDatabase::fresh();
