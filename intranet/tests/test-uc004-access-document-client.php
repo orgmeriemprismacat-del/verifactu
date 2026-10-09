@@ -174,6 +174,25 @@ $tests = [
                 '11111111-1111-4111-8111-111111111111'
             ));
     },
+    'document client never follows signed HTTP redirects' => static function (): void {
+        $source = file_get_contents(dirname(__DIR__) . '/SifInternalDocumentClient.php');
+        if (!is_string($source)
+            || !str_contains($source, 'CURLOPT_FOLLOWLOCATION => false')
+            || !str_contains($source, "'follow_location' => 0")
+            || !str_contains($source, "'max_redirects' => 0")
+        ) {
+            throw new RuntimeException('Both curl and stream transports must forbid redirects');
+        }
+    },
+    'document client discards interim headers before final HTTP response' => static function (): void {
+        $source = file_get_contents(dirname(__DIR__) . '/SifInternalDocumentClient.php');
+        if (!is_string($source)
+            || !str_contains($source, "if (preg_match('~^HTTP/")
+            || substr_count($source, '$responseHeaders = [];') < 3
+        ) {
+            throw new RuntimeException('Interim/proxy headers may contaminate the final response');
+        }
+    },
 ];
 
 foreach ($tests as $name => $test) {
