@@ -77,8 +77,8 @@ sequenceDiagram
 | Component | Canvi | Estat |
 |---|---|---|
 | `sif/src/Service/RedsysPaymentIntentService.php` | afegeix comparació estricta a `sameIntent` | **Implementat a branca** |
-| `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` | `testDifferentCaseDsOrderFoundInitiallyIsConflict409` | **Escrit, NO executat** |
-| mateix fitxer | `testDifferentCaseDsOrderAfterInsertRaceIsConflict409` | **Escrit, NO executat** |
+| `sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php` | `testDifferentCaseDsOrderFoundInitiallyIsConflict409` | **PASS, PDO simulat al SHA actual** |
+| mateix fitxer | `testDifferentCaseDsOrderAfterInsertRaceIsConflict409` | **PASS, PDO simulat al SHA actual** |
 | `sif/tests/Integration/RedsysPaymentIntentTest.php` | `testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase` | **Escrit, NO executat** |
 | mateix fitxer | `testConcurrentCaseInsensitiveDsOrderCollisionIsConflict` | **Escrit, NO executat**, requereix MySQL real |
 | `sif/database/migrations/..._create_redsys_payment_intent.sql` | no es canvia la taula ni el DDL | **Sense modificació** |
@@ -94,3 +94,9 @@ La prova local anterior de **9/9 PASS** (vegeu el document [05](05-evidencia-exe
 5. Resoldre o suplir amb evidència la CI fallida, revalidar `main` i no fusionar #293 fins aprovació.
 
 **Cap merge ni desplegament.** No modificar `original/`, `codi-drive/` ni els altres serveis compartits fora de la PR acotada.
+
+## Evidència posterior executable (09/10/2026)
+
+S'han executat les **11 proves de `RedsysPaymentIntentRecoveryUnitTest` amb resultat 11/11 PASS**; en particular, totes dues variants de col·lisió `DS_ORDER` per caixa han passat: una en la consulta inicial i una altra en la relectura simulada després de `INSERT`. **Sintaxi PHP: 9/9 PASS**; les versions locals del servei, repositori, validador, test i altres fitxers coincideixen **byte a byte** amb els Git blob SHA de la PR.
+
+[Llegir evidència 07: SHA, ordres, sortida exacta i límits](07-evidencia-runner-11-tests-2026-10-09.md). Aquesta prova del servei en PHP **no valida** la col·lació real MySQL ni bloquejos InnoDB; els dos tests de col·lació d'integració i T04/T05 resten **NO EXECUTATS**. L'estat «no executat» anterior d'aquesta fitxa reflecteix la situació anterior a l'evidència 07. **PR #293 continua DRAFT / NO-GO.**
