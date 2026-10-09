@@ -73,3 +73,13 @@ Nou `sif/scripts/preflight-uc011-legacy-coverage.php` i `HistoricalInvoiceLegacy
 ## Evidència de lint del servei de preflight (09/10, nova)
 
 S'ha recuperat el contingut exacte de `sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php` del GitHub commit vigent de la PR #338, reconstruït a l'entorn local i comprovat amb `git hash-object`, resultat `7c6cb702aac446d7e53c9740adcc02050603d695` (coincideix amb el SHA de blob de GitHub). `php -l` amb PHP 8.4.24: `No syntax errors detected`. **És només comprovació de sintaxi del servei**, no execució d'`inspect()`, ni prova SQL/MySQL, ni autorització productiva.
+
+## Evidència nova executada — estats de preflight sense MySQL (09/10/2026)
+
+S'ha incorporat al repositori `sif/tests/run-uc011-preflight-state-tests.php` per provar l'arbre de decisions de `HistoricalInvoiceLegacyCoveragePreflight` sense connexions reals. Utilitza subclasses de `PDO` i `PDOStatement` amb respostes sintètiques deterministes; no toca dades reals i falla si el servei emet SQL de mutació dins de les consultes simulades.
+
+**Prova reproduïble real:** s'ha reconstruït des de GitHub i verificat amb `git hash-object` el blob exacte del runner `0bccbc87879e0fea0a67a5ff6a3f726b9fabed31`; blob exacte del servei `7c6cb702aac446d7e53c9740adcc02050603d695`; i SQL de migració `8a6f02ed7005ee111e77c5996ef39981dbe39ffd`. PHP CLI 8.4.24: `php -l` sense errors i execució de `php sif/tests/run-uc011-preflight-state-tests.php` amb **8 PASS / 0 FAIL** en els estats `NOT_APPLIED`, `APPLIED`, `LEDGER_HASH_MISMATCH`, `PARTIAL_TABLE_WITHOUT_LEDGER`, `LEDGER_WITHOUT_TABLE`, `MISSING_MIGRATION_LEDGER`, duplicats de relació i claims orfes.
+
+**Límit obligatori:** aquestes 8 proves exerciten lògica PHP real sobre dades retornades per un doble de PDO. **No validen** sintaxi SQL en MySQL, comportament transaccional, migració amb dades, col·lisions reals ni concurrència. Les 15 proves d'integració MySQL de `HistoricalInvoiceLegacyIdentityTest` romanen **NO EXECUTADES**, així com la suite general `run-uc011-tests.php`. Cap GO de preproducció ni producció es dedueix d'aquesta prova.
+
+**Execució independent:** `php sif/tests/run-uc011-preflight-state-tests.php`; no requereix `SIF_ENV=test` perquè només treballa amb PDO simulada i fitxers versionats. La suite `run-uc011-tests.php` sí que requereix test DB destructiva i `SIF_ENV=test`.
