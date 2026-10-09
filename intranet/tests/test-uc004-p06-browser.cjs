@@ -49,6 +49,11 @@ function setup() {
 }
 
 const tests = [
+    async function avoidCrossEnvironmentAjax() {
+        assert.equal(source.includes('https://intranet.prisma.cat/ajax/'), false);
+        assert.equal(source.includes('let path = "/ajax/";'), true);
+        assert.equal(source.includes('encodeURIComponent(urlPagina)'), true);
+    },
     async function rejectStaleFirstInvoice() {
         const h=setup();h.app.start(uuidA);h.app.start(uuidB);
         assert.equal(h.requests[0].opts.signal.aborted,true);
