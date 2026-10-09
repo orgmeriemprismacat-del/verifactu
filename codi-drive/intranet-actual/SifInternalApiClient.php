@@ -380,6 +380,11 @@ class SifInternalApiClient
         return $this->manageCourseChange($actorId, $roles, 'fiscal_complete', $payload);
     }
 
+    public function reserveCourseChangeTarget(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'target_reserve', $payload);
+    }
+
     public function completeCourseChangeEconomic(string $actorId, array $roles, array $payload): array
     {
         return $this->manageCourseChange($actorId, $roles, 'economic_complete', $payload);
