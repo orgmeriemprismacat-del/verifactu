@@ -11,6 +11,7 @@ on:
       - 'documentacio/04-casos-us/UC-001/**'
       - 'documentacio/04-casos-us/UC-002/**'
       - 'documentacio/04-casos-us/UC-108/**'
+      - 'documentacio/04-casos-us/UC-111/**'
       - '.github/workflows/developed-channels-checks.yml'
   push:
     branches: [main]
@@ -22,6 +23,7 @@ on:
       - 'documentacio/04-casos-us/UC-001/**'
       - 'documentacio/04-casos-us/UC-002/**'
       - 'documentacio/04-casos-us/UC-108/**'
+      - 'documentacio/04-casos-us/UC-111/**'
       - '.github/workflows/developed-channels-checks.yml'
   workflow_dispatch:
 
@@ -62,3 +64,6 @@ jobs:
 
       - name: UC-108 validation unit
         run: php web/tests/uc108_validation_test.php
+
+      - name: UC-111 request memo unit
+        run: php intranet/tests/uc111-decision-request-memo-unit-test.php

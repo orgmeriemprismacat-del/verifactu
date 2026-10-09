@@ -2,26 +2,29 @@
 
 **Propietari:** Codex GENERAL. **Branca:** `codex/ci-canals-desenvolupats-2026-10-09`.
 **Base inicial:** `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
-**Base actualitzada i provada:** `f237ad44d5728f9ee6a0f530fe60087fd363307b`.
+**Base final incorporada i provada:** `2662d0fa9b50bff660ac352534e3f8bf735a3e3a`.
+**PR del lot:** [#308](https://github.com/orgmeriemprismacat-del/verifactu/pull/308), DRAFT per CI bloquejada abans d'arrencar.
 **Abast:** cobertura CI de les unitats ja promogudes a `intranet/` i `web/`; registre de dependències. No és una auditoria completa ni el tancament de cap UC.
 
 ## Fonts, concurrència i propietat
 
-Llegits el [protocol UC](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md), la [instrucció UC](../04-auditories/instruccio-xat-uc-2026-10-09.md), el [registre de decisions](../01-governanca/registre-decisions.md), els README de control/documentació i els documents vigents d'UC-001/002/108. Consultades les metadades i **llistes completes de fitxers de 35 PR obertes** a GitHub, així com les branques remotes després de `git fetch origin`.
+Llegits el [protocol UC](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md), la [instrucció UC](../04-auditories/instruccio-xat-uc-2026-10-09.md), el [registre de decisions](../01-governanca/registre-decisions.md), els README de control/documentació i els documents vigents d'UC-001/002/108/111. Consultades les metadades i **llistes completes de fitxers de 35 PR obertes** a GitHub, així com les branques remotes després de `git fetch origin`.
 
 La fotografia de PR al final d'aquest document identifica branca i HEAD consultats. No acredita revisió semàntica dels 35 diffs ni una propietat exclusiva: una branca sense PR també pot contenir treball en curs. Comprovades addicionalment les branques recents CSRF d'UC-001, modal d'UC-002 i POST d'UC-108. Cap de les llistes consultades conté el nou workflow ni aquest registre. Els workflows generals existents tenen múltiples propietaris en PR; aquest lot afegeix un workflow separat i reutilitza els runners de les UC.
 
 Durant el treball `main` ha avançat fins a `f237ad44d`: incorporats a la branca pròpia mitjançant fast-forward el lot CSRF d'UC-001 (PR #292), la traçabilitat del modal UC-002 (#289) i el contracte POST UC-108 (#291). Repetides les comprovacions perquè han canviat els PHP/tests. No s'han modificat les branques de les UC.
 
+Segon refresc abans d'acabar: main avança a `2662d0fa9`. Incorporades les reconciliacions documentals d'UC-003/004/008/010/012 i el helper pur UC-111 de #300. Revisats el nou helper/test i el registre de proves UC-111; afegit el seu test canònic al workflow i repetida l'execució perquè són dos PHP nous. El diff propi de #308 continua limitat a tres fitxers de CI/documentació.
+
 ## Correcció transversal implementada
 
-**CI-CANALS-01:** abans del lot, els workflows existents no invoquen `intranet/tests/run-uc001-boundary.sh`, `intranet/tests/run-uc002-tombstones.sh` ni `web/tests/uc108_validation_test.php`. Les suites SIF no acrediten automàticament aquestes noves còpies desenvolupades.
+**CI-CANALS-01:** abans del lot, els workflows existents no invoquen `intranet/tests/run-uc001-boundary.sh`, `intranet/tests/run-uc002-tombstones.sh` ni `web/tests/uc108_validation_test.php`; tampoc el nou `intranet/tests/uc111-decision-request-memo-unit-test.php`. Les suites SIF no acrediten automàticament aquestes noves còpies desenvolupades.
 
 Nou fitxer: [developed-channels-checks.yml](../../.github/workflows/developed-channels-checks.yml).
 
-- Activa les comprovacions per PR, push a `main` i execució manual. Filtres per als quatre canals desenvolupats, documentació vigent d'UC-001/002/108 i el mateix workflow.
-- Linta tots els PHP dels quatre canals; actualment 12. Els portals alumne/tutor encara no tenen PHP en aquest tall: no s'atribueixen proves funcionals inexistents.
-- Executa les proves ja canòniques d'UC-001, UC-002 i UC-108. Les ampliacions del runner UC-001 entren automàticament sense copiar assercions.
+- Activa les comprovacions per PR, push a `main` i execució manual. Filtres per als quatre canals desenvolupats, documentació vigent d'UC-001/002/108/111 i el mateix workflow.
+- Linta tots els PHP dels quatre canals; actualment 14. Els portals alumne/tutor encara no tenen PHP en aquest tall: no s'atribueixen proves funcionals inexistents.
+- Executa les proves ja canòniques d'UC-001, UC-002, UC-108 i UC-111. Les ampliacions del runner UC-001 entren automàticament sense copiar assercions.
 - PHP 8.4, permís de repositori només lectura, credencials de checkout no persistides, timeout de 10 minuts i cancel·lació d'execucions superades de la mateixa PR/ref.
 - No necessita credencials, MySQL, AEAT, Redsys, SMTP o campus. Els tests d'UC-001 simulen el client de xarxa; es carrega i linta la classe real del repositori.
 
@@ -35,6 +38,7 @@ Nou fitxer: [developed-channels-checks.yml](../../.github/workflows/developed-ch
 | `intranet/IntranetMutationCsrf.php` | UC-001, PR #292 integrada | 17 casos locals; inert fins que els endpoints/JS l'integrin |
 | Dos endpoints `intranet/ajax/alumnes/guardar*DadesPagament_ConsultaInformacio.php` | UC-002; #215/#242 i branca modal activa | 410/JSON provats via CLI; consumidors GET i semàntica save/save-send impedeixen cutover |
 | `web/Uc108Validation.php` | UC-108, PR #291 integrada | 20 assercions; handler, idempotència, MySQL/SMTP/campus pendents |
+| `intranet/NoviceValidationRequestMemo.php` | UC-111, #300 integrada; branca `integration/uc111-session-memo-unit-2026-10-09` | 9 comprovacions de memòria pura; handler, SMTP i idempotència durable continuen pendents |
 
 Les còpies de `codi-drive/` es conserven per contrast; no s'estableix una segona implementació canònica per UC ni es trasllada cap servei SIF.
 
@@ -50,49 +54,52 @@ Les còpies de `codi-drive/` es conserven per contrast; no s'estableix una segon
 
 ## Proves executades
 
-Entorn: Windows, Git Bash 5.3.9, PHP CLI **8.4.22**. Còpia completa al worktree de la branca pròpia. Codi provat a `f237ad44d5728f9ee6a0f530fe60087fd363307b`; el lot només afegeix CI/documentació.
+Entorn: Windows, Git Bash 5.3.9, PHP CLI **8.4.22**. Còpia completa al worktree de la branca pròpia. Codi provat de main `2662d0fa9b50bff660ac352534e3f8bf735a3e3a` incorporat a la branca de #308; el lot només afegeix CI/documentació.
 
 ```bash
 find intranet intranet-alumne intranet-tutor web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 bash intranet/tests/run-uc001-boundary.sh
 bash intranet/tests/run-uc002-tombstones.sh
 php web/tests/uc108_validation_test.php
+php intranet/tests/uc111-decision-request-memo-unit-test.php
 actionlint -shellcheck= -pyflakes= .github/workflows/developed-channels-checks.yml
 git diff --check
 ```
 
 | Comprovació | Resultat observat | Límit |
 |---|---|---|
-| PHP lint canals | 12 fitxers sense errors | Sintaxi, no integració |
+| PHP lint canals | 14 fitxers sense errors | Sintaxi, no integració |
 | UC-001 autorització | 13 pass / 0 fail | Usuari/origen simulats |
 | UC-001 frontera SIF | 23 pass / 0 fail | Client de xarxa simulat; classe real carregada |
 | UC-001 CSRF de sessió | 17 pass / 0 fail | Sessions CLI, sense navegador |
 | UC-002 endpoints retirats | 4 pass / 0 fail | GET/POST simulats a CLI, no servidor HTTP |
 | UC-108 validació | 20/20 assercions | Unitat pura; no handler |
+| UC-111 memòria de peticions | 9 pass / 0 fail | Unitat pura; sense connexió al handler o SMTP |
 | Workflow actionlint 1.7.12 | Exit 0, sense diagnòstics | YAML/esquema/expressions Actions; ShellCheck i pyflakes no executats |
 | Diff | Sense errors d'espais | No substitueix proves |
 
-**Total local: 77 comprovacions/asserccions correctes; zero fallades**, a més del lint. Primera execució sobre `eda2f15fb`: 50 comprovacions i 10 PHP; superada per la reexecució de 77/12 després dels merges. L'intent inicial de Git Bash no trobava `dirname/php`; resolt amb PATH local explícit, sense canvis als runners.
+**Total local: 86 comprovacions/asserccions correctes; zero fallades**, a més del lint. Primera execució sobre `eda2f15fb`: 50 comprovacions i 10 PHP; seguida de 77 comprovacions/12 PHP a `f237ad44d` i finalment 86/14 després d'incorporar UC-111. L'intent inicial de Git Bash no trobava `dirname/php`; resolt amb PATH local explícit, sense canvis als runners.
 
 Actionlint oficial de [rhysd/actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12), ZIP Windows verificat amb SHA-256 `6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9`, executat en directori temporal. No afegit al repositori.
 
 ## CI, bloquejos i següent treball
 
-- **CI remota:** consultat el HEAD `c389be5e06c79288e8e2fa5b261c9a78450cb08d` de #267. Els set runs retornats acaben en failure. El [run SIF checks 37871058073](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37871058073) retorna job `113629011642` amb `steps=null`. Això no és PASS ni demostra una regressió funcional; no s'ha determinat la causa d'infraestructura/compte.
+- **Antecedent CI remota:** consultat el HEAD `c389be5e06c79288e8e2fa5b261c9a78450cb08d` de #267. Els set runs retornats acaben en failure. El [run SIF checks 37871058073](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37871058073) retorna job `113629011642` amb `steps=null`. Això no és PASS ni demostra una regressió funcional; la causa del nou lot s'ha acreditat amb les anotacions següents.
+- **CI de #308 diagnosticada:** al HEAD `b04a7af6f27dbc558b20f450468fc99470e09221`, [Developed channels checks, run 37877774609](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/37877774609) i UC-111 run 37877774548 acaben en failure amb `steps=null`. Consulta REST autenticada del job `113650196148`: **runner_id=0**. L'anotació de GitHub especifica que el job no s'ha iniciat per pagaments recents fallits o perquè cal augmentar el límit de despesa. **BLOQUEIG DE COMPTE/BILLING CONFIRMAT; PROVES REMOTES NO EXECUTADES.** Revisar Billing & plans amb el propietari del compte. No s'ha canviat cap límit, pla ni dada de pagament. L'evidència correspon a aquest HEAD; verificar els runs del HEAD posterior quan es resolgui el compte.
 - **UC-019/020:** #288 extreu la serialització REQUESTED de #143; #200 segueix essent propietària del handler P05. Validar migració, duplicats previs, dues connexions i reintents parcials abans de merge. No importar aquest canvi dins de la CI de canals.
 - **UC-001/002:** ajudants i endpoints 410 no autoritzen cutover. Mantenir dependències dels consumidors, rol, CSRF, concurrència i notificació separades.
 - **Coherència funcional UC-108:** la fitxa `00-auditoria-i-fitxa-2026-10-09.md` i `03-validacio-contracte-post-2026-10-09.md` continuen descrivint DEC-108-06 com oberta. El registre vigent del 25/09 l'acorda fora del SIF. La fitxa també descriu nova petició en renovar mentre DEC-108-03j/k/l estableix canvi de venciment al campus sense nou formulari. **PENDENT de reconciliació al xat UC-108**, sense alterar silenciosament cap decisió en aquest lot.
 - **Proves no executades:** suite global SIF/MySQL, HTTP/E2E, navegador, concurrència, integracions externes i preproducció. No necessàries per validar la sintaxi i les unitats d'aquest lot; continuen sent gates de les PR funcionals.
-- **Següent feina general executable:** comprovar el run remot d'aquest gate, diagnosticar l'arrencada de runners amb evidència de GitHub i ampliar la cobertura quan s'incorporin altres runners canònics; tornar a consultar propietaris i main abans de tocar cap component compartit.
+- **Següent feina general executable:** reexecutar aquest gate quan el propietari resolgui Billing & plans; ampliar la cobertura quan s'incorporin altres runners canònics; tornar a consultar propietaris i main abans de tocar cap component compartit.
 
 | Estat | Aquest lot |
 |---|---|
 | DOCUMENTAT | Sí: abast, propietaris, dependències, proves i límits |
-| IMPLEMENTAT | Workflow en branca pròpia |
-| PROVAT | 77 comprovacions locals, 12 lints, actionlint |
-| VERIFICAT | Només unitats/CLI/configuració; CI remota del lot pendent |
+| IMPLEMENTAT | Workflow en branca pròpia i PR #308 |
+| PROVAT | 86 comprovacions locals, 14 lints, actionlint |
+| VERIFICAT | Només unitats/CLI/configuració; CI remota bloquejada per Billing & plans |
 | DESPLEGAT | No |
-| PENDENT | Publicació/revisió de PR i resultat Actions del HEAD final; integracions funcionals fora d'abast |
+| PENDENT | Revisió de PR #308 i Actions del HEAD final quan es resolgui Billing & plans; integracions funcionals fora d'abast |
 
 ## Fotografia de PR consultades
 
