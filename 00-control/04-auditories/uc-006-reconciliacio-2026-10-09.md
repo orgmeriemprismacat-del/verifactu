@@ -1,5 +1,19 @@
 # UC-006 — Punt de control per al Codex general (09-10-2026)
 
+> **Nou avanç, 09/10/2026 — reserva destí SIF:** [PR #361](https://github.com/orgmeriemprismacat-del/verifactu/pull/361) **DRAFT, no integrada**, apilada sobre #312 → #217, afegeix `target_reserve` HMAC i fixa `TARGET_ENROLLMENT_ID` **abans** del commit econòmic o finalització acadèmica. La intranet verifica l'única fila destí inactiva a BD web; SIF guarda el binding i bloqueja dos events actius amb el mateix target; retries amb mateix ID són idempotents, alternatives → 409. **Frontera de confiança:** SIF accepta l'atestació del backend intranet, no llegeix independentment la BD web. [Fitxa P04, seqüència i proves T006-33…T006-38](../../documentacio/04-casos-us/UC-006/06-reserva-desti-pre-commit-economic.md). **38 escenaris en total; cap test nou PHP/MySQL/E2E executat**. `main` encara no incorpora #217/#312/#361; NO-GO de funcionalitat, desplegament i trasllat de codi de `codi-drive`.
+
+
+> **ESTAT VIGENT 09/10/2026 — preval sobre el tall històric:** [PR #303](https://github.com/orgmeriemprismacat-del/verifactu/pull/303) **MERGED a main** (commit `9691409823372435639b9878806d495a508a0d1f`, 7 fitxers només documentals). [PR #217](https://github.com/orgmeriemprismacat-del/verifactu/pull/217) **DRAFT, no integrada**: executor econòmic i migracions divergents. [PR #312](https://github.com/orgmeriemprismacat-del/verifactu/pull/312) **DRAFT, no integrada**: correcció d'atribució factura destí amb comprovació de `course_change_fiscal_effect.STATUS=VERIFIED` i UUID reemès exacte des del servei, sense paràmetre booleà del caller; diferència neta de **2 fitxers** respecte de #217 (`CourseChangeTargetInvoiceBindingService.php` i el seu test), head `5874606823df6f36a3477f9a88f925ee008541f3`. **32 escenaris de prova definits** (T006-01…T006-32), cap dels nous tests PHP/MySQL verificat. Producció NO VERIFICADA. **NO-GO d'integració funcional**.
+
+## Tancament de la revisió del binder — paquet Codex
+
+- [Document de la correcció actualitzat](../../documentacio/04-casos-us/UC-006/04-p1-vinculacio-factura-desti.md): rebutjar factures del mateix titular/import sense `fact_rels` o línia directa al target, tret que existeixi reemplaçament fiscal verificat i coincident al mateix event.
+- Els dos tests nous estan a `sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php` en la branca #312; no han estat executats. T006-31 comprova `PENDING`, UUID diferent i manca de prova; T006-32 reclama concurrència real i idempotència.
+- El bloc «Segon avanç» inferior descriu la primera implementació amb 3 fitxers i bool; **està superat** per l'actual diff net de #312 de 2 fitxers. No traslladar aquella primera versió.
+- Per integrar: provar #312 a la branca #217, extraure el canvi en un lot petit sobre `main` reconciliat amb UC-005/UC-013/UC-016, registrar evidència MySQL/CI i conservar `original/` immutable i `sif/` intacte de ruta.
+- El writer legacy `Intranet::anularFactura()` (codi `codi-drive/`) encara genera factura negativa i actualitza pagaments amb dues connexions, sense rollback explícit observable: U006-P1-07 i T006-30 pendents. NO promoure aquest writer a `intranet/` com a flux definitiu sense tall SIF i pla de migració.
+
+
 **Branca exclusiva de documentació:** `audit/uc-006-baseline-verificada-2026-10-09`. **Base:** `main@6912af0207c4125d2244aacb022a9bba4e628d25`. **Candidata funcional anterior:** [PR #217](https://github.com/orgmeriemprismacat-del/verifactu/pull/217), branca `audit/uc-006-reconciliada-2026-10-08@92c232a06dbc3f8ca504b4afbc281e79dd043251`, DRAFT i divergent. **Decisió:** NO MERGE de #217 fins a rebase/reconciliació selectiva i proves.
 
 ## Paquet actual

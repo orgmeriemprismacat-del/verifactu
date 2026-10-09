@@ -56,7 +56,7 @@ $nom_to = str_replace("''","'",str_replace("\'","'",$nom2));
 $mail->addAddress($email, $nom_to);
 
 //Set BCC address
-$mail->addBCC('inscripcions@prisma.cat', 'PrisMa Inscripcions');
+$mail->addBCC('inscripcions@formacio.prisma.cat', 'PrisMa Inscripcions');
 
 $assumpte = $subject2;
 

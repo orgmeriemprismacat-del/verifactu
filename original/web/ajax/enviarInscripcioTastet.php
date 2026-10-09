@@ -136,7 +136,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
 	$stmt->execute();
 	$stmt->bind_result($valor);
 	$stmt->fetch();
@@ -161,12 +161,12 @@ try {
 	$subject = "Inscripció al tastet ".$titolCurs;
 
 	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
+	$correuFromHead = 'inscripcions@formacio.prisma.cat';
 	$nomReplyHead = $nomCognoms;
 	$correuReplyHead = $email;
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
@@ -179,7 +179,7 @@ try {
 	$correuReplyHead = $email;
 
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$subject2 = "Inscripció al tastet ".$titolCurs." ".$dataInsc;
@@ -189,7 +189,7 @@ try {
 										$subject2, $missatge);
 
 	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
+	$correuTo = 'inscripcions@formacio.prisma.cat';
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -321,7 +321,7 @@ try {
 
 	$subject = "Inscripció al tastet ".$titolCurs;
 	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
+	$correuTo = "resguard.secretaria@formacio.prisma.cat";
 	$subject2 = "Inscripció al tastet ".$titolCurs." ".$dataInsc;
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 

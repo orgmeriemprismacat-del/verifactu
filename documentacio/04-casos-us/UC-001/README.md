@@ -11,6 +11,8 @@
 - [06 — Tercer lot: consumidors AJAX, accions, riscos i gate de cutover](06-consumidors-ajax-i-gate-cutover-2026-10-09.md)
 - [07 — Quart lot: helper CSRF de sessió preparatori, UML i gates](07-csrf-preparacio-i-integracio-2026-10-09.md)
 - [08 — Cinquè lot: writers profunds, concurrència G-003 i nou gate estàtic](08-writers-concurrencia-i-gate-2026-10-09.md)
+- [09 — Sisè lot: flag del guard SIF fail-closed i regressions](09-guard-configuracio-fail-closed-2026-10-09.md)
+- [10 — Setè lot: coherència del contracte count/has_more del guard SIF](10-g013-contracte-resposta-sif-2026-10-09.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -27,3 +29,7 @@
 **Quart lot (09/10):** preparat `IntranetMutationCsrf` sense cap endpoint consumidor, amb prova CLI local específica **17/17**, hash Git contrastat i runner ampliat. És una peça de seguretat **inerta** fins a la integració de pàgina/JS/POST. **No** tanca G-001/G-002 end-to-end ni G-003 (TOCTOU), CI ni desplegament.
 
 **Lot 5 (09/10):** inspeccionat `codi-drive/intranet-actual/Intranet.php` íntegre, `ConnexioWeb.php` i els dos AJAX. Set bloquejos estàtics confirmats i riscos nous de doble rectificativa/refund (G-010/011). Eina diagnòstica fail-closed a `intranet/tests/` i **15/15 proves locals de fixtures**; els writers/endpoint/JS reals **no han estat modificats ni executats**. Cap prova MySQL, CI, HTTP ni deploy.
+
+**Lot 6 (09/10):** el guard SIF invocat ja no retorna silenciosament amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=0`/absent/invàlida: 503 als tres mutadors. Suite existent actualitzada: **28/28 PASS** local amb client stub, SHA exactes contrastats. Component desenvolupat **encara sense endpoints integrats**; G-003/G-010/G-011, HTTP, MySQL i producció continuen NO-GO.
+
+**Lot 7 (09/10):** G-013: el guard SIF ja exigeix `count` enter coherent amb `results` i `has_more` booleà obligatori; respostes incompletes/contradictòries donen 503. Suite de casos de resposta ampliada (10 negatius/positius nous), encara sense execució PHP/MySQL/HTTP del HEAD. No hi ha AJAX ni JS migrats; G-003/G-010/G-011 oberts i producció NO VERIFICADA.

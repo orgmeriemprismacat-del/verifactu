@@ -89,3 +89,33 @@ La comparació detallada ORIGINAL / còpia desenvolupada / candidat està a `04-
 | TAS-03F notificació | MailSMTPComvive, classe compartida | SMTP + mailing/UC-125, outbox FINAL | sense SMTP ni rollback reals | SÍ / PARCIAL / NO / NO / NO VERIFICAT |
 
 Detall de dependències, SHA i gates a 05-frontera-backend-post-2026-10-09.md. El parser no incorpora HTML, PHP de pàgina, ruta o endpoint a producció.
+
+
+## 7. Matriu incremental B04 — transacció desenvolupada però desconnectada (09/10/2026)
+
+| Acció | Implementat a web/ | BD i dependències | Provat | Verificat / desplegat |
+|---|---|---|---|---|
+| TAS-03E serialització persona+tastet | `Uc108AtomicEnrollment::lockName`, `run` | `ConnexioBBDDSTMT` preexistent: GET_LOCK, BEGIN, COMMIT, ROLLBACK, RELEASE_LOCK | 22/22 fake tests, PHP lint OK, SHA font `20ef20a1ddde1070ab98d99ab3a5651b93602fc1` | Només unitat; **MySQL/HTTP/producció NO** |
+| TAS-03E dedupe autoritatiu | Callback futur dins de `run` | índex/lock amb altres writers, `inscripcions_reptes` i semàntica `INSC_CURS` | No | PENDENT |
+| TAS-03F notificació exactament una vegada | Outbox en TX pendent | `mailing`, `UC-125`, SMTP | No | PENDENT |
+
+Proves dirigides: `web/tests/uc108_atomic_enrollment_test.php` (blob `b222b2b3a45b8e392ebddfca8e153caeeeba0fd0`), runner `web/tests/run_uc108_backend_boundary_checks.sh` actualitzat. Detall: fitxa `06-frontera-transaccional-i-proves-2026-10-09.md`. **No declarar B04 resolt** sense la implementació SQL i prova de concurrència real.
+
+
+## 8. Correcció P-TAS-03: ruta real del POST (09/10/2026)
+
+| Acció | Font REAL | Incompatibilitat | Canvi verificat | Estat |
+|---|---|---|---|---|
+| TAS-03B/E enviament del tastet | `web/js1619773569/mostrarInscripcionsTastets.min.js`, `vectUrlPagina[2]/[3]`, `url: urlPagina` | JS envia `/tastets/{slug}`, parser #319 esperava `/inscripcions/tastets/{slug}` | Parser `web/Uc108SubmissionBoundary.php` actualitzat; test PHP 24/24, JS 11/11; SHA a fitxa 07 | DOCUMENTAT+IMPLEMENTAT+PROVAT PUR; HTTP/MYSQL/DEPLOY PENDENT |
+
+No modificar els diagrames ACTUAL del handler que continua desconnectat. Fitxa 07: `07-contracte-ruta-real-post-2026-10-09.md`.
+
+
+## 9. Gate SQL estructural read-only (09/10/2026)
+
+| Acció | Codi | Metadades | Evidència | Estat |
+|---|---|---|---|---|
+| TAS-03E preflight DDL abans d'INSERT | `web/Uc108LegacySchemaReadiness.php`, `web/tools/uc108_schema_inventory.php` | INFORMATION_SCHEMA.TABLES/COLUMNS/STATISTICS de amigable, reptes, inscripcions_reptes, mailing i params | SHA font `b93f51a416f1f1831a58aa8de291ef18d4ca7260`, test `166fc86fd3246a80d6aeab1a381b744fc1ba09f1`, 13/13 tests sintètics | IMPLEMENTAT+PROVAT UNITÀRIAMENT; **MySQL real NO** |
+| TAS-03E identificació d'índexs i tipus de camp | `Uc108LegacySchemaReadiness::evaluate()` | INSC_CURS, DATA_INSC, USUARI_MDL, índex únic cru i motor de taula | Bloqueja metadades incompletes o inconsistents | Només inspecció; **no acredita unicitat canònica** |
+
+Cap script nou executa INSERT/DDL. L'inventari sempre retorna NO_GO, fins i tot quan `schemaChecksPassed=true`. Fitxa: `08-inventari-esquema-legacy-readonly-2026-10-09.md`.
