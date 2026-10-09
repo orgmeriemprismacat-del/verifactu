@@ -15,6 +15,12 @@ Cada fitxer és còpia bit a bit (mateix SHA de blob) del **canvi desenvolupat**
 
 Els endpoints no substitueixen per si sols el workspace de pagaments; faltaria integrar la pantalla, JS, token CSRF, autorització i contracte SIF, així com confirmar els consumidors dels endpoints antics.
 
+## Bloqueig de cutover identificat (UC-002)
+
+**NO_GO de desplegament** mentre no s'hagi substituït el consumidor `codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js` (referenciat per `alumnes-mostrar-alumne.php`) que fa `GET` als dos endpoints des del modal, amb operacions `save` i `save-send`. També hi ha còpies `.min.js` i `-prova.js` que requereixen delimitació d'ús.
+
+[Traçabilitat exacta de pàgina, funcions i línies](../documentacio/04-casos-us/UC-002/01-consumidors-get-pagaments-2026-10-09.md). No n'hi ha prou amb mostrar 410: cal garantir la substitució del flux i que la notificació legítima no desapareix ni es duplica.
+
 ## Prova local reproduïble
 
 ```bash
