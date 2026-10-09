@@ -13,10 +13,14 @@
 | `ajax/alumnes/sifFacturaAbansPagarDocument.php` | `codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagarDocument.php` (PR #221), adaptació de capçalera | `032f785398f1ecbec7786fbc81d6a68dbbcf1e63` |
 | `js/alumnes-genera-factura-abans-pagar.js` | `codi-drive/intranet-actual/js/alumnes-genera-factura-abans-pagar.js` (PR #221), protecció de concurrència | `4783fe1637076c88d82249f68eba8362226d0580` |
 
+| `ajax/alumnes/sifFacturaAbansPagarEntitats.php` | `codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagarEntitats.php` (`main`), lectura autoritzada d'entitats | `8c4283d29ec1f0915e36a72b8ecda0453ec583b8` |
+| `alumnes-genera-factura-abans-pagar.php` | `codi-drive/intranet-actual/alumnes-genera-factura-abans-pagar.php` (`main`), ruta de JS i retorn sessió adaptats a origen actual | `e3cc579fab0baaa30196362c03fa769c3b404320` |
+
 **Reutilitzat, sense duplicar:** `intranet/SifInternalApiClient.php` ja és a `main` i té SHA `56ce9a61d20d6f667bad7fd7fc286db792379cc4`. **Preservats intactes:** `original/`, `codi-drive/`, `sif/` (en aquesta PR). La pàgina `codi-drive/intranet-actual/alumnes-genera-factura-abans-pagar.php` inclou el JavaScript amb la mateixa ruta, però la versió desplegada NO és verificable només amb el Git.
 
 ## Diferencial desenvolupat respecte de PR #221
 
+- Totes les URL AJAX de la pantalla ara són **relatives** (`/ajax/`), evitant que preproducció cridi un endpoint AJAX de producció. La pàgina candidata incorpora referència al JS local i redirect a `/` sense domini de producció.
 - `AbortController` cancela consultes d'estat i descàrregues en canviar de factura o sortir de la pàgina.
 - `uc004DocumentPollGeneration` i validació `uuid_factura` impedeixen que una resposta antiga habiliti el PDF d'una factura nova.
 - Només habilita botó de document amb `READY`, `download_available === true` i ID numèric segur.
@@ -26,8 +30,8 @@
 
 ## Proves fetes i límits
 
-1. S'ha compilat amb motor V8 el **JS exactament recuperat de GitHub**: blob `21b3ce991314f7b368de0f2471c8e45fbea4843a`, sense errors de sintaxi.
-2. Simulació JavaScript *in-memory* amb mocks: **5/5 PASS** — resposta tardana de factura A, READY de factura B, UUID discordant, 403 sense reintent, sortida de pàgina amb petició pendent.
+1. S'ha compilat amb motor V8 el **JS exactament recuperat de GitHub**: blob `6cafed39bb47bfde319590709889b6d8a6bb5252`, sense errors de sintaxi.
+2. Simulació JavaScript *in-memory* amb mocks: **6/6 PASS** (sisena prova: URL AJAX del mateix origen) — resposta tardana de factura A, READY de factura B, UUID discordant, 403 sense reintent, sortida de pàgina amb petició pendent.
 3. Les proves han estat executades en entorn JS aïllat, **no** en navegador ni contra el SIF real. El fitxer reproduïble `intranet/tests/test-uc004-p06-browser.cjs` queda registrat.
 
 Per tornar-les a executar a la còpia de la branca:
@@ -35,6 +39,8 @@ Per tornar-les a executar a la còpia de la branca:
 ```sh
 node intranet/tests/test-uc004-p06-browser.cjs
 node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+php -l intranet/alumnes-genera-factura-abans-pagar.php
+php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
 php -l intranet/SifInvoiceBeforePaymentAccess.php
 php -l intranet/SifInternalDocumentClient.php
 php -l intranet/ajax/alumnes/sifFacturaAbansPagar.php
@@ -56,3 +62,6 @@ php -l intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
 - [ ] Cap deploy a producció fins a un GO/NO-GO basat en evidències.
 
 **Estats:** DOCUMENTAT=Sí; IMPLEMENTAT EN BRANCA=Sí; PROVAT=Només JS simulat; VERIFICAT AMB E2E=No; DESPLEGAT=No.
+## Addenda: control de destinació d'entorn
+
+Les dues URL AJAX del snapshot #221 eren absolutes a `https://intranet.prisma.cat`; ara els AJAX utilitzen `/ajax/` per mantenir el mateix origen i el document HTML carrega `/js/alumnes-genera-factura-abans-pagar.js?ver=20261009-p06`. **NO** acredita per si sol que l'entorn QA estigui correctament aïllat: també cal revisar la configuració PHP, `inc/comprovarSessio.php`, `mostrarMain.php`, SIF URL i credencials. El CSS de la pàgina conserva enllaços absoluts a la web històrica: revisar-los abans de preproducció, sense confondre CSS amb execució d'operacions.
