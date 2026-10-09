@@ -1,0 +1,28 @@
+# UC-005 · Lot 3B — connexió del guard a la cua AEAT (DRAFT, NO-MERGE)
+
+**Origen:** PR #218, secció `FiscalQueueProcessor`, reconciliada amb main després de PR #357. **Propietat compartida:** UC-009 / altres fluxos fiscals.
+
+## Implementat a la branca candidata, NO a main
+
+- `FiscalQueueProcessor` obté `RectificationSourceAeatSendGuard` com a dependència opcional al final del constructor, mantenint les signatures i posicions existents.
+- `processNext()` valida la integritat del payload amb el procés actual, **després** crida el guard de l'original UC-005 en transacció i **abans** de crear l'intent AEAT o fer el `transport->send()`.
+- Si el guard no acredita la font, retorna per `reviewHold()` existent: `REVIEW`, sense nou intent, sense transport HTTP, incidència `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED` idempotent.
+- `sif/tests/Integration/FiscalQueueProcessorTest.php`: s'ha incorporat *només* `testRectificationIsHeldForReviewWhenOriginalWasRejected()` de la PR #218 a la classe actual.
+- `sif/tests/Unit/RectificationQueuePreflightContractTest.php`: comprova ordre de crides i presència del tractament de `REVIEW`. Registrada al runner UC-005 i lint del workflow.
+
+## Proves i classificació de resultats
+
+- `RectificationSourceAeatStatePolicy` ja integrada a main per PR #357: **10/10 tests PHP reals locals**, mateix hash SHA Git.
+- Els sis tests DB del guard i el nou test d'efectes de cua requereixen MySQL 8 i **NO S'HAN EXECUTAT**.
+- Els contractes font del nou worker s'han revisat, però no demostren que una transacció real es conservi ni que el transport quedi sense trucades a l'AEAT.
+- No hi ha evidència CI satisfactòria. No desplegar ni fusionar fins a executar tests i obtenir revisió UC-009.
+
+## Criteris d'acceptació del worker
+
+1. El bloqueig per original PENDING/REJECTED/mismatch/registre no ALTA/fringerprint absent produeix `REVIEW` i una incidència, amb **zero** transmissions AEAT d'aquesta R i sense crear intent.
+2. Original ACCEPTED o ACCEPTED_WITH_ERRORS amb fingerprint coincident permet l'intent i el transport normal, i persisteix el resultat.
+3. Factures sense relació `factura_rectificacio` es processen com abans: demostrar no regressió UC-001/004/006/009 i els envios no UC-005.
+4. Race entre comprovació i transport: avaluar bloqueig/serialització i possibles actualitzacions concurrents del registre original. El guard ha de mantenir evidència que justifiqui l'acceptació al punt de sortida.
+5. MySQL controlat, `php -l`, suite UC-005/009, test del worker amb transport fake, CI i PRE AEAT. No publicar en producció sense validació formal.
+
+**Relació amb PR #348:** productor UC-074 i flux rectificatiu encara en DRAFT, no fusionats. Aquest lot també és DRAFT. No tocar `original/`, `codi-drive/`, `intranet/` ni regenerar SIF.
