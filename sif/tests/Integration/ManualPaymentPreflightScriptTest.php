@@ -24,6 +24,8 @@ final class ManualPaymentPreflightScriptTest
         Assert::stringContainsString('workspace_endpoint_secure', $source);
         Assert::stringContainsString('workspace_csrf_present', $source);
         Assert::stringContainsString('old_get_mutations_retired', $source);
+        Assert::stringContainsString('tpv_reconciliation_csrf_present', $source);
+        Assert::stringContainsString('analitzarFitxerTPV.php', $source);
         Assert::stringContainsString('HTTP_X_CSRF_TOKEN', $source);
         Assert::stringContainsString('guardarDadesPagament_ConsultaInformacio.php', $source);
         Assert::stringContainsString('guardarEnviarDadesPagament_ConsultaInformacio.php', $source);
