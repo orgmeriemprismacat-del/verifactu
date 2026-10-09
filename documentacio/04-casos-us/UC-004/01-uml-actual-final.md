@@ -1,10 +1,10 @@
 # UC-004 — Diagrames ACTUAL (codi versionat) i FINAL (objectiu)
 
-**Tall:** \`main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660\`. **ACTUAL aquí = codi versionat, NO producció acreditada**. El bridge/JS que no són dins \`intranet/\` estan a \`codi-drive/intranet-actual/\` i s'han contrastat com a còpia, no com a execució real. FINAL és **disseny pendent**, no classes/mètodes ja existents.
+**Tall:** `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. **ACTUAL aquí = codi versionat, NO producció acreditada**. El bridge/JS que no són dins `intranet/` estan a `codi-drive/intranet-actual/` i s'han contrastat com a còpia, no com a execució real. FINAL és **disseny pendent**, no classes/mètodes ja existents.
 
 ## 1. Cas d'ús i actors (contrast parcial)
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
   Gestor["Personal de gestió amb permís"] --> Pantalla["UC-004 · Pantalla intranet"]
   Pantalla --> Seleccio["Seleccionar inscripcions i receptor"]
@@ -14,11 +14,11 @@ flowchart LR
   SIF --> Job["Job documental per UUID"]
   SIF -. "cobrament posterior: altre flux" .-> Cobrar["PaymentService / UC-002/003"]
   Auditor["Auditoria i supervisor fiscal"] -. "consulta d'evidències" .-> SIF
-\`\`\`
+```
 
 ## 2. Classes ACTUAL (verificades com a fitxers/mètodes, no com a execució)
 
-\`\`\`mermaid
+```mermaid
 classDiagram
   class InvoiceBeforePaymentCommandService {
     +preview(inscriptionIds, entityId, actorId, context)
@@ -56,13 +56,13 @@ classDiagram
   InvoiceBeforePaymentService --> InvoiceService
   InvoiceBeforePaymentService --> InvoiceBeforePaymentDocumentQueueService
   InvoiceService --> InvoiceBeforePaymentCoverageRepository
-\`\`\`
+```
 
-**Font de l'ACTUAL:** \`sif/src/Service/InvoiceBeforePayment{Command,LegacyPreparation,ServerPayloadAssembler,PayloadBuilder,DocumentQueue}Service.php\` quan existeixi el nom complet corresponent; \`sif/src/Service/InvoiceService.php\`; \`sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php\`. Vegeu les rutes exactes a [inventari](00-fitxa-i-inventari.md).
+**Font de l'ACTUAL:** `sif/src/Service/InvoiceBeforePaymentCommandService.php`, `InvoiceBeforePaymentLegacyPreparationService.php`, `InvoiceBeforePaymentServerPayloadAssembler.php`, `InvoiceBeforePaymentPayloadBuilder.php`, `InvoiceBeforePaymentDocumentQueueService.php`; `sif/src/Service/InvoiceService.php`; `sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php`. Vegeu les rutes exactes a [inventari](00-fitxa-i-inventari.md).
 
 ## 3. Classes FINAL (proposta, encara no implementada)
 
-\`\`\`mermaid
+```mermaid
 classDiagram
   class InvoiceService {
     +issueInvoice(payload)
@@ -91,13 +91,13 @@ classDiagram
   FiscalOriginClaimService --> CrossChannelCoverageClassifier
   FiscalOriginClaimService --> OriginCapacityPolicy
   InvoiceBeforePaymentDocumentProjectionService --> InvoiceDocumentAccessService
-\`\`\`
+```
 
-Un claim \`UNIQUE (SOURCE_TYPE, SOURCE_ID)\` global **no és admissible sense estudiar Redsys fraccionat, packs, grups, USOC, històrics, rectificatives i multireceptor**. El model EXCLUSIVE/ALLOCATED de la PR #221 és candidat, **no implementació confirmada a main**.
+Un claim `UNIQUE (SOURCE_TYPE, SOURCE_ID)` global **no és admissible sense estudiar Redsys fraccionat, packs, grups, USOC, històrics, rectificatives i multireceptor**. El model EXCLUSIVE/ALLOCATED de la PR #221 és candidat, **no implementació confirmada a main**.
 
 ## 4. Seqüència ACTUAL (API SIF versionada)
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
   autonumber
   actor G as Gestor
@@ -106,6 +106,7 @@ sequenceDiagram
   participant API as before-payment.php [main]
   participant C as CommandService
   participant L as LegacyPreparation
+  participant W as InvoiceBeforePaymentService
   participant I as InvoiceService
   participant D as DocumentQueue
   G->>UI: Selecciona inscripcions i receptor
@@ -122,18 +123,21 @@ sequenceDiagram
   alt fingerprint diferent
     C-->>G: Conflict 409, repetir preview
   else fingerprint idèntic
-    C->>I: issueInvoice() dins servei d'emissió
+    C->>W: issueBeforePayment(input)
+    W->>I: issueInvoice(payload)
     I->>I: idempotència + transacció + claim UC004 + auditoria
-    C->>D: ensurePdf(UUID, idemKey) via InvoiceBeforePaymentService
-    C-->>G: UUID i document_status
+    I-->>W: UUID
+    W->>D: ensurePdf(UUID, idemKey)
+    W-->>C: UUID i document_status
+    C-->>G: Resposta fiscal
   end
-\`\`\`
+```
 
 El diagrama mostra el flux del codi i les còpies disponibles, **no una prova E2E**.
 
 ## 5. Seqüència FINAL (pendent de validació)
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
   autonumber
   actor G as Gestor
@@ -159,11 +163,11 @@ sequenceDiagram
   DOC-->>G: PDF READY verificat
   G->>Pay: pagar posteriorment
   Pay->>Pay: assignar al mateix UUID, sense nova factura
-\`\`\`
+```
 
 ## 6. Activitats per pàgina/apartat/acció
 
-Els diagrames següents distingeixen explícitament la conducta reconstruïda del codi **ACTUAL versionat** i el disseny **FINAL**. Els historials de 14 diagrames originals continuen disponibles a \`documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md\`; aquests esquemes no els substitueixen com a verificació visual o de producció.
+Els diagrames següents distingeixen explícitament la conducta reconstruïda del codi **ACTUAL versionat** i el disseny **FINAL**. Els historials de 14 diagrames originals continuen disponibles a `documentacio-pendent-validacio/07-uml-integrat/uc-004-activitats-actual-final.md`; aquests esquemes no els substitueixen com a verificació visual o de producció.
 
 
 ### A004-P00 — Pàgina i recorregut complet
@@ -336,7 +340,7 @@ flowchart TD
 
 ## 7. Diagrama d'estats del document (objectiu, no desplegament)
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
   [*] --> PENDING: ensurePdf(UUID)
   PENDING --> PROCESSING: worker claim
@@ -344,6 +348,6 @@ stateDiagram-v2
   PROCESSING --> ERROR: fallada
   ERROR --> PENDING: reintent del mateix job
   READY --> [*]: descàrrega autoritzada
-\`\`\`
+```
 
 **Gates abans de donar qualsevol UML per VERIFICAT:** comprovació executable de contractes PHP/JS del SHA definitiu, includes i selector UI real, esquema SQL desplegat, preproducció i prova intercanal de dos emissors concurrents. El document és **DIAGRAMES PREPARATS / VALIDACIÓ COMPLETA PENDENT**.
