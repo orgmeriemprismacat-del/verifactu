@@ -6,9 +6,12 @@
 - [01 — Inventari codi, originals i matriu d'accions](01-inventari-i-tracabilitat-2026-10-09.md)
 - [02 — UML ACTUAL codi desenvolupat / FINAL](02-uml-actual-desenvolupat-i-final.md)
 - [03 — Proves, evidències, riscos, CI i gates](03-proves-evidencies-i-gates-2026-10-09.md)
+- [04 — Primer lot executable: autorització de factura llegada](04-lot-autoritzacio-intranet-2026-10-09.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves noves **NO EXECUTADES**, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
 **Històric:** [fitxa anterior](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-001.md) i [revalidació 07/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-001-revalidacio-2026-10-07.md). No modificar ni esborrar el passat.
 
 **No duplicar SIF:** `sif/` conserva implementació; `original/` immutable; `codi-drive/` provinença; cap promoció cega als quatre portals.
+
+**Avanç posterior:** `intranet/LegacyInvoiceMutationAuthorization.php` s'ha incorporat com a helper endurit no consumit per les rutes actuals de `intranet/`, amb test CLI local 13/13. Els dos endpoints AJAX i dependències continuen a `codi-drive/`, no migrats; aquesta prova **no** verifica cap flux HTTP ni resol el bloqueig CI general.
