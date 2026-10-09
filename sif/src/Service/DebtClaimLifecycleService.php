@@ -712,25 +712,40 @@ final class DebtClaimLifecycleService
                 // The repository's canonical hash also binds uuid_factura
                 // and outstanding_after. The old fast path returned before
                 // this check, silently accepting contradictory payment replays.
-                // When an older payment is replayed after later payments have
-                // changed the balance, fail closed for reconciliation rather
-                // than pretend the historical projection was reproduced.
-                $verified = $this->cases->recordPaymentLink(
-                    $this->db,
-                    (string) $case['UUID_CASE'],
-                    $uuidPayment,
-                    $uuidFactura,
-                    (string) ($actor['request_id'] ?? $paymentKey),
-                    (string) $actor['actor_id'],
-                    $this->primaryRole($actor),
-                    (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
-                    $outstandingAfter,
-                    null,
-                    (new \DateTimeImmutable(
-                        'now',
-                        new \DateTimeZone('Europe/Madrid')
-                    ))->format('Y-m-d H:i:s.u')
-                );
+                // A separately verified historic receipt may reuse its
+                // original snapshot; unverified replays remain strict.
+                if (($input['verified_existing_receipt'] ?? null) === true) {
+                    // The signed UC-024 API supplies this flag only after
+                    // resolving a confirmed external receipt, with the
+                    // original invoice, IDPAG and receipt amount checked.
+                    // Its present-day outstanding snapshot may have changed
+                    // because of subsequent genuine payments.
+                    $verified = $this->cases->verifyHistoricalPaymentLink(
+                        $this->db,
+                        (string) $case['UUID_CASE'],
+                        $uuidPayment,
+                        $uuidFactura
+                    );
+                } else {
+                    // Without an authoritative receipt revalidation, preserve
+                    // strict equality of the whole economic payload.
+                    $verified = $this->cases->recordPaymentLink(
+                        $this->db,
+                        (string) $case['UUID_CASE'],
+                        $uuidPayment,
+                        $uuidFactura,
+                        (string) ($actor['request_id'] ?? $paymentKey),
+                        (string) $actor['actor_id'],
+                        $this->primaryRole($actor),
+                        (string) ($actor['source_channel'] ?? 'INTERNAL_API'),
+                        $outstandingAfter,
+                        null,
+                        (new \DateTimeImmutable(
+                            'now',
+                            new \DateTimeZone('Europe/Madrid')
+                        ))->format('Y-m-d H:i:s.u')
+                    );
+                }
                 if ((string) ($verified['UUID_CASE'] ?? '')
                     !== (string) $case['UUID_CASE']
                 ) {
