@@ -1,0 +1,42 @@
+"use strict";
+
+// UC-108: contracte estàtic client ↔ endpoints. No executa el navegador ni la BD.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const read = (filename) => fs.readFileSync(path.join(root, "js1619773569", filename), "utf8");
+const tests = [];
+const check = (name, fn) => tests.push([name, fn]);
+
+const form = read("mostrarInscripcionsTastets.min.js");
+const confirmation = read("mostrarConfirmacioInscripcioTastetAutomatic.min.js");
+const submit = form.match(/url:\s*path\s*\+\s*"ajax\/enviarInscripcioTastet\.php"\s*,\s*data:\s*\{([\s\S]*?)\}\s*,\s*method:\s*"POST"/);
+const confirmCall = confirmation.match(/url:\s*path\s*\+\s*"ajax\/mostrar_confirmacio_inscripcio_tastet_automatic\.php"\s*,\s*cache:\s*false\s*,\s*type:\s*"POST"\s*,\s*data:\s*\{([\s\S]*?)\}/);
+
+check("P-TAS-03 POST contracte identificat", () => assert.ok(submit));
+check("POST incorpora confirmació del correu", () => assert.match(submit[1], /\bemail_conf:\s*emailConf\b/));
+check("POST incorpora tipus de document", () => assert.match(submit[1], /\btipus_doc:\s*tipusDoc\b/));
+check("POST conserva origen i codi per a contrast del servidor", () => {
+  assert.match(submit[1], /\bcodiCurs:\s*codiCurs\b/);
+  assert.match(submit[1], /\burl:\s*urlPagina\b/);
+});
+check("P-TAS-03 no transfereix dades personals per GET", () => {
+  assert.doesNotMatch(form, /url:\s*path\s*\+\s*"ajax\/enviarInscripcioTastet\.php\?[^"]*(?:dni|email|nom)/);
+});
+check("P-TAS-04 POST contracte identificat", () => assert.ok(confirmCall));
+check("P-TAS-04 envia token i ruta exclusivament al cos", () => {
+  assert.match(confirmCall[1], /\bkeyEncr:\s*keyEncr\b/);
+  assert.match(confirmCall[1], /\burlTastet:\s*urlTastetConfirmacio\b/);
+});
+check("P-TAS-04 elimina token de query string AJAX", () => {
+  assert.doesNotMatch(confirmation, /ajax\/mostrar_confirmacio_inscripcio_tastet_automatic\.php\?keyEncr/);
+});
+
+let errors = 0;
+for (const [label, fn] of tests) {
+  try { fn(); process.stdout.write("PASS " + label + "\n"); }
+  catch (e) { errors++; process.stderr.write("FAIL " + label + ": " + e.message + "\n"); }
+}
+process.stdout.write("UC-108 frontend: " + (tests.length - errors) + "/" + tests.length + " checks OK\n");
+if (errors) process.exitCode = 1;
