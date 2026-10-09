@@ -33,7 +33,10 @@ INSERT INTO historical_invoice_legacy_coverage (
     UUID_FACTURA,
     IDEMPOTENCY_KEY
 )
-SELECT DISTINCT
+-- Deliberately do not use DISTINCT: duplicate source rows must trigger the
+-- UNIQUE constraint and fail the migration rather than silently disappear.
+-- The read-only UC-011 preflight must be clean before an operator runs DDL.
+SELECT
     'HISTORIC_WEB_FACTURES',
     fr.SOURCE_ID,
     fr.UUID_FACTURA,
