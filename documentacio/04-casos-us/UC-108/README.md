@@ -1,0 +1,24 @@
+# UC-108 · Tastet gratuït — dossier d'auditoria vigent
+
+**Estat funcional: NO-GO.** Documentació i helpers parcials validats; cap evidència de desplegament de la UC.
+
+## Documents de consulta i evidència
+
+1. 00-auditoria-i-fitxa-2026-10-09.md — fitxa completa, actors, quatre estats, comparació ORIGINAL/PRODUCCIÓ/DESENVOLUPAT/FINAL i B01–B10.
+2. 01-uml-actual-final-reconciliats.md — classes, seqüències, activitats, dependències, complements de les PR #291/#310 i frontera backend.
+3. 02-matriu-tracabilitat-i-acceptacio.md — acció per pàgina, fitxer, mètode, dades, prova i gate.
+4. 03-validacio-contracte-post-2026-10-09.md — Uc108Validation i 20 proves unitàries (PR #291 integrada).
+5. 04-transport-frontend-post-i-token-2026-10-09.md — correccions JS B02/B06, same-origin i 10 comprovacions estàtiques (PR #310 integrada).
+6. 05-frontera-backend-post-2026-10-09.md — parser POST pur, 21 assercions, impediments del handler real i futures portes d'integració.
+
+**Control global:** 00-control/04-auditories/uc-108-reconciliacio-2026-10-09.md.
+
+## Referència de codi
+
+- ORIGINAL: original/web/, no es modifica.
+- DESENVOLUPAT HISTÒRIC: codi-drive/web-actual/, no assumir desplegament.
+- NOU CANAL: web/Uc108Validation.php i web/Uc108SubmissionBoundary.php, sense connexió actual amb el handler; web/js1619773569/ conté scripts candidats, no referenciats per les plantilles desplegades.
+- Proves: web/tests/uc108_validation_test.php, web/tests/uc108_submission_boundary_test.php, web/tests/uc108_frontend_contract_test.js. Runners independents per backend i frontend.
+- FINAL: per implementar POST correcte, transaccions i idempotència MySQL, outbox, token v2 i confirmació, política de mailing/baixes UC-125, validació Moodle/secretaria.
+
+**Criteri d'ús del dossier:** els diagrames ACTUAL descriuen codi estàtic del repositori i no són evidència de producció. Cap UC completada fins a proves HTTP/BD/SMTP/Moodle i gates CI/seguretat; cap desplegament automàtic.
