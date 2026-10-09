@@ -11,6 +11,7 @@ Aquest directori conté la documentació vigent d'auditoria contrastada estàtic
 5. [05 · Evidència real: 9/9 proves PHP simulades executades](05-evidencia-execucio-php-simulat-2026-10-09.md)
 6. [06 · Col·lisió DS_ORDER per col·lació CI i proves de regressió](06-collisio-ds-order-collation-2026-10-09.md)
 7. [07 · Evidència validada de 11/11 proves PHP simulades sobre el SHA actual](07-evidencia-runner-11-tests-2026-10-09.md)
+8. [08 · Runner MySQL focalitzat, doble guard i evidència de refusos](08-runner-mysql-guardat-2026-10-09.md)
 
 **Revisions pendents abans d'entrega:** fer probes de concurrència MySQL i E2E per canal; confirmar identitats/autorització de les pantalles; reconciliar #227, #240, #211, #267 i verificar paritat preproducció/producció. **Aquesta afirmació s'aplica únicament a PR #286**: no va modificar codi. **PR #293 sí modifica** `sif/src/Service/RedsysPaymentIntentService.php` i fitxers de proves a `sif/tests/`; no toca `original/`, `codi-drive/` ni els adaptadors `web/`. Les modificacions continuen en branca, sense merge ni desplegament acreditat.
 
@@ -31,3 +32,7 @@ La PR #293 també corregeix la reutilització indeguda d'una intenció quan `DS_
 **Última evidència confirmada:** [07-evidencia-runner-11-tests-2026-10-09.md](07-evidencia-runner-11-tests-2026-10-09.md) — **11 PASS, 0 FAIL** amb el servei corregit i les dues proves de col·lació, i **9/9 PHP lint PASS**. Els nou fitxers PHP de la còpia local tenen el Git blob SHA exacte de la PR #293. Aquest resultat **substitueix** qualsevol afirmació anterior de «11 proves escrites i no executades»; l'evidència [05](05-evidencia-execucio-php-simulat-2026-10-09.md) continua sent l'històric del SHA previ.
 
 **Pendent de manera bloquejant:** MySQL/InnoDB amb transacció real i col·lació, proves de concurrència T04/T05, regressió comercial per cinc canals, CI i E2E Redsys. **PR #293 DRAFT: no merge, no deploy.**
+
+## Preparació segura per a la validació MySQL
+
+A la mateixa PR s'ha afegit `sif/tests/run-uc063-mysql-races.php`, que apunta als sis tests bàsics de reús, concurrència i col·lació. El runner té comprovació explícita de `SIF_ENV=test`, opt-in `SIF_UC063_ALLOW_RESET=1`, validació `sif_test*` a localhost i bloqueig de la BD. **Sintaxi PHP i dos rebutjos de seguretat comprovats**; no s'ha executat cap consulta MySQL real per manca del driver. Detall i comanda de QA a la [fitxa 08](08-runner-mysql-guardat-2026-10-09.md). **El bloqueig NO-GO de merge continua.**
