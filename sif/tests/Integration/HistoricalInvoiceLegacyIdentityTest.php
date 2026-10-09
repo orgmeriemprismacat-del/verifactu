@@ -262,6 +262,39 @@ final class HistoricalInvoiceLegacyIdentityTest
         Assert::same(false, preg_match('/INSERT\\s+IGNORE\\s+/i', $sql) === 1);
     }
 
+    public function testPreflightDetectsOrphanLegacyClaim(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $original = (string) $db->query(
+            'SELECT UUID_FACTURA FROM historical_invoice_legacy_coverage'
+        )->fetchColumn();
+        $orphan = '00000000-0000-4000-8000-000000000001';
+        $db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            $update = $db->prepare(
+                'UPDATE historical_invoice_legacy_coverage SET UUID_FACTURA = ?'
+            );
+            $update->execute([$orphan]);
+            $db->exec('SET FOREIGN_KEY_CHECKS = 1');
+
+            $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+            Assert::same(1, $report['blocking_group_counts']['claim_relation_or_payload_mismatch']);
+            Assert::same(false, $report['ready_for_schema_migration']);
+        } finally {
+            // Restore the synthetic fixture even if assertions fail.
+            $db->exec('SET FOREIGN_KEY_CHECKS = 0');
+            try {
+                $restore = $db->prepare(
+                    'UPDATE historical_invoice_legacy_coverage SET UUID_FACTURA = ?'
+                );
+                $restore->execute([$original]);
+            } finally {
+                $db->exec('SET FOREIGN_KEY_CHECKS = 1');
+            }
+        }
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
