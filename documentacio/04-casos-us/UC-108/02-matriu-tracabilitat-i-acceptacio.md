@@ -142,3 +142,12 @@ No traslladar la consulta al handler de `codi-drive/` sense corregir B01/B03 i d
 | TAS-03E decisió d'alta | **Mai `writeAllowed=true`** | Altres writers/INSC_CURS/únic normalitzat pendents | Tests contra curs canviat, duplicat aparegut, estats inesperats | **PENDENT** |
 
 SHA classe `541fcddf7c0d675daad3b67f2676efbdcdd38890`; test `9250c12645c0ead0a5885d889809a51d58885432`. Fitxa de detalls `10-revalidacio-transaccional-doble-lectura-2026-10-09.md`.
+
+
+## 12. Prova transversal de composició (09/10/2026)
+
+| Acció | Codi real provat conjuntament | Cobertura | Evidència | Gate encara pendent |
+|---|---|---|---|---|
+| TAS-03E, preflight/recheck de duplicats | `Uc108LegacyRegistrationReadModel::inspect` + `Uc108EnrollmentReadCoordinator::inspect` + `Uc108AtomicEnrollment::run` + `Uc108Validation` | SELECT parametritzats, clau opaca, relectura sota lock, canvis de curs/estat, rollback/clean-up segons casos | `web/tests/uc108_composed_read_transaction_test.php` SHA `086f55258563cb4a2ee5f2a28d88476286027d28`, **17/17 en PHP 8.4** | MySQL controlat i concurrència real; DDL i altres writers sense prova, **NO-GO** |
+
+Cap INSERT ni endpoint inclòs. El runner backend UC-108 ja ha estat actualitzat.
