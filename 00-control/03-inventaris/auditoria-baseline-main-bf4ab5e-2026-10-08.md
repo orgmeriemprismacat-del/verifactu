@@ -133,7 +133,7 @@ Perspectives independents: ORIGINAL (original/ i SHA); ACTUAL PRODUCCIÓ (SHA i 
 
 **F2. Control/documentació vigent.** Un README net a documentacio/ i un inventari auditat. *Acceptació:* PR només documental, cap codi, scripts, tests, YAML o snapshots editat; revisió humana.
 
-**F3. Històric de documentació.** PR exclusiu per reanomenar documentacio-pendent-validacio/ a documentacio-sense-actualitzar/ si es manté la decisió; comparar path relatiu, blobs SHA, enllaços i consumidors. *Acceptació:* 0 absències, 0 diferències no justificades, 0 referències trencades conegudes i CI equivalent (o gate manual amb limitació explícita).
+**F3. Històric de documentació.** Preservar `documentacio-pendent-validacio/` com a destí històric ja integrat; inventariar els consumidors, corregir les referències antigues per PRs acotades i comparar blobs SHA quan hi hagi moviments justificats. *Acceptació:* cap alteració de l'històric, 0 referències trencades conegudes i CI equivalent (o gate manual amb limitació explícita).
 
 **F4. 00-control.** Completar classificació per lots; no tocar scripts fins a proves de ruta. *Acceptació:* cada moved file amb SHA/origen/destí/PR, pont i índex ajustat; no duplicats canònics.
 
