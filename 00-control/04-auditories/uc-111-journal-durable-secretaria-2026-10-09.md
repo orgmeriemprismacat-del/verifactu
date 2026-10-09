@@ -36,3 +36,17 @@
 6. No fer cap acció en `original/`, `codi-drive/`, `sif/` econòmic existent, producció ni dades reals.
 
 **Evidència parcial acreditada:** política pura de la PR #359: PHP 8.4.24 local, 3 proves/14 asserts PASS, hash Git exacte. **NO** interpretar això com a prova del repositori MySQL ni migració.
+
+## Dependència nova — gate SMTP abans del claim (PR dependent del 09/10, NO MERGE)
+
+Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la PR #364**, no en el main. El dif de la branca dependent no s'ha de fusionar a main sense incloure també la migració del journal, les seves claus d'idempotència i les proves conjuntes.
+
+- La taula `novice_secretary_decision_journal` **candidata i no desplegada** conserva també `STUDENT_RECIPIENT_HASH` i `SECRETARY_RECIPIENT_HASH` després de comparar els emails amb les fonts fiables; no conté cap email en clar.
+- `NoviceSecretaryOutboxDeliveryGate` consulta i bloqueja el journal **abans** que el `NotificationOutboxDeliveryService::claim()` bloquegi l'outbox. Només autoritza missatges JASOM ALUMNE/SECRETARIA relacionats amb un journal `OUTBOX_QUEUED`, UUIDs, digest, template v1 i payload exactes.
+- `NotificationOutboxDeliveryService` compara la lectura prèvia sense lock amb la posterior bloquejada, i rebutja canvis entre lectures. El guard és fail closed davant migració inexistent.
+- Tests: `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php` (6 tests MySQL), `sif/tests/Unit/NovicePromotionSecretaryOutboxDeliveryGateUnitTest.php` (2 tests purs amb 6 assercions). **Encara no executats** amb el runner canònic ni MySQL.
+- Diagrama i contracte a `documentacio/04-casos-us/UC-111/10-preclaim-journal-gate-2026-10-09.md`.
+- Dependències no integrades: #364 journal, #327 productor outbox, #349 writer sense SMTP, #290 handler bloquejat; P0 #311 continua obert.
+
+**Límit:** no existeix transacció distribuïda WEB/SIF ni exactly-once SMTP. Falta gate del worker real contra el journal, més preproducció, dues connexions simultànies i fallades injectades. **NO-GO / NO DEPLOY.**
+
