@@ -69,4 +69,4 @@ No convertir una revisió estàtica en prova de sistema ni declarar cap PR alien
 - Entorn aïllat local: PHP 8.4 amb extensió PDO, però **sense `pdo_mysql`** ni MySQL instal·lat; no s'ha realitzat cap mutació de base de dades ni s'ha executat el runner destructiu SIF.
 - Canvis només a la branca PR #293; pendent verificar resultats runner unitari i integració InnoDB, CI i regressions entre UC. Conservar PR DRAFT, no desplegar.
 
-- **Evidència exacta local/GitHub:** el `git hash-object` dels 2 fitxers nous coincideix amb blob SHAs `bd21933b3ae619c1d5b572ee0aa281f24c5ca60a` (4 proves unitàries) i `68fe04921d2509f903bdf5b383d0dbe6e481f5f6` (runner). `php -l` PHP 8.4: 2/2 PASS. Són controls sintàctics; **no s'han executat les 4 proves unitàries del checkout real**.
+- **Evidència exacta local/GitHub:** el `git hash-object` dels 2 fitxers nous coincideix amb blob SHAs `a7a79158f7289fb67e7dca9535c7badcc107db4d` (4 proves unitàries) i `68fe04921d2509f903bdf5b383d0dbe6e481f5f6` (runner). `php -l` PHP 8.4: 2/2 PASS. Són controls sintàctics; **no s'han executat les 4 proves unitàries del checkout real**.
