@@ -101,3 +101,7 @@ La BD defineix UNIQUE(DS_ORDER), però **els SELECT i INSERT de RedsysPaymentInt
 **DOCUMENTAT:** revisió parcial amb SHA, fitxa i traçabilitat. **IMPLEMENTAT:** servei + migració + canals parcials visibles en fonts. **PROVAT:** hi ha tests al repositori, però no s'han executat com a part d'aquesta auditoria. **VERIFICAT:** les propietats de codi explicitades estan contrastades estàticament, no el seu comportament E2E. **DESPLEGAT:** NO VERIFICAT. **LLIURABLE:** NO; fins a B1-B6.
 
 Per a UML de superfícies i fluxos, vegeu 02-uml-actual-final.md. Per a l'acceptació i les evidències, vegeu 03-proves-i-riscos.md.
+
+## 8. Complement de recuperació de col·lisió (branca de treball)
+
+El tractament tipificat de UNIQUE DS_ORDER, absent al `main@eda2f15`, s'ha afegit únicament a `audit/uc-063-race-ds-order-2026-10-09`. El servei captura `PDOException` **només** per SQLSTATE 23000, errno 1062, rellegeix DS_ORDER `FOR UPDATE`, comprova `sameIntent`, reutilitza UUID equivalent i retorna conflicte 409 per dades diferents. No està provat a MySQL ni desplegat. Les mancances de concurrència identificades a la secció 4 són la fotografia de `main`; vegeu [04 · Traçabilitat, UML i proves](04-carrera-ds-order-2026-10-09.md).
