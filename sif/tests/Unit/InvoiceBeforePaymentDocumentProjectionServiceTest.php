@@ -172,6 +172,37 @@ final class InvoiceBeforePaymentDocumentProjectionServiceTest
             fn () => $service->assertCurrentDownload($documents, $jobs, 20), 409);
     }
 
+    public function testPreJobArchivedRepresentationUsesReadyContract(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'ARCHIVED'],
+        ];
+
+        $projection = $service->project($documents, []);
+        Assert::same('READY', $projection['document_status']);
+        Assert::same(true, $projection['download_available']);
+        Assert::same(10, $projection['document_id']);
+        $service->assertCurrentDownload($documents, [], 10);
+    }
+
+    public function testPreJobNewestPendingBlocksOlderReadyRepresentation(): void
+    {
+        $service = new InvoiceBeforePaymentDocumentProjectionService();
+        $documents = [
+            ['ID' => 10, 'TIPUS' => 'PDF', 'ESTAT' => 'READY'],
+            ['ID' => 20, 'TIPUS' => 'PDF', 'ESTAT' => 'PENDING'],
+        ];
+        $projection = $service->project($documents, []);
+        Assert::same('PENDING', $projection['document_status']);
+        Assert::same(false, $projection['download_available']);
+
+        Assert::throws(SifException::class,
+            fn () => $service->assertCurrentDownload($documents, [], 10), 409);
+        Assert::throws(SifException::class,
+            fn () => $service->assertCurrentDownload($documents, [], 20), 409);
+    }
+
     public function testPreJobReadyDocumentRemainsAvailableForCompatibility(): void
     {
         $projection = (new InvoiceBeforePaymentDocumentProjectionService())->project(
