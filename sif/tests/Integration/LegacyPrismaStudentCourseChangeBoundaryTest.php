@@ -284,7 +284,7 @@ PHP;
             $intranet
         );
         Assert::stringContainsString(
-            '? null' . "\n" . "\t\t\t: $factRel;",
+            '? null' . "\n" . "\t\t\t: \$factRel;",
             $intranet
         );
         Assert::stringContainsString(
