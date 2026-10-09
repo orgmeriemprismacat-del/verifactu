@@ -52,6 +52,16 @@ Les proves utilitzen **PHP CLI**, no un servidor HTTP real ni MySQL; per tant, n
 4. Verificar rutes i resposta HTTP sobre servidor de test, logs d'errors, proves d'integració i pla de rollback.
 5. Mantenir independent el desplegament del SIF: `sif/` continua intacte.
 
+## Actualització d'auditoria: consumidor del modal identificat
+
+Després de la integració del codi segregat a `main` (PR #277; `64636cd59e1d6ddbb827097110ff2b69f7fee361`), s'ha localitzat una cadena real de dependència **en els fitxers de la còpia Git**:
+
+- `codi-drive/intranet-actual/alumnes-mostrar-alumne.php` (línia 53) carrega `js/alumnes-mostrar-alumne.js?ver=2.1`.
+- El JS (línies 1452–1494) crida, per `GET`, els dos endpoints de desar i desar/notificar des del modal d'informació.
+- El JS espera HTML i tracta la resposta a partir de fragments textuals; els nous scripts retornen JSON i HTTP 410. La substitució sense migrar el client faria fallar les accions.
+
+La [fitxa de consumidors i SHA](../../documentacio/04-casos-us/UC-002/01-consumidors-get-pagaments-2026-10-09.md) és la font de la cadena verificada. La cerca GitHub indexada no havia retornat coincidències, però la lectura directa del JS sí. **Bloqueig NO_GO per desplegament** mantingut; producció no acreditada.
+
 ## Matriu d'estats
 
 | Dimensió | Estat |
