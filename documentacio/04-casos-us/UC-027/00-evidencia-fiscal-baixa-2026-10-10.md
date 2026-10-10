@@ -9,13 +9,16 @@
 - `RECTIFICATION_COMPLETED`: busca relació entre la R indicada i la factura origen. **No** compara import/cadena completa, motiu de baixa o equivalència del dret a contraprestació.
 - `NO_FISCAL_EFFECT`: buscava esdeveniment `FISCAL_CORRECTION_CLASSIFIED` del mateix UUID original amb estat `SUCCEEDED/REUSED`, **sense inspeccionar `CHANGESET_JSON.classification.decision`**. Per tant, un esdeveniment de decisió `RECTIFICATION` podia autoritzar erròniament `NO_FISCAL_EFFECT`, si compartia l'original.
 
-L'orquestrador `FiscalCorrectionClassifier` de la PR #500 **produeix només** `decision=RECTIFICATION`. No hi ha evidència que produeixi `NO_FISCAL_EFFECT` amb el contracte estricte. La branca evita per tant interpretar una classificació de rectificació com a absència d'efecte fiscal; no inventa cap aprovació nova.
+L'orquestrador `FiscalCorrectionClassifier` de la PR #500 **produeix només** `decision=RECTIFICATION`. No hi ha evidència que produeixi `NO_FISCAL_EFFECT` amb el contracte estricte. La branca evita interpretar una classificació de rectificació com a absència d'efecte fiscal; també impedeix marcar una R com a completada quan el tipus/mode no concorden amb la classificació. **No inventa cap aprovació nova**.
 
 ## Canvi de codi d'aquesta PR
 
 - `sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php` (nou): exigeix event existent, `RESOURCE_TYPE=FACTURA`, UUID original coincident, action/result autoritzats, changeset JSON íntegre amb `classification.source_uc=UC-74`, `classification.decision=NO_FISCAL_EFFECT`, `reason_code`, `policy_version` i `source_fingerprint` presents; rebutja `invoice_type` o `rectification_mode` en un no-effect.
 - `sif/src/Service/EnrollmentCancellationExecutionService.php`: la ruta `NO_FISCAL_EFFECT` invoca el guard i denega 409 en cas d'inconsistència, **abans de cap moviment econòmic**; no s'ha modificat el flux `RECTIFICATION_COMPLETED`.
 - `sif/tests/Unit/CancellationNoFiscalEffectEvidenceGuardTest.php`: proves de classificador R usat com a no-effect, event aliè, JSON malformat i evidència que sí conté decisió explícita.
+- `sif/src/Service/CancellationRectificationEvidenceGuard.php`: per `RECTIFICATION_COMPLETED` cal classificació UC-074 realment `RECTIFICATION`, de la mateixa factura original, amb tipus R1/R3/R4 i mode S/I concordants amb la rectificativa **emesa i vinculada**.
+- `EnrollmentCancellationDecisionValidator`: ara exigeix `classification_event_uuid` per declarar `RECTIFICATION_COMPLETED`; la simple referència a UUID de R ja no és suficient.
+- `sif/tests/Unit/CancellationRectificationEvidenceGuardTest.php`: regressions d'error d'origen, tipus, mode, R5 i classificació NO_FISCAL_EFFECT utilitzada com a R.
 - `sif/tests/run-cancellation-no-fiscal-effect-pure.php`: runner sense MySQL, per executar per SSH/local si hi ha fitxers checkout. No s'ha executat sobre HEAD encara; CI disponible no acreditada.
 
 ## Limitacions importants d'aquesta protecció
