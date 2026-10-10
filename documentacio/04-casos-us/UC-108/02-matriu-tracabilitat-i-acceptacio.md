@@ -151,3 +151,15 @@ SHA classe `541fcddf7c0d675daad3b67f2676efbdcdd38890`; test `9250c12645c0ead0a58
 | TAS-03E, preflight/recheck de duplicats | `Uc108LegacyRegistrationReadModel::inspect` + `Uc108EnrollmentReadCoordinator::inspect` + `Uc108AtomicEnrollment::run` + `Uc108Validation` | SELECT parametritzats, clau opaca, relectura sota lock, canvis de curs/estat, rollback/clean-up segons casos | `web/tests/uc108_composed_read_transaction_test.php` SHA `086f55258563cb4a2ee5f2a28d88476286027d28`, **17/17 en PHP 8.4** | MySQL controlat i concurrència real; DDL i altres writers sense prova, **NO-GO** |
 
 Cap INSERT ni endpoint inclòs. El runner backend UC-108 ja ha estat actualitzat.
+
+
+## 13. Hardening de resultats incerts de TX (10/10/2026)
+
+| Acció | Canvi implementat a web/ | Evidència | Pendent |
+|---|---|---|---|
+| TAS-03E COMMIT incert | `Uc108AtomicEnrollment::run`, `Uc108AtomicOutcomeException::outcome=COMMIT_OUTCOME_UNKNOWN` | Test 16/16 per false/throw, conserva causa original | MySQL real, replays i reconciliació |
+| TAS-03E ROLLBACK incert | `ROLLBACK_UNCERTAIN` tipificat | Regressió 22/22 i nou test 16/16 | Garantia real del rollback legacy i engine |
+| TAS-03E unlock després de commit | `COMMITTED_RELEASE_FAILED`, sense retorn d'èxit aparent | Test d'alliberament false/throw | `ConnexioBBDDSTMT::releaseNamedLock` actual encara descarta resultat intern de RELEASE_LOCK |
+| TAS-03E errors combinats | `FAILED_RELEASE_FAILED` amb `getPrevious()` | Test nou conserva error principal | Reconciliació externa, auditoria MySQL |
+
+Codi blob `37bb090c854dd3427bda6579e513a9531dae5b83`. Les 38 assercions només proven connexions simulades, no l'endpoint ni cap INSERT. Dossier `11-classificacio-outcome-commit-rollback-release-2026-10-10.md`.
