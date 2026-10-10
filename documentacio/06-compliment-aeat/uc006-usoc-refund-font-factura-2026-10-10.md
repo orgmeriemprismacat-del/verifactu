@@ -18,6 +18,7 @@
 
 - `ManualRefundServiceTest::testRefundUsesStudentInvoiceFundsEvenWhenUsocEntityFundsWereReceivedFirst`: primer ingressa la factura entitat, després alumne; el refund d'alumne ha de consumir **només** la factura alumne.
 - `ManualRefundServiceTest::testRefundCannotConsumeEntityMoneyWhenStudentInvoiceFundsAreInsufficient`: amb 120€ a cada factura de la mateixa inscripció, una sol·licitud de refund de 130€ de la factura alumne ha de fallar amb 409, sense crear un moviment de devolució. Els 240€ de l'agrupat **no** legitimen consumir 10€ d'USOC entitat.
+- `ManualRefundServiceTest::testRefundOfTransferredMoneyRequiresApprovedSourceOwnerFlow`: els diners del curs A traspassats a una altra inscripció B són rastrejables, però una devolució a B no pot apropiar-se'n sense una **autorització explícita** que vinculi el dret de cobrament i el titular. La ruta genèrica falla amb 409 i no registra cap devolució.
 
 Els imports són fixtures sintètics per provar la regla, no dades reals de PrisMa. **No s'han executat les proves sobre `sif_test`**.
 
