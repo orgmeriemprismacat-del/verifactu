@@ -80,7 +80,15 @@ final class PaymentService
 
         try {
             $created = $this->payments->createPayment($db, $payload);
+            $result = $this->finalizeResult($db, $payload, [
+                'ok' => true,
+                'idempotency_reused' => false,
+                'uuid_payment' => $created['uuid_payment'],
+            ], $afterPersist);
+            // A failed audit callback must not leave a created payment if an
+            // outer caller catches the failure and commits unrelated work.
             $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
         } catch (\Throwable $exception) {
             $this->rollbackCreateAttempt($db, $savepoint);
 
@@ -123,11 +131,7 @@ final class PaymentService
             throw $exception;
         }
 
-        return $this->finalizeResult($db, $payload, [
-            'ok' => true,
-            'idempotency_reused' => false,
-            'uuid_payment' => $created['uuid_payment'],
-        ], $afterPersist);
+
     }
 
     private function createOrReusePayment(
