@@ -1,5 +1,8 @@
 # Catàleg de bases de dades DEV / TEST / PRE — SIF Veri*Factu
 
+**Criteri funcional per a les tres col·lisions de CREATE:** [contractes canònics i tractament històric](CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md). El canvi de curs utilitza `UUID_EVENT` i preserva el registre `UUID_CHANGE` com a històric; TPV utilitza la definició de setembre amb `RESOLVED_BY`/`RESOLVED_AT` i totes les FK. Cap dada de host MySQL ha estat verificada.
+
+
 **Inventari físic preparat:** [procediment phpMyAdmin i migracions](PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md), amb consultes SELECT-only per als 10 esquemes, gate de col·lisions i matriu de proves. Sense resultats MySQL exportats, les estructures físiques resten NO VERIFICADES.
 
 
