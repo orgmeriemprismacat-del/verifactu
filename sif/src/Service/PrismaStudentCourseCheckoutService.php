@@ -465,6 +465,24 @@ final class PrismaStudentCourseCheckoutService
             throw SifException::validation('Trusted Alumne PrisMa price/tax snapshot is incomplete.');
         }
 
+        $tax = $snapshot['tax_snapshot'];
+        $taxRegime = strtoupper(trim((string) ($tax['regime'] ?? '')));
+        $exemptionReason = strtoupper(trim((string) ($tax['exemption_reason'] ?? '')));
+        $taxRate = $this->moneyToCents(
+            (string) ($tax['iva_pct'] ?? $tax['tax_rate'] ?? $tax['rate'] ?? '0.00')
+        );
+        $taxAmount = $this->moneyToCents(
+            (string) ($tax['iva_import'] ?? $tax['tax_amount'] ?? $tax['tax'] ?? '0.00')
+        );
+
+        if ($taxRegime === 'EXEMPT'
+            && ($exemptionReason !== 'E1' || $taxRate !== 0 || $taxAmount !== 0)
+        ) {
+            throw SifException::validation(
+                'Trusted exempt PrisMa training tax snapshot must be EXEMPT/E1 with zero VAT.'
+            );
+        }
+
         $gross = $this->moneyToCents((string) $snapshot['gross_amount']);
         $discount = $this->moneyToCents((string) $snapshot['discount_amount']);
         $net = $this->moneyToCents((string) $snapshot['net_amount']);
