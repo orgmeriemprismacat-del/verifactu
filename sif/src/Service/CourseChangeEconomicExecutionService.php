@@ -66,6 +66,13 @@ final class CourseChangeEconomicExecutionService
                         ? $storedTarget
                         : $targetEnrollmentId,
                     'correlation_id' => (string) $event['CORRELATION_ID'],
+                    'source_enrollment_id' => (int) $event['SOURCE_ENROLLMENT_ID'],
+                    // Privileged write response: original actor/reason for the
+                    // idempotent INTRA administrative projection.
+                    'administrative_reason_context' => [
+                        'reason' => (string) $event['REASON'],
+                        'initiator_actor_id' => (string) $event['ACTOR_ID'],
+                    ],
                     'idempotency_reused' => true,
                     'movements' => $this->events->movements(
                         $this->db,
