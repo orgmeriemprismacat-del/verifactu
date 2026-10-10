@@ -31,6 +31,7 @@ final class DebtClaimPaymentReplayInvariant
         $storedHash = $event['PAYLOAD_HASH'] ?? null;
         if (($event['UUID_CASE'] ?? null) !== $uuidCase
             || ($event['EVENT_TYPE'] ?? null) !== 'PAYMENT_LINK'
+            || ($event['RESULT'] ?? null) !== 'APPLIED'
             || !is_string($storedHash)
             || !hash_equals($storedHash, $payloadHash)
         ) {
