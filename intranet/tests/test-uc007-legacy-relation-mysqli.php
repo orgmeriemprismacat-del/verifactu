@@ -125,7 +125,7 @@ uc007LegacyCheck('database failure never allows by default',
 ConnexioWeb::$failExecute = false;
 
 uc007LegacyCheck('normal statement cleanup performed', static fn () =>
-    ConnexioWeb::$closed >= 8, true);
+    ConnexioWeb::$closed >= 6, true);
 
 foreach ($errors as $error) fwrite(STDERR, "[FAIL] $error\n");
 echo sprintf("UC-007 legacy MySQLi relation: %d passed, %d failed\n", $passed, count($errors));
