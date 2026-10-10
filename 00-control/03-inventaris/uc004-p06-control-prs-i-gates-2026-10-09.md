@@ -80,3 +80,11 @@ A la PR **#343 (head `e9a22a835f669f4c70e0f6362521baa080a2e82d`)** la superfíci
 - PR #317 backend SIF sincronitzada amb el mateix `main@c2688107b515170f114ddc22e0e0f49d0840cea3`, head `94ee37c46a5a3bfee2d8b00390313d70de6776da`. Cap fitxer `original/` o `codi-drive/` modificat.
 - **DRAFT / NO-GO**: executar el runner PHP nadiu complet, la prova de sessió de producció en QA, la SELECT sobre esquema MySQL Web, `preview/confirm` amb SIF real i firma HMAC, SQL fiscal/AEAT, PDF privat i cobrament posterior idempotent amb evidències.
 
+
+## Evidències actualitzades de PR #343 (10/10/2026)
+
+El canal intranet ha executat **70 comprovacions PHP reals** sobre els fitxers exactes de la PR #343 (contrastats per `git hash-object`): `20/20` rols, identitat, CSRF, client HTTP i capçaleres; `46/46` validació de `preview/confirm`; `4/4` HTTP local del client HMAC amb PDF **simulat** i bloqueig de 302. També hi ha `6/6` simulacions de navegador en V8 sobre JS de la branca (no navegador real).
+
+Troballa corregida al proxy `sifFacturaAbansPagar.php`: l'excepció `401` de la sessió **local** abans es convertia en HTTP `500`, ara retorna `401`; la suite passa de `45` a `46` proves. Revisió documental i blocs SHA a `documentacio/04-casos-us/UC-004/05-p06-intranet-integracio-i-proves.md` (branca PR #343).
+
+**NO-GO continua:** MySQL absent del contenidor (`pdo_mysql`/extensió `mysqli` no verificades), cURL absent, SIF remot real, sessió d'intranet real, custòdia fiscal i factura/QR, conciliació de cobrament i proves d'idempotència E2E pendents. No s'ha completat l'execució del runner general de tots els endpoints, només de suites seleccionades amb SHA exacte. Les PR #317 i #343 són esborranys, sense merge/desplegament.
