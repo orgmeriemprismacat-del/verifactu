@@ -231,11 +231,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
             $reuse
         );
         Assert::stringContainsString(
-            '\$confirmedTargetId <= 0',
+            '$confirmedTargetId <= 0',
             $reuse
         );
         Assert::stringContainsString(
-            '\$confirmedTargetId === \$idInsc',
+            '$confirmedTargetId === $idInsc',
             $reuse
         );
         Assert::stringContainsString(
