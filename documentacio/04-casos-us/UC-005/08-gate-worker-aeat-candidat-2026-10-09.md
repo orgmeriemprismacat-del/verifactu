@@ -53,3 +53,14 @@ Les proves utilitzen classes de producció exactes i helpers de test; **no execu
 La PR #389 ha fusionat a main el canvi de `RectificationSourceAeatSendGuard` que **rebutja 409** si un element fiscal R1–R5 no té relació `factura_rectificacio`. Comprovació local de la classe byte-idèntica amb 13 casos PASS (F1/F2/F3, R1..R5, tipus desconegut, absent, UUID buit). El test FakePDO versionat al main passa de 13 a **19 casos definits**; la suite completa de 19 **no s'ha executat**.
 
 La candidata del worker afegeix `FiscalQueueProcessorTest::testOrphanRectificativeNeverReachesAeatTransport()`: crea una factura de prova, simula tipus R1 sense vincle fiscal i exigeix `REVIEW`, incidència `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED` i **zero invocacions del transport fake**. Aquesta és una **prova d'integració MySQL pendent d'executar**, no una evidència E2E. Continua DRAFT/NO-MERGE amb regressió UC-009 obligatòria.
+
+
+## Revisió de l'evidència i la classificació d'incidències (10/10/2026)
+
+**Canvi de tests dins del DRAFT:** el test `testOrphanRectificativeNeverReachesAeatTransport` ara construeix el `FiscalQueueProcessor` amb **`AeatSubmissionAttemptRepository` real** injectat. A més d'exigir `REVIEW`, una incidència i zero `transport->send()`, consulta `aeat_submission_attempt` per exigir **zero intents persistits** per a la mateixa cua. El test continua **pendent d'executar amb MySQL 8**; el constructor normal dels tests existents conserva `attempts=null` per no alterar l'abast d'altres proves.
+
+**Diferència de comptadors:** `FiscalQueueRepository::claimNext` incrementa `fiscal_queue.ATTEMPTS` al reservar, **abans** del preflight; per tant un HOLD pot registrar `ATTEMPTS=1` encara que `aeat_submission_attempt` contingui **zero registres** i no s'hagi fet cap HTTP. No equiparar aquests conceptes ni afirmar que el comptador de reserva és zero. Cal decidir si convé un comptador exclusiu de sortides reals amb la UC-009.
+
+**Canvi de tractament d'errors dins del DRAFT:** un `SifException` del guard (font no admissible) es manté com a `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED`; un `Throwable` no fiscal (avaria SQL, error de runtime, etc.) envia igualment la cua a `REVIEW` **per seguretat**, però registra `UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE`. Això evita atribuir a l'AEAT una manca d'acceptació que pot ser purament tècnica. S'ha afegit comprovació **estàtica** del contracte; falta executar tests reals de totes dues branques i revisar els incidents amb operacions UC-009.
+
+**Estat**: els canvis són de la PR #381, NO són a `main`, NI s'han verificat en MySQL/CI. La prova del ledger i la classificació tècnica queden pendents, igual que no-regressió UC-009 i AEAT TEST/PRE.
