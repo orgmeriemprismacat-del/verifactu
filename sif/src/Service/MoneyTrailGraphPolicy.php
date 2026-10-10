@@ -46,6 +46,45 @@ final class MoneyTrailGraphPolicy
             }
         }
 
+        // A reversal is not evidence of a bank reversal: this ledger operation
+        // can only reverse an existing earlier INTERNAL_TRANSFER of the same
+        // quantity/currency. Otherwise a forged reversal could hide consumed
+        // funds from the graph.
+        foreach ($nodes as $reversal) {
+            if ($reversal['_type'] !== 'REVERSAL') {
+                continue;
+            }
+            $targetId = strtolower(trim((string) ($reversal['REVERSES_UUID_MOVEMENT'] ?? '')));
+            if ($targetId === '') {
+                continue; // Already classified above.
+            }
+            $target = $nodes[$targetId] ?? null;
+            if ($target === null) {
+                $issues[] = 'REVERSAL_TARGET_NOT_FOUND';
+                continue;
+            }
+            if ($target['_type'] !== 'INTERNAL_TRANSFER') {
+                $issues[] = 'REVERSAL_INVALID_TARGET_TYPE';
+            }
+            if ($target['_amount_cents'] !== $reversal['_amount_cents']
+                || $target['_currency'] !== $reversal['_currency']
+            ) {
+                $issues[] = 'REVERSAL_AMOUNT_OR_CURRENCY_MISMATCH';
+            }
+            if ((int) ($reversal['ID'] ?? 0) <= (int) ($target['ID'] ?? 0)) {
+                $issues[] = 'REVERSAL_NOT_AFTER_TARGET';
+            }
+            if (isset($reversed[$targetId])) {
+                // Only valid reversals may neutralize the consumer's edges.
+                if ($target['_type'] !== 'INTERNAL_TRANSFER'
+                    || $target['_amount_cents'] !== $reversal['_amount_cents']
+                    || $target['_currency'] !== $reversal['_currency']
+                ) {
+                    unset($reversed[$targetId]);
+                }
+            }
+        }
+
         $consumers = ['INTERNAL_TRANSFER', 'REFUND_EXIT', 'CREDIT_CREATE', 'NON_RETURN_EXIT'];
         $sourceTypes = ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION', 'INTERNAL_TRANSFER'];
         $byConsumer = [];
@@ -121,6 +160,13 @@ final class MoneyTrailGraphPolicy
             $rootUuids = [];
             $this->roots($id, $nodes, $byConsumer, $rootUuids, [], $issues);
             $rootsByRefund[$id] = array_values(array_unique(array_keys($rootUuids)));
+            sort($rootsByRefund[$id], SORT_STRING);
+            if (count($rootsByRefund[$id]) > 1) {
+                // The DAG identifies possible payment lots, but the current
+                // CONSUMES edges do not prove which cents of a *partial*
+                // transfer originate from each root when lots were mixed.
+                $issues[] = 'REFUND_MULTI_ROOT_LOT_OWNER_REQUIRES_PROOF';
+            }
             $claimedInvoice = strtolower(trim((string) ($node['UUID_FACTURA'] ?? '')));
             if ($claimedInvoice === '') {
                 $issues[] = 'REFUND_MISSING_INVOICE_REFERENCE';
@@ -142,6 +188,7 @@ final class MoneyTrailGraphPolicy
         }
 
         $issues = array_values(array_unique($issues));
+        sort($issues, SORT_STRING);
         return [
             'classification' => $issues === [] ? 'GRAPH_AMOUNTS_ONLY' : 'REVIEW_REQUIRED',
             'issues' => $issues,
