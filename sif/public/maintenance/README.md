@@ -26,3 +26,30 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 - eliminació del fitxer sintètic de prova.
 
 La prova usa dades sintètiques. No consulta alumnes ni factures reals i no mostra secrets ni rutes físiques.
+
+## AEAT: certificat i secrets (PAY-DEV, sense SSH)
+
+Per al certificat AEAT hi ha un **verificador diferent** del gate PDF/QR:
+`aeat-certificate-runtime.php`. Reutilitza `AeatPreflight` i el carregador
+`runtime-secrets.ini`; no fa crides AEAT ni toca la base de dades.
+
+- **Estat:** eina temporal candidata; cal desplegament supervisat i prova real.
+- **Requisit:** només entorn `development`, HTTPS i POST autenticat mitjançant
+  `sif/config/runtime-verification.token` (token aleatori >=32 caràcters).
+- **Execució:** POST privat a `/maintenance/aeat-certificate-runtime.php` amb
+  el camp `token`. No publicar el token, el certificat ni el fitxer INI.
+- **Resultat:** booleans de càrrega del certificat, OpenSSL, cURL, configuració
+  fiscal, esquema i mode de proves. Un PASS no acredita acceptació d'AEAT.
+- **Retirada:** eliminar el PHP temporal i comprovar retirada del token. Si
+  també s'utilitza el verificador PDF/QR, **no compartir token** ni executar-los
+  simultàniament; cadascun ha de tenir la seva pròpia finestra de verificació.
+
+La plantilla anterior `sif/tools/aeat-web-preflight.example.php` continua al
+repositori com a referència històrica, però pressuposa un desplegament de rutes
+antic: **no utilitzar-la sense adaptar-la** a la topologia actual
+`<arrel-entorn>/sif/public`.
+
+Sense accés a executar o desplegar sobre Comvive, el repositori només pot
+acreditar el codi candidat, **no el funcionament al servidor**. Comvive o una
+persona amb accés operatiu haurà d'executar la prova i retornar exclusivament
+l'estat dels checks, mai secrets ni rutes privades.
