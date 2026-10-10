@@ -650,6 +650,109 @@ try {
         );
     }
 
+    // Authorize before reading an existing event. A completed legacy source
+    // may already have PAGAMENT=0 and INSC CURS=C: do not rebuild a new
+    // financial command from those post-completion amounts.
+    $actorText = $_SESSION['usuari']->getUsuari();
+    $actorId = is_object($actorText) && method_exists($actorText, 'get')
+        ? trim((string) $actorText->get())
+        : '';
+    $roles = $_SESSION['usuari']->getRols();
+    if (!is_array($roles) || $actorId === '') {
+        http_response_code(403);
+        throw new RuntimeException('Error: actor SIF no vàlid.');
+    }
+
+    $recoveredUuid = findLegacyCompletedCourseChangeEventForSource(
+        $idInsc
+    );
+    if ($recoveredUuid !== null) {
+        $uuidEvent = $recoveredUuid;
+        $client = new SifInternalApiClient();
+        $recovered = $client->courseChangeStatus(
+            $actorId,
+            $roles,
+            $recoveredUuid
+        );
+        $recoveredStatus = strtoupper(trim((string) (
+            $recovered['status'] ?? ''
+        )));
+        if (!sifCourseChangeResponseOk($recovered)
+            || $recoveredStatus !== 'COMPLETED'
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la matrícula origen indica un canvi SIF finalitzat, '
+                . 'però l\'event no consta completat al SIF. '
+                . 'Requereix reconciliació manual. Event: ' . $uuidEvent,
+                409
+            );
+        }
+        $economicCommitted = true;
+        $courseChangeCorrelationId = trim((string) (
+            $recovered['correlation_id'] ?? ''
+        ));
+        $recoveredTarget = (int) (
+            $recovered['target_enrollment_id'] ?? 0
+        );
+        if ((int) ($recovered['source_enrollment_id'] ?? 0) !== $idInsc
+            || $recoveredTarget <= 0
+            || $recoveredTarget === $idInsc
+            || !hash_equals(
+                strtolower(trim((string) (
+                    $recovered['preview_fingerprint'] ?? ''
+                ))),
+                $expectedFingerprint
+            )
+            || !hash_equals(
+                (string) ($recovered['target_course'] ?? ''),
+                $cursC
+            )
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la reentrada no concorda amb el curs, la petició '
+                . 'o la matrícula confirmada al SIF. Event: ' . $uuidEvent,
+                409
+            );
+        }
+
+        $recoveryLock = acquireLegacyCourseChangeProjectionLock(
+            $uuidEvent
+        );
+        try {
+            $recoveryProjection = findLegacyCourseChangeTargetByEvent(
+                $uuidEvent
+            );
+            if ($recoveryProjection === null
+                || (int) $recoveryProjection['id'] !== $recoveredTarget
+                || !$recoveryProjection['completed']
+            ) {
+                http_response_code(409);
+                throw new RuntimeException(
+                    'Error: no consta la finalització acadèmica llegada '
+                    . 'de la matrícula confirmada. Event: ' . $uuidEvent,
+                    409
+                );
+            }
+            assertLegacyCompletedCourseChangeDestination(
+                $recoveredTarget,
+                $anyC,
+                $mesC,
+                $cursC
+            );
+        } finally {
+            releaseLegacyCourseChangeProjectionLock(
+                $recoveryLock,
+                $uuidEvent
+            );
+        }
+        echo 'OK|SIF_EVENT:' . $uuidEvent
+            . '|TARGET_INSC:' . $recoveredTarget
+            . '|IDEMPOTENT_REUSE';
+        return;
+    }
+
     $source = loadLegacyCourseChangeSource($idInsc);
     $tipusDesc = (string) $source['discount_type'];
     $validDesc = (string) $source['discount_status'];
@@ -678,16 +781,6 @@ try {
     }
 
     $apagarC = $proposedTargetAmount;
-
-    $actorText = $_SESSION['usuari']->getUsuari();
-    $actorId = is_object($actorText) && method_exists($actorText, 'get')
-        ? trim((string) $actorText->get())
-        : '';
-    $roles = $_SESSION['usuari']->getRols();
-    if (!is_array($roles) || $actorId === '') {
-        http_response_code(403);
-        throw new RuntimeException('Error: actor SIF no vàlid.');
-    }
 
     $manualPriceReason = trim((string) ($_POST['sif_manual_price_reason'] ?? ''));
     if ($proposedTargetAmount !== $standardTargetAmount && $manualPriceReason === '') {
