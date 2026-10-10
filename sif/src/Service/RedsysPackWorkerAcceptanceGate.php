@@ -16,10 +16,51 @@ final class RedsysPackWorkerAcceptanceGate
             return false;
         }
 
+        return self::hasTargetedCliImplementation($workerScriptPath);
+    }
+
+    /**
+     * Fail closed if the flag and directed invocation only appear in comments
+     * or string literals. This is a lexical guard, not proof of CLI behavior.
+     */
+    public static function hasTargetedCliImplementation(string $workerScriptPath): bool
+    {
         $source = @file_get_contents($workerScriptPath);
-        return is_string($source)
-            && str_contains($source, "'--ds-order='")
-            && str_contains($source, 'runOneForDsOrder(');
+        if (!is_string($source)) {
+            return false;
+        }
+
+        $active = [];
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT, T_WHITESPACE], true)) {
+                continue;
+            }
+            $active[] = $token;
+        }
+
+        $hasFlag = false;
+        $hasDirectedCall = false;
+        foreach ($active as $index => $token) {
+            if (!is_array($token)) {
+                continue;
+            }
+
+            if ($token[0] === T_CONSTANT_ENCAPSED_STRING
+                && $token[1] === "'--ds-order='"
+            ) {
+                $hasFlag = true;
+            }
+
+            if ($token[0] === T_STRING && $token[1] === 'runOneForDsOrder') {
+                $previous = $active[$index - 1] ?? null;
+                $next = $active[$index + 1] ?? null;
+                if (is_array($previous) && $previous[0] === T_OBJECT_OPERATOR && $next === '(') {
+                    $hasDirectedCall = true;
+                }
+            }
+        }
+
+        return $hasFlag && $hasDirectedCall;
     }
 
     public static function validDsOrder(string $dsOrder): bool
