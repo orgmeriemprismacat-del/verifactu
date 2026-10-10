@@ -23,3 +23,7 @@
 - Preservar `documentacio-pendent-validacio/`, `original/` i `codi-drive/` com a fonts traçables fins a la seva revisió, sense moure executables de forma destructiva.
 
 **Criteri:** la documentació incorporada descriu el tall inspeccionat, no autoritza desplegament ni declara completa la implementació fiscal.
+
+## Contracte tècnic de rectificatives
+
+- [Decisió de negoci → snapshot immutable → AEAT](contracte-rectificatives-negoci-mapper-2026-10-10.md): distingeix R, subsanació, anul·lació, imports finals S i diferències I, i les mancances de packs/grups/USOC. **Proposta documentada, sense tests AEAT/MySQL acreditats.** La implementació candidata continua a [PR #526](https://github.com/orgmeriemprismacat-del/verifactu/pull/526).
