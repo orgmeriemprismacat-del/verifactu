@@ -32,6 +32,17 @@ final class ManualRectificationPayloadBuilder
         $sourceId = (int) ($invoice['ID'] ?? 0);
         $billing = $this->billing($invoice, $input, $mode);
 
+        $hasNormalizedLines = array_key_exists('fiscal_lines', $input);
+        if ($hasNormalizedLines && (
+            !is_array($input['fiscal'] ?? null)
+            || $originalAeat === null
+            || $this->optionalString($input, ['reference', 'referencia']) === null
+        )) {
+            throw SifException::validation(
+                'Explicit fiscal_lines require fiscal totals, immutable original AEAT alta and unique reference'
+            );
+        }
+
         $taxInput = $input;
         $taxInput['iva_regim'] = $totals['iva_regim'];
         $taxInput['iva_pct'] = $totals['iva_pct'];
@@ -40,7 +51,13 @@ final class ManualRectificationPayloadBuilder
         if (array_key_exists('exemption_reason', $totals)) {
             $taxInput['exemption_reason'] = $totals['exemption_reason'];
         }
-        $tax = $this->taxData($invoice, $taxInput, $amount, $originalAeat);
+        $tax = $hasNormalizedLines ? null
+            : $this->taxData($invoice, $taxInput, $amount, $originalAeat);
+        $normalizedLines = $hasNormalizedLines
+            ? (new NormalizedRectificationLinesBuilder())->build(
+                $input['fiscal_lines'], $totals, $sourceId
+            )
+            : null;
 
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
@@ -59,7 +76,7 @@ final class ManualRectificationPayloadBuilder
             ),
             'billing' => $billing,
             'totals' => $totals,
-            'lines' => [[
+            'lines' => $normalizedLines ?? [[
                 'concept' => $this->optionalString(
                     $input,
                     ['concept', 'concepte'],
@@ -95,14 +112,16 @@ final class ManualRectificationPayloadBuilder
             ]],
         ];
 
-        if (($totals['exemption_reason'] ?? null) !== null) {
-            $payload['totals']['exemption_reason'] = $totals['exemption_reason'];
-            $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
-        }
+        if ($normalizedLines === null) {
+            if (($totals['exemption_reason'] ?? null) !== null) {
+                $payload['totals']['exemption_reason'] = $totals['exemption_reason'];
+                $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
+            }
 
-        foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
-            if ($tax[$field] !== null) {
-                $payload['lines'][0][$field] = $tax[$field];
+            foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
+                if ($tax[$field] !== null) {
+                    $payload['lines'][0][$field] = $tax[$field];
+                }
             }
         }
 
