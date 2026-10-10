@@ -25,6 +25,7 @@ final class Uc001InvoicePageCutoverGate
         'SifInternalApiClient.php',
         'SifInternalDocumentClient.php',
         'SifRectificationAccess.php',
+        'Uc001InvoicePageActorMode.php',
         'Intranet.php',
         'ConnexioIntranet.php',
         'ConnexioWeb.php',

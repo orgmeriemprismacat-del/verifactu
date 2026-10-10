@@ -58,3 +58,21 @@ La suite central `sif/tests/run-tests.php` necessita `SIF_ENV=test`, una base My
 5. Revisar les fallades de GitHub Actions i completar TEST/PREPROD amb versió executable, BD i configuració efectiva registrades.
 
 **Decisió:** `main` conserva el seu funcionament existent, la PR #383 continua com a regressió proposada i la #386 és una reparació apilada **DRAFT**. `#215` segueix **NO_GO de merge**. No desplegar ni donar la UC-002 per finalitzada.
+
+## 6. Addenda de validació executable focalitzada — 2026-10-10
+
+L'auditoria de la PR #386 ha ampliat la protecció de `PaymentService` a **quatre camins de reús de la mateixa clau idempotent**, perquè `afterPersist` no pugui deixar escriptures parcials quan el caller de la transacció externa captura l'excepció. S'ha afegit un cinquè escenari a `Uc002VerifiedReceiptAliasAtomicityTest.php` (pendent de MySQL): el callback modifica temporalment l'estat de cobrament, falla, i el caller fa `COMMIT`; la prova exigeix recuperar l'estat anterior.
+
+A més, el classificador `isDuplicateKeyException()` de la candidata original acceptava qualsevol error de MySQL 1062 amb `KEY 'PRIMARY'`, incloent col·lisions en taules alienes a pagaments. S'ha creat `PaymentDuplicateKeyClassificationTest.php` i s'ha restringit el reconeixement a les restriccions d'idempotència i als prefixos de rebut `DS_ORDER|`, `PROVIDER_REF|`, `BANK_REFERENCE|`, `BANK_REF|`, tant en `PRIMARY` com en `payment_external_receipt_claim.PRIMARY`.
+
+**Execució local amb PHP 8.4.24, limitada a lògica pura:**
+
+| Evidència | Resultat |
+|---|---|
+| `PaymentReceiptIdentityTest.php`, blob `cf7230da5da02c04462764b3a09cfa111e9af463` | **4/4 PASS** |
+| `PaymentDuplicateKeyClassificationTest.php`, blob `c27c5c73f419617ede11b0745efbb0038ce9bcce` | Abans del fix: **1/3 PASS**; després: **3/3 PASS** |
+| Runner `sif/tests/run-uc002-receipt-unit.php`, blob `e55c64e741b40c967a5c47402865deebc1044447` | **7/7 PASS** |
+| Identitat de les proves i del runner | `git hash-object` local idèntic als SHA GitHub |
+| Identitat dels mètodes de producció utilitzats en la prova aïllada | Comparació de longitud/FNV32 de fragments amb els mètodes exactes de `PaymentRepository` i `PaymentService` a #386 |
+
+Les proves s'han fet amb **fragments exactes dels dos mètodes purs**, però amb un bootstrap local i dependències auxiliars simplificades; no s'ha executat la classe SIF sencera. **No** hi ha cap PASS d'integració MySQL, CI, HTTP, concurrència ni producció, i els cinc tests d'atomicitat de #386 són encara **PENDENTS**. Tot el codi correctiu és a la PR #386 (DRAFT), mentre `main` només rep aquesta addenda documental. `#215` i `#386` continuen **NO_GO de merge i desplegament**.

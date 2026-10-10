@@ -267,3 +267,8 @@ Nou `Uc108EnrollmentReadCoordinator::inspect(db,command)` a `web/`. Consulta `Uc
 ## 17. Outcomes transaccionals observables a l'atomic boundary (10/10/2026)
 
 `Uc108AtomicEnrollment` incorpora `Uc108AtomicOutcomeException(outcome, cause)` sense tocar la connexió compartida. L'activitat FINAL d'un futur INSERT/outbox no ha de reintentar cegament `COMMIT_OUTCOME_UNKNOWN` ni `COMMITTED_RELEASE_FAILED`: cal rellegir un ledger idempotent verificat. Diagrama de seqüència de COMMIT/RELEASE i límits de l'adaptador a `11-classificacio-outcome-commit-rollback-release-2026-10-10.md`. Les classes de lectura i el handler ACTUAL continuen desconnectats. Estat DESENVOLUPAT amb 38/38 proves fake, no MySQL real.
+
+
+## 18. Adaptador de sessió MySQL amb RELEASE verificat (10/10/2026)
+
+Afegida a la vista DESENVOLUPAT `Uc108StrictReadSession` (`web/`) que adapta la *mateixa* instància `mysqli` accessible via `ConnexioBBDDSTMT::connexio`, amb validació de resultat GET_LOCK i RELEASE_LOCK, true de begin/commit/rollback i només quatre SELECT coneguts a `prepare`. **Encara no cridada al runtime**; `Uc108EnrollmentReadCoordinator` consumeix la interfície compatible amb aquesta classe en una futura integració. Diagrames de classes i seqüència del probe de dos clients a la fitxa 12. Prova amb MySQL real pendent; la classe legacy i l'endpoint actual continuen inalterats.
