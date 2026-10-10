@@ -14,12 +14,8 @@ final class EvidenceStore
         }
 
         $real = realpath($directory);
-        $repo = realpath(dirname(__DIR__, 3));
         if ($real === false || !is_dir($real) || !is_writable($real)
-            || str_starts_with(
-                strtolower(str_replace('\\', '/', $real)) . '/',
-                strtolower(str_replace('\\', '/', (string) $repo)) . '/'
-            )
+            || !PrivateRuntimePathPolicy::allows($real)
         ) {
             throw new \RuntimeException(
                 'Evidence requires a private writable directory outside the repository/webroot.'
