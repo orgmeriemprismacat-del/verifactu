@@ -121,7 +121,10 @@ try {
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
-    if ($status === 403) {
+    if ($status === 401) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
+    } elseif ($status === 403) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment access denied']);
     } else {
