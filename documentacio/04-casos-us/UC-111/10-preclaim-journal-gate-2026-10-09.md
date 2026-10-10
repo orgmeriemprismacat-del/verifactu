@@ -62,6 +62,8 @@ end
 
 **Prova de concurrència incorporada (10/10, NO EXECUTADA):** `testAConcurrentJournalLockPreventsClaimUntilReleased()` usa dues connexions `PDO` reals i només una BD local `sif_test*`. La primera reté `SELECT ... FOR UPDATE` del journal; la segona té `innodb_lock_wait_timeout=1` i ha de rebre `SifException` 503 sense crear cap `notification_delivery_attempt` ni moure `PENDING`. Després del `ROLLBACK` de la primera, la segona ha de poder reclamar una única vegada. És **prova escrita, no resultat acreditat**.
 
+**Precaució en desplegaments parcials:** si una futura instal·lació aplica primer la migració 000038 i avança algun journal a `OUTBOX_QUEUED` abans que s'apliqui la 000039 amb els digest, aquests valors poden ser `NULL`. El gate refusarà correctament el claim. Un eventual reprocessament ha de revalidar l'alumne, la secretaria, el payload i la decisió abans de registrar cap digest, i requereix un procediment explícit i auditat; **no fer backfill automàtic**.
+
 ## Proves, riscos i gates pendents
 
 | Escenari | Prova escrita | Execució acreditada |
