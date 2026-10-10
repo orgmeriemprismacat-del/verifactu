@@ -229,3 +229,23 @@ S'ha reconstruït un directori local de prova, amb cada fitxer contrastat amb `g
 ```
 
 **IMPORTANT — límits:** no s'ha executat encara tot el runner `bash intranet/tests/run-uc004-p06.sh` ni les proves de cerca d'inscripcions i guard/proxy complet sobre un checkout total. El loopback HTTP exercita **PHP streams**, no cURL (extensió no disponible). Tampoc s'han fet HTTP real de SIF amb MySQL, sessions amb dades reals, generació/validació PDF fiscal autèntic, AEAT ni cobrament posterior. Per tant, la PR continua **NO-GO**.
+
+## Proves de regressió actualitzades — 10/10/2026
+
+### Incidència funcional corregida: HTTP 401 local
+
+El proxy `intranet/ajax/alumnes/sifFacturaAbansPagar.php` transformava qualsevol excepció de sessió amb codi `401` en un HTTP `500`, mentre que altres endpoints preservaven `401`. Ara diferencia `401` (identitat/sessió no autoritzada), `403` (permís insuficient) i `500` (fallada inesperada), sense revelar detalls interns. La regla d'error `401` provinent del **SIF remot** es continua transformant en `502` com a incidència del servei intern, no com a error de sessió local.
+
+S'ha ampliat `intranet/tests/test-uc004-issue-request-validator.php` amb un contracte específic que impedeix regressions de `401 → 500`.
+
+### Execució real amb SHA exacte després de la correcció
+
+| Verificació | Git blobs exactes contrastats | Resultat |
+|---|---|---|
+| Peticions `preview/confirm` | validador `b728e490...`, proxy `37f3b64c...`, test `6a5a4afd...` | **46/46 PASS** |
+| Autorització/CSRF/client HTTP | access `bb82d7e5...`, client `0e2544c9...`, test `92b116c8...` | **20/20 PASS** |
+| HTTP de loopback signat i PDF simulat | client `0e2544c9...`, guard `f055b883...`, test `1591edd4...` | **4/4 PASS** |
+
+Totes les classes i proves han passat `php -l` en PHP CLI **8.4.24**. Els hashes `git hash-object` de les còpies executades coincideixen amb els fitxers commitats a la PR #343. Es tracta de **70 comprovacions** en aquestes tres suites; les 6 simulacions JavaScript van passar separadament, però no formen part d'aquest total.
+
+**Limitacions obligatòries:** 46 tests de validació de petició inclouen comprovació estàtica del proxy; els 20 tests PHP inclouen asserts i comprovacions estàtiques. La prova de 4 escenaris HTTP fa servir **router local simulat**, no una instància SIF real amb base de dades. En aquest entorn falten `pdo_mysql`, `pdo_sqlite`, `curl` i `mbstring`. No afirmar cap evidència de MySQL, cURL real, sessió d'usuari real, emissió fiscal, QR, pagament o desplegament.
