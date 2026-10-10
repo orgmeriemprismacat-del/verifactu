@@ -164,7 +164,7 @@ $checks = [
     // today's outstanding balance. All identifiers and the historical stored
     // payload/hash still have to match the original PAYMENT_LINK event.
     'verified historical balance drift' => [
-        ['outstanding_after' => '5.25', 'verified_existing_receipt' => true], [], [], null,
+        ['outstanding_after' => '5.25', '__trusted_receipt' => true], [], [], null,
     ],
     'unverified historical balance drift denied' => [
         ['outstanding_after' => '5.25'], [], [], 409,
@@ -172,18 +172,21 @@ $checks = [
     'client-like string flag is not authoritative' => [
         ['outstanding_after' => '5.25', 'verified_existing_receipt' => 'true'], [], [], 409,
     ],
+    'forged boolean in payload cannot authorize historic replay' => [
+        ['outstanding_after' => '5.25', 'verified_existing_receipt' => true], [], [], 409,
+    ],
     'verified replay wrong invoice' => [
-        ['verified_existing_receipt' => true,
+        ['__trusted_receipt' => true,
          'uuid_factura' => '77777777-7777-4777-8777-777777777777'], [], [], 409,
     ],
     'verified replay wrong inscription' => [
-        ['verified_existing_receipt' => true, 'source_id' => '88'], [], [], 409,
+        ['__trusted_receipt' => true, 'source_id' => '88'], [], [], 409,
     ],
     'verified replay stored payload corrupt' => [
-        ['verified_existing_receipt' => true], [], ['PAYLOAD_JSON' => '{broken'], 409,
+        ['__trusted_receipt' => true], [], ['PAYLOAD_JSON' => '{broken'], 409,
     ],
     'verified replay wrong historic event result' => [
-        ['verified_existing_receipt' => true], [], ['RESULT' => 'REQUESTED'], 409,
+        ['__trusted_receipt' => true], [], ['RESULT' => 'REQUESTED'], 409,
     ],
 ];
 $pass = 0;
@@ -200,9 +203,15 @@ foreach ($checks as $name => [$changedInput, $changedCase, $changedEvent, $expec
         ['GESTIO']
     );
     try {
+        // The trusted value is a separate server-side parameter, NOT a
+        // field read from the payload. Keep arbitrary client-like fields
+        // in the payload to prove they cannot enable the historic path.
+        $trusted = ($changedInput['__trusted_receipt'] ?? false) === true;
+        unset($changedInput['__trusted_receipt']);
         $result = $service->resolveAfterPayment(
             $actor,
-            array_replace($input, $changedInput)
+            array_replace($input, $changedInput),
+            $trusted
         );
         if ($expectedCode !== null
             || ($result['event']['idempotency_reused'] ?? false) !== true
