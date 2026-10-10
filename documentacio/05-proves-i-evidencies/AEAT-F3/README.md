@@ -18,6 +18,8 @@ La frontera d'emissió `sif/src/Service/InvoicePayloadValidator.php` admet `F1`,
 
 La taula `factura` conserva `TIPUS_FACTURA`, de manera que l'absència o presència de `F3` es pot comprovar amb una consulta read-only.
 
+El runner unitari sense BD `php sif/tests/run-f3-no-db.php` s'ha incorporat per comprovar els sis casos de rebuig F3. El `php -l` d'aquest runner ha passat en PHP 8.4 (SHA Git verificat); **la prova funcional no s'ha executat** en un checkout del repo. Vegeu l'[acta manual](execucio-manual-checks-yaml-2026-10-10.md).
+
 ## Auditor executable
 
 S'ha incorporat:
