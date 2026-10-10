@@ -80,7 +80,8 @@ try {
     }
 
     // Legacy container: IV (16 bytes) + 32-byte tag + AES-128-CBC ciphertext.
-    // The legacy tag derivation is undocumented: do not claim integrity verification.
+    // Historical writer signs ciphertext with HMAC-SHA256 keyed by keyEncriptar.
+    // The legacy format does not authenticate the IV; security review remains required.
     $decryptLegacy = static function (mixed $encoded, string $key): ?string {
         if (!is_string($encoded) || $encoded === '') {
             return null;
@@ -91,7 +92,12 @@ try {
             return null;
         }
         $iv = substr($bytes, 0, $ivLength);
+        $providedTag = substr($bytes, $ivLength, 32);
         $ciphertext = substr($bytes, $ivLength + 32);
+        $expectedTag = hash_hmac('sha256', $ciphertext, $key, true);
+        if (!hash_equals($expectedTag, $providedTag)) {
+            return null;
+        }
         $plaintext = openssl_decrypt($ciphertext, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
         return is_string($plaintext) && $plaintext !== '' ? $plaintext : null;
     };
