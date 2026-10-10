@@ -85,7 +85,7 @@ function uc007Cipher(string $plain): string
     $iv = random_bytes(16);
     $payload = openssl_encrypt($plain, 'AES-128-CBC', Uc007FakeDb::$key, OPENSSL_RAW_DATA, $iv);
     if (!is_string($payload)) throw new RuntimeException('Could not encrypt fixture');
-    return base64_encode($iv . str_repeat("\x00", 32) . $payload);
+    return base64_encode($iv . hash_hmac('sha256', $payload, Uc007FakeDb::$key, true) . $payload);
 }
 
 function uc007Session(string $credentials): string
@@ -154,6 +154,11 @@ try {
     $prior = $_SESSION['usuari'] = uc007Session(uc007Cipher('password-wrong'));
     uc007Assert('wrong password rejected', !uc007Run($root . '/inc/comprovarSessio.php'));
     uc007Assert('failed login does not mutate snapshot', $_SESSION['usuari'] === $prior);
+
+    $badTag = base64_decode(Uc007FakeDb::$password, true);
+    $badTag[16] = chr(ord($badTag[16]) ^ 1);
+    $_SESSION['usuari'] = uc007Session(base64_encode($badTag));
+    uc007Assert('modified HMAC rejected', !uc007Run($root . '/inc/comprovarSessio.php'));
 
     $_SESSION['usuari'] = 'bogus-serialized';
     uc007Assert('invalid serialized snapshot fails closed', !uc007Run($root . '/inc/comprovarSessio.php'));
