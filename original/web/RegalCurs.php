@@ -1053,18 +1053,10 @@ class RegalCurs{
       $mailCurtGestio->addMissatge($msg);
       $mailCurtGestio->sendMessage();
 
-      $mailCurtBotiga = new Mail();
-   	$mailCurtBotiga->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-   	$mailCurtBotiga->addSubject($subjectMail);
-   	$mailCurtBotiga->addTo('botiga@prisma.cat');
-   	// $mailCurtBotiga->addTo('meriem.prisma.cat@gmail.com');
-   	$mailCurtBotiga->addMissatge($msg);
-   	$mailCurtBotiga->sendMessage();
-
       $mailCurtWebMaster = new Mail();
    	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
    	$mailCurtWebMaster->addSubject($subjectMail);
-   	$mailCurtWebMaster->addTo('webmaster@prisma.cat');
+   	$mailCurtWebMaster->addTo('webmaster@formacio.prisma.cat');
    	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
    	$mailCurtWebMaster->addMissatge($msg);
    	$mailCurtWebMaster->sendMessage();
