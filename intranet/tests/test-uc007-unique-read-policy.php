@@ -30,8 +30,8 @@ final class Uc007PolicyStatement
         if ($this->limit > 0) $this->rows = array_slice($this->rows, 0, $this->limit);
     }
 
-    public function store_result(): void {}
-    public function num_rows(): int { return count($this->rows); }
+    public int $num_rows = 0;
+    public function store_result(): void { $this->num_rows = count($this->rows); }
     public function bind_result(mixed &$roles): void { $this->bound =& $roles; }
     public function fetch(): bool
     {
