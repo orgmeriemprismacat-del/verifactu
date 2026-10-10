@@ -57,3 +57,14 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 - **QA augmentada:** 8 casos MySQL + 2 unit tests de classificació + 1 test unitari d'immobilitat de migracions. Els fitxers són al repo, **cap test MySQL ni suite canònica d'aquesta branca es considera PASS**.
 - **Bloqueig:** la deriva a BD WEB no pot quedar protegida per un worker que només té connexió SIF; cal reconciliació, propietat d'un flux de secretaria autenticat i cutover sense els correus legacy. PR #290/#327/#349/#364/#390 segueixen DRAFT. P0 #311 NO-GO.
 
+## 10/10/2026 — tall nou PR #390: concurrència i resultat de CI
+
+- Contrastos de la branca dependent: 000038 original `10b5186f42efa0a64cbf42926c06d454a6842ccf` **preservada**; nova migració additiva `2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql`.
+- `NoviceSecretaryOutboxDeliveryGate` intercepta també correlació `NOVICE|DECISION|` i rellegeix SIF `commercial_operation`, `discount_validation`, `commercial_operation_party` abans de `NotificationOutboxDeliveryService::claim()`.
+- Test nou `testAConcurrentJournalLockPreventsClaimUntilReleased()`: dues connexions MySQL, primer worker fa `FOR UPDATE`, segon ha de rebre `SifException` 503 i cap intent d'enviament; en alliberar lock, només un claim. **Prova escrita, NO executada**.
+- Total HEAD: **9 casos d'integració MySQL** + 2 classificadors purs + 1 test pur d'evolució de migracions; 13/13 contractes estructurals de GitHub comprovats. SHA exactes dels blobs a PR #390. Sense suite completa/execució MySQL acreditada.
+- GitHub Actions al HEAD `18647c8bc4c336600612cf26fc30b21968455440`: `uc111-tests`, `sif-tests`, `php-and-sif-tests` i `static-contract` marcats com a failure; el job `uc111-tests` retorna `steps=[]`. **No atribuir causa al codi sense logs.**
+- **Cas de desplegament mixt NO-GO:** si 000038 s'aplica i `OUTBOX_QUEUED` s'enregistra abans de la 000039, els digest històrics són NULL. El gate ha de refusar aquestes files i requerir revisió/reconciliació segura; no fer backfill automàtic ni activar SMTP.
+
+**Queden pendents** worker connectat al journal, coordinador autenticat, dues BD no atòmiques, prova de cursa real, recuperació de proveïdor SMTP incert, MySQL8, preproducció. #311 continua P0, totes #290/#327/#349/#364/#390 DRAFT.
+
