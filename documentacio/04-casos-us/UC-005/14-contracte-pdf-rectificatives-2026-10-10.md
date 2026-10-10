@@ -58,3 +58,35 @@ L'actual prova `ManualRectificationAeatMappingTest::testSubstitutionIncludesAmou
 El PDF ja no presenta `iva_pct` de la capçalera com si fos el tipus únic aplicable a totes les línies. En lloc d'això, el desglossament fiscal immutable agrupa els imports per tipus (p. ex., 21% i 10%) i comprova base/quota totals en cèntims. S'ha incorporat el test `testShowsSeparate21And10PercentTaxGroups` i un altre que exigeix rebutjar una quota de línies inconsistent amb el total. Tests preparats, encara no executats en el runtime PHP real.
 
 **Atenció:** el camp global `IVA_REGIM` encara s'ha de validar si en un futur hi ha factures mixtes amb exempcions i operacions subjectes simultànies. Aquesta PR no dona per coberts automàticament tots els desglossaments complexos; el criteri final d'agrupació s'ha de contrastar amb el model AEAT i el reglament de facturació.
+
+## Matriu verificable de modes i efectes econòmics — situacions PrisMa
+
+Aquesta taula concreta els exemples de `documentacio/06-compliment-aeat/matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md`, integrada a `main` després de començar aquesta PR. S'ha contrastat amb [AEAT — procediments de facturació](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html) i [RD 1619/2012, art. 15](https://www.boe.es/eli/es/rd/2012/11/30/1619). **Els exemples numèrics són escenaris sintètics condicionats a la correcta classificació de la causa fiscal**, no decisions automàtiques per als casos reals.
+
+| Cas | Original | Canvi real | Variant I (si fiscalment escau) | Variant S, opció 1 (si escau) | Efecte financer separat |
+|---|---:|---|---|---|---|
+| Mateix servei, preu reduït / descompte justificat (CC-07) | Base 120, quota 0, total 120 | Nou dret 80 | Base **-40**, total **-40**; sense `ImporteRectificacion` | Base correcta **80**, total **80**; `BaseRectificada=120`; delta -40 | Si 120 cobrats: 40 d'excés susceptible de retorn, saldo o compensació; si 0 cobrats: extingir 40 de pendent, cap devolució |
+| F1 anticipada de 120; servei cancel·lat sense prestació (BA-02/03) | 120 | Contraprestació final 0 | Delta **-120** | Base correcta **0** i original 120, quan jurídicament correspon | Si 0 cobrats, **devolució=0** encara que la rectificació sigui -120 |
+| Canvi de curs per altre curs del mateix preu (CC-05) | 120 | Concepte/servei canvia, total 120 | El delta fiscal de les línies pot incloure components que es cancel·len i nous serveis: no deduir `I=0` | Pot requerir corregir document original i nova F1 B, segons prestació real | Sense cobrar 120 dues vegades; reassignació independent |
+| Baixa de 1 participant en factura de grup (BA-11) | Diverses línies | Només una afectada | Rectificar exclusivament la part atribuïble al servei afectat | Mateixa granularitat, mai substituir l'import total del grup sense causa | Retorn només a pagador legítim, separat del document fiscal |
+| R sobre R prèvia (CC-12) | Cadena A→R | Nova correcció del document vigent | Delta calculada sobre l'objecte fiscal rectificat apropiat | Imports finals comparats amb la rectificativa objecte, no simplement amb A | Conciliació global de pagaments i saldos, sense crear cap nou cobrament per la R |
+
+**Regla de disseny:** S no és “una devolució negativa” ni I és “una nova factura completa”. L'import correcte en S no pot obtenir-se inferint-lo de `refund_amount`, `net_paid` ni de l'import a retornar. La classificació jurídica, el desglossament fiscal i els pagaments són entrades independents amb reconciliació explícita. Tampoc una substitució fiscal S equival a F3 (substitució de factures simplificades).
+
+### Garanties implementades en aquest lot
+
+- El PDF llegeix l'emissor, número, data, tipus, import total i IVA del **mateix registre AEAT immutable** emprat per la factura, abans de construir el QR.
+- Totals i desglossament `Desglose/DetalleDesglose` AEAT han de quadrar exactament en cèntims amb el snapshot de negoci; el motor rebutja recàrrec d'equivalència no representable per aquesta plantilla.
+- El desglossament de les línies i la suma de **tots els totals visibles de línia** han de quadrar amb el total congelat: protegeix especialment import negatiu per diferències.
+- La prova unitària PDF també entra explícitament al runner UC-005; s'ha creat `sif/tests/run-pdf-fiscal-unit.php`, només CLI i **sense connexió MySQL ni operacions destructives**.
+- Les proves unitàries creen un objecte AEAT sintètic complet, amb identitat i desglossament, en lloc de forçar un renderer que ja no accepta registres incomplets.
+
+### Requisits encara NO ACREDITATS
+
+1. `php -l` i execució de `php sif/tests/run-pdf-fiscal-unit.php` sobre **el commit exacte** d'aquesta PR.
+2. Execució UC-005 MySQL a `sif_test` **exclusivament** (el runner pot fer TRUNCATE). No executar-lo a `sif_dev` ni a `factures`.
+3. Renderització visual del PDF tFPDF en PRE, amb camps fiscals completes, emissor/adreça, paginació i QR.
+4. Decisió funcional comprovada per UC sobre S/I, especialment casos de substitució actualment construïts amb quantitats negatives.
+5. Rutes de custòdia `invoices/rectifications` i format XML de factura electrònica (PR #518); cap migració de rutes es fa aquí.
+
+Aquest treball és codi de branca i contracte documental. **No s'ha activat cap rectificativa real, ni modificat servidor FTP ni transmès dades a AEAT.**
