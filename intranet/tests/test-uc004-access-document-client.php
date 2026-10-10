@@ -193,6 +193,41 @@ $tests = [
             throw new RuntimeException('Interim/proxy headers may contaminate the final response');
         }
     },
+    'session actor rejects CRLF before HMAC' => static function (): void {
+        uc004Throws(RuntimeException::class, static fn () =>
+            SifInvoiceBeforePaymentAccess::resolve(
+                new Uc004TestActor(true, "staff\r\nX-Test: injected"),
+                new Uc004TestIntranet()
+            ), 401);
+    },
+    'session actor rejects oversized identity' => static function (): void {
+        uc004Throws(RuntimeException::class, static fn () =>
+            SifInvoiceBeforePaymentAccess::resolve(
+                new Uc004TestActor(true, str_repeat('A', 121)),
+                new Uc004TestIntranet()
+            ), 401);
+    },
+    'session role rejects control characters' => static function (): void {
+        uc004Throws(RuntimeException::class, static fn () =>
+            SifInvoiceBeforePaymentAccess::resolve(
+                new Uc004TestActor(true, 'staff', ["ADMIN\r\nOTHER"]),
+                new Uc004TestIntranet()
+            ), 401);
+    },
+    'session role rejects comma-joined role spoofing' => static function (): void {
+        uc004Throws(RuntimeException::class, static fn () =>
+            SifInvoiceBeforePaymentAccess::resolve(
+                new Uc004TestActor(true, 'staff', ['ADMIN,ROOT']),
+                new Uc004TestIntranet()
+            ), 401);
+    },
+    'session role rejects non-string type' => static function (): void {
+        uc004Throws(RuntimeException::class, static fn () =>
+            SifInvoiceBeforePaymentAccess::resolve(
+                new Uc004TestActor(true, 'staff', [true]),
+                new Uc004TestIntranet()
+            ), 401);
+    },
 ];
 
 foreach ($tests as $name => $test) {
