@@ -40,14 +40,15 @@
     {
       "database": "intra_dev",
       "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
-      "tables": 15,
+      "tables": 16,
       "original_legacy_tables": 12,
       "added": [
         "intra_user_role",
         "intra_role_permission",
-        "intra_sif_action_journal"
+        "intra_sif_action_journal",
+        "intra_apartat_permission"
       ],
-      "blob_sha": "0e3989b218c1e75e9194240044955ba87efc63ce",
+      "blob_sha": "5fb346ee132ab3aae2df5e9c089c50b79fb43517",
       "removed_legacy_tables": [
         "apartats_",
         "calendari_moduls"
@@ -56,14 +57,15 @@
     {
       "database": "intra_pre",
       "path": "intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql",
-      "tables": 15,
+      "tables": 16,
       "original_legacy_tables": 12,
       "added": [
         "intra_user_role",
         "intra_role_permission",
-        "intra_sif_action_journal"
+        "intra_sif_action_journal",
+        "intra_apartat_permission"
       ],
-      "blob_sha": "5f62f7a38909c99765cc3b655c7c720c8a5ccd60",
+      "blob_sha": "cd99204fbd065236fb3ac79eaacdf71627cec752",
       "removed_legacy_tables": [
         "apartats_",
         "calendari_moduls"
@@ -98,5 +100,13 @@
     "scope": "Four greenfield DEV/PRE scripts",
     "previous_package_invalid": true,
     "partial_import_procedure": "Stop; inspect exact partial state, never blindly re-run DDL"
+  },
+  "intranet_review_2026_10_10": {
+    "status": "SCHEMA_STATIC_AUDIT_NOT_DEPLOYED",
+    "reason_table": "motiu_canvi legacy retained pending complete consumer audit, no current source-of-truth role",
+    "new_permission_table": "intra_apartat_permission",
+    "extra_secondary_indexes": 10,
+    "current_partial_dev_policy": "If intra_dev imported previous 15-table baseline, use additive migration after readonly preflight; do not reimport full 16-table bootstrap",
+    "migration": "intranet/database/migrations/2026_10_10_000001_add_apartat_permissions_and_query_indexes_dev.sql"
   }
 }
