@@ -1,5 +1,8 @@
 # WEB/ecommerce — esquema legacy i bootstrap DEV/PRE
 
+**Model recomanat per WEB nou (10/10/2026):** [82 taules greenfield en InnoDB i utf8mb4 per a `web_dev`/`web_pre`](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Aquesta és l'opció per al codi nou; els SQL de `web/database/bootstrap/` continuen disponibles com a reproducció estricta legacy (80 taules MyISAM). **No importeu les dues variants a la mateixa BD**. Producció `gestio` continua intacta; `gestio_next` és només una futura proposta.
+
+
 `gestio` és la base física WEB de producció i es manté **sense canvis**.
 
 Per als entorns buits `web_dev` i `web_pre` hi ha dos SQL de creació fidel de **80 taules legacy** a [`web/database/bootstrap/`](database/bootstrap/). Cada fitxer porta `USE` fix al seu destí, només conté DDL i es pot importar per phpMyAdmin.
