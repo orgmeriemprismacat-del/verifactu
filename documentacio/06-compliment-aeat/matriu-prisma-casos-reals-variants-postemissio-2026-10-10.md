@@ -126,6 +126,17 @@ La fitxa real del 30/09 declara: descompte `TIPUS_DESC=4`, `VALID_DESC=1`, factu
 | US-09 | **Curs gratuït USOC**, alumne = 0 | El builder actual rebutja alumne 0; NO forçar factura/CHARGE 0 per travessar una validació | Decisió fiscal/funcional PENDENT |
 | US-10 | Canvi del descompte documentat després de factures emeses | Reconciliar cadascuna de les factures i el destinatari real abans de decidir correcció/R; no generar una R global per `ID_INSC` | PENDENT per cas |
 
+### Troballa P0 de codi USOC, no només de documentació
+
+En `sif/src/Service/UsocCancellationExecutionService.php` el mètode `executePayer()` crida `ManualRectificationService::issueByUuid()` passant **`amount=rectification_amount` i `mode=rectification_mode`**. Fins ara el validador de baixa USOC exigia un import signat **negatiu** i admetia `SUBSTITUCIO` si el valor absolut coincidía amb el total de la factura original. Les proves `UsocCancellationExecutionServiceTest::executionInput()` utilitzaven `SUBSTITUCIO -75` per a l'alumne i `SUBSTITUCIO -25` per a l'entitat. Això és **fiscalment incorrecte**: `ManualRectificationPayloadBuilder` transmet aquest -75/-25 com **import final de la R(S)**, quan l'AEAT S/opció 1 exigeix l'import **final corregit** (per anul·lació completa normalment 0); el builder actual **rebutja import final zero**. `-75/-25` serien les diferències I adequades en aquest exemple, no valors finals S.
+
+**Proposta segura de codi:** PR de protecció específica de baixa USOC bloqueja temporalment `SUBSTITUCIO` en aquesta ruta i adapta els fixtures a `DIFERENCIES`, fins que UC-005 admeti import final, import original, múltiples desglossaments i total zero quan correspongui. Això impedeix que una prova només de «2 rectificatives creades» es confongui amb conformitat del contingut fiscal.
+
+**Altres fronteres descobertes en el mateix `executePayer`:**
+- La crida a `ManualRectificationService` **no porta `classification_event_uuid` ni `type`**, de manera que el builder usa el valor per defecte **R1**. Cal comparar la causa legal per pagador amb la mateixa UC-074/versionat que la baixa general; no suposar que tota baixa és R1.
+- La crida `ManualRefundService::registerByUuid` **no passa `source_enrollment_id`**, malgrat que la ruta que escriu el ledger per inscripció en aquest servei depèn d'aquest camp. El planificador USOC limita l'import a `max_refundable`, però cal comprovar la conciliació amb `enrollment_fund_movement`, titularitat i proves de fons creuats, sense afirmar que ja utilitza l'UC-006 per inscripció.
+- Els efectes de cada pagador s'emeten abans del commit final de `usoc_lifecycle_execution`. Per tant, provar recuperació parcial si falla la segona rectificativa o refund: no confondre «idempotent en camí feliç» amb saga/recovery confirmat.
+
 **Diferència d'implementació important:** la baixa USOC té executor específic amb `UsocLifecyclePlanService`/`UsocCancellationExecutionService`, documentat i provat en CI històrica; el **canvi de curs USOC** només té guard/planner i requereix més integració. No tornar a crear l'executor de baixa UC-013 com si fos absent. La validació material S/I i proves de PRE segueixen pendents.
 
 ## 7. UC-017/018/018a/119 — REGALS
