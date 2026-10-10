@@ -37,6 +37,42 @@ final class PaymentAuditFieldLimitsTest
         $this->expectFailure(['request_id' => 'req-1', 'roles' => [str_repeat('R', 81)]], []);
     }
 
+    public function testOptionalActorAndReasonBoundaries(): void
+    {
+        $this->expectFailure(
+            ['request_id' => 'req-1', 'actor_id' => []],
+            []
+        );
+        $this->expectFailure(
+            ['request_id' => 'req-1', 'actor_id' => ''],
+            []
+        );
+        $this->expectFailure(
+            ['request_id' => 'req-1'],
+            [],
+            str_repeat('E', 81)
+        );
+        $this->expectFailure(
+            ['request_id' => 'req-1', 'roles' => ['']],
+            []
+        );
+    }
+
+    public function testOptionalNullFieldsAreAllowed(): void
+    {
+        $event = (new PaymentAuditContextFactory())->build(
+            ['env' => 'test'],
+            ['request_id' => 'req-1', 'actor_id' => null],
+            ['idempotency_key' => null, 'causation_id' => null],
+            'CREATE'
+        );
+        foreach (['payment_idempotency_key', 'causation_id', 'actor_id', 'actor_role', 'reason_code'] as $key) {
+            if ($event[$key] !== null) {
+                throw new \\RuntimeException('Expected nullable audit field: ' . $key);
+            }
+        }
+    }
+
     public function testRequiredIdentifiersAreBounded(): void
     {
         $this->expectFailure(['request_id' => str_repeat('R', 121)], []);
@@ -44,10 +80,10 @@ final class PaymentAuditFieldLimitsTest
         $this->expectFailure(['request_id' => 123], []);
     }
 
-    private function expectFailure(array $actor, array $payload): void
+    private function expectFailure(array $actor, array $payload, ?string $reasonCode = null): void
     {
         try {
-            (new PaymentAuditContextFactory())->build(['env' => 'test'], $actor, $payload, 'CREATE');
+            (new PaymentAuditContextFactory())->build(['env' => 'test'], $actor, $payload, 'CREATE', null, $reasonCode);
         } catch (\RuntimeException) {
             return;
         }
