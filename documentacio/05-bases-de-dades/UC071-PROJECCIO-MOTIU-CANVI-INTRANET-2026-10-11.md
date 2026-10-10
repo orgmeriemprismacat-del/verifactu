@@ -51,7 +51,7 @@ S'ha incorporat el [gate read-only `intra_dev`](../../intranet/database/diagnost
 
 ## Evidència de validació local (11/10/2026)
 
-- PHP 8.4.24 CLI: `php -l intranet/CourseChangeReasonProjector.php` **PASS**.
-- PHP 8.4.24 CLI: `php intranet/tests/test-uc071-course-change-reason-projector.php` **PASS, 14 asserts**, amb blobs locals SHA Git `8310b826815492895bf26683f0e4cdc2fe33c5b4` (projector abans de les modificacions d'aquest dossier) i `ace6e1d20c5c3a860b40e589458c212d5e1cbfda` (test), coincidents exactament amb GitHub en el moment de les proves.
-- Comprovació acotada Python: expressió errònia `r"\\\\bFOREIGN KEY \\\\⁣("` produïa error de compilació regex; la forma corregida `r"\\bFOREIGN KEY \\("` identifica les clàusules `FOREIGN KEY (`. (La notació anterior il·lustra el defecte d'escapament.)
-- No s'ha pogut executar el runner complet en un checkout Git local del repositori privat. Ni MySQL, ni phpMyAdmin del servidor, ni E2E, ni accés de xarxa remot; tots **PENDENTS**.
+- `php -l intranet/CourseChangeReasonProjector.php`: **PASS** amb PHP 8.4.24, reproduint exactament el blob Git `8d3e99c84683b9606bf031b3524a89e7db81c081`.
+- `php intranet/tests/test-uc071-course-change-reason-projector.php`: **PASS, 14 asserts**. Blob del test `ace6e1d20c5c3a860b40e589458c212d5e1cbfda`, idèntic al Git.
+- Comprovador Python `scripts/check-greenfield-web-intra-sql.py`: `py_compile` **PASS** sobre el blob Git `08e8b6ce1989f50a25255a7a70396ba04813ffb5`. Validació de **4 fixtures sintètiques** (WEB/INTRA DEV/PRE) PASS; regressions detectades correctament per `model_calendaris` indegudament present i una clau forana absent.
+- **Límit important:** aquestes són proves locals del projector, del Python i de fixtures; no s'ha pogut executar el runner complet del repositori privat, ni provar les sentències SQL greenfield reals amb MySQL o phpMyAdmin remot. **E2E, permisos, concurrència i migracions físiques pendents.**
