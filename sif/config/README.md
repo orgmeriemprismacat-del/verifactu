@@ -19,6 +19,15 @@ Famílies que s'han de mantenir documentades a mesura que creix el projecte:
 
 Una variable documentada no acredita que estigui configurada en preproducció o producció.
 
+## Identitat fiscal: emissor versus productor del SIF
+
+- `SIF_ISSUER_NIF` / `SIF_ISSUER_NAME`: obligat tributari que emet les factures, **Associació PrisMa (G17881988)**.
+- `SIF_AEAT_SYSTEM_PRODUCER_NIF` / `SIF_AEAT_SYSTEM_PRODUCER_NAME`: entitat productora del programa de facturació, **Associació PrisMa (G17881988)**, atès que el SIF es desenvolupa internament per a ús propi. La condició de productora i la subscripció de la declaració responsable corresponen a l'entitat, subjectes a confirmació formal abans de signar.
+- La responsable tècnica del desenvolupament pot identificar-se a la documentació i al vistiplau tècnic, però **no s'ha d'introduir el seu NIF personal** en cap d'aquests camps només pel fet d'haver programat el sistema.
+- La titularitat del certificat d'autenticació davant l'AEAT és una qüestió diferenciada de la identitat del productor. La declaració responsable segueix sent un **esborrany, NO SUSCRIURE** fins a completar els controls de conformitat i representació.
+
+Aquesta correspondència està documentada a `documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md`. Si canvia l'entitat productora o l'emissor, cal revisar conjuntament configuració fiscal, XML i declaració responsable abans del desplegament.
+
 ## Entorns i càrrega de secrets
 
 La topologia DEV/TEST/PRE/PROD, els dominis i el runbook de desplegament són a [ENVIRONMENTS.md](ENVIRONMENTS.md).
