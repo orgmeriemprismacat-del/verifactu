@@ -276,7 +276,8 @@ final class InvoiceRepository
         }
 
         $stmt = $db->prepare(
-            'SELECT UUID_OPERATION, NET_AMOUNT
+            'SELECT UUID_OPERATION, NET_AMOUNT, TAX_REGIME, TAX_RATE, TAX_AMOUNT,
+                    EXEMPTION_OR_NON_SUBJECT_REASON
              FROM commercial_operation_line
              WHERE UUID_LINE = ?
              FOR UPDATE'
@@ -299,6 +300,39 @@ final class InvoiceRepository
         ) {
             throw SifException::conflict(
                 'Commercial operation line amount does not match invoice line total'
+            );
+        }
+
+        if (strtoupper(trim((string) ($commercialLine['TAX_REGIME'] ?? '')))
+            !== strtoupper(trim((string) ($line['iva_regim'] ?? '')))
+        ) {
+            throw SifException::conflict(
+                'Commercial operation line IVA regime does not match invoice line'
+            );
+        }
+
+        foreach ([
+            'TAX_RATE' => 'iva_pct',
+            'TAX_AMOUNT' => 'iva_import',
+        ] as $commercialField => $invoiceField) {
+            if (!is_numeric($commercialLine[$commercialField] ?? null)
+                || !is_numeric($line[$invoiceField] ?? null)
+                || number_format((float) $commercialLine[$commercialField], 2, '.', '')
+                    !== number_format((float) $line[$invoiceField], 2, '.', '')
+            ) {
+                throw SifException::conflict(
+                    'Commercial operation line tax amounts do not match invoice line'
+                );
+            }
+        }
+
+        if (strtoupper(trim((string) (
+                $commercialLine['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? ''
+            )))
+            !== strtoupper(trim((string) ($line['exemption_reason'] ?? '')))
+        ) {
+            throw SifException::conflict(
+                'Commercial operation line fiscal reason does not match invoice line'
             );
         }
     }
