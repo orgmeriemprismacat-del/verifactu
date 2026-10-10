@@ -71,6 +71,20 @@ Aquests dos SQL són **candidats NO-GO**, malgrat que els noms, engines i exclus
 
 **Altres exclusions**: escaneig estàtic `scripts/audit-web-domain-split-references.py` disponible però no executat exhaustivament al checkout complet; SQL dinàmic i `include` requereixen revisió manual. Encara poden haver-hi taules administratives com `honoraris`/`personal` dins les 68 a reclassificar.
 
+### Reutilitzar consulta de factures ja existent (UC-007)
+
+**No cal crear tota la lectura SIF des de zero**: `codi-drive/intranet-actual/SifInternalApiClient.php` ja exposa `viewInvoice(uuid)` i `searchInvoices(criteria)`. El controlador `codi-drive/intranet-actual/ajax/alumnes/sifFactures.php` ja implementa accions `view`, `view_by_enrollment` (per `source_type=INSCRIPCIO`) i `search` amb actor autenticat i rols. La consulta està protegida per `SIF_UC007_QUERY_ENABLED` i pot respondre `FEATURE_DISABLED`, `NO_SIF`, `VIEW` o `MULTIPLE`; cap d'aquestes respostes no permet deduir automàticament que hi ha una única factura relacionada.
+
+La `SifLegacyInvoiceMutationGuard` ja interroga el SIF per `factura_relacionada` i **falla tancada** si no pot verificar-ne la cobertura. Però també usa una consulta local a la taula antiga `factures`; després de separar físicament la BD de WEB, cal que la lectura històrica apunti a un adaptador/control explícit de `gestio` i que les accions sobre factures SIF facin servir la API pertinent, **sense fallback** a una factura nova en `gestio`.
+
+Inventari mínim de superfícies a migrar i provar:
+- Lectura/visualització/descàrrega: `sifFactures.php`, `mostraModalConsultaFactura.php`, `mostrarTotesFacturesUsuari_Factures.php`, `descarregaFactura.php`, `mostraPrevFactura_Factures.php`, `mostraDadesFacturaElectronica_Factures.php`.
+- Escriptures i comprovacions: `guardarDadesFactura_Factures.php`, `anularFactura_Factures.php`, `SifLegacyInvoiceMutationGuard.php`, `SifRectificationAccess.php` i mètodes legacy que invoquen.
+- Orígens acadèmics i comercials: `inscripcions.FACTURA_RELACIONADA`, canvi de curs UC-071, baixes, packs i grups, amb comparació de relacions `web.fact_rels` contra SIF.
+- Tests: 0 factures, 1 factura, múltiples originals/rectificatives, errades SIF, timeout, reintents/idempotència, incoherències entre WEB i SIF, consulta històrica durant cutover i permisos.
+
+Aquesta secció **no certifica** que totes les pantalles ja estiguin adaptades; hi ha una base d'API disponible sobre la qual fer el refactor.
+
 ## 6. Gates de publicació / NO-GO
 
 1. Auditar en el codi tots els readers/writers de les taules excloses i de `factures`/`facts_rels` legacy, inclosos INTRA tutors/alumne/col·laboradors i tasques programades.
