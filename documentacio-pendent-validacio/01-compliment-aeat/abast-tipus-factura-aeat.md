@@ -1,5 +1,7 @@
 # Abast de tipus de factura AEAT — exclusió funcional de F3
 
+> **Font històrica conservada.** Revisió contrastada i estat actual de la decisió a [`documentacio/06-compliment-aeat/abast-tipus-factura-aeat.md`](../../documentacio/06-compliment-aeat/abast-tipus-factura-aeat.md). No utilitzar aquest fitxer com a referència vigent per al worker/API.
+
 **Decisió:** DEC-AEAT-F3-2026-10-04  
 **Versió SIF afectada:** candidata 1.0.0  
 **Estat:** ACORDADA — exclusió funcional documentada

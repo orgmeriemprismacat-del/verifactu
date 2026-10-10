@@ -1,5 +1,7 @@
 # Evidència de cobertura AEAT — F3 fora d'abast
 
+> **Font d'evidència històrica conservada.** Versió revisada i limitacions del worker/API a [`documentacio/05-proves-i-evidencies/AEAT-F3/README.md`](../../../documentacio/05-proves-i-evidencies/AEAT-F3/README.md). L'estat del worker i de la CI indicat més avall és un snapshot, no l'estat actual del HEAD.
+
 **Decisió relacionada:** `DEC-AEAT-F3-2026-10-04`  
 **Data de preparació:** 2026-10-04  
 **Estat:** infraestructura d'evidència preparada; verificació sobre BD autoritativa pendent d'execució.

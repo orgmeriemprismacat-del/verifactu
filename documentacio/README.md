@@ -46,6 +46,13 @@ No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sen
 
 - [UC-002 · frontera de cobrament, estat ORIGINAL / main / PR #242 i pendents de PROD](04-casos-us/UC-002/00-auditoria-baseline-cobrament-2026-10-09.md). **Auditoria estàtica parcial:** no equival a fitxa funcional/UML final ni a funcionalitat provada o desplegada.
 
+
+## Decisions AEAT contrastades
+
+- [Exclusió funcional F3 — decisió DEC-AEAT-F3-2026-10-04](06-compliment-aeat/abast-tipus-factura-aeat.md): revisió del contracte SIF i de la política fiscal; sense afirmació de BD real verificada ni autorització de producció.
+- [Declaració interna F3 — esborrany pendent de signatura i contrast de dades](06-compliment-aeat/declaracio-interna-abast-f3-2026-10-10.md): document d'abast funcional, amb limitacions de la certificació històrica.
+- [Expedient de proves i evidència F3](05-proves-i-evidencies/AEAT-F3/README.md): auditor CLI existent, controls CI històrics, discrepància de l'API/worker a main i verificacions pendents; PR #313/#324.
+
 ## Fonts de control i inici de l'auditoria
 
 - [Auditoria inicial verificada de l'estructura i migració](../00-control/03-inventaris/auditoria-baseline-main-bf4ab5e-2026-10-08.md)

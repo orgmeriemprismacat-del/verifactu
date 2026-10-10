@@ -15,6 +15,33 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    /**
+     * DEC-AEAT-F3-2026-10-04: el tipus F3 no es pot emetre des de cap canal.
+     * Aquest test exercita el validador central, no una peticio HTTP real.
+     */
+    public function testRejectsF3ForAllEntryChannelsAndSeries(): void
+    {
+        foreach (['INTRANET', 'ECOMMERCE', 'REDSYS'] as $channel) {
+            foreach (['A', 'R'] as $series) {
+                $payload = $this->validPayload();
+                $payload['idempotency_key'] = "F3-REJECT|{$channel}|{$series}";
+                $payload['source_channel'] = $channel;
+                $payload['series'] = $series;
+                $payload['type'] = 'F3';
+
+                $exception = Assert::throws(
+                    SifException::class,
+                    static fn () => (new InvoicePayloadValidator())->validate($payload),
+                    422
+                );
+                Assert::same(
+                    'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope',
+                    $exception->getMessage()
+                );
+            }
+        }
+    }
+
     public function testMissingRequiredInvoiceFieldThrowsValidationError(): void
     {
         $payload = $this->validPayload();
