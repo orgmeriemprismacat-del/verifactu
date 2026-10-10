@@ -651,7 +651,11 @@ final class DebtClaimLifecycleService
         );
     }
 
-    public function resolveAfterPayment(array $actor, array $input): array
+    public function resolveAfterPayment(
+        array $actor,
+        array $input,
+        bool $verifiedExistingReceipt = false
+    ): array
     {
         $this->assertManageRole($actor);
 
@@ -714,10 +718,11 @@ final class DebtClaimLifecycleService
                 // this check, silently accepting contradictory payment replays.
                 // A separately verified historic receipt may reuse its
                 // original snapshot; unverified replays remain strict.
-                if (($input['verified_existing_receipt'] ?? null) === true) {
-                    // The signed UC-024 API supplies this flag only after
-                    // resolving a confirmed external receipt, with the
-                    // original invoice, IDPAG and receipt amount checked.
+                if ($verifiedExistingReceipt) {
+                    // The signed UC-024 API supplies the trusted third
+                    // argument only after resolving a confirmed receipt
+                    // with the original invoice, IDPAG and amount checked.
+                    // A flag embedded in $input is deliberately ignored.
                     // Its present-day outstanding snapshot may have changed
                     // because of subsequent genuine payments.
                     $verified = $this->cases->verifyHistoricalPaymentLink(
