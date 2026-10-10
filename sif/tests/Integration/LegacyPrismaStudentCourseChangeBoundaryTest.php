@@ -214,6 +214,61 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         );
     }
 
+    public function testCompletedSifRetryNeedsMatchingLegacyCompletionProof(): void
+    {
+        $source = $this->readEndpoint();
+        $start = strpos($source, "if (\$status === 'COMPLETED')");
+        $end = strpos(
+            $source,
+            "if (\$status === 'FISCAL_PENDING')",
+            $start === false ? 0 : $start
+        );
+        Assert::same(true, $start !== false && $end !== false && $start < $end);
+        $reuse = substr($source, (int) $start, (int) $end - (int) $start);
+
+        Assert::stringContainsString(
+            "\$confirmedSourceId !== \$idInsc",
+            $reuse
+        );
+        Assert::stringContainsString(
+            '\$confirmedTargetId <= 0',
+            $reuse
+        );
+        Assert::stringContainsString(
+            '\$confirmedTargetId === \$idInsc',
+            $reuse
+        );
+        Assert::stringContainsString(
+            'acquireLegacyCourseChangeProjectionLock(',
+            $reuse
+        );
+        Assert::stringContainsString(
+            'findLegacyCourseChangeTargetByEvent(',
+            $reuse
+        );
+        Assert::stringContainsString(
+            "\$completedProjection['id'] !== \$confirmedTargetId",
+            $reuse
+        );
+        Assert::stringContainsString(
+            "!\$completedProjection['completed']",
+            $reuse
+        );
+        Assert::stringContainsString(
+            'releaseLegacyCourseChangeProjectionLock(',
+            $reuse
+        );
+        Assert::stringContainsString(
+            '|TARGET_INSC:',
+            $reuse
+        );
+        Assert::same(
+            true,
+            strpos($reuse, "throw new RuntimeException(")
+                < strpos($reuse, '|IDEMPOTENT_REUSE')
+        );
+    }
+
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
