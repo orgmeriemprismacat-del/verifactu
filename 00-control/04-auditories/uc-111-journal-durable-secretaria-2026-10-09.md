@@ -50,3 +50,10 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 
 **Límit:** no existeix transacció distribuïda WEB/SIF ni exactly-once SMTP. Falta gate del worker real contra el journal, més preproducció, dues connexions simultànies i fallades injectades. **NO-GO / NO DEPLOY.**
 
+## 10/10/2026 · Auditoria addicional PR #390 (dependent)
+
+- **Correcció del ledger:** la migració de journal `2026_10_09_000038_add_novice_secretary_decision_journal.sql` és idèntica al blob original de #364 (`10b5186f42efa0a64cbf42926c06d454a6842ccf`). Nova migració additiva `2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql`, no reescriure hashes registrats.
+- **Gate ampliat:** `applies()` considera `IDEMPOTENCY_KEY`, `TEMPLATE_CODE` i `CORRELATION_ID`. En cada `lockReady()` es verifica també el SIF comercial actual, l'estat de `discount_validation` i el `PARTY_KEY` abans del claim d'SMTP, amb ordre journal → operació SIF → outbox.
+- **QA augmentada:** 8 casos MySQL + 2 unit tests de classificació + 1 test unitari d'immobilitat de migracions. Els fitxers són al repo, **cap test MySQL ni suite canònica d'aquesta branca es considera PASS**.
+- **Bloqueig:** la deriva a BD WEB no pot quedar protegida per un worker que només té connexió SIF; cal reconciliació, propietat d'un flux de secretaria autenticat i cutover sense els correus legacy. PR #290/#327/#349/#364/#390 segueixen DRAFT. P0 #311 NO-GO.
+
