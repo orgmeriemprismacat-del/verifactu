@@ -73,3 +73,9 @@ S'han reconstruït **només els dos PHP de test nous** en un entorn local aïlla
 **Lint local addicional:** s'ha reconstruït byte a byte la versió corregida `sif/tests/Integration/FiscalQueueIncidentJournalTest.php` des del contingut GitHub, obtenint `git hash-object = 971060a9368a43e6720b5d96d63b792e039c0621` (mateix blob de GitHub). `php -l` amb PHP CLI 8.4.24 retorna `No syntax errors detected`. Només acredita la sintaxi d'aquest fitxer, no la del worker complet ni una execució de BD.
 
 **CI reexecutada:** run `38020977889`, intent **2**, continua `completed/failure`. El job de l'intent 2 (`114244385716`) retorna `steps=[]` i no es poden obtenir els logs (`404 BlobNotFound`). A l'intent anterior el job havia durat uns dos segons, runner `0` i nom buit. No s'atribueix cap error a la lògica sense passos/logs. Es manté Draft/NO-GO i no es repeteixen reintents massius.
+
+## Compatibilitat estàtica amb el worker candidat UC-005 (#381)
+
+Sobre el blob **`0d27652466b8472f9e6d9d5605baea63150b42df`** de `FiscalQueueProcessor.php` a la PR #381 s'ha simulat **sense escriure cap fitxer** aplicar exactament les quatre substitucions d'UC-008. Resultat **7/7 assercions de text PASS**: hi ha quatre punts de substitució, cap `openDetailed()` residual, quatre `openDetailedWithJournal()`, el guard `assertSendable()` conserva el seu ordre anterior a `attempts->begin()` i `transport->send()`, i en revertir les quatre substitucions es recupera el blob original de #381 sense cap altra modificació.
+
+Això documenta que el delta petit **sembla reconciliable per crides** amb #381, però **no prova** integració PHP, transaccions, BD, tests ni absència de conflictes en un merge de branques. La dependència d'API #358 continua obligatòria. No s'ha modificat #381.
