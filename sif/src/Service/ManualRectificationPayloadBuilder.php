@@ -37,10 +37,20 @@ final class ManualRectificationPayloadBuilder
             !is_array($input['fiscal'] ?? null)
             || $originalAeat === null
             || $this->optionalString($input, ['reference', 'referencia']) === null
+            || $this->optionalString($input, ['type', 'tipus_factura']) === null
         )) {
             throw SifException::validation(
-                'Explicit fiscal_lines require fiscal totals, immutable original AEAT alta and unique reference'
+                'Explicit fiscal_lines require fiscal totals, immutable original AEAT alta, type and unique reference'
             );
+        }
+
+        if ($hasNormalizedLines) {
+            $sourceType = strtoupper(trim((string) ($originalAeat['record']['TipoFactura'] ?? '')));
+            if ($sourceType !== 'F1') {
+                throw SifException::validation(
+                    'Normalized fiscal_lines are only supported for a verified F1 original'
+                );
+            }
         }
 
         $taxInput = $input;
