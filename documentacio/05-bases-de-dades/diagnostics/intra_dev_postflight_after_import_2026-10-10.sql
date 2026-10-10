@@ -78,5 +78,17 @@ FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA='intra_dev' AND REFERENCED_TABLE_NAME IS NOT NULL
 ORDER BY TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION;
 
+-- Esperem com a mínim 2 CHECK explícits per a les taules noves.
+SELECT COUNT(*) AS declared_check_count, 2 AS expected_check_count
+FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA='intra_dev' AND CONSTRAINT_TYPE='CHECK';
+
+-- Esperem 5 FK explícites entre les noves taules INTRANET i les legacy.
+SELECT COUNT(DISTINCT CONSTRAINT_NAME) AS declared_fk_count,
+       5 AS expected_fk_count
+FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA='intra_dev' AND CONSTRAINT_TYPE='FOREIGN KEY'
+ AND TABLE_NAME IN ('intra_user_role','intra_role_permission','intra_sif_action_journal');
+
 -- IMPORTANT: aquí es comprova ESTRUCTURA, no funcionament PHP/E2E.
 -- No s'ha importat cap fixture ni credencial de prova per aquest paquet.
