@@ -66,3 +66,17 @@ Les PR #317 i #343 s'han tornat a reconciliar amb `main@52f520fbac6a07b9727f0e41
 **Tests disponibles a branca:** PR #317: 8 unitats de projecció PDF + 4 contractes estàtics; PR #343: 13 proves PHP d'accés/client + 14 proves PHP guard/proxy (algunes estàtiques) + 6 simulacions Node/V8. **No sumar-les totes com a PASS**, perquè la suite íntegra i els runners locals no s'han executat al HEAD final. Proves dirigides executades: 8/8 unitats del selector PDF en represa anterior, 9/9 del guard nou amb SHA exacte, 6/6 JS V8 i matriu local de tipus d'ID. **No hi ha evidència de prova amb servidor, MySQL, HMAC real, PDF/QR real ni cobrament posterior**.
 
 **Requisit de publicació:** per cada test cal guardar versió de checkout, dependències, logs i resultat; mantenir *NO-GO* fins a prova E2E dels dos canals amb un únic UUID, permisos/CSRF, document antic, reintents i no duplicació fiscal.
+
+## Addenda coordinació 10/10/2026: dependència del GET P06, XSS i validació d'IDs
+
+A la PR **#343 (head `e9a22a835f669f4c70e0f6362521baa080a2e82d`)** la superfície d'intranet P06 passa de 15 a **22 fitxers**:
+
+- Recuperat `intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php`: abans només a `original/` i `codi-drive/`; nova implementació de GET amb sessió, rol, NIF i consulta SQL Web preparada **abans d'enviar cap HTML**, i resultat escapant tots els camps.
+- Risc XSS confirmat al mètode històric `Intranet::mostrarInformacioInscripcio_generaFactura_Alumnes` (concatena `nom/cognoms/titol` de BD en HTML sense `htmlspecialchars`) i al JS que usa `.html(res)`. No es promou aquest codi; el nou renderer `SifUc004InscriptionSearchHtml` utilitza `htmlspecialchars(ENT_QUOTES|ENT_SUBSTITUTE)` i preserva els selectors `add-insc-ID`, `titol-ID`, etc.
+- Quatre endpoints AJAX P06 fan ara `require_once Date.php/Intranet.php` abans de `unserialize($_SESSION['intranet'])`.
+- `SifUc004IssueRequestValidator`: validador `preview/confirm` per 1–200 IDs positius canònics d'inscripció, ID entitat canònic, observacions textuals de longitud acotada i `expected_fingerprint` de 64 hex, sense coercions de `(int)`/array/booleans i sense duplicats. `SifInvoiceBeforePaymentAccess` impedeix CRLF, rols no textuals/coma i actors amb controls abans de signar HMAC.
+- Tests/PHP 8.4 sobre blobs exactes: **19/19** normalitzador NIF, **17/17** HTML/XSS, **6/6** controlador amb sessions/DB simulades, **44/44** `preview/confirm` tipat. Proves JS **6/6** simulacions V8. ***No són un E2E ni acrediten MySQL, HMAC contra SIF real, PDF/QR ni cobrament posterior***.
+- Afegit `documentacio/04-casos-us/UC-004/06-p06-diagrames-cerca-i-document-fiscal.md` amb seqüència ACTUAL/FINAL, classes i traçabilitat; ampliat `05-p06-intranet-integracio-i-proves.md`.
+- PR #317 backend SIF sincronitzada amb el mateix `main@c2688107b515170f114ddc22e0e0f49d0840cea3`, head `94ee37c46a5a3bfee2d8b00390313d70de6776da`. Cap fitxer `original/` o `codi-drive/` modificat.
+- **DRAFT / NO-GO**: executar el runner PHP nadiu complet, la prova de sessió de producció en QA, la SELECT sobre esquema MySQL Web, `preview/confirm` amb SIF real i firma HMAC, SQL fiscal/AEAT, PDF privat i cobrament posterior idempotent amb evidències.
+
