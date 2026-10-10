@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Validate staged web/intranet code separately from reference copies in codi-drive.
+# No deployments, external payments, or production database connections.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$repo_root"
+
+# A missing runner must fail the job rather than silently skip its coverage.
+runners=(
+  intranet/tests/run-uc001-boundary.sh
+  intranet/tests/run-uc002-tombstones.sh
+  intranet/tests/run-uc007-read-boundary.sh
+  intranet/tests/run-uc012-claim-batch-result.sh
+  intranet/tests/run-uc012-claim-http-contract.sh
+  intranet/tests/run-uc012-guard.sh
+  web/tests/run_uc108_transport_checks.sh
+  codi-drive/web-actual/tests/run_uc108_checks.sh
+  codi-drive/intranet-actual/tests/run_ao_checks.sh
+  codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh
+)
+for runner in "${runners[@]}"; do
+  if [[ ! -f "$runner" ]]; then
+    echo "FAIL: required channel runner missing: $runner" >&2
+    exit 1
+  fi
+done
+
+echo "== Lint of staged (non-deployable) web/intranet PHP and JS =="
+find intranet web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+find intranet web -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+echo "== Unit/contract checks for staged intranet =="
+for runner in "${runners[@]:0:6}"; do
+  bash "$runner"
+done
+
+echo "== Staged web UC-108 transport =="
+bash web/tests/run_uc108_transport_checks.sh
+
+echo "== Legacy reference checks: do not confuse with staged code =="
+bash codi-drive/web-actual/tests/run_uc108_checks.sh
+sh codi-drive/intranet-actual/tests/run_ao_checks.sh
+sh codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh
+
+echo "PASS: staged-channel and legacy-reference checks (not a deployment approval)"
