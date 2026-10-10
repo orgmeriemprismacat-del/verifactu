@@ -1,5 +1,8 @@
 # Auditoria BD SIF: migracions, contractes i entorns — 10/10/2026
 
+**Actualització 10/10/2026:** els noms físics que abans constaven pendents han estat confirmats documentalment: PAY `sif_dev`/`sif_test`/`sif_pre`/`factures`, WEB `web_dev`/`web_pre`/`gestio`, INTRANET `intra_dev`/`intra_pre`/`intranet_prisma`. Això NO confirma desplegament ni estructura real a MySQL. Per a la inspecció sense SSH, usar el [procediment read-only](../../documentacio/05-bases-de-dades/PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md). Les referències històriques de sota a “nom a verificar” corresponen a l'estat anterior.
+
+
 > **Integració documental selectiva de #454 (10/10/2026):** aquesta auditoria descriu els commits històrics indicats, no un nou contrast MySQL de DEV/TEST/PRE/PROD. El DDL/CSV/script diagnòstic de #454 encara no estan fusionats; no s'han aplicat migracions ni creat taules.
 
 **Repositori:** orgmeriemprismacat-del/verifactu  
