@@ -1,5 +1,8 @@
 # QA estàtic dels esquemes greenfield — 10/10/2026
 
+**ACTUALITZACIÓ 11/10/2026:** les comprovacions anteriors amb 16 taules INTRANET són un estat històric. La nova baseline confirmada té **15 taules (11 legacy + 4 noves)**; s'ha eliminat `model_calendaris` i afegit a `motiu_canvi` el vincle SIF. [Auditoria actual](AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md). Cap importació MySQL comprovada; si un DEV antic ja en té 16, inventariar sense DROP.
+
+
 **Revisió d'abast (10/10/2026):** la baseline 15 INTRA evoluciona a **16** per afegir permisos normalitzats d'apartat i 10 índexs de consulta. L'auditoria estàtica nova es documenta a [AUDITORIA INTRA DEV](AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md). Els PASS anteriors per 15 taules NO acrediten la nova migració física.
 
 
@@ -14,12 +17,12 @@
 | --- | ---: | ---: | ---: | --- | --- |
 | `web_dev` | 80 | 81 | 81 | outbox + resource link | PASS |
 | `web_pre` | 80 | 81 | 81 | outbox + resource link | PASS |
-| `intra_dev` | 14 | 16 | 16 | user role + role permission + journal + apartat permission | PASS |
-| `intra_pre` | 14 | 16 | 16 | user role + role permission + journal | PASS |
+| `intra_dev` | 14 | 15 | 15 | user role + role permission + journal + apartat permission | PASS |
+| `intra_pre` | 14 | 15 | 15 | user role + role permission + journal | PASS |
 
 Criteris comprovats en contingut GitHub dels **quatre SQL finals**:
 
-1. Conservats **79 de 80** noms de taules WEB (exclosa `calendari_moduls`) i **12 de 14** noms INTRANET (excloses `apartats_`, `calendari_moduls`), segons confirmació de no ús. Les úniques taules afegides són 2 WEB i 3 INTRA, sense duplicats.
+1. Conservats **79 de 80** noms de taules WEB (exclosa `calendari_moduls`) i **11 de 14** noms INTRANET (excloses `apartats_`, `calendari_moduls`, `model_calendaris`), segons confirmació de no ús. Les úniques taules afegides són 2 WEB i 4 INTRA, sense duplicats.
 2. Els 81+81+16+16 `ENGINE` dels `CREATE TABLE` són **InnoDB**; no hi ha `ENGINE=MyISAM` ni `COLLATE latin1_`, **ni `COLLATE=latin1_`**, ni defaults `latin1`; totes les definicions de taula amb `DEFAULT CHARSET=utf8mb4` tenen una col·lació `utf8mb4_...`.
 3. Cada fitxer té un únic `USE`, fixat al nom correcte, i cap `USE gestio`/`intranet_prisma`/`factures`.
 4. No hi ha sentències SQL d'inserció/esborrat de dades, creació de BDs productives o concessió de permisos.
@@ -29,7 +32,7 @@ Criteris comprovats en contingut GitHub dels **quatre SQL finals**:
 ## PENDENT / NO-GO
 
 - Import MySQL 8.0.40 / 8.4 sobre BD local realment buida, comprovació de sintaxi, integritat de FK noves, collations i `CHECK`.
-- Postflight `information_schema` per a 81/16 taules, PK, FK, índexs i tipus, confirmat a cada host.
+- Postflight `information_schema` per a 81/15 taules, PK, FK, índexs i tipus, confirmat a cada host.
 - Tests de PHP i JS contra els nous `DECIMAL`, `VARCHAR`, `utf8mb4` i `NULL` per la compatibilitat amb l'aplicació legacy.
 - Fixtures no personals, permisos, rols, catàlegs i funcionalitat E2E; els dumps de només estructura no porten dades.
 - Pla d'importació/migració productiva per lots amb còpia/restauració, preflight de duplicats i sincronització, sense sobreescriure `gestio` o `intranet_prisma`.
