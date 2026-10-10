@@ -33,9 +33,11 @@ require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifUc004InscriptionSearchInput.php';
+require_once $root . '/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
 $intranet = null;
+$connection = null;
 try {
     $user = is_string($_SESSION['usuari'])
         ? unserialize($_SESSION['usuari'], ['allowed_classes' => true])
@@ -52,11 +54,60 @@ try {
 
     $dni = SifUc004InscriptionSearchInput::normalize($_GET['dni'] ?? null);
 
-    if (!method_exists($intranet, 'mostrarInformacioInscripcio_generaFactura_Alumnes')) {
-        throw new RuntimeException('Inscription query is unavailable', 503);
+    // Use the legacy query's prepared SELECT, but escape all dynamic fields
+    // instead of calling Intranet's HTML-concatenation XSS sink.
+    $connection = new ConnexioWeb();
+    $connection->connectarBD();
+    $stmt = $connection->prepare(
+        'SELECT i.ID, i.NOM, i.COGNOMS, i.CORREU, i.DNI, i.TELEFON,
+                i.ADRECA, i.Codi_Postal, i.Poblacio, i.PERFIL, i.Titulacio,
+                i.ANY, i.MES, i.CURS, c.NOM_CURS, c.HORES, i.`INSC CURS`,
+                i.A_PAGAR, i.IDPAG
+         FROM inscripcions AS i
+         INNER JOIN curs AS c
+           ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
+         WHERE i.DNI = ?
+           AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\')
+         ORDER BY i.DATA_INSC DESC
+         LIMIT 500'
+    );
+    if (!$stmt) {
+        throw new RuntimeException('Could not prepare UC-004 inscription query', 503);
+    }
+    $stmt->bind_param('s', $dni);
+    if (!$stmt->execute()) {
+        throw new RuntimeException('Could not execute UC-004 inscription query', 503);
+    }
+    $stmt->store_result();
+    $stmt->bind_result(
+        $idInsc, $nom, $cognoms, $correu, $dniRow, $telefon,
+        $adreca, $cp, $poblacio, $perfil, $titulacio,
+        $any, $mes, $curs, $titol, $hores, $inscrit, $apagar, $idPag
+    );
+
+    $rows = [];
+    while ($stmt->fetch()) {
+        $id = (int) $idInsc;
+        if ($id <= 0) {
+            continue;
+        }
+        $rows[] = [
+            'id' => $id,
+            'any' => $any,
+            'mes' => $mes,
+            'curs' => $curs,
+            'titol' => $titol,
+            'hores' => $hores,
+            'inscrit' => (string) $inscrit === '1',
+            'nom' => $nom,
+            'cognoms' => $cognoms,
+            'dni' => $dniRow,
+            'apagar' => $apagar,
+            'idpag' => $idPag,
+        ];
     }
 
-    echo (string) $intranet->mostrarInformacioInscripcio_generaFactura_Alumnes($dni);
+    echo SifUc004InscriptionSearchHtml::render($rows);
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     if (!in_array($status, [401, 403, 422, 503], true)) {
@@ -70,6 +121,10 @@ try {
         default => 'Could not load inscription information',
     };
 } finally {
+    if (is_object($connection) && isset($connection->connexio)
+        && $connection->connexio instanceof mysqli) {
+        $connection->desconectarBD();
+    }
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
     }
