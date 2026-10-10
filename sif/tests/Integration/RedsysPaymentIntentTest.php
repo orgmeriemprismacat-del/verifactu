@@ -223,10 +223,16 @@ final class RedsysPaymentIntentTest
 
         $changed = $input;
         $changed['expected_amount'] = '121.00';
+        // Keep the snapshot consistent with the new amount. Otherwise the
+        // course snapshot validator returns 409 before sameIntent runs and
+        // this test would give a false positive on DS_ORDER idempotency.
+        $changed['snapshot'] = $this->courseSnapshot(700, 700, '121.00');
 
-        Assert::throws(SifException::class, static function () use ($db, $service, $changed): void {
+        $conflict = Assert::throws(SifException::class, static function () use ($db, $service, $changed): void {
             $service->create($db, $changed);
         }, 409);
+        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
 
