@@ -147,4 +147,62 @@ final class Uc002VerifiedReceiptAliasAtomicityTest
         );
     }
 
+    public function testFailedAuditHookDoesNotPersistNewPaymentAfterOuterCommit(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|CREATE-HOOK|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $db->beginTransaction();
+        try {
+            Assert::throws(
+                \RuntimeException::class,
+                static fn () => $service->registerPaymentInTransaction(
+                    $db,
+                    [
+                        'idempotency_key' => 'UC002|CREATE-HOOK|CHARGE',
+                        'movement_type' => 'CHARGE',
+                        'method' => 'MANUAL',
+                        'source_channel' => 'INTRANET',
+                        'movement_date' => '2026-06-02 10:00:00',
+                        'provider_ref' => 'PSP-UC002-CREATE-HOOK',
+                        'amount' => '60.00',
+                        'allocations' => [[
+                            'uuid_factura' => (string) $invoice['uuid_factura'],
+                            'amount' => '60.00',
+                            'allocation_type' => 'INVOICE_PAYMENT',
+                        ]],
+                    ],
+                    static function (): void {
+                        throw new \RuntimeException('Auditoria rebutjada');
+                    }
+                )
+            );
+            Assert::same(true, $db->inTransaction());
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_allocation'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+        Assert::same(
+            'PENDING',
+            (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn()
+        );
+    }
+
 }
