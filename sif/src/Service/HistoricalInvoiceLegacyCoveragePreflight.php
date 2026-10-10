@@ -54,6 +54,18 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                  AND (f.UUID_FACTURA IS NULL OR f.ESTAT_FACTURA <> 'HISTORICAL'
                       OR f.SOURCE_CHANNEL <> 'MIGRACIO')"
             ),
+            'historic_invoice_missing_legacy_origin' => $this->count($db,
+                "SELECT COUNT(*) FROM factura f
+                 WHERE f.ESTAT_FACTURA = 'HISTORICAL'
+                   AND f.SOURCE_CHANNEL = 'MIGRACIO'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM fact_rels fr
+                       WHERE fr.UUID_FACTURA = f.UUID_FACTURA
+                         AND fr.SOURCE_TYPE = {$source}
+                         AND fr.SOURCE_ID > 0
+                         AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                   )"
+            ),
             'duplicate_relation_rows' => $this->count($db,
                 "SELECT COUNT(*) FROM (
                     SELECT SOURCE_ID, UUID_FACTURA FROM fact_rels
