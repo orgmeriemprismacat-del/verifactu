@@ -14,7 +14,8 @@ final class CourseChangeCommandService
         private CourseChangeEconomicPlanner $economics,
         private CourseChangeRepository $events,
         private NotificationOutboxRepository $notifications,
-        private array $writeRoles
+        private array $writeRoles,
+        private ?CourseChangeEconomicExecutionService $economicExecutor = null
     ) {
         $this->writeRoles = $this->normalizeRoles($this->writeRoles);
     }
@@ -27,8 +28,9 @@ final class CourseChangeCommandService
         $result['preview_fingerprint'] = $this->fingerprint($result, $input);
         $result['orchestration'] = [
             'phase_order' => [
-                'PREVIEW', 'CONFIRMATION', 'EVENT', 'ECONOMIC',
-                'FISCAL', 'ACADEMIC', 'COMMUNICATIONS',
+                'PREVIEW', 'CONFIRMATION', 'EVENT',
+                'FISCAL_IF_REQUIRED', 'ECONOMIC_EXECUTION',
+                'ACADEMIC', 'COMMUNICATIONS',
             ],
             'legacy_executor_is_authority' => false,
         ];
@@ -53,6 +55,35 @@ final class CourseChangeCommandService
             );
         }
 
+        if (($preview['can_confirm'] ?? false) !== true) {
+            $provenance = strtoupper((string) (
+                $preview['source_funds']['provenance'] ?? ''
+            ));
+            if ($provenance === 'REVIEW_REQUIRED') {
+                throw SifException::conflict(
+                    'Course change paid funds have no confirmed SIF or ledger provenance'
+                );
+            }
+            if ($provenance === 'SIF_INVOICE_ATTRIBUTION_REVIEW') {
+                throw SifException::conflict(
+                    'Course change invoice payments cannot be attributed unambiguously to the source enrollment'
+                );
+            }
+            if ($provenance === 'LEDGER_PAYMENT_MISMATCH') {
+                throw SifException::conflict(
+                    'Course change source ledger differs from the confirmed paid amount'
+                );
+            }
+            if (($preview['invoice_resolution'] ?? '') !== 'MULTIPLE'
+                && (($preview['impact']['fiscal_decision'] ?? '')
+                    !== 'REVIEW_REQUIRED')
+            ) {
+                throw SifException::conflict(
+                    'Course change preview requires review before confirmation'
+                );
+            }
+        }
+
         if (($preview['invoice_resolution'] ?? '') === 'MULTIPLE'
             || (($preview['impact']['fiscal_decision'] ?? '') === 'REVIEW_REQUIRED')
         ) {
@@ -68,7 +99,12 @@ final class CourseChangeCommandService
             ['RECTIFY_DIFFERENCE', 'RECTIFY_AND_REISSUE'],
             true
         );
-        $status = $requiresFiscal ? 'FISCAL_PENDING' : 'ACADEMIC_PENDING';
+        $pendingEconomicTypes = $this->pendingEconomicExecutionTypes($plan);
+        $status = $requiresFiscal
+            ? 'FISCAL_PENDING'
+            : ($pendingEconomicTypes !== []
+                ? 'ECONOMIC_PENDING'
+                : 'ACADEMIC_PENDING');
         $correlation = trim((string) ($input['correlation_id'] ?? ''));
         if ($correlation === '') {
             $correlation = 'UC071|' . substr(hash('sha256', $key), 0, 40);
@@ -136,6 +172,13 @@ final class CourseChangeCommandService
                 );
 
                 foreach ($plan['movements'] as $index => $movement) {
+                    $type = strtoupper((string) ($movement['type'] ?? ''));
+                    $movement['status'] = in_array(
+                        $type,
+                        $pendingEconomicTypes,
+                        true
+                    ) ? 'PLANNED' : 'COMMITTED';
+
                     $this->events->appendEconomicMovement(
                         $this->db,
                         $uuid,
@@ -143,16 +186,31 @@ final class CourseChangeCommandService
                         $movement
                     );
                 }
+
+                $economicPhaseDetails = $plan;
+                $economicPhaseDetails['pending_execution_types'] =
+                    $pendingEconomicTypes;
+
                 $this->events->appendPhase(
-                    $this->db, $uuid, 'ECONOMIC', 'COMMITTED',
-                    $plan, $resolvedActor['actor_id']
+                    $this->db,
+                    $uuid,
+                    'ECONOMIC',
+                    $pendingEconomicTypes !== []
+                        ? 'PENDING_EXECUTION'
+                        : 'COMMITTED',
+                    $economicPhaseDetails,
+                    $resolvedActor['actor_id']
                 );
+
                 $this->events->appendPhase(
                     $this->db,
                     $uuid,
                     'FISCAL',
                     $requiresFiscal ? 'PENDING_UC074' : 'NO_EFFECT',
-                    ['action' => $fiscalAction],
+                    [
+                        'action' => $fiscalAction,
+                        'economic_pending_types' => $pendingEconomicTypes,
+                    ],
                     $resolvedActor['actor_id']
                 );
             }
@@ -188,7 +246,53 @@ final class CourseChangeCommandService
             if ($event === null) {
                 throw SifException::notFound('Course change event not found');
             }
-            if (strtoupper((string) $event['STATUS']) !== 'FISCAL_PENDING') {
+            $currentStatus = strtoupper((string) $event['STATUS']);
+            if ($currentStatus !== 'FISCAL_PENDING') {
+                $effect = $this->events->fiscalEffect(
+                    $this->db,
+                    $uuid
+                );
+                if ($effect !== null
+                    && in_array(
+                        $currentStatus,
+                        [
+                            'ECONOMIC_PENDING',
+                            'ACADEMIC_PENDING',
+                            'COMMUNICATION_PENDING',
+                            'COMPLETED',
+                        ],
+                        true
+                    )
+                ) {
+                    $storedReplacement = strtolower(trim((string) (
+                        $effect['UUID_FACTURA_REEMESA'] ?? ''
+                    )));
+                    if (hash_equals(
+                            strtolower((string) (
+                                $effect['CLASSIFICATION_EVENT_UUID'] ?? ''
+                            )),
+                            $classificationEventUuid
+                        )
+                        && hash_equals(
+                            strtolower((string) (
+                                $effect['UUID_FACTURA_RECTIFICATIVA'] ?? ''
+                            )),
+                            $rectificationUuid
+                        )
+                        && hash_equals(
+                            $storedReplacement,
+                            $replacementUuid
+                        )
+                    ) {
+                        $this->db->commit();
+                        return $this->statusResult($uuid, true);
+                    }
+
+                    throw SifException::conflict(
+                        'Course change fiscal evidence is already immutable and differs from the retry'
+                    );
+                }
+
                 throw SifException::conflict(
                     'Course change is not waiting for fiscal completion'
                 );
@@ -265,6 +369,16 @@ final class CourseChangeCommandService
                 );
             }
 
+            $rectificationExecution =
+                $this->assertUc005RectificationExecutionEvidence(
+                    $rectificationUuid,
+                    $classificationEventUuid,
+                    $classificationReason,
+                    (string) $classificationPayload[
+                        'correction_fingerprint'
+                    ]
+                );
+
             $fiscalAction = strtoupper((string) $event['FISCAL_ACTION']);
             if ($fiscalAction === 'RECTIFY_AND_REISSUE') {
                 if ($replacementUuid === '') {
@@ -326,6 +440,12 @@ final class CourseChangeCommandService
 
             $evidence = [
                 'classification_event_uuid' => $classificationEventUuid,
+                'rectification_audit_event_uuid' =>
+                    $rectificationExecution['audit_event_uuid'],
+                'rectification_operational_event_uuid' =>
+                    $rectificationExecution['operational_event_uuid'],
+                'correction_fingerprint' =>
+                    $classificationPayload['correction_fingerprint'],
                 'original_invoice_uuid' => $originalUuid,
                 'rectification_invoice_uuid' => $rectificationUuid,
                 'replacement_invoice_uuid' => $replacementUuid !== '' ? $replacementUuid : null,
@@ -335,30 +455,37 @@ final class CourseChangeCommandService
             $this->db->prepare(
                 'INSERT INTO course_change_fiscal_effect (
                     UUID_EVENT, CLASSIFICATION_EVENT_UUID,
+                    RECTIFICATION_AUDIT_EVENT_UUID,
+                    RECTIFICATION_OPERATIONAL_EVENT_UUID,
                     UUID_FACTURA_ORIGINAL, UUID_FACTURA_RECTIFICATIVA,
                     UUID_FACTURA_REEMESA, STATUS
-                 ) VALUES (?, ?, ?, ?, ?, ?)
-                 ON DUPLICATE KEY UPDATE
-                    CLASSIFICATION_EVENT_UUID = VALUES(CLASSIFICATION_EVENT_UUID),
-                    UUID_FACTURA_ORIGINAL = VALUES(UUID_FACTURA_ORIGINAL),
-                    UUID_FACTURA_RECTIFICATIVA = VALUES(UUID_FACTURA_RECTIFICATIVA),
-                    UUID_FACTURA_REEMESA = VALUES(UUID_FACTURA_REEMESA),
-                    STATUS = VALUES(STATUS)'
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([
                 $uuid,
                 $classificationEventUuid,
+                $rectificationExecution['audit_event_uuid'],
+                $rectificationExecution['operational_event_uuid'],
                 $originalUuid,
                 $rectificationUuid,
                 $replacementUuid !== '' ? $replacementUuid : null,
                 'VERIFIED',
             ]);
 
+            $nextStatus = $this->events->hasPendingEconomicMovements(
+                $this->db,
+                $uuid
+            ) ? 'ECONOMIC_PENDING' : 'ACADEMIC_PENDING';
+
             $this->events->transition(
-                $this->db, $uuid, ['FISCAL_PENDING'], 'ACADEMIC_PENDING'
+                $this->db,
+                $uuid,
+                ['FISCAL_PENDING'],
+                $nextStatus
             );
             $this->events->appendPhase(
                 $this->db, $uuid, 'FISCAL', 'COMPLETED',
-                $evidence, $resolved['actor_id']
+                array_merge($evidence, ['next_status' => $nextStatus]),
+                $resolved['actor_id']
             );
             $this->db->commit();
             return $this->statusResult($uuid, false);
@@ -368,6 +495,29 @@ final class CourseChangeCommandService
             }
             throw $exception;
         }
+    }
+
+    public function completeEconomic(array $actor, array $input): array
+    {
+        $resolved = $this->assertActor($actor, true);
+        if ($this->economicExecutor === null) {
+            throw SifException::conflict(
+                'Course-change economic executor is not configured'
+            );
+        }
+
+        $uuid = strtolower($this->required($input, 'uuid_event', 36));
+        $targetId = $this->positiveInt(
+            $input['target_enrollment_id'] ?? null
+        );
+
+        return $this->economicExecutor->execute(
+            $uuid,
+            $targetId,
+            $resolved['actor_id'],
+            $resolved['actor_role'],
+            $input
+        );
     }
 
     public function completeAcademic(array $actor, array $input): array
@@ -382,6 +532,38 @@ final class CourseChangeCommandService
 
         $this->db->beginTransaction();
         try {
+            $current = $this->events->findByUuid(
+                $this->db,
+                $uuid,
+                true
+            );
+            if ($current === null) {
+                throw SifException::notFound(
+                    'Course change event not found'
+                );
+            }
+
+            $currentStatus = strtoupper((string) $current['STATUS']);
+            $storedTarget = (int) (
+                $current['TARGET_ENROLLMENT_ID'] ?? 0
+            );
+            if ($storedTarget > 0 && $storedTarget !== $targetId) {
+                throw SifException::conflict(
+                    'Course change academic target changed'
+                );
+            }
+
+            if ($currentStatus === 'COMPLETED') {
+                $this->db->commit();
+                return $this->statusResult($uuid, true);
+            }
+
+            if ($currentStatus !== 'ACADEMIC_PENDING') {
+                throw SifException::conflict(
+                    'Course change is not waiting for academic completion'
+                );
+            }
+
             $this->events->transition(
                 $this->db, $uuid, ['ACADEMIC_PENDING'], 'COMMUNICATION_PENDING', $targetId
             );
@@ -465,6 +647,7 @@ final class CourseChangeCommandService
             'status' => $status,
             'next_phase' => match ($status) {
                 'FISCAL_PENDING' => 'FISCAL',
+                'ECONOMIC_PENDING' => 'ECONOMIC',
                 'ACADEMIC_PENDING' => 'ACADEMIC',
                 'COMMUNICATION_PENDING' => 'COMMUNICATIONS',
                 'COMPLETED' => null,
@@ -476,9 +659,39 @@ final class CourseChangeCommandService
             'source_enrollment_id' => (int) $row['SOURCE_ENROLLMENT_ID'],
             'target_enrollment_id' => $row['TARGET_ENROLLMENT_ID'] === null ? null : (int) $row['TARGET_ENROLLMENT_ID'],
             'parent_uuid_event' => $row['PARENT_UUID_EVENT'] === null ? null : (string) $row['PARENT_UUID_EVENT'],
+            'correlation_id' => (string) $row['CORRELATION_ID'],
             'movements' => $this->events->movements($this->db, $uuid),
             'phases' => $this->events->phases($this->db, $uuid),
         ];
+    }
+
+    /**
+     * Economic movement rows describe the confirmed decision, but these
+     * movement types still need a canonical UC-006 executor before academic
+     * state may change. Fail closed instead of treating the plan as money
+     * already moved.
+     */
+    private function pendingEconomicExecutionTypes(array $plan): array
+    {
+        $requiresExecution = [
+            'REALLOCATE_COLLECTED_FUNDS',
+            'APPLY_CREDIT',
+            'REFUND_EXCESS',
+            'CREATE_CREDIT_EXCESS',
+        ];
+        $pending = [];
+
+        foreach ((array) ($plan['movements'] ?? []) as $movement) {
+            if (!is_array($movement)) {
+                continue;
+            }
+            $type = strtoupper(trim((string) ($movement['type'] ?? '')));
+            if (in_array($type, $requiresExecution, true)) {
+                $pending[$type] = true;
+            }
+        }
+
+        return array_keys($pending);
     }
 
     private function fingerprint(array $preview, array $input): string
@@ -487,9 +700,15 @@ final class CourseChangeCommandService
             'source_enrollment_id' => $preview['source_enrollment_id'] ?? null,
             'source_course' => $preview['source_course'] ?? null,
             'target_course' => $preview['target_course'] ?? null,
+            'holder' => $preview['holder'] ?? [],
             'invoice_resolution' => $preview['invoice_resolution'] ?? null,
             'invoices' => $preview['invoices'] ?? [],
             'invoice_before_payment' => $preview['invoice_before_payment'] ?? null,
+            'original_amount_source' =>
+                $preview['original_amount_source'] ?? null,
+            'paid_amount_source' =>
+                $preview['paid_amount_source'] ?? null,
+            'source_funds' => $preview['source_funds'] ?? [],
             'balance' => $preview['balance'] ?? [],
             'discounts' => $preview['discounts'] ?? [],
             'impact' => $preview['impact'] ?? [],
@@ -500,6 +719,111 @@ final class CourseChangeCommandService
             $stable,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
         ));
+    }
+
+    private function assertUc005RectificationExecutionEvidence(
+        string $rectificationUuid,
+        string $classificationEventUuid,
+        string $classificationReason,
+        string $correctionFingerprint
+    ): array {
+        $stmt = $this->db->prepare(
+            "SELECT UUID_EVENT, RESULT, REASON_CODE, CHANGESET_JSON
+             FROM sif_audit_event
+             WHERE ACTION = 'RECTIFICATION_CONFIRM'
+               AND RESOURCE_TYPE = 'FACTURA'
+               AND RESOURCE_ID = ?
+               AND RESULT IN ('SUCCEEDED', 'REUSED')
+             ORDER BY ID"
+        );
+        $stmt->execute([$rectificationUuid]);
+        $auditRows = $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+
+        $auditEventUuid = '';
+        foreach ($auditRows as $audit) {
+            $reason = strtoupper(trim((string) (
+                $audit['REASON_CODE'] ?? ''
+            )));
+            if ($reason === ''
+                || !hash_equals($classificationReason, $reason)
+            ) {
+                continue;
+            }
+
+            try {
+                $changeset = json_decode(
+                    (string) ($audit['CHANGESET_JSON'] ?? ''),
+                    true,
+                    64,
+                    JSON_THROW_ON_ERROR
+                );
+            } catch (\JsonException) {
+                continue;
+            }
+            if (!is_array($changeset)
+                || !is_array($changeset['classification'] ?? null)
+            ) {
+                continue;
+            }
+
+            $terminalClassification = $changeset['classification'];
+            $terminalDecisionEvent = strtolower(trim((string) (
+                $terminalClassification['decision_event_uuid'] ?? ''
+            )));
+            $terminalCorrectionFingerprint = strtolower(trim((string) (
+                $terminalClassification['correction_fingerprint'] ?? ''
+            )));
+
+            if (!hash_equals(
+                    strtolower($classificationEventUuid),
+                    $terminalDecisionEvent
+                )
+                || !hash_equals(
+                    strtolower($correctionFingerprint),
+                    $terminalCorrectionFingerprint
+                )
+            ) {
+                continue;
+            }
+
+            $auditEventUuid = strtolower(trim((string) (
+                $audit['UUID_EVENT'] ?? ''
+            )));
+            if ($auditEventUuid !== '') {
+                break;
+            }
+        }
+
+        if ($auditEventUuid === '') {
+            throw SifException::conflict(
+                'Fiscal completion requires terminal UC-005 audit evidence linked to the approved UC-74 decision'
+            );
+        }
+
+        $operational = $this->one(
+            "SELECT UUID_OPERATIONAL_EVENT
+             FROM operational_event
+             WHERE OPERATION_TYPE = 'RECTIFICATION'
+               AND UUID_FACTURA = ?
+               AND STATUS IN ('COMMITTED', 'REUSED')
+               AND REASON_CODE = ?
+             ORDER BY ID DESC
+             LIMIT 1",
+            [$rectificationUuid, $classificationReason]
+        );
+        $operationalEventUuid = strtolower(trim((string) (
+            $operational['UUID_OPERATIONAL_EVENT'] ?? ''
+        )));
+        if ($operationalEventUuid === '') {
+            throw SifException::conflict(
+                'Fiscal completion requires terminal UC-005 operational evidence'
+            );
+        }
+
+        return [
+            'audit_event_uuid' => $auditEventUuid,
+            'operational_event_uuid' => $operationalEventUuid,
+        ];
     }
 
     private function decodeClassificationEvidence(mixed $value): array
@@ -522,6 +846,18 @@ final class CourseChangeCommandService
                 'UC-74 classification evidence has no immutable classification payload'
             );
         }
+
+        $fingerprint = strtolower(trim((string) (
+            $decoded['correction_fingerprint']
+            ?? $classification['correction_fingerprint']
+            ?? ''
+        )));
+        if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+            throw SifException::conflict(
+                'UC-74 classification evidence has no valid correction fingerprint'
+            );
+        }
+        $classification['correction_fingerprint'] = $fingerprint;
 
         return $classification;
     }

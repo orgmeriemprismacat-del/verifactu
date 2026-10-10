@@ -1,5 +1,14 @@
 # Adaptacions de la intranet principal
 
+**Auditoria real Intra DEV:** `motiu_canvi` no figura als fluxos principals de canvi/baixa revisats, però es manté com a legacy mentre es tanca la comprovació. Els SQL greenfield de noves instal·lacions passen a **16 taules**; si DEV ja té 15, aplicar una millora additiva, mai reimportar-lo. [Informe de taules, índexs i FKs](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md).
+
+
+**Model recomanat per INTRANET nova (10/10/2026):** [16 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
+
+
+**Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
+
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Noms de les bases de dades i separació d'entorns](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
 
@@ -56,7 +65,7 @@ bash intranet/tests/run-uc001-boundary.sh
 
 ## Tercer bloc preparatori: UC-001 — CSRF de sessió (encara sense endpoints)
 
-`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 17/17 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
+`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 16/16 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
 
 ## UC-001 · Enduriment posterior del guard SIF (lot 6, 09/10)
 
@@ -96,7 +105,7 @@ Proves: `php intranet/tests/test-uc001-invoice-page-cutover.php` (fixtures tempo
 
 L'edició/rectificació no és una condició per consultar la pàgina: amb preflight complet i `LegacyInvoiceReadContext::open` autoritzat, un **403 únicament d'edició UC-005** es converteix en mode lectura (`enabled=false`, CSRF buit). `Uc001InvoicePageActorMode.php` genera CSRF només quan UC-005 valida l'actor; 401/5xx i errors imprevistos continuen fail-closed. La pàgina **revalida lectura UC-007 després de refrescar rols**. Quan el gate passa, només GET és permès: POST/PUT/HEAD retornen 405 sense sessió ni token.
 
-Nou gate de **27 dependències**, inclòs el helper lector, sense activar cap flag. Prova de política PHP local amb fitxers byte-idèntics a GitHub: **21/21 PASS**. Test nou de runtime simulat amb còpia de la pàgina i stubs **escrit però pendent d'execució completa**; cap MySQL/SIF/HTTP servidor/PREPROD. [Dossier lot 12](../documentacio/04-casos-us/UC-001/15-rol-lector-vs-editor-i-get-only-2026-10-10.md). **No desplegar encara**.
+Nou gate de **27 dependències**, inclòs el helper lector, sense activar cap flag. Prova de política PHP local amb fitxers byte-idèntics a GitHub: **21/21 PASS**. Test nou de runtime simulat amb còpia de la pàgina i stubs **escrit però pendent d'execució completa**; cap MySQL/SIF/HTTP servidor/PREPROD. [Dossier lot 12](../documentacio/04-casos-us/UC-001/16-rol-lector-vs-editor-i-get-only-2026-10-10.md). **No desplegar encara**.
 
 ## UC-001 · Lot 13: flags de consulta UC-007 independents de la rectificació UC-005
 
@@ -108,10 +117,10 @@ Continua `safe_to_deploy=false`: en l'arbre disponible queden **16 dependències
 
 El gate d'entrada `Uc001InvoicePageCutoverGate.php` verifica, a més dels controladors fiscals, **`ajax/mostrarMain.php`, `js/general.js` i sis CSS locals** que la pàgina carrega efectivament. Sense algun d'aquests recursos es bloqueja el rendering amb el mateix 503 fail-closed; no es carreguen HTML/CSRF. Recompte revisat: **33 prerequisits en mode només consulta, 35 amb UC-005**. Al `main` inspeccionat del lot hi ha **24 absents** en mode consulta (9 presents), incloent-hi els 8 nous; no canvia cap flag ni endpoint de consulta.
 
-`tests/test-uc001-page-browser-assets.php` comprova el contracte entre les referències de pàgina/JS i la llista del gate, més comportament de fitxers absents/buits; incorporat al runner. **35/35 PASS locals amb PHP 8.4.24**, gate i test byte-idèntics a la branca, amb JS d'assaig reduït i marcador del JS real contrastat a GitHub. No equival a E2E ni a un checkout complet. [Dossier lot 14](../documentacio/04-casos-us/UC-001/17-gate-assets-navegador-2026-10-10.md). **NO-GO, no activar**.
+`tests/test-uc001-page-browser-assets.php` comprova el contracte entre les referències de pàgina/JS i la llista del gate, més comportament de fitxers absents/buits; incorporat al runner. **35/35 PASS locals amb PHP 8.4.24**, gate i test byte-idèntics a la branca, amb JS d'assaig reduït i marcador del JS real contrastat a GitHub. No equival a E2E ni a un checkout complet. [Dossier lot 14](../documentacio/04-casos-us/UC-001/16-gate-assets-navegador-2026-10-10.md). **NO-GO, no activar**.
 
-## UC-001 · Lot 15: pin de versió i aprovació per a la frontera de sessió
+## UC-001 · Lot 16: pin de versió i aprovació per a la frontera de sessió
 
 El preflight de `alumnes-factura.php` NO accepta simplement una còpia no buida de `inc/comprovarSessio.php` o `LegacyInvoiceReadContext.php`: requereix **dos valors de SHA Git blob revisats explícitament** a `SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB` i `SIF_UC001_APPROVED_READ_CONTEXT_BLOB`. Sense els dos valors, amb format incorrecte o quan els bytes instal·lats no coincideixen: `NO_GO_INCOMPLETE_PAGE` / HTTP 503 i `safe_to_deploy=false`. No s'ha configurat cap pin operatiu ni es considera aprovada la PR draft #409/#417 d'UC-007. Aquest pin detecta canvis de versió però **no demostra la seguretat del codi, autenticació criptogràfica o l'autorització real**; Git SHA-1 no és una prova criptogràfica de confiança davant actors adversaris.
 
-`tests/test-uc001-session-approval-pins.php` conté **28 comprovacions PHP reals, totes PASS** en PHP 8.4.24 local amb gate i test exactament byte-idèntics als fitxers GitHub; el runner UC-001 l'executa. El test ampliat de preflight també comprova aprovar/denegar els dos components amb fixtures, però no s'ha executat íntegrament sobre checkout real. Encara faltaven 24 dependències en mode lector al lot 14; no s'han promogut els endpoints UC-007/005. [Dossier lot 15](../documentacio/04-casos-us/UC-001/18-pins-sessio-context-read-2026-10-10.md). **NO-GO.**
+`tests/test-uc001-session-approval-pins.php` conté **28 comprovacions PHP reals, totes PASS** en PHP 8.4.24 local amb gate i test exactament byte-idèntics als fitxers GitHub; el runner UC-001 l'executa. El test ampliat de preflight també comprova aprovar/denegar els dos components amb fixtures, però no s'ha executat íntegrament sobre checkout real. Encara faltaven 24 dependències en mode lector al lot 14; no s'han promogut els endpoints UC-007/005. [Dossier lot 16](../documentacio/04-casos-us/UC-001/18-pins-sessio-context-read-2026-10-10.md). **NO-GO.**

@@ -88,7 +88,8 @@ try {
     $conWeb->connectarBD();
     try {
         $stmt = $conWeb->prepare(
-            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI
+            "SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC,
+                    DNI, NOM, COGNOMS
              FROM inscripcions WHERE ID = ? LIMIT 1"
         );
         $sourceId = (int) $sourceEnrollmentId;
@@ -105,7 +106,9 @@ try {
             $sourcePaid,
             $discountType,
             $discountStatus,
-            $holderNif
+            $holderNif,
+            $holderName,
+            $holderSurnames
         );
         $stmt->fetch();
         $conWeb->closeStmt();
@@ -117,6 +120,11 @@ try {
     $payload['original_amount'] = number_format((float) $sourceAmount, 2, '.', '');
     $payload['paid_amount'] = number_format((float) $sourcePaid, 2, '.', '');
     $payload['holder_nif_cif'] = trim((string) $holderNif);
+    $payload['holder_name'] = trim(
+        trim((string) $holderName)
+        . ' '
+        . trim((string) $holderSurnames)
+    );
     $payload['discounts'] = [[
         'scope' => 'SOURCE',
         'type' => (string) $discountType,

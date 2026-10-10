@@ -1,5 +1,14 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+**Precisió WEB PROD futura:** la promoció serà `web_pre` → `web`, **DDL-only**, després de validar físicament PRE; no és una còpia de registres de prova, ni un clon `web` → `web_pre`. El traspàs de registres productius de `gestio` és un pas posterior independent. Fins al cutover, l'aplicació WEB PROD continua connectada a `gestio`, i PAY/SIF PROD a `factures`. [Runbook](../../documentacio/05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
+
+
+**Esquema WEB/INTRA nou (10/10/2026):** `web_dev`, `web_pre`, `intra_dev`, `intra_pre` mantenen els noms i **poden inicialitzar-se en InnoDB/utf8mb4** seguint [arquitectura objectiu](../../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els noms fiscals SIF no canvien; `factures` segueix sent BD SIF PROD i `gestio` continua sent la WEB actual fins a un cutover autoritzat. La futura BD WEB PROD rebrà el nom **`web`** (encara no creada), no `gestio_next`. [Pla de transició `gestio` → `web`](../../documentacio/05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md). Els nous bridges no s'activen simplement per crear-ne les taules.
+
+
+**Inicialització de WEB i INTRANET (confirmació 10/10/2026):** l'equip informa que `web_dev`, `web_pre`, `intra_dev` i `intra_pre` estan buides. Els dumps de només estructura de `gestio` (80 taules) i `intranet_prisma` (14 taules) ja permeten generar SQL de bootstrap sense dades per a DEV/PRE. Veure [guia de bootstrap](../../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). **No s'ha importat cap SQL al servidor**; una BD buida de taules o sense dades no està preparada per a E2E fins a afegir fixtures sintètiques i verificar connexions.
+
+
 Aquest document fixa la topologia operativa del SIF i la seva relació amb web i intranet. No conté secrets reals.
 
 ## Matriu d'entorns

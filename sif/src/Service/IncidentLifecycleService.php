@@ -11,6 +11,7 @@ final class IncidentLifecycleService
 {
     private array $readRoles;
     private array $manageRoles;
+    private array $openRoles;
 
     public function __construct(
         private \PDO $db,
@@ -18,10 +19,14 @@ final class IncidentLifecycleService
         private IncidentRepository $incidents,
         private IncidentActionRepository $actions,
         array $readRoles,
-        array $manageRoles
+        array $manageRoles,
+        ?array $openRoles = null
     ) {
         $this->readRoles = $this->normalizeRoles($readRoles);
         $this->manageRoles = $this->normalizeRoles($manageRoles);
+        $this->openRoles = $this->normalizeRoles(
+            $openRoles ?? $manageRoles
+        );
     }
 
     public function list(array $actor, array $filters = [], int $limit = 50): array
@@ -63,7 +68,7 @@ final class IncidentLifecycleService
 
     public function open(array $actor, array $payload): array
     {
-        $this->assertManage($actor);
+        $this->assertOpen($actor);
         $idempotencyKey = $this->requiredString($payload, 'idempotency_key', 140);
         $correlationId = $this->correlationId($actor, $payload);
 
@@ -98,7 +103,7 @@ final class IncidentLifecycleService
                     'severity' => (string) $incident['SEVERITY'],
                     'assignee_id' => null,
                     'actor_id' => $actor['actor_id'] ?? null,
-                    'actor_role' => $this->primaryRole($actor),
+                    'actor_role' => $this->primaryOpenRole($actor),
                     'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
                     'details' => $payload['message'] ?? null,
                     'evidence' => $payload['evidence'] ?? null,
@@ -408,6 +413,17 @@ final class IncidentLifecycleService
         }
     }
 
+    private function assertOpen(array $actor): void
+    {
+        $allowed = array_values(array_unique(array_merge(
+            $this->openRoles,
+            $this->manageRoles
+        )));
+        if (!$this->hasAnyRole($actor, $allowed)) {
+            throw SifException::forbidden('Incident open permission denied');
+        }
+    }
+
     private function assertManage(array $actor): void
     {
         if (!$this->hasAnyRole($actor, $this->manageRoles)) {
@@ -436,6 +452,27 @@ final class IncidentLifecycleService
         }
 
         return array_keys($normalized);
+    }
+
+    private function primaryOpenRole(array $actor): ?string
+    {
+        $roles = $this->normalizeRoles(
+            is_array($actor['roles'] ?? null)
+                ? $actor['roles']
+                : []
+        );
+        $allowed = array_values(array_unique(array_merge(
+            $this->openRoles,
+            $this->manageRoles
+        )));
+
+        foreach ($roles as $role) {
+            if (in_array($role, $allowed, true)) {
+                return $role;
+            }
+        }
+
+        return $roles[0] ?? null;
     }
 
     private function primaryRole(array $actor): ?string

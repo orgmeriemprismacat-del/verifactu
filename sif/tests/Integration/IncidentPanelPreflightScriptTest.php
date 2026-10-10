@@ -20,6 +20,7 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(true, $json['ok']);
         Assert::same('uc-008-incident-panel-preflight', $json['scope']);
         Assert::same(false, $json['production_authorized']);
+        Assert::same(true, $json['checks']['incident_open_roles_configured']);
         Assert::same(true, $json['checks']['incident_manage_roles_can_read']);
         Assert::same(true, $json['checks']['panel_launch_secret_strong']);
         Assert::same(true, $json['checks']['internal_api_secret_strong']);
@@ -37,6 +38,8 @@ final class IncidentPanelPreflightScriptTest
         $result = ScriptRunner::run('scripts/preflight-incidents-panel.php', [
             'SIF_INCIDENT_READ_ROLES' => '',
             'SIF_INCIDENT_MANAGE_ROLES' => '',
+            'SIF_INCIDENT_OPEN_ROLES' => '',
+            'SIF_COURSE_CHANGE_WRITE_ROLES' => '',
             'SIF_INTERNAL_API_KEY_ID' => 'internal',
             'SIF_INTERNAL_API_SECRET' => 'short',
             'SIF_PANEL_LAUNCH_KEY_ID' => 'panel',
@@ -49,6 +52,7 @@ final class IncidentPanelPreflightScriptTest
         Assert::same(false, $json['ok']);
         Assert::same(false, $json['checks']['incident_read_roles_configured']);
         Assert::same(false, $json['checks']['incident_manage_roles_configured']);
+        Assert::same(false, $json['checks']['incident_open_roles_configured']);
         Assert::same(false, $json['checks']['internal_api_secret_strong']);
         Assert::same(false, $json['checks']['panel_launch_secret_strong']);
     }
@@ -78,6 +82,7 @@ final class IncidentPanelPreflightScriptTest
         }
 
         Assert::stringContainsString('incident_read_roles_configured', $source);
+        Assert::stringContainsString('incident_open_roles_configured', $source);
         Assert::stringContainsString('incident_manage_roles_can_read', $source);
         Assert::stringContainsString('panel_launch_secret_strong', $source);
         Assert::stringContainsString('internal_api_secret_strong', $source);

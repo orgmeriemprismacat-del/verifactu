@@ -29,6 +29,7 @@ final class FiscalSnapshotFactory
         }
 
         $identity = $this->runtimeIdentity();
+        $this->assertCompleteRecipientBeforeFreezing($payload);
 
         return [
             'version' => 1,
@@ -52,11 +53,41 @@ final class FiscalSnapshotFactory
         ];
     }
 
+    /**
+     * A full invoice must not be irreversibly issued if its required recipient
+     * postal data is missing, leaving a fiscal record without a deliverable PDF.
+     * This gate is qualified-env only until all legacy commercial entry points
+     * have been assessed and updated.
+     */
+    private function assertCompleteRecipientBeforeFreezing(array $payload): void
+    {
+        $qualified = in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
+            true
+        );
+        $type = strtoupper(trim((string) ($payload['type'] ?? '')));
+        if (!$qualified || in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+        $billing = $payload['billing'] ?? null;
+        if (!is_array($billing)) {
+            throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
+        }
+        foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
+            if (trim((string) ($billing[$field] ?? '')) === '') {
+                throw SifException::validation(
+                    'Missing mandatory full invoice recipient field: billing.' . $field
+                );
+            }
+        }
+    }
+
     private function runtimeIdentity(): array
     {
         $qualified = in_array(
             strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
-            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
             true
         );
 
@@ -75,6 +106,27 @@ final class FiscalSnapshotFactory
                 'Placeholder issuer NIF is forbidden in qualified AEAT environments'
             );
         }
+        // Freeze the fiscal postal address at issuance, never at PDF output.
+        $issuerPostal = [
+            'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
+            'postal_code' => trim((string) (getenv('SIF_ISSUER_POSTAL_CODE') ?: '')),
+            'city' => trim((string) (getenv('SIF_ISSUER_CITY') ?: '')),
+            'province' => trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: '')),
+            'country' => trim((string) (getenv('SIF_ISSUER_COUNTRY') ?: '')),
+        ];
+        if ($qualified) {
+            foreach ([
+                'address' => 'SIF_ISSUER_ADDRESS',
+                'postal_code' => 'SIF_ISSUER_POSTAL_CODE',
+                'city' => 'SIF_ISSUER_CITY',
+                'country' => 'SIF_ISSUER_COUNTRY',
+            ] as $field => $name) {
+                if ($issuerPostal[$field] === '') {
+                    throw SifException::validation("Missing required fiscal issuer setting {$name}");
+                }
+            }
+        }
+
         $systemName = $this->runtimeValue(
             'SIF_AEAT_SYSTEM_NAME',
             'SIF PrisMa',
@@ -104,10 +156,10 @@ final class FiscalSnapshotFactory
         }
 
         return [
-            'issuer' => [
+            'issuer' => array_merge([
                 'name' => $issuerName,
                 'nif' => strtoupper($issuerNif),
-            ],
+            ], $issuerPostal),
             'system' => [
                 'producer_name' => $producerName,
                 'producer_nif' => strtoupper($producerNif),

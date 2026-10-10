@@ -1,0 +1,112 @@
+{
+  "date": "2026-10-10",
+  "status": "STATIC_VALIDATED_CORRECTED_COLLATIONS_NOT_DEPLOYED",
+  "source": {
+    "web": "gestio (1).sql",
+    "intranet": "intranet_prisma (2).sql",
+    "export_format": "phpMyAdmin structure-only",
+    "mysql": "8.0.40"
+  },
+  "migration_policy": "CREATE only for empty target schemas; no production database changes; greenfield and legacy variants are mutually exclusive",
+  "targets": [
+    {
+      "database": "web_dev",
+      "path": "web/database/schema-next/web_dev_greenfield_2026-10-10.sql",
+      "tables": 81,
+      "original_legacy_tables": 79,
+      "added": [
+        "web_sif_integration_outbox",
+        "web_sif_resource_link"
+      ],
+      "blob_sha": "1268df21ce052bd17ee21cf10786d45a0f9bceab",
+      "removed_legacy_tables": [
+        "calendari_moduls"
+      ]
+    },
+    {
+      "database": "web_pre",
+      "path": "web/database/schema-next/web_pre_greenfield_2026-10-10.sql",
+      "tables": 81,
+      "original_legacy_tables": 79,
+      "added": [
+        "web_sif_integration_outbox",
+        "web_sif_resource_link"
+      ],
+      "blob_sha": "2d4ca3d589f2c63f920eb011cd30d68c9d4c7cf2",
+      "removed_legacy_tables": [
+        "calendari_moduls"
+      ]
+    },
+    {
+      "database": "intra_dev",
+      "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
+      "tables": 16,
+      "original_legacy_tables": 12,
+      "added": [
+        "intra_user_role",
+        "intra_role_permission",
+        "intra_sif_action_journal",
+        "intra_apartat_permission"
+      ],
+      "blob_sha": "5fb346ee132ab3aae2df5e9c089c50b79fb43517",
+      "removed_legacy_tables": [
+        "apartats_",
+        "calendari_moduls"
+      ]
+    },
+    {
+      "database": "intra_pre",
+      "path": "intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql",
+      "tables": 16,
+      "original_legacy_tables": 12,
+      "added": [
+        "intra_user_role",
+        "intra_role_permission",
+        "intra_sif_action_journal",
+        "intra_apartat_permission"
+      ],
+      "blob_sha": "cd99204fbd065236fb3ac79eaacdf71627cec752",
+      "removed_legacy_tables": [
+        "apartats_",
+        "calendari_moduls"
+      ]
+    }
+  ],
+  "caveats": [
+    "MySQL 8 import test not run",
+    "Web/Intranet PHP compatibility unverified",
+    "No seed data",
+    "No new production databases created",
+    "No assertions of deployed schema"
+  ],
+  "future_production_database_proposal": "web",
+  "fiscal_authority_database": "factures",
+  "future_production_database_decision": "Selected name for new WEB PROD; not created, do not alter current gestio",
+  "current_production_web_database": "gestio",
+  "preproduction_copy": {
+    "status": "DECIDED_NOT_EXECUTED",
+    "source_database": "web_pre",
+    "destination_database": "web",
+    "scope": "SCHEMA_ONLY_NO_DATA",
+    "precondition": "PRE DDL physically validated and schema source snapshot versioned; target web must be empty",
+    "sequence": "Promote confirmed schema first, then import selected production data from gestio separately",
+    "forbidden": "Never import PRE data or restore full PRE over populated WEB PROD",
+    "checksum_status": "PENDING_VALIDATED_PRE_EXPORT"
+  },
+  "corrective_action_2026_10_10": {
+    "previous_package": "PRISMA_DEV_web_intranet_SQL_2026-10-10.zip",
+    "issue": "MySQL #1253 from DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci",
+    "fix": "Replace all incompatible table-level collations, omit unused apartats_ and calendari_moduls",
+    "scope": "Four greenfield DEV/PRE scripts",
+    "previous_package_invalid": true,
+    "partial_import_procedure": "Stop; inspect exact partial state, never blindly re-run DDL"
+  },
+  "intranet_review_2026_10_10": {
+    "status": "SCHEMA_STATIC_AUDIT_NOT_DEPLOYED",
+    "reason_table": "motiu_canvi legacy retained pending complete consumer audit, no current source-of-truth role",
+    "new_permission_table": "intra_apartat_permission",
+    "extra_secondary_indexes": 10,
+    "current_partial_dev_policy": "If intra_dev imported previous 15-table baseline, use additive migration after readonly preflight; do not reimport full 16-table bootstrap",
+    "migration": "intranet/database/migrations/2026_10_10_000001_add_apartat_permissions_and_query_indexes_dev.sql"
+  }
+}

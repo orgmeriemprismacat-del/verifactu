@@ -52,6 +52,65 @@ final class CourseChangeEconomicPlannerTest
         Assert::same('20.00', $credit['excess_amount']);
     }
 
+    public function testCreditExcessRejectsMissingAuthoritativeHolder(): void
+    {
+        $preview = $this->preview('100.00', '80.00', '100.00');
+        $preview['invoice_resolution'] = 'NONE';
+        $preview['invoice'] = null;
+        $preview['holder'] = [
+            'name' => 'Client Test',
+            'nif_cif' => '',
+        ];
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($preview): void {
+                (new CourseChangeEconomicPlanner())->plan(
+                    $preview,
+                    ['excess_resolution' => 'CREDIT'],
+                    true
+                );
+            },
+            409
+        );
+    }
+
+    public function testRefundExcessRejectsMissingInvoiceContext(): void
+    {
+        $preview = $this->preview('100.00', '80.00', '100.00');
+        $preview['invoice_resolution'] = 'NONE';
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($preview): void {
+                (new CourseChangeEconomicPlanner())->plan(
+                    $preview,
+                    ['excess_resolution' => 'REFUND'],
+                    true
+                );
+            },
+            409
+        );
+    }
+
+    public function testCompensationRejectsMissingInvoiceContext(): void
+    {
+        $preview = $this->preview('100.00', '140.00', '25.00');
+        $preview['invoice_resolution'] = 'NONE';
+        $preview['balance']['credits'] = [[
+            'UUID_CREDIT' => 'credit-a',
+            'IMPORT_DISPONIBLE' => '25.00',
+        ]];
+
+        Assert::throws(SifException::class, static function () use ($preview): void {
+            (new CourseChangeEconomicPlanner())->plan(
+                $preview,
+                ['compensation_amount' => '20.00', 'uuid_credit' => 'credit-a'],
+                true
+            );
+        }, 409);
+    }
+
     public function testCompensationRejectsCreditOutsideCurrentBalance(): void
     {
         $preview = $this->preview('100.00', '140.00', '25.00');
@@ -74,6 +133,11 @@ final class CourseChangeEconomicPlannerTest
         return [
             'source_enrollment_id' => 10,
             'target_course' => 'CURS-B',
+            'invoice_resolution' => 'ONE',
+            'holder' => [
+                'name' => 'Client Test',
+                'nif_cif' => '12345678Z',
+            ],
             'balance' => ['available' => $balance],
             'impact' => [
                 'paid_amount' => $paid,

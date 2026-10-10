@@ -13,7 +13,11 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         $source = $this->readEndpoint();
         Assert::stringContainsString('function loadLegacyCourseChangeSource(', $source);
         Assert::stringContainsString(
-            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, CORREU',
+            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC,',
+            $source
+        );
+        Assert::stringContainsString(
+            'DNI, CORREU, NOM, COGNOMS',
             $source
         );
         Assert::same(false, str_contains($source, "\$_POST['tipusDesc']"));
@@ -21,25 +25,36 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         Assert::stringContainsString('resolveLegacyPrismaStudentCourseChangePrice(', $source);
     }
 
-    public function testSifConfirmationOccursBeforeAcademicAdapter(): void
+    public function testSifEconomicExecutionOccursBeforeAcademicAndMoodle(): void
     {
         $source = $this->readEndpoint();
         $confirm = strpos($source, 'confirmCourseChange(');
-        $statusGate = strpos($source, "$status !== 'ACADEMIC_PENDING'");
-        $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $reserve = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
+        $economic = strpos($source, 'completeCourseChangeEconomic(');
+        $finalize = strpos($source, 'finalitzarCanviCursSif_modalCanviCurs(');
         $complete = strpos($source, 'completeCourseChangeAcademic(');
 
         Assert::same(true, $confirm !== false);
-        Assert::same(true, $statusGate !== false);
-        Assert::same(true, $academic !== false);
+        Assert::same(true, $reserve !== false);
+        Assert::same(true, $economic !== false);
+        Assert::same(true, $finalize !== false);
         Assert::same(true, $complete !== false);
-        Assert::same(true, $confirm < $statusGate && $statusGate < $academic && $academic < $complete);
+        Assert::same(
+            true,
+            $confirm < $reserve
+                && $reserve < $economic
+                && $economic < $finalize
+                && $finalize < $complete
+        );
     }
 
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
-        $fiscalPending = strpos($source, "$status === 'FISCAL_PENDING'");
+        $fiscalPending = strpos(
+            $source,
+            '$status === \'FISCAL_PENDING\''
+        );
         $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
 
         Assert::same(true, $fiscalPending !== false);
@@ -55,21 +70,328 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     {
         $source = $this->readEndpoint();
         Assert::stringContainsString("'true',
-            $tipusDesc,
-            $validDesc,
-            true", $source);
+                $tipusDesc,
+                $validDesc,
+                true,
+                true", $source);
 
         $root = dirname(__DIR__, 3);
         $intranet = file_get_contents($root . '/codi-drive/intranet-actual/Intranet.php');
         if ($intranet === false) {
             Assert::fail('Could not read Intranet.php');
         }
-        Assert::stringContainsString('$validDesc, $sifManaged = false)', $intranet);
+        Assert::stringContainsString('$sifManaged = false,', $intranet);
+        Assert::stringContainsString('$sifPrepareOnly = false)', $intranet);
         Assert::stringContainsString(
             'if ( !$sifManaged && $noEnviarCoreu == "false" ) $sendCoreu = 1;',
             $intranet
         );
-        Assert::stringContainsString('return $idInserit;', $intranet);
+        Assert::stringContainsString(
+            'if ( $sifManaged && $sifPrepareOnly )',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $intranet
+        );
+    }
+
+    public function testLegacyProjectionUsesOnlyFundsAssignedToTarget(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            "['REALLOCATE_COLLECTED_FUNDS', 'APPLY_CREDIT']",
+            $source
+        );
+        Assert::stringContainsString('$projectedTargetPaid', $source);
+        Assert::stringContainsString(
+            '- (float) $projectedTargetPaid',
+            $source
+        );
+        $legacyPaidCall = <<<'PHP'
+$apagarC,
+                $source['paid'],
+                $pendentC
+PHP;
+        Assert::same(false, str_contains($source, $legacyPaidCall));
+    }
+
+    public function testProjectionFindOrCreateIsSerializedByMysqlLock(): void
+    {
+        $source = $this->readEndpoint();
+
+        $getLock = strpos($source, 'SELECT GET_LOCK(?, 10)');
+        $acquire = strpos(
+            $source,
+            'acquireLegacyCourseChangeProjectionLock(',
+            $getLock === false ? 0 : $getLock
+        );
+        $find = strpos(
+            $source,
+            'findLegacyCourseChangeTargetByEvent(',
+            $acquire === false ? 0 : $acquire
+        );
+        $reserve = strpos(
+            $source,
+            'realitzarCanviCurs_modalCanviCurs(',
+            $find === false ? 0 : $find
+        );
+        $release = strpos(
+            $source,
+            'releaseLegacyCourseChangeProjectionLock(',
+            $reserve === false ? 0 : $reserve
+        );
+
+        Assert::same(true, $getLock !== false);
+        Assert::same(true, str_contains($source, "'SIF_CC_PROJ:'"));
+        Assert::same(true, $acquire !== false);
+        Assert::same(true, $find !== false);
+        Assert::same(true, $reserve !== false);
+        Assert::same(true, $release !== false);
+        Assert::same(
+            true,
+            $acquire < $find
+                && $find < $reserve
+                && $reserve < $release
+        );
+    }
+
+    public function testEconomicRetryAcceptsAlreadyCompletedEvent(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            "['ACADEMIC_PENDING', 'COMPLETED']",
+            $source
+        );
+        Assert::stringContainsString(
+            '$economicCourseStatus === \'COMPLETED\'',
+            $source
+        );
+        Assert::stringContainsString(
+            '|IDEMPOTENT_REUSE',
+            $source
+        );
+    }
+
+    public function testAcademicFinalizationRechecksProjectionUnderLock(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::same(
+            true,
+            substr_count(
+                $source,
+                'acquireLegacyCourseChangeProjectionLock('
+            ) >= 3
+        );
+        Assert::stringContainsString(
+            '$freshProjection = findLegacyCourseChangeTargetByEvent(',
+            $source
+        );
+        Assert::stringContainsString(
+            "if (!\$freshProjection['completed'])",
+            $source
+        );
+
+        $fresh = strpos(
+            $source,
+            '$freshProjection = findLegacyCourseChangeTargetByEvent('
+        );
+        $finalize = strpos(
+            $source,
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $fresh === false ? 0 : $fresh
+        );
+        $academicComplete = strpos(
+            $source,
+            'completeCourseChangeAcademic(',
+            $finalize === false ? 0 : $finalize
+        );
+
+        Assert::same(true, $fresh !== false);
+        Assert::same(true, $finalize !== false);
+        Assert::same(true, $academicComplete !== false);
+        Assert::same(
+            true,
+            $fresh < $finalize && $finalize < $academicComplete
+        );
+    }
+
+    public function testStagedDestinationHasNoMoneyUntilEconomicCommit(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+
+        Assert::stringContainsString(
+            '$pagatInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$dataPagInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$fraccionatInsert = ($sifManaged && $sifPrepareOnly)',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'projectarEconomiaCanviCursSif_modalCanviCurs(',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$conWeb->connexio->begin_transaction();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            'LIMIT 1' . "\n" . "\t\t\t\t FOR UPDATE",
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$conWeb->connexio->commit();',
+            $intranet
+        );
+        Assert::stringContainsString(
+            '$conWeb->connexio->rollback();',
+            $intranet
+        );
+
+        $source = $this->readEndpoint();
+        $economic = strpos(
+            $source,
+            'completeCourseChangeEconomic('
+        );
+        $projection = strpos(
+            $source,
+            'projectarEconomiaCanviCursSif_modalCanviCurs(',
+            $economic === false ? 0 : $economic
+        );
+        $finalize = strpos(
+            $source,
+            'finalitzarCanviCursSif_modalCanviCurs(',
+            $projection === false ? 0 : $projection
+        );
+
+        Assert::same(true, $economic !== false);
+        Assert::same(true, $projection !== false);
+        Assert::same(true, $finalize !== false);
+        Assert::same(
+            true,
+            $economic < $projection && $projection < $finalize
+        );
+    }
+
+    public function testPostEconomicLegacyFailureOpensIdempotentIncident(): void
+    {
+        $source = $this->readEndpoint();
+
+        Assert::stringContainsString(
+            '$economicCommitted = true;',
+            $source
+        );
+        Assert::stringContainsString(
+            'UC071|LEGACY_DIVERGENCE|',
+            $source
+        );
+        Assert::stringContainsString(
+            'COURSE_CHANGE_LEGACY_DIVERGENCE',
+            $source
+        );
+        Assert::stringContainsString(
+            "require_once ('../../SifInternalIncidentClient.php');",
+            $source
+        );
+        Assert::stringContainsString(
+            'POST_ECONOMIC_LEGACY_FAILURE',
+            $source
+        );
+        Assert::stringContainsString(
+            '(new SifInternalIncidentClient())->request(',
+            $source
+        );
+        Assert::stringContainsString(
+            "$confirmed['correlation_id']",
+            $source
+        );
+        Assert::stringContainsString(
+            "$economic['correlation_id']",
+            $source
+        );
+        Assert::stringContainsString(
+            "$courseChangeCorrelationId !== ''",
+            $source
+        );
+        Assert::stringContainsString(
+            '// Incident reporting is fail-soft: preserve the original failure.',
+            $source
+        );
+
+        $committed = strpos(
+            $source,
+            '$economicCommitted = true;'
+        );
+        $incident = strpos(
+            $source,
+            '$client->openIncident('
+        );
+        Assert::same(true, $committed !== false);
+        Assert::same(true, $incident !== false);
+        Assert::same(true, $committed < $incident);
+    }
+
+    public function testPrepareOnlyReturnsBeforeLegacyMoodleEffects(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $intranet = file_get_contents(
+            $root . '/codi-drive/intranet-actual/Intranet.php'
+        );
+        if ($intranet === false) {
+            Assert::fail('Could not read Intranet.php');
+        }
+
+        $prepare = strpos(
+            $intranet,
+            'if ( $sifManaged && $sifPrepareOnly )'
+        );
+        $moodle = strpos(
+            $intranet,
+            '$this->__donarBaixaMoodleNou',
+            $prepare === false ? 0 : $prepare
+        );
+
+        Assert::same(true, $prepare !== false);
+        Assert::same(true, $moodle !== false);
+        Assert::same(true, $prepare < $moodle);
+    }
+
+    public function testRefundRequiresExplicitExternalEvidenceInUi(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $js = file_get_contents(
+            $root . '/codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js'
+        );
+        if ($js === false) {
+            Assert::fail('Could not read course-change SIF JavaScript');
+        }
+
+        Assert::stringContainsString('uc071-refund-confirmed', $js);
+        Assert::stringContainsString('uc071-refund-method', $js);
+        Assert::stringContainsString('uc071-refund-reference', $js);
+        Assert::stringContainsString('uc071-refund-date', $js);
+        Assert::stringContainsString(
+            "data.excess_resolution === 'REFUND'",
+            $js
+        );
+        Assert::stringContainsString(
+            'sif_refund_confirmed',
+            $js
+        );
     }
 
     private function readEndpoint(): string

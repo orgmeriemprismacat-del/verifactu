@@ -1,5 +1,17 @@
 # Catàleg de bases de dades DEV / TEST / PRE — SIF Veri*Factu
 
+**MODEL OBJECTIU (posterior als exports):** [arquitectura nova WEB/INTRA, imports DEV/PRE i transició futura](ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Si les quatre BDs continuen buides, l'opció recomanada és **82 WEB / 17 INTRA InnoDB**; l'alternativa antiga de 80/14 MyISAM és només per reproduir l'arquitectura legacy. Això no acredita cap import sobre el servidor.
+
+
+**ACTUALITZACIÓ ESTRUCTURAL (exports reals del 10/10/2026):** Ja disposem del DDL de només estructura de `gestio` (**80 taules MyISAM**) i `intranet_prisma` (**14 taules MyISAM**). Les quatre BDs `web_dev`, `web_pre`, `intra_dev` i `intra_pre` estan **buides segons confirmació de la responsable**. S'han preparat quatre bootstraps exclusius per a cada destí a [BOOTSTRAP WEB/INTRANET](BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). **No s'han executat imports** ni verificat l'estat físic de cap dels quatre destins. Els esquemes de PAY/SIF es continuen gestionant per les seves migracions pròpies. Aquest DDL substitueix el supòsit anterior que no hi havia estructura WEB/INTRANET, però no substitueix la validació de dades ni permisos.
+
+
+**Criteri funcional per a les tres col·lisions de CREATE:** [contractes canònics i tractament històric](CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md). El canvi de curs utilitza `UUID_EVENT` i preserva el registre `UUID_CHANGE` com a històric; TPV utilitza la definició de setembre amb `RESOLVED_BY`/`RESOLVED_AT` i totes les FK. Cap dada de host MySQL ha estat verificada.
+
+
+**Inventari físic preparat:** [procediment phpMyAdmin i migracions](PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md), amb consultes SELECT-only per als 10 esquemes, gate de col·lisions i matriu de proves. Sense resultats MySQL exportats, les estructures físiques resten NO VERIFICADES.
+
+
 **Font:** 56 migracions SQL de `main` el 10/10/2026. **Estat:** inventari documental; no acredita l'estat físic de MySQL ni és un guió executable per a phpMyAdmin.
 
 ## 1. Bases de dades físiques confirmades (10/10/2026)

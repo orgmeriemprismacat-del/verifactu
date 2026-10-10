@@ -45,8 +45,35 @@ final class EnrollmentFundMovementRepository
         $stmt->execute([$uuidFactura, $idInsc]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
+        if (count($rows) === 1) {
+            return $rows[0];
+        }
+        if (count($rows) > 1) {
+            throw SifException::conflict(
+                'Expected exactly one direct invoice line for enrollment allocation'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT fl.ID, fl.ORDRE, fl.TOTAL
+             FROM fact_rels fr
+             JOIN factura_linia fl
+               ON fl.ID = fr.ID_FACTURA_LINIA
+              AND fl.UUID_FACTURA = fr.UUID_FACTURA
+             WHERE fr.UUID_FACTURA = ?
+               AND fr.SOURCE_TYPE = 'INSCRIPCIO'
+               AND fr.SOURCE_ID = ?
+               AND fr.ID_FACTURA_LINIA IS NOT NULL
+             ORDER BY fr.ID
+             FOR UPDATE"
+        );
+        $stmt->execute([$uuidFactura, $idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
         if (count($rows) !== 1) {
-            throw SifException::conflict('Expected exactly one invoice line for enrollment allocation');
+            throw SifException::conflict(
+                'Expected exactly one invoice line attribution for enrollment allocation'
+            );
         }
 
         return $rows[0];
@@ -103,6 +130,17 @@ final class EnrollmentFundMovementRepository
             $this->assertMatches($existing, $normalized);
             return $this->result($existing, true);
         }
+
+        $equivalent = $this->findEquivalentExternalAllocation(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            return $this->result($equivalent, true);
+        }
+
+        $this->assertExternalAllocationCapacity($db, $normalized);
 
         try {
             $db->prepare(
@@ -331,6 +369,29 @@ final class EnrollmentFundMovementRepository
             return $this->result($existing, true);
         }
 
+        $equivalent = $this->findEquivalentCreditCompensationAllocation(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            return $this->result($equivalent, true);
+        }
+
+        $allocated = $this->allocationAmountForPaymentType(
+            $db,
+            $normalized['uuid_payment'],
+            'COMPENSATION_ALLOCATION',
+            true
+        );
+        if ($this->cents($allocated) + $this->cents($normalized['amount'])
+            > $this->cents($payment['IMPORT'])
+        ) {
+            throw SifException::conflict(
+                'Compensation enrollment allocations exceed confirmed payment amount'
+            );
+        }
+
         try {
             $db->prepare(
                 'INSERT INTO enrollment_fund_movement (
@@ -506,8 +567,15 @@ final class EnrollmentFundMovementRepository
         );
         if ($existing !== null) {
             $this->assertInternalTransferMatches($existing, $normalized);
+            $result = $this->transferResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->transferResult($existing, true);
+            return $result;
         }
 
         $available = $this->availableAmountForInscription(
@@ -568,7 +636,15 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        return $this->transferResult($created, false);
+        $result = $this->transferResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseInternalTransferReversal(
@@ -644,6 +720,16 @@ final class EnrollmentFundMovementRepository
         $normalized['currency'] = (string) $original['CURRENCY'];
         $normalized['id_insc_origin'] = (int) $original['ID_INSC_ORIGEN'];
         $normalized['id_insc_destination'] = (int) $original['ID_INSC_DESTI'];
+
+        $this->ensureOriginConsumptionProvenance(
+            $db,
+            $normalized['id_insc_origin'],
+            (string) $original['UUID_MOVEMENT']
+        );
+        $this->assertTransferSourceNotConsumed(
+            $db,
+            (string) $original['UUID_MOVEMENT']
+        );
 
         if ($existing !== null) {
             $this->assertInternalTransferReversalMatches($existing, $normalized);
@@ -768,8 +854,15 @@ final class EnrollmentFundMovementRepository
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
             $this->assertCreditCreateMatches($existing, $normalized);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->exitResult($existing, true);
+            return $result;
         }
 
         $creditStmt = $db->prepare(
@@ -837,7 +930,15 @@ final class EnrollmentFundMovementRepository
             throw new \RuntimeException('Created credit enrollment fund exit could not be loaded');
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseNonReturnExit(
@@ -888,7 +989,14 @@ final class EnrollmentFundMovementRepository
         );
         if ($existing !== null) {
             $this->assertNonReturnExitMatches($existing, $normalized);
-            return $this->exitResult($existing, true);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
+            return $result;
         }
 
         $available = $this->availableAmountForInscription(
@@ -946,7 +1054,15 @@ final class EnrollmentFundMovementRepository
             );
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     public function insertOrReuseRefundExit(
@@ -991,8 +1107,15 @@ final class EnrollmentFundMovementRepository
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
             $this->assertRefundExitMatches($existing, $normalized);
+            $result = $this->exitResult($existing, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $existing['UUID_MOVEMENT']
+                );
 
-            return $this->exitResult($existing, true);
+            return $result;
         }
 
         $payment = $this->lockPayment($db, $normalized['uuid_payment']);
@@ -1002,6 +1125,22 @@ final class EnrollmentFundMovementRepository
             throw SifException::conflict(
                 'Refund enrollment fund exit requires a confirmed REFUND payment'
             );
+        }
+
+        $equivalent = $this->findEquivalentRefundExit(
+            $db,
+            $normalized,
+            true
+        );
+        if ($equivalent !== null) {
+            $result = $this->exitResult($equivalent, true);
+            $result['provenance'] =
+                $this->ensureOriginConsumptionProvenance(
+                    $db,
+                    $normalized['id_insc_origin'],
+                    (string) $equivalent['UUID_MOVEMENT']
+                );
+            return $result;
         }
 
         $allocated = $this->refundExitAmountForPayment(
@@ -1064,7 +1203,15 @@ final class EnrollmentFundMovementRepository
             throw new \RuntimeException('Created refund enrollment fund exit could not be loaded');
         }
 
-        return $this->exitResult($created, false);
+        $result = $this->exitResult($created, false);
+        $result['provenance'] =
+            $this->ensureOriginConsumptionProvenance(
+                $db,
+                $normalized['id_insc_origin'],
+                (string) $created['UUID_MOVEMENT']
+            );
+
+        return $result;
     }
 
     private function refundExitAmountForPayment(
@@ -1120,6 +1267,303 @@ final class EnrollmentFundMovementRepository
         if ($this->cents($available) < $this->cents($requested)) {
             throw SifException::conflict(
                 'Enrollment fund exit exceeds available amount'
+            );
+        }
+    }
+
+    private function ensureOriginConsumptionProvenance(
+        \PDO $db,
+        int $originEnrollmentId,
+        string $throughMovementUuid
+    ): array {
+        $through = $db->prepare(
+            'SELECT ID
+             FROM enrollment_fund_movement
+             WHERE UUID_MOVEMENT = ?
+             FOR UPDATE'
+        );
+        $through->execute([$throughMovementUuid]);
+        $throughId = $through->fetchColumn();
+        if ($throughId === false) {
+            throw SifException::conflict(
+                'Enrollment fund consumer movement disappeared before provenance allocation'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY
+             FROM enrollment_fund_movement
+             WHERE ID_INSC_ORIGEN = ?
+               AND ID <= ?
+               AND MOVEMENT_TYPE IN (
+                    'INTERNAL_TRANSFER',
+                    'REFUND_EXIT',
+                    'CREDIT_CREATE',
+                    'NON_RETURN_EXIT'
+               )
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                     AND r.REVERSES_UUID_MOVEMENT =
+                         enrollment_fund_movement.UUID_MOVEMENT
+               )
+             ORDER BY ID
+             FOR UPDATE"
+        );
+        $stmt->execute([$originEnrollmentId, (int) $throughId]);
+        $consumers = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $result = [];
+        foreach ($consumers as $consumer) {
+            $current = $this->ensureSingleConsumerProvenance(
+                $db,
+                $originEnrollmentId,
+                $consumer
+            );
+            if (hash_equals(
+                strtolower((string) $consumer['UUID_MOVEMENT']),
+                strtolower($throughMovementUuid)
+            )) {
+                $result = $current;
+            }
+        }
+
+        return $result;
+    }
+
+    private function ensureSingleConsumerProvenance(
+        \PDO $db,
+        int $originEnrollmentId,
+        array $consumer
+    ): array {
+        $uuidConsumer = strtolower(trim((string) (
+            $consumer['UUID_MOVEMENT'] ?? ''
+        )));
+        $consumerId = (int) ($consumer['ID'] ?? 0);
+        $consumerAmount = $this->cents(
+            (string) ($consumer['IMPORT'] ?? '0.00')
+        );
+        $currency = strtoupper(trim((string) (
+            $consumer['CURRENCY'] ?? 'EUR'
+        )));
+        if ($uuidConsumer === ''
+            || $consumerId <= 0
+            || $consumerAmount <= 0
+        ) {
+            throw SifException::conflict(
+                'Invalid enrollment fund consumer for provenance allocation'
+            );
+        }
+
+        $existing = $this->provenanceRows(
+            $db,
+            $uuidConsumer,
+            true
+        );
+        if ($existing !== []) {
+            $existingCents = 0;
+            foreach ($existing as $row) {
+                $existingCents += $this->cents(
+                    (string) $row['IMPORT']
+                );
+
+                $sourceType = strtoupper((string) (
+                    $row['SOURCE_MOVEMENT_TYPE'] ?? ''
+                ));
+                if (!in_array(
+                    $sourceType,
+                    [
+                        'EXTERNAL_ALLOCATION',
+                        'COMPENSATION_ALLOCATION',
+                        'INTERNAL_TRANSFER',
+                    ],
+                    true
+                )
+                    || (int) ($row['SOURCE_LEDGER_ID'] ?? 0) >= $consumerId
+                    || (int) ($row['SOURCE_ID_INSC_DESTI'] ?? 0)
+                        !== $originEnrollmentId
+                    || strtoupper((string) (
+                        $row['SOURCE_CURRENCY'] ?? ''
+                    )) !== $currency
+                    || (int) ($row['SOURCE_REVERSED'] ?? 0) !== 0
+                ) {
+                    throw SifException::conflict(
+                        'Enrollment fund provenance references an invalid source movement'
+                    );
+                }
+            }
+            if ($existingCents !== $consumerAmount) {
+                throw SifException::conflict(
+                    'Enrollment fund provenance is partial or inconsistent'
+                );
+            }
+
+            return $existing;
+        }
+
+        $sources = $db->prepare(
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA,
+                    ID_FACTURA_LINIA, IMPORT, CURRENCY
+             FROM enrollment_fund_movement
+             WHERE ID < ?
+               AND CURRENCY = ?
+               AND (
+                    (
+                        MOVEMENT_TYPE IN (
+                            'EXTERNAL_ALLOCATION',
+                            'COMPENSATION_ALLOCATION'
+                        )
+                        AND ID_INSC_DESTI = ?
+                    )
+                    OR
+                    (
+                        MOVEMENT_TYPE = 'INTERNAL_TRANSFER'
+                        AND ID_INSC_DESTI = ?
+                    )
+               )
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                     AND r.REVERSES_UUID_MOVEMENT =
+                         enrollment_fund_movement.UUID_MOVEMENT
+               )
+             ORDER BY ID
+             FOR UPDATE"
+        );
+        $sources->execute([
+            $consumerId,
+            $currency,
+            $originEnrollmentId,
+            $originEnrollmentId,
+        ]);
+        $rows = $sources->fetchAll(\PDO::FETCH_ASSOC);
+
+        $remaining = $consumerAmount;
+        $order = 0;
+        foreach ($rows as $source) {
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $sourceAmount = $this->cents(
+                (string) $source['IMPORT']
+            );
+            $alreadyConsumed = $this->activeConsumedAmountForSource(
+                $db,
+                (string) $source['UUID_MOVEMENT']
+            );
+            $available = $sourceAmount - $alreadyConsumed;
+            if ($available <= 0) {
+                continue;
+            }
+
+            $allocated = min($available, $remaining);
+            $order++;
+            $db->prepare(
+                'INSERT INTO enrollment_fund_movement_provenance (
+                    UUID_MOVEMENT, UUID_SOURCE_MOVEMENT,
+                    RELATION_TYPE, ORDRE, IMPORT
+                 ) VALUES (?, ?, ?, ?, ?)'
+            )->execute([
+                $uuidConsumer,
+                (string) $source['UUID_MOVEMENT'],
+                'CONSUMES',
+                $order,
+                $this->amount($allocated),
+            ]);
+            $remaining -= $allocated;
+        }
+
+        if ($remaining !== 0) {
+            throw SifException::conflict(
+                'Enrollment fund provenance cannot cover the consumer amount'
+            );
+        }
+
+        return $this->provenanceRows(
+            $db,
+            $uuidConsumer,
+            true
+        );
+    }
+
+    private function activeConsumedAmountForSource(
+        \PDO $db,
+        string $uuidSourceMovement
+    ): int {
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(p.IMPORT), 0)
+             FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement c
+               ON c.UUID_MOVEMENT = p.UUID_MOVEMENT
+             WHERE p.UUID_SOURCE_MOVEMENT = ?
+               AND p.RELATION_TYPE = 'CONSUMES'
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                     AND r.REVERSES_UUID_MOVEMENT = c.UUID_MOVEMENT
+               )"
+        );
+        $stmt->execute([$uuidSourceMovement]);
+
+        return $this->cents(
+            (string) ($stmt->fetchColumn() ?: '0.00')
+        );
+    }
+
+    private function provenanceRows(
+        \PDO $db,
+        string $uuidMovement,
+        bool $forUpdate = false
+    ): array {
+        $sql =
+            "SELECT p.ID, p.UUID_MOVEMENT, p.UUID_SOURCE_MOVEMENT,
+                    p.RELATION_TYPE, p.ORDRE, p.IMPORT,
+                    s.ID AS SOURCE_LEDGER_ID,
+                    s.MOVEMENT_TYPE AS SOURCE_MOVEMENT_TYPE,
+                    s.ID_INSC_DESTI AS SOURCE_ID_INSC_DESTI,
+                    s.CURRENCY AS SOURCE_CURRENCY,
+                    s.UUID_PAYMENT AS SOURCE_UUID_PAYMENT,
+                    s.UUID_CREDIT AS SOURCE_UUID_CREDIT,
+                    s.UUID_FACTURA AS SOURCE_UUID_FACTURA,
+                    EXISTS (
+                        SELECT 1
+                        FROM enrollment_fund_movement r
+                        WHERE r.MOVEMENT_TYPE = 'REVERSAL'
+                          AND r.REVERSES_UUID_MOVEMENT =
+                              s.UUID_MOVEMENT
+                    ) AS SOURCE_REVERSED
+             FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement s
+               ON s.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+             WHERE p.UUID_MOVEMENT = ?
+               AND p.RELATION_TYPE = 'CONSUMES'
+             ORDER BY p.ORDRE, p.ID";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidMovement]);
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    }
+
+    private function assertTransferSourceNotConsumed(
+        \PDO $db,
+        string $uuidTransfer
+    ): void {
+        $consumed = $this->activeConsumedAmountForSource(
+            $db,
+            $uuidTransfer
+        );
+        if ($consumed > 0) {
+            throw SifException::conflict(
+                'Internal enrollment fund transfer cannot be reversed after its funds financed a later movement'
             );
         }
     }
@@ -1352,6 +1796,182 @@ final class EnrollmentFundMovementRepository
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
+    }
+
+    private function findEquivalentExternalAllocation(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND UUID_PAYMENT = ?
+               AND UUID_FACTURA = ?
+               AND ID_FACTURA_LINIA = ?
+               AND ID_INSC_DESTI = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_factura'],
+            $movement['invoice_line_id'],
+            $movement['id_insc'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function assertExternalAllocationCapacity(
+        \PDO $db,
+        array $movement
+    ): void {
+        $payment = $this->lockPayment(
+            $db,
+            (string) $movement['uuid_payment']
+        );
+        if (strtoupper((string) $payment['ESTAT']) !== 'CONFIRMED'
+            || strtoupper((string) $payment['TIPUS_MOVIMENT']) !== 'CHARGE'
+        ) {
+            throw SifException::conflict(
+                'External enrollment allocation requires a confirmed charge'
+            );
+        }
+
+        $stmt = $db->prepare(
+            "SELECT COALESCE(SUM(m.IMPORT), 0)
+             FROM enrollment_fund_movement m
+             WHERE m.UUID_PAYMENT = ?
+               AND m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+        );
+        $stmt->execute([$movement['uuid_payment']]);
+        $allocated = $this->cents($stmt->fetchColumn() ?: '0.00');
+        $requested = $this->cents($movement['amount']);
+        $paymentAmount = $this->cents($payment['IMPORT']);
+
+        if ($allocated + $requested > $paymentAmount) {
+            throw SifException::conflict(
+                'Enrollment fund allocations exceed confirmed charge amount'
+            );
+        }
+    }
+
+    private function findEquivalentCreditCompensationAllocation(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+               AND UUID_PAYMENT = ?
+               AND UUID_CREDIT = ?
+               AND UUID_FACTURA = ?
+               AND ID_FACTURA_LINIA = ?
+               AND ID_INSC_DESTI = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_credit'],
+            $movement['uuid_factura'],
+            $movement['invoice_line_id'],
+            $movement['id_insc'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function findEquivalentRefundExit(
+        \PDO $db,
+        array $movement,
+        bool $forUpdate = false
+    ): ?array {
+        $sql =
+            "SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
+                    UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
+                    ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+             FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE = 'REFUND_EXIT'
+               AND UUID_PAYMENT = ?
+               AND UUID_FACTURA <=> ?
+               AND ID_INSC_ORIGEN = ?
+               AND IMPORT = ?
+               AND CURRENCY = ?
+             ORDER BY ID
+             LIMIT 1";
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([
+            $movement['uuid_payment'],
+            $movement['uuid_factura'],
+            $movement['id_insc_origin'],
+            $movement['amount'],
+            $movement['currency'],
+        ]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    private function allocationAmountForPaymentType(
+        \PDO $db,
+        string $uuidPayment,
+        string $movementType,
+        bool $forUpdate = false
+    ): string {
+        $sql =
+            'SELECT ID, IMPORT
+             FROM enrollment_fund_movement
+             WHERE UUID_PAYMENT = ?
+               AND MOVEMENT_TYPE = ?
+             ORDER BY ID';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $stmt = $db->prepare($sql);
+        $stmt->execute([$uuidPayment, $movementType]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $cents = 0;
+        foreach ($rows as $row) {
+            $cents += $this->cents($row['IMPORT']);
+        }
+
+        return $this->amount($cents);
     }
 
     private function assertMatches(array $existing, array $movement): void
