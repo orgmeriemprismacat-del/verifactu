@@ -1,8 +1,6 @@
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
-> **FONT CANÒNICA ACTUAL — 10/10/2026, `main@06a36863d1cbb8a34a827b13b5504f555508359d`:** veure [13 · Reconciliació canònica de rectificatives i AEAT](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md). Aquest document fixa el camí executable real `ManualRectificationPayloadBuilder → FiscalSnapshotFactory → RegistrationSnapshot → FiscalMapper → RecordFactory`, l'atomicitat actual i els pendents UC-074/worker/intranet/PRE. Els talls anteriors es conserven com a evidència històrica, no com a descripció vigent de `main`.
-
-> **Trasllats reconstruïts sobre main actual (10/10/2026):** PR **#500** reconstrueix el productor UC-074 amb `source_fingerprint` + policy + entorn; PR **#502** és apilada sobre #500 i connecta el guard UC-005 al worker abans del ledger/HTTP; PR **#503** trasllada els tres fitxers d'adaptador que faltaven de `codi-drive/intranet-actual/` a `intranet/` i fa que la prova de contracte validi el destí real. **Cap d'aquestes tres PR està integrada en aquest tall de main.** Els checks actuals fallen abans d'executar passos (`steps=null`), inclòs el diagnòstic mínim de runners; per tant no s'han fusionat com a codi verificat.
+> **FONT CANÒNICA ACTUAL — 10/10/2026, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44`:** veure [13 · Reconciliació canònica de rectificatives i AEAT](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md). Aquest document fixa el camí executable real `ManualRectificationPayloadBuilder → FiscalSnapshotFactory → RegistrationSnapshot → FiscalMapper → RecordFactory`, l'atomicitat actual i els pendents UC-074/worker/intranet/PRE. Els talls anteriors es conserven com a evidència històrica, no com a descripció vigent de `main`.
 
 > **Actualització 10/10/2026 — main `b0e78ccddde6be4e216fa4e75a60441e480bd65e`:** la [secció 7 del document 12](12-delta-codi-i-uml-main-2026-10-10.md) incorpora GET-only, separació lector/editor UC-001/007/005, SHA actuals i UML corregit. No modifica cap executable ni acredita desplegament.
 
@@ -79,3 +77,7 @@
 La PR #218 té 84 fitxers i conté modificacions a codi-drive/ i rutes documentals antigues; al primer contrast, 323 commits ahead i 193 behind de main i mergeable=false. Cal reconstruir els lots funcionals necessaris **sobre main vigent**, executar les proves i comprovar dependències UC-001/002/004/006/007/009/055/074/080. No aplicar merge per força ni desplegar.
 
 Un bloqueig no impedeix lliurar aquest paquet documental, però **UC-005 no està acceptada funcionalment ni autoritzada per producció**.
+
+## Invariant pendent d'UC-005: autoenllaç fiscal
+
+- [Control d'enllaç fiscal autorreferenciat (10/10/2026)](13-invariant-enllac-fiscal-autorreferenciat-2026-10-10.md): guard defensiu pre-AEAT i dos tests FakePDO. Recuperat de la PR #439; **no equival a acceptació UC-005 ni autoritza un desplegament**.
