@@ -366,6 +366,65 @@ final class VerifactuFiscalPdfRendererTest
     }
 
 
+
+    public function testNonSubjectInvoicePrintsAeatN1WithoutFakeVatRate(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return '%PDF-1.4 synthetic';
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+
+        $snapshot = $this->withFrozenAeat([
+            'invoice' => [
+                'type' => 'F1',
+                'num_visible' => 'A-2026-0033',
+                'issued_at' => '2026-10-10 11:00:00',
+            ],
+            'payload' => [
+                'type' => 'F1',
+                'billing' => ['name' => 'Client', 'nif' => '12345678Z'],
+                'totals' => [
+                    'total' => '120.00',
+                    'taxable_base' => '120.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'NOT_SUBJECT',
+                ],
+                'lines' => [[
+                    'concept' => 'Operació no subjecta de prova',
+                    'quantity' => '1',
+                    'unit_price' => '120.00',
+                    'total' => '120.00',
+                    'taxable_base' => '120.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'NOT_SUBJECT',
+                    'non_subject_reason' => 'N1',
+                    'tax_regime_key' => '01',
+                ]],
+            ],
+        ]);
+        $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Qualificació: N1', $pdf->html);
+        Assert::stringContainsString('Base/Import: 120.00', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, 'Tipus IVA:'));
+    }
+
     private function withFrozenAeat(array $snapshot): array
     {
         $invoice = $snapshot['invoice'];
@@ -375,14 +434,16 @@ final class VerifactuFiscalPdfRendererTest
         $details = [];
         foreach ($payload['lines'] as $line) {
             $detail = [
-                'Impuesto' => '01',
-                'ClaveRegimen' => '01',
+                'Impuesto' => (string) ($line['tax_code'] ?? '01'),
+                'ClaveRegimen' => (string) ($line['tax_regime_key'] ?? '01'),
                 'BaseImponibleOimporteNoSujeto' => (string) $line['taxable_base'],
             ];
             if (strtoupper((string) ($line['iva_regim'] ?? '')) === 'EXEMPT') {
                 $detail['OperacionExenta'] = (string) $line['exemption_reason'];
+            } elseif (in_array(strtoupper((string) ($line['iva_regim'] ?? '')), ['NOT_SUBJECT', 'NON_SUBJECT'], true)) {
+                $detail['CalificacionOperacion'] = (string) ($line['non_subject_reason'] ?? 'N1');
             } else {
-                $detail['CalificacionOperacion'] = 'S1';
+                $detail['CalificacionOperacion'] = (string) ($line['tax_qualification'] ?? 'S1');
                 $detail['TipoImpositivo'] = (string) $line['iva_pct'];
                 $detail['CuotaRepercutida'] = (string) $line['iva_import'];
             }
