@@ -43,3 +43,13 @@ Data: 09/10/2026. Branca: `feat/uc-009-intranet-panel-candidate-2026-10-09`. **N
 - **Proves:** contracte escrit i verificacions estructurals de contingut; no prova PHP/HTTP/BD executada.
 - **Desplegament i ús real:** NO VERIFICAT.
 - **Producció AEAT:** NO-GO.
+
+
+## Hardening selectiu 10/10/2026 — allowlist del bridge
+
+A `intranet/ajax/sif/sifAeat.php` s'ha fixat el catàleg d'accions acceptades pel pont del navegador:
+`summary`, `list`, `detail`, `preflight`, `reconcile`, `reconcile_evidence`.
+
+Una acció desconeguda es rebutja amb HTTP 400 **abans** d'invocar `SifInternalAeatClient`. Això és una defensa en profunditat contra l'alta accidental d'una nova acció mutadora a l'API que encara no disposi de control CSRF específic al pont. `reconcile` i `reconcile_evidence` continuen exigint el token de sessió i el backend SIF continua aplicant READ+RECONCILE.
+
+S'han afegit les dues assercions de contracte corresponents a `intranet/tests/test-uc009-panel-static.php`. Revisió estàtica de codi fet; **sense execució PHP/web ni E2E**. No moure a producció sense provar sessions reals, rols, CSRF i el camí HMAC.
