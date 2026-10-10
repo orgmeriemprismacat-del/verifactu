@@ -6,12 +6,15 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
+use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
@@ -106,6 +109,102 @@ final class UsocCancellationExecutionServiceTest
 
         Assert::same('75.00', $first['payers']['student']['refund_amount']);
         Assert::same('10.00', $first['payers']['entity']['refund_amount']);
+        Assert::same(4, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement
+             WHERE MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','REFUND_EXIT')"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same(2, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement exits ON exits.UUID_MOVEMENT = p.UUID_MOVEMENT
+             JOIN enrollment_fund_movement sources ON sources.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+             WHERE exits.MOVEMENT_TYPE = 'REFUND_EXIT'
+               AND sources.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+               AND sources.UUID_FACTURA = exits.UUID_FACTURA
+               AND exits.ID_INSC_ORIGEN = 880"
+        )->fetchColumn());
+    }
+
+    public function testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+
+        // Original CHARGEs stay CONFIRMED, but some of the student's source lot
+        // has been used in A->B. The pooled enrollment amount is not a valid
+        // per-invoice refund entitlement.
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        (new EnrollmentCancellationFundReconciliationService(
+            $db, new InvoiceReadRepository(), $funds
+        ))->reconcile(880, [
+            ['uuid_factura' => $student['uuid_factura']],
+            ['uuid_factura' => $entity['uuid_factura']],
+        ], 'USOC-TEST-PREFLIGHT');
+        $funds->insertOrReuseInternalTransfer($db, [
+            'idempotency_key' => 'USOC|TEST|TRANSFER|880|881',
+            'order' => 1,
+            'id_insc_origin' => 880,
+            'id_insc_destination' => 881,
+            'amount' => '10.00',
+            'correlation_id' => 'USOC-TEST-SPENT-FUNDS',
+        ]);
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, 'uc013-spent-funds-preflight',
+                'secretaria-test', ['ADMIN'], $this->executionInput()
+            ), 409);
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+    }
+
+    public function testLaterPayerFailureDoesNotMarkAlreadyCommittedFirstPayerAsCompleted(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+
+        // Corrupt the entity's mutable invoice number relative to its immutable
+        // fiscal ALTA: fiscal builder rejects entity after student has completed.
+        $stmt = $db->prepare(
+            'UPDATE factura SET NUM_VISIBLE = ? WHERE UUID_FACTURA = ?'
+        );
+        $stmt->execute(['A2026/INCORRECTE', $entity['uuid_factura']]);
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, 'uc013-second-payer-fiscal-failure',
+                'secretaria-test', ['ADMIN'], $this->executionInput()
+            ));
+
+        Assert::same('REVIEW_REQUIRED', (string) $db->query(
+            "SELECT STATE FROM usoc_lifecycle_execution
+             WHERE REQUEST_ID = 'uc013-second-payer-fiscal-failure'"
+        )->fetchColumn());
+        $resultJson = (string) $db->query(
+            "SELECT RESULT_JSON FROM usoc_lifecycle_execution
+             WHERE REQUEST_ID = 'uc013-second-payer-fiscal-failure'"
+        )->fetchColumn();
+        $partial = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
+        Assert::same('entity', $partial['failed_role']);
+        Assert::same(true, isset($partial['completed_payers']['student']['uuid_rectifying_invoice']));
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, 'uc013-second-payer-fiscal-failure',
+                'secretaria-test', ['ADMIN'], $this->executionInput()
+            ), 409);
     }
 
     public function testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation(): void
