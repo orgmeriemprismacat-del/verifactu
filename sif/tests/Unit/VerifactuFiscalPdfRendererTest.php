@@ -61,6 +61,11 @@ final class VerifactuFiscalPdfRendererTest
                     'concept' => 'Curs',
                     'quantity' => '1.00',
                     'unit_price' => '120.00',
+                    'taxable_base' => '120.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00',
+                    'exemption_reason' => 'E1',
                     'total' => '120.00',
                 ]],
             ],
@@ -76,6 +81,7 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Base imposable:', $pdf->html);
         Assert::stringContainsString('Quota IVA:', $pdf->html);
         Assert::stringContainsString('Exempció:', $pdf->html);
+        Assert::stringContainsString('Desglossament fiscal per règim i tipus:', $pdf->html);
     }
     public function testRectificativaRequiresImmutableReferencesAndRendersBothFiscalModes(): void
     {
@@ -121,6 +127,10 @@ final class VerifactuFiscalPdfRendererTest
                     'concept' => 'Rectificació de matrícula',
                     'quantity' => '1',
                     'unit_price' => '50.00',
+                    'taxable_base' => '50.00',
+                    'iva_import' => '10.50',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
                     'total' => '60.50',
                 ]],
                 'rectification' => [
@@ -151,6 +161,7 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Variació de base:</strong> -50.00', $pdf->html);
         Assert::stringContainsString('Variació de quota IVA:</strong> -10.50', $pdf->html);
         Assert::stringContainsString('Quota IVA:', $pdf->html);
+        Assert::stringContainsString('Base/Import: 50.00', $pdf->html);
 
         $snapshot['payload']['rectification']['mode'] = 'DIFERENCIES';
         unset($snapshot['payload']['rectification']['original_amounts']);
@@ -158,6 +169,8 @@ final class VerifactuFiscalPdfRendererTest
         $snapshot['payload']['totals']['total'] = '-60.50';
         $snapshot['payload']['totals']['taxable_base'] = '-50.00';
         $snapshot['payload']['totals']['iva_import'] = '-10.50';
+        $snapshot['payload']['lines'][0]['taxable_base'] = '-50.00';
+        $snapshot['payload']['lines'][0]['iva_import'] = '-10.50';
         $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::stringContainsString('Per diferències (I)', $pdf->html);
         Assert::stringContainsString('-50.00', $pdf->html);
@@ -174,6 +187,62 @@ final class VerifactuFiscalPdfRendererTest
         }, 409);
 
         $snapshot['invoice']['type'] = 'F1';
+        Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
+            $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+    }
+
+
+    public function testRejectsMismatchBetweenFrozenLineTaxesAndInvoiceHeader(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public function renderHtml(string $html): string
+            {
+                return '%PDF-1.4 synthetic';
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+        $snapshot = [
+            'invoice' => [
+                'type' => 'F1',
+                'num_visible' => 'A-2026-0123',
+                'issued_at' => '2026-10-10 12:00:00',
+            ],
+            'payload' => [
+                'type' => 'F1',
+                'billing' => ['name' => 'Client', 'nif' => '12345678Z'],
+                'totals' => [
+                    'total' => '121.00',
+                    'taxable_base' => '100.00',
+                    'iva_import' => '21.00',
+                    'iva_pct' => '21.00',
+                    'iva_regim' => 'GENERAL',
+                ],
+                'lines' => [[
+                    'concept' => 'Servei de prova',
+                    'quantity' => '1',
+                    'unit_price' => '100.00',
+                    'total' => '121.00',
+                    'taxable_base' => '100.00',
+                    'iva_import' => '20.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                ]],
+            ],
+        ];
+
         Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
             $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         }, 409);
