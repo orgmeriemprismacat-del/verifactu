@@ -49,6 +49,26 @@ Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpo
 
 S'ha incorporat el [gate read-only `intra_dev`](../../intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql), que retorna `diagnostic_state` i el recompte de taules, índexs i FK a partir d'`information_schema`. `CANDIDATE_*` **no és un GO** per aplicar una migració: confirmar la resta del preflight, les taules esperades, les definicions de camps i l'estat d'importació. `STOP_*` exigeix aturar qualsevol canvi. Aquest gate no es pot executar des de GitHub perquè no hi ha connexió autoritzada a MySQL del hosting.
 
+## Resultat real de phpMyAdmin rebut l'11/10/2026
+
+L'usuària ha executat el gate read-only a `intra_dev`, **MySQL 8.0.40**, i ha facilitat aquestes xifres:
+
+| Mètrica | Valor |
+| --- | ---: |
+| `total_tables` | 13 |
+| `motiu_exists` | 0 |
+| `unused_model_calendaris_exists` | 0 |
+| `apartat_permission_exists` | 0 |
+| `non_innodb` / `non_utf8mb4` | 0 / 0 |
+| `trace_columns` / `trace_indexes` | 0 / 0 |
+| `query_indexes` | 0 |
+| `application_fks` | 5 |
+| `diagnostic_state` | `STOP_INCOMPATIBLE_SCHEMA` |
+
+**Diagnòstic confirmat:** `motiu_canvi` no existeix; per tant la migració `000002` no és executable en aquest estat. Tampoc s'ha de repetir un greenfield complet sobre les 13 taules. El recompte de FK 5 i l'absència de `intra_apartat_permission` són compatibles amb una importació intermèdia, però no demostren que les altres 13 taules siguin exactament les esperades ni que totes les columnes / claus siguin correctes.
+
+**Acció següent segura:** executar [inventari de 13 taules, només lectura](../../intranet/database/diagnostics/2026_10_11_intra_dev_13table_inventory_readonly.sql). Si, i només si, el resultat `missing_table` retorna exclusivament `motiu_canvi` i `intra_apartat_permission`, `unexpected_table` és buit i les dependències existeixen amb tipus compatibles, preparar una migració de recuperació **específica per a aquest estat**, sense tocar cap altra taula de negoci, i provar-la en còpia de DEV abans d'importar-la. No iniciar ara ni `000001` ni `000002`: les precondicions originals d'aquestes migracions no cobreixen l'estat físic reportat.
+
 ## Evidència de validació local (11/10/2026)
 
 - `php -l intranet/CourseChangeReasonProjector.php`: **PASS** amb PHP 8.4.24, reproduint exactament el blob Git `8d3e99c84683b9606bf031b3524a89e7db81c081`.
