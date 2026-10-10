@@ -17,7 +17,11 @@ final class Uc001StagedInvoiceJsAudit
         . "// El flux vàlid ha de passar per la rectificació SIF autoritzada i provada.\n\n";
 
     /** @return array<string,mixed> */
-    public static function inspect(string $developed, string $staged): array
+    public static function inspect(
+        string $developed,
+        string $staged,
+        string $expectedSourceBlob = self::SOURCE_BLOB
+    ): array
     {
         $checks = [];
         $blockers = [];
@@ -30,7 +34,7 @@ final class Uc001StagedInvoiceJsAudit
 
         $sourceSha = sha1('blob ' . strlen($developed) . "\0" . $developed);
         $stagedSha = sha1('blob ' . strlen($staged) . "\0" . $staged);
-        $add('STAGE-SOURCE-PINNED', $sourceSha === self::SOURCE_BLOB);
+        $add('STAGE-SOURCE-PINNED', $sourceSha === $expectedSourceBlob);
         $add('STAGE-SOURCE-LEGACY-PRESENT',
             str_contains($developed, 'anularFactura_Factures.php')
             && str_contains($developed, 'Factura anul·lada!'));
@@ -76,7 +80,7 @@ final class Uc001StagedInvoiceJsAudit
         return [
             'source_blob' => $sourceSha,
             'staged_blob' => $stagedSha,
-            'source_expected_blob' => self::SOURCE_BLOB,
+            'source_expected_blob' => $expectedSourceBlob,
             'expected_staged_blob' => $expected === null ? null
                 : sha1('blob ' . strlen($expected) . "\0" . $expected),
             'source_line_of_removal' => $start === false ? null
