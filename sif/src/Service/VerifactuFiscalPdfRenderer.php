@@ -414,6 +414,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $groups = [];
         $sumBase = 0;
         $sumQuota = 0;
+        $sumLineTotal = 0;
         foreach ($lines as $line) {
             if (!is_array($line)) {
                 throw SifException::conflict('Invalid immutable fiscal line for PDF');
@@ -431,6 +432,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             $quota = $this->moneyInCents((string) ($line['iva_import'] ?? ''));
             $sumBase += $base;
             $sumQuota += $quota;
+            $sumLineTotal += $this->moneyInCents((string) ($line['total'] ?? ''));
             $key = json_encode([$regime, $rate, $reason], JSON_THROW_ON_ERROR);
             if (!isset($groups[$key])) {
                 $groups[$key] = [
@@ -446,8 +448,9 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         if ($sumBase !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
-            || $sumQuota !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
-            throw SifException::conflict('PDF line-by-line fiscal breakdown differs from frozen totals');
+            || $sumQuota !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))
+            || $sumLineTotal !== $this->moneyInCents((string) ($totals['total'] ?? ''))) {
+            throw SifException::conflict('PDF line-by-line base, VAT or total differs from frozen totals');
         }
 
         $meta = '<strong>Desglossament fiscal per règim i tipus:</strong><br>';
