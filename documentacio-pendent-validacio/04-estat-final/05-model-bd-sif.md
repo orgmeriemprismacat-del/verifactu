@@ -1,5 +1,8 @@
 # 05 - Model de base de dades del SIF
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Catàleg vigent dels noms físics](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
+
 > Document especific del model de dades. Recollira l'esquema SQL, relacions, indexos, permisos, criteris d'immutabilitat i relacio entre BD fiscal, BD intranet i BD web/ecommerce.
 
 ## 1. Objectiu
