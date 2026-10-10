@@ -59,6 +59,17 @@ sequenceDiagram
 
 ## Evidència i límits
 
+## Validació conjunta amb el backend documental #438 (PHP real)
+
+S'han reconstruït localment els **dos fitxers exactes** de GitHub, amb confirmació independent de `git hash-object`:
+
+- Projecció backend `sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php` de #438: blob `bed0302d5c4c4764eb4eb6b6627ad2b58ec286a4`. `php -l` PASS.
+- Guard intranet `intranet/SifUc004DocumentResponseGuard.php` de #461: blob `432861d3cc407a721af98737c13195c75a90859a`. `php -l` PASS.
+
+Amb PHP 8.4.24 s'ha executat `project($documents, $jobs)` del backend i s'ha traslladat el seu resultat (amb `ok` i `uuid_factura`) a `assertStatusPayload(...)` del guard real. **9/9 escenaris PASS**: sense documents, PDF READY pre-job, PDF ARCHIVED pre-job, PDF PENDING pre-job, job PDF COMPLETED apuntant a XML (ERROR), job PDF COMPLETED correcte (READY), job PENDING que oculta PDF anterior, job COMPLETED amb document absent (ERROR) i només XML sense job (NOT_ENQUEUED).
+
+Aquesta és una **prova de compatibilitat de classes PHP en còpia aïllada**, no prova HTTP autenticada, autorització real ni MySQL. No s'han incorporat mòduls SIF duplicats a la intranet i els scripts locals d'exploració no són peces de producció.
+
 - PHP 8.4.24 local: `php -l` **PASS** amb còpia del guard corregit; `git hash-object` = **`432861d3cc407a721af98737c13195c75a90859a`** igual al blob pujat.
 - Runner local de regressió dirigit `test-response-fields.php` **17/17 vectors PASS**, amb 4 situacions vàlides i 13 malformades; és una prova **local dirigida**, sense MySQL/HTTP/sessió.
 - La suite formal `intranet/tests/test-uc004-document-response-guard.php` té ara **18 casos**, però no consta executada íntegrament en un checkout Git autenticat. Els tests originals que només passaven `document_status` s'han alineat amb `download_available=false` i `document_id=null`.
