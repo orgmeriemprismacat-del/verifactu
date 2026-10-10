@@ -167,6 +167,52 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         Assert::same(true, $this->delivery()->claim($db, $notification)['should_send']);
     }
 
+    public function testAConcurrentJournalLockPreventsClaimUntilReleased(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+
+        $worker = TestDatabase::connect();
+        $worker->exec('SET SESSION innodb_lock_wait_timeout = 1');
+
+        $db->beginTransaction();
+        try {
+            $lock = $db->prepare(
+                'SELECT UUID_JOURNAL FROM novice_secretary_decision_journal
+                 WHERE UUID_OPERATION = ? FOR UPDATE'
+            );
+            $lock->execute([$op]);
+            Assert::same(true, is_string($lock->fetchColumn()));
+
+            // The worker must not bypass the journal by locking only outbox.
+            // A real second MySQL session should time out without claiming.
+            Assert::throws(
+                \PDOException::class,
+                fn () => $this->delivery()->claim($worker, $uuid)
+            );
+
+            Assert::same(0, (int) $db->query(
+                'SELECT COUNT(*) FROM notification_delivery_attempt'
+            )->fetchColumn());
+            Assert::same('PENDING', (string) $db->query(
+                "SELECT STATUS FROM notification_outbox WHERE RECIPIENT_TYPE = 'ALUMNE'"
+            )->fetchColumn());
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        // Once the journal lock is released, this same authorized message
+        // can be claimed exactly once by the second worker connection.
+        $result = $this->delivery()->claim($worker, $uuid);
+        Assert::same(true, $result['should_send']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM notification_delivery_attempt'
+        )->fetchColumn());
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
