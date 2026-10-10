@@ -90,3 +90,26 @@ Aquesta taula concreta els exemples de `documentacio/06-compliment-aeat/matriu-p
 5. Rutes de custòdia `invoices/rectifications` i format XML de factura electrònica (PR #518); cap migració de rutes es fa aquí.
 
 Aquest treball és codi de branca i contracte documental. **No s'ha activat cap rectificativa real, ni modificat servidor FTP ni transmès dades a AEAT.**
+
+## Addenda — Revisió fiscal i desglossament AEAT (10/10/2026)
+
+### Substitució amb signe negatiu: regla correcta
+
+No implementar cap validació genèrica `SUBSTITUCIO => total >= 0`: **l'AEAT preveu R4 per substitució amb imports finals negatius** quan es rectifica una rectificativa prèvia negativa. Exemple de referència oficial: original rectificativa **base -1.000, quota -210**; nova rectificativa correcta **base -800, quota -168**; `ImporteRectificacion` recull els imports originals **-1.000/-210** i la variació neta és **+200/+42**. S'ha afegit `testSubstitutionCanRectifyEarlierNegativeRectification`, sense atribuir cap devolució bancària a aquest càlcul.
+
+**Exemple S sobre F1:** si la base original és 100 i la nova base correcta 80 amb IVA 21%, el registre S informa **base final 80, IVA 16,80, total 96,80**; `BaseRectificada=100`, `CuotaRectificada=21`. L'exemple negatiu anterior de la prova d'integració s'ha substituït per aquest cas coherent. **Exemple I:** amb aquesta variació, **base -20, IVA -4,20, total -24,20**, sense `ImporteRectificacion`. Un retorn bancari (si existeix) continua sent un altre moviment amb evidència pròpia.
+
+### Desglossament del PDF: mateixa font immutable que AEAT
+
+`FiscalMapper::desglose()` diferencia **Impuesto**, **ClaveRegimen**, **CalificacionOperacion**, **OperacionExenta**, **TipoImpositivo** i **CuotaRepercutida**, i no simplement l'IVA percentual. Per evitar agrupacions errònies, `VerifactuFiscalPdfRenderer::taxBreakdownMetadata()` ja no agrupa de nou segons només `iva_regim/iva_pct`: **mostra els grups del registre AEAT congelat**. Continua comprovant els imports de les línies i els totals de capçalera en cèntims.
+
+- Les operacions **no subjectes N1/N2** no han d'inventar un tipus IVA; s'ha afegit prova d'una línia N1 sense `iva_pct`.
+- Les **exemptes E1–E8** necessiten la classificació a les línies/AEAT; el motiu a `totals.exemption_reason` és opcional. Si s'indica, ha de correspondre a algun detall `OperacionExenta` congelat. El PDF imprimeix sempre el motiu AEAT de cada grup; hi ha proves amb i sense motiu a la capçalera.
+- Es manté el bloqueig de recàrrec d'equivalència no representable per la plantilla actual.
+- El PDF té encara pendent la representació completa d'adreça de l'emissor i altres mencions obligatòries segons RD 1619/2012: **no donar per conforme fins resoldre-ho**.
+
+Fonts normatives: [AEAT — Procediments de facturació](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html); [BOE RD 1619/2012](https://www.boe.es/eli/es/rd/2012/11/30/1619).
+
+### Proves i evidència
+
+`run-pdf-fiscal-unit.php` és un runner **CLI** de proves sintètiques no destructiu, però aquest entorn d'execució local no té el repositori muntat ni les extensions PHP necessàries, i la via GitHub Actions continua sense servir com a evidència. No consta execució `php -l`, resultat PASS de la unitària o integració MySQL d'aquest SHA. La PR #523 continua en DRAFT i sense desplegar.
