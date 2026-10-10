@@ -39,6 +39,7 @@ final class Uc001InvoicePageCutoverGate
         'Text.php',
         'inc/comprovarSessio.php',
         'inc/missatgesError.php',
+        'ajax/mostrarMain.php',
         'ajax/alumnes/sifFactures.php',
         'ajax/alumnes/sifDocument.php',
         'ajax/alumnes/consultaUsuarisFacturaRelacionada.php',
@@ -50,6 +51,13 @@ final class Uc001InvoicePageCutoverGate
         'ajax/alumnes/guardarDadesFactura_Factures.php',
         'ajax/alumnes/anularFactura_Factures.php',
         'js/alumnes-factura.js',
+        'js/general.js',
+        'css/general.min.css',
+        'css/forms.min.css',
+        'css/table.css',
+        'css/alerts.min.css',
+        'css/modals.min.css',
+        'css/alumnes-factura.css',
     ];
 
     private const PINNED_BLOBS = [

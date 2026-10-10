@@ -71,6 +71,20 @@ try {
     $check('UC005 proxy required', in_array('ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
     $check('session bootstrap required', in_array('inc/comprovarSessio.php', $empty['missing_files'], true));
     $check('staged JS required', in_array('js/alumnes-factura.js', $empty['missing_files'], true));
+    foreach ([
+        'ajax/mostrarMain.php',
+        'js/general.js',
+        'css/general.min.css',
+        'css/forms.min.css',
+        'css/table.css',
+        'css/alerts.min.css',
+        'css/modals.min.css',
+        'css/alumnes-factura.css',
+    ] as $browserAsset) {
+        $check('browser asset required: ' . $browserAsset,
+            in_array($browserAsset, $empty['missing_files'], true));
+    }
+
     $check('cannot certify deploy with missing files', $empty['safe_to_deploy'] === false);
 
     foreach ($empty['missing_files'] as $relative) {
@@ -115,8 +129,8 @@ try {
     $report = $inspect($viewOnly);
     $check('UC007 works with UC005 disabled', $report['ready_for_authenticated_runtime'] === true);
     $check('UC005 disabled reports false', $report['rectification_enabled'] === false);
-    $check('UC005 disabled requires 25 files', $report['required_file_count'] === 25);
-    $check('UC005 enabled requires 27 files', $complete['required_file_count'] === 27);
+    $check('UC005 disabled requires 33 files', $report['required_file_count'] === 33);
+    $check('UC005 enabled requires 35 files', $complete['required_file_count'] === 35);
 
     $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '';
     $check('empty UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);
