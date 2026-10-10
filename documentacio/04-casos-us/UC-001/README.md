@@ -15,6 +15,7 @@
 - [10 — Setè lot: coherència del contracte count/has_more del guard SIF](10-g013-contracte-resposta-sif-2026-10-09.md)
 - [11 — Vuitè lot: retirada preparada dels dos endpoints llegats (HTTP 410)](11-tall-endpoints-legacy-http410-2026-10-09.md)
 - [12 — Novè lot: consumidors JS, tres bloquejos i gate estàtic NO-GO](12-consumidors-js-gate-no-go-2026-10-09.md)
+- [13 — Desè lot: JS staged sense anul·lació llegada i gate de diff exacte](13-js-staging-sense-anullacio-legacy-2026-10-10.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -39,3 +40,5 @@
 **Lot 8 (09/10):** ja consta `original/intranet/Intranet.php` al repositori: es comparen per fi els writers profunds originals (línies 14811 i 14931) amb el desenvolupament. Preparats dos tombstones independents en `intranet/ajax/alumnes/`, HTTP 410 per GET/POST/PUT, sense BD/SIF/invocació d'escriptura; test PHP CLI local 6/6, sintaxi i SHA blobs contrastats. **NO DESPLEGAR sols**: faltaria adaptar UI/JS i flux de rectificació SIF, validar MySQL/HTTP/PREPROD i acceptació conjunta UC-001/005/007. Ni una PR 410 no tanca G-003 ni acredita producció.
 
 **Lot 9 (09/10):** contrastat original / desenvolupat de `alumnes-factura.js` i consumidor de fitxa alumne. Tres residus de cancel·lació a `codi-drive/intranet-actual/js/alumnes-factura.js` (línies 1029, 1053, 1067). Nou gate read-only i unit tests **22/22 locals**, hashes Git contrastats, JSON/exit 2 si bloquejos o 3 si pendent E2E; mai 0. **No** s'ha migrat JS, no s'ha executat el CLI real sobre checkout complet ni hi ha navegador/MySQL/PREPROD: NO-GO.
+
+**Lot 10 (10/10):** nova versió a `intranet/js/alumnes-factura.js` preparada a partir de `codi-drive/` amb el bloc de cancel·lació llegada de 100 línies suprimit i la resta byte-idèntica, preservant UC-005 i UC-007. Auditor de diff estricte sobre SHA de procedència, fixtures **25/25 PASS locals PHP 8.4.24**. Encara no s'ha promogut la pàgina ni validat JS complet amb Node, E2E, MySQL o PREPROD. **NO-GO de deploy i cutover**.
