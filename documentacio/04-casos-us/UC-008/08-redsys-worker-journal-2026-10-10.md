@@ -22,3 +22,14 @@ Canvi puntual de `openDetailed()` a `openDetailedWithJournal()` amb actor `redsy
 El canvi depèn de la **PR #358**, encara DRAFT; no es pot fusionar sobre main directament. L'aparició de `OPEN` no fa automàticament backfill d'incidències antigues. Les proves MySQL són preparades, **no declarades executades**. Cal executar `php -l` dels dos fitxers modificats i la suite SIF en **MySQL 8 test exclusiu**, amb `SIF_ENV=test`. No connectar a PRE/PROD per executar `TestDatabase::fresh()`.
 
 **NO-GO merge/deploy:** fins integrar #358, verificar regressions Redsys en BD test, i assegurar que el callback signat manté la mateixa idempotència i el mateix estatus. No modifica altres components compartits ni `original/`/còpies de Drive.
+
+## Evidència executable local sobre el blob exacte (10/10/2026)
+
+- Fitxer: `sif/src/Service/RedsysCallbackWorker.php`
+- Git blob de la PR i del fitxer local reconstruït: **`bca7c7b61b9ee23701cf243c5b37d8477e10873f`** (igualtat contrastada amb `git hash-object`).
+- SHA-256 del contingut: `7fd6bc3495f6c1375f1de3fe55e4676ca0d483e962f9e13cc311bb21d7d1c998`.
+- **PHP 8.4.24, `php -l`: PASS, sense errors de sintaxi.**
+- La còpia local es va reconstruir a partir del contingut del blob de GitHub, no d'una plantilla aproximada.
+- **No executats:** fitxer de test `RedsysCallbackWorkerTest.php`, MySQL 8, fencing UC-003, retries reals, E2E, suite global. L'entorn local disposa de PHP però no de l'extensió `pdo_mysql`. GitHub Actions ha completat jobs abans de qualsevol pas (`steps=[]`) i no proporciona el log de feina corresponent.
+
+**Aquest PASS valida només la sintaxi del fitxer de runtime indicat; no autoritza merge o desplegament.**
