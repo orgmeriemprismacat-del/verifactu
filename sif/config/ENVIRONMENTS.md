@@ -1,5 +1,8 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+**Esquema WEB/INTRA nou (10/10/2026):** `web_dev`, `web_pre`, `intra_dev`, `intra_pre` mantenen els noms i **poden inicialitzar-se en InnoDB/utf8mb4** seguint [arquitectura objectiu](../../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els noms fiscals SIF no canvien; `factures` segueix sent BD SIF PROD i `gestio` continua sent la WEB antiga fins a un cutover autoritzat. Els nous bridges no s'activen simplement per crear-ne les taules.
+
+
 **Inicialització de WEB i INTRANET (confirmació 10/10/2026):** l'equip informa que `web_dev`, `web_pre`, `intra_dev` i `intra_pre` estan buides. Els dumps de només estructura de `gestio` (80 taules) i `intranet_prisma` (14 taules) ja permeten generar SQL de bootstrap sense dades per a DEV/PRE. Veure [guia de bootstrap](../../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). **No s'ha importat cap SQL al servidor**; una BD buida de taules o sense dades no està preparada per a E2E fins a afegir fixtures sintètiques i verificar connexions.
 
 
