@@ -622,6 +622,12 @@ final class CourseChangeCommandServiceTest
         Assert::same($confirmed['uuid_event'], $confirmRetry['uuid_event']);
         Assert::same('ACADEMIC_PENDING', $confirmRetry['status']);
         Assert::same(99, $confirmRetry['target_enrollment_id']);
+        Assert::same(
+            (string) $preview['preview_fingerprint'],
+            $confirmRetry['preview_fingerprint']
+        );
+        Assert::same('A', $confirmRetry['source_course']);
+        Assert::same('B', $confirmRetry['target_course']);
 
         Assert::throws(
             SifException::class,
@@ -715,6 +721,16 @@ final class CourseChangeCommandServiceTest
         Assert::same(true, $retryAfterCompletion['idempotency_reused']);
         Assert::same('COMPLETED', $retryAfterCompletion['status']);
         Assert::same($confirmed['uuid_event'], $retryAfterCompletion['uuid_event']);
+        $statusByUuid = $service->status($actor, [
+            'uuid_event' => $confirmed['uuid_event'],
+        ]);
+        Assert::same(
+            (string) $preview['preview_fingerprint'],
+            $statusByUuid['preview_fingerprint']
+        );
+        Assert::same('B', $statusByUuid['target_course']);
+        Assert::same(42, $statusByUuid['source_enrollment_id']);
+        Assert::same(99, $statusByUuid['target_enrollment_id']);
 
         Assert::throws(
             SifException::class,
