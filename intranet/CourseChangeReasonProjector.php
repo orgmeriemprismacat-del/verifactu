@@ -32,16 +32,16 @@ final class CourseChangeReasonProjector
         $correlation = trim((string) ($event['correlation_id'] ?? ''));
         $reasonCode = trim((string) ($event['reason_code'] ?? ''));
 
-        if ($reason === '' || mb_strlen($reason, 'UTF-8') > 500) {
+        if ($reason === '' || self::unicodeLength($reason) > 500) {
             throw new DomainException('Invalid course change reason');
         }
-        if ($actor === '' || mb_strlen($actor, 'UTF-8') > 100) {
+        if ($actor === '' || self::unicodeLength($actor) > 100) {
             throw new DomainException('Invalid course change actor');
         }
-        if ($correlation === '' || mb_strlen($correlation, 'UTF-8') > 120) {
+        if ($correlation === '' || self::unicodeLength($correlation) > 120) {
             throw new DomainException('Invalid course change correlation');
         }
-        if (mb_strlen($reasonCode, 'UTF-8') > 60) {
+        if (self::unicodeLength($reasonCode) > 60) {
             throw new DomainException('Invalid optional course change reason code');
         }
         return [
@@ -53,6 +53,16 @@ final class CourseChangeReasonProjector
             'correlation' => $correlation,
             'reason_code' => $reasonCode === '' ? null : $reasonCode,
         ];
+    }
+
+    /** Validate code points without requiring the optional mbstring extension. */
+    private static function unicodeLength(string $value): int
+    {
+        $n = preg_match_all('/./us', $value);
+        if ($n === false) {
+            throw new DomainException('Invalid UTF-8 in course change reason fields');
+        }
+        return $n;
     }
 
     /**
