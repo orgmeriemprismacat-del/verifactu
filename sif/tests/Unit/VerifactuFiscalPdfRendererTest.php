@@ -85,6 +85,21 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Desglossament fiscal per règim i tipus:', $pdf->html);
         Assert::stringContainsString('Adreça fiscal emissor:', $pdf->html);
         Assert::stringContainsString('Carrer de Prova 12', $pdf->html);
+        // Changing the currently configured emitter must not rewrite the
+        // identity or tax QR of an already issued frozen invoice.
+        $newRuntimeIssuer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'B99999999',
+            'Nou Emissor Actual',
+            35
+        );
+        $newRuntimeIssuer->render($this->withFrozenAeat($invoiceSnapshot), ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Associacio PrisMa', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, 'Nou Emissor Actual'));
+        Assert::stringContainsString('G00000000', $qr->payload);
+
         $missingIssuerAddress = $this->withFrozenAeat($invoiceSnapshot);
         unset($missingIssuerAddress['payload']['fiscal_snapshot']['issuer']['address']);
         Assert::throws(SifException::class, function () use ($renderer, $missingIssuerAddress): void {
