@@ -15,9 +15,9 @@ SCHEMAS = {
     "web/database/schema-next/web_pre_greenfield_2026-10-10.sql":
         ("web_pre", 81, {"calendari_moduls"}),
     "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql":
-        ("intra_dev", 15, {"apartats_", "calendari_moduls"}),
+        ("intra_dev", 15, {"apartats_", "calendari_moduls", "model_calendaris"}),
     "intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql":
-        ("intra_pre", 15, {"apartats_", "calendari_moduls"}),
+        ("intra_pre", 15, {"apartats_", "calendari_moduls", "model_calendaris"}),
 }
 
 
@@ -30,6 +30,18 @@ def inspect(path: str, target: str, count: int, excluded: set[str]) -> list[str]
         errors.append(f"USE {uses} != {[target]}")
     if len(create_names) != count or len(set(create_names)) != count:
         errors.append(f"table count/uniqueness {len(create_names)} != {count}")
+    if target.startswith("intra_"):
+        required = {"motiu_canvi", "intra_user_role", "intra_role_permission",
+                    "intra_apartat_permission", "intra_sif_action_journal"}
+        if not required.issubset(create_names):
+            errors.append(f"missing mandatory INTRA tables {sorted(required - set(create_names))}")
+        trace = {"SIF_UUID_EVENT", "ID_INSC_DESTI", "ACTOR_ID",
+                 "CORRELATION_ID", "REASON_CODE", "OCCURRED_AT",
+                 "uq_motiu_canvi_sif_event"}
+        if any(term not in sql for term in trace):
+            errors.append("course-change reason traceability is incomplete")
+        if len(re.findall(r"\\bFOREIGN KEY \\(", sql)) != 7:
+            errors.append("expected 7 intranet foreign keys")
     if excluded.intersection(create_names):
         errors.append(f"obsolete CREATE {sorted(excluded.intersection(create_names))}")
     for table in excluded:
