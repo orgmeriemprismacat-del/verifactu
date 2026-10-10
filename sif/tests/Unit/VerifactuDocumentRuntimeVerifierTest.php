@@ -137,4 +137,59 @@ final class VerifactuDocumentRuntimeVerifierTest
             @rmdir($base);
         }
     }
+
+    public function testAllowsBrowserDecodeFallbackWhenServerDecoderIsUnavailable(): void
+    {
+        $base = sys_get_temp_dir() . '/sif-runtime-browser-' . bin2hex(random_bytes(6));
+        $storage = $base . '/private-documents';
+        $public = $base . '/public';
+        mkdir($storage, 0700, true);
+        mkdir($public, 0700, true);
+
+        try {
+            $encoder = new class implements QrCodePngEncoderInterface {
+                public function encode(string $payload, string $errorCorrection = 'M'): string
+                {
+                    return "\x89PNG\r\n\x1a\n" . $payload;
+                }
+            };
+
+            $pdf = new class implements PdfEngineInterface {
+                public function renderHtml(string $html): string
+                {
+                    return "%PDF-1.7\nsynthetic";
+                }
+            };
+
+            $verifier = new VerifactuDocumentRuntimeVerifier(
+                new AeatInvoiceQrUrlBuilder('https://example.test/ValidarQR', '0.5.0'),
+                $encoder,
+                null,
+                $pdf,
+                new PrivateDocumentWriter($storage),
+                new PrivateDocumentStore($storage),
+                'G00000000',
+                35,
+                $storage,
+                $public
+            );
+
+            $result = $verifier->verify(true);
+
+            Assert::same(true, $result['ok']);
+            Assert::same(null, $result['checks']['qr_decode_round_trip']);
+            Assert::same(false, $result['runtime']['server_qr_decoder_available']);
+            Assert::same(true, isset($result['_browser']['qr_png_base64']));
+            Assert::same(
+                $result['qr']['payload_hash'],
+                $result['_browser']['expected_payload_hash']
+            );
+        } finally {
+            @rmdir($storage . '/runtime-checks');
+            @rmdir($storage);
+            @rmdir($public);
+            @rmdir($base);
+        }
+    }
+
 }
