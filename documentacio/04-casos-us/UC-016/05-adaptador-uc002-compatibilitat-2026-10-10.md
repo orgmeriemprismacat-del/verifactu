@@ -16,22 +16,22 @@ La PR [#215](https://github.com/orgmeriemprismacat-del/verifactu/pull/215) desen
 
 | Fitxer | Funció | Git blob verificat |
 |---|---|---|
-| `sif/src/Service/GroupPaymentAllocationPayloadAdapter.php` | `adapt(string $uuidFactura, array $plan): array`, únicament transforma el pla pur en files del contracte UC-002 | `60200242b10ff0d79640f538eb8652210b0e68e1` |
-| `sif/tests/run-uc016-group-payload-adapter-tests.php` | 14 proves sense BD | `1eda8d998890c1c5c445eb6dbc923dec5a16220f` |
+| `sif/src/Service/GroupPaymentAllocationPayloadAdapter.php` | `adapt(string $uuidFactura, array $plan): array`, únicament transforma el pla pur en files del contracte UC-002 | `85d117d15a24e45e1cc87167eb637b0eab568d84` |
+| `sif/tests/run-uc016-group-payload-adapter-tests.php` | 15 proves sense BD | `fc3d67726e91f53099b69513c39603427bc99f0a` |
 
-La classe rebutja imports no decimals exactes, interval no creixent, `payment_amount=0`, sobrepagament, IDs invàlids/duplicats/desordenats, deltes participants incongruents i divergència de sumes. Les files de retorn es poden utilitzar **com a candidat** per a `enrollment_allocations`; no es creen `UUID_PAYMENT`, moviments, drets de reemborsament ni propietaris de fons.
+La classe valida també el format UUID fiscal de 36 caràcters (8-4-4-4-12) i rebutja imports no decimals exactes, interval no creixent, `payment_amount=0`, sobrepagament, IDs invàlids/duplicats/desordenats, deltes participants incongruents i divergència de sumes. Les files de retorn es poden utilitzar **com a candidat** per a `enrollment_allocations`; no es creen `UUID_PAYMENT`, moviments, drets de reemborsament ni propietaris de fons.
 
 **Font de dades obligatòria del futur consumidor:** factura/línies fiscals congelades, imports acumulats de pagaments SIF confirmats, identificador `UUID_FACTURA` verificat, mateixa transacció i origen/creditor resolt. Aquest adaptador **no** certifica aquests requisits i mai no ha de consumir POST d'import com a font fiable.
 
 ## 3. Evidència executada en PHP 8.4.24
 
 - `php -l` dels dos fitxers: **2/2 PASS**.
-- `php sif/tests/run-uc016-group-payload-adapter-tests.php`: **14 PASS / 0 FAIL / exit 0**.
-- SHA-256 exacte de sortida: `e01c18c76fc1657c268c4d092acf23b7150106b3fc2d1bef40a449284f799ed2`.
+- `php sif/tests/run-uc016-group-payload-adapter-tests.php`: **15 PASS / 0 FAIL / exit 0**.
+- SHA-256 exacte de sortida: `f348a73e86ebf90a21e3515c5ae81fbc657811838e320d9baedb13b0ae99cd2f`.
 - Amb la còpia de `GroupPaymentAllocationPlanner.php` de #407 (Git blob `f68b507afe64b0cf991944999ed808514d5600b1`), una prova de composició local sobre membres 801/802 (100/100 €) ha retornat **PASS**: primera fracció 80 € → una fila UC-002 de 80 €; segona fracció 120 € → dues files UC-002 de 20 € i 100 €. Cap crida a BD.
 - L'entorn de la reexecució retorna `PDO::getAvailableDrivers() = []`; **cap prova MySQL/CI/E2E** ni índex idempotent ha estat executada.
 
-Els 14 casos cobreixen primers i segons cobraments, replay pur, import total fals, camp absent, interval regressiu, delta zero, mismatch per membre, IDs repetits i desordenats, decimals i floats, ID invàlid, UUID de factura buit/amb espais i suma diferent del pagament.
+Els 15 casos cobreixen primers i segons cobraments, replay pur, import total fals, camp absent, interval regressiu, delta zero, mismatch per membre, IDs repetits i desordenats, decimals i floats, ID invàlid, UUID de factura buit/amb espais/malformat i suma diferent del pagament.
 
 ## 4. Seqüència FINAL candidata P07 — expressament NO implementada a main
 
@@ -80,7 +80,7 @@ Després de crear la PR, GitHub Actions ha registrat **set workflows** sobre el 
 
 Els jobs recuperats estan tots com a `failure`, però els tres inspeccionats (114122574311, 114122574121, 114122573937) retornen **`steps=[]`** i GitHub nega els logs amb `404 BlobNotFound`. Les execucions de `SIF checks` i `SIF PHP MySQL tests` han passat de `run_started_at=2026-10-10T03:38:23Z` a un registre final de `03:38:26Z`/`03:38:27Z`; sense passos no es pot atribuir el resultat a una línia PHP concreta ni demostrar la causa de l'error. **Estat correcte: CI FALLIT / CAUSA NO DETERMINADA / NO VERIFICAT FUNCIONALMENT.** No reetiquetar com a PASS ni com a defecte funcional demostrat.
 
-Aquesta evidència **és diferent** de les 14 proves PHP locals sobre blobs exactes. Cap condició de GO, merge funcional ni desplegament queda satisfeta per les proves locals.
+Aquesta evidència **és diferent** de les 15 proves PHP locals sobre blobs exactes. Cap condició de GO, merge funcional ni desplegament queda satisfeta per les proves locals.
 
 ## 7. Doble camí del cobrament: evidència P0 revalidada el 10/10/2026
 
@@ -112,3 +112,18 @@ La comprovació del primer camí confirma que la **creació del payment precedei
 6. Reconciliar #215/#407/#452 i #293/#340, CI amb logs reals, i SHA desplegat de **desenvolupament/test/preproducció**. Desplegament i producció explícitament fora d'abast.
 
 **Execució en aquesta revisió:** comprovació estàtica via GitHub de les crides, signatures, ordre del callback, replay i dues migracions; **cap consulta a MySQL i cap nova execució E2E**. La #452 continua **DRAFT / NO-GO**.
+
+## 8. Enduriment validat: UUID_FACTURA canònic i 15 proves reexecutades (10/10/2026)
+
+L'adaptador ja **no accepta** un identificador arbitrari com `F-200` o un UUID sense separadors: ara valida la forma `8-4-4-4-12` amb hexadecimal (`GroupPaymentAllocationPayloadAdapter::adapt()`). Aquesta validació és compatible amb `UuidGenerator::generate()` de `sif/src/Domain/UuidGenerator.php` (blob `7576a02193023ac92b6385964a7a40986fac3d23`) i amb el camp fiscal `UUID_FACTURA CHAR(36)`. Comprova només el **format**, no la presència ni la titularitat real de la factura a MySQL.
+
+**Reexecució PHP 8.4.24 dins d'un directori temporal aïllat** reconstruït amb arxius `byte a byte` dels blobs GitHub. Identitat acreditada amb `git hash-object`:
+
+- Adaptador: `85d117d15a24e45e1cc87167eb637b0eab568d84` (igual que GitHub).
+- Runner: `fc3d67726e91f53099b69513c39603427bc99f0a` (igual que GitHub).
+- Autoload de main: `90a706911186688d3f4e81cdcd3ef137dddadbd8` (igual que GitHub).
+- Excepció de main: `666b776e462322f5112b52908a178e9a026cc979` (igual que GitHub).
+
+`php -l` adaptador i runner: **2/2 PASS**. `php sif/tests/run-uc016-group-payload-adapter-tests.php`: **15 PASS / 0 FAIL / exit 0**; SHA-256 de la sortida: `f348a73e86ebf90a21e3515c5ae81fbc657811838e320d9baedb13b0ae99cd2f`.
+
+**Abast exacte:** tests purs del mapping i rebuig d'UUID invàlid; **no** SQL, MySQL, callbacks, ni ledger real. La PR continua en **DRAFT** i no se'n deriva cap GO funcional. La seqüència FINAL de dos camins s'ha incorporat ja al document UML vigent de `main` via [PR #471](https://github.com/orgmeriemprismacat-del/verifactu/pull/471).
