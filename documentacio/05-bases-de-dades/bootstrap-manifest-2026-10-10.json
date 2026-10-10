@@ -1,0 +1,49 @@
+{
+  "version": "2026-10-10",
+  "state": "PREPARED_NOT_DEPLOYED",
+  "source_metadata": "user-provided phpMyAdmin schema-only dumps MySQL 8.0.40",
+  "targets": [
+    {
+      "db": "web_dev",
+      "path": "web/database/bootstrap/web_dev_2026-10-10.sql",
+      "tables": 80,
+      "origin": "gestio",
+      "original_sha256": "f336dcebe851b21bfffc910d17ab73077c7362f21786e7d126674ab072c13eae",
+      "bootstrap_sha256": "6f61c547e91c636825bf34b8332dbbc4172e3cf49861c4d4f65e259b3465e516",
+      "git_blob_sha": "3bd79d719f7fea584112a419430c0820b1aed395"
+    },
+    {
+      "db": "web_pre",
+      "path": "web/database/bootstrap/web_pre_2026-10-10.sql",
+      "tables": 80,
+      "origin": "gestio",
+      "original_sha256": "f336dcebe851b21bfffc910d17ab73077c7362f21786e7d126674ab072c13eae",
+      "bootstrap_sha256": "332facc16833933cb5c617b8b11cdce4420a66b22748537f9fca8528b58c08b8",
+      "git_blob_sha": "d7fa185674b842342a494dac1260e9968ce991fb"
+    },
+    {
+      "db": "intra_dev",
+      "path": "intranet/database/bootstrap/intra_dev_2026-10-10.sql",
+      "tables": 14,
+      "origin": "intranet_prisma",
+      "original_sha256": "6aebb407e5fd5e9a991f14c35423ed7086ae0958e995e9e0fc03cc5bf21e7ecc",
+      "bootstrap_sha256": "555d5d034b0f96c35d9c7775d9b9f867524e1b467ffc98b74812d09ffcf2af6d",
+      "git_blob_sha": "6d6ac04dfe2388d923c9489b1a899ac576f6791c"
+    },
+    {
+      "db": "intra_pre",
+      "path": "intranet/database/bootstrap/intra_pre_2026-10-10.sql",
+      "tables": 14,
+      "origin": "intranet_prisma",
+      "original_sha256": "6aebb407e5fd5e9a991f14c35423ed7086ae0958e995e9e0fc03cc5bf21e7ecc",
+      "bootstrap_sha256": "4c72251501a5218810f4d2266a41e34f845ffe1dad2c06acc54c02eb634ea3e6",
+      "git_blob_sha": "cb73a2aa6162816081240f4c219711e2f403f1d9"
+    }
+  ],
+  "warnings": [
+    "Every source table uses MyISAM, no MySQL foreign key enforcement",
+    "All four target DBs were reported empty by project owner, not independently verified",
+    "No data seeding included",
+    "MySQL import validation not yet executed"
+  ]
+}

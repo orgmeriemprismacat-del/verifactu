@@ -1,5 +1,8 @@
 # Inventari físic i preparació de migracions · PrisMa / SIF
 
+**NOVA EVIDÈNCIA ESTRUCTURAL (10/10/2026):** s'han rebut exports productius només estructura de `gestio` (80 taules) i `intranet_prisma` (14 taules). Les BDs WEB/INTRANET DEV/PRE estan buides segons l'equip; hi ha quatre SQL preparats per inicialitzar-les de forma explícita. [Procediment de bootstrap dels entorns buits](BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). La inspecció dels quatre hosts i el desplegament continuen pendents. L'afirmació anterior «no tenim DDL» es refereix a l'estat històric d'aquest document, no a la nova evidència adjunta.
+
+
 **Estat:** preparació documental + consultes de només lectura versionades. **No executat** contra cap dels hosts. Data: 10/10/2026.
 
 ## 1. Abast i matriu física

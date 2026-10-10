@@ -1,5 +1,8 @@
 # Adaptacions de la intranet principal
 
+**Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
+
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Noms de les bases de dades i separació d'entorns](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
 

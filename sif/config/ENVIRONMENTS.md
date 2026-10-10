@@ -1,5 +1,8 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+**Inicialització de WEB i INTRANET (confirmació 10/10/2026):** l'equip informa que `web_dev`, `web_pre`, `intra_dev` i `intra_pre` estan buides. Els dumps de només estructura de `gestio` (80 taules) i `intranet_prisma` (14 taules) ja permeten generar SQL de bootstrap sense dades per a DEV/PRE. Veure [guia de bootstrap](../../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md). **No s'ha importat cap SQL al servidor**; una BD buida de taules o sense dades no està preparada per a E2E fins a afegir fixtures sintètiques i verificar connexions.
+
+
 Aquest document fixa la topologia operativa del SIF i la seva relació amb web i intranet. No conté secrets reals.
 
 ## Matriu d'entorns
