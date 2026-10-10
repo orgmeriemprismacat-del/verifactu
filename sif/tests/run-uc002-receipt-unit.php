@@ -3,32 +3,40 @@
 declare(strict_types=1);
 
 /**
- * Execute the UC-002 receipt identity tests without touching MySQL.
- * The integration suite remains required to certify repository/transaction behavior.
+ * Execute focused UC-002 receipt identity and duplicate-key tests without MySQL.
+ * Database/concurrency tests remain essential before merging the payment service.
  */
 require __DIR__ . '/bootstrap.php';
 
-$testClass = \Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::class;
-require_once __DIR__ . '/Unit/PaymentReceiptIdentityTest.php';
+$tests = [
+    \Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::class
+        => __DIR__ . '/Unit/PaymentReceiptIdentityTest.php',
+    \Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::class
+        => __DIR__ . '/Unit/PaymentDuplicateKeyClassificationTest.php',
+];
 
-$reflection = new \ReflectionClass($testClass);
-$instance = $reflection->newInstance();
 $passed = 0;
 $failed = 0;
+foreach ($tests as $testClass => $file) {
+    require_once $file;
+    $reflection = new \ReflectionClass($testClass);
+    $instance = $reflection->newInstance();
 
-foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
-    }
-    try {
-        $method->invoke($instance);
-        echo '[PASS] ' . $method->getName() . PHP_EOL;
-        ++$passed;
-    } catch (\Throwable $exception) {
-        echo '[FAIL] ' . $method->getName() . ': ' . $exception->getMessage() . PHP_EOL;
-        ++$failed;
+    foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+        if (!str_starts_with($method->getName(), 'test')) {
+            continue;
+        }
+        $name = $testClass . '::' . $method->getName();
+        try {
+            $method->invoke($instance);
+            echo '[PASS] ' . $name . PHP_EOL;
+            ++$passed;
+        } catch (\Throwable $exception) {
+            echo '[FAIL] ' . $name . ': ' . $exception->getMessage() . PHP_EOL;
+            ++$failed;
+        }
     }
 }
 
-echo "UC-002 receipt identity: {$passed} passed, {$failed} failed" . PHP_EOL;
+echo "UC-002 receipt units: {$passed} passed, {$failed} failed" . PHP_EOL;
 exit($failed !== 0 || $passed === 0 ? 1 : 0);
