@@ -161,6 +161,27 @@ try {
         }
     }
 
+    // One bank CHARGE cannot simultaneously back a full external enrollment
+    // allocation and a gift redemption. UC-018 reuses the physical payment
+    // UUID and would otherwise create two independently spendable roots.
+    $doubleClaimedReceipts = $db->query(
+        "SELECT p.UUID_PAYMENT, p.IMPORT AS CHARGE_AMOUNT,
+                COALESCE(SUM(m.IMPORT), 0) AS FUNDS_ATTRIBUTED
+         FROM payment_transaction p
+         JOIN enrollment_fund_movement m ON m.UUID_PAYMENT = p.UUID_PAYMENT
+         WHERE p.TIPUS_MOVIMENT = 'CHARGE'
+           AND (
+                m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                OR (
+                    m.MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+                    AND m.IDEMPOTENCY_KEY LIKE 'FUND|GIFT|ENTITLEMENT:%'
+                )
+           )
+         GROUP BY p.UUID_PAYMENT, p.IMPORT
+         HAVING COALESCE(SUM(m.IMPORT), 0) > p.IMPORT
+         LIMIT 51"
+    )->fetchAll(PDO::FETCH_ASSOC);
+
     // UC-013 may have two separate invoice recipients for one enrollment.
     // The current enrollment ledger is grouped by ID_INSC; the provenance
     // writer from PR #217 allocates consumed lots in insertion order and does
@@ -180,11 +201,11 @@ try {
 
     $ok = $paymentUuid !== null
         ? ($results !== [] && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === [] && $mixedBilledParties === []
+            && $provenanceIssues === [] && $mixedBilledParties === [] && $doubleClaimedReceipts === []
             && !$graphTruncated
             && ($graph['issues'] ?? ['GRAPH_NOT_EVALUATED']) === [])
         : (!$hasMore && $results !== [] && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === [] && $mixedBilledParties === []
+            && $provenanceIssues === [] && $mixedBilledParties === [] && $doubleClaimedReceipts === []
             && !$graphTruncated
             && ($graph['issues'] ?? ['GRAPH_NOT_EVALUATED']) === []);
 
@@ -205,6 +226,9 @@ try {
             'payer_identity_verified' => false,
             'bank_settlement_verified' => false,
         ],
+        'double_claimed_original_receipts_count_in_sample' => count($doubleClaimedReceipts),
+        'double_claimed_original_receipts_sample' => array_slice($doubleClaimedReceipts, 0, 20),
+        'double_claimed_original_receipts_detection_truncated' => count($doubleClaimedReceipts) > 50,
         'mixed_billed_party_enrollments_count_in_sample' => count($mixedBilledParties),
         'mixed_billed_party_enrollments_sample' => array_slice($mixedBilledParties, 0, 20),
         'mixed_billed_party_detection_truncated' => count($mixedBilledParties) > 50,
