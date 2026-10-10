@@ -33,6 +33,23 @@ final class RectificationQueuePreflightContractTest
         }
     }
 
+    public function testTechnicalPreflightFailureIsNotMislabelledAsAeatRejection(): void
+    {
+        $worker = $this->workerSource();
+        Assert::stringContainsString(
+            'catch (SifException $exception)',
+            $worker
+        );
+        Assert::stringContainsString(
+            "'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE'",
+            $worker
+        );
+        Assert::stringContainsString(
+            "'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'",
+            $worker
+        );
+    }
+
     public function testBlockedSourceUsesReviewHoldWithNoAttempt(): void
     {
         $worker = $this->workerSource();
