@@ -75,3 +75,8 @@ La numeració fiscal, `factura_registres` i integració AEAT són propietat del 
 - **G6 Operació:** Redsys real en preproducció, configuració/rotació, drain, rollback i UC-058; sense desplegament automatitzat per aquesta tasca.
 
 **RESULTAT actual:** la UC-014 és **parcialment revalidada**; no preparada per certificar desplegament o tancament operatiu.
+
+
+## 6. Reconciliació de propietat del fencing — 10/10/2026
+
+La candidata integrada **UC-003 #340** treballa el control `LOCKED_BY+ATTEMPTS` del worker i l'exigència de `ok=true,uuid_factura,uuid_payment`. Evitar duplicar aquest bloc des de #227. **#340 continua DRAFT** amb 7/7 unitats PASS documentades però MySQL/E2E pendents. [Matriu de regressions i contracte CURS/UC-003](./04-contracte-worker-redsys-i-gates-2026-10-10.md). Aquest apunt preval sobre les candidatures històriques de §3, sense canviar l'estat de cap funcionalitat a VERIFICAT.
