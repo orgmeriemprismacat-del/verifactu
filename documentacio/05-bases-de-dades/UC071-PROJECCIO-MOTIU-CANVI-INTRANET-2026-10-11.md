@@ -12,7 +12,8 @@ Data: 11/10/2026. **Estat: CODI PREPARAT A BRANCA; NO DESPLEGAT NI VALIDAT AMB M
 ## Codi incorporat en staging
 
 - `intranet/CourseChangeReasonProjector.php`: comprova estat `COMPLETED`, UUID SIF, inscripció origen i destinació, motiu, actor i correlació. Fa INSERT idempotent per UUID, bloqueig/consulta `FOR UPDATE` i compara el payload. Repetir exactament el mateix UUID i contingut reutilitza la fila; reutilitzar-lo amb contingut diferent retorna conflicte, no sobreescriu.
-- `intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`: overlay de l'endpoint legacy, **no substitució desplegada**. Crida la projecció en els tres punts que reben `COMPLETED`: confirmació reutilitzada, resposta de fase econòmica completada i finalització acadèmica reconeguda pel SIF. Mai escriu `motiu_canvi` en `FISCAL_PENDING`, `ECONOMIC_PENDING` o `ACADEMIC_PENDING`.
+- `sif/src/Service/CourseChangeCommandService.php`: les **respostes d'escriptura** retornen `administrative_reason_context.reason` i `initiator_actor_id` originals de `course_change_event`. La consulta genèrica `status()` no exposa el context privat. En un reintent per un altre operador, **no** s'atribueix el canvi al nou operador.
+- `intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`: overlay de l'endpoint legacy, **no substitució desplegada**. Exigeix que el motiu rebut coincideixi amb el motiu original SIF i conserva l'actor iniciador; si el context privat falta o divergeix, falla tancat. Crida la projecció en els tres punts que reben `COMPLETED`: confirmació reutilitzada, resposta de fase econòmica completada i finalització acadèmica reconeguda pel SIF. Mai escriu `motiu_canvi` en `FISCAL_PENDING`, `ECONOMIC_PENDING` o `ACADEMIC_PENDING`.
 - `codi-drive/intranet-actual/` i `original/` **intactes**; els altres includes legacy i connectors de l'endpoint staged s'han de desplegar coordinadament. La carpeta `intranet/` no és una aplicació autònoma.
 - `intranet/tests/run-uc071-course-change-reason-projection.sh`: PHP lint, contracte unitari sense MySQL, comprovació estàtica de les tres sortides i guard d'esquemes.
 
@@ -34,7 +35,7 @@ Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpo
 
 ## Gates abans d'activar cap endpoint
 
-1. **Només lectura**: executar `intranet/database/diagnostics/2026_10_11_intra_dev_course_change_motiu_preflight_readonly.sql` i inventariar les taules/columnes/índexs físics. Si la BD és parcial, aturar i reconciliar; mai DROP o reimport complet sobre taules presents.
+1. **Només lectura**: executar primer `intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql` per classificar l'estat físic (sempre orientatiu), i després `intranet/database/diagnostics/2026_10_11_intra_dev_course_change_motiu_preflight_readonly.sql` i inventariar les taules/columnes/índexs físics. Si la BD és parcial, aturar i reconciliar; mai DROP o reimport complet sobre taules presents.
 2. Sobre BD **realment buida**, fer greenfield de 15 taules sense executar migracions 000001/000002. Si ja es va importar una baseline anterior, validar estat exacte i aplicar **únicament** la migració additiva necessària i no aplicada. Un greenfield actual ja conté totes les columnes.
 3. Executar `bash intranet/tests/run-uc071-course-change-reason-projection.sh` en un checkout complet. El test CLI **no** certifica MYSQL, HTTP, autorització ni concurrència.
 4. A MYSQL 8 aïllat comprovar `SHOW CREATE TABLE motiu_canvi`, col·lació `utf8mb4`, UNIQUE `SIF_UUID_EVENT`, i fer proves reals INSERT/repetició/conflicte/rollback. Validar que `ANTIBUG=0` no interfereix amb cap consumidor històric abans d'activar-lo.
@@ -42,3 +43,7 @@ Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpo
 6. Coordinar el cutover del fitxer AJAX staged amb la resta de dependències legacy i la configuració d'entorns. **No desplegar només aquest overlay** ni encendre el flag per les proves estàtiques.
 
 **NO-GO actual:** cap prova real MySQL, PHP/HTTP remot, concurrència o efecte de l'endpoint desplegat; no hi ha evidència que les migracions estiguin aplicades al host. Aquest dossier registra codi i proves proposades, no un PASS d'operació en producció.
+
+## Diagnòstic sense accés directe al servidor
+
+S'ha incorporat el [gate read-only `intra_dev`](../../intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql), que retorna `diagnostic_state` i el recompte de taules, índexs i FK a partir d'`information_schema`. `CANDIDATE_*` **no és un GO** per aplicar una migració: confirmar la resta del preflight, les taules esperades, les definicions de camps i l'estat d'importació. `STOP_*` exigeix aturar qualsevol canvi. Aquest gate no es pot executar des de GitHub perquè no hi ha connexió autoritzada a MySQL del hosting.
