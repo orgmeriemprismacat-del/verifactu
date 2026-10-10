@@ -56,10 +56,4 @@ final class ClientCertificate
             CURLOPT_SSLCERTPASSWD => $this->password];
     }
 
-    private function inside(string $path, string $root): bool
-    {
-        $path = strtolower(str_replace('\\', '/', $path));
-        $root = rtrim(strtolower(str_replace('\\', '/', $root)), '/') . '/';
-        return str_starts_with($path, $root);
-    }
 }
