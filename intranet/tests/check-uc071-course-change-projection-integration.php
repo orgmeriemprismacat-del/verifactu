@@ -6,7 +6,10 @@ $staged = file_get_contents($root . '/ajax/alumnes/realitzarCanviCurs_CanviCurs.
 $projector = file_get_contents($root . '/CourseChangeReasonProjector.php');
 $old = file_get_contents(dirname($root) . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php');
 $sif = file_get_contents(dirname($root) . '/sif/src/Service/CourseChangeCommandService.php');
-if (!is_string($staged) || !is_string($projector) || !is_string($old) || !is_string($sif)) {
+$economic = file_get_contents(dirname($root) . '/sif/src/Service/CourseChangeEconomicExecutionService.php');
+$schemaGate = file_get_contents($root . '/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql');
+if (!is_string($staged) || !is_string($projector) || !is_string($old) || !is_string($sif)
+    || !is_string($economic) || !is_string($schemaGate)) {
     throw new RuntimeException('UC071 required source files not available');
 }
 // Pin the reviewed legacy baseline. If it changes, re-audit the overlay.
@@ -50,6 +53,16 @@ if (!str_contains($sif, "\$result['administrative_reason_context']")
     || substr_count($sif, 'this->statusResult($uuid, true, true)') < 2
     || substr_count($sif, 'this->statusResult($uuid, false, true)') < 2) {
     throw new RuntimeException('SIF private write-response administrative context contract missing');
+}
+if (!str_contains($economic, "'administrative_reason_context' => [")
+    || !str_contains($economic, "'source_enrollment_id' => (int) \$event['SOURCE_ENROLLMENT_ID']")) {
+    throw new RuntimeException('SIF economic COMPLETED idempotent replay lacks canonical reason/actor');
+}
+if (!str_contains($schemaGate, 'STOP_PARTIAL_OR_UNRECOGNIZED_SCHEMA')
+    || !str_contains($schemaGate, 'CANDIDATE_GREENFIELD_RUN_NAMED_POSTFLIGHT')
+    || !str_contains($schemaGate, 'information_schema')
+    || preg_match('/^\\s*(?:ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE|REPLACE|CREATE)\\s+/im', $schemaGate)) {
+    throw new RuntimeException('intra_dev schema diagnostic must be read-only and fail closed');
 }
 if (str_contains($old, 'POST_COMPLETION_INTRA_REASON_FAILURE')
     || str_contains($old, "require_once ('../../CourseChangeReasonProjector.php');")) {
