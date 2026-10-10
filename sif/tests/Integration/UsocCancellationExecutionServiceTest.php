@@ -166,6 +166,25 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification(): void
+    {
+        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->executionInput();
+        $input['entity']['refund_reference'] = str_repeat('X', 121);
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, 'uc013-invalid-refund-before-fiscal',
+                'secretaria-test', ['ADMIN'], $input
+            ), 422);
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+    }
+
     public function testLaterPayerFailureDoesNotMarkAlreadyCommittedFirstPayerAsCompleted(): void
     {
         [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
@@ -193,7 +212,7 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn();
         $partial = json_decode($resultJson, true, 512, JSON_THROW_ON_ERROR);
         Assert::same('entity', $partial['failed_role']);
-        Assert::same(true, isset($partial['completed_payers']['student']['uuid_rectifying_invoice']));
+        Assert::same(true, isset($partial['payer_progress']['student']['uuid_rectifying_invoice']));
         Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
         Assert::same(1, (int) $db->query(
