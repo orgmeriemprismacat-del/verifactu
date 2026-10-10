@@ -16,6 +16,7 @@ php_files=(
   intranet/alumnes-genera-factura-abans-pagar.php
   intranet/SifInvoiceBeforePaymentAccess.php
   intranet/SifUc004InscriptionSearchInput.php
+  intranet/SifUc004InscriptionSearchHtml.php
   intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
   intranet/tests/test-uc004-inscription-search.php
   intranet/SifInternalDocumentClient.php
