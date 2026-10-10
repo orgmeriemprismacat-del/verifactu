@@ -412,7 +412,18 @@ final class UsocCancellationExecutionService
         }
 
         $mode = strtoupper(trim((string) ($value['rectification_mode'] ?? '')));
-        if ($fiscalAction === 'RECTIFY' && !in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true)) {
+        // USOC cancellation supplies a SIGNED DELTA, not a corrected final
+        // invoice amount. AEAT substitution S would serialize that negative
+        // value as the final fiscal amount (not as a reversal). Until the UC-005
+        // builder accepts validated final amounts and a zero-total
+        // substitution, only the differences I contract is safe here.
+        if ($fiscalAction === 'RECTIFY' && $mode === 'SUBSTITUCIO') {
+            throw SifException::validation(
+                'USOC cancellation substitution S is not supported: '
+                . 'the rectification_amount is a delta, not a final amount'
+            );
+        }
+        if ($fiscalAction === 'RECTIFY' && $mode !== 'DIFERENCIES') {
             throw SifException::validation('Invalid USOC rectification mode for ' . $role);
         }
 
