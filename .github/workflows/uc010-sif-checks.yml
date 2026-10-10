@@ -38,6 +38,7 @@ on:
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
       - "codi-drive/intranet-actual/sif-verifactu.php"
       - "documentacio/06-fitxes-funcionals/uc-010.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio/07-uml-integrat/uc-010-*"
       - ".github/workflows/uc010-sif-checks.yml"
   push:
@@ -77,6 +78,7 @@ on:
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
       - "codi-drive/intranet-actual/sif-verifactu.php"
       - "documentacio/06-fitxes-funcionals/uc-010.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-010.md"
       - "documentacio/07-uml-integrat/uc-010-*"
       - ".github/workflows/uc010-sif-checks.yml"
   workflow_dispatch:
