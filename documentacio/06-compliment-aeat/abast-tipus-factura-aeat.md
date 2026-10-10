@@ -112,6 +112,8 @@ El coordinador `efectuarPagament()` assigna sèrie/tipus intern `A` als imports 
 Aquesta revisió demostra **absència d'un procediment F3 implementat al codi llegat revisat**. No converteix automàticament cada factura antiga en `F1`, perquè el model llegat no guardava la classificació AEAT moderna i la qualificació jurídica de cada document històric no es pot reconstruir només a partir d'un literal de tipus inexistent.
 
 
+**Matriu tècnica associada:** [inventari de superfícies SIF, web i intranet i criteris de trasllat](matriu-superficies-f3-2026-10-10.md).
+
 **Document declaratiu associat:** [declaració interna d'abast F3 pendent de signatura](declaracio-interna-abast-f3-2026-10-10.md). No substituir-la per una afirmació automàtica de compliment fiscal.
 
 ## 8. Estat de la integració i punts no bloquejats per aquesta decisió
