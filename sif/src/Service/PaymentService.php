@@ -67,11 +67,10 @@ final class PaymentService
 
         $external = $this->payments->findByExternalReceipt($db, $payload, true);
         if ($external !== null) {
-            $this->assertSameEconomicReceipt($db, $payload, $external);
-            return $this->finalizeResult(
+            return $this->reuseVerifiedExternalReceipt(
                 $db,
                 $payload,
-                $this->existingResult($external, true),
+                $external,
                 $afterPersist
             );
         }
@@ -113,16 +112,10 @@ final class PaymentService
                 true
             );
             if ($external !== null) {
-                $this->assertSameEconomicReceipt(
+                return $this->reuseVerifiedExternalReceipt(
                     $db,
                     $payload,
-                    $external
-                );
-
-                return $this->finalizeResult(
-                    $db,
-                    $payload,
-                    $this->existingResult($external, true),
+                    $external,
                     $afterPersist
                 );
             }
@@ -159,11 +152,10 @@ final class PaymentService
 
                 $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
                 if ($external !== null) {
-                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
-                    return $this->finalizeResult(
+                    return $this->reuseVerifiedExternalReceipt(
                         $db,
                         $validatedPayload,
-                        $this->existingResult($external, true),
+                        $external,
                         $afterPersist
                     );
                 }
@@ -206,11 +198,10 @@ final class PaymentService
                 $validatedPayload = $this->validator->validate($payload);
                 $external = $this->payments->findByExternalReceipt($db, $validatedPayload, true);
                 if ($external !== null) {
-                    $this->assertSameEconomicReceipt($db, $validatedPayload, $external);
-                    return $this->finalizeResult(
+                    return $this->reuseVerifiedExternalReceipt(
                         $db,
                         $validatedPayload,
-                        $this->existingResult($external, true),
+                        $external,
                         $afterPersist
                     );
                 }
@@ -218,6 +209,43 @@ final class PaymentService
                 throw $original;
             }
         );
+    }
+
+    /**
+     * The external receipt match, new aliases and the audit hook must be one
+     * savepoint-atomic step when used inside an existing transaction.
+     */
+    private function reuseVerifiedExternalReceipt(
+        \PDO $db,
+        array $payload,
+        array $existing,
+        ?callable $afterPersist
+    ): array {
+        $savepoint = 'sif_external_receipt_reuse';
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->assertSameEconomicReceipt($db, $payload, $existing);
+            $result = $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing, true),
+                $afterPersist
+            );
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback external receipt reuse',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
     }
 
     private function rollbackCreateAttempt(
