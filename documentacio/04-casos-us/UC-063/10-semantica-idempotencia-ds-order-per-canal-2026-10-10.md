@@ -46,3 +46,9 @@ La llista ara és **6 proves dirigides de la UC-063 + 1 regressió transversal P
 **IMPORTANT:** l'ampliació a 7 mètodes només s'ha **verificat estàticament** en aquesta continuació. No hi ha execució acreditada del nou runner amb MySQL real, i els checks de GitHub Actions continuaven fallits sense logs útils. El 11/11 PASS documentat anteriorment correspon a PDO **simulat**, no cobreix aquesta prova PACK de MySQL.
 
 **Gate:** PR #293 continua **DRAFT / NO-GO**. No fer merge ni deploy fins a acreditació amb BD local descartable, controls de seguretat i compatibilitat intercanal.
+
+## Validació focalitzada posterior del runner 7/7
+
+La selecció de proves s'ha contrastat amb els mètodes públics existents: **7/7 referències verificades estàticament**. L'executor actual de set proves, `run-uc063-mysql-races.php@9a1e0c4f9c3dd39ada6fda793368dab8902ad1ff`, ha passat `php -l` i els dos controls negatius d'autorització/infraestructura (**exit 2**). El `bootstrap.php` i l'autoload han coincidit amb els seus Git blob SHA originals. Resultat i comandes exactes a la [fitxa 08](08-runner-mysql-guardat-2026-10-09.md).
+
+**Important:** l'encapçalament «runner 7/7» es refereix a la **selecció de set proves existents**, no a set proves superades en MySQL. Els set mètodes encara **no s'han executat** contra InnoDB; no inferir PAS.
