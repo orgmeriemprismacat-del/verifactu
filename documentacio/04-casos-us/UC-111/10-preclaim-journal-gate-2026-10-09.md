@@ -9,11 +9,11 @@ En el `main` inicial, `sif/src/Service/NotificationOutboxDeliveryService.php`, b
 
 ## Codi candidat i comportament DESENVOLUPAT
 
-- `sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php`: intercepte exclusivament claus `NOTIFY|UC111|DECISION|<UUID>|ALUMNE/SECRETARIA` o templates `NOVICE_DECISION_*`. Exigeix clau exacta, journal `OUTBOX_QUEUED`, decisió/operació, UUID d'avís d'aquest destinatari, hash congelat, plantilla/versió, correlació i payload JASOM exacte, sense PII o codis addicionals. Si falta la migració, **503** i cap intent d'SMTP; si l'estat no concorda, **409**.
+- `sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php`: detecta claus `NOTIFY|UC111|DECISION|<UUID>|ALUMNE/SECRETARIA`, templates `NOVICE_DECISION_*` **i correlacions `NOVICE|DECISION|*`** per impedir que un canvi parcial del productor esquivi el gate. Exigeix clau exacta, journal `OUTBOX_QUEUED`, decisió/operació, UUID d'avís d'aquest destinatari, hash congelat, plantilla/versió, correlació, payload JASOM exacte **i relectura bloquejada del SIF** (estat comercial, `discount_validation` i `SUBJECT_PARTY_KEY` coherent), sense PII o codis addicionals. Si falta la migració, **503** i cap intent d'SMTP; si l'estat no concorda, **409**.
 - `sif/src/Service/NotificationOutboxDeliveryService.php`: lectura prèvia d'outbox sense lock, bloqueig de fila del journal via `FOR UPDATE` i **després** bloqueig d'outbox. Si la fila canvia entre les dues lectures, **409**. Els avisos NO UC-111 conserven la seva semàntica, amb una consulta SQL prèvia més per reclamació.
-- `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql` (només candidata #364, no aplicable sobre MAIN isoladament): afegeix `STUDENT_RECIPIENT_HASH` i `SECRETARY_RECIPIENT_HASH`. La migració pendent no havia estat aplicada, i es modifica **només a la branca DRAFT dependent**; mai editar una migració ja aplicada.
+- `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql` **es preserva intacta** respecte a #364 (blob Git `10b5186f42efa0a64cbf42926c06d454a6842ccf`). Els digest nous es creen a `sif/database/migrations/2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql`, **migració additiva posterior**. El `MigrationRunner` verifica el SHA-256 de les migracions ja aplicades; modificar la 000038 invalidaria el ledger.
 - `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php`: `confirmOutbox()` grava aquests dos digest SHA-256 després de contrastar-los amb BD WEB i configuració interna de secretaria. El gate posterior els comprova abans de `claim`.
-- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: sis casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
+- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: vuit casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
 
 **Una comparació PHP d'objectes JSON no pot dependre de l'ordre de les claus:** el gate ordena les claus de les dades i de l'esquema esperat amb `ksort` abans del contrast estricte, atès que MySQL pot reordenar-les.
 
@@ -51,6 +51,14 @@ else clau/template UC-111
 end
 @enduml
 ```
+
+### Revisió 10/10/2026 — historial de migracions i segona comprovació SIF
+
+- Es recupera exactament la versió de la migració `000038` de la PR #364 i s'hi afegeix `000039` amb `ALTER TABLE` per als dos hashos. **Cap dada real ni migració aplicada ha estat modificada**.
+- `NoviceSecretaryOutboxDeliveryGate::applies()` considera també `CORRELATION_ID` de decisió JASOM. Un avís on canvien accidentalment `IDEMPOTENCY_KEY` i `TEMPLATE_CODE` però resta la correlació no s'envia com a genèric.
+- El gate revalida `commercial_operation`, `discount_validation` i `commercial_operation_party` **després de bloquejar el journal i abans de bloquejar l'outbox**. Una denegació canviada, `PARTY_KEY` divergent o una operació cancel·lada bloquegen la reclamació d'SMTP.
+- S'hi afegeixen regressions sobre correlació disfressada, deriva SIF/participant després de `OUTBOX_QUEUED` i contracte d'historial de migracions. Ara són **8 casos d'integració MySQL i 3 classes de prova** (2 unitàries i 1 conjunt de 8 integracions), però **cap dels nous tests s'ha executat amb un MySQL 8 real**.
+- Encara queda risc de deriva a la BD WEB durant el claim: aquest gate usa SIF i els digests congelats, no és una transacció distribuïda. El reconciliador i un cutover del legacy sense SMTP continuen com a **P0 NO-GO**.
 
 ## Proves, riscos i gates pendents
 
