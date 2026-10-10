@@ -94,3 +94,12 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 - Prova `testKnownJournalNoticeCannotBecomeGenericWhenAllThreeMarkersDisappear()` incorporada i segon test d'immobilitat de migracions. **Proves escrites, NO EXECUTADES**, sense worker real, SMTP, MySQL8 ni preproducció.
 - **Risc encara NO-GO:** una notificació abans d'estar associada al journal que perdi tots els marcadors no es pot distingir sense un marcador immutable al productor; i el legacy WEB no està bloquejat per transaccions SIF. P0 #311 segueix obert, totes les PR #290/#327/#349/#364/#390 DRAFT.
 
+## 10/10/2026 — PROVA EXECUTADA real del runner de la UC-111 (PHP 8.4.24)
+
+- **Fitxer nou de test no-DB:** `sif/tests/run-uc111-pure-tests.php` a PR #390, Git blob `11dbc58e5e4116b944333c2c67fb8266e4c2624c`, `php -l` PASS.
+- **Validació local real:** reconstrucció mínima de codi i fitxers exactes del repositori, tots amb SHA Git contrastats, PHP 8.4.24 CLI, comanda `php sif/tests/run-uc111-pure-tests.php` → **10 PASS / 0 FAIL / exit 0**. Inclou 3 pla notificacions, 3 política de fases, 2 classificador UC111 i 2 contracte textual de migracions.
+- **Evidència amb manifest SHA i sortida:** `documentacio/04-casos-us/UC-111/11-evidencia-proves-pures-php-2026-10-10.md`.
+- Aquesta prova NO requereix `pdo_mysql`; el runner canònic `sif/tests/run-uc111-tests.php` continua exigint-lo abans de cap test. **No és verificació MySQL**.
+- **NO-GO P0 #311 mantingut:** totes les PR #290/#327/#349/#364/#390 en DRAFT; persistència MySQL 8, locks concurrents, crash-replay, HTTP, CSRF, certificació SMTP i transport real **NO EXECUTATS**.
+- Cap cobrament, factura, email o taula real modificada; `main`, `original/`, `codi-drive/` i producció no tocats.
+
