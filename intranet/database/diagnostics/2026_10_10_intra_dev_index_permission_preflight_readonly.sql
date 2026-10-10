@@ -12,6 +12,52 @@ SELECT DATABASE() AS db_current,VERSION() AS mysql_version,
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA='intra_dev' AND TABLE_TYPE='BASE TABLE';
 
+
+-- Esperem ZERO resultats a les dues consultes. No n'hi ha prou amb comptar 15.
+WITH expected AS (
+SELECT 'apartats' AS name
+UNION ALL SELECT 'codis_errors_intranet' 
+UNION ALL SELECT 'entitats' 
+UNION ALL SELECT 'entitats_resp' 
+UNION ALL SELECT 'funcionalitats' 
+UNION ALL SELECT 'model_calendaris' 
+UNION ALL SELECT 'motiu_canvi' 
+UNION ALL SELECT 'params' 
+UNION ALL SELECT 'pendents' 
+UNION ALL SELECT 'rols' 
+UNION ALL SELECT 'usuaris' 
+UNION ALL SELECT 'xarxes_dates' 
+UNION ALL SELECT 'intra_user_role' 
+UNION ALL SELECT 'intra_role_permission' 
+UNION ALL SELECT 'intra_sif_action_journal' 
+)
+SELECT e.name AS missing_table FROM expected e
+LEFT JOIN information_schema.TABLES t ON t.TABLE_SCHEMA='intra_dev'
+ AND t.TABLE_NAME=e.name AND t.TABLE_TYPE='BASE TABLE'
+WHERE t.TABLE_NAME IS NULL ORDER BY e.name;
+
+WITH expected AS (
+SELECT 'apartats' AS name
+UNION ALL SELECT 'codis_errors_intranet' 
+UNION ALL SELECT 'entitats' 
+UNION ALL SELECT 'entitats_resp' 
+UNION ALL SELECT 'funcionalitats' 
+UNION ALL SELECT 'model_calendaris' 
+UNION ALL SELECT 'motiu_canvi' 
+UNION ALL SELECT 'params' 
+UNION ALL SELECT 'pendents' 
+UNION ALL SELECT 'rols' 
+UNION ALL SELECT 'usuaris' 
+UNION ALL SELECT 'xarxes_dates' 
+UNION ALL SELECT 'intra_user_role' 
+UNION ALL SELECT 'intra_role_permission' 
+UNION ALL SELECT 'intra_sif_action_journal' 
+)
+SELECT t.TABLE_NAME AS unexpected_table FROM information_schema.TABLES t
+LEFT JOIN expected e ON t.TABLE_NAME=e.name
+WHERE t.TABLE_SCHEMA='intra_dev' AND t.TABLE_TYPE='BASE TABLE'
+ AND e.name IS NULL ORDER BY t.TABLE_NAME;
+
 SELECT TABLE_NAME
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA='intra_dev' AND TABLE_TYPE='BASE TABLE'
