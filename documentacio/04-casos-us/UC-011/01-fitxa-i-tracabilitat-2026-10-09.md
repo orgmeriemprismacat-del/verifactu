@@ -1,5 +1,26 @@
 # UC-011 — Fitxa funcional, inventari executiu i traçabilitat (09/10/2026)
 
+## Addenda funcional i traçabilitat — 10/10/2026
+
+**Tall vigent:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e`, amb canvi candidat `#338@f230c15551d81e39cec0e878aa3b82052433aebf` **no integrat**. Les referències antigues a la PR #222 més avall corresponen al tall anterior. **PRODUCCIÓ NO VERIFICADA; NO-GO PROD**.
+
+| Acció | Actor/canal | Origen → mètode o fitxer | Dades i dependències | Estat i evidència | UML |
+|---|---|---|---|---|---|
+| A-12 revisada: reclamar origen `legacy_id` | Operador CLI no-production | `HistoricalInvoiceMigrationService::importHistoricalInvoice` → `assertLegacySourceBinding` → `reconcileLegacyIdentity`; `HistoricalInvoiceLegacyCoverageRepository::findClaim/claim` | `fact_rels` exactament una `HISTORIC_WEB_FACTURES/HISTORIC_LINK`; `historical_invoice_legacy_coverage` (`SOURCE_TYPE`,`SOURCE_ID`,`UUID_FACTURA`,`IDEMPOTENCY_KEY`) amb tres UNIQUE | **IMPLEMENTAT només #338**; 16 proves d'integració definides, **NO EXECUTADES MySQL** | U-09/U-10 |
+| A-16: preflight d'integritat del backfill | Operador tècnic CLI no-production | `sif/scripts/preflight-uc011-legacy-coverage.php` → `HistoricalInvoiceLegacyCoveragePreflight::inspect` | SELECT read-only de `fact_rels`, `factura`, ledger i claims; estats `NOT_APPLIED`, `APPLIED`, `LEDGER_HASH_MISMATCH`, `PARTIAL_TABLE_WITHOUT_LEDGER`, `LEDGER_WITHOUT_TABLE` | **IMPLEMENTAT només #338**; 9/9 proves locals simulades registrades anteriorment, **no prova SQL/MySQL** | U-09/U-11 |
+| A-17: migració excepcional amb gate | Administrador migracions, CLI entorn controlat | `MigrationRunner::migrate` → `HistoricalInvoiceLegacyCoveragePreflight::inspect` només abans del fitxer UC-011 | ledger `sif_schema_migration`; migració de claims i backfill; DDL MySQL amb commit implícit | **IMPLEMENTAT només #338**; 4/4 proves de gate amb PDO simulada i 8/8 contracte SQL reportades, **NO EXECUTAT MySQL ni CI** | U-10/U-11 |
+
+**Fitxers principals comprovats i SHA de blob:** `sif/src/Service/HistoricalInvoiceMigrationService.php` main `3a30f77e19b0f675ba2eb774ae186036e3cdfc07` / #338 `e9a7c8d87b3e00212fa3740d75671955d331363c` (mètodes `importHistoricalInvoice` ~36–51, `assertLegacySourceBinding` ~58–116 i `reconcileLegacyIdentity` ~120–155); `sif/src/Database/MigrationRunner.php` main `fdb678ee862188e634e833ae2e7b6e949045c460` / #338 `d896ab8be5ddc173bd3e8696d013a5420e3c763b` (gate de `migrate`, ~41–55); `sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php` #338 `4501cb6a259510c1590e53a44774970542340f3b` (`inspect`, ~12–145); `sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` #338 `60f5281411f27442afe8833560b9d01886fac6db`.
+
+**Criteris d'acceptació d'A-12/A-16/A-17:** (1) detectar origen nul, repetit, orfe, ambigu o sense `fact_rels` històrica; (2) confirmar una sola factura/UUID/clau per origen i rebutjar divergències amb 409 + rollback; (3) preflight net i ledger SHA coherent abans de DDL; (4) demostrar backfill, recuperació de DDL parcial, concurrència i reintents sobre MySQL 8 descartable; (5) regressió de `MigrationRunner`, E_FACT i UC-004/007/010; (6) evidència de CI efectiva amb passos; (7) registre d'evidències de preproducció i aprovació fiscal. **Tots els criteris runtime MySQL/preproducció encara PENDENTS.**
+
+**No són funcions noves d'UI:** cap pàgina, modal, botó, JS ni endpoint HTTP d'importació UC-011 a #338. `original/` segueix immutable i la consulta intranet SIF-first continua governada per altres UC. CSRF no aplica al CLI; l'autorització forta del futur canal productiu només existeix com a candidata separada #222.
+
+**Distinció formal (10/10):** DOCUMENTAT (aquest addendum i fitxa prèvia); IMPLEMENTAT (#338, només branca); PROVAT (9+4+8 proves sense MySQL registrades a #338 en tall anterior); VERIFICAT (font i SHA GitHub, coherència estàtica); DESPLEGAT (NO VERIFICAT); PENDENT (MySQL, CI, preproducció, custòdia original real, autorització release, lot reconciliat).
+
+---
+
+
 **Tall:** `main@f237ad44d5728f9ee6a0f530fe60087fd363307b` amb contrast PR #222 (`25dc437a2fd91dfa2630fb18ac0480fd6db48154`). **Estat: documentat parcial, desenvolupament productiu candidat, acceptació NO VERIFICADA.** Complementa [l'auditoria de fonts](00-auditoria-contrastada-2026-10-09.md), no substitueix les evidències de runtime.
 
 ## Identitat, actors i objectiu
