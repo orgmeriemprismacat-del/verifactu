@@ -238,6 +238,112 @@ function releaseLegacyCourseChangeProjectionLock(
     }
 }
 
+/**
+ * A read-only retry may recover the already completed SIF event from the
+ * source row, before reconstructing payment data that completion has changed.
+ * This marker alone is never authority: SIF status and target evidence are
+ * revalidated before an acknowledgement is sent.
+ */
+function findLegacyCompletedCourseChangeEventForSource(
+    int $sourceEnrollmentId
+): ?string {
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $stmt = $conWeb->prepare(
+            'SELECT MOTIU_BAIXA FROM inscripcions WHERE ID = ? LIMIT 1'
+        );
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Error: no es pot consultar la baixa de la matrícula origen.',
+                409
+            );
+        }
+        $stmt->bind_param('i', $sourceEnrollmentId);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: matrícula origen absent durant la recuperació del canvi SIF.',
+                409
+            );
+        }
+        $stmt->bind_result($reason);
+        $stmt->fetch();
+        $conWeb->closeStmt();
+
+        preg_match_all(
+            '/\\[SIF_COURSE_CHANGE_COMPLETE:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\\]/i',
+            (string) $reason,
+            $matches
+        );
+        $events = $matches[1] ?? [];
+        if (count($events) > 1) {
+            throw new RuntimeException(
+                'Error: hi ha més d\'un canvi SIF completat a la matrícula origen. '
+                . 'Cal revisió manual.',
+                409
+            );
+        }
+        return count($events) === 1
+            ? strtolower((string) $events[0])
+            : null;
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
+/**
+ * Compare the requested destination with the existing completed legacy row.
+ * This is deliberately read-only, unlike the pre-economic inactive reserve.
+ */
+function assertLegacyCompletedCourseChangeDestination(
+    int $targetEnrollmentId,
+    string $targetYear,
+    string $targetMonth,
+    string $targetCourse
+): void {
+    $conWeb = new ConnexioWeb();
+    $conWeb->connectarBD();
+    try {
+        $stmt = $conWeb->prepare(
+            'SELECT `ANY`, `MES`, CURS
+             FROM inscripcions WHERE ID = ? LIMIT 1'
+        );
+        if (!$stmt) {
+            throw new RuntimeException(
+                'Error: no es pot consultar la matrícula destí completada.',
+                409
+            );
+        }
+        $stmt->bind_param('i', $targetEnrollmentId);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: no existeix la matrícula destí de la recuperació SIF.',
+                409
+            );
+        }
+        $stmt->bind_result($year, $month, $course);
+        $stmt->fetch();
+        $conWeb->closeStmt();
+        if ((int) $year !== (int) $targetYear
+            || (int) $month !== (int) $targetMonth
+            || (string) $course !== $targetCourse
+        ) {
+            throw new RuntimeException(
+                'Error: el curs destí no concorda amb el canvi SIF completat.',
+                409
+            );
+        }
+    } finally {
+        $conWeb->desconectarBD();
+    }
+}
+
 function findLegacyCourseChangeTargetByEvent(string $uuidEvent): ?array
 {
     $uuidEvent = strtolower(trim($uuidEvent));
