@@ -125,4 +125,3 @@ final class Uc108StrictReadSession
         }
     }
 }
-
