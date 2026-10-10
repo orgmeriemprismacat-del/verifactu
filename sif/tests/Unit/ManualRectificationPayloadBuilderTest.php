@@ -462,6 +462,11 @@ final class ManualRectificationPayloadBuilderTest
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
 
         $bad = $input;
+        $bad['fiscal']['taxable_base'] = '-60.001';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
         $bad['fiscal']['iva_regim'] = 'EXEMPT';
         Assert::throws(SifException::class, fn () =>
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
