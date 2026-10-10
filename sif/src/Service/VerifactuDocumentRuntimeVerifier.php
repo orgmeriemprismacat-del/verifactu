@@ -13,7 +13,7 @@ final class VerifactuDocumentRuntimeVerifier
     public function __construct(
         private AeatInvoiceQrUrlBuilder $urlBuilder,
         private QrCodePngEncoderInterface $encoder,
-        private QrCodePayloadDecoderInterface $decoder,
+        private ?QrCodePayloadDecoderInterface $decoder,
         private PdfEngineInterface $pdfEngine,
         private DocumentStorageWriterInterface $writer,
         private PrivateDocumentStore $store,
@@ -24,7 +24,7 @@ final class VerifactuDocumentRuntimeVerifier
     ) {
     }
 
-    public function verify(): array
+    public function verify(bool $includeBrowserArtifact = false): array
     {
         $startedAt = gmdate('c');
         $this->assertStorageIsPrivate();
@@ -54,9 +54,14 @@ final class VerifactuDocumentRuntimeVerifier
         }
 
         $png = $this->encoder->encode($url, 'M');
-        $decoded = $this->decoder->decode($png);
-        if (!hash_equals($url, $decoded)) {
-            throw SifException::conflict('QR round-trip decoded payload differs from source URL');
+        $decoded = null;
+        $decodedUrlMatches = null;
+        if ($this->decoder !== null) {
+            $decoded = $this->decoder->decode($png);
+            $decodedUrlMatches = hash_equals($url, $decoded);
+            if (!$decodedUrlMatches) {
+                throw SifException::conflict('QR round-trip decoded payload differs from source URL');
+            }
         }
 
         $html = '<!doctype html><html><head><meta charset="UTF-8"><style>'
@@ -76,20 +81,21 @@ final class VerifactuDocumentRuntimeVerifier
             throw SifException::conflict('Runtime storage probe could not be removed');
         }
 
-        return [
-            'ok' => true,
+        $result = [
+            'ok' => true;
             'started_at_utc' => $startedAt,
             'finished_at_utc' => gmdate('c'),
             'runtime' => [
                 'php_version' => PHP_VERSION,
                 'sapi' => PHP_SAPI,
+                'server_qr_decoder_available' => $this->decoder !== null,
             ],
             'checks' => [
                 'qr_url_https' => true,
                 'qr_url_utf8_rfc3986' => true,
                 'qr_error_correction_m' => true,
                 'qr_size_30_40_mm' => true,
-                'qr_decode_round_trip' => true,
+                'qr_decode_round_trip' => $decodedUrlMatches,
                 'pdf_generated' => true,
                 'storage_outside_public_root' => true,
                 'storage_write_read_hash_match' => true,
@@ -98,10 +104,10 @@ final class VerifactuDocumentRuntimeVerifier
             'qr' => [
                 'error_correction' => 'M',
                 'size_mm' => $this->qrSizeMm,
-                'payload_hash' => hash('sha256', $decoded),
+                'payload_hash' => hash('sha256', $url),
                 'png_hash' => hash('sha256', $png),
                 'png_size' => strlen($png),
-                'decoded_url_matches' => true,
+                'decoded_url_matches' => $decodedUrlMatches,
             ],
             'pdf' => [
                 'hash' => hash('sha256', $pdf),
@@ -111,6 +117,15 @@ final class VerifactuDocumentRuntimeVerifier
             ],
             'storage' => $storage,
         ];
+
+        if ($includeBrowserArtifact && $this->decoder === null) {
+            $result['_browser'] = [
+                'qr_png_base64' => base64_encode($png),
+                'expected_payload_hash' => hash('sha256', $url),
+            ];
+        }
+
+        return $result;
     }
 
     private function assertStorageIsPrivate(): void
