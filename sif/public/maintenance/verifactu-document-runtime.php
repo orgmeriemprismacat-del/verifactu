@@ -4,7 +4,7 @@ require dirname(__DIR__, 2) . '/src/autoload.php';
 require dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
 
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
-use Prisma\Sif\Service\DompdfPdfEngine;
+use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -105,7 +105,7 @@ try {
         ),
         QrCodePngEncoderFactory::fromConfig($documents),
         $decoder,
-        new DompdfPdfEngine(($documents['dompdf_autoload'] ?? '') ?: null),
+        PdfEngineFactory::fromConfig($documents),
         new PrivateDocumentWriter($storageRoot, $maxBytes),
         new PrivateDocumentStore($storageRoot, $maxBytes),
         (string) ($issuer['nif'] ?? ''),
