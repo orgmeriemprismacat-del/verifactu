@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "sif/src/Service/ManualRectification*.php"
+      - "sif/src/Service/NormalizedRectificationLinesBuilder.php"
       - "sif/src/Service/AeatRectificationMapper.php"
       - "sif/src/Service/InvoiceService.php"
       - "sif/src/Service/InternalRectificationScopeResolver.php"
@@ -56,6 +57,7 @@ on:
       - "sif/tests/Unit/InternalRectificationScopeResolverTest.php"
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
       - "sif/tests/run-uc005-tests.php"
+      - "sif/tests/run-rectification-aeat-contract-pure.php"
       - "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
       - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
       - ".github/workflows/uc005-rectification.yml"
@@ -103,6 +105,7 @@ jobs:
         run: |
           php -l sif/src/Service/InvoiceService.php
           php -l sif/src/Service/ManualRectificationPayloadBuilder.php
+          php -l sif/src/Service/NormalizedRectificationLinesBuilder.php
           php -l sif/src/Service/ManualRectificationService.php
           php -l sif/src/Service/AeatRectificationMapper.php
           php -l sif/src/Service/InternalRectificationScopeResolver.php
@@ -150,6 +153,8 @@ jobs:
           php -l sif/tests/Unit/FiscalRectificationTypeCompatibilityTest.php
           php -l sif/tests/run-uc005-fiscal-guards-unit.php
           php -l sif/tests/run-uc005-tests.php
+          php -l sif/tests/run-rectification-aeat-contract-pure.php
+          php -l sif/tests/Unit/ManualRectificationPayloadBuilderTest.php
 
       - name: UC-005 fiscal guard unit suite (no MySQL)
         run: php sif/tests/run-uc005-fiscal-guards-unit.php
@@ -162,6 +167,9 @@ jobs:
 
       - name: UC-005 source guard tests with FakePDO (no driver)
         run: php sif/tests/run-uc005-aeat-guard-fakepdo-unit.php
+
+      - name: UC-005 normalized rectification → AEAT XML pure suite
+        run: php sif/tests/run-rectification-aeat-contract-pure.php
 
       - name: UC-005 isolated MySQL suite
         run: php sif/tests/run-uc005-tests.php
