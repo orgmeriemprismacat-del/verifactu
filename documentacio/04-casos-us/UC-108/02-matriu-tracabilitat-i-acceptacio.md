@@ -186,3 +186,13 @@ No s'ha modificat `ConnexioBBDDSTMT` a `codi-drive/`. Cap consum des de l'endpoi
 | TAS-03E persistir l'alta | **Cap INSERT** i `writeAllowed=false` per construcció | Consulta completa amb un resultat candidat i duplicitat sobrevinguda | **NO-GO**, falta DDL/índex/writers/outbox |
 
 Fitxa 13 i runner backend actualitzat. No confondre els 25 casos amb una prova end-to-end ni amb MySQL real.
+
+
+## 16. TAS-03E — evitar falsos positius del probe GET_LOCK (10/10/2026)
+
+| Control | Codi desenvolupat | Evidència | Estat |
+|---|---|---|---|
+| GET_LOCK del segon client retorna 0 | `Uc108StrictReadSession` emet `Uc108NamedLockAcquisitionException(reason=CONTENDED)` i el probe només accepta aquest resultat | `web/tests/uc108_named_lock_contention_test.php` — 25/25 amb connexió simulada | LOCAL PASS; dos clients MySQL real NO |
+| GET_LOCK retorna NULL, SQL error o valor invàlid | `reason=UNKNOWN` o excepció de consulta; el probe falla sense falsejar la contenció | Cobertura fake de bind/prepare/execute/fetch/NULL | IMPLEMENTAT, no executat amb MySQL real |
+
+Detall a la fitxa 14. No autoritza cap INSERT.
