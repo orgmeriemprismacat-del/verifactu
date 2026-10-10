@@ -25,3 +25,11 @@
 Cada execució de workflow valida el **commit exacte** sobre el qual s'ha executat. Un check verd antic no s'ha de reutilitzar com a prova de canvis posteriors.
 
 Quan una UC crítica necessita una porta pròpia, el workflow ha de complementar —no duplicar de manera divergent— la suite general. Cal contrastar els triggers, paths, jobs i resultats del workflow real abans d'atribuir-li cobertura, i separar en qualsevol cas CI, preproducció i autorització de producció.
+
+## Comprovació de canals reorganitzats
+
+- [`channel-route-checks.yml`](channel-route-checks.yml) executa [`../scripts/run-channel-route-checks.sh`](../scripts/run-channel-route-checks.sh) en canvis de `web/`, `intranet/` o còpies de referència `codi-drive/`.
+- La suite diferencia codi preparat/reorganitzat de còpies llegades; una comprovació superada no implica desplegament ni paritat amb servidor.
+- Requereix PHP 8.4 i Node. Comprovació local: `bash .github/scripts/run-channel-route-checks.sh` des de l'arrel.
+- La prova aïllada `python3 .github/scripts/test-channel-route-checks.py` valida el comportament del runner amb fonts sintètiques (PASS i errors esperats), però **no** executa les suites reals d'UC.
+- La primera validació en GitHub Actions segueix bloquejada per la incidència #235, fins a evidència efectiva dels passos.
