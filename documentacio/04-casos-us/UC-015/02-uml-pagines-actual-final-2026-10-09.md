@@ -227,6 +227,11 @@ classDiagram
       +isTokenAllowed(token)
     }
     class BrowserTokenExchangeAuthorization
+    class RedsysPackWorkerAcceptanceGate {
+      +supportsTargetedWorker(scriptPath)
+      +validDsOrder(dsOrder)
+      +workerChecks(worker,dsOrder,exitCode)
+    }
     class RedsysCallbackQueueRepository {
       +claimByDsOrder(db,dsOrder,workerId,now)
       +recoverStaleLockByDsOrder(db,dsOrder,now)
@@ -242,6 +247,7 @@ classDiagram
     GroupedPaymentLegacyCompatibility ..> GroupedPaymentAccessToken : conversió temporal autoritzada
     BrowserTokenExchangeAuthorization ..> GroupedPaymentAccessToken : autenticació fragment
     RedsysCallbackWorker --> RedsysCallbackQueueRepository
+    RedsysPackWorkerAcceptanceGate ..> RedsysCallbackWorker : exigeix ruta dirigida #340
     PackPaymentGate ..> GroupedPaymentAccessToken : validar accés abans de checkout
 ```
 
