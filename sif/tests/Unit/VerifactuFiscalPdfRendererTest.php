@@ -335,6 +335,7 @@ final class VerifactuFiscalPdfRendererTest
             ],
         ];
 
+        $snapshot = $this->withFrozenAeat($snapshot);
         $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::same('pdf', $result['extension']);
         Assert::stringContainsString('Base/Import: 100.00', $pdf->html);
@@ -342,6 +343,26 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Tipus IVA: 21.00 %', $pdf->html);
         Assert::stringContainsString('Quota IVA: 10.00', $pdf->html);
         Assert::stringContainsString('Tipus IVA: 10.00 %', $pdf->html);
+
+        // Amount of each printed row must reconcile with immutable header.
+        $wrongLine = $snapshot;
+        $wrongLine['payload']['lines'][0]['total'] = '120.00';
+        Assert::throws(SifException::class, function () use ($renderer, $wrongLine): void {
+            $renderer->render($wrongLine, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
+        // The PDF and the QR must never claim a different fiscal amount or issuer.
+        $wrongAeat = $snapshot;
+        $wrongAeat['payload']['aeat']['record']['ImporteTotal'] = '232.00';
+        Assert::throws(SifException::class, function () use ($renderer, $wrongAeat): void {
+            $renderer->render($wrongAeat, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
+        $wrongIssuer = $snapshot;
+        $wrongIssuer['payload']['fiscal_snapshot']['issuer']['nif'] = 'B99999999';
+        Assert::throws(SifException::class, function () use ($renderer, $wrongIssuer): void {
+            $renderer->render($wrongIssuer, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
     }
 
 
