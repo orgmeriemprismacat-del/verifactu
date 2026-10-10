@@ -1,5 +1,8 @@
 # WEB — esquemes greenfield
 
+**Promoció futura confirmada:** origen `web_pre` → destí `web`, **només estructura real validada**, sense cap fila de PRE. Exportar i versionar DDL després del postflight; el fitxer actual `web_pre_greenfield_2026-10-10.sql` és **candidat**, no una prova de l'esquema instal·lat. Adaptar explícitament el SQL a `USE web` només quan `web` existeixi i sigui buida. Després, migrar les dades necessàries de `gestio` separadament. [Runbook](../../../documentacio/05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
+
+
 Aquests fitxers són l'opció **recomanada per a BDs noves i buides**. No s'ha executat cap SQL al hosting.
 
 | Destí | Fitxer | Taules |
