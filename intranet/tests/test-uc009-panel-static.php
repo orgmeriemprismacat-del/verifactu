@@ -49,6 +49,8 @@ try {
             "'POST'", 'inc/comprovarSessio.php',
             'SifAuthenticatedActor::fromUser($usuariObject)',
             "['reconcile', 'reconcile_evidence']",
+            "['summary', 'list', 'detail', 'preflight', 'reconcile', 'reconcile_evidence']",
+            "'Unknown AEAT action'",
             'hash_equals($stored, $csrf)',
             'SifInternalAeatClient',
         ],
