@@ -64,6 +64,16 @@ end
 
 **Precaució en desplegaments parcials:** si una futura instal·lació aplica primer la migració 000038 i avança algun journal a `OUTBOX_QUEUED` abans que s'apliqui la 000039 amb els digest, aquests valors poden ser `NULL`. El gate refusarà correctament el claim. Un eventual reprocessament ha de revalidar l'alumne, la secretaria, el payload i la decisió abans de registrar cap digest, i requereix un procediment explícit i auditat; **no fer backfill automàtic**.
 
+### Auditoria 10/10 · correspondència d'email i payload sense camps ocults
+
+**Font legacy revalidada:** `codi-drive/intranet-actual/Intranet.php::sendMsgValidatCurosProfessorNovell()` utilitza `ConnexioWeb` i la consulta `buscarInfoInscripcions`; en les consultes de la BD WEB es fa servir `inscripcions.CORREU`. La lectura `SELECT i.CORREU` del journal correspon a aquest camp del codi, però el **valor, la connexió real i l'unicitat a producció no s'han validat amb MySQL**. `original/` i `codi-drive/` no es modifiquen.
+
+**Defecte de contracte detectat:** abans d'aquest canvi, `NoviceSecretaryDecisionJournalRepository::confirmOutbox()` comprovava camps coneguts però tolerava camps addicionals de `PAYLOAD_JSON`; podia marcar `OUTBOX_QUEUED` malgrat que `NoviceSecretaryOutboxDeliveryGate` posteriorment rebutgés el mateix JSON com a no canònic.
+
+**Correcció només a la PR #390:** `confirmOutbox()` construeix les sis claus exactes segons `NovicePromotionSecretaryNotificationPlan::build()`, ordena els objectes associatius i compara el JSON descodificat de manera estricta. Un `alternate_recipient` o qualsevol camp extra impedeix el checkpoint, sense cap intent d'SMTP. Regressió MySQL `testExtraOrMaliciousOutboxPayloadCannotAdvanceJournal()` incorporada a `NovicePromotionSecretaryJournalRepositoryTest.php` (**9 casos en aquesta classe, no executats**).
+
+**Gate de transport pendent:** la comprovació de hashes al `claim` no resol l'adreça SMTP final en clar. El futur adaptador d'enviament ha de demostrar que l'email real que donarà al proveïdor coincideix amb el `RECIPIENT_HASH` congelat, i que es revisa l'estat del journal. Fins que aquest adaptador existeixi i tingui proves d'enviament simulat, és **NO-GO** afirmar que s'ha eliminat el risc d'enviament a un destinatari canviat o equivocat.
+
 ## Proves, riscos i gates pendents
 
 | Escenari | Prova escrita | Execució acreditada |
