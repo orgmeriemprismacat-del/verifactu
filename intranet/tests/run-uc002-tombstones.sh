@@ -28,3 +28,11 @@ for name in \
     echo "PASS $name [$method]: 410 + JSON + no-mutation"
   done
 done
+
+php -l "$root/tests/uc002-modal-cutover-audit.php" >/dev/null
+php -l "$root/tests/test-uc002-modal-cutover-audit.php" >/dev/null
+php "$root/tests/test-uc002-modal-cutover-audit.php"
+
+php -l "$root/tests/uc002-claim-handoff-audit.php" >/dev/null
+php -l "$root/tests/test-uc002-claim-handoff-audit.php" >/dev/null
+php "$root/tests/test-uc002-claim-handoff-audit.php"

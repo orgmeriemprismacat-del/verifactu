@@ -85,7 +85,7 @@ $observacions2 = str_replace("'","''",$_POST['observacions']);
 							$result = mysqli_query ($connexio, "INSERT INTO regal (nomc,nifc,telc,mailc,cpc,adrecac,poblec,data,ccurs,curs,import,desti,dedicatoria,origen,codi,estil,observacions) VALUES ('".$nomc2."','".$_POST['nifc']."',".$_POST['telc'].",'".$_POST['emailc']."','".$_POST['cpc']."','".$adrecac2."','".$poblec2."',CURRENT_DATE,'".$_POST['codicurs']."','".$curs2."',".$_POST['import'].",'".$peraqui2."','".$dedicatoria2."','".$dequi2."','".$_POST['code']."',".$_POST['estil'].",'".$observacions2."')");
 
 
-							$to = "botiga@prisma.cat, gestio@prisma.cat";
+							$to = "gestio@prisma.cat";
 							$toc = $emailc;
 
 $nom = str_replace("\'","'",$_POST['nomc']);
@@ -689,7 +689,7 @@ secretaria@prisma.cat - www.prisma.cat<br>
                         <input type="checkbox" id="ma" name="ma" value="ma" class="textpetit" onclick="ama();" /> <span class="textpetit">Vull escriure la dedicatòria a mà.</span>
 
                         <div class="boto"><input type="button" name="previsualitzar" value="Previsualització" onclick="if (comprovar(<?php echo $contador30; ?>,<?php echo $contador40; ?>,<?php echo $contador60; ?>,<?php echo $contador100; ?>)){ mostrarestil(); location.href='#previsualitzar'; mostra_previ_v1(); document.getElementById('estil').value=1; document.getElementById('versio1').checked = true; } "/></div>
-                        
+
                         <!-- NADAL
                         <div class="boto"><input type="button" name="previsualitzar" value="Previsualització" onclick="if (comprovar(<?php echo $contador30; ?>,<?php echo $contador40; ?>,<?php echo $contador60; ?>,<?php echo $contador100; ?>)){ mostrarestil(); location.href='#previsualitzar'; mostra_previ_v2(); document.getElementById('estil').value=2; document.getElementById('versio2').checked = true; } "/></div>-->
 
@@ -743,7 +743,7 @@ secretaria@prisma.cat - www.prisma.cat<br>
                     <?php // marquem el curs si ve de la info
 
                     if((!empty($_POST['hores_info'])) && (!empty($_POST['codi_info'])))
-					{ 
+					{
 					?>
 						<script language="javascript">
 
@@ -762,7 +762,7 @@ secretaria@prisma.cat - www.prisma.cat<br>
 
 							javascript:mostrar('<?php echo $_POST['hores_info']; ?>_hores');
 							//location.href='#<?php echo $_POST['hores_info']; ?>_hores';
-				
+
 							document.getElementById('numhores').value = <?php echo $_POST['hores_info']; ?>;
 							document.getElementById('import').value = <?php echo $_POST['preu_info']; ?>;
 
@@ -772,19 +772,19 @@ secretaria@prisma.cat - www.prisma.cat<br>
 
 							mostra_form();
 							//location.href = '#formulari';
-							
+
 							titol_curs = "<?php echo $_POST['titol_info']; ?>";
 							document.getElementById('curs').value = titol_curs;
-							
+
 							traspassar_codi('<?php echo $_POST['codi_info'] ?>');
 
 							trobar_curs();
 
 							function trobar_curs()
-							{ 
+							{
 
 								for(n=0;n<fi;n++)
-								{ 
+								{
 									if (document.getElementsByName('seleccio')[n].value == titol_curs)
 									{
 										document.getElementsByName('seleccio')[n].checked = true;

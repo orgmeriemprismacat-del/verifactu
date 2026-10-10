@@ -793,15 +793,15 @@ secretaria@prisma.cat - www.prisma.cat<br>
 
 				$headers  = "MIME-Version: 1.0\r\n";
 				$headers .= "Content-type: text/html; charset=UTF-8\r\n";
-				$headers .= "From: <inscripcions@prisma.cat>\nReply-To: $_POST[email]";
+				$headers .= "From: <inscripcions@formacio.prisma.cat>\nReply-To: $_POST[email]";
 
 				$headers2  = "MIME-Version: 1.0\r\n";
 				$headers2 .= "Content-type: text/html; charset=UTF-8\r\n";
-				$headers2 .= "From: PrisMa <secretaria@prisma.cat>\nReply-To: secretaria@prisma.cat\nBcc: inscripcions@prisma.cat";
+				$headers2 .= "From: PrisMa <secretaria@prisma.cat>\nReply-To: secretaria@prisma.cat\nBcc: inscripcions@formacio.prisma.cat";
 
 				// fi construim el missatge per a l'alumne/a
 
-				mail("inscripcions@prisma.cat", $subject, $message, $headers);
+				mail("inscripcions@formacio.prisma.cat", $subject, $message, $headers);
 
 				$connexio = mysqli_connect('localhost','suport','1324GiRoNa','gestio');
 

@@ -1,0 +1,97 @@
+Order deny,allow
+
+Options +FollowSymlinks
+RewriteEngine on
+
+RewriteRule ^perfil/meu-perfil/ /perfil-info.php
+RewriteRule ^perfil/mostra-perfil/ /perfil-info.php
+RewriteRule ^perfil/edita/ /perfil-edita.php
+RewriteRule ^perfil/configuracio/ /perfil-configuracio.php
+
+RewriteRule ^inici/ /inici.php
+RewriteRule ^home/ /inici.php
+RewriteRule ^home_prova/ /inici_prova.php
+
+RewriteRule ^alumnes/mostrar-alumne-prova/* /alumnes-mostrar-alumne-prova.php
+RewriteRule ^alumnes/mostrar-alumne/* /alumnes-mostrar-alumne.php
+RewriteRule ^alumnes/pagaments/ /alumnes-pagaments.php
+RewriteRule ^alumnes/pagaments-prova/ /alumnes-pagaments-prova.php
+RewriteRule ^alumnes/factura/ /alumnes-factura.php
+RewriteRule ^alumnes/genera-factura-abans-pagar/ /alumnes-genera-factura-abans-pagar.php
+RewriteRule ^alumnes/genera-entitat/ /alumnes-genera-entitat.php
+RewriteRule ^alumnes/validar-descomptes/ /alumnes-validar-descomptes.php
+RewriteRule ^alumnes/ /alumnes.php
+
+RewriteRule ^curs/mostrar-curs/* /curs-mostrar-curs.php
+RewriteRule ^curs/alta-modificar/ /curs-alta-modificar.php
+RewriteRule ^curs/ /curs.php
+
+RewriteRule ^cursos/afegir-edicions/ /cursos-afegir-edicions.php
+RewriteRule ^cursos/ultimes-tasques/fer-informes-fiss /cursos-ultimes-tasques-fer-informes-fiss.php
+RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/ /cursos-ultimes-tasques-fer-informes-educacio.php
+RewriteRule ^cursos/ultimes-tasques/bloquejar-cursos/ /cursos-ultimes-tasques-bloquejar-cursos.php
+RewriteRule ^cursos/ultimes-tasques/curs-superat/ /cursos-ultimes-tasques-curs-superat.php
+RewriteRule ^cursos/fi-cursos/pujar-aules-obertes/ /cursos-fi-cursos-pujar-aules-obertes.php
+RewriteRule ^cursos/fi-cursos/pujar-gtaf/ /cursos-fi-cursos-pujar-gtaf.php
+RewriteRule ^cursos/fi-cursos/correu-comunicat-certificat/ /cursos-fi-cursos-correu-comunicat-certificat.php
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/ /cursos-fi-cursos-curs-superat-no-superat.php
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat-curs-aula/ /cursos-fi-cursos-curs-superat-no-superat-curs-aula.php
+RewriteRule ^cursos/fi-cursos/canviar-forums-debat-simple/ /cursos-fi-cursos-canviar-forums-debat-simple.php
+RewriteRule ^cursos/inici-cursos/generar-fitxer-pujada-alumnes/ /cursos-inici-cursos-pujar-alumnes.php
+RewriteRule ^cursos/previ-inici-cursos/estat-cursos/ /cursos-previ-inici-cursos-estat-cursos.php
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents/ /cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php
+RewriteRule ^cursos/previ-inici-cursos/avisar-inici-cursos-pendents-tots/ /cursos-previ-inici-cursos-avisar-inici-cursos-pendents-tots.php
+RewriteRule ^cursos/previ-inici-cursos/proposta-tutoritzacio/ /cursos-previ-inici-cursos-proposta-tutoritzacio.php
+RewriteRule ^cursos/previ-inici-cursos/duplicats/ /cursos-previ-inici-cursos-duplicats.php
+RewriteRule ^cursos/inici-cursos/comprovar-correus-diferents/ /cursos-inici-cursos-comprovar-correus-diferents.php
+RewriteRule ^cursos/inici-cursos/foto-perfil/ /cursos-inici-cursos-foto-perfil.php
+
+RewriteRule ^cursos/consultar-cursos-mes/ /cursos-consultar-cursos-mes.php
+RewriteRule ^cursos/consultar-edicions-curs/ /cursos-consultar-edicions-curs.php
+RewriteRule ^cursos/cursos-oberts/ /cursos-cursos-oberts.php
+RewriteRule ^cursos/cursos-nous /cursos-nous.php
+RewriteRule ^cursos/consulta-curs-campus/ /cursos-consulta-curs-campus.php
+RewriteRule ^cursos/ /cursos.php
+
+RewriteRule ^tutors/dades/ /tutors-dades.php
+RewriteRule ^tutors/proposta-tutoritzacio/ /tutors-proposta-tutoritzacio.php
+RewriteRule ^tutors/confirmacio-tutoritzacio/ /tutors-confirmacio-tutoritzacio.php
+RewriteRule ^tutors/alta/ /tutors-alta.php
+RewriteRule ^tutors/ /tutors.php
+
+RewriteRule ^facturacio/comprovar-idpags/ /facturacio-comprovar-idpags.php
+RewriteRule ^facturacio/primera-reclamacio/ /facturacio-primera-reclamacio-pagament.php
+RewriteRule ^facturacio/baixes/ /facturacio-baixes-segona-setmana.php
+RewriteRule ^facturacio/recordatori-pagament/ /facturacio-recordatori-pagament-final.php
+RewriteRule ^facturacio/reclamacio-final/ /facturacio-reclamacio-final.php
+RewriteRule ^facturacio/morosos/ /facturacio-control-morosos.php
+
+RewriteRule ^comunicats/obertura-aules/ /comunicat-presentacio-secretaria.php
+RewriteRule ^comunicats/a-punt-comencar/ /comunicat-a-punt-comencar.php
+RewriteRule ^comunicats/servei-atencio/ /comunicat-servei-atencio.php
+RewriteRule ^comunicats/certificat/ /comunicat-certificat.php
+RewriteRule ^comunicats/aules-obertes/ /comunicat-aules-obertes.php
+RewriteRule ^comunicats/tancament-curs/ /comunicat-tancament-curs.php
+RewriteRule ^comunicats/ia/ /comunicat-ia.php
+
+RewriteRule ^campus/ /campus.php
+RewriteRule ^estadistiques/ /estadistiques.php
+RewriteRule ^calendar_meriem/ /calendar.php
+RewriteRule ^marqueting/calendar/ /marqueting-calendar.php
+RewriteRule ^xarxes/calendar/ /xarxes-calendar.php
+RewriteRule ^xarxes/mensual/ /xarxes-mensual.php
+RewriteRule ^mailing/calendar/ /mailing-calendar.php
+RewriteRule ^devolper/calendar/ /devolper-calendar.php
+
+RewriteRule ^dades/nombre-alumnes/ /dades-nombre-alumnes.php
+RewriteRule ^dades/ /dades.php
+
+RewriteRule ^web/trobades-linia/avis-pre-trobada /web-trobades-linia-avis-pre-trobada.php
+RewriteRule ^web/trobades-linia/ /web-trobades-linia.php
+
+RewriteRule ^web/cursos-disponibles/informacio/ /web-cursos-disponibles-informacio.php
+RewriteRule ^web/cursos-disponibles/imatges/ /web-cursos-disponibles-imatges.php
+RewriteRule ^web/sliders/informacio/ /web-sliders-informacio.php
+RewriteRule ^web/sliders/imatges/ /web-sliders-imatges.php
+RewriteRule ^web/cursos-creacio/crea-un-curs/ /web-creacio-curs-nou-curs.php
+RewriteRule ^web/cursos-creacio/imatges/ /web-creacio-curs-imatges.php

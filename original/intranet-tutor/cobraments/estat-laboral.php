@@ -85,7 +85,7 @@ else
 									$message0 = "<p>Bon dia, ".$nom.",</p>
 									<p>T'informem que hem rebut correctament el <em>Certificat d'estar al corrent en les obligacions de la Seguretat Social</em>.</p>
 									<p>Recorda que l'espai «NOTIFICACIÓ ESTAT LABORAL» només t'apareixerà a la teva Intranet cada sis mesos, a principis de gener i a principis de juliol. Un cop hagis enviat el document acreditatiu que verifiqui el teu estat laboral, aquesta pestanya es tornarà a ocultar fins al proper període descrit.</p>
-									<p>T'agrairem que ens comuniquis directament a facturacio@prisma.cat les modificacions que es produeixin fora d'aquestes dates. </p>
+									<p>T'agrairem que ens comuniquis directament a facturacio@formacio.prisma.cat les modificacions que es produeixin fora d'aquestes dates. </p>
 									<p>Gràcies per la teva col·laboració, i quedem a la teva disposició per a qualsevol dubte o consulta.</p>
 									<p>Equip PrisMa</p>";
 									// fi correu confirmació
@@ -95,7 +95,7 @@ else
 									$sCabeceraTexto = "";
 									$sAdjuntos = "";
 
-									$to = "facturacio@prisma.cat, gestio@prisma.cat, suport@prisma.cat";
+									$to = "facturacio@formacio.prisma.cat, gestio@prisma.cat, suport@prisma.cat";
 									// $to = "meriem.prisma.cat@gmail.com";
 
 									$subject = "Estat laboral - ".$nom." ".$cognoms;

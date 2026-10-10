@@ -54,3 +54,23 @@ bash intranet/tests/run-uc001-boundary.sh
 ## Tercer bloc preparatori: UC-001 — CSRF de sessió (encara sense endpoints)
 
 `IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 17/17 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
+
+## UC-001 · Enduriment posterior del guard SIF (lot 6, 09/10)
+
+`SifLegacyInvoiceMutationGuard` **ja no és un bypass silenciós** quan `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` no està activada: `assertLegacyMutationAllowed`, `assertLegacyEnrollmentAllowed` i `assertLegacyRelationAllowed` retornen error **503**. Si la protecció està activada però UC-007 no, també 503; si SIF demostra cobertura, 409. És un canvi del **codi preparat**, no dels servidors desplegats. `test-uc001-sif-boundary.php` actualitzat: **28/28 casos locals PHP 8.4.24 amb client stub**, SHA PHP exactes comprovats, sense HTTP ni MySQL. El canvi altera intencionadament la semàntica de la flag 0 per a futurs consumidors: revisar regressions UC-002/005/007 abans de cutover. [Detall, UML i limitacions](../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
+
+## UC-001 · Lot 7: resposta de cerca SIF incompleta no autoritza mutació
+
+El guard compartit ara requereix els quatre camps reals `ok`, `results`, `count`, `has_more` després de rebre HTTP 2xx: `count` enter igual al nombre de resultats i `has_more` booleà explícit. La manca de metadades o inconsistències provoca 503; una factura coberta continua en 409. El test `test-uc001-sif-boundary.php` incorpora 10 casos dirigits nous i actualitza les fixtures de cobertura. **Encara no s'ha executat en aquest lot la suite completa ni s'ha desplegat**; la consulta per si sola no fa transaccional el writer llegat. [Dossier 10](../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md).
+
+## UC-001 · Lot 8: retirada preparada dels dos AJAX de factura, sense deploy
+
+`ajax/alumnes/guardarDadesFactura_Factures.php` i `ajax/alumnes/anularFactura_Factures.php` són **noves versions 410** que no inclouen `Intranet.php`, no contacten MySQL/SIF i no executen cap writer. La protecció bloqueja l'operació obsoleta si els fitxers substitueixen les rutes realment; **NO s'han desplegat ni s'ha substituït el consumidor**. Contracte `ok=false`, `error_code=LEGACY_INVOICE_MUTATION_RETIRED`, `action`, `mutation_performed=false`. Tests `bash intranet/tests/run-uc001-legacy-tombstones.sh` amb **6/6 PASS en PHP CLI local** (GET/POST/PUT cadascun), SHA Git comprovats; no HTTP real ni MySQL.
+
+**PROHIBIT DESPLEGAR EL LOT AÏLLAT:** les crides residuals dels JS d'`alumnes-factura.php` i `alumnes-mostrar-alumne.php`, el flux de rectificació UC-005/UC-074 i consultes UC-007 necessiten tall coordinat. El 410 pot impedir accions operatives legítimes si no s'ha habilitat el nou flux. [Dossier/porta d'acceptació](../documentacio/04-casos-us/UC-001/11-tall-endpoints-legacy-http410-2026-10-09.md). Es confirma ara `original/intranet/Intranet.php` existent (blob `1d7ff...`), sense modificar-lo.
+
+## UC-001 · Lot 9: bloqueig verificable dels consumidors JS encara llegats
+
+`intranet/tests/Uc001LegacyConsumerCutoverGate.php` i `check-uc001-consumer-cutover.php` inspeccionen originals, JS desenvolupats, pàgina i dos tombstones del lot 8 sense fer cap mutació. El CLI, executat en un **checkout complet**, retorna JSON (camins/SHA/línies) i exit **2** si observa residus, **3** si està estàticament net però exigeix E2E. No pot retornar exit 0. `test-uc001-consumer-cutover-gate.php` està al runner UC-001: **22/22 PASS locals PHP 8.4.24**, blobs verificats.
+
+Segons blobs Git reals, el JS desenvolupat encara conté la crida a l'endpoint d'anul·lació a :1053, el modal residual a :1029 i un missatge d'èxit antic a :1067. **No promoure el fitxer complet de `codi-drive/`** ni desplegar els tombstones del lot 8 sense adaptar la interfície, provar UC-005/007 i preparar el tractament de factures històriques. [Dossier lot 9](../documentacio/04-casos-us/UC-001/12-consumidors-js-gate-no-go-2026-10-09.md).

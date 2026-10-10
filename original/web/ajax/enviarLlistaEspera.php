@@ -61,7 +61,7 @@ try {
 		$correuReplyHead = $apartats[1][1];
 		
 		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
 		
 		$prisma = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -75,7 +75,7 @@ try {
 										$subjectMailInsc, $msgInsc);
 		
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
 		
 		$prisma = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
