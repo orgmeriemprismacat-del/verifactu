@@ -43,6 +43,7 @@ Aquest document funciona com a document mare. La documentacio detallada es repar
 - `../05-governanca-operacio/23-annex-captures-pantalla.md`: captures finals documentades.
 - `../05-governanca-operacio/24-diccionari-camps-i-valors.md`: camps, estats i valors controlats.
 - `../01-compliment-aeat/documentacio-sif-aeat.md`: document tecnic/organitzatiu del SIF per compliment AEAT.
+- `../01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md`: política fiscal acreditada dels cursos PrisMa (`EXEMPT + E1`) i contracte de mapping/snapshot.
 - `../01-compliment-aeat/declaracio-responsable-sif-prisma.md`: esborrany de declaracio responsable.
 
 ## 0.1. Nota de lectura per a persones externes
