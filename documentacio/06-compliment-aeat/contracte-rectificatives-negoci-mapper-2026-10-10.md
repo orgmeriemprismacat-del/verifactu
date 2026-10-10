@@ -49,11 +49,32 @@ La [matriu de 94 variants de negoci](matriu-prisma-casos-reals-variants-postemis
 
 ## 5. Límits d'abast que no s'han d'amagar
 
-- La implementació existent de `ManualRectificationPayloadBuilder` és **mono-línia** i rebutja originals amb múltiples `DetalleDesglose`. El missatge «normalized rectification lines are required» és una exigència de disseny, **no** una funcionalitat ja implementada.
+- El `main` de referència disposa d'un `ManualRectificationPayloadBuilder` **mono-línia**. Aquesta branca de PR incorpora **una ruta explícita i limitada** `fiscal_lines[]` amb `fiscal` concordant, identificador `reference` i alta original AEAT immutable. Només s'admeten `EXEMPT + E1-E8` i línies gravades classificades `GENERAL/TAXABLE/SUBJECT/VAT + S1/S2`; no s'accepta `aeat_fields` ni `aeat_desglose` del client. Això no equival a orquestrar automàticament els participants, packs o grups.
 - `type=R1` per defecte és una decisió insegura en qualsevol flux que no passi per la classificació UC-074; requereix bloqueig/consum de decisió estricte abans d'habilitar totes les superfícies d'emissió.
 - La substitució amb total final zero segueix bloquejada, incloses correccions només de dades que no puguin expressar-se amb valor facial no zero segons la política.
 - La política `EXEMPT + E1` acreditada té reforços pendents a la PR [#501](https://github.com/orgmeriemprismacat-del/verifactu/pull/501), i l'exclusió operativa R2/R5 a la PR [#510](https://github.com/orgmeriemprismacat-del/verifactu/pull/510).
 - No eliminar ni reubicar fonts `codi-drive/`/originals fins que l'auditoria de cada UC hagi identificat consumidors reals i migració de rutes.
+
+## 5.1. Contracte opt-in `fiscal_lines` (branca #526; PENDENT de validació runtime)
+
+Només la via explícita del constructor manual/UC-005, amb `fiscal` i `fiscal_lines` i un registre alta original immutable recuperat del servidor. **No** deduir línies de `amount` ni confiar en un desglose AEAT aportat pel navegador.
+
+| Camp | Condició |
+| --- | --- |
+| `reference` | Identificador idempotent únic d'aquesta correcció |
+| `fiscal` | Total d'import base, base, quota i import final amb precisió 2 decimals |
+| `fiscal_lines[]` | De 1 a 100 línies amb concepte, base, quota, import i classificació fiscal explícita |
+| `tax_code` / `tax_regime_key` | Clau de dos dígits a cada línia; mai inferida a partir de la fiscalitat d'una altra línia |
+| `EXEMPT` | `exemption_reason=E1..E8`, `iva_pct=0`, `iva_import=0` |
+| `GENERAL/TAXABLE/SUBJECT/VAT` | `tax_qualification=S1/S2` explícita, sense causa d'exempció |
+| Totals | Suma exacta de totes les línies = `fiscal.import_base/taxable_base/iva_import/total`; `base+iva=total` en cada línia |
+| Capçalera amb classificacions diferents | `iva_regim=MIXED`, `iva_pct=0.00` com a marcador **intern**, sense `exemption_reason` de capçalera |
+
+En una capçalera `MIXED`, `IVA_PCT=0.00` no significa que no existeixi IVA: els impostos són per línia. L'AEAT rep la classificació dels `DetalleDesglose`; la capa PDF, els reports i qualsevol exportació no poden presentar el marcador de capçalera com a tipus fiscal global efectiu. **Aquesta verificació documental/PDF encara no està acreditada**.
+
+Les línies utilitzen import net corregit (descompte ja incorporat); no s'admeten imports amb més de dos decimals, causes implícites o camps desconeguts. No hi ha tractament per `NOT_SUBJECT/N1/N2` fins acreditar persistència i mapper específics. `source_type/source_id` continuen relacionant les línies amb la factura original: manca el vincle fiable **per inscripció/participant i línia d'origen** per als perfils de pack/grup.
+
+Aquest nou contracte disposa de proves unitàries i fixture MySQL proposades, però no s'ha executat encara una prova runtime positiva. No habilitar `fiscal_lines` a la UI fins validar UC-074, permisos, documentació fiscal, control d'identitat i el read-model del PDF.
 
 ## 6. Evidències i portes de tancament
 
