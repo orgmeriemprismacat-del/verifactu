@@ -14,7 +14,12 @@ final class Uc001InvoicePageCutoverGate
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',
         'SIF_UC007_QUERY_ENABLED',
-        'SIF_UC005_RECTIFICATION_UI_ENABLED',
+    ];
+
+    private const RECTIFICATION_FLAG = 'SIF_UC005_RECTIFICATION_UI_ENABLED';
+
+    // UC-005 is an OPTIONAL capability, not a prerequisite to UC-007 reading.
+    private const RECTIFICATION_FILES = [
     ];
 
     private const REQUIRED_FILES = [
@@ -63,13 +68,25 @@ final class Uc001InvoicePageCutoverGate
             $enabled[$name] = ($settings[$name] ?? null) === '1';
         }
 
+        $rectificationFlag = (string) ($settings[self::RECTIFICATION_FLAG] ?? '');
+        // '0' and absent/empty disable rectification. Reject ambiguous values
+        // (notably 'true', which the legacy API may interpret as enabled).
+        $rectificationFlagValid = in_array($rectificationFlag, ['', '0', '1'], true);
+        $rectificationEnabled = $rectificationFlag === '1';
+        $enabled[self::RECTIFICATION_FLAG] = $rectificationEnabled;
+
         $approvedBlob = trim((string) ($settings['SIF_UC001_APPROVED_JS_BLOB'] ?? ''));
         $approved = hash_equals(self::INVOICE_JS_BLOB, $approvedBlob);
         $missing = [];
         $observedBlobs = [];
         $mismatched = [];
 
-        foreach (self::REQUIRED_FILES as $relative) {
+        $requiredFiles = self::REQUIRED_FILES;
+        if ($rectificationEnabled) {
+            $requiredFiles = array_merge($requiredFiles, self::RECTIFICATION_FILES);
+        }
+
+        foreach ($requiredFiles as $relative) {
             $path = $root . '/' . $relative;
             if (!is_file($path) || !is_readable($path) || filesize($path) < 1) {
                 $missing[] = $relative;
@@ -93,7 +110,15 @@ final class Uc001InvoicePageCutoverGate
 
         sort($missing);
         sort($mismatched);
-        $ready = !in_array(false, $enabled, true)
+        $requiredFlagsEnabled = true;
+        foreach (self::REQUIRED_FLAGS as $name) {
+            if (!$enabled[$name]) {
+                $requiredFlagsEnabled = false;
+            }
+        }
+
+        $ready = $requiredFlagsEnabled
+            && $rectificationFlagValid
             && $approved
             && $missing === []
             && $mismatched === [];
@@ -103,12 +128,15 @@ final class Uc001InvoicePageCutoverGate
             'ready_for_authenticated_runtime' => $ready,
             'safe_to_deploy' => false,
             'flags_enabled' => $enabled,
+            'rectification_enabled' => $rectificationEnabled,
+            'rectification_flag_valid' => $rectificationFlagValid,
+            'required_file_count' => count($requiredFiles),
             'approved_js_blob' => $approved,
             'missing_files' => $missing,
             'mismatched_blobs' => $mismatched,
             'observed_blobs' => $observedBlobs,
             'expected_blobs' => self::PINNED_BLOBS,
-            'limits' => 'Static prerequisites only; no authentication, browser, server routing, MySQL, SIF, PREPROD or deploy evidence',
+            'limits' => 'Static prerequisites only; UC-005 optional for UC-007 reading; no authentication, browser, server routing, MySQL, SIF, PREPROD or deploy evidence',
         ];
     }
 
@@ -116,7 +144,7 @@ final class Uc001InvoicePageCutoverGate
     public static function environment(): array
     {
         $settings = [];
-        foreach ([...self::REQUIRED_FLAGS, 'SIF_UC001_APPROVED_JS_BLOB'] as $name) {
+        foreach ([...self::REQUIRED_FLAGS, self::RECTIFICATION_FLAG, 'SIF_UC001_APPROVED_JS_BLOB'] as $name) {
             $value = getenv($name);
             $settings[$name] = is_string($value) ? $value : '';
         }
