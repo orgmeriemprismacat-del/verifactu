@@ -56,8 +56,20 @@ try {
         (string) ($internalApi['payment_signed_path'] ?? '/api/payments/register.php')
     );
 
+    // Persist rejections independently of a payment transaction. Never store raw
+    // request bodies, bank data or other sensitive payload fields in audit events.
+    $rejected = static function (string $action, string $reason, array $safePayload = []) use ($db, $config, $actor): void {
+        $context = (new PaymentAuditContextFactory())->build(
+            $config, $actor, $safePayload, $action, 'SIF_API', $reason
+        );
+        (new PaymentActionEventRepository(new UuidGenerator()))->append($db, array_merge($context, [
+            'result' => 'REJECTED', 'is_terminal' => true, 'error_code' => $reason,
+        ]));
+    };
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
+        $rejected('VALIDATION_REJECTED', 'INVALID_JSON');
         throw SifException::validation('Invalid JSON');
     }
 
@@ -70,6 +82,7 @@ try {
         (array) ($config['payments']['write_roles'] ?? [])
     )));
     if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+        $rejected('ACCESS_DENIED', 'UC002_ACCESS_DENIED');
         throw SifException::forbidden('Payment registration role is not authorized');
     }
 
@@ -79,9 +92,11 @@ try {
     $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
     $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
     if ($method === 'REDSYS' || in_array($channel, ['TPV', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
+        $rejected('VALIDATION_REJECTED', 'UC002_RECONCILIATION_ROUTE_REQUIRED');
         throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
     }
     if ($method === 'COMPENSACIO' || ($movement !== '' && $movement !== 'CHARGE')) {
+        $rejected('VALIDATION_REJECTED', 'UC002_MOVEMENT_ROUTE_REQUIRED');
         throw SifException::conflict('Non-charge economic movements require their dedicated flow');
     }
     foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
@@ -90,15 +105,18 @@ try {
         }
         $type = strtoupper(trim((string) ($allocation['allocation_type'] ?? '')));
         if (in_array($type, ['CREDIT_COMPENSATION', 'CLAIM_PAYMENT'], true)) {
+            $rejected('VALIDATION_REJECTED', 'UC002_SPECIAL_ROUTE_REQUIRED');
             throw SifException::conflict('Compensations and claim payments require their dedicated flow');
         }
     }
     if ($channel === 'INTRANET' && $method === 'TRANSFERENCIA'
         && trim((string) ($payload['bank'] ?? '')) === '') {
+        $rejected('VALIDATION_REJECTED', 'UC002_TRANSFER_BANK_REQUIRED');
         throw SifException::validation('Intranet transfer payments require bank metadata');
     }
     if ($channel === 'INTRANET' && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
         && trim((string) ($payload['reference'] ?? '')) === '') {
+        $rejected('VALIDATION_REJECTED', 'UC002_EXTERNAL_RECEIPT_REQUIRED');
         throw SifException::validation('Intranet manual payments require a stable external reference');
     }
 
