@@ -1,11 +1,14 @@
 # INTRANET — esquemes greenfield
 
+**Correcció SQL #1253 (10/10/2026):** col·lacions de taula corregides a `utf8mb4_unicode_ci`; `apartats_` i `calendari_moduls` estan excloses d'INTRANET per indicació de la responsable. **Descarta el ZIP anterior.**
+
+
 Opció **recomanada per a BDs noves i buides**:
 
 | Destí | Fitxer | Taules |
 | --- | --- | ---: |
-| `intra_dev` | [`intra_dev_greenfield_2026-10-10.sql`](intra_dev_greenfield_2026-10-10.sql) | 17 |
-| `intra_pre` | [`intra_pre_greenfield_2026-10-10.sql`](intra_pre_greenfield_2026-10-10.sql) | 17 |
+| `intra_dev` | [`intra_dev_greenfield_2026-10-10.sql`](intra_dev_greenfield_2026-10-10.sql) | 15 |
+| `intra_pre` | [`intra_pre_greenfield_2026-10-10.sql`](intra_pre_greenfield_2026-10-10.sql) | 15 |
 
 Base estructural: `intranet_prisma` de producció (14 taules MyISAM). Proposta nova: InnoDB + UTF8MB4 i quatre índexs de lectura. Taules noves `intra_user_role`, `intra_role_permission` i `intra_sif_action_journal`: incorporen FK **només entre taules de la intranet** i no hi ha dades, permisos ni workers activats.
 

@@ -1,6 +1,6 @@
 {
   "date": "2026-10-10",
-  "status": "STATIC_VALIDATED_NOT_DEPLOYED",
+  "status": "STATIC_VALIDATED_CORRECTED_COLLATIONS_NOT_DEPLOYED",
   "source": {
     "web": "gestio (1).sql",
     "intranet": "intranet_prisma (2).sql",
@@ -12,48 +12,62 @@
     {
       "database": "web_dev",
       "path": "web/database/schema-next/web_dev_greenfield_2026-10-10.sql",
-      "tables": 82,
-      "original_legacy_tables": 80,
+      "tables": 81,
+      "original_legacy_tables": 79,
       "added": [
         "web_sif_integration_outbox",
         "web_sif_resource_link"
       ],
-      "blob_sha": "70d8babb21efd0c188e1ad60ee1024d0cf942b19"
+      "blob_sha": "1268df21ce052bd17ee21cf10786d45a0f9bceab",
+      "removed_legacy_tables": [
+        "calendari_moduls"
+      ]
     },
     {
       "database": "web_pre",
       "path": "web/database/schema-next/web_pre_greenfield_2026-10-10.sql",
-      "tables": 82,
-      "original_legacy_tables": 80,
+      "tables": 81,
+      "original_legacy_tables": 79,
       "added": [
         "web_sif_integration_outbox",
         "web_sif_resource_link"
       ],
-      "blob_sha": "8df48e2a54faa1b0d86314ba2eb28004f749a75c"
+      "blob_sha": "2d4ca3d589f2c63f920eb011cd30d68c9d4c7cf2",
+      "removed_legacy_tables": [
+        "calendari_moduls"
+      ]
     },
     {
       "database": "intra_dev",
       "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
-      "tables": 17,
-      "original_legacy_tables": 14,
+      "tables": 15,
+      "original_legacy_tables": 12,
       "added": [
         "intra_user_role",
         "intra_role_permission",
         "intra_sif_action_journal"
       ],
-      "blob_sha": "9bde564bee9bfa7a7acd31ea4045bf821d4201a1"
+      "blob_sha": "0e3989b218c1e75e9194240044955ba87efc63ce",
+      "removed_legacy_tables": [
+        "apartats_",
+        "calendari_moduls"
+      ]
     },
     {
       "database": "intra_pre",
       "path": "intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql",
-      "tables": 17,
-      "original_legacy_tables": 14,
+      "tables": 15,
+      "original_legacy_tables": 12,
       "added": [
         "intra_user_role",
         "intra_role_permission",
         "intra_sif_action_journal"
       ],
-      "blob_sha": "24e15d9067b6c6b79d42a809ac4137cdecab4e3b"
+      "blob_sha": "5f62f7a38909c99765cc3b655c7c720c8a5ccd60",
+      "removed_legacy_tables": [
+        "apartats_",
+        "calendari_moduls"
+      ]
     }
   ],
   "caveats": [
@@ -76,5 +90,13 @@
     "sequence": "Promote confirmed schema first, then import selected production data from gestio separately",
     "forbidden": "Never import PRE data or restore full PRE over populated WEB PROD",
     "checksum_status": "PENDING_VALIDATED_PRE_EXPORT"
+  },
+  "corrective_action_2026_10_10": {
+    "previous_package": "PRISMA_DEV_web_intranet_SQL_2026-10-10.zip",
+    "issue": "MySQL #1253 from DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci",
+    "fix": "Replace all incompatible table-level collations, omit unused apartats_ and calendari_moduls",
+    "scope": "Four greenfield DEV/PRE scripts",
+    "previous_package_invalid": true,
+    "partial_import_procedure": "Stop; inspect exact partial state, never blindly re-run DDL"
   }
 }

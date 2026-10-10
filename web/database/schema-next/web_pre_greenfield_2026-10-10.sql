@@ -46,7 +46,7 @@ CREATE TABLE `acredit_cdd` (
   `NOM_CURT` varchar(2) COLLATE utf8mb4_unicode_ci NOT NULL,
   `COMENTARI` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -61,7 +61,7 @@ CREATE TABLE `amigable` (
   `URL` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `TARGET` varchar(6) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '_self',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -76,7 +76,7 @@ CREATE TABLE `aobservacions` (
   `data` date NOT NULL,
   `qui` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
   `VISIBLE` tinyint(1) NOT NULL DEFAULT '1'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -92,7 +92,7 @@ CREATE TABLE `articles` (
   `URL_ARTICLE` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ALT` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `TITLE_URL` varchar(90) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -117,7 +117,7 @@ CREATE TABLE `aula` (
   `AVISAR_TUTOR` int NOT NULL DEFAULT '0',
   `ID_MOODLE` int DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -133,7 +133,7 @@ CREATE TABLE `bestretes` (
   `QUANTITAT` decimal(10,2) DEFAULT '0.00',
   `DATA_PAG` datetime DEFAULT NULL,
   `PAGAT` decimal(10,2) DEFAULT '0.00'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -146,23 +146,14 @@ CREATE TABLE `calendaris` (
   `codi` varchar(15) COLLATE utf8mb4_unicode_ci NOT NULL,
   `text` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `data` date NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
 
-CREATE TABLE `calendari_moduls` (
-  `id` int NOT NULL,
-  `ID_CURS` varchar(15) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `M2` date NOT NULL,
-  `M3` date NOT NULL,
-  `M4` date DEFAULT NULL,
-  `M5` date DEFAULT NULL,
-  `M6` date DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
 
 -- --------------------------------------------------------
 
@@ -173,7 +164,7 @@ CREATE TABLE `calendari_moduls` (
 CREATE TABLE `canonica` (
   `ID` int NOT NULL,
   `LINK` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'https://www.prisma.cat'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -198,7 +189,7 @@ CREATE TABLE `cobraments` (
   `BESTRETA` int NOT NULL DEFAULT '0',
   `APAGAR_REAL` decimal(10,2) NOT NULL DEFAULT '0.00',
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -211,7 +202,7 @@ CREATE TABLE `codis_errors_web` (
   `CODI` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
   `NOM_ERROR` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORIGEN_ERROR` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -241,7 +232,7 @@ CREATE TABLE `collaboradors` (
   `OBS_COBRAMENT` text COLLATE utf8mb4_unicode_ci,
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci,
   `ID_URL` int DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -262,7 +253,7 @@ CREATE TABLE `contacte` (
   `MAPA` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `ESTAT` tinyint(1) NOT NULL DEFAULT '0',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -274,7 +265,7 @@ CREATE TABLE `contingut` (
   `ID` int NOT NULL,
   `CONTINGUT` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -306,7 +297,7 @@ CREATE TABLE `curs` (
   `PUBLIC` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1: indica que s''ha de veure a la web, altrament, 0',
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -317,7 +308,7 @@ CREATE TABLE `curs` (
 CREATE TABLE `cursives` (
   `ID` int NOT NULL,
   `PARAULA` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci COMMENT='Paraules en cursiva';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Paraules en cursiva';
 
 -- --------------------------------------------------------
 
@@ -360,7 +351,7 @@ CREATE TABLE `cursos` (
   `pagat` varchar(1) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'N',
   `antibug` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -376,7 +367,7 @@ CREATE TABLE `dates_cobraments` (
   `3T` date DEFAULT NULL COMMENT '3T ANY1',
   `4T` date DEFAULT NULL COMMENT '4T ANY1',
   `curs_escolar` varchar(9) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'ANY1/ANY2'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -399,7 +390,7 @@ CREATE TABLE `descomptes` (
   `ORDRE` int NOT NULL,
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Data inclosa',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'Data inclosa'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -418,7 +409,7 @@ CREATE TABLE `descomptes_grup` (
   `ORDRE` int NOT NULL,
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Data inclosa',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'Data inclosa'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -432,7 +423,7 @@ CREATE TABLE `estat` (
   `SITUACIO` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `DATA` date NOT NULL,
   `observacions` varchar(254) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -447,7 +438,7 @@ CREATE TABLE `events` (
   `DATAF` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'L''últim dia en què apareixerà a la web',
   `ESTAT` tinyint NOT NULL DEFAULT '1',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -466,7 +457,7 @@ CREATE TABLE `facts_rels` (
   `OBS` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `ESTAT` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'no_generada' COMMENT 'no_generada ->  quan la factura no ha estat generada\r\ngenerada -> quan ha estat generada pero no amb verifactu\r\nverifactu -> generada amb verifactu',
   `E_FACT` tinyint(1) NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -499,7 +490,7 @@ CREATE TABLE `factures` (
   `hores` int NOT NULL,
   `observacions` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `E_FACT` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Si és 1, es tracta d''una factura electrònica'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -515,7 +506,7 @@ CREATE TABLE `faq` (
   `PREGUNTA` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `RESPOSTA` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORDRE` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -530,7 +521,7 @@ CREATE TABLE `festius_dates` (
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `DATAF` timestamp NULL DEFAULT NULL,
   `ID_FESTIU` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -542,7 +533,7 @@ CREATE TABLE `festius_text` (
   `ID` int NOT NULL,
   `ATENCIO` text COLLATE utf8mb4_unicode_ci,
   `AGENDA` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -562,7 +553,7 @@ CREATE TABLE `filtres` (
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `DATAF` timestamp NULL DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -578,7 +569,7 @@ CREATE TABLE `gtafs_subv` (
   `AULA` char(1) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'A',
   `GTAF` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -594,7 +585,7 @@ CREATE TABLE `head` (
   `ID_URL` int NOT NULL,
   `ID_CANONICA` int DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -617,7 +608,7 @@ CREATE TABLE `honoraris` (
   `DBAIXA` varchar(7) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -630,7 +621,7 @@ CREATE TABLE `imatges` (
   `ALT` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `URL` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `VERSIO` varchar(4) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '1.0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -662,7 +653,7 @@ CREATE TABLE `informacio` (
   `CURS_ORIG` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '	Només s''omple en el cas dels reptes. Es posa el curs original del repte',
   `ID_PERFILS_PENDENT` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Ens indica els ID dels perfils que cal posar com a pendent en el bloc del curs a la web separats per |. Si seguim tenint els mateixos perfils que l''any passat no cal fer res, però si deixem de tenir acreditacions de perfil, cal eliminar-los',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -686,7 +677,7 @@ CREATE TABLE `informe_tutor` (
   `valoracions` text COLLATE utf8mb4_unicode_ci,
   `millores` text COLLATE utf8mb4_unicode_ci,
   `comentaris` text COLLATE utf8mb4_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -719,7 +710,7 @@ CREATE TABLE `info_pack` (
   `ETIQ_PERFIL` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Hores de perfil reconegudes _ ID_PERFIL del perfil que reconeig separats per | si acredita + d''un perfil',
   `ETIQ_CDD` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -742,7 +733,7 @@ CREATE TABLE `info_taller` (
   `ESTAT` tinyint NOT NULL DEFAULT '1',
   `ANTIBUG` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `LLOC2` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -801,7 +792,7 @@ CREATE TABLE `inscripcions` (
   `antibug` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `correu_info_certificat` int NOT NULL DEFAULT '0',
   `CONEGUT` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -825,7 +816,7 @@ CREATE TABLE `inscripcions_reptes` (
   `USUARI_MDL` int NOT NULL,
   `ORIGINAL` varchar(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -842,7 +833,7 @@ CREATE TABLE `intranet` (
   `descripcio` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user` varchar(15) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `altres` text COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -888,7 +879,7 @@ CREATE TABLE `jornades` (
   `DATA_BLOQUEIG` date DEFAULT NULL,
   `DATA_VALORACIO` text COLLATE utf8mb4_unicode_ci,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -903,7 +894,7 @@ CREATE TABLE `keywords` (
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `DATAF` timestamp NULL DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -916,7 +907,7 @@ CREATE TABLE `mailing` (
   `nom` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `mail` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `usuari` int DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -927,7 +918,7 @@ CREATE TABLE `mailing` (
 CREATE TABLE `mailing_centres` (
   `id` int NOT NULL,
   `mail` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -941,7 +932,7 @@ CREATE TABLE `mailing_trobades` (
   `EMAIL` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ENVIAT` datetime DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -954,7 +945,7 @@ CREATE TABLE `mesos` (
   `nom` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `num` varchar(2) COLLATE utf8mb4_unicode_ci NOT NULL,
   `minusc` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -967,7 +958,7 @@ CREATE TABLE `meta` (
   `TITLE` varchar(135) COLLATE utf8mb4_unicode_ci NOT NULL,
   `AUTHOR` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL,
   `DESCRIPCIO` varchar(155) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -983,7 +974,7 @@ CREATE TABLE `model_calendaris` (
   `dimarts` int NOT NULL,
   `dimecres` int NOT NULL,
   `tasca` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -997,7 +988,7 @@ CREATE TABLE `nivells` (
   `NOM` varchar(25) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORDRE` int NOT NULL,
   `NOM_INFO` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1015,7 +1006,7 @@ CREATE TABLE `og` (
   `ID_URL` int NOT NULL,
   `ID_IMG` int NOT NULL,
   `VIDEO` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1030,7 +1021,7 @@ CREATE TABLE `packs` (
   `ESTAT` tinyint NOT NULL DEFAULT '0',
   `PUBLIC` tinyint NOT NULL DEFAULT '1',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1047,7 +1038,7 @@ CREATE TABLE `pagina` (
   `ID_IMG` int DEFAULT NULL,
   `TITOL` varchar(70) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1062,7 +1053,7 @@ CREATE TABLE `params` (
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'inclòs',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'inclòs',
   `COMENTARIS` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1078,7 +1069,7 @@ CREATE TABLE `perfils` (
   `curs_escolar` varchar(9) COLLATE utf8mb4_unicode_ci NOT NULL,
   `perfil` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ID_PERFIL` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1092,7 +1083,7 @@ CREATE TABLE `perfils_list` (
   `NDEPT` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
   `NCURT` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `NHORES` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1123,7 +1114,7 @@ CREATE TABLE `personal` (
   `OBSERVACIONS` text COLLATE utf8mb4_unicode_ci,
   `ID_URL` int DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1136,7 +1127,7 @@ CREATE TABLE `poblacions` (
   `POBLE` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `CP` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1152,7 +1143,7 @@ CREATE TABLE `poblacions_antic` (
   `codi_postal` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `latitud` decimal(9,6) DEFAULT NULL,
   `longitud` decimal(9,6) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1165,7 +1156,7 @@ CREATE TABLE `poblacions_validar` (
   `POBLE` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `CP` varchar(5) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1179,7 +1170,7 @@ CREATE TABLE `preu` (
   `DATAI` timestamp NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Data inclosa',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'Data inclosa',
   `COMENTARIS` text COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1203,7 +1194,7 @@ CREATE TABLE `promocions` (
   `DATAF` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `COMENTARI` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci COMMENT='codis de promocions únics per les persones';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='codis de promocions únics per les persones';
 
 -- --------------------------------------------------------
 
@@ -1216,7 +1207,7 @@ CREATE TABLE `provincies` (
   `provincia` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `provincia_min` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `provincia_3CHAR` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1229,7 +1220,7 @@ CREATE TABLE `recent_titulat` (
   `ID_INSC` int NOT NULL,
   `VALIDAT` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Si el titol està validat: 0 (NO VALIDAT), 1 (VALIDAT I VÀLID), 2 (VALIDAT I NO VÀLID)',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1259,7 +1250,7 @@ CREATE TABLE `regal` (
   `FACT_REL` int DEFAULT '0',
   `USAT` int DEFAULT '0',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1272,7 +1263,7 @@ CREATE TABLE `rel_cuho` (
   `id_cuho` int NOT NULL,
   `id_hono` int NOT NULL,
   `ACTIU` int NOT NULL DEFAULT '1'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1292,7 +1283,7 @@ CREATE TABLE `reptes` (
   `ID_URL` int DEFAULT NULL,
   `CURS_ORIG` varchar(5) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'El curs original del repte',
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1308,7 +1299,7 @@ CREATE TABLE `reptes_enquestes` (
   `OPINIO` longtext COLLATE utf8mb4_unicode_ci,
   `DATA` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1328,7 +1319,7 @@ CREATE TABLE `respGrups` (
   `POBLACIO` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `IDPAG` int NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1349,7 +1340,7 @@ CREATE TABLE `revisio_tutor` (
   `INC_MEDIATECA` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `INC_BIBLIO` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `INC_ALTRES` text COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1366,7 +1357,7 @@ CREATE TABLE `sessions_sincrones` (
   `DATA_SESSIO` date NOT NULL,
   `ESTAT` int NOT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1381,7 +1372,7 @@ CREATE TABLE `sinonims` (
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `DATAF` timestamp NULL DEFAULT NULL,
   `ANTIGUB` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1403,7 +1394,7 @@ CREATE TABLE `slider` (
   `ORDRE` int NOT NULL,
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `DATAF` timestamp NULL DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1417,7 +1408,7 @@ CREATE TABLE `sortejos` (
   `CODI_PARTICIPACIO` varchar(25) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `DATA` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `NOM` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1430,7 +1421,7 @@ CREATE TABLE `suspesos` (
   `codicurs` varchar(13) COLLATE utf8mb4_unicode_ci NOT NULL,
   `usuari` int NOT NULL,
   `seguiment` text COLLATE utf8mb4_unicode_ci NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1443,7 +1434,7 @@ CREATE TABLE `temes` (
   `NOM` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORDRE` int NOT NULL,
   `ESTAT` tinyint NOT NULL DEFAULT '1'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1457,7 +1448,7 @@ CREATE TABLE `textos` (
   `DESCRIPCIO` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `DATAI` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'inclòs',
   `DATAF` timestamp NULL DEFAULT NULL COMMENT 'inclòs'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1472,7 +1463,7 @@ CREATE TABLE `tramitsDep` (
   `ESTAT` int NOT NULL DEFAULT '1',
   `DESCRIPCIO` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1499,7 +1490,7 @@ CREATE TABLE `trobades` (
   `ESTAT` int NOT NULL DEFAULT '0',
   `MAILING_ENVIAT` tinyint NOT NULL DEFAULT '0',
   `ANTIBUG` timestamp NOT NULL ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1515,7 +1506,7 @@ CREATE TABLE `twitter` (
   `CARD` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `ID_IMG` int NOT NULL,
   `VIDEO` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1530,7 +1521,7 @@ CREATE TABLE `vals` (
   `sollicitud` date DEFAULT NULL,
   `RECORDAT` tinyint(1) NOT NULL DEFAULT '0',
   `data_enviament` date DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -1543,7 +1534,7 @@ CREATE TABLE `videos` (
   `CODI` varchar(11) COLLATE utf8mb4_unicode_ci NOT NULL,
   `DURADA` int NOT NULL,
   `CARATULA` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=latin1_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Índices para tablas volcadas
@@ -1595,10 +1586,8 @@ ALTER TABLE `calendaris`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indices de la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
-ALTER TABLE `calendari_moduls`
-  ADD PRIMARY KEY (`id`);
 
 --
 -- Indices de la tabla `canonica`
@@ -2115,10 +2104,8 @@ ALTER TABLE `calendaris`
   MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT de la tabla `calendari_moduls`
+-- Exclosa del model nou: `calendari_moduls` (sense ús segons responsable)
 --
-ALTER TABLE `calendari_moduls`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `canonica`
@@ -2600,3 +2587,7 @@ CREATE TABLE `web_sif_resource_link` (
     (`SOURCE_KIND`,`SOURCE_ID`,`SIF_RESOURCE_KIND`,`SIF_RESOURCE_UUID`,`RELATION_KIND`),
   KEY `idx_web_sif_resource_reverse` (`SIF_RESOURCE_UUID`,`SIF_RESOURCE_KIND`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- IMPORTANTE: aquest SQL només és vàlid per a una BD nova i COMPLETAMENT BUIDA.
+-- Si ja heu començat a importar una versió anterior amb error #1253,
+-- executeu primer el preflight i NO repetiu aquest SQL sobre taules existents.
