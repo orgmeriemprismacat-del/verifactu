@@ -1,0 +1,51 @@
+name: UC-003 Redsys guard unit (no MySQL)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/RedsysCallbackWorker.php'
+      - 'sif/src/Repository/RedsysCallbackQueueRepository.php'
+      - 'sif/src/Exception/StaleRedsysJobClaimException.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/src/Domain/UuidGenerator.php'
+      - 'sif/tests/Unit/RedsysCallbackGuardUnitTest.php'
+      - 'sif/tests/run-uc003-guard-unit.php'
+      - 'sif/tests/bootstrap.php'
+      - 'sif/tests/Support/Assert.php'
+      - '.github/workflows/uc003-redsys-guard-unit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sif/src/Service/RedsysCallbackWorker.php'
+      - 'sif/src/Repository/RedsysCallbackQueueRepository.php'
+      - 'sif/src/Exception/StaleRedsysJobClaimException.php'
+      - 'sif/tests/Unit/RedsysCallbackGuardUnitTest.php'
+      - 'sif/tests/run-uc003-guard-unit.php'
+      - '.github/workflows/uc003-redsys-guard-unit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  guard-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint UC-003 worker and guard files
+        run: |
+          php -l sif/src/Service/RedsysCallbackWorker.php
+          php -l sif/src/Repository/RedsysCallbackQueueRepository.php
+          php -l sif/src/Exception/StaleRedsysJobClaimException.php
+          php -l sif/tests/Unit/RedsysCallbackGuardUnitTest.php
+          php -l sif/tests/run-uc003-guard-unit.php
+      - name: Run UC-003 isolated contract guards
+        run: php sif/tests/run-uc003-guard-unit.php
