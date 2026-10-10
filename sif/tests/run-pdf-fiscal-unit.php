@@ -13,13 +13,13 @@ require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/VerifactuFiscalPdfRendererTest.php';
 require_once __DIR__ . '/Unit/FiscalIssuerAddressSnapshotTest.php';
 
-$classes = [
+$testClasses = [
     \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest::class,
     \Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::class,
 ];
 $passed = 0;
 $failed = 0;
-foreach ($classes as $class) {
+foreach ($testClasses as $class) {
     $test = new $class();
     $reflection = new \ReflectionClass($test);
     foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
@@ -28,15 +28,14 @@ foreach ($classes as $class) {
         }
         try {
             $method->invoke($test);
-            echo '[PASS] ' . $method->getName() . PHP_EOL;
+            echo '[PASS] ' . $class . '::' . $method->getName() . PHP_EOL;
             ++$passed;
         } catch (\Throwable $exception) {
-            fwrite(STDERR, '[FAIL] ' . $method->getName() . ': '
+            fwrite(STDERR, '[FAIL] ' . $class . '::' . $method->getName() . ': '
                 . $exception->getMessage() . PHP_EOL);
             ++$failed;
         }
     }
-    
 }
 
 echo "{$passed} passed, {$failed} failed" . PHP_EOL;
