@@ -269,6 +269,74 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         );
     }
 
+    public function testPostCompletedLegacySourceRecoversOriginalEventBeforeNewPreview(): void
+    {
+        $source = $this->readEndpoint();
+        $marker = strpos(
+            $source,
+            'function findLegacyCompletedCourseChangeEventForSource('
+        );
+        $lookup = strpos(
+            $source,
+            'SELECT MOTIU_BAIXA FROM inscripcions WHERE ID = ? LIMIT 1',
+            $marker === false ? 0 : $marker
+        );
+        $recover = strpos(
+            $source,
+            '$recoveredUuid = findLegacyCompletedCourseChangeEventForSource('
+        );
+        $fresh = strpos(
+            $source,
+            '$source = loadLegacyCourseChangeSource($idInsc);'
+        );
+        $confirm = strpos(
+            $source,
+            '$client->confirmCourseChange('
+        );
+        Assert::same(
+            true,
+            $marker !== false && $lookup !== false && $recover !== false
+                && $fresh !== false && $confirm !== false
+                && $recover < $fresh && $recover < $confirm
+        );
+        Assert::stringContainsString(
+            '$client->courseChangeStatus(',
+            $source
+        );
+        Assert::stringContainsString(
+            '$recoveredStatus !== \'COMPLETED\'',
+            $source
+        );
+        Assert::stringContainsString(
+            '$recovered[\'preview_fingerprint\'] ?? \'\'',
+            $source
+        );
+        Assert::stringContainsString(
+            '$recovered[\'source_enrollment_id\'] ?? 0',
+            $source
+        );
+        Assert::stringContainsString(
+            '$recovered[\'target_course\'] ?? \'\'',
+            $source
+        );
+        Assert::stringContainsString(
+            'assertLegacyCompletedCourseChangeDestination(',
+            $source
+        );
+        Assert::stringContainsString(
+            '!$recoveryProjection[\'completed\']',
+            $source
+        );
+
+        // Source and destination are checked only after CSRF and permission
+        // guards; the replay cannot open a public unsigned status lookup.
+        $auth = strpos(
+            $source,
+            'LegacyInvoiceMutationAuthorization::assertCanEdit('
+        );
+        Assert::same(true, $auth !== false && $auth < $recover);
+    }
+
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
