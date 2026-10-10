@@ -136,6 +136,23 @@ try {
         $provenanceIssues = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // UC-013 may have two separate invoice recipients for one enrollment.
+    // The current enrollment ledger is grouped by ID_INSC; the provenance
+    // writer from PR #217 allocates consumed lots in insertion order and does
+    // not itself attest who owns each lot. Mixed billed parties require a
+    // separate financial/payer role proof before approving a refund.
+    $mixedBilledParties = $db->query(
+        "SELECT m.ID_INSC_DESTI, COUNT(DISTINCT f.BILLING_NIF_CIF) AS PARTY_COUNT,
+                COUNT(DISTINCT m.UUID_FACTURA) AS INVOICE_COUNT
+         FROM enrollment_fund_movement m
+         JOIN factura f ON f.UUID_FACTURA = m.UUID_FACTURA
+         WHERE m.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+           AND m.ID_INSC_DESTI IS NOT NULL
+         GROUP BY m.ID_INSC_DESTI
+         HAVING COUNT(DISTINCT f.BILLING_NIF_CIF) > 1
+         LIMIT 51"
+    )->fetchAll(PDO::FETCH_ASSOC);
+
     $ok = $paymentUuid !== null
         ? ($results !== [] && $issueCounts === [] && $hasProvenance
             && $provenanceIssues === [])
@@ -153,6 +170,9 @@ try {
         'provenance_table_present' => $hasProvenance,
         'immediate_provenance_amount_mismatches' => count($provenanceIssues),
         'immediate_provenance_sample' => array_slice($provenanceIssues, 0, 20),
+        'mixed_billed_party_enrollments_count_in_sample' => count($mixedBilledParties),
+        'mixed_billed_party_enrollments_sample' => array_slice($mixedBilledParties, 0, 20),
+        'mixed_billed_party_detection_truncated' => count($mixedBilledParties) > 50,
         'issues_by_code' => $issueCounts,
         'results' => $results,
         'NOT_VERIFIED' => [
@@ -160,6 +180,8 @@ try {
             'all_source_payment_lots_through_multi_hop_transfers',
             'legacy_unrecorded_external_receipts',
             'authorization_and_holder_identity',
+            'payer_may_differ_from_invoice_billing_recipient',
+            'mixed_payer_lot_ownership_in_usoc_and_third_party_billing',
             'full_database_when_has_more_unexamined_payments',
         ],
     ];
