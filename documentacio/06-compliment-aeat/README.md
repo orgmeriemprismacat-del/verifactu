@@ -6,6 +6,8 @@
 
 - [Matriu de 94 variants postemissió de PrisMa](matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md): inventari funcional per canvi de curs, baixa, devolució, USOC, packs, grups, regals i descomptes; casos descrits, **no implementació ni proves E2E acreditades**. Vegeu també el defecte S/I pendent a [PR #522](https://github.com/orgmeriemprismacat-del/verifactu/pull/522).
 
+- [Contracte funcional i fiscal R I/S i font immutable](contracte-rectificatives-negoci-mapper-2026-10-10.md): traça negoci → builder normalitzat → mapper AEAT, diferències/substitució, proves pures i portes E2E pendents.
+
 ## Documents contrastats
 
 - [Decisió canònica de rectificatives, subsanacions, anul·lacions i recuperació](decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md): separa factura R, correcció de registre, anul·lació, recuperació de transport i moviment econòmic; reconcilia només regles suportades pel codi actual.
