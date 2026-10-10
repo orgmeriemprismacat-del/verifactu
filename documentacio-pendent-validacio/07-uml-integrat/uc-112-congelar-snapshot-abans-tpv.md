@@ -60,6 +60,16 @@
 | SN-112-04 | Mateix `DS_ORDER` amb preu/snapshot nou | Conflicte actual del servei d'intencions; no modificar la fotografia original. |
 | SN-112-05 | Dos `DS_ORDER` amb la mateixa inscripció i versions de preu diferents | Detector funcional i decisió de vigència, no assumir deduplicació per la intenció. |
 
+### 1.5. Política fiscal acreditada per als cursos PrisMa
+
+Per als serveis de formació inclosos en l'abast fiscal acreditat de PrisMa, la classificació no és pendent: el snapshot ha de conservar explícitament `iva_regim = EXEMPT` i `exemption_reason = E1` (article 20.1.9 LIVA), amb tipus i quota interna d'IVA a zero.
+
+`E1` **no es dedueix posteriorment** perquè un builder hagi informat només `EXEMPT`. El contracte del snapshot ha de portar la causa aprovada i el mapper central és l'únic responsable de transformar-la en `OperacionExenta = E1`. En aquest `DetalleDesglose` no s'emeten `CalificacionOperacion`, `TipoImpositivo` ni `CuotaRepercutida`.
+
+La decisió fiscal està tancada. Continua separat el pendent tècnic d'UC-112: garantir que tots els canals escriuen i consumeixen obligatòriament el `TAX_SNAPSHOT_JSON` comercial abans del TPV, sense reconstruir fiscalitat des de dades vives.
+
+Vegeu [política fiscal canònica de cursos exempts E1](../01-compliment-aeat/politica-fiscal-cursos-exempts-e1.md).
+
 ## 2. UML de casos d'ús
 
 ```plantuml
