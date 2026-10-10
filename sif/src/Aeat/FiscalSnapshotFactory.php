@@ -75,6 +75,27 @@ final class FiscalSnapshotFactory
                 'Placeholder issuer NIF is forbidden in qualified AEAT environments'
             );
         }
+        // Freeze the fiscal postal address at issuance, never at PDF output.
+        $issuerPostal = [
+            'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
+            'postal_code' => trim((string) (getenv('SIF_ISSUER_POSTAL_CODE') ?: '')),
+            'city' => trim((string) (getenv('SIF_ISSUER_CITY') ?: '')),
+            'province' => trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: '')),
+            'country' => trim((string) (getenv('SIF_ISSUER_COUNTRY') ?: '')),
+        ];
+        if ($qualified) {
+            foreach ([
+                'address' => 'SIF_ISSUER_ADDRESS',
+                'postal_code' => 'SIF_ISSUER_POSTAL_CODE',
+                'city' => 'SIF_ISSUER_CITY',
+                'country' => 'SIF_ISSUER_COUNTRY',
+            ] as $field => $name) {
+                if ($issuerPostal[$field] === '') {
+                    throw SifException::validation("Missing required fiscal issuer setting {$name}");
+                }
+            }
+        }
+
         $systemName = $this->runtimeValue(
             'SIF_AEAT_SYSTEM_NAME',
             'SIF PrisMa',
@@ -104,18 +125,10 @@ final class FiscalSnapshotFactory
         }
 
         return [
-            'issuer' => [
+            'issuer' => array_merge([
                 'name' => $issuerName,
                 'nif' => strtoupper($issuerNif),
-                // Fiscal postal address belongs to the immutable issuance
-                // snapshot, not the configuration in effect at PDF generation.
-                // Existing historical hashes are never rewritten.
-                'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
-                'postal_code' => trim((string) (getenv('SIF_ISSUER_POSTAL_CODE') ?: '')),
-                'city' => trim((string) (getenv('SIF_ISSUER_CITY') ?: '')),
-                'province' => trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: '')),
-                'country' => trim((string) (getenv('SIF_ISSUER_COUNTRY') ?: '')),
-            ],
+            ], $issuerPostal),
             'system' => [
                 'producer_name' => $producerName,
                 'producer_nif' => strtoupper($producerNif),
