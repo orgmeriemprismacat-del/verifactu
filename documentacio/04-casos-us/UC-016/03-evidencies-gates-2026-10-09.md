@@ -66,3 +66,29 @@ Consulta real del connector GitHub als blobs de `main`; cada check avalua presè
 - **UC-016A/B:** candidats de branca, no integrats ni confirmables.
 - **Diagrames:** textualment preparats, sense validació render/E2E.
 - **Estat:** **PARCIALMENT DOCUMENTADA, NO PREPARADA PER ENTREGAR COM A FUNCIONALITAT VERIFICADA, NO-GO desplegament.**
+
+## 5. Revalidació estàtica 10/10/2026 — integració documental (sense declarar GO)
+
+**Base `main` de revalidació:** `d41b9c4d0f69c718de6d45c09cde78f869fa9090`. El compare `a3f576f8cd0b55eb55b566a14543aaab14440860...main` identificava 95 commits nous i **cap modificació dels executables UC-016 que sustenten els mètodes ACTUAL P03/P05/P06/P08**, en el tall verificat. Aquesta dada no equival a certificar les rutes desplegades.
+
+**Contrastos directes amb blobs de main:**
+
+- `SifRedsysGroupIntentClient::create` `codi-drive/web-actual/inc/SifRedsysGroupIntentClient.php:5` — `bdebf2b329dd01e6265bf7f3c355517c4ac6ee81`.
+- `InternalApiAuthenticator::authenticate` `sif/src/Service/InternalApiAuthenticator.php:26` — `332dc71b65aef6d21ea359c9ba1324c1819fbb5b`.
+- `RedsysGroupPaymentIntentService::create` `:32` — `076aed24d37909bbee7f45f0259615c1637c643d`.
+- `LegacyGroupSnapshotRepository::loadByIdpag` `:9` — `d864120d3389c01780b12a59e333dade6f890158`.
+- `LegacyGroupInvoicePayloadBuilder::build` `:16` — `b7e01963387bf44e6a3c8a8701a56909e2ca2672`.
+- `GroupInvoiceCommercialStager::stageAndEnrich / reuseBeforePaymentInvoiceIfCovered / ensureResponsible / ensureParticipantAndLine` `:38/165/388/446` — `52325e893fe5d7950b2d434cbed865c3abbe1205`.
+- `RedsysGroupInvoiceService::sourceType / issueFromValidatedNotification / issueOrRegisterPayment / registerFollowUpPayment` `:34/53/71/121` — `9e9b58d747de0c310900f050162f7bd9370cbbcf`.
+- `InvoiceService::issueInvoice` `:46` — `4aeade7dd04290d1cb8fd815e40679f7f05cb52d`.
+- `PaymentService::registerPayment` `:20` — `5cc1bee0a6910bd9c0ba4c3a3daec10208119093`.
+- `RedsysLegacySyncingProcessor::process` `:18` — `ce1768529b8223aaf0d2c21ed0978b89a23a92ec`.
+- `LegacySyncService::syncGroupPaymentProjection / syncAfterSifSuccess` `:14/134` — `a8f323bf0cf33d29dcdb07662e061d46092898a1`.
+
+**UML textual:** 11 fences Mermaid de `02-uml-actual-final-2026-10-09.md` comptats; classes/mètodes dels diagrames ACTUAL confrontats amb els mètodes anteriors; les seccions FINAL són disseny i no s'han tractat com a implementació. **Cap render/parser Mermaid executat**, cap prova de navegador, cap evidència de desplegament.
+
+**Prova PHP independent addicional de #407, no inclosa en aquesta PR:** `php -l` 2/2 PASS; runner pur 14 PASS/0 FAIL/exit 0, PHP 8.4.24, sortida SHA-256 `76d6dcd5ad8199d1f4be1fcec717cbf725de84c65cee4267b3bd5da9222e04da`; blobs dels dos fitxers i autoload/exception iguals a GitHub. Sense MySQL ni worker. La revalidació de snapshot fora de transacció i dels imports 0,00 és a [PR #436](https://github.com/orgmeriemprismacat-del/verifactu/pull/436). Contracte persistent d'UC-002 a [PR #215](https://github.com/orgmeriemprismacat-del/verifactu/pull/215), **encara en draft**, i no integrat.
+
+**CI separat del document:** GitHub ha retornat un run associat al HEAD històric, “UC-111 integration verification”, `37986545245`, conclusió `failure`, job `uc111-tests` `114009835822` amb `steps=[]` i logs inaccessibles (404 BlobNotFound). És una incidència o resultat CI no resolt, **no una prova fallida de la UC-016 ni un PASS**. Revalidar les Actions després d'integrar documentació.
+
+**Condició de merge d'aquesta PR:** exclusivament quatre documents de la UC-016, sense canvis executables, sense duplicació de F-118 ni migracions, amb límits i NO-GO explícits; la incorporació a `documentacio/` acredita documentació parcial contrastada, **no** una UC completa. No activar cutover ni producció.
