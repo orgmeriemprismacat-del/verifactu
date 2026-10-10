@@ -94,11 +94,9 @@ final class RedsysPackPreproductionBoundaryTest
     {
         $source = $this->read('sif/scripts/verify-redsys-pack-preproduction.php');
         foreach ([
-            'worker_exit_zero', 'worker_ok', 'worker_targeted',
-            'worker_claimed_one', 'worker_processed_one',
             'evidence_exit_zero', 'evidence_ok', 'preview_payment_matches_total',
         ] as $check) {
-            Assert::stringContainsString("'" . $check . "'", $source . " workerChecks handles counters");
+            Assert::stringContainsString("'" . $check . "'", $source);
         }
         Assert::stringContainsString('RedsysPackWorkerAcceptanceGate::workerChecks', $source);
         Assert::stringContainsString("'evidence_' . \$name", $source);
