@@ -137,15 +137,18 @@ foreach ($iterator as $file) {
         $phpFiles[] = $path;
     }
 }
+// These are reference checkouts, NOT staged web/pay production sources.
+// Missing inputs must not make the validation silently cover fewer sources.
+$legacyCheckoutFiles = [];
 foreach (['web-actual', 'pay-prisma-cat-canvis-verifactu'] as $surface) {
     foreach (['pagina_efectuar_pagament_grup_automatic.php',
               'realitzaPagamentGrupAutomatic.php'] as $basename) {
-        $path = $repoRoot . '/codi-drive/' . $surface . '/' . $basename;
-        if (is_file($path)) {
-            $phpFiles[] = $path;
-        }
+        $legacyCheckoutFiles[] = $repoRoot . '/codi-drive/' . $surface . '/' . $basename;
     }
 }
+$report['checks']['legacy_checkout_sources_present'] =
+    count(array_filter($legacyCheckoutFiles, 'is_file')) === count($legacyCheckoutFiles);
+$phpFiles = array_merge($phpFiles, $legacyCheckoutFiles);
 sort($phpFiles);
 
 // Capture an immutable evidence baseline BEFORE running lint or the suite.
@@ -271,15 +274,7 @@ foreach ($postIterator as $entry) {
         $postPhpFiles[] = $candidate;
     }
 }
-foreach (['web-actual', 'pay-prisma-cat-canvis-verifactu'] as $surface) {
-    foreach (['pagina_efectuar_pagament_grup_automatic.php',
-              'realitzaPagamentGrupAutomatic.php'] as $basename) {
-        $candidate = $repoRoot . '/codi-drive/' . $surface . '/' . $basename;
-        if (is_file($candidate)) {
-            $postPhpFiles[] = $candidate;
-        }
-    }
-}
+$postPhpFiles = array_merge($postPhpFiles, $legacyCheckoutFiles);
 sort($postPhpFiles);
 $report['php_sources_added_during_validation'] = array_values(
     array_map(
