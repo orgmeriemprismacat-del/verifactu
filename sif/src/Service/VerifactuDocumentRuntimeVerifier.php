@@ -147,7 +147,7 @@ final class VerifactuDocumentRuntimeVerifier
         $publicPrefix = $public . DIRECTORY_SEPARATOR;
 
         if ($storage === $public || str_starts_with($storage, $publicPrefix)) {
-            throw SifException::conflict('Private document root must be outside the HTTP document root. For FTP deployments, create ../private/documents relative to the SIF root and set SIF_DOCUMENT_ROOT="../private/documents".');
+            throw SifException::conflict('Private document root must be outside the HTTP document root. For flat PAY FTP deployments, create private/documents next to public/ and set SIF_DOCUMENT_ROOT="private/documents".');
         }
     }
 
