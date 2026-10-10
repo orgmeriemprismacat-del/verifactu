@@ -13,7 +13,7 @@ En el `main` inicial, `sif/src/Service/NotificationOutboxDeliveryService.php`, b
 - `sif/src/Service/NotificationOutboxDeliveryService.php`: lectura prèvia d'outbox sense lock, bloqueig de fila del journal via `FOR UPDATE` i **després** bloqueig d'outbox. Si la fila canvia entre les dues lectures, **409**. Els avisos NO UC-111 conserven la seva semàntica, amb una consulta SQL prèvia més per reclamació.
 - `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql` **es preserva intacta** respecte a #364 (blob Git `10b5186f42efa0a64cbf42926c06d454a6842ccf`). Els digest nous es creen a `sif/database/migrations/2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql`, **migració additiva posterior**. El `MigrationRunner` verifica el SHA-256 de les migracions ja aplicades; modificar la 000038 invalidaria el ledger.
 - `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php`: `confirmOutbox()` grava aquests dos digest SHA-256 després de contrastar-los amb BD WEB i configuració interna de secretaria. El gate posterior els comprova abans de `claim`.
-- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: vuit casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
+- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: nou casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
 
 **Una comparació PHP d'objectes JSON no pot dependre de l'ordre de les claus:** el gate ordena les claus de les dades i de l'esquema esperat amb `ksort` abans del contrast estricte, atès que MySQL pot reordenar-les.
 
@@ -57,8 +57,10 @@ end
 - Es recupera exactament la versió de la migració `000038` de la PR #364 i s'hi afegeix `000039` amb `ALTER TABLE` per als dos hashos. **Cap dada real ni migració aplicada ha estat modificada**.
 - `NoviceSecretaryOutboxDeliveryGate::applies()` considera també `CORRELATION_ID` de decisió JASOM. Un avís on canvien accidentalment `IDEMPOTENCY_KEY` i `TEMPLATE_CODE` però resta la correlació no s'envia com a genèric.
 - El gate revalida `commercial_operation`, `discount_validation` i `commercial_operation_party` **després de bloquejar el journal i abans de bloquejar l'outbox**. Una denegació canviada, `PARTY_KEY` divergent o una operació cancel·lada bloquegen la reclamació d'SMTP.
-- S'hi afegeixen regressions sobre correlació disfressada, deriva SIF/participant després de `OUTBOX_QUEUED` i contracte d'historial de migracions. Ara són **8 casos d'integració MySQL i 3 classes de prova** (2 unitàries i 1 conjunt de 8 integracions), però **cap dels nous tests s'ha executat amb un MySQL 8 real**.
+- S'hi afegeixen regressions sobre correlació disfressada, deriva SIF/participant després de `OUTBOX_QUEUED` i contracte d'historial de migracions. Ara són **9 casos d'integració MySQL i 3 classes de prova** (2 unitàries i 1 conjunt de 8 integracions), però **cap dels nous tests s'ha executat amb un MySQL 8 real**.
 - Encara queda risc de deriva a la BD WEB durant el claim: aquest gate usa SIF i els digests congelats, no és una transacció distribuïda. El reconciliador i un cutover del legacy sense SMTP continuen com a **P0 NO-GO**.
+
+**Prova de concurrència incorporada (10/10, NO EXECUTADA):** `testAConcurrentJournalLockPreventsClaimUntilReleased()` usa dues connexions `PDO` reals i només una BD local `sif_test*`. La primera reté `SELECT ... FOR UPDATE` del journal; la segona té `innodb_lock_wait_timeout=1` i ha de rebre `SifException` 503 sense crear cap `notification_delivery_attempt` ni moure `PENDING`. Després del `ROLLBACK` de la primera, la segona ha de poder reclamar una única vegada. És **prova escrita, no resultat acreditat**.
 
 ## Proves, riscos i gates pendents
 
