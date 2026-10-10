@@ -68,6 +68,36 @@ final class InvoicePayloadValidatorTest
         Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
     }
 
+    public function testRejectsOutOfScopeRectificationTypesInEveryChannel(): void
+    {
+        foreach (['R2', 'R5'] as $type) {
+            foreach (['INTRANET', 'ECOMMERCE', 'REDSYS'] as $channel) {
+                $payload = $this->validPayload();
+                $payload['series'] = 'R';
+                $payload['type'] = $type;
+                $payload['source_channel'] = $channel;
+
+                Assert::throws(
+                    SifException::class,
+                    static fn () => (new InvoicePayloadValidator())->validate($payload),
+                    422
+                );
+            }
+        }
+    }
+
+    public function testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly(): void
+    {
+        // Legal grounds and the source invoice must still be checked separately.
+        foreach (['R1', 'R3', 'R4'] as $type) {
+            $payload = $this->validPayload();
+            $payload['series'] = 'R';
+            $payload['type'] = $type;
+
+            Assert::same($payload, (new InvoicePayloadValidator())->validate($payload));
+        }
+    }
+
     public function testInvoiceRequiresAtLeastOneLine(): void
     {
         $payload = $this->validPayload();
