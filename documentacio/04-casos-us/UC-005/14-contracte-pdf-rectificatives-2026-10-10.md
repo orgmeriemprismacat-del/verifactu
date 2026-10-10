@@ -163,3 +163,23 @@ L'endpoint de manteniment és **temporal i no ha d'entrar mai en cap desplegamen
 5. No emetre, reemetre ni modificar factures reals fins validar el circuit de negoci, MySQL, AEAT i documentació.
 
 **Fonts:** [BOE, RD 1619/2012, arts. 6 i 15](https://www.boe.es/eli/es/rd/2012/11/30/1619).
+
+## Lot de validació del contingut (11/10/2026) — PR #523 draft
+
+### Dades duplicades del registre ALTA
+`InvoiceRepository::recordPayload()` guarda `billing`, `lines` i `totals` tant com a document normalitzat com dins `fiscal_snapshot.invoice`, que es genera abans de persistir el registre. `InvoiceDocumentSnapshotRepository` compara explícitament `number`, `type`, `billing`, `totals` i `lines` entre les dues representacions després de comprovar el hash. No pot generar-se un PDF triant silenciosament una representació incompatible.
+
+### Requisits F1/F2 i camps visibles
+- F1 i R1-R4: el renderer reclama destinatari complet `billing.name/address/cp/city/country` congelat. En PRE/PROD `FiscalSnapshotFactory` exigeix aquestes dades **abans d'emetre**, evitant que es publiqui un registre fiscal que després no admeti PDF. El NIF segueix les validacions del `InvoicePayloadValidator`.
+- F2 i R5: no s'aplica automàticament la mateixa exigència postal; es diferencien visualment com «Factura simplificada» i «Factura rectificativa de factura simplificada», subjectes a l'auditoria separada de l'article 7.
+- Data d'operació: si `fiscal_snapshot.invoice.operation_date` difereix de la d'emissió, es mostra amb format DD-MM-YYYY; rebutjar formats/dates corruptes.
+- Descomptes: quan una línia informa `discount_amount` diferent de zero, el PDF en mostra el descompte al detall del concepte. Queda pendent contrastar el tipus de descompte, el preu unitari i la base individual en casos de packs i grups.
+- Tests afegits per falta de domicili, F2 sense domicili obligatori, data d'operació diferent, descompte i desajust de representacions immutables (aquest darrer pendent de validació integrada en MySQL).
+- **No equiparar** els requisits F1 i F2: un PDF amb les dades correctes d'una factura simplificada no prova que totes les simplificades compleixen les mencions obligatòries ni els supòsits d'emissió.
+
+### Gate PHP real des del navegador, sense SSH
+El fitxer temporal `sif/public/maintenance/verify-fiscal-pdf-synthetic.php` inclou la modalitat **UNIT**: executa només `VerifactuFiscalPdfRendererTest` i `FiscalIssuerAddressSnapshotTest`, amb token privat d'un sol ús i HTTPS, i retorna JSON amb cada prova individual i el resultat global. No utilitza SQL ni fa enviaments. Si s'obté `ok=true`, conservar JSON, data, versió PHP i el commit concret de codi desplegat. No utilitzar aquest resultat com a evidència de runtime del PDF visual o d'E2E.
+
+**Pendents abans de fusió:** comprovar el contingut de les mencions d'exempció legal i dades destinatari condicionals, F2/R5, noms/països, operacions mixtes, programes especials, art. 15 rectificatives, correspondència dels conceptes de negoci, proves PHP reals, PDFs visuals F1/I/S, suite UC005 amb `sif_test` i protecció/retirada de l'endpoint temporal del codi abans de fusionar a main.
+
+**Comparació i evidència:** en aquest tall s'han revisat programàticament coincidències de fonts de l'ALTA i el snapshot, sense execució de `php -l`, MySQL ni PHP de producció. Aquesta limitació no és un PASS. Està documentada aquí perquè no s'hagin de repetir auditories sense prova.
