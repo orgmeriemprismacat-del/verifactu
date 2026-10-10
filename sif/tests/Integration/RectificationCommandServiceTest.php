@@ -39,6 +39,9 @@ final class RectificationCommandServiceTest
 
         Assert::same(true, $preview['ok']);
         Assert::same('preview', $preview['action']);
+        Assert::same('-40.00', $preview['fiscal_effect']['amount']);
+        Assert::same('RECTIFICATION_DELTA', $preview['fiscal_effect']['source']);
+        Assert::same(null, $preview['fiscal_effect']['refund_amount']);
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', $preview['fingerprint']);
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = "RECTIFICATION_PREVIEW" AND RESULT = "SUCCEEDED"'
@@ -81,6 +84,34 @@ final class RectificationCommandServiceTest
                  FROM document_job'
             )->fetchColumn()
         );
+    }
+
+    public function testSubstitutionPreviewDoesNotMistakeFinalTotalForRefund(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|COMMAND|S-EFFECT',
+        ]));
+
+        $input = $this->input();
+        $input['mode'] = 'SUBSTITUCIO';
+        $input['amount'] = '96.00';
+        $classification = $this->classification();
+        $classification['rectification_mode'] = 'SUBSTITUCIO';
+
+        $preview = $this->commands($db)->preview(
+            $this->actor('91919191-9191-4919-8919-919191919191'),
+            $original['uuid_factura'],
+            $input,
+            $classification
+        );
+
+        Assert::same('96.00', $preview['totals']['total']);
+        Assert::same('-24.00', $preview['fiscal_effect']['amount']);
+        Assert::same('IMMUTABLE_AEAT_ORIGINAL', $preview['fiscal_effect']['source']);
+        Assert::same(null, $preview['fiscal_effect']['refund_amount']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
     }
 
     public function testEquivalentRetryReusesSameRectificationAfterOriginalBecomesRectified(): void
