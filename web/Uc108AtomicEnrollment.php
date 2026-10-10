@@ -109,4 +109,3 @@ final class Uc108AtomicEnrollment
         return $result;
     }
 }
-
