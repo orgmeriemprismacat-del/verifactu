@@ -4,6 +4,8 @@
 
 ## Documents contrastats
 
+- [Matriu de casos reals PrisMa: 94 variants per situació i actor](matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md): canvi de curs, baixa, moviments de diners, packs, grups, USOC, regals, descomptes i receptors, amb distinció abans/després d'emetre i S/I. És inventari funcional i proves pendents, NO 94 E2E validats.
+
 - [Matriu F1/F2/F3/R1–R5, riscos, proves i reorganització](matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md): frontera tècnica i limitacions reals identificades. No certifica factures en entorns reals.
 - [Abast F3 exclòs](abast-tipus-factura-aeat.md): decisió funcional d'exclusió, sense prova històrica completa.
 - [Declaració interna F3](declaracio-interna-abast-f3-2026-10-10.md): esborrany per validació i signatura, no certificació independent.
