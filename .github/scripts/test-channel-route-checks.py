@@ -18,6 +18,7 @@ RUNNERS = (
     "intranet/tests/run-uc012-claim-http-contract.sh",
     "intranet/tests/run-uc012-guard.sh",
     "web/tests/run_uc108_transport_checks.sh",
+    "web/tests/run_uc108_backend_boundary_checks.sh",
     "codi-drive/web-actual/tests/run_uc108_checks.sh",
     "codi-drive/intranet-actual/tests/run_ao_checks.sh",
     "codi-drive/intranet-actual/tests/run_uc004_sif_checks.sh",
