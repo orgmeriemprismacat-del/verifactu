@@ -4,26 +4,26 @@
 
 | Migració | Taules creades | Taules alterades |
 | --- | --- | --- |
-| [2026_06_02_000001_create_sif_core.sql](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) | `factura`, `factura_linia`, `fiscal_sequence`, `fiscal_chain_state`, `factura_registres`, `factura_rectificacio`, `payment_transaction`, `payment_allocation`, `fact_rels`, `fiscal_queue`, `factura_documents`, `redsys_notifications`, `credit_balance`, `errors_verifactu` | — |
-| [2026_06_19_000002_create_redsys_payment_intent.sql](../../../../sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql) | `redsys_payment_intent` | — |
-| [2026_06_19_000003_create_redsys_callback_queue.sql](../../../../sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql) | `redsys_callback_queue` | — |
-| [2026_06_19_000004_harden_redsys_notifications.sql](../../../../sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql) | — | `redsys_notifications` |
-| [2026_09_15_000003_add_functional_audit_control.sql](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) | `sif_audit_event`, `payment_action_event`, `operational_event`, `billing_profile_history`, `course_change_event`, `enrollment_cancellation_event`, `factura_registre_control`, `aeat_submission_attempt`, `document_job`, `notification_outbox`, `notification_delivery_attempt`, `fiscal_document_access`, `sif_incident_action`, `sif_version`, `sif_declaration`, `fiscal_export`, `fiscal_export_access`, `reconciliation_run`, `reconciliation_item`, `backup_restore_evidence`, `fact_rels_context` | — |
-| [2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql](../../../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) | `commercial_operation`, `commercial_operation_party`, `discount_validation`, `payment_link` | `factura`, `factura_linia`, `factura_registres`, `fiscal_queue`, `factura_documents` |
-| [2026_09_16_000005_add_operation_lifecycle_tables.sql](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql) | `commercial_operation_line`, `operation_line_invoice_link`, `capacity_reservation`, `discount_evidence`, `commercial_entitlement`, `commercial_entitlement_event`, `enrollment_import_run`, `enrollment_import_item`, `master_data_change_request`, `personal_data_change_request`, `electronic_invoice_delivery`, `academic_economic_state_event` | — |
-| [2026_09_16_000006_add_cross_system_control_tables.sql](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql) | `communication_consent`, `communication_consent_event`, `external_identity_link`, `identity_conflict_case`, `edition_lifecycle_event`, `edition_operation_impact`, `address_validation_case`, `academic_reconciliation_item` | `communication_consent` |
-| [2026_09_21_000007_add_idempotency_payload_hashes.sql](../../../../sif/database/migrations/2026_09_21_000007_add_idempotency_payload_hashes.sql) | — | `factura`, `payment_transaction` |
-| [2026_09_22_000008_add_novice_promotion_grant.sql](../../../../sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql) | `novice_promotion_grant` | — |
-| [2026_09_23_000008_add_aeat_flow_control.sql](../../../../sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql) | `aeat_worker_state` | — |
-| [2026_09_23_000009_add_novice_promotion_code_outbox.sql](../../../../sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql) | `novice_promotion_code_outbox` | — |
-| [2026_09_23_000010_add_novice_promotion_delivery_attempt.sql](../../../../sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql) | `novice_promotion_verified_recipient` | `novice_promotion_code_outbox` |
-| [2026_09_23_000011_add_novice_promotion_email_challenge.sql](../../../../sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql) | `novice_promotion_email_challenge` | — |
-| [2026_09_25_000012_add_novice_promotion_application.sql](../../../../sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql) | `novice_promotion_application` | — |
+| [2026_06_02_000001_create_sif_core.sql](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) | `factura`, `factura_linia`, `fiscal_sequence`, `fiscal_chain_state`, `factura_registres`, `factura_rectificacio`, `payment_transaction`, `payment_allocation`, `fact_rels`, `fiscal_queue`, `factura_documents`, `redsys_notifications`, `credit_balance`, `errors_verifactu` | — |
+| [2026_06_19_000002_create_redsys_payment_intent.sql](../../sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql) | `redsys_payment_intent` | — |
+| [2026_06_19_000003_create_redsys_callback_queue.sql](../../sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql) | `redsys_callback_queue` | — |
+| [2026_06_19_000004_harden_redsys_notifications.sql](../../sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql) | — | `redsys_notifications` |
+| [2026_09_15_000003_add_functional_audit_control.sql](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql) | `sif_audit_event`, `payment_action_event`, `operational_event`, `billing_profile_history`, `course_change_event`, `enrollment_cancellation_event`, `factura_registre_control`, `aeat_submission_attempt`, `document_job`, `notification_outbox`, `notification_delivery_attempt`, `fiscal_document_access`, `sif_incident_action`, `sif_version`, `sif_declaration`, `fiscal_export`, `fiscal_export_access`, `reconciliation_run`, `reconciliation_item`, `backup_restore_evidence`, `fact_rels_context` | — |
+| [2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql) | `commercial_operation`, `commercial_operation_party`, `discount_validation`, `payment_link` | `factura`, `factura_linia`, `factura_registres`, `fiscal_queue`, `factura_documents` |
+| [2026_09_16_000005_add_operation_lifecycle_tables.sql](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql) | `commercial_operation_line`, `operation_line_invoice_link`, `capacity_reservation`, `discount_evidence`, `commercial_entitlement`, `commercial_entitlement_event`, `enrollment_import_run`, `enrollment_import_item`, `master_data_change_request`, `personal_data_change_request`, `electronic_invoice_delivery`, `academic_economic_state_event` | — |
+| [2026_09_16_000006_add_cross_system_control_tables.sql](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql) | `communication_consent`, `communication_consent_event`, `external_identity_link`, `identity_conflict_case`, `edition_lifecycle_event`, `edition_operation_impact`, `address_validation_case`, `academic_reconciliation_item` | `communication_consent` |
+| [2026_09_21_000007_add_idempotency_payload_hashes.sql](../../sif/database/migrations/2026_09_21_000007_add_idempotency_payload_hashes.sql) | — | `factura`, `payment_transaction` |
+| [2026_09_22_000008_add_novice_promotion_grant.sql](../../sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql) | `novice_promotion_grant` | — |
+| [2026_09_23_000008_add_aeat_flow_control.sql](../../sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql) | `aeat_worker_state` | — |
+| [2026_09_23_000009_add_novice_promotion_code_outbox.sql](../../sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql) | `novice_promotion_code_outbox` | — |
+| [2026_09_23_000010_add_novice_promotion_delivery_attempt.sql](../../sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql) | `novice_promotion_verified_recipient` | `novice_promotion_code_outbox` |
+| [2026_09_23_000011_add_novice_promotion_email_challenge.sql](../../sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql) | `novice_promotion_email_challenge` | — |
+| [2026_09_25_000012_add_novice_promotion_application.sql](../../sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql) | `novice_promotion_application` | — |
 
 ## Camps definits als CREATE TABLE
 
 ### `factura`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -63,7 +63,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `factura_linia`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -93,7 +93,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `fiscal_sequence`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -104,7 +104,7 @@ UPDATED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMEST
 ```
 
 ### `fiscal_chain_state`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID TINYINT PRIMARY KEY
@@ -114,7 +114,7 @@ UPDATED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMEST
 ```
 
 ### `factura_registres`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -132,7 +132,7 @@ DATE_SENT DATETIME NULL
 ```
 
 ### `factura_rectificacio`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -145,7 +145,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `payment_transaction`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -167,7 +167,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `payment_allocation`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -179,7 +179,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `fact_rels`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -196,7 +196,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `fiscal_queue`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -212,7 +212,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `factura_documents`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -225,7 +225,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `redsys_notifications`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -241,7 +241,7 @@ UPDATED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMEST
 ```
 
 ### `credit_balance`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -262,7 +262,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `errors_verifactu`
-Origen: [`2026_06_02_000001_create_sif_core.sql`](../../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
+Origen: [`2026_06_02_000001_create_sif_core.sql`](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -275,7 +275,7 @@ UPDATED_AT TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMEST
 ```
 
 ### `redsys_payment_intent`
-Origen: [`2026_06_19_000002_create_redsys_payment_intent.sql`](../../../../sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql)
+Origen: [`2026_06_19_000002_create_redsys_payment_intent.sql`](../../sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql)
 
 ```text
 UUID_INTENT CHAR(36) NOT NULL PRIMARY KEY
@@ -295,7 +295,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `redsys_callback_queue`
-Origen: [`2026_06_19_000003_create_redsys_callback_queue.sql`](../../../../sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql)
+Origen: [`2026_06_19_000003_create_redsys_callback_queue.sql`](../../sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -317,7 +317,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `sif_audit_event`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -344,7 +344,7 @@ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `payment_action_event`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -372,7 +372,7 @@ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `operational_event`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -400,7 +400,7 @@ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `billing_profile_history`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -419,7 +419,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `course_change_event`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -442,7 +442,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `enrollment_cancellation_event`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -463,7 +463,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `factura_registre_control`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -480,7 +480,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `aeat_submission_attempt`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -504,7 +504,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `document_job`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -528,7 +528,7 @@ FINISHED_AT DATETIME(6) NULL
 ```
 
 ### `notification_outbox`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -549,7 +549,7 @@ SENT_AT DATETIME(6) NULL
 ```
 
 ### `notification_delivery_attempt`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -566,7 +566,7 @@ FINISHED_AT DATETIME(6) NULL
 ```
 
 ### `fiscal_document_access`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -588,7 +588,7 @@ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `sif_incident_action`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -609,7 +609,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `sif_version`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -626,7 +626,7 @@ ACTIVATED_AT DATETIME(6) NULL
 ```
 
 ### `sif_declaration`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -642,7 +642,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `fiscal_export`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -661,7 +661,7 @@ FINISHED_AT DATETIME(6) NULL
 ```
 
 ### `fiscal_export_access`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -678,7 +678,7 @@ RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `reconciliation_run`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -696,7 +696,7 @@ SUMMARY_JSON JSON NULL
 ```
 
 ### `reconciliation_item`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -717,7 +717,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `backup_restore_evidence`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -740,7 +740,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `fact_rels_context`
-Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
+Origen: [`2026_09_15_000003_add_functional_audit_control.sql`](../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -754,7 +754,7 @@ CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ```
 
 ### `commercial_operation`
-Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
+Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
 
 ```text
 UUID_OPERATION CHAR(36) NOT NULL PRIMARY KEY
@@ -786,7 +786,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `commercial_operation_party`
-Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
+Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -805,7 +805,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `discount_validation`
-Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
+Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
 
 ```text
 UUID_VALIDATION CHAR(36) NOT NULL PRIMARY KEY
@@ -828,7 +828,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `payment_link`
-Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
+Origen: [`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`](../../sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql)
 
 ```text
 UUID_PAYMENT_LINK CHAR(36) NOT NULL PRIMARY KEY
@@ -849,7 +849,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `commercial_operation_line`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_LINE CHAR(36) NOT NULL PRIMARY KEY
@@ -879,7 +879,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `operation_line_invoice_link`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_LINE CHAR(36) NOT NULL
@@ -890,7 +890,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `capacity_reservation`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_CAPACITY_RESERVATION CHAR(36) NOT NULL PRIMARY KEY
@@ -912,7 +912,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `discount_evidence`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_EVIDENCE CHAR(36) NOT NULL PRIMARY KEY
@@ -933,7 +933,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `commercial_entitlement`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_ENTITLEMENT CHAR(36) NOT NULL PRIMARY KEY
@@ -959,7 +959,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `commercial_entitlement_event`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY
@@ -980,7 +980,7 @@ RECORDED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `enrollment_import_run`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_IMPORT_RUN CHAR(36) NOT NULL PRIMARY KEY
@@ -1001,7 +1001,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `enrollment_import_item`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -1020,7 +1020,7 @@ PROCESSED_AT DATETIME NULL
 ```
 
 ### `master_data_change_request`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_CHANGE_REQUEST CHAR(36) NOT NULL PRIMARY KEY
@@ -1043,7 +1043,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `personal_data_change_request`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_PERSONAL_CHANGE_REQUEST CHAR(36) NOT NULL PRIMARY KEY
@@ -1067,7 +1067,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `electronic_invoice_delivery`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_DELIVERY CHAR(36) NOT NULL PRIMARY KEY
@@ -1092,7 +1092,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `academic_economic_state_event`
-Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
+Origen: [`2026_09_16_000005_add_operation_lifecycle_tables.sql`](../../sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql)
 
 ```text
 UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1119,7 +1119,7 @@ RECORDED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `communication_consent`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_CONSENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1141,7 +1141,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `communication_consent_event`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_EVENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1164,7 +1164,7 @@ RECORDED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `external_identity_link`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_IDENTITY_LINK CHAR(36) NOT NULL PRIMARY KEY
@@ -1184,7 +1184,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `identity_conflict_case`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_IDENTITY_CONFLICT CHAR(36) NOT NULL PRIMARY KEY
@@ -1206,7 +1206,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `edition_lifecycle_event`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_EDITION_EVENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1231,7 +1231,7 @@ RECORDED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `edition_operation_impact`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 ID BIGINT AUTO_INCREMENT PRIMARY KEY
@@ -1250,7 +1250,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `address_validation_case`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_ADDRESS_VALIDATION CHAR(36) NOT NULL PRIMARY KEY
@@ -1274,7 +1274,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `academic_reconciliation_item`
-Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
+Origen: [`2026_09_16_000006_add_cross_system_control_tables.sql`](../../sif/database/migrations/2026_09_16_000006_add_cross_system_control_tables.sql)
 
 ```text
 UUID_ACADEMIC_ITEM CHAR(36) NOT NULL PRIMARY KEY
@@ -1298,7 +1298,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `novice_promotion_grant`
-Origen: [`2026_09_22_000008_add_novice_promotion_grant.sql`](../../../../sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql)
+Origen: [`2026_09_22_000008_add_novice_promotion_grant.sql`](../../sif/database/migrations/2026_09_22_000008_add_novice_promotion_grant.sql)
 
 ```text
 UUID_ENTITLEMENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1312,7 +1312,7 @@ CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ```
 
 ### `aeat_worker_state`
-Origen: [`2026_09_23_000008_add_aeat_flow_control.sql`](../../../../sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql)
+Origen: [`2026_09_23_000008_add_aeat_flow_control.sql`](../../sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql)
 
 ```text
 ID TINYINT NOT NULL PRIMARY KEY
@@ -1321,7 +1321,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `novice_promotion_code_outbox`
-Origen: [`2026_09_23_000009_add_novice_promotion_code_outbox.sql`](../../../../sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql)
+Origen: [`2026_09_23_000009_add_novice_promotion_code_outbox.sql`](../../sif/database/migrations/2026_09_23_000009_add_novice_promotion_code_outbox.sql)
 
 ```text
 UUID_ENTITLEMENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1338,7 +1338,7 @@ UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTA
 ```
 
 ### `novice_promotion_verified_recipient`
-Origen: [`2026_09_23_000010_add_novice_promotion_delivery_attempt.sql`](../../../../sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql)
+Origen: [`2026_09_23_000010_add_novice_promotion_delivery_attempt.sql`](../../sif/database/migrations/2026_09_23_000010_add_novice_promotion_delivery_attempt.sql)
 
 ```text
 UUID_ENTITLEMENT CHAR(36) NOT NULL PRIMARY KEY
@@ -1349,7 +1349,7 @@ RECORDED_BY VARCHAR(100) NOT NULL
 ```
 
 ### `novice_promotion_email_challenge`
-Origen: [`2026_09_23_000011_add_novice_promotion_email_challenge.sql`](../../../../sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql)
+Origen: [`2026_09_23_000011_add_novice_promotion_email_challenge.sql`](../../sif/database/migrations/2026_09_23_000011_add_novice_promotion_email_challenge.sql)
 
 ```text
 UUID_CHALLENGE CHAR(36) NOT NULL PRIMARY KEY
@@ -1366,7 +1366,7 @@ FAILED_ATTEMPTS INT NOT NULL DEFAULT 0
 ```
 
 ### `novice_promotion_application`
-Origen: [`2026_09_25_000012_add_novice_promotion_application.sql`](../../../../sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql)
+Origen: [`2026_09_25_000012_add_novice_promotion_application.sql`](../../sif/database/migrations/2026_09_25_000012_add_novice_promotion_application.sql)
 
 ```text
 UUID_APPLICATION CHAR(36) NOT NULL PRIMARY KEY
