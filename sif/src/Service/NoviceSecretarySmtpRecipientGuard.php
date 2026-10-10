@@ -38,7 +38,7 @@ final class NoviceSecretarySmtpRecipientGuard
                 'SELECT n.UUID_NOTIFICATION, n.STATUS AS NOTIFICATION_STATUS,
                         n.RECIPIENT_TYPE, n.RECIPIENT_HASH,
                         n.IDEMPOTENCY_KEY, n.TEMPLATE_CODE, n.TEMPLATE_VERSION,
-                        n.CORRELATION_ID, a.STATUS AS ATTEMPT_STATUS,
+                        n.CORRELATION_ID, n.PAYLOAD_JSON, a.STATUS AS ATTEMPT_STATUS,
                         j.UUID_OPERATION, j.ID_INSC, j.DESIRED_VALIDAT, j.STATE AS JOURNAL_STATE,
                         j.STUDENT_UUID_NOTIFICATION, j.SECRETARY_UUID_NOTIFICATION,
                         j.STUDENT_RECIPIENT_HASH, j.SECRETARY_RECIPIENT_HASH,
@@ -88,6 +88,24 @@ final class NoviceSecretarySmtpRecipientGuard
         $journalHash = strtolower((string) ($row[$hashField] ?? ''));
         $outboxHash = strtolower((string) ($row['RECIPIENT_HASH'] ?? ''));
         $actualHash = hash('sha256', $email);
+        // Recheck the *entire* authorized message after claim and before
+        // handing it to the transport. Otherwise a payload modified after the
+        // claim could bypass the preclaim gate while the To-hash still matches.
+        $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
+        $expectedPayload = [
+            'source_type' => 'CURS',
+            'course_code' => 'JASOM',
+            'inscription_id' => (int) ($row['ID_INSC'] ?? 0),
+            'decision' => $decision,
+            'recipient_resolution' => $role === 'ALUMNE'
+                ? 'LEGACY_JASOM_EMAIL_HASH'
+                : 'CONFIGURED_SECRETARY_EMAIL_HASH',
+            'contains_secret_or_code' => false,
+        ];
+        if (is_array($payload)) {
+            ksort($payload, SORT_STRING);
+        }
+        ksort($expectedPayload, SORT_STRING);
 
         if (!in_array($role, ['ALUMNE', 'SECRETARIA'], true)
             || $decision === ''
@@ -104,6 +122,8 @@ final class NoviceSecretarySmtpRecipientGuard
             || (string) $row['CORRELATION_ID'] !== 'NOVICE|DECISION|' . $operation
             || (string) $row['TEMPLATE_CODE'] !== 'NOVICE_DECISION_' . $decision . '_' . $role
             || (string) $row['TEMPLATE_VERSION'] !== 'v1'
+            || !is_array($payload)
+            || $payload !== $expectedPayload
             || (string) $row['SOURCE_TYPE'] !== 'CURS'
             || (string) $row['SOURCE_ID'] !== (string) $row['ID_INSC']
             || (string) $row['PRODUCT_TYPE'] !== 'CURS'
