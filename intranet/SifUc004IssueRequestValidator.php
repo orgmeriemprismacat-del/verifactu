@@ -36,7 +36,12 @@ final class SifUc004IssueRequestValidator
         $entityId = self::positiveId($payload['entity_id'] ?? null);
 
         $observations = $payload['observations'] ?? '';
-        if (!is_string($observations) || mb_strlen($observations, 'UTF-8') > 500) {
+        $observationsLength = is_string($observations)
+            ? (function_exists('mb_strlen')
+                ? mb_strlen($observations, 'UTF-8')
+                : strlen($observations))
+            : 501;
+        if (!is_string($observations) || $observationsLength > 500) {
             throw new InvalidArgumentException('Invalid observations', 422);
         }
 
