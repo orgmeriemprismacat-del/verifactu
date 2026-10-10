@@ -659,14 +659,14 @@ class Trobada {
 
 			$prisma = new Mail();
 			$prisma->addSubject($subjPrisMa);
-			$prisma->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", $email);
-			$prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@prisma.cat>');
+			$prisma->addHeaders("Atenció a l'usuari", "atencio.usuari@formacio.prisma.cat", $email);
+			$prisma->addTo('PrisMa Atenció Usuari<atencio.usuari@formacio.prisma.cat>');
 			$prisma->addMissatge($msgPrisMa);
 			$prisma->sendMessage();
 
 			$alumne = new Mail();
 			$alumne->addSubject($subjAlumne);
-			$alumne->addHeaders("Atenció a l'usuari", "atencio.usuari@prisma.cat", "atencio.usuari@prisma.cat");
+			$alumne->addHeaders("Atenció a l'usuari", "atencio.usuari@formacio.prisma.cat", "atencio.usuari@formacio.prisma.cat");
 			$alumne->addTo($email);
 			$alumne->addMissatge($msgAlumne);
 			$alumne->sendMessage();

@@ -58,3 +58,29 @@ La PR de documentació només és integrable després de revisar que el diff afe
 - Nous riscos G-010 (ordre rectificatiu sota cursa) i G-011 (doble anul·lació/doble retorn) com a **riscos**, no incidents observats.
 - Fitxers nous `intranet/tests/Uc001LegacyWriterStaticAudit.php`, `check-uc001-legacy-writer-gate.php` i `test-uc001-legacy-writer-static-audit.php`; prova PHP CLI local 15/15 fixtures, gate exit 2 per insegur i exit 3 per aparentment net (mai exit 0). Runner ampliat amb el test unitari, **no** amb gate de release deliberadament fallit.
 - Dossier nou [08](../../documentacio/04-casos-us/UC-001/08-writers-concurrencia-i-gate-2026-10-09.md). No canviar `original/`, `codi-drive/`, `sif/`, AJAX, JS, cap altre UC ni producció.
+
+## Lot 6 · G-012, la flag de mutació SIF ja no és un bypass (09/10/2026)
+
+- `intranet/SifLegacyInvoiceMutationGuard.php`: abans `return` amb `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS` a 0/absent; ara l'invocació d'una de les tres entrades mutadores activa `assertProtectionEnabled()` i **falla 503**. Abans d'activar qualsevol ruta, cal seguir exigint `SIF_UC007_QUERY_ENABLED=1` i controls reals. Referència a [09 — flag fail-closed](../../documentacio/04-casos-us/UC-001/09-guard-configuracio-fail-closed-2026-10-09.md).
+- Tests existents actualitzats: `intranet/tests/test-uc001-sif-boundary.php` 28/28 PASS en PHP 8.4.24 local amb stub HTTP; `php -l` correcte i blob SHA idèntic al GitHub. Cap test MySQL, SIF remot, CI, PREPROD ni desplegament. Atenció a UCs compartides (002/005/007) i a les rutes que no invoquen el guard.
+- **NO-GO continua:** G-003/G-010/G-011 de transacció, numeració, doble abonament; endpoints/JS i CSRF encara pendents; producció NO VERIFICADA. No s'han tocat `original/`, `codi-drive/`, `sif/` ni cap endpoint.
+
+## Lot 7 · G-013 completitud de la resposta UC-007 (09/10/2026)
+
+- `SifLegacyInvoiceMutationGuard::hasSifInvoice` ja no pot interpretar `ok=true + results=[]` sense `count` o `has_more` com una consulta de cobertura completa. Exigeix `count` enter i coherent amb `results`, `has_more` booleà explícit, i manté 503 a contractes ambigus i 409 quan s'identifica cobertura.
+- Client `SifInternalApiClient.php` i productor `sif/src/Service/InvoiceQueryService.php` contrastats: aquest últim retorna els camps requerits sense cap canvi. Test de frontera ampliat amb 10 casos i tres fixtures de resultats positius rectificades; execució PHP i HTTP/MySQL del HEAD **pendent**.
+- Dossier canònic [lot 7](../../documentacio/04-casos-us/UC-001/10-g013-contracte-resposta-sif-2026-10-09.md). G-003/G-010/G-011 continuen oberts, i tampoc hi ha integració d'AJAX/CSRF ni deploy; producció NO VERIFICADA.
+
+## Lot 8 · Retirada preparatòria dels AJAX de mutació llegada (09/10/2026)
+
+- **Procedència ORIGINAL ja disponible:** `original/intranet/Intranet.php` blob `1d7ffcab5eaf13231f262520d7f75ad6979cbf13`, `guardarDadesFactura_Factures` línia 14811, `anularFactura` línia 14931; `ConnexioWeb.php` original blob `62b53e6c00cef453daacee36ad28129ca2bc0eb9`. Corregir les referències de documentació que deien que no existia.
+- **Codi nou preparat a `intranet/`:** dos AJAX `guardarDadesFactura_Factures.php` i `anularFactura_Factures.php`, JSON HTTP 410 per qualsevol mètode, `mutation_performed=false`; sense includes/BD/SIF ni escritures. Els PHP tenen blobs Git `20548601e3e226e056567daea0d6f6125ac2d7e2` / `291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6`.
+- **Proves:** `intranet/tests/run-uc001-legacy-tombstones.sh` SHA `a7a0cfcabad02e8657806c80c01ce63ce11415a4`, PHP 8.4.24 CLI GET/POST/PUT per cadascun: **6/6 PASS**; lint PHP i bash PASS; bytes locals coincidents. Runner canònic UC-001 ampliat. Sense MySQL, navegador, Apache, CI remota ni deploy.
+- **No desplegar aïllat** fins UI/JS/UC-005/007 validats i operació fiscal de substitució demostrada amb evidència PREPROD. No posar `original/` ni `codi-drive/` en les rutes de desplegament. Dossier [lot 8](../../documentacio/04-casos-us/UC-001/11-tall-endpoints-legacy-http410-2026-10-09.md). **G-003/G-010/G-011 NO tancats en producció.**
+
+## Lot 9 · Consumidors JS i bloqueig de cutover (09/10/2026)
+
+- ORIGINAL JS `4bbe64ccd7434c8aa907d04cb26c8a096be58422`: editar :378, anul·lar :558 i event de modal :300. DESENVOLUPAT JS `967395873d063b2b6564c331878c4b9e6a7a02bf`: no hi ha URL literal d'edició, però anul·lar :1053, modal :1029 i missatge d'èxit :1067; UC-005 :37 i botons amagats :920. JS fitxa alumne `e2c11a4db8b19b3783ac859a46fabe1ea91dec95` no conté les dues URLs literals. No inferir producció/reachability.
+- Auditor estàtic pur `intranet/tests/Uc001LegacyConsumerCutoverGate.php`, CLI JSON `check-uc001-consumer-cutover.php` que retorna 2 amb blockers, 3 si manquen fonts o E2E; cap GO. Tests fixtures `test-uc001-consumer-cutover-gate.php`: **22/22 PASS locals** PHP 8.4.24, lint correcte, blobs del test i auditor iguals a la branca. Runner canònic UC-001 inclou tests, NO el CLI bloquejador.
+- **Tres G-UI oberts**: URL anul·lació residual, funció modal i fals missatge d'èxit de HTML 2xx. La ruta UC-005 i els endpoints 410 preparats no acrediten una substitució funcional. No tocar `original/`, `codi-drive/`, `sif/` ni JS compartits de UC-005/007 sense proves. [Dossier lot 9](../../documentacio/04-casos-us/UC-001/12-consumidors-js-gate-no-go-2026-10-09.md).
+- **NO-GO de desplegament/lliurament** fins proves navegador, fallback històric, reconciliació econòmica, MySQL/SIF/PREPROD i manifest dels fitxers servits.

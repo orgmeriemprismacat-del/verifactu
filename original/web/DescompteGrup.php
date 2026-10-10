@@ -1498,7 +1498,7 @@ class DescompteGrup {
 		$stmt=$connexio->prepare($cnsParam);
 		$stmt->bind_param("s", $tipusParam);
 
-		$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+		$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
 		$stmt->execute();
 		$stmt->bind_result($valor);
 		$stmt->fetch();
@@ -1518,7 +1518,7 @@ class DescompteGrup {
 
 		$connexio->closeStmt();
 
-      // echo "autentificacioInscripcioCopiaInscripcions<br />";
+      // echo "autentificacioInscripcioCopiaInscripcionsFormacio<br />";
 		/* ######################################################################### */
 
 		/* ############# Obtinc les dades de contacte per la inscripció ############# */
@@ -1663,12 +1663,12 @@ class DescompteGrup {
 
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = 'Inscripcions PrisMa';
-		$correuFromHead = 'inscripcions@prisma.cat';
+		$correuFromHead = 'inscripcions@formacio.prisma.cat';
 		$nomReplyHead = $nomCogPersonaContacte;
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = 'Inscripcions PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
@@ -1792,7 +1792,7 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1800,13 +1800,13 @@ class DescompteGrup {
 											$subjectMailPersCont2, $msgPersonaContactLlarg);
 
 		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersCont, $msgPersonaContactLlarg);
-		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
+		// echo "envia missatge llarg de la persona de contacte a inscripcions@formacio.prisma.cat<br />";
 
 		/* ############# Preparo el subjtect del missatge llarg que ############# */
 		/* #############        hauria de rebre cada alumne        ############# */
@@ -1842,7 +1842,7 @@ class DescompteGrup {
 			$correuReplyHead = $email;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
@@ -1853,13 +1853,13 @@ class DescompteGrup {
                                     // echo "enviamentMissatgeCopia<br />";
 
 			$nomTo = 'Secretaria PrisMa';
-			$correuTo = 'inscripcions@prisma.cat';
+			$correuTo = 'inscripcions@formacio.prisma.cat';
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne, $msgAlumneLlarg);
-			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
+			// echo "envia missatge llarg de cada alumne a inscripcions@formacio.prisma.cat<br />";
 		}
 
 		/* #############  Inserim les dades de l'alumne a la BD   ############# */
@@ -2036,7 +2036,7 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
@@ -2078,7 +2078,7 @@ class DescompteGrup {
 			$correuReplyHead = $emailPersonaContacte;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,

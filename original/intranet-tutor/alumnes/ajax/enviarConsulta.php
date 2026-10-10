@@ -89,7 +89,7 @@ try {
     $correuFromHead = $usernameNoReply;
 
     $nomReplyHead = "No-Reply PrisMa";
-    $correuReplyHead = "no-reply@prisma.cat";
+    $correuReplyHead = "no-reply@formacio.prisma.cat";
     $nomTo = $nomAlumne;
     $correuTo = $emailAlumne;
     // $correuTo = "meriem.prisma.cat@gmail.com";
