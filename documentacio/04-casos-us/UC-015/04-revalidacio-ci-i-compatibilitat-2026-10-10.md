@@ -60,3 +60,14 @@ Entorn PHP local consultat en aquesta represa: `PHP 8.4.24` i `openssl, PDO`, se
 5. Redsys test/preproducció, AEAT/fiscal, outbox SMTP (UC-058), projecció legacy i signatura/registre d'entorn; tot amb evidències anonimitzades.
 
 **Dictamen UC-015:** IMPLEMENTACIÓ A MAIN PARCIAL + DOCUMENTACIÓ VIGENT CANDIDATA A #392 + ACCEPTACIÓ DIRIGIDA CANDIDATA A #413; CI i E2E NO VERIFICATS, ACTUAL PRODUCCIÓ NO VERIFICAT. **NO-GO merge funcional sense gates, NO-GO desplegament.**
+
+## 6. Troballa posterior: `original/` ha canviat a `main` (INCIDÈNCIA DE PROCEDÈNCIA)
+
+En contrastar la fitxa #392 amb `main` posterior s'ha detectat una **diferència real de blob** dins d'un directori que el projecte declara immutable:
+
+- `original/web/realitzaPagamentPackAutomatic.php` al tall documental `main@a3f576f8cd0b55eb55b566a14543aaab14440860` i a la branca #392: blob `995799cd7d0c3512b842b01b90f9187c41ca30b6`.
+- El mateix path a `main` consultat el 10/10/2026: blob `2663169e20954190f312b441aa7fcd6c60ad1d5f`.
+- El commit `d8f38d6436d122ac1051ca0df871f36f6383f669` (**2026-10-10 02:01:33 UTC**, missatge `textDadesAccessCampus`) mostra una modificació al fitxer de PACK (al voltant de línies 723+; **9 addicions i 6 supressions** al fitxer, segons comparació general). L'hunk examinat altera text i condicions del correu d'accés al campus, retirant un text i condicionant una comunicació amb `!$cursHaComencat || ($cursHaComencat && $inscripcioOberta)`. No és prova directa de regressió fiscal, però sí que trenca la immutabilitat del testimoni històric.
+- Aquest commit modifica **70 fitxers dins `original/`**. Entre `a3f576f8...` i el `main` posterior es detecten múltiples altres divergències dins `original/`; no es poden considerar totes automàticament vàlides ni atribuir-les a aquesta UC.
+
+**Decisió de seguretat d'aquesta UC:** no editar ni revertir de manera automàtica `original/`, perquè podrien estar-hi intervenint altres xats/Codex. Preservar ambdós SHAs i revisar amb el propietari del repositori la política de baseline immutable; si s'ha de restaurar, fer-ho en PR separada i contrastada amb tota la feina concurrent. **GAP-015-PROV-01 OBERT**: la comparació de la UC-015 contra `original/` ha de declarar quin commit històric immutable és la referència, no prendre el HEAD mòbil com a prova de l'original antic. No modificar els documents històrics de #392 sense una revisió coordinada.
