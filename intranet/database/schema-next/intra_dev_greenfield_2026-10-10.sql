@@ -521,7 +521,7 @@ ALTER TABLE `apartats`
   ADD KEY `idx_intra_apartats_menu` (`NIVELL`,`ID_NIVELL_PARE`,`ORDRE`),
   ADD KEY `idx_intra_apartats_url` (`URL`);
 
--- Paràmetres: PARAM, TIPUS i dates DATAI/DATAF; login usa TIPUS.
+-- Paràmetres INTRANET: PARAM, TIPUS i dates DATAI/DATAF. El login\n-- històric consulta en canvi el params de WEB (ConnexioWeb).
 ALTER TABLE `params`
   ADD KEY `idx_intra_params_key_window` (`PARAM`,`TIPUS`,`DATAI`,`DATAF`),
   ADD KEY `idx_intra_params_type_window` (`TIPUS`,`DATAI`,`DATAF`);
