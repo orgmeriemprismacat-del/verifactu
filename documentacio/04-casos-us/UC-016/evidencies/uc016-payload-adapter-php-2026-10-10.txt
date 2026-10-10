@@ -1,0 +1,16 @@
+[PASS] first 80 maps to one UC-002 enrollment allocation
+[PASS] second 120 maps to two UC-002 enrollment allocations
+[PASS] pure replay produces equal payload
+[PASS] reject wrong aggregate payment amount
+[PASS] reject missing movement amount
+[PASS] reject non-monotone accumulated interval
+[PASS] reject zero amount replay as new charge
+[PASS] reject participant delta mismatch
+[PASS] reject duplicate destination
+[PASS] reject unordered destinations
+[PASS] reject noncanonical money and floats
+[PASS] reject invalid inscription ID
+[PASS] reject malformed invoice UUID before touching ledger
+[PASS] reject absent or padded invoice UUID
+[PASS] reject allocations that do not sum to the payment
+15 PASS / 0 FAIL
