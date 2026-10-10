@@ -188,8 +188,9 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
             // The worker must not bypass the journal by locking only outbox.
             // A real second MySQL session should time out without claiming.
             Assert::throws(
-                \PDOException::class,
-                fn () => $this->delivery()->claim($worker, $uuid)
+                SifException::class,
+                fn () => $this->delivery()->claim($worker, $uuid),
+                503
             );
 
             Assert::same(0, (int) $db->query(
