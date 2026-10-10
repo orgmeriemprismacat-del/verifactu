@@ -42,7 +42,9 @@ SELECT
     fr.UUID_FACTURA,
     f.IDEMPOTENCY_KEY
 FROM fact_rels AS fr
-INNER JOIN factura AS f
+LEFT JOIN factura AS f
     ON f.UUID_FACTURA = fr.UUID_FACTURA
-WHERE fr.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
-  AND fr.SOURCE_ID IS NOT NULL;
+-- Retain invalid/null source IDs, and use LEFT JOIN so missing invoice
+-- targets yield NULL IDEMPOTENCY_KEY: target NOT NULL/CHECK/FK will reject
+-- the entire backfill instead of dropping legacy rows unnoticed.
+WHERE fr.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES';
