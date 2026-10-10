@@ -11,9 +11,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyMutationAllowed($user, $legacyInvoiceId): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -51,9 +49,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyEnrollmentAllowed($user, $enrollmentId): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -91,9 +87,7 @@ final class SifLegacyInvoiceMutationGuard
 
     public function assertLegacyRelationAllowed($user, $legacyRelation): void
     {
-        if (!$this->enabled()) {
-            return;
-        }
+        $this->assertProtectionEnabled();
 
         $this->assertQueryProtectionReady();
 
@@ -132,13 +126,19 @@ final class SifLegacyInvoiceMutationGuard
         }
 
         // A nominal HTTP 200 without the expected result contract is NOT
-        // proof that the SIF has no invoice for this legacy origin. Fail closed
-        // instead of allowing a legacy mutation on an ambiguous response.
+        // proof that the SIF has no invoice for this legacy origin. Every
+        // pagination/count field must be present and internally consistent.
+        // Fail closed rather than treating an incomplete page as no coverage.
         if (($response['ok'] ?? null) !== true
             || !array_key_exists('results', $response)
             || !is_array($response['results'])
             || !array_is_list($response['results'])
-            || (($response['has_more'] ?? false) === true && $response['results'] === [])
+            || !array_key_exists('count', $response)
+            || !is_int($response['count'])
+            || $response['count'] !== count($response['results'])
+            || !array_key_exists('has_more', $response)
+            || !is_bool($response['has_more'])
+            || ($response['has_more'] === true && $response['results'] === [])
         ) {
             throw new RuntimeException(
                 'Resposta de consulta SIF invàlida: cobertura no verificable',
@@ -225,6 +225,21 @@ final class SifLegacyInvoiceMutationGuard
     private function actor($user): array
     {
         return SifAuthenticatedActor::fromUser($user);
+    }
+
+    /**
+     * A guard invocation must never be a no-op when the rollout flag is absent.
+     * Legacy mutation endpoints must explicitly opt into SIF query protection;
+     * any other state is non-authoritative and blocks the write.
+     */
+    private function assertProtectionEnabled(): void
+    {
+        if (!$this->enabled()) {
+            throw new RuntimeException(
+                'La protecció de mutacions llegades SIF no està habilitada',
+                503
+            );
+        }
     }
 
     private function enabled(): bool

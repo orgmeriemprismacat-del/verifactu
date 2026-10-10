@@ -232,3 +232,33 @@ A la branca `audit/uc-108-contracte-post-2026-10-09`, `web/Uc108Validation.php` 
 ## 10. Tall frontend posterior — B02/B06 (branca 09/10/2026)
 
 `web/js1619773569/mostrarInscripcionsTastets.min.js` ja inclou `email_conf` i `tipus_doc` en el POST de P-TAS-03; `web/js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js` transporta `keyEncr` només al body POST de P-TAS-04. Les crides AJAX utilitzen `window.location.origin`. Són **candidats desenvolupats, encara no servits**; la seqüència ACTUAL anterior continua essent la del `codi-drive` integrat a main. El diagrama de comparació i els SHA estan al document `04-transport-frontend-post-i-token-2026-10-09.md`. El backend de B01/B03/B04/B05 no és compatible i no s'ha provat cap servei real. No alterar les classes FINAL sense demostrar el consumidor.
+
+
+## 11. Tall backend P-TAS-03 — frontera pura de l'alta (09/10/2026)
+
+S'ha incorporat Uc108SubmissionBoundary::parse(method, post) a web/Uc108SubmissionBoundary.php, amb 21/21 proves de PHP sobre l'entrada POST i el slug. És una **classe DESENVOLUPADA, no cridada pel handler actual**, i reutilitza Uc108Validation::validarContractePost. No reetiquetar les seqüències ACTUAL de MySQL ni SMTP com a verificades. UML de detall: 05-frontera-backend-post-2026-10-09.md, §4. Per a les pàgines P-TAS-03 i P-TAS-04 continuen pendents els components mutadors B01/B03/B04/B05 i les portes de dades/SMTP/confirmació.
+
+
+## 12. Tall de bloqueig/transacció separat — B04 (09/10/2026)
+
+S'ha afegit `web/Uc108AtomicEnrollment.php` amb `lockName()` i `run()`. Té contracte de `ConnexioBBDDSTMT` per a `reserveNamedLock`, `beginTransaction`, `commitTransaction`, `rollbackTransaction` i `releaseNamedLock`. SHA font `20ef20a1ddde1070ab98d99ab3a5651b93602fc1`. No instància la connexió ni invoca SQL, SMTP o Moodle. Les 22 comprovacions unitàries amb fake DB estan provades, però **no** demostren serialització MySQL ni unicitat B04. No canviar els diagrames ACTUAL de l'endpoint legacy. UML de classes, seqüència FINAL i activitat d'error: `06-frontera-transaccional-i-proves-2026-10-09.md`.
+
+
+## 13. Correcció de contracte de ruta JS/POST (09/10/2026)
+
+A la seqüència DESENVOLUPAT de P-TAS-03, `window.location.pathname=/inscripcions/tastets/{slug}` es transforma en `urlPagina=/tastets/{slug}` pel JS (`vectUrlPagina[2]/[3]`). `Uc108SubmissionBoundary::parse()` ha de validar aquesta **ruta abreujada** i després derivar `tastetRoute=/tastets/{slug}`. El parser de #319 era incompatible amb el frontend i s'ha corregit amb proves PHP 24/24 i comprovació estàtica JS 11/11; vegeu fitxa `07-contracte-ruta-real-post-2026-10-09.md`. El handler actual no invoca encara el parser; la seqüència ACTUAL de producció continua no verificada.
+
+
+## 14. Gate de metadades MySQL abans del SQL adapter (09/10/2026)
+
+La classe DESENVOLUPADA `Uc108LegacySchemaReadiness` no participa en el flux de POST ni modifica dades; un CLI separat consulta exclusivament INFORMATION_SCHEMA i invoca `evaluate(tables, columns, indexes)`. Els diagrames de classes/seqüència d'aquesta precondició read-only es documenten a `08-inventari-esquema-legacy-readonly-2026-10-09.md`. `Uc108AtomicEnrollment` continua pendent d'adaptador SQL i prova de concurrència real. La vista FINAL incorpora el gate de DDL abans del desplegament; no s'afegeix cap aresta a la seqüència ACTUAL del navegador.
+
+
+## 15. Model SQL de consulta P-TAS-03, sense cutover (09/10/2026)
+
+Nova classe DESENVOLUPADA `web/Uc108LegacyRegistrationReadModel.php`: `inspect(db, command)` resol `amigable.URL`, `reptes.ID_URL/ESTAT=1` i `inscripcions_reptes` amb statements preparats, sense INSERT ni mailing. Distingeix `INSC_CURS=1` com a duplicat actiu i `0` com a revisió pendent; absència de registre retorna `CANDIDATE_UNVERIFIED`, **mai** autorització. Els diagrames de classes i seqüència FINAL estan a fitxa 09. No s'ha connectat amb `Uc108AtomicEnrollment`, ni amb el handler PHP actual. Original i producció no verificats.
+
+
+## 16. Integració segura, aïllada, del recheck dins de lock (09/10/2026)
+
+Nou `Uc108EnrollmentReadCoordinator::inspect(db,command)` a `web/`. Consulta `Uc108LegacyRegistrationReadModel` primer sense lock per resoldre el curs servidor; si no hi ha coincidències, executa `Uc108AtomicEnrollment::run`, revalida tastet i duplicitat amb la mateixa connexió mentre manté GET_LOCK/TX i retorna una decisió tipificada `writeAllowed=false`. La classe és DESENVOLUPADA, no cridada pel handler actual; la seqüència ACTUAL de `codi-drive/` continua defectuosa. UML classes + seqüència + activitats: fitxa `10-revalidacio-transaccional-doble-lectura-2026-10-09.md`. Els estats inesperats i el canvi de curs passen a revisió, no a alta.

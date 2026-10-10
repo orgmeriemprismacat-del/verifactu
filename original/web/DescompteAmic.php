@@ -1397,7 +1397,7 @@ class DescompteAmic {
 
     if ( $stmt=$connexio->prepare( $this->cnsBD["cnsParams2"] ) ) {
        $stmt->bind_param("ss", $tipus, $orderBy);
-       $tipus = 'autentificacioInscripcioCopiaInscripcions';
+       $tipus = 'autentificacioInscripcioCopiaInscripcionsFormacio';
        $orderBy = "DATAI";
        $stmt->execute();
        $stmt->bind_result($valor);
@@ -1425,12 +1425,12 @@ class DescompteAmic {
        $connexio->desconectarBD();
    //Envia correu curt 1 a inscripcions
     $nomFromHead = 'Secretaria PrisMa';
-  	$correuFromHead = 'inscripcions@prisma.cat';
+  	$correuFromHead = 'inscripcions@formacio.prisma.cat';
   	$nomReplyHead = $this->dadesPersona1[3]." ".$this->dadesPersona1[4];
   	$correuReplyHead = $this->dadesPersona1[6];
 
   	$nomTo = 'Secretaria PrisMa';
-  	$correuTo = 'inscripcions@prisma.cat';
+  	$correuTo = 'inscripcions@formacio.prisma.cat';
   	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
     require_once 'MailSMTPComvive.php';
@@ -1444,7 +1444,7 @@ class DescompteAmic {
     $correuFromHead = 'secretaria@prisma.cat';
 
   	$nomTo = "PrisMa Secretaria";
-  	$correuTo = "resguard.secretaria@prisma.cat";
+  	$correuTo = "resguard.secretaria@formacio.prisma.cat";
     // $correuTo = 'meriem.prisma.cat@gmail.com';
 
   	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1452,7 +1452,7 @@ class DescompteAmic {
   										$subjectDate1, $msgLlarg1);
 
     $nomTo = 'Secretaria PrisMa';
-    $correuTo = 'inscripcions@prisma.cat';
+    $correuTo = 'inscripcions@formacio.prisma.cat';
     // $correuTo = 'meriem.prisma.cat@gmail.com';
 
   	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1460,12 +1460,12 @@ class DescompteAmic {
   										$subject1, $msgLlarg1);
 
     //Envia correu curt 2 a inscripcions
-    $correuFromHead = 'inscripcions@prisma.cat';
+    $correuFromHead = 'inscripcions@formacio.prisma.cat';
   	$nomReplyHead = $this->dadesPersona2[3]." ".$this->dadesPersona2[4];
   	$correuReplyHead = $this->dadesPersona2[6];
 
   	$nomTo = 'Secretaria PrisMa';
-  	$correuTo = 'inscripcions@prisma.cat';
+  	$correuTo = 'inscripcions@formacio.prisma.cat';
     // $correuTo = 'meriem.prisma.cat@gmail.com';
 
     $mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
@@ -1477,7 +1477,7 @@ class DescompteAmic {
     $correuFromHead = 'secretaria@prisma.cat';
 
   	$nomTo = "PrisMa Secretaria";
-  	$correuTo = "resguard.secretaria@prisma.cat";
+  	$correuTo = "resguard.secretaria@formacio.prisma.cat";
     // $correuTo = 'meriem.prisma.cat@gmail.com';
 
   	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1485,7 +1485,7 @@ class DescompteAmic {
   										$subjectDate2, $msgLlarg2);
 
     $nomTo = 'Secretaria PrisMa';
-    $correuTo = 'inscripcions@prisma.cat';
+    $correuTo = 'inscripcions@formacio.prisma.cat';
     // $correuTo = 'meriem.prisma.cat@gmail.com';
 
   	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1538,7 +1538,7 @@ class DescompteAmic {
                       $subjectMailInsc1, $msgCurt1);
 
      $nomTo = "PrisMa Secretaria";
-     $correuTo = "resguard.secretaria@prisma.cat";
+     $correuTo = "resguard.secretaria@formacio.prisma.cat";
      // $correuTo = 'meriem.prisma.cat@gmail.com';
 
      $mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
@@ -1566,7 +1566,7 @@ class DescompteAmic {
                       $subjectMailInsc2, $msgCurt2);
 
      $nomTo = "PrisMa Secretaria";
-     $correuTo = "resguard.secretaria@prisma.cat";
+     $correuTo = "resguard.secretaria@formacio.prisma.cat";
      // $correuTo = 'meriem.prisma.cat@gmail.com';
 
      $mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,

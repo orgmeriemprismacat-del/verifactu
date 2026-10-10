@@ -1,0 +1,61 @@
+<?php
+require_once __DIR__ . '/../Uc108LegacySchemaReadiness.php';
+
+$columns = [];
+foreach ([
+    'amigable' => ['ID', 'URL'],
+    'reptes' => ['CODI_CURS', 'TITOL', 'ID_URL', 'ESTAT'],
+    'inscripcions_reptes' => [
+        'ID', 'CURS', 'DATA_INSC', 'NOM', 'COGNOMS', 'CORREU',
+        'DNI', 'POBLACIO', 'COMENTARIS', 'USUARI_MDL', 'CONEGUT', 'INSC_CURS',
+    ],
+    'mailing' => ['ID', 'MAIL', 'NOM', 'USUARI'],
+    'params' => ['TIPUS', 'VALOR', 'DATAI', 'DATAF'],
+] as $table => $fields) {
+    foreach ($fields as $field) {
+        $columns[] = ['TABLE_NAME' => $table, 'COLUMN_NAME' => $field,
+            'DATA_TYPE' => $field === 'DATA_INSC' ? 'datetime' : ($field === 'USUARI_MDL' ? 'varchar' : 'int')];
+    }
+}
+$tables = array_map(fn($name) => ['TABLE_NAME' => $name, 'ENGINE' => 'InnoDB'], Uc108LegacySchemaReadiness::tableNames());
+$indexes = [];
+foreach (['CURS', 'DNI', 'INSC_CURS'] as $i => $column) {
+    $indexes[] = [
+        'TABLE_NAME' => 'inscripcions_reptes', 'INDEX_NAME' => 'UQ_CURS_DNI_ACTIVE',
+        'NON_UNIQUE' => 0, 'SEQ_IN_INDEX' => $i + 1, 'COLUMN_NAME' => $column, 'SUB_PART' => null,
+    ];
+}
+$base = Uc108LegacySchemaReadiness::evaluate($tables, $columns, $indexes);
+$contains = fn(array $report, string $issue): bool => in_array($issue, $report['issues'], true);
+$tests = [];
+$check = function(string $name, bool $pass) use (&$tests): void { $tests[] = [$name, $pass]; };
+$check('report never claims go-live approval', $base['status'] === 'NO_GO');
+$check('complete metadata passes structural checks', $base['schemaChecksPassed'] === true);
+$check('still requires concurrency with other writers', in_array('legacyWritersAndConcurrency', $base['pendingExternal'], true));
+$check('records raw index only, not canonical uniqueness', $base['facts']['hasRawUniqueIndexCandidate'] === true);
+$check('does not include customer information', !array_key_exists('dni', $base) && !array_key_exists('email', $base));
+$check('missing table fails closed', $contains(Uc108LegacySchemaReadiness::evaluate(array_slice($tables, 1), $columns, $indexes), 'MISSING_TABLE:amigable'));
+$check('missing column fails closed', $contains(Uc108LegacySchemaReadiness::evaluate($tables, array_filter($columns, fn($r)=>$r['COLUMN_NAME'] !== 'DNI'), $indexes), 'MISSING_COLUMN:inscripcions_reptes.DNI'));
+$wrongEngine = $tables;
+$wrongEngine[2]['ENGINE'] = 'MyISAM';
+$check('nontransactional engine fails', $contains(Uc108LegacySchemaReadiness::evaluate($wrongEngine, $columns, $indexes), 'NOT_TRANSACTIONAL_ENGINE:inscripcions_reptes'));
+$wrongDate = $columns;
+foreach ($wrongDate as &$row) { if ($row['COLUMN_NAME'] === 'DATA_INSC') $row['DATA_TYPE'] = 'time'; }
+unset($row);
+$check('time-only inscription date flagged', $contains(Uc108LegacySchemaReadiness::evaluate($tables, $wrongDate, $indexes), 'REVIEW_DATA_INSC_TYPE'));
+$wrongUser = $columns;
+foreach ($wrongUser as &$row) { if ($row['COLUMN_NAME'] === 'USUARI_MDL') $row['DATA_TYPE'] = 'double'; }
+unset($row);
+$check('numeric Moodle ID field flagged', $contains(Uc108LegacySchemaReadiness::evaluate($tables, $wrongUser, $indexes), 'REVIEW_USUARI_MDL_TYPE'));
+$check('no unique index flagged', $contains(Uc108LegacySchemaReadiness::evaluate($tables, $columns, []), 'NO_SUPPORTED_UNIQUE_COURSE_DOCUMENT_INDEX'));
+$wrongIndex = $indexes;
+$wrongIndex[1]['NON_UNIQUE'] = 1;
+$check('partial metadata index not accepted', $contains(Uc108LegacySchemaReadiness::evaluate($tables, $columns, $wrongIndex), 'NO_SUPPORTED_UNIQUE_COURSE_DOCUMENT_INDEX'));
+$prefixed = $indexes;
+$prefixed[1]['SUB_PART'] = 8;
+$check('prefix-based uniqueness not accepted', $contains(Uc108LegacySchemaReadiness::evaluate($tables, $columns, $prefixed), 'NO_SUPPORTED_UNIQUE_COURSE_DOCUMENT_INDEX'));
+
+$failures = array_values(array_filter($tests, fn($test) => !$test[1]));
+foreach ($tests as [$name, $passed]) { echo ($passed ? 'PASS ' : 'FAIL ') . $name . "\n"; }
+echo 'UC-108 legacy schema: ' . (count($tests) - count($failures)) . '/' . count($tests) . " checks\n";
+exit($failures ? 1 : 0);
