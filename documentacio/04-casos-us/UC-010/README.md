@@ -78,9 +78,9 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 
 ## Mitigació afegida a PR #320 — gate SQL read-only (pendent de proves)
 
-- `sif/src/Database/Uc010MigrationSafetyGuard.php`: comprovacions SELECT prèvies a **000002**, **000003** i **000011**. Detecta activacions duplicades, estats de declaració no suportats, aprovacions històriques incompletes, triggers protectors absents, CHECK ja existent sense ledger, singleton incoherent i `LOCK_VERSION` desfasat.
+- `sif/src/Database/Uc010MigrationSafetyGuard.php`: comprovacions SELECT prèvies a **000001**, **000002**, **000003**, **000004**, **000010**, **000011** i **000012**. Detecta activacions duplicades, estats de declaració no suportats, aprovacions històriques incompletes, triggers protectors absents, triggers/índexs/CHECK ja creats sense ledger (possible migració parcial), singleton incoherent i `LOCK_VERSION` desfasat.
 - `MigrationRunner::migrate()` invoca el gate **abans** del `PDO::exec` de cada migració pendent; si una comprovació falla, s'atura abans de començar el DDL d'aquell fitxer.
-- `MigrationInfrastructureTest` incorpora prova dirigida del gate sobre BD de test ja migrada; **pendent executar**.
+- `MigrationInfrastructureTest` incorpora proves dirigides del gate sobre BD de test ja migrada, inclosos **quatre triggers apareguts sense ledger**; **pendent executar**.
 - **Exclusivitat entre migradors:** `MigrationRunner::migrate()` utilitza `GET_LOCK` de MySQL, amb nom derivat de `DATABASE()`, i el deixa anar en un `finally`. Si un segon runner intenta migrar el mateix esquema simultàniament, retorna error abans d'aplicar DDL. Tests de dues connexions i d'alliberament després d'una excepció **escrits, però encara sense execució**.
 - **Límit explícit:** el guard i el lock no fan atòmica la DDL de MySQL. Tampoc protegeixen davant de writers que executin SQL fora de `MigrationRunner` ni de canvis a la BD entre el SELECT i el DDL. El [protocol de migracions ja incorporat a main](02-gate-migracions-i-recuperacio-2026-10-09.md), el backup/restore UC-85 i la verificació de la BD continuen sent obligatoris.
 
