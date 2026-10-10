@@ -82,3 +82,15 @@ Comparació **línia per línia amb LCS** sobre les dues còpies de `main` recon
 - El checkout de pay carrega `https://pay.prisma.cat/js/mostrarEfectuarPagamentGrup.min.js?ver=2.0` i `https://pay.prisma.cat/css/efectuarPagamentGrup.min.css?ver=5.0`. Les rutes **`codi-drive/pay-prisma-cat-canvis-verifactu/js/mostrarEfectuarPagamentGrup.min.js` i `.../css/efectuarPagamentGrup.min.css` retornen 404 en l'API de continguts de GitHub**. Això és **absència a la còpia repositori examinada**, no prova d'absència a `pay.prisma.cat` desplegat.
 
 **GAP-015-ASSET-01:** inventariar assets reals (origen i versió), resolució de rutes/servidor, dependències jQuery/Bootstrap, esdeveniments JS i proves en els **dos** dominis abans de promoure checkout a `web/` o tancar paritat. No copiar whole-file ni modificar URLs sense un test de navegador i sense comprovar producció.
+
+## 8. Prova estàtica dirigida executada en aquesta represa (no PHP/E2E)
+
+S'ha executat una bateria **de 15 assertions textuals via lectura dels blobs exactes de GitHub**, amb resultat **15 PASS / 0 FAIL** sobre els quatre components:
+- Gate #413: `sif/src/Service/RedsysPackWorkerAcceptanceGate.php@fd6c136e5a927fd29eaf8b5cbfc9694706468c23`.
+- Verificador #413: `sif/scripts/verify-redsys-pack-preproduction.php@d38da4df9b5a054284a07b7b1bb5a4f0d7ef33d1`.
+- Worker #340: `sif/src/Service/RedsysCallbackWorker.php@3c74bfda34425b5874e526620eaf3102c223824e`.
+- CLI #340: `sif/scripts/process-redsys-callback-queue.php@6e1b211550e2cb8cbbc856e479d0ea365bc232a5`.
+
+Assertions comprovades: (1) gate `method_exists`; (2) format canònic `DS_ORDER`; (3) `claimed/processed` estrictament 1 enter; (4) `retried/incidents` estrictament 0; (5) worker amb `runOneForDsOrder`; (6) `claimByDsOrder`; (7) `recoverStaleLockByDsOrder`; (8) parsing CLI `--ds-order`; (9) ruta CLI dirigida; (10) camps JSON `targeted/ds_order`; (11) guard abans del preflight; (12) modes d'execució no compatibles rebutjats; (13) `--limit=1 --ds-order`; (14) comprovant persistit; (15) absència de processador manual dins del bloc `--execute` del candidat.
+
+**Abast de la prova:** strings i ordenació de fragments en codi font retornat per GitHub, sense parsejar PHP ni executar worker, callback ni SQL. Els **15 PASS no acrediten cap funcionalitat en temps d'execució**; només incrementen la confiança en la coherència del contracte candidat. Les proves requerides de PHP lint, `sif/tests/run-uc015-tests.php`, MySQL 8 amb dos workers, navegador i E2E segueixen **PENDENTS**.
