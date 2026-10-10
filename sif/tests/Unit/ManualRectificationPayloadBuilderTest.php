@@ -442,6 +442,16 @@ final class ManualRectificationPayloadBuilderTest
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
 
         $bad = $input;
+        unset($bad['type']);
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $foreignType = $original;
+        $foreignType['record']['TipoFactura'] = 'R1';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input, $foreignType), 422);
+
+        $bad = $input;
         $bad['fiscal_lines'][1]['total'] = '-12.11';
         Assert::throws(SifException::class, fn () =>
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
