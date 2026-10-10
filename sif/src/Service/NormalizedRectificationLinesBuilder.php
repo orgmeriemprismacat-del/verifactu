@@ -17,8 +17,13 @@ final class NormalizedRectificationLinesBuilder
     private const EXEMPTIONS = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'];
     private const TAXABLE = ['GENERAL', 'TAXABLE', 'VAT', 'SUBJECT'];
 
-    public function build(mixed $input, array $totals, int $sourceInvoiceId): array
+    public function build(mixed $input, array $totals, int $sourceInvoiceId, array $rawFiscal): array
     {
+        // Guard BEFORE accepting the legacy header normalizer's number_format().
+        // Precision must not be rounded from 3+ decimals in a fiscal correction.
+        foreach (['import_base', 'taxable_base', 'iva_import', 'total', 'iva_pct'] as $field) {
+            $this->money($rawFiscal[$field] ?? null, "raw fiscal header {$field}");
+        }
         if (!is_array($input) || !array_is_list($input) || $input === [] || count($input) > 100) {
             throw SifException::validation('Normalized rectification fiscal_lines must be a non-empty list of at most 100 lines');
         }
