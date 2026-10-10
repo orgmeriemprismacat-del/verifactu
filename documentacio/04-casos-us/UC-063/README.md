@@ -14,6 +14,7 @@ Aquest directori conté la documentació vigent d'auditoria contrastada estàtic
 8. [08 · Runner MySQL focalitzat, doble guard i evidència de refusos](08-runner-mysql-guardat-2026-10-09.md)
 9. [09 · CI específica PHP 8.2/8.4, MySQL efímer i asserts 409 sense falsos positius](09-ci-dedicada-i-falsos-positius-2026-10-10.md)
 10. [10 · Regles DS_ORDER per canal: CURS vs PACK i prova transversal](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md)
+11. [11 · Verificació explícita d'InnoDB i col·lació de DS_ORDER](11-precondicions-esquema-collacio-2026-10-10.md)
 
 **Revisions pendents abans d'entrega:** fer probes de concurrència MySQL i E2E per canal; confirmar identitats/autorització de les pantalles; reconciliar #227, #240, #211, #267 i verificar paritat preproducció/producció. **Aquesta afirmació s'aplica únicament a PR #286**: no va modificar codi. **PR #293 sí modifica** `sif/src/Service/RedsysPaymentIntentService.php` i fitxers de proves a `sif/tests/`; no toca `original/`, `codi-drive/` ni els adaptadors `web/`. Les modificacions continuen en branca, sense merge ni desplegament acreditat.
 
@@ -48,3 +49,7 @@ El workflow [UC-063 offline idempotency regression](../../../.github/workflows/u
 ## Revisió de compatibilitat CURS/PACK — 10/10/2026
 
 La política de `DS_ORDER` de la UC-063 **no és la mateixa als wrappers CURS i PACK**. CURS rebutja una comanda explícita diferent si l'operació ja està vinculada, mentre que PACK reutilitza el **DS_ORDER canònic** quan el checkout genera un altre número. La prova existent `testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder` confirma aquest comportament. S'ha afegit com a **setena prova** al runner MySQL dirigit, sense modificar els serveis PACK/CURS. [Fitxa 10](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md). **Set proves MySQL pendents d'executar. PR DRAFT / NO-GO.**
+
+## Precondicions d'InnoDB i col·lació a les proves — 10/10/2026
+
+Els dos tests MySQL de col·lació `DS_ORDER` ja comproven a `INFORMATION_SCHEMA` que la columna està realment en `utf8mb4_unicode_ci` i la taula en `InnoDB`, després de migrar l'esquema `sif_test*`. Sense aquesta verificació una configuració diferent podria invalidar la prova. **Codi de prova implementat, execució MySQL pendent**, servei productiu i DDL sense canvis. [Fitxa 11](11-precondicions-esquema-collacio-2026-10-10.md).
