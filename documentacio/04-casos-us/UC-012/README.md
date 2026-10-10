@@ -14,6 +14,7 @@
 - [06 — Gate APPLIED, confiança de rebut al servidor, 34 proves locals i 19 pendents](06-replay-applied-i-context-confiable-2026-10-10.md)
 - [07 — Lots AJAX, carreres de callbacks i regressions per pantalla](07-auditoria-batch-ajax-i-guard-2026-10-10.md)
 - [08 — Agregador JS pur: 24 proves PASS, seqüència, classes i gates de cutover](08-tracker-resultats-ajax-2026-10-10.md)
+- [09 — Classificador HTTP JSON pur: 43 proves PASS, seqüència i gates backend](09-contracte-http-json-i-classificador-2026-10-10.md)
 
 **Avanç de codi 09/10:** `intranet/ClaimLegacyMutationGuard.php` (guard de fase, permís i CSRF compartit) preparat com a helper **inert**, amb 40/40 proves CLI; no s'han connectat els sis writers. La UC-012 continua NO-GO.
 
