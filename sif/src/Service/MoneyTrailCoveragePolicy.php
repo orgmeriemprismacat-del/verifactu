@@ -130,6 +130,9 @@ final class MoneyTrailCoveragePolicy
             $issues[] = 'PAYMENT_NOT_CONFIRMED_IN_SIF';
         }
 
+        $issues = array_values(array_unique($issues));
+        sort($issues, SORT_STRING);
+
         return [
             'uuid_payment' => $uuid,
             'movement_type' => $type,
@@ -142,7 +145,7 @@ final class MoneyTrailCoveragePolicy
             'attributed_to_enrollment_ledger' => $this->amount($attributed),
             'gift_value_applied_to_enrollment_unverified' => $this->amount($giftValueApplied),
             'external_provider_confirmation_verified' => false,
-            'issues' => array_values(array_unique($issues)),
+            'issues' => $issues,
             'classification' => $issues === [] ? 'DIRECT_LEDGER_MATCH_ONLY' : 'REVIEW_REQUIRED',
         ];
     }
