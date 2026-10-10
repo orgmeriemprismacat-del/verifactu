@@ -140,7 +140,10 @@ final class UsocCancellationExecutionService
         try {
             foreach (['student', 'entity'] as $role) {
                 $payerPlan = $this->payerPlan($plan, $role);
-                $payerResults[$role] = $this->executePayer(
+                // PHP requires a real array before passing an element by
+                // reference. Keep partial progress even if executePayer throws.
+                $payerResults[$role] = [];
+                $completed = $this->executePayer(
                     $db,
                     $idInsc,
                     $requestId,
@@ -150,6 +153,7 @@ final class UsocCancellationExecutionService
                     $request[$role],
                     $payerResults[$role]
                 );
+                $payerResults[$role] = array_merge($payerResults[$role], $completed);
             }
         } catch (\Throwable $exception) {
             // InvoiceService commits each fiscal document in its own transaction.
