@@ -26,6 +26,8 @@
 8. `mostraModalPrevFactura_Factures.php`
 9. `descarregaFactura.php`
 
+**Contrast de l'arbre `main` en aquest lot:** **8/26** fitxers de la porta estan presents i **18/26** falten. Les 18 mancances són els **9 endpoints AJAX** anteriors, més `LegacyInvoiceReadContext.php`, `SifInternalDocumentClient.php`, `SifRectificationAccess.php`, `Intranet.php`, `ConnexioIntranet.php`, `ConnexioWeb.php`, `Text.php`, `inc/comprovarSessio.php` i `inc/missatgesError.php`. Aquesta enumeració és d'existència de fitxers, no de funcionament dels vuit presents.
+
 A banda, calen `LegacyInvoiceReadContext.php`, `SifRectificationAccess.php`, `SifInternalDocumentClient.php`, `Intranet.php`, connexions i `inc/comprovarSessio.php` (entre altres). Els components centrals encara **no s'han promocionat**; no els duplicarem des d'aquesta UC sense auditar-los conjuntament amb UC-005/007. Els dos AJAX de mutació retirada de #371 (HTTP 410) sí que són presents a `intranet/`.
 
 ## 3. Comportament implementat i condicions d'accés
