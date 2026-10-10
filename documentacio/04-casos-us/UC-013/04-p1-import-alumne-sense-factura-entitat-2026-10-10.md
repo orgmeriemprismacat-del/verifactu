@@ -49,3 +49,28 @@ Resultats locals:
 **Traçabilitat:** US13-A08 → `UsocCaseReconciler::reconcile` → `factura.TOTAL`, `ESTAT_COBRAMENT`, `usoc_financing_case.STUDENT_AMOUNT`, `STATUS` → `UsocCaseReconcilerTest::testPaidStudentAmountMismatchBeforeEntityInvoiceRequiresReview` / `testPaidStudentCorrectAmountCanWaitForEntityInvoice` → CI/MySQL pendent.
 
 **Documentació general:** PR #387 manté la matriu global, UML i fitxa; aquesta nota és el lot de codi P1 separat i no converteix la UC sencera en lliurable.
+
+## Prova reproduïble sense MySQL — 10/10/2026
+
+La PR afegeix `sif/tests/run-uc013-decimal-no-db.php`, que executa `DecimalAmountTest` sense invocar el preflight MySQL de `sif/tests/run-tests.php`. És un runner focalitzat: **no** prova `UsocCaseReconciler::reconcile`, persistència, transaccions ni e2e.
+
+**Execució local PHP 8.4.24, reconstrucció de sis fitxers amb blobs Git verificats:**
+
+| Fitxer | Blob Git idèntic local / GitHub |
+|---|---|
+| `sif/src/Domain/DecimalAmount.php` | `1cc97a4125df109da1f73664fc5b4e9bc3f22dd9` |
+| `sif/tests/Unit/DecimalAmountTest.php` | `9c330b7f016ac47fd60a2b17d866484b686ae62d` |
+| `sif/tests/Support/Assert.php` | `d0d2e652fd7129cc9009d9fd1091e0ef1230721f` |
+| `sif/src/autoload.php` | `90a706911186688d3f4e81cdcd3ef137dddadbd8` |
+| `sif/tests/bootstrap.php` | `36d925aeaedb0bf83b62ef02736514554d22389f` |
+| `sif/tests/run-uc013-decimal-no-db.php` | `7ef4b0a35b80372e75067ad9980c777a232185d6` |
+
+Comanda sobre la còpia temporal: `php /tmp/uc013_decimal/sif/tests/run-uc013-decimal-no-db.php`.
+
+```text
+[PASS] testParsesAndFormatsExactCentsWithoutFloatArithmetic
+[PASS] testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues
+UC-013 DecimalAmount no-DB: 2 passed, 0 failed
+```
+
+**PROVAT:** exclusivament parser decimal i 2 mètodes de test originals, amb bytes coincidents amb els 6 blobs indicats. **NO PROVAT:** les dues noves regressions MySQL del reconciliador, el runner global, el CI al SHA final, cap PRE/PROD. `DRAFT / NO-GO MERGE` continua vigent.
