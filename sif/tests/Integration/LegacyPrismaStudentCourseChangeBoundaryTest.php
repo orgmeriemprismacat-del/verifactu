@@ -337,6 +337,44 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
         Assert::same(true, $auth !== false && $auth < $recover);
     }
 
+    public function testCompletedSourceMarkerParserMatchesOnlyExactUuidTokens(): void
+    {
+        $source = $this->readEndpoint();
+        $start = strpos(
+            $source,
+            'function findLegacyCompletedCourseChangeEventForSource('
+        );
+        $end = strpos(
+            $source,
+            'function assertLegacyCompletedCourseChangeDestination(',
+            $start === false ? 0 : $start
+        );
+        Assert::same(true, $start !== false && $end !== false && $start < $end);
+        $helper = substr($source, (int) $start, (int) $end - (int) $start);
+        $match = [];
+        Assert::same(
+            1,
+            preg_match("/preg_match_all\\(\\s*'([^']+)'/s", $helper, $match)
+        );
+        $pattern = $match[1];
+        $uuid = '11111111-2222-4333-8444-555555555555';
+        $cases = [
+            ["[SIF_COURSE_CHANGE_COMPLETE:$uuid]", 1],
+            ["[SIFxCOURSE_CHANGE_COMPLETE:$uuid]", 0],
+            ['[SIF_COURSE_CHANGE_COMPLETE:INVALID]', 0],
+            ["[SIF_COURSE_CHANGE_COMPLETE:$uuid] [SIF_COURSE_CHANGE_COMPLETE:$uuid]", 2],
+        ];
+        foreach ($cases as [$value, $expectedCount]) {
+            $markers = [];
+            preg_match_all($pattern, $value, $markers);
+            Assert::same($expectedCount, count($markers[1] ?? []));
+        }
+        Assert::stringContainsString(
+            'if (count($events) > 1)',
+            $helper
+        );
+    }
+
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
