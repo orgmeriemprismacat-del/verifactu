@@ -372,8 +372,53 @@ function markLegacyCourseChangeAcademicComplete(int $targetEnrollmentId, string 
         );
         $needle = '[SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']';
         $stmt->bind_param("sis", $marker, $targetEnrollmentId, $needle);
-        $stmt->execute();
+        if (!$stmt->execute()) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: no s\'ha pogut persistir la marca de finalització acadèmica SIF.',
+                409
+            );
+        }
         $conWeb->closeStmt();
+
+        // An idempotent UPDATE may affect zero rows when already stamped;
+        // a missing destination also affects zero rows. Only a subsequent
+        // read of the exact marker distinguishes successful reuse from loss.
+        $verify = $conWeb->prepare(
+            "SELECT LOCATE(?, COALESCE(OBSERVACIONS, ''))
+             FROM inscripcions WHERE ID = ? LIMIT 1"
+        );
+        if (!$verify) {
+            throw new RuntimeException(
+                'Error: no es pot verificar la finalització acadèmica SIF.',
+                409
+            );
+        }
+        $verify->bind_param('si', $needle, $targetEnrollmentId);
+        if (!$verify->execute()) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: no es pot llegir la marca de finalització acadèmica SIF.',
+                409
+            );
+        }
+        $verify->store_result();
+        if ($verify->num_rows() !== 1) {
+            $conWeb->closeStmt();
+            throw new RuntimeException(
+                'Error: la matrícula destí ha desaparegut abans de registrar el canvi SIF.',
+                409
+            );
+        }
+        $verify->bind_result($markerPosition);
+        $verify->fetch();
+        $conWeb->closeStmt();
+        if ((int) $markerPosition <= 0) {
+            throw new RuntimeException(
+                'Error: no consta la marca de finalització acadèmica a la matrícula destí.',
+                409
+            );
+        }
     } finally {
         $conWeb->desconectarBD();
     }
