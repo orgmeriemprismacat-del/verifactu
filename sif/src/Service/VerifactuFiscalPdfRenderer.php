@@ -71,16 +71,32 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
         $issuerPostalMeta = $this->issuerAddressMetadata($payload);
-        $title = str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ';
+        $title = match ($invoiceType) {
+            'F2' => 'Factura simplificada ',
+            'R5' => 'Factura rectificativa de factura simplificada ',
+            default => str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ',
+        };
 
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
+        $this->assertRecipientDocumentRequirements($invoiceType, $billing);
+        $operationDate = $this->operationDateMetadata($invoice, $payload);
         $lines = is_array($payload['lines'] ?? null) ? $payload['lines'] : [];
         $rows = '';
         foreach ($lines as $line) {
             if (!is_array($line)) {
                 continue;
             }
-            $rows .= '<tr><td>' . $this->e((string) ($line['concept'] ?? '')) . '</td>'
+            $concept = trim((string) ($line['concept'] ?? $line['detail'] ?? ''));
+            if ($concept === '') {
+                throw SifException::conflict('Invoice PDF requires each operation to have a description');
+            }
+            $discount = $line['discount_amount'] ?? null;
+            if ($discount !== null
+                && $this->moneyInCents((string) $discount) !== 0) {
+                $concept .= ' — Descompte no inclòs al preu unitari: '
+                    . $this->centsAsMoney($this->moneyInCents((string) $discount)) . ' EUR';
+            }
+            $rows .= '<tr><td>' . $this->e($concept) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
@@ -107,7 +123,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
             . $this->e($frozenIssuer['nif']) . '<br>'
             . $issuerPostalMeta
-            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br><br>'
+            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
+            . $operationDate . '<br>'
             . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
             . $this->e((string) ($billing['nif'] ?? '')) . '<br>'
             . $this->e(implode(' · ', $address)) . '<br>'
@@ -135,6 +152,49 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
      * Source of truth for historical invoice render and fiscal QR identity.
      * The currently configured emitter may have been renamed since issuance.
      */
+    /**
+     * Article 6 complete invoices require the recipient identity and address.
+     * Simplified invoices follow Article 7 and must not be forced into F1.
+     * Additional situations requiring the recipient NIF remain a functional
+     * policy gate, not a silent assumption from the PDF renderer.
+     */
+    private function assertRecipientDocumentRequirements(string $type, array $billing): void
+    {
+        if (in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+        foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
+            if (trim((string) ($billing[$field] ?? '')) === '') {
+                throw SifException::conflict(
+                    'Complete invoice PDF requires recipient ' . $field . ' in frozen billing'
+                );
+            }
+        }
+    }
+
+    private function operationDateMetadata(array $invoice, array $payload): string
+    {
+        $date = trim((string) ($payload['fiscal_snapshot']['invoice']['operation_date'] ?? ''));
+        if ($date === '') {
+            return '';
+        }
+
+        $issued = substr((string) ($invoice['issued_at'] ?? ''), 0, 10);
+        $issueDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $issued);
+        $operation = \DateTimeImmutable::createFromFormat('!Y-m-d', substr($date, 0, 10));
+        if ($issueDate === false || $operation === false
+            || $issueDate->format('Y-m-d') !== $issued
+            || $operation->format('Y-m-d') !== substr($date, 0, 10)) {
+            throw SifException::conflict('Invalid frozen invoice issue or operation date');
+        }
+        if ($operation->format('Y-m-d') === $issueDate->format('Y-m-d')) {
+            return '';
+        }
+
+        return '<strong>Data de l’operació:</strong> '
+            . $this->e($operation->format('d-m-Y')) . '<br>';
+    }
+
     private function frozenIssuerIdentity(array $payload): array
     {
         $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
