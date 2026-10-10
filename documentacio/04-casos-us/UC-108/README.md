@@ -57,3 +57,6 @@
 
 
 17. `15-prova-lectura-real-controlada-sense-alta-2026-10-10.md` — CLI opt-in de lectura MySQL amb document sintètic i cinc classes reals; `php -l` i bloquejos ACK/mysqli verificats localment. No s'ha connectat a MySQL real ni autoritza INSERT.
+
+
+18. `16-indexos-uniques-global-vs-estat-nullabilitat-2026-10-10.md` — correcció de l'auditoria d'índexs: `UNIQUE(CURS,DNI,INSC_CURS)` no assegura unicitat global, i `CURS`/`DNI` nullables tampoc. Suite ampliada a 26 casos locals amb metadades sintètiques. No és una verificació de DDL real.
