@@ -1,5 +1,10 @@
 # 20 - Pla de proves i validacio del SIF
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Catàleg físic d'entorns i bases de dades](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
+
+> **Gate d'entorns:** no executar proves destructives contra `gestio`, `intranet_prisma` ni `factures`. A TEST calen fixtures legacy aïllades. A DEV verificar `web_dev` + `intra_dev` + `sif_dev`; a PRE `web_pre` + `intra_pre` + `sif_pre`. Conservar `SELECT DATABASE()` i comprovació de permisos com a evidència, sense secrets ni dades personals.
+
 > Document per demostrar que el SIF funciona correctament abans de posar-lo en produccio i en cada canvi rellevant de versio.
 
 ## 1. Objectiu
