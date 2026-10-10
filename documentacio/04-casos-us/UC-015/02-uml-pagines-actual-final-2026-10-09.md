@@ -1,5 +1,8 @@
 # UC-015 · UML i mapes per pàgina / acció · ACTUAL desenvolupat / FINAL objectiu
 
+> **Addenda 10/10/2026:** el worker dirigit de D8–D9 es troba ara a la [PR #340 UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) (Draft), mentre que el guard i el verificador PACK específics són a la [PR #413 UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) (Draft). En D8, `RedsysPackWorkerAcceptanceGate::supportsTargetedWorker` i `workerChecks` són implementació **candidata #413**, no part de `main`. D9 segueix **FINAL no verificat** fins E2E real.
+
+
 **Tall:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860`. **ATENCIÓ:** en aquest document «ACTUAL» significa únicament **codi DESENVOLUPAT existent a main**, perquè **ACTUAL PRODUCCIÓ = NO VERIFICAT**. «FINAL» és objectiu, **no implementació acreditada**. Els diagrames són representacions estàtiques contrastades amb rutes i signatures; **no compilats/renderitzats**, ni executats E2E.
 
 Fonts principals i blobs: alta `codi-drive/web-actual/ajax/enviarInscripcioPack.php@2984d114`; JS `mostrarInscripcioPack.min.js@59a89f7c`; gate `PackPaymentGate.php@00487684`; checkout web `pagina_efectuar_pagament_grup_automatic.php@dc9f6b99`; stager `PackPaymentCommercialStager.php@48f0f6d4`; intent `RedsysPackPaymentIntentService.php@3e39bbca`; worker `RedsysCallbackWorker.php@122f305e`; verificador `verify-redsys-pack-preproduction.php@0aa2de80`. Els SHA complets i línies són a [auditoria](00-auditoria-represa-2026-10-09.md).
