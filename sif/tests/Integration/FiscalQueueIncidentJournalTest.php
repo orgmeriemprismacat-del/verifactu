@@ -6,6 +6,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\AeatDeliveryUncertainException;
 use Prisma\Sif\Repository\FiscalQueueRepository;
 use Prisma\Sif\Service\FiscalQueueProcessor;
 use Prisma\Sif\Tests\Support\Assert;
@@ -67,6 +68,33 @@ final class FiscalQueueIncidentJournalTest
         $this->assertSingleOpen($db, 'AEAT_DEAD_LETTER');
     }
 
+    public function testInvalidPayloadWritesCriticalOpenWithAuditActor(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC008|AEAT|INTEGRITY|OPEN',
+        ]));
+        // Deliberate corruption on isolated test DB only.
+        $db->exec("UPDATE fiscal_queue SET PAYLOAD_JSON = '{'");
+
+        $result = $this->processor($db, false)->processNext();
+        Assert::same('DEAD_LETTER', $result['queue_status']);
+        $this->assertSingleOpen($db, 'FISCAL_PAYLOAD_CONFLICT');
+    }
+
+    public function testUncertainAeatDeliveryWritesReviewOpenWithAuditActor(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'UC008|AEAT|UNCERTAIN|OPEN',
+        ]));
+
+        $result = $this->processor($db, false, true)->processNext();
+        Assert::same('REVIEW', $result['queue_status']);
+        Assert::same(true, $result['requires_review']);
+        $this->assertSingleOpen($db, 'AEAT_DELIVERY_UNCERTAIN');
+    }
+
     private function assertSingleOpen(\PDO $db, string $type): void
     {
         $query = $db->prepare(
@@ -85,15 +113,18 @@ final class FiscalQueueIncidentJournalTest
         Assert::same('SYSTEM', $rows[0]['ACTOR_ROLE']);
     }
 
-    private function processor(\PDO $db, bool $failTransport): FiscalQueueProcessor
+    private function processor(\PDO $db, bool $failTransport, bool $uncertain = false): FiscalQueueProcessor
     {
-        $transport = new class($failTransport) implements AeatTransport {
-            public function __construct(private bool $fail)
+        $transport = new class($failTransport, $uncertain) implements AeatTransport {
+            public function __construct(private bool $fail, private bool $uncertain)
             {
             }
 
             public function send(array $fiscalPayload): array
             {
+                if ($this->uncertain) {
+                    throw new AeatDeliveryUncertainException('Synthetic uncertain delivery');
+                }
                 if ($this->fail) {
                     throw new \RuntimeException('Synthetic AEAT outage');
                 }
