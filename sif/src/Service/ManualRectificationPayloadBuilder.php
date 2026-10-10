@@ -55,7 +55,7 @@ final class ManualRectificationPayloadBuilder
             : $this->taxData($invoice, $taxInput, $amount, $originalAeat);
         $normalizedLines = $hasNormalizedLines
             ? (new NormalizedRectificationLinesBuilder())->build(
-                $input['fiscal_lines'], $totals, $sourceId
+                $input['fiscal_lines'], $totals, $sourceId, $input['fiscal']
             )
             : null;
 
