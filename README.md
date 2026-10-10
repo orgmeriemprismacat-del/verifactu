@@ -1,5 +1,8 @@
 # VERI*FACTU / SIF PrisMa
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Mapa de bases de dades i entorns confirmats](documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
+
 Repositori tècnic i documental del projecte de centralització de facturació, cobrament i traçabilitat fiscal de PrisMa, amb el **SIF de `pay.prisma.cat`** com a nucli de confiança.
 
 Aquest repositori ja no és només un “projecte pont” documental: conté **codi executable, model de dades, migracions, APIs, workers, proves, documentació funcional, UML, auditories, evidències i còpies legacy de contrast**.

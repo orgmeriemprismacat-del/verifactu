@@ -143,18 +143,22 @@ Cal revisar i migrar:
 - `factura_log` i `session_log` cap a un registre d'events auditable o com a historic;
 - `errors_verifactu` cap a taula d'incidencies SIF o mantenir-la amb camps ampliats i valors tipificats.
 
-## 3.2. Topologia obligatoria per entorn
+## 3.2. Topologia física confirmada per entorn (actualització 10/10/2026)
 
-La documentacio i el desplegament han de distingir tres bases de dades logiques per cada entorn: WEB/ecommerce, INTRANET i SIF/fiscal. No es suficient crear nomes la BD fiscal.
+Per als tres subsistemes cal preparar i comprovar les bases de dades que realment existeixen. La matriu següent actualitza els noms físics, sense afirmar que les connexions o migracions s'hagin verificat al servidor.
 
 | Entorn | BD WEB/ecommerce | BD INTRANET | BD SIF/fiscal | Finalitat |
 | --- | --- | --- | --- | --- |
-| DEV | esquema WEB de desenvolupament | esquema INTRANET de desenvolupament | `sif_dev` o nom fisic equivalent | desenvolupament funcional, proves d'integracio i migracions |
-| TEST | esquema WEB de test | esquema INTRANET de test | `sif_test` o nom fisic equivalent | proves repetibles i regressio |
-| PRE | esquema WEB de preproduccio | esquema INTRANET de preproduccio | `sif_pre` o nom fisic equivalent | validacio end-to-end i evidencia abans de produccio |
-| PROD | BD WEB productiva | BD INTRANET productiva | BD SIF productiva | operacio real |
+| DEV | `web_dev` | `intra_dev` | `sif_dev` | desenvolupament i proves integrades controlades |
+| TEST | — sense BD WEB TEST confirmada — | — sense BD INTRANET TEST confirmada — | `sif_test` | proves SIF amb fixtures legacy independents si cal |
+| PRE | `web_pre` | `intra_pre` | `sif_pre` | E2E i evidència abans de producció |
+| PROD | `gestio` | `intranet_prisma` | `factures` | operació real |
 
-Els noms de WEB/INTRANET poden dependre del hosting. La documentacio ha de conservar el **rol logic** encara que el nom fisic sigui diferent.
+Això suma **10 BDs declarades**. Les bases `sif_legacy_test` i `sif_legacy_intranet_test`, quan les utilitza la suite local, són **fixtures de prova**, no entorns físics WEB/INTRANET TEST de desplegament. `sif_ptre` no és un nom correcte; utilitzar `sif_pre`.
+
+No connectar proves destructives o scripts de migració DEV/TEST/PRE a `gestio`, `intranet_prisma` ni `factures`. La selecció de rol DEV/PRE a la intranet no prova per si sola la BD connectada: verificar-la al servidor.
+
+El catàleg viu de referència és [CATALEG-DEV-TEST-PRE-2026-10-10.md](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). Les seccions AS-IS/TO-BE històriques d'aquest document no acrediten configuració real del hosting.
 
 ### Requisit de DEV
 
@@ -195,14 +199,16 @@ La inexistencia actual d'un paquet consolidat de migracions WEB i INTRANET es un
 
 ### Inscripcio a factura
 
+A les relacions següents, `WEB` i `SIF` són **àlies lògics**: en PROD corresponen respectivament a `gestio` i `factures`, en DEV a `web_dev` i `sif_dev`, i en PRE a `web_pre` i `sif_pre`.
+
 ```text
-web.inscripcions.FACTURA_RELACIONADA
+WEB.inscripcions.FACTURA_RELACIONADA
         |
         v
-dades_fiscals.fact_rels
+SIF.fact_rels
         |
         v
-dades_fiscals.factura.UUID_FACTURA
+SIF.factura.UUID_FACTURA
 ```
 
 Nota:

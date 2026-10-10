@@ -9,27 +9,39 @@ Aquest document fixa la topologia operativa del SIF i la seva relació amb web i
 | DEV | `development` | `pay-dev.prisma.cat` | `sif_dev` | desenvolupament i integració funcional |
 | TEST | `test` | `pay-test.prisma.cat` | `sif_test` | proves automatitzades/destructives i E2E tècnics |
 | PRE | `preproduction` | `pay-pre.prisma.cat` | `sif_pre` | candidat a producció i evidència |
-| PROD | `production` | `pay.prisma.cat` | BD SIF de producció | ús real |
+| PROD | `production` | `pay.prisma.cat` | `factures` | ús real; BD física productiva del SIF |
 
 `local` es conserva només per compatibilitat amb eines locals existents.
 
+## Bases de dades dels tres sistemes (confirmació de propietat, 10/10/2026)
+
+| Sistema | DEV | TEST | PRE | PROD |
+| --- | --- | --- | --- | --- |
+| PAY/SIF | `sif_dev` | `sif_test` | `sif_pre` | `factures` |
+| WEB/ecommerce | `web_dev` | **sense BD WEB TEST confirmada** | `web_pre` | `gestio` |
+| INTRANET | `intra_dev` | **sense BD INTRANET TEST confirmada** | `intra_pre` | `intranet_prisma` |
+
+Aquests són els **noms físics comunicats per la responsable del projecte**, no una comprovació de connexions al hosting ni una acreditació que s'hagin aplicat totes les migracions. El nom `factures` aquí és la **BD PAY/SIF de producció**; no s'ha de confondre amb la taula legacy `gestio.factures` de WEB.
+
+L'entorn `sif_test` és exclusiu del SIF. Les BDs locals com `sif_legacy_test` i `sif_legacy_intranet_test` dels tests aïllats són **fixtures tècniques**, no entorns WEB/INTRANET TEST oficials. Una prova integrada no pot connectar `sif_test` a `gestio` o `intranet_prisma` ni escriure sobre dades productives. Si cal fer E2E amb legacy a TEST, crear prèviament fixtures independents i documentar-ne els noms, els permisos i l'aïllament.
+
 ## Canals
 
-### Web
+### WEB
 
-- `web-dev.prisma.cat` → `pay-dev.prisma.cat` → `sif_dev`.
-- `web-pre.prisma.cat` → `pay-pre.prisma.cat` → `sif_pre`.
-- `prisma.cat` → `pay.prisma.cat` → SIF de producció.
+- DEV: `web-dev.prisma.cat` (BD `web_dev`) → `pay-dev.prisma.cat` (BD `sif_dev`).
+- PRE: `web-pre.prisma.cat` (BD `web_pre`) → `pay-pre.prisma.cat` (BD `sif_pre`).
+- PROD: `prisma.cat` (BD `gestio`) → `pay.prisma.cat` (BD `factures`).
 
-### Intranet
+### INTRANET
 
-La intranet no productiva continua a `intranet-pre.prisma.cat` i diferencia l'entorn per rol:
+- DEV: BD `intra_dev` → PAY-DEV, BD `sif_dev`.
+- PRE: BD `intra_pre` → PAY-PRE, BD `sif_pre`.
+- PROD: BD `intranet_prisma` → PAY-PROD, BD `factures`.
 
-- rol DEV → `pay-dev.prisma.cat` → `sif_dev`;
-- rol PRE → `pay-pre.prisma.cat` → `sif_pre`;
-- intranet productiva → `pay.prisma.cat` → SIF de producció.
+La documentació prèvia descriu `intranet-pre.prisma.cat` amb selecció de rol DEV/PRE. Això és una **ruta/selecció funcional** i no determina automàticament quina de les BDs `intra_dev` o `intra_pre` obre el servidor: aquesta correspondència s'ha de verificar per configuració real abans de fer E2E o desplegar. La resolució de l'endpoint SIF s'ha de fer al servidor, mai a partir d'un valor lliure aportat pel navegador.
 
-La resolució de l'endpoint SIF s'ha de fer al servidor, mai a partir d'un valor lliure aportat pel navegador.
+**Font detallada i estat d'inventari:** [Catàleg de BD i esquema](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md).
 
 ## Estructura de desplegament PAY
 
@@ -96,9 +108,9 @@ A DEV:
 - runtime → només `sif_dev`;
 - migrator → només `sif_dev`.
 
-Cap credencial DEV/TEST/PRE ha de tenir permisos sobre la BD SIF productiva.
+Cap credencial DEV/TEST/PRE ha de tenir permisos sobre la BD SIF productiva `factures`, ni sobre `gestio` o `intranet_prisma` per executar escriptures de prova.
 
-Vegeu `sif/database/permissions/development.sql.example`.
+Vegeu `sif/database/permissions/development.sql.example` i les plantilles `environments/*.runtime-secrets.example.ini`. No copiar les contrasenyes ni els GRANTs entre entorns.
 
 ## Migracions
 
@@ -125,8 +137,8 @@ No modificar ni renombrar migracions ja registrades a `sif_schema_migration`. El
 7. Verificar `sif_schema_migration` i la reexecució idempotent.
 8. Executar `php sif/scripts/preflight-sif.php`.
 9. Canviar a credencial runtime si el migrador era separat.
-10. Fer smoke `web-dev → pay-dev → sif_dev`.
-11. Fer smoke `intranet rol DEV → pay-dev → sif_dev`.
+10. Fer smoke `web_dev → sif_dev` (web-dev → pay-dev), amb la BD WEB verificada.
+11. Fer smoke `intra_dev → sif_dev` (intranet DEV → pay-dev), amb la BD INTRANET verificada.
 12. Confirmar absència d'escriptures a TEST/PRE/PROD.
 
 ## Promoció

@@ -1,5 +1,8 @@
 # Control del projecte VERI*FACTU / SIF
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Mapa físic de les bases de dades per entorn](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
+
 Aquesta carpeta concentra la **memòria operativa i de governança** del projecte: estat, decisions, plans, auditories, estimacions i criteris de seguiment.
 
 No és el lloc on es demostra que una funcionalitat està implementada: aquesta evidència correspon al codi, proves, CI i evidències versionades.

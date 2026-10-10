@@ -188,7 +188,7 @@ Els camps historics continuen sent utils per migracio, consulta i compatibilitat
 
 La BD fiscal final no ha de dependre d'actualitzacions directes sobre aquests camps per crear factures o cobrar-les. Les actualitzacions historiques han de venir despres de `issueInvoice()` o `registerPayment()`.
 
-La sincronitzacio cap a `web.inscripcions` o `web.factures` nomes pot ser resum operatiu o compatibilitat. La font de veritat per factures VERI*FACTU es `dades_fiscals.factura` i taules relacionades.
+La sincronitzacio cap a `web.inscripcions` o `web.factures` nomes pot ser resum operatiu o compatibilitat. La font de veritat per factures VERI*FACTU és `SIF.factura` i taules relacionades (`factures.factura` a PROD). `SIF` i `web` en aquest apartat són àlies lògics; `web.factures` es correspon amb la taula legacy `gestio.factures` a PROD.
 
 ## 9. Sequencia, hash chain i concurrencia
 
@@ -268,17 +268,19 @@ Canvi fiscal = rectificativa, event o moviment nou.
 L'aplicacio ha de bloquejar l'edicio directa i els permisos MySQL han d'impedir que l'usuari operatiu pugui modificar factures emeses. Abans d'emetre factura, les dades fiscals es preparen des de la intranet o el flux de pagament. Despres d'emetre, el SIF conserva el snapshot i qualsevol canvi queda traçat.
 
 
-## 12. Desplegament de BD per entorn
+## 12. Desplegament de BD per entorn (noms confirmats 10/10/2026)
 
-L'estat final de BD inclou tres esquemes logics coordinats per entorn. No es considera complet preparar nomes la BD SIF.
+L'estat final inclou tres propietaris de dades però **no existeixen quatre bases de dades per propietari**. El TEST declarat correspon únicament al SIF. Els noms físics són:
 
 | Subsistema | DEV | TEST | PRE | PROD | Propietat de dades |
 | --- | --- | --- | --- | --- | --- |
-| WEB/ecommerce | esquema WEB DEV | esquema WEB TEST | esquema WEB PRE | WEB productiva | inscripcions, cataleg, promocions, historic i origen operatiu |
-| INTRANET | esquema INTRANET DEV | esquema INTRANET TEST | esquema INTRANET PRE | INTRANET productiva | gestio interna, actors, entitats i processos administratius |
-| SIF/fiscal | `sif_dev` o equivalent | `sif_test` o equivalent | `sif_pre` o equivalent | SIF productiu | facturacio fiscal, pagaments, hash, cua AEAT, documents i evidencies |
+| WEB/ecommerce | `web_dev` | Sense BD WEB TEST declarada | `web_pre` | `gestio` | inscripcions, catàleg, promocions, històric i origen operatiu |
+| INTRANET | `intra_dev` | Sense BD INTRANET TEST declarada | `intra_pre` | `intranet_prisma` | gestió interna, actors, entitats i processos administratius |
+| SIF/fiscal | `sif_dev` | `sif_test` | `sif_pre` | `factures` | facturació fiscal, pagaments, hash, cua AEAT, documents i evidències |
 
-Els noms fisics de WEB i INTRANET s'han de verificar al hosting abans del desplegament. La documentacio no ha d'inventar-los si encara no s'han confirmat.
+Una suite TEST que necessiti llegir WEB/INTRANET ha d'usar fixtures aïllades explícitament; no reutilitzar BDs productives per comoditat. La correspondència entre rols de la intranet i BD física ha de ser verificada, no presumida. Noms proporcionats per l'equip; els esquemes físics, privilegis, desplements i estats de migració resten **NO VERIFICATS**.
+
+Referència actualitzada: [catàleg de BD](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md).
 
 ### 12.1. Ordre de preparacio d'un entorn
 
