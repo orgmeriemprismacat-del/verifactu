@@ -73,10 +73,14 @@ final class UsocCancellationRecoveryInspector
             $uuidRefund = trim((string) ($recordedRefund['UUID'] ?? ''));
             $ledgerExit = $uuidRefund === '' ? null : $this->byKey(
                 $db,
-                "SELECT UUID_MOVEMENT AS UUID, UUID_FACTURA, ID_INSC_ORIGEN
+                "SELECT UUID_MOVEMENT AS UUID, UUID_FACTURA, ID_INSC_ORIGEN, IMPORT
                  FROM enrollment_fund_movement
                  WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'REFUND_EXIT'",
                 $uuidRefund
+            );
+
+            $provenance = $ledgerExit === null ? null : $this->refundProvenance(
+                $db, (string) $ledgerExit['UUID'], $invoice
             );
 
             $requiresR = ($decision['fiscal_action'] ?? null) === 'RECTIFY';
@@ -110,6 +114,15 @@ final class UsocCancellationRecoveryInspector
             )) {
                 $warnings[] = $role . ':REFUND_EXIT_WRONG_ORIGIN';
             }
+            if ($ledgerExit !== null && (
+                $provenance === null
+                || (int) $provenance['bad_edges'] > 0
+                || (int) $provenance['edge_count'] < 1
+                || $this->moneyCents((string) $provenance['covered_amount'])
+                    !== $this->moneyCents((string) $ledgerExit['IMPORT'])
+            )) {
+                $warnings[] = $role . ':REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER';
+            }
 
             $payers[$role] = [
                 'source_invoice_uuid' => $invoice !== '' ? $invoice : null,
@@ -118,6 +131,13 @@ final class UsocCancellationRecoveryInspector
                 'refund_payment_uuid' => $uuidRefund !== '' ? $uuidRefund : null,
                 'refund_payment_internal_state' => $recordedRefund['PAYMENT_STATUS'] ?? null,
                 'refund_exit_uuid' => $ledgerExit['UUID'] ?? null,
+                'fund_origin_provenance_verified' =>
+                    $ledgerExit !== null
+                    && $provenance !== null
+                    && (int) $provenance['bad_edges'] === 0
+                    && (int) $provenance['edge_count'] > 0
+                    && $this->moneyCents((string) $provenance['covered_amount'])
+                        === $this->moneyCents((string) $ledgerExit['IMPORT']),
                 // The database-only check cannot prove the bank/PSP settled it.
                 'bank_settlement_verified' => false,
             ];
@@ -141,6 +161,45 @@ final class UsocCancellationRecoveryInspector
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
+    }
+
+    private function refundProvenance(
+        \PDO $db,
+        string $exitUuid,
+        string $sourceInvoiceUuid
+    ): array {
+        $stmt = $db->prepare(
+            "SELECT COUNT(*) AS edge_count,
+                    COALESCE(SUM(p.IMPORT), 0) AS covered_amount,
+                    COALESCE(SUM(
+                        CASE WHEN source.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                                   AND source.UUID_FACTURA = ?
+                             THEN 0 ELSE 1 END
+                    ), 0) AS bad_edges
+             FROM enrollment_fund_movement_provenance p
+             LEFT JOIN enrollment_fund_movement source
+               ON source.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+             WHERE p.UUID_MOVEMENT = ?
+               AND p.RELATION_TYPE = 'CONSUMES'"
+        );
+        $stmt->execute([$sourceInvoiceUuid, $exitUuid]);
+        return $stmt->fetch(\PDO::FETCH_ASSOC) ?: [
+            'edge_count' => 0,
+            'covered_amount' => '0.00',
+            'bad_edges' => 0,
+        ];
+    }
+
+    private function moneyCents(string $value): int
+    {
+        if (preg_match('/^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw SifException::conflict('USOC recovery cannot parse stored monetary value');
+        }
+        $negative = str_starts_with($value, '-');
+        $parts = explode('.', $negative ? substr($value, 1) : $value, 2);
+        $cents = ((int) $parts[0] * 100)
+            + (int) str_pad($parts[1] ?? '', 2, '0');
+        return $negative ? -$cents : $cents;
     }
 
     private function decoded(mixed $value, string $label): array
