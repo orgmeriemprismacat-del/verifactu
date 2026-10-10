@@ -1,5 +1,8 @@
 # Adaptacions de la intranet principal
 
+**Model recomanat per INTRANET nova (10/10/2026):** [17 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
+
+
 **Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
 
 

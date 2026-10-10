@@ -1,5 +1,8 @@
 # Bootstrap de les quatre BDs buides WEB/INTRANET — 10/10/2026
 
+**Nova decisió de modelatge:** per a les quatre BDs buides es recomana utilitzar els [quatre SQL *greenfield* InnoDB/utf8mb4](ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md) en lloc dels bootstraps legacy MyISAM d'aquest document. Els quatre SQL documentats aquí es conserven **com a alternativa de reproducció exacta de l'esquema antic**, no com a opció predeterminada per al desenvolupament nou. No importar ambdues variants; no s'ha executat cap import real.
+
+
 **Estat del projecte:** SQL de creació de l'estructura preparat i versionat; **no aplicat** als servidors. La responsable del projecte ha confirmat que `web_dev`, `web_pre`, `intra_dev` i `intra_pre` són actualment buides. No s'ha comprovat independentment la connexió/visibilitat/permisos al servidor.
 
 ## Orígens reals inspeccionats

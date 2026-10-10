@@ -1,0 +1,80 @@
+# WEB / INTRANET · Esquema nou, convivència amb legacy i transició a producció
+
+**Decisió (10/10/2026):** configurar les quatre BDs **buides** com a entorns de desenvolupament i preproducció del model nou, sense haver de perpetuar MyISAM i `latin1`. Els exports productius `gestio` i `intranet_prisma` són la base de noms, camps, índexs i fluxos legacy; no són autorització d'alterar producció. Cap SQL d'aquest lot s'ha executat al hosting.
+
+## 1. Matriu de propietat
+
+| Sistemes | DEV | TEST | PRE | PROD actual | Futur possible |
+| --- | --- | --- | --- | --- | --- |
+| WEB | `web_dev` | sense BD WEB TEST oficial | `web_pre` | `gestio` (intacta) | **proposta** `gestio_next`, nova BD de transició |
+| INTRANET | `intra_dev` | sense BD INTRA TEST oficial | `intra_pre` | `intranet_prisma` (intacta) | **proposta** `intranet_prisma_next`, si convé |
+| PAY/SIF | `sif_dev` | `sif_test` | `sif_pre` | `factures` | sense canvi de propietat fiscal |
+
+`gestio_next` i `intranet_prisma_next` **no s'han creat**: són noms candidats i hauran de validar-se a l'host/DSN abans del cutover. **No existeix `RENAME DATABASE` a MySQL** com a substitució segura; un canvi de producció es fa per migració de dades, endpoints/configuració i tall de trànsit controlat.
+
+## 2. Fonts i transformacions en els esquemes nous
+
+- Baseline de producció: `gestio` amb **80** taules; `intranet_prisma` amb **14**, totes MyISAM als dumps del 10/10/2026 (MySQL 8.0.40).
+- **InnoDB** a totes les taules dels esquemes nous. Això permet transaccions locals reals, locks i FK a les **taules noves**, però no garanteix atomicitat entre WEB/INTRANET i PAY/SIF.
+- **utf8mb4** amb `utf8mb4_unicode_ci` per a cadenes i taules, mantenint `utf8mb4_bin` als camps que eren `latin1_bin`. La conversió modifica regles de comparació: verificar codis, cerca, permisos i joins abans de connectar-hi la web legacy.
+- `gestio.factures.import` era `FLOAT(10,2)`; a **WEB DEV/PRE nou** s'ha definit com a `DECIMAL(12,2)`. Això NO trasllada l'autoritat fiscal de PAY/SIF, i en producció requerirà reconciliació i política d'arrodoniment dels registres preexistents.
+- Els telèfons WEB representats com a `INT` es defineixen ara com a `VARCHAR(20)` per evitar pèrdua de zeros, prefixos i signes. El `contacte.CP` numèric es converteix a text. Els consumidors PHP/JS que els tractaven com a enters s'hauran de validar.
+- El `festius_dates.DATAF` amb `DEFAULT '0000-00-00 00:00:00'` passa a `DEFAULT NULL` en el model nou; revisar comparacions amb dates zero en la web històrica.
+- Índexs **no únics** a `inscripcions`, `factures`, `facts_rels`, `packs`, `regal`, `promocions`, `recent_titulat`, `descomptes`, `info_pack`, i en INTRA a `motiu_canvi`, `funcionalitats`, `entitats`, `apartats`. No s'han inventat UNIQUE ni FK entre taules històriques sense verificar cardinalitats i dades. **`facts_rels` continua sense PK declarada**, perquè no hi ha prova de la unicitat real d'ID en producció.
+- La normalització general de nom de camp, dates, curs/edició, noms amb espais, identitat persona/alumne, etc. queda **pendent de contractes PHP/JS** i ETL versionat. No fer renoms massius abans de trobar els writers.
+
+## 3. Noves taules i límits per sistema
+
+### WEB — 80 legacy modernitzades + 2 noves = 82
+
+- `web_sif_integration_outbox`: intencions d'integració amb identificador/idempotència, `SOURCE_KIND`/`SOURCE_ID`, hash de snapshot, estat, reintents i ACK. **No** hi guardem un segon llibre de cobraments, ni documents fiscals ni payloads personals. El worker futur haurà de rellegir l'origen i **fallar tancat** si el snapshot canvia.
+- `web_sif_resource_link`: relació de referències d'un objecte WEB amb un UUID SIF, per consultar cobertura i deduplicació. Sense FK creuada a PAY/SIF. **No és** la font fiscal de veritat ni confirma cobrament per si mateixa.
+
+### INTRANET — 14 legacy modernitzades + 3 noves = 17
+
+- `intra_user_role`: relació normalitzada usuari-rol, FK només dins INTRANET.
+- `intra_role_permission`: permisos tipificats per rol/funcionalitat, FK dins INTRANET.
+- `intra_sif_action_journal`: traça de sol·licituds administratives idempotents cap a SIF amb actor, referència, hash, ACK i estat, **sense** contingut personal ni factura completa.
+
+Aquestes taules **estan preparades estructuralment però no tenen productors, readers ni workers activats**. Els camps legacy `usuaris.ROLS`, `apartats.ROLS_*`, `funcionalitats.ROLS` continuen existint. La migració a RBAC normalitzat requereix mapatge de valors reals, prova d'autoritzacions i retirada progressiva del control CSV; no canviar permisos d'usuaris existents pel fet de crear la taula. En el futur, la traça d'auditoria final (SIF) continua al SIF.
+
+## 4. Escollir UN únic bootstrap per cada BD buida
+
+| Destí | **Recomanat per al sistema nou** | Taules | Alternativa legacy sense transformar |
+| --- | --- | ---: | --- |
+| `web_dev` | [`web_dev_greenfield_2026-10-10.sql`](../../web/database/schema-next/web_dev_greenfield_2026-10-10.sql) | 82 | [bootstrap Web legacy](../../web/database/bootstrap/web_dev_2026-10-10.sql) (80) |
+| `web_pre` | [`web_pre_greenfield_2026-10-10.sql`](../../web/database/schema-next/web_pre_greenfield_2026-10-10.sql) | 82 | [bootstrap Web legacy](../../web/database/bootstrap/web_pre_2026-10-10.sql) (80) |
+| `intra_dev` | [`intra_dev_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql) | 17 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_dev_2026-10-10.sql) (14) |
+| `intra_pre` | [`intra_pre_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql) | 17 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_pre_2026-10-10.sql) (14) |
+
+**No s'han de concatenar ni executar consecutivament.** Tots utilitzen `USE` explícit, `CREATE TABLE` sense `IF NOT EXISTS`, no tenen `DROP`, `INSERT`, `UPDATE` ni `DELETE`; si la BD ja no és buida, **STOP** i revalorar una migració additiva en lloc del bootstrap.
+
+## 5. Procediment phpMyAdmin, sense accés SSH
+
+1. En cada host, executar [preflight read-only](diagnostics/preflight-bootstrap-web-intranet-2026-10-10.sql) i confirmar nom físic, **0 taules** i permisos; desar l'evidència. Els quatre esquemes poden no ser visibles des del mateix host.
+2. Importar **només** el SQL greenfield del destí aïllat: començar `web_dev` i `intra_dev`, revisar i després `web_pre` i `intra_pre`. No executar res a `gestio`, `intranet_prisma` ni `factures`.
+3. Executar [postflight read-only](diagnostics/postflight-greenfield-web-intranet-2026-10-10.sql): WEB 82 taules, INTRA 17, InnoDB a totes, UTF8MB4, tipus monetaris, índexs i FK noves. Conservar commit Git, import aplicat i còpia/restauració.
+4. Si falla a mig SQL, **no reimportar cegament**: DDL MySQL té commits implícits; capturar error, inventariar l'estat i, **únicament en una BD descartable confirmada**, reconstruir després de revisió. No fer un `DROP` automatitzat a cap esquema.
+5. Fins que no hi hagi seeds sintètics de rols i catàlegs, l'absència de dades impedeix usar correctament tots els formularis, filtres, packs i permisos. Els SQL d'aquest lot són **sense dades**.
+
+## 6. Pla per portar el model nou a producció sense trencar l'actual
+
+**Fase A — DEV**: aplicar greenfield després de preflight; adaptar drivers SQL i charset a UTF8MB4; revisar PHP/JS de tots els UC; fixtures sintètiques; proves de pagaments/canvis/baixes i seguretat.
+
+**Fase B — PRE**: restaurar dades de prova o un extracte anonimitzat **amb mapatge controlat**; validar la integritat de relacions (ID inscripció, IDPAG, FACTURA_RELACIONADA, packs/regals, rols/permisos), replays, índexs i latència. Les taules de WEB/INTRA no registren com a autoritat diners o factures emeses.
+
+**Fase C — Nova BD productiva**: quan es decideixi la substitució, crear una BD nova, per exemple **`gestio_next`**, amb permisos i secrets propis, i aplicar el model validat. Mai convertir `gestio` directament per provar-ho. Fer ETL per lots idempotents, mapatge de tipus/charsets, resolució de duplicats, seqüències i registres històrics, conciliació contra SIF; no copiar dades personals a entorns de proves.
+
+**Fase D — Convivència i cutover**: adaptar web via configuració DSN (no renombrar DB); aturar temporalment writers o usar outbox/CDC fiable, congelar estat, reconciliar deltes i tallar trànsit al nou DSN. Guardar `gestio` inalterada com a font històrica de consulta mentre es valida, no una còpia nova sense auditoria. Una tornada enrere exigeix també reconciliar escriptures produïdes després del cutover, no només restaurar un DSN anterior.
+
+**Fase E — Retirada**: només amb GO/NO-GO, permisos, traçabilitat, backups comprovats i criteri fiscal; l'històric WEB i les dades fiscals de PAY/SIF segueixen amb propietats separades.
+
+## 7. Riscos pendents que **no són prova PASS**
+
+- **No s'han executat aquests DDL sobre MySQL 8 real**, ni proves E2E amb el PHP històric. Les comprovacions estan limitades a anàlisi estàtica i integració a Git.
+- La conversió general de collations pot canviar igualtat de claus/codis; revisar dades reals de producció i totes les consultes.
+- Falta mapar els camps econòmics legacy contra `payment_transaction`, `payment_allocation`, rectificatives i saldos SIF; la creació de `web_sif_integration_outbox` **no** substitueix el registre comptable.
+- Es requereix inventari de permisos MySQL i connections per rol d'intranet. Cap `GRANT` ni usuari s'inventa en aquest SQL.
+- La suite automàtica del SIF i el seu migrador són independents; cap dels nous esquemes porta `sif_schema_migration`.
+
+**Estat actual: proposta executable per a BDs buides, pendent de desplegament i de validació amb codi i dades. Producció intacta.**

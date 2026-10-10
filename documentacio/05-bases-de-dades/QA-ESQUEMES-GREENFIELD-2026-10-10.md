@@ -1,0 +1,31 @@
+# QA estàtic dels esquemes greenfield — 10/10/2026
+
+**Abast i honestedat de l'evidència:** comparació estàtica contra els exports de només estructura de producció, versionats a `web/database/bootstrap/` i `intranet/database/bootstrap/`. No s'ha executat un motor MySQL ni aplicat DDL a cap servidor.
+
+## PASS de l'anàlisi estàtica
+
+| Destí | Taules de partida | Taules greenfield | Motors InnoDB | Taules noves previstes | Comprovacions |
+| --- | ---: | ---: | ---: | --- | --- |
+| `web_dev` | 80 | 82 | 82 | outbox + resource link | PASS |
+| `web_pre` | 80 | 82 | 82 | outbox + resource link | PASS |
+| `intra_dev` | 14 | 17 | 17 | user role + role permission + journal | PASS |
+| `intra_pre` | 14 | 17 | 17 | user role + role permission + journal | PASS |
+
+Criteris comprovats en contingut GitHub dels **quatre SQL finals**:
+
+1. Noms de totes les taules base de WEB i INTRANET conservats; les úniques taules addicionals són 2 WEB i 3 INTRA, amb noms sense repeticions.
+2. Els 82+82+17+17 `ENGINE` dels `CREATE TABLE` són **InnoDB**; no hi ha `ENGINE=MyISAM` ni `COLLATE latin1_` ni defaults `latin1`.
+3. Cada fitxer té un únic `USE`, fixat al nom correcte, i cap `USE gestio`/`intranet_prisma`/`factures`.
+4. No hi ha sentències SQL d'inserció/esborrat de dades, creació de BDs productives o concessió de permisos.
+5. Normalitzant el nom de BD, `web_dev` i `web_pre` tenen **el mateix contingut**; també `intra_dev` i `intra_pre`.
+6. S'han verificat en text `gestio.factures.import DECIMAL(12,2)`, taules de bridge i claus/índexs nous. Les columnes de legacy no s'han reanomenat indiscriminadament.
+
+## PENDENT / NO-GO
+
+- Import MySQL 8.0.40 / 8.4 sobre BD local realment buida, comprovació de sintaxi, integritat de FK noves, collations i `CHECK`.
+- Postflight `information_schema` per a 82/17 taules, PK, FK, índexs i tipus, confirmat a cada host.
+- Tests de PHP i JS contra els nous `DECIMAL`, `VARCHAR`, `utf8mb4` i `NULL` per la compatibilitat amb l'aplicació legacy.
+- Fixtures no personals, permisos, rols, catàlegs i funcionalitat E2E; els dumps de només estructura no porten dades.
+- Pla d'importació/migració productiva per lots amb còpia/restauració, preflight de duplicats i sincronització, sense sobreescriure `gestio` o `intranet_prisma`.
+
+**No considerar PASS estàtic com a comprovació d'execució SQL.** Fins que un MySQL aïllat retorni PASS i es verifiquin els writers, aquesta branca és preparació executable, no desplegament aprovat.

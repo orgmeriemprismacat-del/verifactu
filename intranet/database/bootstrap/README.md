@@ -1,5 +1,8 @@
 # INTRANET bootstrap (14 taules)
 
+**Atenció:** aquests scripts reprodueixen la baseline MyISAM legacy. Per al model nou recomanat, usar [`intranet/database/schema-next/`](../schema-next/) (17 taules InnoDB). **No barrejar-los** en una mateixa BD.
+
+
 - `intra_dev_2026-10-10.sql`: destinat exclusivament a la BD **buida** `intra_dev`.
 - `intra_pre_2026-10-10.sql`: destinat exclusivament a la BD **buida** `intra_pre`.
 
