@@ -79,6 +79,7 @@ final class MoneyTrailGraphPolicy
                 if ($target['_type'] !== 'INTERNAL_TRANSFER'
                     || $target['_amount_cents'] !== $reversal['_amount_cents']
                     || $target['_currency'] !== $reversal['_currency']
+                    || (int) ($reversal['ID'] ?? 0) <= (int) ($target['ID'] ?? 0)
                 ) {
                     unset($reversed[$targetId]);
                 }
