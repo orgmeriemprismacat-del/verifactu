@@ -1,0 +1,14 @@
+# WEB — esquemes greenfield
+
+Aquests fitxers són l'opció **recomanada per a BDs noves i buides**. No s'ha executat cap SQL al hosting.
+
+| Destí | Fitxer | Taules |
+| --- | --- | ---: |
+| `web_dev` | [`web_dev_greenfield_2026-10-10.sql`](web_dev_greenfield_2026-10-10.sql) | 82 |
+| `web_pre` | [`web_pre_greenfield_2026-10-10.sql`](web_pre_greenfield_2026-10-10.sql) | 82 |
+
+Respecte al dump real `gestio` (80 taules MyISAM) s'han canviat els motors a InnoDB, les codificacions de text a UTF8MB4, els camps de telèfon a VARCHAR(20), el codi postal numèric a text, `factures.import` a DECIMAL(12,2) i el default de data-zero a NULL. S'afegeixen índexs **no únics** i dues taules de bridge cap a SIF (`web_sif_integration_outbox`, `web_sif_resource_link`). Les taules històriques conserven els noms dels camps; no es creen FK als antics enllaços dubtosos.
+
+**No** combinar amb els scripts [bootstrap legacy](../bootstrap/) (80 taules MyISAM). No és segur executar-los contra `gestio`. La futura migració productiva seria a una BD nova proposta `gestio_next` amb ETL validat, no un `ALTER` sobre `gestio`.
+
+[Arquitectura, riscos de compatibilitat i passos phpMyAdmin](../../../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md).
