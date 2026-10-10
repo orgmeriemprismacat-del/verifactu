@@ -110,7 +110,10 @@ El generador documental fiscal és server-side i treballa exclusivament a partir
 - `SIF_QR_PHP_LIBRARY`: override opcional del fitxer PHP QR; per defecte `sif/vendor/phpqrcode/phpqrcode.php`.
 - `SIF_QRENCODE_BINARY`: executable opcional `qrencode`; només s'utilitza amb `SIF_QR_ENCODER=cli` o, si existeix, amb `auto`.
 - `SIF_ZBARIMG_BINARY`: decoder CLI opcional. Al verificador HTTP, si `zbarimg` no existeix, la decodificació independent es fa al navegador amb `jsQR` servit localment.
-- `SIF_DOMPDF_AUTOLOAD`: autoload de Dompdf quan no està disponible al runtime global.
+- `SIF_PDF_ENGINE`: `tfpdf|dompdf|auto`; default **`tfpdf`**. El mode `tfpdf` usa el motor inclòs a `sif/vendor/tfpdf` amb fonts DejaVu Sans Unicode i no necessita Composer ni Dompdf al servidor.
+- `SIF_TFPDF_LIBRARY`: override opcional del fitxer `tfpdf.php`; per defecte `sif/vendor/tfpdf/tfpdf.php`.
+- `SIF_TFPDF_FONT_DIRECTORY`: override opcional de `font/unifont`; per defecte `sif/vendor/tfpdf/font/unifont`.
+- `SIF_DOMPDF_AUTOLOAD`: autoload opcional de Dompdf; només s'utilitza amb `SIF_PDF_ENGINE=dompdf` o com a primera opció amb `auto`.
 
 ### Contracte del QR
 
@@ -145,7 +148,7 @@ Aquest gate comprova:
 2. generació QR PNG real amb nivell M;
 3. decodificació real amb `zbarimg` quan existeix o, al gate HTTP, amb `jsQR` local al navegador;
 4. coincidència exacta URL generada = URL decodificada;
-5. generació PDF real amb Dompdf;
+5. generació PDF real amb el motor configurat; per defecte tFPDF pur PHP amb font Unicode inclosa;
 6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
