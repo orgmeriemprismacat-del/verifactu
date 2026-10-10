@@ -31,7 +31,8 @@ final class InvoiceService
         private ?SifAuditEventRepository $auditEvents = null,
         private ?CommercialOperationRepository $commercialOperations = null,
         private ?AeatFiscalMapper $aeatFiscalMapper = null,
-        private ?FiscalYearResolver $fiscalYears = null
+        private ?FiscalYearResolver $fiscalYears = null,
+        private ?CommercialTaxSnapshotGuard $commercialTaxSnapshots = null
     ) {
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
@@ -39,6 +40,7 @@ final class InvoiceService
         $this->auditEvents ??= new SifAuditEventRepository(new UuidGenerator());
         $this->commercialOperations ??= new CommercialOperationRepository();
         $this->fiscalYears ??= new FiscalYearResolver();
+        $this->commercialTaxSnapshots ??= new CommercialTaxSnapshotGuard();
         // BC only: legacy mapper constructor argument is retained but never used.
         // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
@@ -88,7 +90,7 @@ final class InvoiceService
                 return $result;
             }
 
-            $this->assertCommercialCoverageAvailable($db, $payload);
+            $payload = $this->assertCommercialCoverageAvailable($db, $payload);
 
             $payload['year'] = $this->fiscalYears->resolveNewInvoiceYear($payload['year'] ?? null);
             $year = (int) $payload['year'];
@@ -135,11 +137,11 @@ final class InvoiceService
         }
     }
 
-    private function assertCommercialCoverageAvailable(\PDO $db, array $payload): void
+    private function assertCommercialCoverageAvailable(\PDO $db, array $payload): array
     {
         $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
         if ($uuidOperation === '') {
-            return;
+            return $payload;
         }
 
         // First resolve the source without a lock. Locking one operation before
@@ -167,7 +169,7 @@ final class InvoiceService
                 );
             }
 
-            return;
+            return $this->commercialTaxSnapshots->bind($locked, $payload);
         }
 
         $sourceOperations = $this->commercialOperations->findBySource(
@@ -177,11 +179,11 @@ final class InvoiceService
             true
         );
 
-        $currentFound = false;
+        $currentOperation = null;
         foreach ($sourceOperations as $candidate) {
             $candidateUuid = strtolower(trim((string) ($candidate['UUID_OPERATION'] ?? '')));
             if ($candidateUuid === $uuidOperation) {
-                $currentFound = true;
+                $currentOperation = $candidate;
             }
 
             $coveredInvoice = trim((string) ($candidate['UUID_FACTURA'] ?? ''));
@@ -200,11 +202,13 @@ final class InvoiceService
             );
         }
 
-        if (!$currentFound) {
+        if ($currentOperation === null) {
             throw SifException::conflict(
                 'Commercial operation source changed before invoice issuance'
             );
         }
+
+        return $this->commercialTaxSnapshots->bind($currentOperation, $payload);
     }
 
     private function linkCommercialOperationIfPresent(
