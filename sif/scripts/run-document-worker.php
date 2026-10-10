@@ -8,7 +8,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\DocumentRepository;
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
-use Prisma\Sif\Service\DompdfPdfEngine;
+use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
@@ -31,7 +31,7 @@ try {
 
     $db = ConnectionFactory::make($config);
     $renderer = new VerifactuFiscalPdfRenderer(
-        new DompdfPdfEngine(($documents['dompdf_autoload'] ?? '') ?: null),
+        PdfEngineFactory::fromConfig($documents),
         QrCodePngEncoderFactory::fromConfig($documents),
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),

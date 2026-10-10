@@ -20,7 +20,7 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 - mida QR dins 30–40 mm;
 - generació PNG QR real amb encoder PHP inclòs al repositori, sense `qrencode` obligatori;
 - decodificació exacta del payload amb `zbarimg` si existeix o amb `jsQR` local al navegador;
-- generació PDF real;
+- generació PDF real amb tFPDF + DejaVu Sans inclosos al repositori, sense Composer ni Dompdf obligatoris;
 - storage documental fora del document root HTTP;
 - escriptura, relectura i SHA-256 coincidents;
 - eliminació del fitxer sintètic de prova.

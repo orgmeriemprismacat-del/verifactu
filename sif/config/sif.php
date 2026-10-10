@@ -118,6 +118,11 @@ return [
             ?: dirname(__DIR__) . '/vendor/phpqrcode/phpqrcode.php',
         'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
         'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
+        'pdf_engine' => strtolower(trim(getenv('SIF_PDF_ENGINE') ?: 'tfpdf')),
+        'tfpdf_library' => getenv('SIF_TFPDF_LIBRARY')
+            ?: dirname(__DIR__) . '/vendor/tfpdf/tfpdf.php',
+        'tfpdf_font_directory' => getenv('SIF_TFPDF_FONT_DIRECTORY')
+            ?: dirname(__DIR__) . '/vendor/tfpdf/font/unifont',
         'dompdf_autoload' => getenv('SIF_DOMPDF_AUTOLOAD') ?: '',
     ],
     'internal_api' => [

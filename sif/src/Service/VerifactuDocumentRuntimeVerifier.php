@@ -88,6 +88,7 @@ final class VerifactuDocumentRuntimeVerifier
             'runtime' => [
                 'php_version' => PHP_VERSION,
                 'sapi' => PHP_SAPI,
+                'pdf_engine' => get_class($this->pdfEngine),
                 'server_qr_decoder_available' => $this->decoder !== null,
             ],
             'checks' => [
