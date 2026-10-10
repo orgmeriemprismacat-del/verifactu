@@ -29,6 +29,7 @@ final class FiscalSnapshotFactory
         }
 
         $identity = $this->runtimeIdentity();
+        $this->assertCompleteRecipientBeforeFreezing($payload);
 
         return [
             'version' => 1,
@@ -50,6 +51,36 @@ final class FiscalSnapshotFactory
             'issuer' => $identity['issuer'],
             'system' => $identity['system'],
         ];
+    }
+
+    /**
+     * A full invoice must not be irreversibly issued if its required recipient
+     * postal data is missing, leaving a fiscal record without a deliverable PDF.
+     * This gate is qualified-env only until all legacy commercial entry points
+     * have been assessed and updated.
+     */
+    private function assertCompleteRecipientBeforeFreezing(array $payload): void
+    {
+        $qualified = in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
+            true
+        );
+        $type = strtoupper(trim((string) ($payload['type'] ?? '')));
+        if (!$qualified || in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+        $billing = $payload['billing'] ?? null;
+        if (!is_array($billing)) {
+            throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
+        }
+        foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
+            if (trim((string) ($billing[$field] ?? '')) === '') {
+                throw SifException::validation(
+                    'Missing mandatory full invoice recipient field: billing.' . $field
+                );
+            }
+        }
     }
 
     private function runtimeIdentity(): array
