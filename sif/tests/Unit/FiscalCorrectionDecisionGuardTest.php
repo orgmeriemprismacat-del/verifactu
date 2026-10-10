@@ -27,6 +27,26 @@ final class FiscalCorrectionDecisionGuardTest
         Assert::same('DIFERENCIES', $result['rectification_mode']);
     }
 
+    public function testRejectsR2AndR5EvenWithApprovedUc74Classification(): void
+    {
+        foreach (['R2', 'R5'] as $type) {
+            Assert::throws(
+                SifException::class,
+                static fn () => (new FiscalCorrectionDecisionGuard())->assertRectification([
+                    'decision' => 'RECTIFICATION',
+                    'source_uc' => 'UC-74',
+                    'reason_code' => 'APPROVED_REASON',
+                    'policy_version' => '2026-10',
+                    'invoice_type' => $type,
+                    'rectification_mode' => 'DIFERENCIES',
+                ], [
+                    'mode' => 'DIFERENCIES',
+                ]),
+                422
+            );
+        }
+    }
+
     public function testRejectsDecisionThatIsNotRectification(): void
     {
         Assert::throws(SifException::class, function (): void {
