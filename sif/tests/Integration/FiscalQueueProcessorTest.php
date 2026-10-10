@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Repository\AeatSubmissionAttemptRepository;
 use Prisma\Sif\Repository\FiscalQueueRepository;
 use Prisma\Sif\Service\FiscalQueueProcessor;
 use Prisma\Sif\Tests\Support\Assert;
@@ -179,11 +180,22 @@ final class FiscalQueueProcessorTest
             }
         };
 
-        $result = $this->processor($db, $transport)->processNext();
+        $result = $this->processor($db, $transport, true)->processNext();
         Assert::same(false, $result['ok']);
         Assert::same(true, $result['processed']);
         Assert::same('REVIEW', $result['queue_status']);
         Assert::same(0, $transport->calls);
+
+        // This processor instance has the real AEAT attempt repository.
+        // No transport attempt may be persisted for an orphan R1 held in REVIEW.
+        Assert::same(
+            0,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID IN '
+                . '(SELECT ID FROM fiscal_queue WHERE UUID_FACTURA = '
+                . $db->quote($issued['uuid_factura']) . ')'
+            )->fetchColumn()
+        );
 
         Assert::same(
             'REVIEW',
@@ -401,13 +413,19 @@ final class FiscalQueueProcessorTest
         Assert::same($replacementToken, $db->query('SELECT CLAIM_TOKEN FROM fiscal_queue')->fetchColumn());
     }
 
-    private function processor(\PDO $db, AeatTransport $transport): FiscalQueueProcessor
-    {
+    private function processor(
+        \PDO $db,
+        AeatTransport $transport,
+        bool $withAttemptLedger = false
+    ): FiscalQueueProcessor {
         return new FiscalQueueProcessor(
             new TransactionRunner($db),
             new FiscalQueueRepository(),
             $transport,
-            3
+            3,
+            60,
+            3600,
+            $withAttemptLedger ? new AeatSubmissionAttemptRepository() : null
         );
     }
 
