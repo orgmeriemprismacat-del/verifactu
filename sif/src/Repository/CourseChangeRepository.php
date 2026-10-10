@@ -151,10 +151,18 @@ final class CourseChangeRepository
         );
         $stmt->execute([$key]);
         $existing = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $status = strtoupper(trim((string) ($movement['status'] ?? 'COMMITTED')));
+        if ($status === '' || strlen($status) > 30) {
+            throw SifException::validation(
+                'Invalid course-change economic movement status'
+            );
+        }
+
         if (is_array($existing)) {
             if ((string) $existing['UUID_EVENT'] !== $uuidEvent
                 || (string) $existing['MOVEMENT_TYPE'] !== (string) $movement['type']
                 || $this->money($existing['AMOUNT']) !== $this->money($movement['amount'])
+                || strtoupper((string) $existing['STATUS']) !== $status
             ) {
                 throw SifException::conflict(
                     'Course-change economic idempotency key exists with another payload'
@@ -167,14 +175,15 @@ final class CourseChangeRepository
         $db->prepare(
             'INSERT INTO course_change_economic_movement (
                 UUID_MOVEMENT, UUID_EVENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE,
-                AMOUNT, DETAILS_JSON
-             ) VALUES (?, ?, ?, ?, ?, ?)'
+                AMOUNT, STATUS, DETAILS_JSON
+             ) VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $uuid,
             $uuidEvent,
             $key,
             $movement['type'],
             $this->money($movement['amount']),
+            $status,
             $this->json($movement),
         ]);
 
@@ -218,6 +227,16 @@ final class CourseChangeRepository
         }
 
         $status = strtoupper((string) $row['STATUS']);
+        $storedTarget = (int) ($row['TARGET_ENROLLMENT_ID'] ?? 0);
+        if ($targetEnrollmentId !== null
+            && $storedTarget > 0
+            && $storedTarget !== $targetEnrollmentId
+        ) {
+            throw SifException::conflict(
+                'Course change target enrollment cannot change after economic reservation'
+            );
+        }
+
         if (!in_array($status, $allowedFrom, true)) {
             if ($status === $to) {
                 return;
@@ -225,6 +244,15 @@ final class CourseChangeRepository
             throw SifException::conflict(
                 'Course change phase order violation: ' . $status . ' -> ' . $to
             );
+        }
+
+        if ($to === 'ACADEMIC_PENDING' && $targetEnrollmentId !== null) {
+            $db->prepare(
+                'UPDATE course_change_event
+                 SET STATUS = ?, TARGET_ENROLLMENT_ID = ?
+                 WHERE UUID_EVENT = ?'
+            )->execute([$to, $targetEnrollmentId, $uuidEvent]);
+            return;
         }
 
         if ($to === 'COMMUNICATION_PENDING') {
@@ -258,6 +286,77 @@ final class CourseChangeRepository
         );
         $stmt->execute([$uuidEvent]);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function hasPendingEconomicMovements(
+        \PDO $db,
+        string $uuidEvent
+    ): bool {
+        $stmt = $db->prepare(
+            "SELECT 1 FROM course_change_economic_movement
+             WHERE UUID_EVENT = ? AND STATUS = 'PLANNED'
+             LIMIT 1"
+        );
+        $stmt->execute([$uuidEvent]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function markEconomicMovementCommitted(
+        \PDO $db,
+        string $uuidMovement,
+        array $execution
+    ): void {
+        $stmt = $db->prepare(
+            'SELECT STATUS, DETAILS_JSON
+             FROM course_change_economic_movement
+             WHERE UUID_MOVEMENT = ?
+             FOR UPDATE'
+        );
+        $stmt->execute([$uuidMovement]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw SifException::notFound(
+                'Course-change economic movement not found'
+            );
+        }
+
+        $status = strtoupper((string) $row['STATUS']);
+        if ($status === 'COMMITTED') {
+            return;
+        }
+        if ($status !== 'PLANNED') {
+            throw SifException::conflict(
+                'Course-change economic movement is not executable from status ' . $status
+            );
+        }
+
+        $details = json_decode((string) $row['DETAILS_JSON'], true);
+        if (!is_array($details)) {
+            $details = [];
+        }
+        $details['execution'] = $execution;
+
+        $db->prepare(
+            "UPDATE course_change_economic_movement
+             SET STATUS = 'COMMITTED', DETAILS_JSON = ?
+             WHERE UUID_MOVEMENT = ? AND STATUS = 'PLANNED'"
+        )->execute([
+            $this->json($details),
+            $uuidMovement,
+        ]);
+    }
+
+    public function fiscalEffect(\PDO $db, string $uuidEvent): ?array
+    {
+        $stmt = $db->prepare(
+            'SELECT * FROM course_change_fiscal_effect
+             WHERE UUID_EVENT = ? LIMIT 1'
+        );
+        $stmt->execute([$uuidEvent]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
     }
 
     public function phases(\PDO $db, string $uuidEvent): array

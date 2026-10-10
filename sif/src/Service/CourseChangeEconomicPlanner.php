@@ -19,6 +19,11 @@ final class CourseChangeEconomicPlanner
         $compensation = $this->cents($selection['compensation_amount'] ?? '0.00');
 
         if ($compensation > 0) {
+            if (($preview['invoice_resolution'] ?? 'NONE') !== 'ONE') {
+                throw SifException::conflict(
+                    'Course-change credit compensation requires one SIF invoice context'
+                );
+            }
             if ($due <= 0 || $compensation > $due || $compensation > $balance) {
                 throw SifException::validation(
                     'Invalid course-change credit compensation amount'
@@ -92,10 +97,40 @@ final class CourseChangeEconomicPlanner
             ];
         }
         if ($excess > 0 && $resolution === 'REFUND') {
+            if (($preview['invoice_resolution'] ?? 'NONE') !== 'ONE') {
+                throw SifException::conflict(
+                    'Course-change refund requires one SIF invoice context'
+                );
+            }
             $movements[] = ['type' => 'REFUND_EXCESS', 'amount' => $this->amount($excess)];
         }
         if ($excess > 0 && $resolution === 'CREDIT') {
-            $movements[] = ['type' => 'CREATE_CREDIT_EXCESS', 'amount' => $this->amount($excess)];
+            $invoice = is_array($preview['invoice'] ?? null)
+                ? $preview['invoice']
+                : [];
+            $holder = is_array($preview['holder'] ?? null)
+                ? $preview['holder']
+                : [];
+            $holderName = trim((string) (
+                $invoice['billing_name']
+                ?? $holder['name']
+                ?? ''
+            ));
+            $holderNif = trim((string) (
+                $invoice['billing_nif']
+                ?? $holder['nif_cif']
+                ?? ''
+            ));
+            if ($holderName === '' || $holderNif === '') {
+                throw SifException::conflict(
+                    'Course-change credit excess requires an authoritative holder name and fiscal identifier'
+                );
+            }
+
+            $movements[] = [
+                'type' => 'CREATE_CREDIT_EXCESS',
+                'amount' => $this->amount($excess),
+            ];
         }
         if ($movements === []) {
             $movements[] = ['type' => 'NO_MOVEMENT', 'amount' => '0.00'];

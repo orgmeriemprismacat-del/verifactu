@@ -1,5 +1,61 @@
 # UC-006 · Diagrames d’activitats ACTUAL / FINAL per pàgina i apartat
 
+> **Reconciliació 2026-10-08.** L'ACTUAL de P-UC006-01 i P-UC006-02 ha canviat després de l'auditoria inicial. Aquesta matriu preval sobre les mancances antigues quan hi hagi contradicció.
+
+## 0. Estat actual per superfície
+
+| Superfície | ACTUAL 2026-10-08 | Estat UC-006 |
+| --- | --- | --- |
+| P-UC006-01 · Baixa | UI SIF contextual + preview + decisió + execució atòmica + gate fiscal + fase acadèmica + outbox | **IMPLEMENTAT, pendent E2E/preproducció** |
+| P-UC006-02 · Canvi de curs | preview/fingerprint + gate procedència + fiscal gate + `ECONOMIC_PENDING` + reconciliació ledger + executor UC-006 + binding factura destí + staging acadèmic | **IMPLEMENTAT A BRANCA; PENDENT CI/E2E i productor UC-074** |
+| P-UC006-03 · Anul·lar factura | flux legacy protegit per guard SIF; `A TORNAR` no equival a REFUND canònic | **LEGACY / no usar com a evidència econòmica** |
+| P-UC006-04 · Refund | servei executable amb `REFUND_EXIT` quan hi ha origen d'inscripció | **IMPLEMENTAT** |
+| P-UC006-05 · Crear saldo | saldo idempotent + `CREDIT_CREATE` | **IMPLEMENTAT** |
+| P-UC006-06 · Aplicar saldo | compensació + control titular fiscal + `COMPENSATION_ALLOCATION` | **IMPLEMENTAT** |
+| P-UC006-07 · Ledger | atribució, transferència, sortides i reversions controlades | **IMPLEMENTAT; proveniència fina encara millorable** |
+
+### 0.1. P-UC006-01 · Activitat ACTUAL de baixa
+
+```mermaid
+flowchart TD
+    A[Obrir modal baixa] --> B[Preview SIF]
+    B --> C{Snapshot resoluble?}
+    C -- No --> R[PENDING / revisió]
+    C -- Sí --> D[Escollir decisió econòmica]
+    D --> E[Escollir/resoldre decisió fiscal]
+    E --> F{Tot resolt?}
+    F -- No --> R
+    F -- Sí --> G[Executar economia atòmicament]
+    G --> H{Dret restant = 0?}
+    H -- No --> X[Rollback / conflict]
+    H -- Sí --> I[Aplicar baixa acadèmica i Moodle]
+    I --> J{Moodle resolt?}
+    J -- No --> K[ACADEMIC_REVIEW_REQUIRED]
+    J -- Sí --> L[Outbox comunicació]
+    L --> M[COMPLETED]
+```
+
+### 0.2. P-UC006-02 · Activitat ACTUAL de canvi de curs
+
+```mermaid
+flowchart TD
+    A[Preview SIF] --> B[Planner econòmic]
+    B --> C[Fingerprint]
+    C --> D[Confirmació]
+    D --> E[Persistir event + moviments planificats]
+    E --> F{Requereix fiscal?}
+    F -- Sí --> G[FISCAL_PENDING]
+    F -- No --> H[ACADEMIC_PENDING]
+    G --> I[Completar evidència fiscal]
+    I --> H
+    H --> J[Adapter acadèmic/Moodle]
+    J --> K[COMPLETED]
+    E -. GAP UC-006 .-> L[Executar REFUND/CREDIT/ledger real]
+```
+
+**Estat 08/10:** el node `Executar REFUND/CREDIT/ledger real` ja està cablejat via `CourseChangeEconomicExecutionService`. Els moviments monetaris només passen de `PLANNED` a `COMMITTED` després de l'efecte canònic real. `APPLY_CREDIT` vincula la factura reemesa al target amb `fact_rels` auditat quan l'atribució és inequívoca. Resta validar CI/E2E; el productor/classificador UC-074 continua fora d'UC-006.
+
+
 **Cas d'ús:** UC-006 — Registrar devolució, saldo o compensació  
 **Data:** 2026-10-03  
 **Criteri:** es documenten les superfícies que realment poden disparar o confondre UC-006. No es crea una “pàgina UC-006 actual” fictícia perquè no existeix.

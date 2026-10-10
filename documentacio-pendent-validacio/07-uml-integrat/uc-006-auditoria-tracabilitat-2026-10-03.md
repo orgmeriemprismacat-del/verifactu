@@ -1,5 +1,32 @@
 # UC-006 · Auditoria detallada i traçabilitat — 2026-10-03
 
+> **ADDENDUM DE RECONCILIACIÓ — 2026-10-08.** Aquesta auditoria continua essent la base històrica, però el diagnòstic ACTUAL ha canviat després de la PR #136. Han entrat a `main` el flux canònic de baixa UC-027/072, l'orquestrador de canvi de curs UC-026/071 i l'enduriment de pagaments/compensació. Les conclusions següents prevalen en cas de contradicció:
+>
+> 1. **Baixa:** ja existeix orquestració econòmica UC-006 executable mitjançant `EnrollmentCancellationExecutionService`; no s'ha de mantenir «sense orquestrador» com a blocker general.
+> 2. **Refund en baixa:** requereix `refund_confirmed`, canal, referència externa i timestamp abans de crear `REFUND`; continua pendent verificació automàtica del proveïdor extern.
+> 3. **Saldo/compensació:** `CreditBalanceService` comprova titular fiscal contra factura destí; la titularitat ja no és un blocker global d'aquesta primitiva.
+> 4. **Canvi de curs:** la branca 08/10 incorpora `ECONOMIC_PENDING`, executor econòmic, reconciliació, binding de factura destí i proveniència exacta per tram (`enrollment_fund_movement_provenance`). Els moviments monetaris es materialitzen abans de Moodle i queden auditats amb `operational_event`. Resta CI/E2E i el productor UC-074.
+> 5. **Verificació:** la PR #136 té `UC-006 SIF economic flow checks` en **success**. Els canvis posteriors necessiten reexecució satisfactòria i E2E `sif_test`/`sif_pre`.
+> 6. **Anul·lació legacy:** `A TORNAR` continua sense ser prova d'un retorn SIF; el guard SIF evita usar el camí legacy sobre objectes governats pel SIF.
+
+## 0. Matriu reconciliada 2026-10-08
+
+| Àmbit | DOCUMENTAT | IMPLEMENTAT | VERIFICAT | PENDENT |
+| --- | --- | --- | --- | --- |
+| REFUND + `REFUND_EXIT` | sí | sí | CI base PR #136 | E2E actual i verificació externa |
+| CREDIT + `CREDIT_CREATE` | sí | sí | CI base PR #136 | E2E actual |
+| COMPENSATION + `COMPENSATION_ALLOCATION` | sí | sí | CI base PR #136 + tests titularitat | E2E actual |
+| Baixa → decisió UC-006 | sí, documents antics a reconciliar | sí | estàtic + tests de servei | E2E intranet/Moodle |
+| Canvi curs → planner/event | sí | sí | tests presents | reexecució actual |
+| Canvi curs → efecte econòmic real | sí | **sí a branca 08/10** | proves ampliades, CI pendent | E2E + productor UC-074 |
+| Anul·lació factura legacy | risc documentat | legacy protegit | estàtic | no usar com a REFUND |
+| UML ACTUAL | sí però antic | — | — | actualitzar |
+| preproducció | pla existent | — | no | **bloquejant** |
+
+
+> 7. **Conservació del ledger:** `EXTERNAL_ALLOCATION`, `REFUND_EXIT` i `COMPENSATION_ALLOCATION` reutilitzen ara el mateix moviment econòmic encara que un reconciliador arribi amb una clau tècnica diferent; l'atribució externa i la compensació no poden superar el moviment de pagament confirmat.
+> 8. Les afirmacions posteriors d'aquest document que indiquin «wiring canvi de curs pendent», «titularitat pendent» o «sense orquestrador» descriuen l'estat històric del 03–04/10 i queden superades per aquest addendum.
+
 ## 1. Objecte de l’auditoria
 
 Auditoria estàtica exhaustiva de **UC-006 — Registrar devolució, saldo o compensació** sobre `main` a partir del commit base `b0e8ff7150c5a8b415cc109d298d82f0db1f68df`.
@@ -27,8 +54,8 @@ No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/
 - **DOCUMENTAT:** ara queda cobert el conjunt documental principal.
 - **IMPLEMENTAT:** existeixen els serveis base UC-28/29/29a i, en aquesta branca, primitives transaccionals de ledger per CREDIT_CREATE, REFUND_EXIT i COMPENSATION_ALLOCATION.
 - **VERIFICAT ESTÀTICAMENT:** contractes, wiring absent i proves existents han estat contrastats al repositori.
-- **PENDENT:** UC-006 com a orquestració de negoci i integració real.
-- **PENDENT BLOQUEJANT:** titularitat, evidència externa genèrica del REFUND, orquestrador/autorització, derivació obligatòria de la clau de dret a les superfícies productives, auditoria transversal i E2E. El consum quantitatiu del dret per inscripció ja té primitives executables.
+- **IMPLEMENTAT A BRANCA:** orquestració de baixa i canvi de curs, autorització servidor, idempotència, ledger per inscripció, titularitat de saldo/compensació i auditoria operacional.
+- **PENDENT BLOQUEJANT:** productor/classificador UC-074, verificació externa automàtica del REFUND quan sigui exigible i E2E/preproducció. La proveniència física per tram del ledger ja està implementada.
 
 ## 3. Inventari documental abans/després
 
@@ -54,8 +81,8 @@ No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/
 | `js/alumnes-mostrar-alumne.min.js` | baixa i canvi de curs reals | IMPLEMENTAT |
 | `mostraModalDonarBaixa.php` | consulta modal baixa | IMPLEMENTAT |
 | `confirmacioBaixa_DonarBaixa.php` | mutació baixa amb POST/CSRF/permís | IMPLEMENTAT |
-| `realitzarCanviCurs_CanviCurs.php` | mutació canvi; preview SIF opcional | IMPLEMENTAT PARCIAL |
-| Adaptador devolució/saldo després de baixa/canvi | execució UC-006 | **NO LOCALITZAT** |
+| `realitzarCanviCurs_CanviCurs.php` | canvi staged amb preview/confirm SIF, `economic_complete`, projecció i `academic_complete` | **IMPLEMENTAT A BRANCA** |
+| Adaptador devolució/saldo després de baixa/canvi | execució UC-006 | **IMPLEMENTAT A BRANCA** via `EnrollmentCancellationExecutionService` i `CourseChangeEconomicExecutionService` |
 
 **Nota important:** la pàgina executa `alumnes-mostrar-alumne.min.js?ver=1.6`; el fitxer minificat és evidència de runtime i no s’ha substituït per inferències del source no minificat.
 
@@ -91,7 +118,7 @@ No existien peces dedicades UC-006 de classes ACTUAL/FINAL, seqüències ACTUAL/
 | `CreditBalanceRepository` | persistència + outstanding invoice | IMPLEMENTAT |
 | `CreditBalanceServiceTest` | creació, idempotència, consum de dret, compensació destí i rollback | PROVES AMPLIADES · CI PENDENT |
 | idempotència creació saldo | clau/hash + reús/conflicte; `source_enrollment_id` exigeix clau | IMPLEMENTAT PARCIAL |
-| titularitat saldo vs factura | no acreditada | PENDENT BLOQUEJANT |
+| titularitat saldo vs factura | normalització NIF/nom + guard contra receptor fiscal + binding target auditat | **IMPLEMENTAT** |
 
 ## 4.5. Troballa addicional — ledger executable per inscripció
 
@@ -140,7 +167,7 @@ L'auditoria ampliada ha localitzat una base que redueix el gap de traçabilitat:
 
 La fitxa antiga deia que existien abans del commit. Els builders/serveis UC-006 examinats no exigeixen `request_id` ni `correlation_id`.
 
-**Resultat d’auditoria:** **DISSENY / PENDENT D’INTEGRACIÓ**, no “confirmat”.
+**Resultat reconciliat 08/10:** `request_id` no és universal a totes les primitives, però el canvi de curs conserva actor, rol i `correlation_id` a l’event/operational audit; la manca d’un `payment_action_event` universal és una millora de governança, no absència d’orquestració UC-006.
 
 ### 5.2 payment_action_event
 
@@ -381,84 +408,75 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 | Element | Documentat | Implementat | Verificat | Pendent |
 | --- | :---: | :---: | :---: | --- |
-| Decisió mare UC-006 | Sí | No | No | orquestrador/autorització |
-| Devolució base | Sí | Sí + `REFUND_EXIT` opcional | contrast estàtic + tests afegits | evidència externa/titular/E2E |
-| Saldo base | Sí | Sí + K/hash + `CREDIT_CREATE` | contrast estàtic + tests afegits | titular/orquestrador/E2E |
-| Compensació base | Sí | Sí + ledger destí | contrast estàtic + tests afegits | titular/identitat d'ordre/E2E |
-| Dret disponible per inscripció | Sí | `availableAmountForInscription()` | contrast estàtic + tests afegits | concurrència real/preprod |
-| Reversió transfer A→B | Sí | `reverseTransfer()` + `REVERSAL` | tests afegits; CI pendent | wiring event/actor/chain |
-| Baixa actual | Sí | Sí | contrast PHP/JS | derivació econòmica |
-| Canvi actual | Sí | Sí parcial + primitiva `INTERNAL_TRANSFER` | contrast PHP/JS + tests afegits | executar `EXCESS_TO_RESOLVE` des del coordinator |
-| Anul·lació factura actual | Sí | Sí | contrast PHP/JS | separar retorn real |
-| Classes A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Seqüències A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Activitats per pàgina A/F | Sí | N/A | revisat | actualització final de l'estat |
-| Audit gateway UC-006 | Sí objectiu | **PARCIAL** · transfer/reversal auditats | tests afegits; CI pendent | refund/saldo/compensació/controller |
+| Decisió mare UC-006 | Sí | **Sí en baixa/canvi de curs** | contrast estàtic + tests | CI/E2E; altres superfícies per UC propi |
+| Devolució base | Sí | Sí + `REFUND_EXIT` + referència externa | contrast estàtic + tests | verificació autoritativa proveïdor/E2E |
+| Saldo base | Sí | Sí + K/hash + `CREDIT_CREATE` | contrast estàtic + tests | CI/E2E |
+| Compensació base | Sí | Sí + titularitat + ledger destí + binding target | contrast estàtic + tests | CI/E2E |
+| Dret disponible per inscripció | Sí | `availableAmountForInscription()` + proveniència | contrast estàtic + tests | prova real multi-sessió/preprod |
+| Reversió transfer A→B | Sí | `reverseTransfer()` + `REVERSAL` | tests afegits; CI pendent | política funcional fora del canvi |
+| Baixa actual | Sí | **Sí** | contrast PHP/JS + tests | E2E/preprod |
+| Canvi actual | Sí | **Sí: fiscal gate → economia → acadèmic** | contrast PHP/JS + tests | productor UC-074 + E2E/preprod |
+| Anul·lació factura actual | Sí | Sí legacy amb guards | contrast PHP/JS | separar retorn real segons UC corresponent |
+| Classes A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Seqüències A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Activitats per pàgina A/F | Sí | N/A | revisat | mantenir sincronitzat |
+| Audit gateway UC-006 | Sí objectiu | `operational_event` al canvi + action wrappers en primitives | contrast estàtic + tests | unificació transversal opcional |
 | Preproducció | Sí criteris/CLI | scripts preparats | No executat | executar i conservar evidència |
 
-## 11. Mancances prioritzades
+### P0 — bloquejants residuals abans de donar UC-006 per tancat
 
-### P0 — bloquejants abans d’operar UC-006 des de la UI
+1. **UC006-GAP-P0-FISC · Productor/classificador UC-074.**  
+   UC-006 ja falla tancat a `FISCAL_PENDING`, però el repositori encara no acredita el productor que genera de forma autoritzada l'event immutable `FISCAL_CORRECTION_CLASSIFIED`.
 
-1. **UC006-GAP-P0-01 · Orquestrador/endpoint autoritzat.**  
-   Les primitives de diners ja existeixen, però cap superfície llegada ha de decidir-les directament des de camps DOM o valors llegats.
+2. **UC006-GAP-P0-REFUND · Evidència externa del retorn.**  
+   El flux diferencia `RETURN_PENDING`/evidència declarada de `REFUND`, però resta integrar verificació automàtica amb el proveïdor quan sigui viable i definir la política operativa formal.
 
-2. **UC006-GAP-P0-02 · Titularitat.**  
-   Validar pagador/receptor del refund, titular del saldo i compatibilitat amb la factura/inscripció destí.
+3. **UC006-GAP-P0-E2E · Evidència executable.**  
+   Reexecutar CI amb runners funcionals i conservar prova MySQL + intranet + Moodle en `sif_test`/`sif_pre`.
 
-3. **UC006-GAP-P0-03 · Evidència externa del retorn.**  
-   Separar `RETURN_PENDING` de `REFUND CONFIRMED`; reutilitzar conceptualment el patró UC-111.
-
-4. **UC006-GAP-P0-04 · Identitat externa/cross-channel.**  
-   El mateix retorn real no pot quedar duplicat entre Redsys, banc i registre manual.
-
-5. **UC006-GAP-P0-05 · Wiring de `INTERNAL_TRANSFER` al canvi de curs.**  
-   Builder, servei, repositori, CLI i proves A→B/A→B→C ja existeixen; falta que el coordinator decideixi l'import transferible i cridi la primitiva amb actor/autorització/event.
-
-6. **UC006-GAP-P0-06 · Contracte obligatori del dret.**  
-   UI/endpoint han d'aportar sempre la inscripció origen/destí i una identitat estable del dret quan el moviment prové de fons atribuïts.
+**Resolució 08/10 de l'antic GAP-P0-PROV:** `enrollment_fund_movement_provenance` particiona cada consumidor sobre fonts d'entrada concretes, valida reintents i manté la cadena en transfers successius.
 
 ### P1 — traça i integració
 
-- **UC006-GAP-P1-PROV · Proveniència exacta del transfer.** `INTERNAL_TRANSFER` conserva saldo A/B i no crea nou CHARGE, però no referencia encara quin `EXTERNAL_ALLOCATION`/`UUID_PAYMENT` originari finança cada tram quan hi ha fons barrejats. El wiring productiu ha de particionar per origen o ampliar el model abans d'afirmar traça de cobrament completa.
+- **UC006-GAP-P1-PROV · RESOLT A BRANCA.** `enrollment_fund_movement_provenance` particiona els consumidors sobre moviments font concrets, inclosos transfers successius, i conserva la cadena fins a l’`EXTERNAL_ALLOCATION`/cobrament originari.
 
 7. Estendre `PaymentActionGateway`/equivalent a refund, saldo, compensació i controller; transfer/reversal ja generen REQUESTED + terminal.
-8. request/correlation id estable de punta a punta.
-9. sync llegat només post-COMMIT.
-10. incidència automàtica en divergència.
+8. **RESOLT AL CANVI DE CURS:** `correlation_id` es deriva de la clau idempotent, queda persistit a `course_change_event`, es reutilitza al ledger/`operational_event`/outbox i es retorna a l’adaptador legacy per obrir incidències amb la mateixa correlació.
+9. **RESOLT AL CANVI DE CURS:** la projecció legacy s’executa després de `economic_complete`; si falla, l’event queda recuperable a `ACADEMIC_PENDING`.
+10. **IMPLEMENTAT AL CANVI DE CURS:** una fallada post-commit intenta obrir idempotentment `COURSE_CHANGE_LEGACY_DIVERGENCE` a `errors_verifactu`; el reporting és fail-soft i no substitueix l’error original.
 11. concurrència real amb dues sessions i evidència de test.
 
 ### P2 — UX i operació
 
-12. pantalla UC-006 final amb context complet;
-13. indicadors RETURN_PENDING/CONFIRMED;
-14. consulta del saldo i historial del ledger;
-15. explicació separada de l’efecte fiscal.
+12. **RESOLT per UI contextual:** baixa (`alumnes-baixa-sif.js`) i canvi de curs (`alumnes-canvi-curs-sif.js`) mostren la decisió UC-006 dins el flux on neix el fet; una pantalla global única és opcional, no blocker.
+13. **IMPLEMENTAT funcionalment:** l’estat `PENDING` impedeix convertir un retorn no acreditat en `REFUND`; els formularis mostren i exigeixen l’evidència quan es tria retorn. Resta E2E.
+14. **PARCIAL:** el canvi de curs mostra saldo disponible i crèdits aplicables; la consulta d’historial complet/proveniència del ledger encara no és una vista operativa completa.
+15. **IMPLEMENTAT:** baixa i canvi de curs mostren l’efecte fiscal separat de la decisió econòmica i avisen que fiscal/economia pendents bloquegen la mutació acadèmica.
 
 ## 12. Proves d’acceptació requerides
 
 | ID | Prova | Estat/esperat |
 | --- | --- | --- |
-| UC006-T01 | baixa sense dret econòmic | PENDENT orquestrador → NO_CHANGE |
-| UC006-T02 | baixa amb dret però retorn encara no executat | PENDENT evidence layer → RETURN_PENDING |
+| UC006-T01 | baixa sense dret econòmic | `EnrollmentCancellationDecisionValidator::capabilities()` limita a `NO_RETURN/PENDING`; prova unitària existent · CI pendent |
+| UC006-T02 | baixa amb dret però retorn encara no executat | `RETURN` sense `refund_confirmed` és rebutjat i el contracte obliga `PENDING`; prova unitària existent · CI pendent |
 | UC006-T03 | refund confirmat vinculat a inscripció | test de `REFUND_EXIT` afegit; CI pendent |
 | UC006-T04 | reintent mateix refund | mateix UUID_PAYMENT + una sola sortida; test afegit |
-| UC006-T05 | mateix retorn via Redsys i manual | PENDENT identitat cross-channel |
+| UC006-T05 | mateixa referència externa amb claus/camins diferents | `payment_external_receipt_claim` + `PaymentService::assertSameEconomicReceipt()` reutilitzen el mateix `UUID_PAYMENT`; test `testSameExternalRefundReferenceReusesAcrossDifferentKeys` afegit · CI pendent |
 | UC006-T06 | sortida superior al dret disponible | bloqueig + rollback implementat; test afegit |
 | UC006-T07 | compensació a inscripció no present a factura | 409 + rollback implementat; test afegit |
 | UC006-T08 | mateixa K saldo + mateix payload | mateix UUID_CREDIT; test afegit |
 | UC006-T08b | mateixa K saldo + payload diferent | 409; test afegit |
 | UC006-T08c | mateixa K/payload amb `correlation_id` nou | reús sense duplicar ledger; test afegit |
-| UC006-T09 | titular saldo incompatible | PENDENT política titularitat |
+| UC006-T09 | titular saldo incompatible | `CreditBalanceService::assertCreditHolderMatchesInvoice()` retorna 409; prova específica existent · CI pendent |
 | UC006-T10 | compensació > saldo | bloqueig existent |
 | UC006-T11 | compensació > deute | bloqueig existent |
 | UC006-T12 | mateixa K compensació amb payload diferent | 409; test afegit |
 | UC006-T12b | dues ordres legítimes de mateix import amb K diferents | **test afegit: dos UUID_PAYMENT + reintent segur; CI pendent** |
 | UC006-T13 | rectificativa sense retorn | cap REFUND automàtic |
-| UC006-T14 | SIF confirma però sync llegat falla | PENDENT adaptador/sync |
+| UC006-T14 | SIF completa economia però falla projecció/finalització legacy | staging + `ACADEMIC_PENDING` + reintent idempotent + locks; a més obre incidència idempotent `COURSE_CHANGE_LEGACY_DIVERGENCE` en mode fail-soft; boundary test ampliat · CI/E2E pendent |
 | UC006-T15 | saldo consumeix 80 de 120 i després refund demana 50 | refund rollback; test creuat afegit |
-| UC006-T15b | concurrència simultània refund vs saldo | PENDENT prova multi-sessió |
-| UC006-T16 | permís denegat | PENDENT endpoint autoritzat |
+| UC006-T15b | concurrència simultània refund vs saldo | guard implementat amb locking read `availableAmountForInscription(..., true)` dins transacció per `CREDIT_CREATE` i `REFUND_EXIT`; pendent només prova real multi-sessió/CI |
+| UC006-T16 | permís denegat | `CourseChangeCommandService` retorna 403 per actor sense `write_roles`; test `testConfirmRejectsAuthenticatedActorWithoutWriteRole` afegit · CI pendent |
 | UC006-T17 | target enrollment vàlid en compensació | ledger credit→inscripció + reús; test afegit |
 | UC006-T18 | E2E baixa/canvi → decisió → moviment | PENDENT UI/preproducció |
 
@@ -477,7 +495,7 @@ S'afegeix `CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferent
 
 ## 14. Decisió sobre canvis de codi
 
-Després de la primera auditoria s'han implementat només primitives que es poden demostrar sense inventar titularitat ni política comercial:
+Després de la primera auditoria s’han anat implementant les primitives i, posteriorment, el boundary canònic de baixa/canvi de curs:
 
 - idempotència tècnica de `credit_balance`;
 - `PaymentService::registerPaymentInTransaction()`;
@@ -490,13 +508,13 @@ Després de la primera auditoria s'han implementat només primitives que es pode
 - flags CLI per validar els recorreguts en test/preproducció;
 - merge real de `main` dins la branca abans de continuar, preservant els canvis recents d'UC-001.
 
-No s'ha implementat per inferència la **titularitat**, l'autorització UC-006, la prova bancària genèrica, la decisió de quan/quanta reassignació executar ni la UI final. `INTERNAL_TRANSFER` sí existeix com a primitiva neutra.
+No s’ha inventat per inferència cap decisió fiscal ni cap prova externa de retorn. En l’estat reconciliat 08/10, titularitat, autorització del canvi, decisió/import de reassignació, staging i executor UC-006 sí estan implementats a la branca. Continuen fora d’aquest boundary el productor UC-074, la verificació externa autoritativa del retorn i la validació E2E/preproducció.
 
 ## 15. Criteri de tancament de l’auditoria
 
-**Documentació:** paquet principal complet i en procés de reconciliació final amb el codi implementat.  
-**Primitives econòmiques UC-006:** **PARCIALMENT IMPLEMENTADES**: refund→exit, enrollment→credit i credit→enrollment ja tenen camins transaccionals opcionals.  
-**Orquestració UC-006:** **NO tancada**.  
+**Documentació:** reconciliada amb el codi de la branca 08/10.  
+**Primitives econòmiques UC-006:** **IMPLEMENTADES** per refund→exit, enrollment→credit, credit→enrollment i transfer intern amb proveniència.  
+**Orquestració UC-006:** **IMPLEMENTADA A BRANCA** per baixa i canvi de curs; el canvi usa `FISCAL_PENDING → ECONOMIC_PENDING → ACADEMIC_PENDING`.  
 **Acceptació operativa:** **NO tancada**.
 
-**Motiu:** falten titularitat, evidència externa genèrica, identitat cross-channel, wiring del transfer al coordinator, endpoint/UI autoritzat, auditoria transversal i evidència executada de CI/preproducció.
+**Blockers residuals reals:** productor/classificador UC-074; verificació externa autoritativa del refund quan el canal ho requereixi; prova multi-sessió i evidència CI/E2E/preproducció. Els workflows observats fallen abans d’executar steps i no validen ni invaliden funcionalment la branca.

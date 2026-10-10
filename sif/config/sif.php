@@ -259,6 +259,16 @@ return [
             'trim',
             explode(',', getenv('SIF_INCIDENT_MANAGE_ROLES') ?: '')
         ))),
+        'open_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_INCIDENT_OPEN_ROLES')
+                    ?: getenv('SIF_COURSE_CHANGE_WRITE_ROLES')
+                    ?: getenv('SIF_INCIDENT_MANAGE_ROLES')
+                    ?: ''
+            )
+        ))),
         'max_results' => (int) (getenv('SIF_INCIDENT_QUERY_MAX_RESULTS') ?: 50),
     ],
     'panel' => [

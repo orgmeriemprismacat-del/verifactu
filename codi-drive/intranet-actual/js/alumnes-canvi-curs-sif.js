@@ -158,7 +158,12 @@
             manual_price_reason: String($('#uc071-motiu-preu-manual').val() || '').trim(),
             excess_resolution: String($('#uc071-excess-resolution').val() || '').trim(),
             compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
-            uuid_credit: String($('#uc071-credit-uuid').val() || '').trim()
+            uuid_credit: String($('#uc071-credit-uuid').val() || '').trim(),
+            refund_confirmed: $('#uc071-refund-confirmed').is(':checked'),
+            refund_method: String($('#uc071-refund-method').val() || '').trim(),
+            refund_reference: String($('#uc071-refund-reference').val() || '').trim(),
+            refund_movement_date: String($('#uc071-refund-date').val() || '').trim(),
+            refund_bank: String($('#uc071-refund-bank').val() || '').trim()
         };
     }
 
@@ -180,6 +185,20 @@
         }
         if (data.proposed_target_amount !== data.standard_target_amount && !data.manual_price_reason) {
             return 'Has modificat el preu calculat. Cal indicar el motiu del preu manual.';
+        }
+        if (data.excess_resolution === 'REFUND') {
+            if (data.refund_confirmed !== true) {
+                return 'Per registrar una devolució cal confirmar que el retorn extern ja s’ha executat.';
+            }
+            if (!data.refund_method || !data.refund_reference || !data.refund_movement_date) {
+                return 'La devolució requereix mètode, referència i data del moviment.';
+            }
+            if (data.refund_method === 'TRANSFERENCIA' && !data.refund_bank) {
+                return 'Una devolució per transferència requereix identificar el banc.';
+            }
+            if (data.refund_method === 'REDSYS') {
+                return 'Una devolució Redsys necessita evidència autoritativa del proveïdor i no es pot crear des d’aquest formulari.';
+            }
         }
         return null;
     }
@@ -224,6 +243,7 @@
 
     function renderPreview(result) {
         var impact = result.impact || {};
+        var sourceFunds = result.source_funds || {};
         var status = $('#uc071-preview-status');
         status.empty().removeClass('text-muted text-danger').addClass('text-success');
 
@@ -240,7 +260,14 @@
             $('<div>').text('Total previst: ' + (impact.target_total || '—') + ' €'),
             $('<div>').text('Situació de preu: ' + priceRelationLabel(impact.price_relation)),
             $('<div>', {'class': 'mt-2 fw-bold'}).text('Tractament fiscal proposat: ' + fiscalLabel(impact.fiscal_decision)),
-            $('<div>').text('Impacte econòmic: ' + economicLabel(impact))
+            $('<div>').text('Impacte econòmic: ' + economicLabel(impact)),
+            $('<div>', {'class': 'mt-2'}).text(
+                'Fons origen esperats: '
+                + (sourceFunds.expected_source_funds || impact.paid_amount || '0.00')
+                + ' € · ledger: '
+                + (sourceFunds.ledger_available || '0.00')
+                + ' €'
+            )
         );
 
         var invoices = Array.isArray(result.invoices) ? result.invoices : [];
@@ -281,19 +308,70 @@
         $('#uc071-economic-resolution').remove();
         var resolution = $('<div>', {id: 'uc071-economic-resolution', 'class': 'mt-3'});
         if (impact.economic_decision === 'EXCESS_TO_RESOLVE') {
+            var excessSelect = $('<select>', {
+                id: 'uc071-excess-resolution',
+                'class': 'form-select'
+            }).append(
+                $('<option>', {value: ''}).text('Cal decidir…')
+            );
+            if (result.invoice_resolution === 'ONE') {
+                excessSelect.append(
+                    $('<option>', {value: 'REFUND'}).text('Devolució')
+                );
+            }
+            excessSelect.append(
+                $('<option>', {value: 'CREDIT'}).text('Crear saldo')
+            );
+
             resolution.append(
                 $('<label>', {'for': 'uc071-excess-resolution', 'class': 'form-label fw-bold'})
                     .text('Resolució de l’excés'),
-                $('<select>', {id: 'uc071-excess-resolution', 'class': 'form-select'}).append(
-                    $('<option>', {value: ''}).text('Cal decidir…'),
-                    $('<option>', {value: 'REFUND'}).text('Devolució'),
-                    $('<option>', {value: 'CREDIT'}).text('Crear saldo')
+                excessSelect,
+                $('<div>', {id: 'uc071-refund-evidence', 'class': 'mt-2'}).append(
+                    $('<div>', {'class': 'small fw-bold mb-1'})
+                        .text('Evidència del retorn extern (obligatòria si esculls Devolució)'),
+                    $('<select>', {id: 'uc071-refund-method', 'class': 'form-select mb-2'}).append(
+                        $('<option>', {value: ''}).text('Mètode del retorn…'),
+                        $('<option>', {value: 'TRANSFERENCIA'}).text('Transferència bancària'),
+                        $('<option>', {value: 'MANUAL'}).text('Manual (evidència operativa)')
+                    ),
+                    $('<input>', {
+                        id: 'uc071-refund-reference',
+                        type: 'text',
+                        maxlength: 180,
+                        placeholder: 'Referència externa / operació',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<input>', {
+                        id: 'uc071-refund-date',
+                        type: 'date',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<input>', {
+                        id: 'uc071-refund-bank',
+                        type: 'text',
+                        maxlength: 180,
+                        placeholder: 'Banc (opcional)',
+                        'class': 'form-control mb-2'
+                    }),
+                    $('<label>', {'class': 'd-flex align-items-center gap-2'}).append(
+                        $('<input>', {id: 'uc071-refund-confirmed', type: 'checkbox'}),
+                        $('<span>').text('Confirmo que el retorn extern ja s’ha executat')
+                    )
                 )
             );
         }
+        if (impact.economic_decision === 'EXCESS_TO_RESOLVE'
+            && result.invoice_resolution !== 'ONE') {
+            resolution.append(
+                $('<div>', {'class': 'alert alert-warning mt-2 mb-0'})
+                    .text('Sense una factura SIF única, l’excés es pot convertir en saldo però no registrar com a devolució des d’aquest flux.')
+            );
+        }
+
         var available = Number.parseFloat(balance.available || '0');
         var due = Number.parseFloat(impact.amount_due || '0');
-        if (available > 0 && due > 0) {
+        if (available > 0 && due > 0 && result.invoice_resolution === 'ONE') {
             var creditSelect = $('<select>', {id: 'uc071-credit-uuid', 'class': 'form-select mb-2'}).append(
                 $('<option>', {value: ''}).text('Sense compensació')
             );
@@ -318,6 +396,12 @@
                 })
             );
         }
+        if (available > 0 && due > 0 && result.invoice_resolution !== 'ONE') {
+            resolution.append(
+                $('<div>', {'class': 'alert alert-warning mt-2 mb-0'})
+                    .text('Hi ha saldo disponible, però no es pot compensar en aquest canvi fins que existeixi un context de factura SIF únic i traçable.')
+            );
+        }
         if (resolution.children().length) {
             list.append(resolution);
         }
@@ -325,6 +409,23 @@
             list.append(
                 $('<div>', {'class': 'text-danger fw-bold mt-2'})
                     .text('Hi ha més d’una factura SIF relacionada. No es permet confirmar automàticament.')
+            );
+        }
+
+        if (sourceFunds.provenance === 'LEDGER_PAYMENT_MISMATCH') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('El ledger SIF de la inscripció no coincideix amb l’import pagat confirmat. Cal reconciliar els fons abans de fer el canvi.')
+            );
+        } else if (sourceFunds.provenance === 'SIF_INVOICE_ATTRIBUTION_REVIEW') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('La factura SIF no permet atribuir inequívocament els cobraments a aquesta inscripció. Cal revisar o completar el ledger abans de confirmar.')
+            );
+        } else if (sourceFunds.provenance === 'REVIEW_REQUIRED') {
+            list.append(
+                $('<div>', {'class': 'alert alert-danger mt-2 mb-0'})
+                    .text('L’import pagat no té una procedència SIF/ledger suficientment acreditada per executar el canvi.')
             );
         }
 
@@ -378,6 +479,11 @@
             if ($('#uc071-compensation-amount').length) {
                 $('#uc071-compensation-amount').val(data.compensation_amount || '0.00');
             }
+            $('#uc071-refund-method').val(data.refund_method || '');
+            $('#uc071-refund-reference').val(data.refund_reference || '');
+            $('#uc071-refund-date').val(data.refund_movement_date || '');
+            $('#uc071-refund-bank').val(data.refund_bank || '');
+            $('#uc071-refund-confirmed').prop('checked', data.refund_confirmed === true);
             state.preview = result;
             state.previewFingerprint = fingerprint(payload());
             state.serverPreviewFingerprint = result.preview_fingerprint || null;
@@ -445,7 +551,7 @@
 
         box.append(
             $('<div>', {'class': 'alert alert-warning mt-3 mb-0'})
-                .text('Ordre executable: confirmació → event → moviment econòmic → efecte fiscal → acadèmic/Moodle → comunicacions. Si l’efecte fiscal queda pendent, no es modifica ni la inscripció ni Moodle.')
+                .text('Ordre executable: confirmació → event → efecte fiscal si cal → execució econòmica UC-006 → acadèmic/Moodle → comunicacions. Si fiscal o economia queden pendents, no es modifica ni la inscripció origen ni Moodle.')
         );
         body.append(box);
     }
@@ -530,7 +636,12 @@
             sif_preview_fingerprint: state.serverPreviewFingerprint || '',
             sif_excess_resolution: String($('#uc071-excess-resolution').val() || ''),
             sif_compensation_amount: normalizedMoney($('#uc071-compensation-amount').val() || '0') || '0.00',
-            sif_uuid_credit: String($('#uc071-credit-uuid').val() || '')
+            sif_uuid_credit: String($('#uc071-credit-uuid').val() || ''),
+            sif_refund_confirmed: $('#uc071-refund-confirmed').is(':checked') ? '1' : '0',
+            sif_refund_method: String($('#uc071-refund-method').val() || ''),
+            sif_refund_reference: String($('#uc071-refund-reference').val() || ''),
+            sif_refund_movement_date: String($('#uc071-refund-date').val() || ''),
+            sif_refund_bank: String($('#uc071-refund-bank').val() || '')
         };
 
         options.type = 'POST';

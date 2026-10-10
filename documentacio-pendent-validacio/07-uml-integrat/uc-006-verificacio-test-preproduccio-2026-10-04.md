@@ -12,7 +12,19 @@ Validar amb evidència executable les primitives UC-006 afegides a la branca:
 - reintents idempotents;
 - separació de `correlation_id` respecte de la identitat econòmica.
 
-Aquesta verificació **no tanca** titularitat, autorització, evidència bancària genèrica ni la UI UC-006.
+Aquesta verificació **no substitueix** el productor/classificador UC-074 ni la verificació externa autoritativa del retorn quan el canal ho exigeix. Titularitat, autorització, orquestració de canvi de curs i staging legacy ja tenen guards/codi específics a la branca reconciliada del 08/10; continuen pendents d’evidència executable.
+
+## 1.1. Estat de CI observat — 2026-10-08
+
+Sobre el head de la PR #217, els workflows rellevants s'han observat repetidament en `failure` **abans d'executar cap step**. En els runs inspeccionats, els jobs retornen `steps=[]`, de manera que no s'ha executat ni `actions/checkout`, ni `php -l`, ni la suite MySQL.
+
+Exemples inspeccionats durant l'auditoria:
+
+- `UC-006 SIF economic flow checks` — run `37749015081` — job `uc006-tests` — `failure`, `steps=[]`;
+- `SIF PHP MySQL tests` — run `37749015015` — job `sif-tests` — `failure`, `steps=[]`;
+- `SIF checks` — run `37749015191` — job `php-and-sif-tests` — `failure`, `steps=[]`.
+
+En heads posteriors el patró s'ha repetit en tots els workflows disparats. **Conclusió:** el color vermell actual no és evidència d'un test funcional fallit; és una incidència d'execució del runner/Actions. L'evidència final continua pendent fins que un runner arribi a executar steps.
 
 ## 2. Regles de seguretat
 
@@ -336,7 +348,7 @@ Prova encadenada opcional A→B→C:
 - verificar A=20, B=50, C=30 si l'entrada inicial era 100;
 - el nombre de CHARGE originals continua sent 1.
 
-Aquesta fase valida la primitiva de ledger; **no autoritza** per si sola que el canvi de curs productiu executi el traspàs. El coordinator ha de decidir import, actor, event i política de titularitat.
+Aquesta fase valida també la mateixa primitiva que el canvi de curs productiu ja orquestra via `CourseChangeEconomicExecutionService`. El coordinator actual decideix import, actor/event, target i procedència abans de passar a `ACADEMIC_PENDING`.
 
 ## 13. Fase K — reversió d'un `INTERNAL_TRANSFER`
 
@@ -403,4 +415,4 @@ El bloc tècnic de ledger UC-006 es pot marcar **VERIFICAT EN ENTORN** quan:
 6. cap rollback deixa payment/credit/ledger parcial;
 7. l'evidència queda conservada.
 
-Encara després d'això continuaran pendents per al tancament funcional complet: titularitat, autorització, evidence layer del retorn real, wiring de `INTERNAL_TRANSFER` al coordinator, audit gateway i E2E de la intranet.
+Encara després d'això continuaran pendents per al tancament funcional complet: productor/classificador UC-074, verificació externa autoritativa del retorn quan el canal ho exigeixi, prova real multi-sessió i E2E/preproducció de la intranet. Titularitat, autorització i wiring d'`INTERNAL_TRANSFER` al canvi de curs ja estan implementats a la branca.
