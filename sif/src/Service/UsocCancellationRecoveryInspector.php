@@ -35,7 +35,7 @@ final class UsocCancellationRecoveryInspector
         $request = $this->decoded($execution['REQUEST_JSON'] ?? null, 'request');
         $plan = $this->decoded($execution['PLAN_JSON'] ?? null, 'plan');
         $result = $this->decodedOrEmpty($execution['RESULT_JSON'] ?? null);
-        $progress = (array) ($result['payer_progress'] ?? []);
+        $progress = (array) ($result['payer_progress'] ?? $result['payers'] ?? []);
         $actions = [];
         foreach ((array) ($plan['actions'] ?? []) as $action) {
             if (is_array($action)) {
