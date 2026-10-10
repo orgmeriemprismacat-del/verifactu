@@ -5,6 +5,8 @@
 **Estat:** auditoria estàtica de codi i documents sobre el commit històric indicat. Integració d'aquesta matriu a `main` sense cap canvi executable. NO és certificació fiscal, evidència de BD ni autorització de producció.  
 **Abast:** factura de cursos, packs, regals, grups, entitats, cobrament Redsys i emissió manual; UC-005, UC-074 i UC-009.
 
+> **Addenda de política proposada a #511:** aquesta taula reflecteix literalment el tall històric de `main@236a44d7`, en què R2 i R5 eren admesos tècnicament. La candidata #511 incorpora [DEC-AEAT-R2-R5-2026-10-10](decisio-exclusio-r2-r5-2026-10-10.md) i ja **rebutja noves emissions R2 i R5** al validador central, al guard UC-074 i a la classe de compatibilitat. No s'ha acreditat el funcionament E2E ni el desplegament. No interpretar la matriu original com a catàleg vigent després d'aquest canvi. 
+
 ## Fonts normatives
 
 - FAQ oficial AEAT — procediments de facturació: https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html
