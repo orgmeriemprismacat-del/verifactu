@@ -6,11 +6,11 @@
 
 | Sistemes | DEV | TEST | PRE | PROD actual | Futur possible |
 | --- | --- | --- | --- | --- | --- |
-| WEB | `web_dev` | sense BD WEB TEST oficial | `web_pre` | `gestio` (intacta) | **proposta** `gestio_next`, nova BD de transició |
+| WEB | `web_dev` | sense BD WEB TEST oficial | `web_pre` | `gestio` (intacta) | **decisió de nom** `web`, nova BD productiva futura |
 | INTRANET | `intra_dev` | sense BD INTRA TEST oficial | `intra_pre` | `intranet_prisma` (intacta) | **proposta** `intranet_prisma_next`, si convé |
 | PAY/SIF | `sif_dev` | `sif_test` | `sif_pre` | `factures` | sense canvi de propietat fiscal |
 
-`gestio_next` i `intranet_prisma_next` **no s'han creat**: són noms candidats i hauran de validar-se a l'host/DSN abans del cutover. **No existeix `RENAME DATABASE` a MySQL** com a substitució segura; un canvi de producció es fa per migració de dades, endpoints/configuració i tall de trànsit controlat.
+`web` (nova WEB PROD) i `intranet_prisma_next` (nom opcional de futur) **no s'han creat**. La responsable ha triat explícitament el nom `web` per a la futura base de dades WEB productiva; no és el nom de la taula WEB actual `gestio` ni la BD fiscal PAY `factures`. Caldrà validar la disponibilitat del nom i el DSN abans del cutover. **No existeix `RENAME DATABASE` a MySQL** com a substitució segura; un canvi de producció es fa per migració de dades, endpoints/configuració i tall de trànsit controlat.
 
 ## 2. Fonts i transformacions en els esquemes nous
 
@@ -63,11 +63,17 @@ Aquestes taules **estan preparades estructuralment però no tenen productors, re
 
 **Fase B — PRE**: restaurar dades de prova o un extracte anonimitzat **amb mapatge controlat**; validar la integritat de relacions (ID inscripció, IDPAG, FACTURA_RELACIONADA, packs/regals, rols/permisos), replays, índexs i latència. Les taules de WEB/INTRA no registren com a autoritat diners o factures emeses.
 
-**Fase C — Nova BD productiva**: quan es decideixi la substitució, crear una BD nova, per exemple **`gestio_next`**, amb permisos i secrets propis, i aplicar el model validat. Mai convertir `gestio` directament per provar-ho. Fer ETL per lots idempotents, mapatge de tipus/charsets, resolució de duplicats, seqüències i registres històrics, conciliació contra SIF; no copiar dades personals a entorns de proves.
+**Fase C — Nova BD productiva**: quan es decideixi la substitució, crear la nova BD **`web`** (nom triat per la responsable), amb permisos i secrets propis, i aplicar-hi el model validat de PRE; abans de traspassar dades reals, verificar que qualsevol còpia de PRE no les pot sobreescriure. Traspassar després només les dades necessàries de `gestio`, amb inventari i mapatge per taula/camp, i conciliació. Mai convertir `gestio` directament per provar-ho. Fer ETL per lots idempotents, mapatge de tipus/charsets, resolució de duplicats, seqüències i registres històrics, conciliació contra SIF; no copiar dades personals a entorns de proves.
 
 **Fase D — Convivència i cutover**: adaptar web via configuració DSN (no renombrar DB); aturar temporalment writers o usar outbox/CDC fiable, congelar estat, reconciliar deltes i tallar trànsit al nou DSN. Guardar `gestio` inalterada com a font històrica de consulta mentre es valida, no una còpia nova sense auditoria. Una tornada enrere exigeix també reconciliar escriptures produïdes després del cutover, no només restaurar un DSN anterior.
 
 **Fase E — Retirada**: només amb GO/NO-GO, permisos, traçabilitat, backups comprovats i criteri fiscal; l'històric WEB i les dades fiscals de PAY/SIF segueixen amb propietats separades.
+
+### Seqüència comunicada i còpia de preproducció
+
+La responsable confirma que crearà **més endavant** la BD productiva `web`, on importarà les dades necessàries per a la nova connexió de la Web, i que **després** preveu fer una còpia de preproducció. Encara no ha especificat l'origen/destí de la còpia; **no s'ha d'interpretar** com a ordre d'esborrar o sobreescriure `web`, `web_pre` o `gestio`. La còpia de PRE i el seu destí requeriran acord explícit abans d'executar-la.
+
+**Invariants de seguretat:** si l'objectiu és promoure PRE a PROD, només estructura i codi validat abans de carregar dades reals; mai fer un restore íntegre de PRE damunt de `web` després que tingui dades productives. Si l'objectiu és copiar PROD cap a PRE, exigir anonimització i aïllament de credencials, Redsys, SMTP i AEAT. Conservar `gestio` inalterada per a consulta i possible reconciliació. Consultar el [runbook de transició `gestio` → `web`](TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
 
 ## 7. Riscos pendents que **no són prova PASS**
 
