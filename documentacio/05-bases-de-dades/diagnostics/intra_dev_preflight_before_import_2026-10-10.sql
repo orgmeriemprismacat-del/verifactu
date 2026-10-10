@@ -25,4 +25,4 @@ SELECT 'intra_dev' AS expected_database,
             ELSE 'READY_IF_USER_HAS_DDL_PRIVILEGES' END AS result;
 -- Si STOP, no executeu intra_dev_greenfield_2026-10-10.sql.
 -- La versió recomanada de MySQL és 8.0.40+ amb suport de CHECK.
--- Després importareu 15 taules, totes InnoDB. No hi ha dades inicials.
+-- Després importareu 16 taules, totes InnoDB. No hi ha dades inicials.

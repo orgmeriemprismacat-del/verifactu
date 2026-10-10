@@ -1,6 +1,9 @@
 # Instal·lació immediata de les BDs DEV — WEB i INTRANET
 
-**ATENCIÓ: ESQUEMA CORREGIT DESPRÉS DE L'ERROR #1253.** No importis el paquet anterior: les taules Web usen `COLLATE=utf8mb4_unicode_ci` i s'han exclòs `calendari_moduls` (WEB) i `apartats_` + `calendari_moduls` (INTRA). Si un import anterior ja havia creat taules, **aturar-se i executar el preflight**; no repetir la importació ni fer DROP sense confirmar que és una base DEV descartable i sense dades. A la versió corregida esperem **81 taules Web** i **15 Intranet**.
+**Important per a una instal·lació ja iniciada:** si s'ha importat la versió anterior de 15 taules, NO tornar a importar el greenfield de 16. Acabar el bootstrap antic, executar el [gate de millores](../../intranet/database/diagnostics/2026_10_10_intra_dev_index_permission_preflight_readonly.sql) i només aleshores la [migració additiva DEV](../../intranet/database/migrations/2026_10_10_000001_add_apartat_permissions_and_query_indexes_dev.sql), que crearà la taula 16 i 10 índexs. [Informe funcional](AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md).
+
+
+**ATENCIÓ: ESQUEMA CORREGIT DESPRÉS DE L'ERROR #1253.** No importis el paquet anterior: les taules Web usen `COLLATE=utf8mb4_unicode_ci` i s'han exclòs `calendari_moduls` (WEB) i `apartats_` + `calendari_moduls` (INTRA). Si un import anterior ja havia creat taules, **aturar-se i executar el preflight**; no repetir la importació ni fer DROP sense confirmar que és una base DEV descartable i sense dades. A la versió corregida esperem **81 taules Web** i **16 Intranet**.
 
 
 **Estat:** llest per a **execució manual a phpMyAdmin**. Encara NO s'han creat taules en un servidor real des d'aquest projecte. La responsable ha confirmat que `web_dev` i `intra_dev` són actualment buides. NO es pot assegurar aquesta buidor des de GitHub; la comprova el preflight.
@@ -12,7 +15,7 @@
 | Sistema | BD de destí | Taules previstes | Esquema executable | Proves abans/després |
 | --- | --- | ---: | --- | --- |
 | WEB | `web_dev` | **81 InnoDB** | [web_dev greenfield](../../web/database/schema-next/web_dev_greenfield_2026-10-10.sql) | [preflight](diagnostics/web_dev_preflight_before_import_2026-10-10.sql) · [postflight](diagnostics/web_dev_postflight_after_import_2026-10-10.sql) |
-| INTRANET | `intra_dev` | **15 InnoDB** | [intra_dev greenfield](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql) | [preflight](diagnostics/intra_dev_preflight_before_import_2026-10-10.sql) · [postflight](diagnostics/intra_dev_postflight_after_import_2026-10-10.sql) |
+| INTRANET | `intra_dev` | **16 InnoDB** | [intra_dev greenfield](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql) | [preflight](diagnostics/intra_dev_preflight_before_import_2026-10-10.sql) · [postflight](diagnostics/intra_dev_postflight_after_import_2026-10-10.sql) |
 
 **NO fer servir** `web/database/bootstrap/` o `intranet/database/bootstrap/`: són còpies *legacy MyISAM*. NO executar en aquesta fase SQL a `gestio`, `intranet_prisma`, `web_pre`, `intra_pre`, `factures`, `sif_dev` ni cap DB de PAY/SIF.
 
@@ -38,7 +41,7 @@ No cal SSH ni credencials compartides en un xat: el compte del panell ha de teni
 3. Descarregar el contingut **Raw** de [`web_dev_greenfield_2026-10-10.sql`](../../web/database/schema-next/web_dev_greenfield_2026-10-10.sql) de la branca `main`. Seleccionar `web_dev` a phpMyAdmin → **Importar** → seleccionar el fitxer **sense editar** → executar.
 4. Confirmar que no hi ha errors. Executar [postflight WEB](diagnostics/web_dev_postflight_after_import_2026-10-10.sql); ha de mostrar **81 taules**, **81 InnoDB**, col·lacions per defecte **utf8mb4**, cap taula absent/extra; examinar índexs dels dos bridges i `factures.import DECIMAL(12,2)`. Desar resultat.
 5. **INTRANET DEV**: obrir phpMyAdmin del seu host i seleccionar `intra_dev`. Executar [preflight INTRA](diagnostics/intra_dev_preflight_before_import_2026-10-10.sql) i continuar només amb resultat READY i **0 taules/vistes**.
-6. Importar [`intra_dev_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql), exclusivament a `intra_dev`. Executar [postflight INTRA](diagnostics/intra_dev_postflight_after_import_2026-10-10.sql). Esperem **15 taules**, **15 InnoDB**, `utf8mb4`, **5 FK** a les 3 taules normalitzades i **2 CHECK** explícits.
+6. Importar [`intra_dev_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql), exclusivament a `intra_dev`. Executar [postflight INTRA](diagnostics/intra_dev_postflight_after_import_2026-10-10.sql). Esperem **16 taules**, **16 InnoDB**, `utf8mb4`, **5 FK** a les 3 taules normalitzades i **2 CHECK** explícits.
 7. Guardar una evidència breu per cada BD: data/hora, nom del host **sense credencials**, BD, Git commit/SQL importat, captures de preflight/postflight, incidències i estat PASS/BLOCKED. La creació d'estructura no acredita encara l'execució del PHP existent.
 
 ## 2. Què fer si l'importació falla
