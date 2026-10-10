@@ -147,7 +147,19 @@ final class VerifactuFiscalPdfRendererTest
                         'iva_import' => '21.00',
                     ],
                 ],
-                'aeat' => ['record' => ['TipoRectificativa' => 'S']],
+                'aeat' => ['record' => [
+                    'TipoFactura' => 'R1',
+                    'TipoRectificativa' => 'S',
+                    'FacturasRectificadas' => [
+                        'IDFacturaRectificada' => [
+                            ['NumSerieFactura' => 'A-2026-0001'],
+                        ],
+                    ],
+                    'ImporteRectificacion' => [
+                        'BaseRectificada' => '100.00',
+                        'CuotaRectificada' => '21.00',
+                    ],
+                ]],
             ],
         ];
 
@@ -166,6 +178,7 @@ final class VerifactuFiscalPdfRendererTest
         $snapshot['payload']['rectification']['mode'] = 'DIFERENCIES';
         unset($snapshot['payload']['rectification']['original_amounts']);
         $snapshot['payload']['aeat']['record']['TipoRectificativa'] = 'I';
+        unset($snapshot['payload']['aeat']['record']['ImporteRectificacion']);
         $snapshot['payload']['totals']['total'] = '-60.50';
         $snapshot['payload']['totals']['taxable_base'] = '-50.00';
         $snapshot['payload']['totals']['iva_import'] = '-10.50';
