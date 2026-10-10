@@ -130,7 +130,8 @@ CREATE TABLE `funcionalitats` (
   `ID_APARTAT_FUNCIO` int NOT NULL,
   `ROLS` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `ORDRE` int NOT NULL,
-  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -209,7 +210,8 @@ CREATE TABLE `pendents` (
 CREATE TABLE `rols` (
   `ID` int NOT NULL,
   `ROL` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -229,7 +231,8 @@ CREATE TABLE `usuaris` (
   `DEPARTAMENT` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT '',
   `ROL_PROVA` tinyint NOT NULL DEFAULT '0',
   `MENU_EXT` int NOT NULL DEFAULT '0',
-  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  `ANTIBUG` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -291,8 +294,7 @@ ALTER TABLE `entitats_resp`
 --
 -- Indices de la tabla `funcionalitats`
 --
-ALTER TABLE `funcionalitats`
-  ADD PRIMARY KEY (`ID`);
+-- PRIMARY KEY de funcionalitats ja definida al CREATE TABLE; omesa aquí.
 
 --
 -- Indices de la tabla `model_calendaris`
@@ -322,16 +324,12 @@ ALTER TABLE `pendents`
 --
 -- Indices de la tabla `rols`
 --
-ALTER TABLE `rols`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `ID` (`ID`);
+ALTER TABLE `rols` ADD KEY `ID` (`ID`);
 
 --
 -- Indices de la tabla `usuaris`
 --
-ALTER TABLE `usuaris`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `USUARI` (`USUARI`);
+ALTER TABLE `usuaris` ADD KEY `USUARI` (`USUARI`);
 
 --
 -- Indices de la tabla `xarxes_dates`
