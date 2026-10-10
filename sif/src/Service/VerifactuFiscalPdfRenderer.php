@@ -68,6 +68,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
+        $issuerPostalMeta = $this->issuerAddressMetadata($payload);
         $title = str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ';
 
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
@@ -103,6 +104,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
             . '<div class="meta"><strong>' . $this->e($this->issuerName) . '</strong> — '
             . $this->e($this->issuerNif) . '<br>'
+            . $issuerPostalMeta
             . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br><br>'
             . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
             . $this->e((string) ($billing['nif'] ?? '')) . '<br>'
@@ -123,6 +125,40 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
      * The invoice type must agree with the hash-verified fiscal payload.
      * Never infer rectifications from series, file names or client metadata.
      */
+    /**
+     * A PDF's issuer address must come from the hash-verified issuance-time
+     * snapshot. NEVER substitute today's runtime configuration for history.
+     */
+    private function issuerAddressMetadata(array $payload): string
+    {
+        $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
+        if (!is_array($issuer)) {
+            throw SifException::conflict('PDF requires frozen fiscal issuer identity');
+        }
+
+        $values = [];
+        foreach (['address', 'postal_code', 'city', 'country'] as $field) {
+            $value = trim((string) ($issuer[$field] ?? ''));
+            if ($value === '' || strlen($value) > 250) {
+                throw SifException::conflict(
+                    'PDF requires complete immutable issuer fiscal address (' . $field . ')'
+                );
+            }
+            $values[$field] = $value;
+        }
+        $province = trim((string) ($issuer['province'] ?? ''));
+        if (strlen($province) > 250) {
+            throw SifException::conflict('Invalid issuer province in immutable fiscal snapshot');
+        }
+
+        return '<strong>Adreça fiscal emissor:</strong> '
+            . $this->e($values['address']) . ' · '
+            . $this->e($values['postal_code']) . ' '
+            . $this->e($values['city'])
+            . ($province !== '' ? ' · ' . $this->e($province) : '')
+            . ' · ' . $this->e($values['country']) . '<br>';
+    }
+
     private function validatedInvoiceType(array $invoice, array $payload): string
     {
         $type = strtoupper(trim((string) ($invoice['type'] ?? '')));
