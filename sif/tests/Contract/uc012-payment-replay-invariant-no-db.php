@@ -12,6 +12,7 @@ $case = ['SOURCE_TYPE' => 'LEGACY_INSCRIPTION', 'SOURCE_ID' => '47'];
 $event = [
     'UUID_CASE' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     'EVENT_TYPE' => 'PAYMENT_LINK',
+    'RESULT' => 'APPLIED',
     'PAYLOAD_HASH' => hash('sha256', 'the-immutable-economic-payload'),
 ];
 $pass = 0;
@@ -58,6 +59,9 @@ uc012InvariantTest('same event and canonical hash', static fn () =>
 foreach ([
     'different case UUID' => [['UUID_CASE' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'], null],
     'different event type' => [['EVENT_TYPE' => 'NOTICE'], null],
+    'unapplied payment event' => [['RESULT' => 'REQUESTED'], null],
+    'failed payment event' => [['RESULT' => 'FAILED'], null],
+    'missing payment result' => [['RESULT' => null], null],
     'different payload hash' => [['PAYLOAD_HASH' => hash('sha256', 'other')], null],
     'missing case UUID' => [['UUID_CASE' => null], null],
     'missing event type' => [['EVENT_TYPE' => null], null],
