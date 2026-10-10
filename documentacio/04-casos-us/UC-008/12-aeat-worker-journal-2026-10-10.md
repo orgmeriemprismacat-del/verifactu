@@ -65,3 +65,11 @@ S'han reconstruït **només els dos PHP de test nous** en un entorn local aïlla
 - `sif/tests/run-uc008-aeat-worker-journal-contract.php` — blob `18e436e855d21d57f9cf9b33d4175eb0a9dcfe62`.
 
 **Limitacions:** no s'ha passat `php -l` al `FiscalQueueProcessor.php` complet, ni s'han executat el runner de 8 contractes PHP ni els 4 tests MySQL; les 11 comprovacions de contingut reportades són comprovacions estàtiques executades contra els blobs de GitHub amb un altre motor. A la PR Draft #446 els cinc checks GitHub Actions es mostren `failure`, però els jobs consultats tenen `steps=[]`; no extrapolar una fallada dels tests.
+
+## Correcció de la prova d'integritat i CI — 10/10/2026
+
+**Error de fixture real detectat i corregit, abans d'executar MySQL:** `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` defineix `fiscal_queue.PAYLOAD_JSON JSON NOT NULL`. La versió inicial del test `testInvalidPayloadWritesCriticalOpenWithAuditActor` intentava `UPDATE ... SET PAYLOAD_JSON = '{'`, JSON sintàcticament invàlid que MySQL 8 rebutjaria abans de cridar `FiscalQueueProcessor::integrityFailure()`. La fixture ara estableix `PAYLOAD_JSON = '{}'`: JSON vàlid per a la columna però sense `fiscal_order`; `FiscalQueueRepository::assertImmutablePayload()` (l. 66–74 al blob `337b98e557e9ef2d8cc72423961e47d1e98d1d1d`) ha de rebutjar-lo. **Aquesta verificació és de codi/esquema; no s'ha executat el cas MySQL real.**
+
+**Lint local addicional:** s'ha reconstruït byte a byte la versió corregida `sif/tests/Integration/FiscalQueueIncidentJournalTest.php` des del contingut GitHub, obtenint `git hash-object = 971060a9368a43e6720b5d96d63b792e039c0621` (mateix blob de GitHub). `php -l` amb PHP CLI 8.4.24 retorna `No syntax errors detected`. Només acredita la sintaxi d'aquest fitxer, no la del worker complet ni una execució de BD.
+
+**CI reexecutada:** run `38020977889`, intent **2**, continua `completed/failure`. El job de l'intent 2 (`114244385716`) retorna `steps=[]` i no es poden obtenir els logs (`404 BlobNotFound`). A l'intent anterior el job havia durat uns dos segons, runner `0` i nom buit. No s'atribueix cap error a la lògica sense passos/logs. Es manté Draft/NO-GO i no es repeteixen reintents massius.
