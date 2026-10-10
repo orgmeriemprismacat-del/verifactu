@@ -67,6 +67,24 @@ final class ManualInvoicePayloadBuilderTest
         );
     }
 
+    public function testRejectsImplicitExemptionClassification(): void
+    {
+        $input = Fixtures::invoicePayload([
+            'idempotency_key' => '',
+            'created_by' => 'meriem',
+        ]);
+        unset($input['totals']['exemption_reason']);
+
+        $exception = Assert::throws(SifException::class, function () use ($input): void {
+            (new ManualInvoicePayloadBuilder())->build($input);
+        }, 422);
+
+        Assert::same(
+            'Manual exempt training invoice totals require explicit exemption_reason E1',
+            $exception->getMessage()
+        );
+    }
+
     public function testRejectsMissingManualIssuer(): void
     {
         Assert::throws(SifException::class, function (): void {
