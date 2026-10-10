@@ -1,6 +1,6 @@
 # Projecte VERI*FACTU PrisMa
 
-> Punt d'entrada de la documentació viva del projecte. Cal separar sempre **estat actual (AS-IS)**, **disseny objectiu (TO-BE)** i **mancança/pendent (GAP)**. Un document d'“estat final” descriu l'objectiu i no acredita per si sol que el codi estigui implementat, provat o desplegat.
+> Punt d'entrada de la **documentació històrica pendent de validació**. La documentació revisada per UC es consulta a [`documentacio/`](../documentacio/README.md). Cal separar sempre **estat actual (AS-IS)**, **disseny objectiu (TO-BE)** i **mancança/pendent (GAP)**. Un document d'“estat final” descriu l'objectiu i no acredita per si sol que el codi estigui implementat, provat o desplegat.
 
 ## Com llegir aquesta documentació
 

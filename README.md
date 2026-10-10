@@ -45,7 +45,7 @@ Principis: immutabilitat fiscal, rectificació en lloc d'edició destructiva, nu
 ## Estructura del repositori
 
 - `sif/`: **nucli executable** del SIF: domini, serveis, repositoris, API, scripts, migracions i proves.
-- `documentacio-pendent-validacio/`: documentació històrica conservada, encara no revalidada. La futura `documentacio/` contindrà exclusivament contingut contrastat.
+- `documentacio-pendent-validacio/`: documentació històrica conservada, encara no revalidada. Els dossiers revisats es publiquen progressivament a `documentacio/04-casos-us/UC-XXX/`, amb estat i evidències diferenciats.
 - `00-control/`: estat del projecte, decisions, planificació, auditories i criteris de seguiment.
 - `codi-drive/`: còpies de sistemes actuals/històrics per contrastar integració i migració; **no és el nou SIF desplegable**.
 - `.github/`: automatització CI i controls del repositori.
@@ -91,7 +91,7 @@ Els resultats de CI i les evidències datades són fotografies d'un commit concr
 
 ## Documentació
 
-Punt d'entrada històric: [`documentacio-pendent-validacio/README.md`](documentacio-pendent-validacio/README.md). La nova `documentacio/` encara s'ha de crear i validar.
+Documentació revisada per UC: [`documentacio/README.md`](documentacio/README.md). Documentació històrica pendent de validació: [`documentacio-pendent-validacio/README.md`](documentacio-pendent-validacio/README.md). La migració i validació són selectives; la presència d'un dossier a `documentacio/` no acredita per si sola el tancament de la UC.
 
 Les carpetes `*_2026-..`, documents datats i snapshots es conserven com a història/evidència. No substitueixen els documents vius sense una indicació explícita.
 

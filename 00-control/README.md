@@ -11,7 +11,7 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 - [Política de preservació de `original/`](01-governanca/politica-preservacio-original-2026-10-09.md): controls preventius i límits mentre s'acaba la càrrega històrica.
 - `checklist-completitud.md`: control transversal de completitud.
 - [`inventari-fonts-pla-2026-09-15.md`](03-inventaris/inventari-fonts-pla-2026-09-15.md): inventari històric de fonts útil per rastrejar l'origen documental.
-- `trello/`: regles de taxonomia, propietat i reconciliació amb els taulers en directe.
+- [`07-integracions/trello/`](07-integracions/trello/README.md): regles de taxonomia, propietat i reconciliació amb els taulers en directe. `trello/` es conserva com a pont històric.
 
 ## Planificació
 
@@ -73,7 +73,7 @@ Perquè el control sigui sostenible:
 
 ## Reorganització de carpetes (2026-10-08)
 
-La classificació per categories és progressiva. Fins que es traslladi cada document amb els enllaços i SHA verificats, els fitxers continuen sent canònics a la ruta anterior.
+La classificació per categories és progressiva: alguns documents ja tenen destí canònic a les subcarpetes, d'altres continuen a la ubicació anterior i alguns mantenen ponts de compatibilitat. Cal comprovar cada trasllat a l'inventari i validar enllaços i SHA abans d'actualitzar-ne les referències.
 
 - [Registre de classificació i criteris de migració](03-inventaris/registre-migracio-control-2026-10-08.md).
 - [Validació del reanomenament documental](03-inventaris/validacio-rename-documentacio-2026-10-08.md).
