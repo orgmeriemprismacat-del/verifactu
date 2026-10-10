@@ -76,7 +76,8 @@ final class ManualRectificationAeatMappingTest
         $original = $this->officialOriginal($db, 'AEAT|UC005|SUB');
         $commands = $this->commands($db);
 
-        $input = $this->taxedInput('SUBSTITUCIO', '-100.00', '-21.00', '-121.00');
+        // Corrected final amount for S option 1, not a signed refund delta.
+        $input = $this->taxedInput('SUBSTITUCIO', '80.00', '16.80', '96.80');
         $input['billing'] = [
             'name' => 'CLIENT RECTIFICAT',
             'nif' => 'B12345678',
@@ -98,10 +99,37 @@ final class ManualRectificationAeatMappingTest
 
         $aeat = $this->storedAeat($db, $result['uuid_factura']);
         Assert::same('S', $aeat['record']['TipoRectificativa']);
+        Assert::same('96.80', $aeat['record']['ImporteTotal']);
+        Assert::same('80.00', $aeat['record']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']);
+        Assert::same('16.80', $aeat['record']['Desglose']['DetalleDesglose'][0]['CuotaRepercutida']);
         Assert::same('100.00', $aeat['record']['ImporteRectificacion']['BaseRectificada']);
         Assert::same('21.00', $aeat['record']['ImporteRectificacion']['CuotaRectificada']);
         Assert::same('CLIENT RECTIFICAT', $aeat['record']['Destinatarios']['IDDestinatario'][0]['NombreRazon']);
         Assert::same('B12345678', $aeat['record']['Destinatarios']['IDDestinatario'][0]['NIF']);
+    }
+
+    public function testSubstitutionRejectsRefundDeltaBeforePreviewOrInvoiceIssuance(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = $this->officialOriginal($db, 'AEAT|UC005|SUB|DELTA_REJECTED');
+        $commands = $this->commands($db);
+
+        // This is an attempted full reversal, not a corrected final fiscal invoice.
+        $input = $this->taxedInput('SUBSTITUCIO', '-100.00', '-21.00', '-121.00');
+
+        Assert::throws(
+            SifException::class,
+            fn () => $commands->preview(
+                $this->actor('abababab-abab-4bab-8bab-abababababab'),
+                $original['uuid_factura'],
+                $input,
+                $this->classification('SUBSTITUCIO')
+            ),
+            422
+        );
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
     }
 
     public function testConfirmRejectsChangedOriginalAeatSnapshotAfterPreview(): void
