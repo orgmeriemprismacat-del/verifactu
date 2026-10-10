@@ -1,5 +1,8 @@
 # Projecte VERI*FACTU PrisMa
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Mapa físic vigent dels 10 noms de BD](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
+
 > Punt d'entrada de la **documentació històrica pendent de validació**. La documentació revisada per UC es consulta a [`documentacio/`](../documentacio/README.md). Cal separar sempre **estat actual (AS-IS)**, **disseny objectiu (TO-BE)** i **mancança/pendent (GAP)**. Un document d'“estat final” descriu l'objectiu i no acredita per si sol que el codi estigui implementat, provat o desplegat.
 
 ## Com llegir aquesta documentació
