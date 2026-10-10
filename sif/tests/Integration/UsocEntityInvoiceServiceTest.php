@@ -116,6 +116,35 @@ final class UsocEntityInvoiceServiceTest
         Assert::same('PARTIAL', $case['ENTITY_PAYMENT_STATUS']);
         Assert::same('ENTITY_PARTIAL', $case['STATUS']);
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
+
+        // A fully paid case must also survive a duplicate invoice request.
+        $sifDb->prepare(
+            "UPDATE usoc_financing_case SET ENTITY_PAYMENT_STATUS = 'PAID',
+             STATUS = 'FINANCING_RECONCILED' WHERE ID_INSC = 880 AND IDPAG = 980"
+        )->execute();
+        $paidRetry = $service->issueEntityFromExplicitInput($sifDb, $legacyDb, $input);
+        Assert::same(true, $paidRetry['idempotency_reused']);
+        $paidCase = $sifDb->query(
+            'SELECT ENTITY_PAYMENT_STATUS, STATUS FROM usoc_financing_case
+             WHERE ID_INSC = 880 AND IDPAG = 980'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PAID', $paidCase['ENTITY_PAYMENT_STATUS']);
+        Assert::same('FINANCING_RECONCILED', $paidCase['STATUS']);
+
+        // Fail-closed manual review must not be cleared by invoice retry.
+        $sifDb->prepare(
+            "UPDATE usoc_financing_case SET STATUS = 'REVIEW_REQUIRED'
+             WHERE ID_INSC = 880 AND IDPAG = 980"
+        )->execute();
+        $reviewRetry = $service->issueEntityFromExplicitInput($sifDb, $legacyDb, $input);
+        Assert::same(true, $reviewRetry['idempotency_reused']);
+        $reviewCase = $sifDb->query(
+            'SELECT ENTITY_PAYMENT_STATUS, STATUS FROM usoc_financing_case
+             WHERE ID_INSC = 880 AND IDPAG = 980'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('PAID', $reviewCase['ENTITY_PAYMENT_STATUS']);
+        Assert::same('REVIEW_REQUIRED', $reviewCase['STATUS']);
+        Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
     public function testRejectsSameIdempotencyKeyWithDifferentEntityAmount(): void
