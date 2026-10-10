@@ -114,6 +114,12 @@ try {
         fn (): bool => allowed($flatGate, $flat, $releaseId . '-WRONG', $endpoint));
     fixtureTest('wrong expected endpoint is denied', false,
         fn (): bool => allowed($flatGate, $flat, $releaseId, $endpoint . '/wrong'));
+    fixtureTest('fromConfig constructor remains backwards compatible', true,
+        fn (): bool => AeatReleaseGate::fromConfig([
+            'production_enabled' => true,
+            'release_id' => $releaseId,
+            'release_gate_file' => $flatGate,
+        ], 'production')->releaseId() === $releaseId);
     makeGateFile($flatGate, $endpoint, $releaseId, false);
     fixtureTest('revocation closes already configured gate', false,
         fn (): bool => allowed($flatGate, $flat, $releaseId, $endpoint));
