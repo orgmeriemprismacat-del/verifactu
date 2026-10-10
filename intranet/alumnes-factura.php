@@ -60,6 +60,10 @@ try {
         static fn (): array => SifRectificationAccess::resolve($user, $intranet),
         static fn (): string => SifRectificationAccess::csrfToken()
     );
+
+    // UC-005 may refresh the actor's roles. Re-check UC-007 read access using
+    // those refreshed roles, not only the session snapshot read by open().
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     $status = $status === 401 || $status === 403 ? $status : 503;
