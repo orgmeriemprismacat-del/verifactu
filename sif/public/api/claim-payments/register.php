@@ -309,13 +309,12 @@ try {
                         $legacySyncContext['uuid_factura'] ?? ''
                     ),
                     'outstanding_after' => $outstandingAfter,
-                    // Authoritative: only the receipt resolver can mark a
-                    // previously confirmed receipt as replayed. Never read
-                    // this flag from the client JSON.
-                    'verified_existing_receipt' =>
-                        ($result['idempotency_reused'] ?? null) === true
-                        && ($result['reconciled_existing'] ?? null) === true,
-                ]
+                ],
+                // Only the server-side receipt resolver can authorize using
+                // an immutable historic snapshot; never source this value
+                // from the request payload.
+                ($result['idempotency_reused'] ?? null) === true
+                    && ($result['reconciled_existing'] ?? null) === true
             );
         } catch (Throwable $claimResolutionException) {
             // The economic movement is already committed. Never turn a
