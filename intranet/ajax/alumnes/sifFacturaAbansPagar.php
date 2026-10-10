@@ -27,6 +27,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
+require_once $root . '/SifUc004IssueRequestValidator.php';
 require_once $root . '/SifInternalApiClient.php';
 
 $user = null;
@@ -62,56 +63,20 @@ try {
         return;
     }
 
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if (!in_array($action, ['preview', 'confirm'], true)) {
+    // Normalize all invoice-critical identifiers before any signed SIF call.
+    // Never rely on PHP casts of booleans, arrays or numeric prefixes.
+    try {
+        $validated = SifUc004IssueRequestValidator::normalize($payload);
+    } catch (InvalidArgumentException $invalid) {
         http_response_code(422);
-        echo json_encode(['ok' => false, 'error' => 'Unknown invoice-before-payment action']);
+        echo json_encode(['ok' => false, 'error' => $invalid->getMessage()]);
         return;
     }
 
-    $ids = $payload['inscription_ids'] ?? null;
-    if (!is_array($ids) || $ids === [] || count($ids) > 200) {
-        http_response_code(422);
-        echo json_encode(['ok' => false, 'error' => 'Invalid inscription_ids']);
-        return;
-    }
-
-    $normalizedIds = [];
-    $seen = [];
-    foreach ($ids as $value) {
-        $string = trim((string) $value);
-        if ($string === '' || !ctype_digit($string) || (int) $string <= 0) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Invalid inscription id']);
-            return;
-        }
-
-        $id = (int) $string;
-        if (isset($seen[$id])) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Duplicate inscription id']);
-            return;
-        }
-
-        $seen[$id] = true;
-        $normalizedIds[] = $id;
-    }
-
-    sort($normalizedIds, SORT_NUMERIC);
-
-    $entityId = (int) ($payload['entity_id'] ?? 0);
-    if ($entityId <= 0) {
-        http_response_code(422);
-        echo json_encode(['ok' => false, 'error' => 'Invalid entity_id']);
-        return;
-    }
-
-    $observations = trim((string) ($payload['observations'] ?? ''));
-    if (mb_strlen($observations, 'UTF-8') > 500) {
-        http_response_code(422);
-        echo json_encode(['ok' => false, 'error' => 'Observations are too long']);
-        return;
-    }
+    $action = $validated['action'];
+    $normalizedIds = $validated['inscription_ids'];
+    $entityId = $validated['entity_id'];
+    $observations = $validated['observations'];
 
     $url = trim((string) (getenv('SIF_INTERNAL_UC004_URL') ?: ''));
     $signedPath = trim((string) (
@@ -129,13 +94,7 @@ try {
             $observations
         );
     } else {
-        $fingerprint = strtolower(trim((string) ($payload['expected_fingerprint'] ?? '')));
-        if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Invalid expected_fingerprint']);
-            return;
-        }
-
+        $fingerprint = $validated['expected_fingerprint'];
         $response = $client->confirmInvoiceBeforePayment(
             $actor['actor_id'],
             $actor['roles'],
