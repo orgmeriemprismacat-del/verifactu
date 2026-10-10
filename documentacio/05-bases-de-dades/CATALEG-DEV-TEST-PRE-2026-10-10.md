@@ -116,6 +116,9 @@ ORDER BY TABLE_NAME, COLUMN_NAME;
 
 ## 8. Estat
 
+El [registre de coherència documental](CONTROL-COHERENCIA-BD-2026-10-10.md) detalla els fitxers actualitzats, els límits d'aquesta revisió i les verificacions físiques pendents.
+
+
 - Inventari PAY/GitHub: **fet documentalment**; 87 noms + ledger, no revisat contra servidor real.
 - Noms WEB/INTRANET: **confirmats documentalment**; models **només amb taules i camps coneguts**, falta DDL real.
 - Les tres col·lisions de CREATE en PAY i les PR candidates són **pendents de reconciliació**.
