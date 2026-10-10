@@ -39,8 +39,9 @@ La responsable confirma `web_dev` buida. Aquesta proposta modifica únicament un
 
 1. `codi-drive/web-actual/ajax/enviarInscripcio.php` ~754-773 fa `SELECT ID FROM mailing WHERE MAIL=?` i `INSERT INTO mailing (mail, nom, usuari)...` sobre **la mateixa connexió actual** que usa per a `inscripcions`.
 2. `codi-drive/web-actual/ajax/inscripcio_mailing.php` ~16 fa `SELECT mail FROM mailing` emprant els paràmetres actuals de BD. Té SQL amb email concatenat, no paràmetres preparats; cal corregir la injecció i separar el DSN quan es retorni a `gestio`. No copiar aquest patró al codi nou.
-3. `codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php` ~46 encara posa charset `utf8`; la BD nova treballa amb `utf8mb4`.
-4. La mateixa classe ~169 reserva `IDPAG` mitjançant `MAX(IDPAG)+1` de `inscripcions` amb named lock. **CRÍTIC en cutover**: una `web` nova buida reiniciaria la seqüència; s'ha de garantir no col·lisionar amb valors històrics a `gestio` i amb les referències SIF. Aquest valor no és el UUID fiscal.
+3. Les altres variants de matriculació WEB també escriuen la mateixa taula: `codi-drive/web-actual/ajax/enviarInscripcioPack.php` (~785, ~793), `enviarInscripcioTaller.php` (~473, ~481) i `enviarInscripcioBescanvia.php` (~766, ~774). Per tant, moure `mailing` només requereix refactoritzar **diverses rutes**, no un únic PHP.
+4. `codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php` ~46 encara posa charset `utf8`; la BD nova treballa amb `utf8mb4`.
+5. La mateixa classe ~169 reserva `IDPAG` mitjançant `MAX(IDPAG)+1` de `inscripcions` amb named lock. **CRÍTIC en cutover**: una `web` nova buida reiniciaria la seqüència; s'ha de garantir no col·lisionar amb valors històrics a `gestio` i amb les referències SIF. Aquest valor no és el UUID fiscal.
 
 ### Bloc factures/facts_rels
 
@@ -65,10 +66,13 @@ La proposta de la responsable no inclou per defecte `honoraris`, `personal` i al
 
 ## 5. Execució i gates
 
+- `web/database/diagnostics/2026_10_11_web_domain_split_66_postflight_readonly.sql`: postflight només lectura esperant **66** taules, exclusions, camps d'enllaç a inscripcions i índexs pont; executar només després de la importació aprovada.
 - `scripts/check-web-domain-separated-schema.py`: comprovació estàtica de **66 taules, 0 ALTER de taules excloses**, exclusió de models fiscals legacy, taules pont i `USE` correcte. **No prova execució MySQL**.
 - `scripts/audit-web-domain-split-references.py`: escaneig local de PHP/JS/TS per referències a taules en codi WEB/INTRA/SIF. **No executat exhaustivament en el repo en aquesta sessió** (accés via connector sense checkout local). Cal revisar els matches i SQL dinàmic. Un 0 no acredita absència d'ús.
 - Rutes bloquejants a adaptar: alta i consulta `mailing` (inclòs control de consentiment/baixa), lectura i edició legacy de factures, resoldre `FACTURA_RELACIONADA` via API SIF, assignació `IDPAG` en canvi de BD, permisos de doble connexió INTRA/WEB/gestio, charset, seguretat i callbacks.
 - Fins superar aquests gates, **NO importar cap dels candidats a `web_dev` ni `web_pre`**, i no canviar el DSN actual de producció.
 - Un cop resolts: import només a `web_dev` **0 taules**, postflight `66` (NO `81`), tests WEB i INTRA end-to-end, promoció `web_pre`, export **DDL-only** cap a futura `web`, posterior ETL productiva de `gestio` per les taules aprovades.
+
+**Comprovació estàtica del contingut candidat efectuada des de l'API GitHub:** els fitxers DEV i PRE tenen exactament 66 CREATE TABLE en el mateix ordre que les 81 menys les 15 exclusions; 66 motors InnoDB, cap ALTER contra les excloses, una sola USE correcta i les dues taules pont. No s'ha executat el Python del repositori sencer ni cap MySQL.
 
 **Conclusió:** la proposta és coherent com a arquitectura objectiu. Però la separació **no és executable sense impactes de codi** avui: hi ha com a mínim els casos concrets `mailing` i `factures`, a més de l'assignador `IDPAG`. El PR deixa el model alternatiu preparat sense alterar els 81-taules originals ni producció.
