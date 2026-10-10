@@ -63,6 +63,14 @@
     "No new production databases created",
     "No assertions of deployed schema"
   ],
-  "future_production_database_proposal": "gestio_next",
-  "fiscal_authority_database": "factures"
+  "future_production_database_proposal": "web",
+  "fiscal_authority_database": "factures",
+  "future_production_database_decision": "Selected name for new WEB PROD; not created, do not alter current gestio",
+  "current_production_web_database": "gestio",
+  "preproduction_copy": {
+    "status": "PLANNED_BY_OWNER_NOT_EXECUTED",
+    "direction": "UNCONFIRMED",
+    "scope": "UNCONFIRMED",
+    "safety": "Never overwrite populated web PROD with PRE data; if PROD to PRE, anonymize"
+  }
 }
