@@ -18,7 +18,7 @@ final class ManualInvoicePayloadBuilder
         $payload['source_channel'] = 'INTRANET';
         $payload['source_type'] = 'MANUAL';
         $payload['created_by'] = $createdBy;
-        $payload = $this->completeTrainingExemptionClassification($payload);
+        $this->assertTrainingExemptionClassification($payload);
 
         if (array_key_exists('payment', $payload) && $payload['payment'] !== null) {
             if (!is_array($payload['payment'])) {
@@ -31,27 +31,34 @@ final class ManualInvoicePayloadBuilder
         return $payload;
     }
 
-    private function completeTrainingExemptionClassification(array $payload): array
+    private function assertTrainingExemptionClassification(array $payload): void
     {
         if (isset($payload['totals']) && is_array($payload['totals'])
             && strtoupper(trim((string) ($payload['totals']['iva_regim'] ?? ''))) === 'EXEMPT'
-            && trim((string) ($payload['totals']['exemption_reason'] ?? '')) === ''
         ) {
-            $payload['totals']['exemption_reason'] = 'E1';
+            $reason = strtoupper(trim((string) ($payload['totals']['exemption_reason'] ?? '')));
+            if ($reason !== 'E1') {
+                throw SifException::validation(
+                    'Manual exempt training invoice totals require explicit exemption_reason E1'
+                );
+            }
         }
 
         foreach ($payload['lines'] ?? [] as $index => $line) {
             if (!is_array($line)) {
                 continue;
             }
-            if (strtoupper(trim((string) ($line['iva_regim'] ?? ''))) === 'EXEMPT'
-                && trim((string) ($line['exemption_reason'] ?? '')) === ''
-            ) {
-                $payload['lines'][$index]['exemption_reason'] = 'E1';
+            if (strtoupper(trim((string) ($line['iva_regim'] ?? ''))) !== 'EXEMPT') {
+                continue;
+            }
+
+            $reason = strtoupper(trim((string) ($line['exemption_reason'] ?? '')));
+            if ($reason !== 'E1') {
+                throw SifException::validation(
+                    "Manual exempt training invoice line {$index} requires explicit exemption_reason E1"
+                );
             }
         }
-
-        return $payload;
     }
 
     private function paymentBlock(array $payment, array $payload, string $invoiceKey): array
