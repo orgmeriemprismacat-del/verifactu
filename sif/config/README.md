@@ -1,5 +1,8 @@
 # Configuració SIF
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Bases de dades WEB/INTRANET/SIF confirmades](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
+
 ## Abast
 
 Aquest README és el catàleg de configuració versionada del SIF. Les **variables i contractes** es documenten aquí, però els **valors secrets o específics d'entorn no es guarden al repositori**.
