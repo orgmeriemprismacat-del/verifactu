@@ -86,8 +86,8 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 
 ## Evidència PHP aïllada de 2026-10-10 (executada)
 
-- [Resultat de 18 proves PDO simulat, blobs verificats i limitacions](03-evidencia-guard-pdo-aillat-2026-10-10.md).
-- Runner nou sense MySQL: `php sif/tests/run-uc010-guard-unit.php`, incorporat a CI i a la suite selectiva. **18 passed / 0 failed**, PHP 8.4.24 local.
+- [Resultat de 20 proves PDO simulat, blobs verificats i limitacions](03-evidencia-guard-pdo-aillat-2026-10-10.md).
+- Runner nou sense MySQL: `php sif/tests/run-uc010-guard-unit.php`, incorporat a CI i a la suite selectiva. **20 passed / 0 failed**, PHP 8.4.24 local.
 - **No** equival a tests MySQL 8 ni E2E de migració, i no desbloqueja el merge de PR #320.
 
 ## Reconciliació incremental 2026-10-09 (branca candidata)

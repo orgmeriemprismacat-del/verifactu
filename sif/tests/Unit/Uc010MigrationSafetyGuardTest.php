@@ -186,6 +186,20 @@ final class Uc010MigrationSafetyGuardTest
         ], 'trigger already upgraded without migration ledger');
     }
 
+    public function testSeedLedgerMigrationAllowsCleanSchema(): void
+    {
+        $this->check('2026_10_08_000008_add_seed_migration_ledger.sql', [
+            ['information_schema.TABLES', 0],
+        ]);
+    }
+
+    public function testSeedLedgerMigrationRejectsUnrecordedExistingTable(): void
+    {
+        $this->check('2026_10_08_000008_add_seed_migration_ledger.sql', [
+            ['information_schema.TABLES', 1],
+        ], 'Seed ledger table exists without migration ledger entry');
+    }
+
     public function testStateLockUpgradeAcceptsPreviousTriggerDefinition(): void
     {
         $this->check('2026_10_08_000009_harden_uc010_state_lock_version.sql', [

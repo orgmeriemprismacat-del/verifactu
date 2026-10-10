@@ -50,6 +50,20 @@ final class Uc010MigrationSafetyGuard
                 ], 'NOW(6)');
                 break;
 
+            case '2026_10_08_000008_add_seed_migration_ledger.sql':
+                // CREATE TABLE IF NOT EXISTS could mask an interrupted DDL
+                // whose schema was never recorded in sif_schema_migration.
+                $seedLedgerAlreadyExists = (int) $db->query(
+                    "SELECT COUNT(*) FROM information_schema.TABLES
+                     WHERE TABLE_SCHEMA = DATABASE()
+                       AND TABLE_NAME = 'sif_seed_migration'"
+                )->fetchColumn();
+                $this->require(
+                    $seedLedgerAlreadyExists === 0,
+                    'Seed ledger table exists without migration ledger entry'
+                );
+                break;
+
             case '2026_10_08_000009_harden_uc010_state_lock_version.sql':
                 $this->requireTriggerBodiesWithout($db, [
                     'trg_sif_version_state_validate_pointer',
