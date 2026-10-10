@@ -56,7 +56,7 @@ sequenceDiagram
 ## Proves i límits honestos
 
 - En PHP 8.4.24: lint de tres fitxers nous, PASS. Git SHA de tres fitxers locals provats igual als blobs GitHub.
-- **6/6 mètodes de tests PHP PASS** en entorn local acotat. Com que manca mbstring en aquest entorn, es va fer servir només localment un suport de mb_strlen compatible amb recompte Unicode amb preg_match_all. Les classes SifException i Assert també es van simular amb interfícies mínimes equivalents. **Cap suport temporal no s'ha pujat**.
+- **6/6 mètodes de tests PHP PASS** en entorn local acotat. Com que manca mbstring en aquest entorn, es va fer servir només localment un suport de mb_strlen compatible amb recompte Unicode amb preg_match_all. S'han recuperat SifException (blob 666b776e462322f5112b52908a178e9a026cc979) i Assert (blob d0d2e652fd7129cc9009d9fd1091e0ef1230721f) exactes de main i **6/6 PASS reexecutats** amb aquestes classes reals. **Cap suport temporal no s'ha pujat**.
 - No executat encara: el runner dins d'un checkout real del repositori amb mbstring/Assert reals, lint de l'endpoint modificat, integració HTTP+HMAC, MySQL, CI, prova fiscal, E2E ni regressions P06.
 - El validator no implementa el claim transversal EXCLUSIVE/ALLOCATED i no acredita cap conformitat PDF/QR.
 
