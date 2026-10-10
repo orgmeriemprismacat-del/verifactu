@@ -312,14 +312,29 @@ function markLegacyCourseChangeAcademicComplete(int $targetEnrollmentId, string 
 function projectLegacyCourseChangeReasonAfterSifComplete(
     array $sifCompleted,
     int $expectedSourceId,
-    string $reason,
-    string $actorId
+    string $reason
 ): void {
     $sourceId = (int) ($sifCompleted['source_enrollment_id'] ?? 0);
     $targetId = (int) ($sifCompleted['target_enrollment_id'] ?? 0);
     if ($sourceId <= 0 || $sourceId !== $expectedSourceId || $targetId <= 0) {
         throw new RuntimeException(
             'Error: completed SIF event does not match the source and target enrollments.',
+            409
+        );
+    }
+    $sifContext = $sifCompleted['administrative_reason_context'] ?? null;
+    if (!is_array($sifContext)) {
+        throw new RuntimeException(
+            'Error: manca el context administratiu canònic del SIF.',
+            409
+        );
+    }
+    $canonicalReason = trim((string) ($sifContext['reason'] ?? ''));
+    $initiatorActorId = trim((string) ($sifContext['initiator_actor_id'] ?? ''));
+    if ($canonicalReason === '' || $initiatorActorId === ''
+        || !hash_equals($canonicalReason, trim($reason))) {
+        throw new RuntimeException(
+            'Error: el motiu retornat pel SIF no concorda amb la petició.',
             409
         );
     }
@@ -331,8 +346,8 @@ function projectLegacyCourseChangeReasonAfterSifComplete(
             'uuid_event' => $sifCompleted['uuid_event'] ?? '',
             'source_enrollment_id' => $sourceId,
             'target_enrollment_id' => $targetId,
-            'reason' => $reason,
-            'actor_id' => $actorId,
+            'reason' => $canonicalReason,
+            'actor_id' => $initiatorActorId,
             'correlation_id' => $sifCompleted['correlation_id'] ?? '',
         ]);
     } finally {
@@ -564,7 +579,7 @@ try {
         $economicCommitted = true;
         $reasonProjectionAfterSifComplete = true;
         projectLegacyCourseChangeReasonAfterSifComplete(
-            $confirmed, $idInsc, $motiuCanvi, $actorId
+            $confirmed, $idInsc, $motiuCanvi
         );
         $reasonProjectionAfterSifComplete = false;
         echo 'OK|SIF_EVENT:' . $uuidEvent . '|IDEMPOTENT_REUSE';
@@ -748,7 +763,7 @@ try {
             $economicCommitted = true;
             $reasonProjectionAfterSifComplete = true;
             projectLegacyCourseChangeReasonAfterSifComplete(
-                $economic, $idInsc, $motiuCanvi, $actorId
+                $economic, $idInsc, $motiuCanvi
             );
             $reasonProjectionAfterSifComplete = false;
             echo 'OK|SIF_EVENT:' . $uuidEvent
@@ -834,7 +849,7 @@ try {
     $economicCommitted = true;
     $reasonProjectionAfterSifComplete = true;
     projectLegacyCourseChangeReasonAfterSifComplete(
-        $completed, $idInsc, $motiuCanvi, $actorId
+        $completed, $idInsc, $motiuCanvi
     );
     $reasonProjectionAfterSifComplete = false;
 
