@@ -263,17 +263,45 @@ final class InvoicePayloadValidator
 
     private function assertExemptionReason(array $block): void
     {
-        if (!array_key_exists('exemption_reason', $block) || $block['exemption_reason'] === null || $block['exemption_reason'] === '') {
+        $regime = strtoupper(trim((string) ($block['iva_regim'] ?? '')));
+        if ($regime === '') {
+            throw SifException::validation('Missing IVA regime');
+        }
+
+        $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
+
+        if ($regime === 'EXEMPT') {
+            if ($reason === '') {
+                throw SifException::validation(
+                    'EXEMPT IVA regime requires an explicit exemption reason'
+                );
+            }
+            if (!in_array($reason, ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'], true)) {
+                throw SifException::validation('Invalid exemption reason');
+            }
+
+            $rate = $block['iva_pct'] ?? '0.00';
+            $amount = $block['iva_import'] ?? '0.00';
+            if (!is_numeric($rate) || !is_numeric($amount)
+                || abs((float) $rate) > 0.0001
+                || abs((float) $amount) > 0.0001
+            ) {
+                throw SifException::validation(
+                    'EXEMPT IVA regime cannot carry VAT percentage or amount'
+                );
+            }
+
             return;
         }
 
-        $reason = strtoupper(trim((string) $block['exemption_reason']));
+        if ($reason === '') {
+            return;
+        }
+
         if (!in_array($reason, ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'], true)) {
             throw SifException::validation('Invalid exemption reason');
         }
 
-        if (strtoupper(trim((string) ($block['iva_regim'] ?? ''))) !== 'EXEMPT') {
-            throw SifException::validation('Exemption reason requires EXEMPT IVA regime');
-        }
+        throw SifException::validation('Exemption reason requires EXEMPT IVA regime');
     }
 }
