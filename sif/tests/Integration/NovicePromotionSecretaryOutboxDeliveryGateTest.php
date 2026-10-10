@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationPlan;
+use Prisma\Sif\Service\NoviceSecretarySmtpRecipientGuard;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
@@ -212,6 +213,80 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM notification_delivery_attempt'
         )->fetchColumn());
+    }
+
+    public function testSmtpTransportRecipientMatchesFrozenJournalDigest(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+        $claim = $this->delivery()->claim($db, $uuid);
+        Assert::same(true, $claim['should_send']);
+
+        $guard = new NoviceSecretarySmtpRecipientGuard();
+        Assert::same(
+            'student@example.test',
+            $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], ' Student@Example.Test '
+            )
+        );
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'changed@example.test'
+            ),
+            409
+        );
+        Assert::same('SENDING', (string) $db->query(
+            "SELECT STATUS FROM notification_outbox WHERE RECIPIENT_TYPE = 'ALUMNE'"
+        )->fetchColumn());
+    }
+
+    public function testSmtpRecipientGuardRejectsMissingAttemptAndJournalReview(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+        $guard = new NoviceSecretarySmtpRecipientGuard();
+
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, (new UuidGenerator())->generate(), 'student@example.test'
+            ),
+            409
+        );
+
+        $claim = $this->delivery()->claim($db, $uuid);
+        $this->journal()->requireManualReview(
+            $db, self::REQUEST, self::ACTOR, 'SMTP_RECIPIENT_REVIEW'
+        );
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            ),
+            409
+        );
+    }
+
+    public function testSmtpRecipientGuardRejectsCompletedFailedAttempt(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+        $claim = $this->delivery()->claim($db, $uuid);
+
+        $this->delivery()->complete(
+            $db, $uuid, $claim['uuid_delivery_attempt'], false, null, 'SMTP_TEST_FAILED'
+        );
+        Assert::throws(
+            SifException::class,
+            fn () => (new NoviceSecretarySmtpRecipientGuard())->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            ),
+            409
+        );
     }
 
     private function assertNoClaim(\PDO $db): void
