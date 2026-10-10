@@ -113,6 +113,9 @@ return [
         ),
         'qr_spec_version' => getenv('SIF_VERIFACTU_QR_SPEC_VERSION') ?: '0.5.0',
         'qr_size_mm' => (int) (getenv('SIF_VERIFACTU_QR_SIZE_MM') ?: 35),
+        'qr_encoder' => strtolower(trim(getenv('SIF_QR_ENCODER') ?: 'php')),
+        'qr_php_library' => getenv('SIF_QR_PHP_LIBRARY')
+            ?: dirname(__DIR__) . '/vendor/phpqrcode/phpqrcode.php',
         'qrencode_binary' => getenv('SIF_QRENCODE_BINARY') ?: '/usr/bin/qrencode',
         'zbarimg_binary' => getenv('SIF_ZBARIMG_BINARY') ?: '/usr/bin/zbarimg',
         'dompdf_autoload' => getenv('SIF_DOMPDF_AUTOLOAD') ?: '',
