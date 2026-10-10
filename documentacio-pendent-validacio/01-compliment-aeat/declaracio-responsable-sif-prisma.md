@@ -92,6 +92,8 @@ El sistema se desarrolla internamente para uso propio de la entidad. Meriem Abji
 
 G17881988
 
+**Correspondencia técnica de identidades (no forma parte de los campos obligatorios de la declaración):** `SIF_ISSUER_NIF=G17881988` identifica a la obligada tributaria emisora; `SIF_AEAT_SYSTEM_PRODUCER_NIF=G17881988` identifica a Associació PrisMa como productora del software desarrollado internamente para uso propio. La responsable técnica/documental no figura como productora persona física y **no debe utilizarse su NIF personal** para estas variables por razón de su trabajo de desarrollo. Antes de la suscripción, la entidad confirmará que asume formalmente su condición de productora.
+
 ## 1.j Dirección postal completa de contacto de la entidad productora
 
 c. Sant Hipòlit, 16, bajos 2.ª
