@@ -9,11 +9,11 @@ Una consulta estàtica de `main`, #358, branca QA UC-003/UC-008 i #381 revela qu
 | Acció | Codi/funció | Canvi candidat | Prova esperada |
 | --- | --- | --- | --- |
 | Recuperació de lease obsolet | `FiscalQueueProcessor::recoverStaleLocks()` (abans l. 353) | `OPEN` quan `PROCESSING → REVIEW` | `FiscalQueueIncidentJournalTest::testStaleRecoveryWritesOneOpenWithWorkerActor` |
-| Payload fiscal immutable invàlid | `FiscalQueueProcessor::integrityFailure()` (abans l. 379) | `OPEN` amb DEAD_LETTER | Cas MySQL específic encara pendent |
+| Payload fiscal immutable invàlid | `FiscalQueueProcessor::integrityFailure()` (abans l. 379) | `OPEN` amb DEAD_LETTER | `testInvalidPayloadWritesCriticalOpenWithAuditActor` (definit, no executat) |
 | Reintents exhaurits | `FiscalQueueProcessor::failure()` (abans l. 432) | `OPEN` quan DEAD_LETTER; no duplicar al retry | `testRepeatedDeadLetterKeepsSingleOpenAndSameIncident` |
-| Enviament incert / revisió fiscal | `FiscalQueueProcessor::reviewHold()` (abans l. 492) | `OPEN` en la mateixa transacció que HOLD REVIEW | Regressió específica AEAT/UC-009 encara pendent |
+| Enviament incert / revisió fiscal | `FiscalQueueProcessor::reviewHold()` (abans l. 492) | `OPEN` en la mateixa transacció que HOLD REVIEW | `testUncertainAeatDeliveryWritesReviewOpenWithAuditActor` (definit, no executat) |
 
-Fitxer executable modificat: `sif/src/Service/FiscalQueueProcessor.php`. No s'ha alterat `FiscalQueueRepository`, el transport, els registres fiscals ni les transicions AEAT. No hi ha DDL/migració. Les dues proves noves segueixen l'autodiscovery de `sif/tests/run-tests.php` i exigeixen la BD local `sif_test*` (el runner és **destructiu per a aquesta BD test**). El guard independent `sif/tests/run-uc008-aeat-worker-journal-contract.php` fa vuit comprovacions de font sense BD.
+Fitxer executable modificat: `sif/src/Service/FiscalQueueProcessor.php`. No s'ha alterat `FiscalQueueRepository`, el transport, els registres fiscals ni les transicions AEAT. No hi ha DDL/migració. Les quatre proves noves segueixen l'autodiscovery de `sif/tests/run-tests.php` i exigeixen la BD local `sif_test*` (el runner és **destructiu per a aquesta BD test**). Els tests d'integritat inclouen corrupció deliberada de `PAYLOAD_JSON` **només sobre test aïllat** i simulació d'una resposta incerta AEAT sense enviament extern. El guard independent `sif/tests/run-uc008-aeat-worker-journal-contract.php` fa vuit comprovacions de font sense BD.
 
 ## Transacció FINAL candidata (pendent de validació)
 
