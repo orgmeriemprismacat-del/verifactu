@@ -7,7 +7,7 @@
  */
 require __DIR__ . '/bootstrap.php';
 
-$class = \Prisma\Sif\Tests\Unit\\ManualRectificationPayloadBuilderTest::class;
+$class = \Prisma\Sif\Tests\Unit\ManualRectificationPayloadBuilderTest::class;
 $passed = 0;
 $failed = 0;
 $instance = new $class();
