@@ -207,3 +207,14 @@ Detall a la fitxa 14. No autoritza cap INSERT.
 | Cutover d'altes idempotents | **Cap INSERT** | Prova no recull dades d'alumnes ni imprimeix identificadors | **NO-GO** |
 
 Detall i instruccions de seguretat a la fitxa 15. No automatitzar el probe dins de CI.
+
+
+## 18. TAS-03E — semàntica d'índex únic i nullabilitat (10/10/2026)
+
+| Gate | Auditoria desenvolupada | Evidència | Resultat |
+|---|---|---|---|
+| Unicitat global de curs+document | `Uc108LegacySchemaReadiness`: `UNIQUE(CURS,DNI)` diferenciat de `UNIQUE(CURS,DNI,INSC_CURS)` | `web/tests/uc108_schema_readiness_test.php`, 26 comprovacions de metadata simulada | `NO_GO` fins DDL i dades reals |
+| Columnes d'identitat nullables | Revisa `IS_NULLABLE` de `CURS` i `DNI`; reporta `NULLABLE_IDENTITY_COLUMN` o `UNKNOWN_IDENTITY_NULLABILITY` | Casos YES, NO i metadata absent | `NO_GO` si nullable o desconegut |
+| Índex únic cru sense format canònic | `hasRawUniqueIndexCandidate` només per índex global cru complet, no nullable | Distingeix `hasStateScopedUniqueIndex` i `rawCourseDocumentUniqueIndexPresent` | Sempre falta unicitat NIF normalitzat, writers i concurrència |
+
+Fitxa 16. No aplicar DDL ni autoritzar INSERT amb les comprovacions de metadades.

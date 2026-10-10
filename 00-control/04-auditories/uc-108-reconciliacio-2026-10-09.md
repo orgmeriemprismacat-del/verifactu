@@ -101,3 +101,8 @@ A `web/tools/uc108_mysql_two_session_lock_probe.php` el `catch (RuntimeException
 ## Prova MySQL read-only real preparada, no executada (10/10/2026)
 
 A la branca `test/uc-108-controlled-read-flow-cli-2026-10-10`, nou CLI `web/tools/uc108_mysql_controlled_read_flow_probe.php` blob `5d8deb27912fc586fdce8bd20c6314b9d360ae2a`: executa quan se n'autoritzi l'ús el flux de cinc classes reals amb `mysqli`, tastet actiu i document sintètic generat aleatòriament, només consultes read-only + GET_LOCK/COMMIT/RELEASE. PHP 8.4.24 lint local OK, ACK absent exit 2 i mysqli absent exit 2; **cap connexió MySQL real feta**. Runner ampliat amb lint però no executa el probe automàticament. Cap INSERT/outbox/HTTP/SMTP/Moodle ni canvis a original/codi-drive/sif. Fitxa `documentacio/04-casos-us/UC-108/15-prova-lectura-real-controlada-sense-alta-2026-10-10.md`. Semàfor NO-GO.
+
+
+## Revisió dels índexs ÚNICS i camps NULL de l'esquema (10/10/2026)
+
+Branca `fix/uc-108-schema-unique-status-nullable-2026-10-10`. Troballa: l'auditoria acceptava `UNIQUE(CURS,DNI,INSC_CURS)` com a candidata de curs/document, tot i permetre dues files amb estats diferents; també no comprovava si `CURS`/`DNI` permetien NULL. `web/Uc108LegacySchemaReadiness.php` ara separa unicitat global crua d'unicitat limitada per estat, comprova `IS_NULLABLE` i rebutja indexos incomplets, prefixats o posicions no contigües. `web/tests/uc108_schema_readiness_test.php` amplia a **26/26** comprovacions amb metadades sintètiques PHP 8.4 local. Mai acredita DDL/MySQL real, índex canònic ni autoritza alta; NO-GO. Fitxa `documentacio/04-casos-us/UC-108/16-indexos-uniques-global-vs-estat-nullabilitat-2026-10-10.md`. No es modifica original/, codi-drive/, sif/ ni DB.

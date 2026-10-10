@@ -287,3 +287,8 @@ La seqüència DESENVOLUPAT de prova de dos clients ara diferencia `GET_LOCK=0 �
 ## 21. Seqüència d'instrumentació MySQL read-only opt-in (10/10/2026)
 
 Eina desenvolupada `web/tools/uc108_mysql_controlled_read_flow_probe.php` que prepara una sessió `mysqli` única, un document `Altres` aleatori i el flux `Uc108EnrollmentReadCoordinator::inspect()` sobre `Uc108StrictReadSession`. La sortida només declara `READ_FLOW_VERIFIED` amb `writeAllowed=false`, mai una alta. El diagrama de seqüència i gates de seguretat consten a la fitxa 15. No s'ha executat contra MySQL real ni connectat a l'endpoint.
+
+
+## 22. Auditoria de restricció UNIQUE i nullabilitat (10/10/2026)
+
+La classe `Uc108LegacySchemaReadiness::evaluate` distingeix ara `UNIQUE(CURS,DNI)` de `UNIQUE(CURS,DNI,INSC_CURS)`; la segona no impedeix un registre d'alta i un de baixa per al mateix alumne. A més, llegeix `IS_NULLABLE` de `CURS`/`DNI` i exigeix informació coneguda de `NOT NULL` per comptar l'índex cru com a candidat. Els diagrames i la taula de decisions, a la fitxa 16, reflecteixen DESENVOLUPAT i no una modificació de la BD ACTUAL. El resultat general continua `NO_GO`.
