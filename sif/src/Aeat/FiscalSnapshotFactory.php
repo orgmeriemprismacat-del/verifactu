@@ -107,6 +107,14 @@ final class FiscalSnapshotFactory
             'issuer' => [
                 'name' => $issuerName,
                 'nif' => strtoupper($issuerNif),
+                // Fiscal postal address belongs to the immutable issuance
+                // snapshot, not the configuration in effect at PDF generation.
+                // Existing historical hashes are never rewritten.
+                'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
+                'postal_code' => trim((string) (getenv('SIF_ISSUER_POSTAL_CODE') ?: '')),
+                'city' => trim((string) (getenv('SIF_ISSUER_CITY') ?: '')),
+                'province' => trim((string) (getenv('SIF_ISSUER_PROVINCE') ?: '')),
+                'country' => trim((string) (getenv('SIF_ISSUER_COUNTRY') ?: '')),
             ],
             'system' => [
                 'producer_name' => $producerName,
