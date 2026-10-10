@@ -31,3 +31,7 @@
 Executar `php sif/tests/run-uc005-fiscal-guards-unit.php`: inclou nou test pur per I, S, R negativa sobre R, S=0 aritmètic, precisió i errors. **No** equival a regressions de MySQL, XSD/XML, PDF/QR, família fiscal ni AEAT TEST. No habilitar la classificació fiscal R→R, S negativa o S=0 en producció sense aquestes proves i el contracte funcional complet.
 
 Font: [AEAT — Procediments de facturació VERI*FACTU](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html), rectificació per substitució, opció 1, i exemples de rectificació de R prèvia.
+
+## Addenda: integració de lectura UC-005 en aquesta branca
+
+`RectificationCommandService::preview` retorna `fiscal_effect` independent de `totals.total`: per I informa el delta del payload; per S només calcula `final-original` si troba `ImporteTotal` a l'alta AEAT immutable. Quan falta aquesta prova, `amount=null` i `source=IMMUTABLE_ORIGINAL_UNAVAILABLE`: no mostra un import fals. El camp `refund_amount` és sempre `null` i no autoritza moviments econòmics. Proves d'integració escrites per preview I i S (sense executar sobre `sif_test`). L'emissió fiscal i les proves E2E continuen NO-GO.
