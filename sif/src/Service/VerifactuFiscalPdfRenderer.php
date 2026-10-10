@@ -315,11 +315,25 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '<strong>Règim IVA:</strong> ' . $this->e($regime) . '<br>';
 
         if ($regime === 'EXEMPT') {
+            // The header-level exemption reason is optional in the normalized
+            // fiscal payload. The legal AEAT classification lives in each
+            // frozen Desglose detail and is printed in taxBreakdownMetadata().
             $reason = strtoupper(trim((string) ($totals['exemption_reason'] ?? '')));
-            if ($reason === '') {
-                throw SifException::conflict('Exempt invoice PDF requires an AEAT exemption reason');
+            if ($reason !== '') {
+                $details = $payload['aeat']['record']['Desglose']['DetalleDesglose'] ?? null;
+                $matched = false;
+                foreach (is_array($details) ? $details : [] as $detail) {
+                    if (is_array($detail)
+                        && $reason === strtoupper(trim((string) ($detail['OperacionExenta'] ?? '')))) {
+                        $matched = true;
+                        break;
+                    }
+                }
+                if (!$matched) {
+                    throw SifException::conflict('Exemption reason disagrees with frozen AEAT details');
+                }
+                $meta .= '<strong>Exempció:</strong> ' . $this->e($reason) . '<br>';
             }
-            $meta .= '<strong>Exempció:</strong> ' . $this->e($reason) . '<br>';
         }
 
         // Do not print the aggregate iva_pct as a single effective VAT rate:
