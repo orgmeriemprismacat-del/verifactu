@@ -48,6 +48,18 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         Assert::same('90.00', (string) $operation['NET_AMOUNT']);
         Assert::same('INTENT_CREATED', $operation['STATUS']);
 
+        $taxSnapshot = json_decode(
+            (string) $operation['TAX_SNAPSHOT_JSON'],
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same('EXEMPT', $taxSnapshot['regime']);
+        Assert::same('E1', $taxSnapshot['exemption_reason']);
+        Assert::same('0.00', $taxSnapshot['iva_import']);
+
+
+
         $intent = $db->query("SELECT * FROM redsys_payment_intent WHERE DS_ORDER='720000000001'")
             ->fetch(\PDO::FETCH_ASSOC);
         $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
