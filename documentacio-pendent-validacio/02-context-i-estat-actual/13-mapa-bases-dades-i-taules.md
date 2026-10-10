@@ -143,6 +143,54 @@ Cal revisar i migrar:
 - `factura_log` i `session_log` cap a un registre d'events auditable o com a historic;
 - `errors_verifactu` cap a taula d'incidencies SIF o mantenir-la amb camps ampliats i valors tipificats.
 
+## 3.2. Topologia obligatoria per entorn
+
+La documentacio i el desplegament han de distingir tres bases de dades logiques per cada entorn: WEB/ecommerce, INTRANET i SIF/fiscal. No es suficient crear nomes la BD fiscal.
+
+| Entorn | BD WEB/ecommerce | BD INTRANET | BD SIF/fiscal | Finalitat |
+| --- | --- | --- | --- | --- |
+| DEV | esquema WEB de desenvolupament | esquema INTRANET de desenvolupament | `sif_dev` o nom fisic equivalent | desenvolupament funcional, proves d'integracio i migracions |
+| TEST | esquema WEB de test | esquema INTRANET de test | `sif_test` o nom fisic equivalent | proves repetibles i regressio |
+| PRE | esquema WEB de preproduccio | esquema INTRANET de preproduccio | `sif_pre` o nom fisic equivalent | validacio end-to-end i evidencia abans de produccio |
+| PROD | BD WEB productiva | BD INTRANET productiva | BD SIF productiva | operacio real |
+
+Els noms de WEB/INTRANET poden dependre del hosting. La documentacio ha de conservar el **rol logic** encara que el nom fisic sigui diferent.
+
+### Requisit de DEV
+
+L'entorn DEV ha de contenir l'esquema real necessari per executar els fluxos, no nomes les taules noves VERI*FACTU.
+
+Aixo implica:
+
+- WEB DEV amb les taules operatives utilitzades pels fluxos actius: inscripcions, cursos, factures historiques, pagaments/IDPAG, descomptes, packs, regals, promocions, `recent_titulat`, `inscripcions_reptes`, `mailing`, `params` i les altres dependències verificades per cada UC;
+- INTRANET DEV amb usuaris, rols, apartats, entitats, responsables, params i les taules operatives noves o revisades que pertoquin;
+- SIF DEV amb totes les migracions versionades de `sif/database/migrations/`.
+
+No s'han de provar fluxos sobre taules productives per manca d'esquema DEV. Les dades de prova han de ser controlades i, si provenen de produccio, anonimitzades/minimitzades segons correspongui.
+
+### Paquets de migracio
+
+L'objectiu documental i tecnic es disposar de tres paquets de migracio independents:
+
+```text
+SIF        -> sif/database/migrations/          [JA VERSIONAT]
+WEB        -> migracions WEB versionades       [GAP A TANCAR]
+INTRANET   -> migracions INTRANET versionades  [GAP A TANCAR]
+```
+
+Cada canvi de BD ha d'indicar:
+
+1. subsistema propietari;
+2. entorns on s'aplica;
+3. prerequisits;
+4. SQL/migracio;
+5. rollback o estrategia de recuperacio;
+6. prova de schema i dades;
+7. UC afectats;
+8. evidencia d'aplicacio.
+
+La inexistencia actual d'un paquet consolidat de migracions WEB i INTRANET es un **buit de desplegament/documentacio**, no una prova que aquestes BDs no necessitin canvis.
+
 ## 4. Relacions principals
 
 ### Inscripcio a factura
