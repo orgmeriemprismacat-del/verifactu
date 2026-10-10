@@ -2,6 +2,11 @@
 
 **Origen i tall auditat:** PR #496, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44` (2026-10-10). Aquesta integració incorpora **només documentació**. El tall original és històric; no és una revalidació de tot el codi de `main` posterior.
 
+## Política fiscal de la candidata UC-074 (#511)
+
+- [Decisió interna R2/R5 — exclusió funcional](decisio-exclusio-r2-r5-2026-10-10.md): proposta de bloqueig de noves emissions R2 i R5 coherent amb l'abast declarat de PrisMa 1.0.0; R3 només amb causa fiscal acreditada. **Encara no és validació d'AEAT ni de PROD.**
+- [Prova PHP focalitzada R2/R5](../05-proves-i-evidencies/UC-074/guard-r2-r5-prova-php-pur-2026-10-10.md): 18/18 PASS amb classes exactes i límits documentats. Els tests MySQL/AEAT i les suites oficials resten pendents.
+
 ## Documents contrastats
 
 - [Matriu F1/F2/F3/R1–R5, riscos, proves i reorganització](matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md): frontera tècnica i limitacions reals identificades. No certifica factures en entorns reals.
