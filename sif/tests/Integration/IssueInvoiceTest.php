@@ -843,6 +843,44 @@ final class IssueInvoiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
     }
 
+    public function testRejectsCommercialLineFiscalReasonMismatchAndRollsBack(): void
+    {
+        $db = TestDatabase::fresh();
+        $operation = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $line = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+        $this->insertCommercialOperation($db, $operation, 'COMMERCIAL|UC001|TAX-LINE');
+        $this->insertCommercialOperationLine($db, $line, $operation, '120.00');
+        $db->prepare(
+            'UPDATE commercial_operation_line
+             SET EXEMPTION_OR_NON_SUBJECT_REASON = ?
+             WHERE UUID_LINE = ?'
+        )->execute(['E6', $line]);
+
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INTRANET|COMMERCIAL-LINE-TAX|UC001',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $operation,
+            'lines' => [[
+                'uuid_operation_line' => $line,
+            ]],
+        ]);
+
+        $exception = Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->makeService($db)->issueInvoice($payload),
+            409
+        );
+
+        Assert::same(
+            'Commercial operation line fiscal reason does not match invoice line',
+            $exception->getMessage()
+        );
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operation_line_invoice_link')->fetchColumn());
+    }
+
     public static function serviceFor(\PDO $db, ?FiscalYearResolver $fiscalYears = null): InvoiceService
     {
         return new InvoiceService(
