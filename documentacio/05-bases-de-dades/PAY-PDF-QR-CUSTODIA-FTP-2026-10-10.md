@@ -5,9 +5,9 @@
 - L'arrel accessible per FTP és `sif/` i **no** es pot crear `../private/`.
 - Existeixen motors empaquetats, sense instal·lació de binaris del servidor: `sif/vendor/phpqrcode/` (QR) i `sif/vendor/tfpdf/` (PDF).
 - Els errors anteriors de `qrencode binary is not available` i `Dompdf is not available` no requereixen instal·lar cap paquet del sistema si es despleguen els vendors i es configuren els motors `php` i `tfpdf`.
-- El verificador comprova que el directori de documents sigui fora de l'arrel pública HTTP. **No s'ha acreditat** que la configuració efectiva del servidor publiqui només `public/`.
+- Confirmació funcional de la responsable (10/10/2026): l'única superfície URL pública a DEV és `pay-dev.prisma.cat/public`, que exposa `sif/public/`, i `sif/private/` no és accessible directament per HTTP. Cal contrastar en el runtime la resolució de `$_SERVER['DOCUMENT_ROOT']`: el prefix URL `/public` per si sol no acredita el document root físic.
 
-## Distribució desitjada si el document root HTTP apunta a `sif/public/`
+## Distribució acordada: `sif/private/` per a custòdia i `sif/public/` per a endpoints
 
 ```text
 sif/                         <- arrel FTP (no necessàriament arrel pública)
@@ -37,9 +37,9 @@ SIF_VERIFACTU_QR_SIZE_MM="35"
 
 `SIF_DOCUMENT_ROOT` és relativa a `sif/` per la resolució de `sif/config/sif.php`. Cal crear físicament `sif/private/documents` i que PHP hi pugui escriure.
 
-**Aquesta distribució només és vàlida si el document root HTTP real és `sif/public`**. El nom d'un directori `private` no el fa privat per si mateix.
+**Aquesta és la distribució decidida.** Abans d'activar-la cal confirmar en el servidor la separació HTTP real i l'absència d'alias/rutes alternatives: el nom `private` no és una protecció per si mateix. Si el document root físic efectiu és `sif/` encara que l'aplicació entri per `/public`, el verificador actual pot rebutjar correctament aquesta ruta; cal resoldre la discrepància de desplegament sense desactivar el control.
 
-## Si el document root HTTP és `sif/`
+## Comprovació excepcional si el document root HTTP real fos `sif/`
 
 En aquest cas, `sif/private/documents` continua estant **dins** de l'arrel HTTP i el verificador l'ha de rebutjar. No s'ha de canviar el verificador perquè accepti aquest cas, ni declarar la custòdia certificada només afegint `.htaccess`.
 
