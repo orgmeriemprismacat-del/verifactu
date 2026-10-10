@@ -108,6 +108,29 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         Assert::same(true, $claim['should_send']);
     }
 
+    public function testDisguisedSecretaryNoticeCannotBypassJournalGate(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+
+        // Simulate a malformed producer mutating both the key and template.
+        // Correlation still identifies this as a secretary decision.
+        $stmt = $db->prepare(
+            'UPDATE notification_outbox
+             SET IDEMPOTENCY_KEY = ?, TEMPLATE_CODE = ?
+             WHERE UUID_NOTIFICATION = ?'
+        );
+        $stmt->execute(['NOTIFY|OTHER|DISGUISED', 'GENERIC_TEST', $uuid]);
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->delivery()->claim($db, $uuid),
+            409
+        );
+        $this->assertNoClaim($db);
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
