@@ -1,0 +1,75 @@
+# UC-016 — Adaptador pur del pla de fraccions al contracte UC-002 (10/10/2026)
+
+**Estat: IMPLEMENTAT COM A PEÇA PURA / PROVAT PHP LOCAL / NO CONNECTAT / NO-GO PERSISTÈNCIA, WORKER, PREPRODUCCIÓ I PRODUCCIÓ.**
+
+**Base de creació:** `main@0b7fa1800b36ffb9d112b3254fe3e1d447ab2681`. Aquesta branca `feat/uc-016-enrollment-payload-adapter-2026-10-10` no porta els fitxers de #407 ni modifica els de #215, Redsys, web o `original/`. El paquet principal de fitxa i UML s'ha integrat via [#394](https://github.com/orgmeriemprismacat-del/verifactu/pull/394), i l'auditoria transversal via [#436](https://github.com/orgmeriemprismacat-del/verifactu/pull/436).
+
+## 1. Punt exacte d'integració pendent P07
+
+A `main`, `sif/src/Service/RedsysGroupInvoiceService.php:71-193` (blob `9e9b58d747de0c310900f050162f7bd9370cbbcf`) registra la primera factura i els cobraments posteriors, però **no persisteix moviments EXTERNAL_ALLOCATION per inscripció**.
+
+La PR [#407](https://github.com/orgmeriemprismacat-del/verifactu/pull/407) aporta `GroupPaymentAllocationPlanner::plan($invoiceLines, $paidBefore, $paidAfter)` i retorna deltes positius amb `id_insc`, `amount`, `attributed_before`, `attributed_after`.
+
+La PR [#215](https://github.com/orgmeriemprismacat-del/verifactu/pull/215) desenvolupa `PaymentEnrollmentFundAllocationService::allocate()` (blob `0caa8da6ee34a3c79be6334d55d3a6dd2bde52e5`, `:60-199`), que espera `paymentPayload['enrollment_allocations']` amb files `uuid_factura`, `id_insc`, `amount`, `order` i un `UUID_PAYMENT` real. `normalizePlan()` (`:203-282`) valida el format; les rutines de persistència i reús resideixen al repositori UC-002. **La #215 continua en draft; no copiar aquest servei a la UC-016.**
+
+## 2. Fitxers nous i frontera
+
+| Fitxer | Funció | Git blob verificat |
+|---|---|---|
+| `sif/src/Service/GroupPaymentAllocationPayloadAdapter.php` | `adapt(string $uuidFactura, array $plan): array`, únicament transforma el pla pur en files del contracte UC-002 | `60200242b10ff0d79640f538eb8652210b0e68e1` |
+| `sif/tests/run-uc016-group-payload-adapter-tests.php` | 14 proves sense BD | `1eda8d998890c1c5c445eb6dbc923dec5a16220f` |
+
+La classe rebutja imports no decimals exactes, interval no creixent, `payment_amount=0`, sobrepagament, IDs invàlids/duplicats/desordenats, deltes participants incongruents i divergència de sumes. Les files de retorn es poden utilitzar **com a candidat** per a `enrollment_allocations`; no es creen `UUID_PAYMENT`, moviments, drets de reemborsament ni propietaris de fons.
+
+**Font de dades obligatòria del futur consumidor:** factura/línies fiscals congelades, imports acumulats de pagaments SIF confirmats, identificador `UUID_FACTURA` verificat, mateixa transacció i origen/creditor resolt. Aquest adaptador **no** certifica aquests requisits i mai no ha de consumir POST d'import com a font fiable.
+
+## 3. Evidència executada en PHP 8.4.24
+
+- `php -l` dels dos fitxers: **2/2 PASS**.
+- `php sif/tests/run-uc016-group-payload-adapter-tests.php`: **14 PASS / 0 FAIL / exit 0**.
+- SHA-256 exacte de sortida: `e01c18c76fc1657c268c4d092acf23b7150106b3fc2d1bef40a449284f799ed2`.
+- Amb la còpia de `GroupPaymentAllocationPlanner.php` de #407 (Git blob `f68b507afe64b0cf991944999ed808514d5600b1`), una prova de composició local sobre membres 801/802 (100/100 €) ha retornat **PASS**: primera fracció 80 € → una fila UC-002 de 80 €; segona fracció 120 € → dues files UC-002 de 20 € i 100 €. Cap crida a BD.
+- L'entorn de la reexecució retorna `PDO::getAvailableDrivers() = []`; **cap prova MySQL/CI/E2E** ni índex idempotent ha estat executada.
+
+Els 14 casos cobreixen primers i segons cobraments, replay pur, import total fals, camp absent, interval regressiu, delta zero, mismatch per membre, IDs repetits i desordenats, decimals i floats, ID invàlid, UUID de factura buit/amb espais i suma diferent del pagament.
+
+## 4. Seqüència FINAL candidata P07 — expressament NO implementada a main
+
+```mermaid
+sequenceDiagram
+    actor Redsys
+    participant Worker as RedsysCallbackWorker (UC-003)
+    participant Group as RedsysGroupInvoiceService
+    participant Payment as PaymentService (UC-002)
+    participant Planner as GroupPaymentAllocationPlanner (#407)
+    participant Adapter as GroupPaymentAllocationPayloadAdapter (aquesta PR)
+    participant Attribution as PaymentEnrollmentFundAllocationService (#215)
+    participant DB as SIF MySQL
+    Redsys-->>Worker: callback signat i validat (DS_ORDER)
+    Worker->>Group: route GRUP, idempotency i fencing
+    Group->>DB: lock operació, factura i totals pagaments
+    Group->>Planner: plan(línies congelades, paid_before, paid_after)
+    Planner-->>Group: deltes per ID_INSC
+    Group->>Adapter: adapt(UUID_FACTURA, pla)
+    Adapter-->>Group: enrollment_allocations
+    Group->>Payment: registrar cobrament CHARGE amb pla validat
+    Payment->>DB: INSERT/reuse payment_transaction i payment_allocation
+    Payment->>Attribution: afterPersist en LA MATEIXA transacció
+    Attribution->>DB: lock+insert/reuse enrollment_fund_movement
+    DB-->>Group: commit o rollback complet
+```
+
+Aquest diagrama mostra el **contracte FINAL**, no crides en execució avui. El primer callback és actualment responsable de crear la factura amb `InvoiceService`; cal provar **també** la inserció d'atribucions en aquest primer cobrament. La seqüència de recuperació del sync legacy entre dues BDs és independent, amb reintents i incidència.
+
+## 5. Gates abans de connectar i fusionar codi funcional
+
+| Gate | Condició | Estat |
+|---|---|---|
+| P07-G1 | Política d'ordre de repartiment, participants a 0 €, creditor i refunds aprovada | PENDENT |
+| P07-G2 | Reconciliar implementació definitiva #215 i #407 amb main sense duplicació de `EnrollmentFundMovementRepository` ni `PaymentService` | PENDENT |
+| P07-G3 | Factura inicial i pagaments següents amb exactament un `UUID_FACTURA` i un moviment idempotent per `UUID_PAYMENT/UUID_FACTURA/ID_INSC` | PENDENT MySQL |
+| P07-G4 | Reentrades callback/worker amb #293/#340 i corrupció de snapshot, rollback/commit atòmic | PENDENT MySQL+worker |
+| P07-G5 | Reemborsaments parcials i baixes UC-016B via UC-027/072, sense disposar fons d'un altre creditor | PENDENT |
+| P07-G6 | PHP suite completa, CI, navegador/rols, preproducció i estat desplegat | NO VERIFICAT |
+
+**Decisió:** deixar aquesta PR en **DRAFT**, sense tocar `RedsysGroupInvoiceService`, `PaymentService`, `EnrollmentFundMovementRepository`, scripts Redsys, flags de cutover ni SQL fins que es validin contracte i comportament transaccional. No desplegar.
