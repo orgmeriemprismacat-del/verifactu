@@ -134,6 +134,27 @@ final class ManualRectificationPayloadBuilderTest
         }, 422);
     }
 
+    public function testRejectsAmountOnlyRectificationWithoutFiscalClassification(): void
+    {
+        $invoice = $this->invoice([
+            'IVA_REGIM' => null,
+            'CAUSA_EXEMPCIO_NO_SUBJECTA' => null,
+        ]);
+
+        $exception = Assert::throws(SifException::class, function () use ($invoice): void {
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, [
+                'amount' => '-40.00',
+                'reason' => 'DEVOLUCIO_PARCIAL',
+                'mode' => 'DIFERENCIES',
+            ]);
+        }, 422);
+
+        Assert::same(
+            'Amount-only rectification requires the original invoice fiscal regime',
+            $exception->getMessage()
+        );
+    }
+
     public function testPreservesOriginalExemptionReasonForAmountOnlyRectification(): void
     {
         $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($this->invoice([
