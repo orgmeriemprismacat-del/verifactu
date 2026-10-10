@@ -84,4 +84,14 @@ if (!is_string($proxy)
 }
 $passed++;
 
+// The browser must distinguish an expired/missing actor session from a
+// transient SIF outage. Do not turn a local authorization 401 into HTTP 500.
+if (!str_contains($proxy, 'if ($status === 401)')
+    || !str_contains($proxy, 'http_response_code(401)')
+    || !str_contains($proxy, 'Invoice-before-payment session not authorized')
+) {
+    throw new RuntimeException('The issue proxy must preserve an invalid session as HTTP 401');
+}
+$passed++;
+
 echo "[PASS] {$passed} UC-004 preview/confirm request boundary tests (no network/DB)\n";
