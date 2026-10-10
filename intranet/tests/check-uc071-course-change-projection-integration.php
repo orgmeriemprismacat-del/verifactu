@@ -8,6 +8,11 @@ $old = file_get_contents(dirname($root) . '/codi-drive/intranet-actual/ajax/alum
 if (!is_string($staged) || !is_string($projector) || !is_string($old)) {
     throw new RuntimeException('UC071 required source files not available');
 }
+// Pin the reviewed legacy baseline. If it changes, re-audit the overlay.
+$baseBlob = sha1('blob ' . strlen($old) . "\\0" . $old);
+if ($baseBlob !== '9230ed71caee0e2a307fa32394cc0c250dede2c6') {
+    throw new RuntimeException('Legacy UC071 baseline changed: rebase the staged endpoint');
+}
 $required = [
     "if (\$status === 'COMPLETED')",
     "if (\$economicCourseStatus === 'COMPLETED')",
