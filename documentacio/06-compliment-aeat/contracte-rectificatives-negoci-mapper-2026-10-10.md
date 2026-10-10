@@ -45,7 +45,7 @@ Les dades comercials originals poden tenir capçaleres comptables, però el regi
 | Regals | Comprador vs beneficiari | No duplicar factura al bescanvi; decidir correcció del receptor conscientment |
 | Morositat / factura abans de pagament | Estat servei, base original i intent de cobrament | Impagament no comporta automàticament R3 ni abonament |
 
-La **matriu de 94 variants de negoci** és a la PR [#520](https://github.com/orgmeriemprismacat-del/verifactu/pull/520), encara pendent d'integració; aquest document no equival a proves per a les 94 variants.
+La [matriu de 94 variants de negoci](matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md) ja és consultable al dossier de `main`; la PR [#520](https://github.com/orgmeriemprismacat-del/verifactu/pull/520) conserva el treball de procedència i revisió. La presència del document no equival a proves executades per a les 94 variants.
 
 ## 5. Límits d'abast que no s'han d'amagar
 
