@@ -51,6 +51,35 @@ final class UsocCancellationRefundPreflightService
             if ($refunds[$role]['amount'] <= 0) {
                 throw SifException::validation('USOC refund amount must be positive');
             }
+
+            // Validate the same payment shape that ManualRefundService will
+            // write later, before any invoice rectification can be committed.
+            $rawPayload = (new ManualRefundPayloadBuilder())->forExistingInvoice(
+                $uuid,
+                [
+                    'idempotency_key' => $correlationId . '|' . strtoupper($role),
+                    'amount' => (string) $decision['refund_amount'],
+                    'movement_date' => (string) ($decision['refund_movement_date'] ?? ''),
+                    'reference' => (string) ($decision['refund_reference'] ?? ''),
+                    'bank' => (string) ($decision['refund_bank'] ?? ''),
+                    'source_enrollment_id' => $enrollmentId,
+                ]
+            );
+            (new PaymentPayloadValidator())->validate($rawPayload);
+            $dateText = (string) ($decision['refund_movement_date'] ?? '');
+            $date = \DateTimeImmutable::createFromFormat(
+                '!Y-m-d H:i:s',
+                $dateText,
+                new \DateTimeZone('Europe/Madrid')
+            );
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($date === false || $date->format('Y-m-d H:i:s') !== $dateText
+                || ($errors !== false
+                    && (($errors['warning_count'] ?? 0) > 0
+                        || ($errors['error_count'] ?? 0) > 0))
+            ) {
+                throw SifException::validation('USOC refund movement date is invalid');
+            }
         }
         if ($refunds === []) {
             return;
