@@ -5,7 +5,11 @@
 ## Documents contrastats
 
 - [Matriu F1/F2/F3/R1–R5, riscos, proves i reorganització](matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md): frontera tècnica i limitacions reals identificades. No certifica factures en entorns reals.
-- [PR #484 — abast F3 i evidències](https://github.com/orgmeriemprismacat-del/verifactu/pull/484): proposta separada de consolidació de l'exclusió F3 i les seves evidències; no equival a validar dades històriques.
+- [Abast F3 exclòs](abast-tipus-factura-aeat.md): decisió funcional d'exclusió, sense prova històrica completa.
+- [Declaració interna F3](declaracio-interna-abast-f3-2026-10-10.md): esborrany per validació i signatura, no certificació independent.
+- [Matriu de superfícies F3](matriu-superficies-f3-2026-10-10.md): codi contrastat i criteris de no-moviment de fonts.
+- [Expedient de proves F3](../05-proves-i-evidencies/AEAT-F3/README.md): evidències històriques, limitacions i acta de checks estructurals.
+- [PR #484 — proposta original](https://github.com/orgmeriemprismacat-del/verifactu/pull/484): manté els tests PHP i altres canvis encara pendents de verificació, no fusionats en aquesta extracció documental.
 
 ## Pendents i control de canvis
 
