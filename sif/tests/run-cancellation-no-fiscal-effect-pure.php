@@ -15,18 +15,18 @@ $failed = 0;
 foreach ($classes as $class) {
     $test = new $class();
     foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
+        if (!str_starts_with($method->getName(), 'test')) {
+            continue;
+        }
+        try {
+            $method->invoke($test);
+            echo '[PASS] ' . $class . '::' . $method->getName() . PHP_EOL;
+            ++$passed;
+        } catch (Throwable $error) {
+            echo '[FAIL] ' . $class . '::' . $method->getName() . ': ' . $error->getMessage() . PHP_EOL;
+            ++$failed;
+        }
     }
-    try {
-        $method->invoke($test);
-        echo '[PASS] ' . $method->getName() . PHP_EOL;
-        ++$passed;
-    } catch (Throwable $error) {
-        echo '[FAIL] ' . $method->getName() . ': ' . $error->getMessage() . PHP_EOL;
-        ++$failed;
-    }
-}
 }
 
 echo "UC-027 fiscal evidence guards: {$passed} pass, {$failed} fail" . PHP_EOL;
