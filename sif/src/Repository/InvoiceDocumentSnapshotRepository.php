@@ -75,6 +75,8 @@ final class InvoiceDocumentSnapshotRepository
             throw SifException::conflict('Fiscal payload identity does not match invoice metadata');
         }
 
+        $this->assertDuplicatedDocumentFieldsMatchFrozenInvoice($payload, $invoice);
+
         // The canonical fiscal record preserves rectification details inside
         // fiscal_snapshot.invoice.rectification. Project that frozen data to the
         // document renderer only AFTER verifying the stored fiscal hash. Do
@@ -116,6 +118,32 @@ final class InvoiceDocumentSnapshotRepository
             'payload' => $payload,
         ];
     }
+    /**
+     * The ALTA record stores both normalized document data and the original
+     * fiscal input snapshot. An intact hash alone does not guarantee that the
+     * two immutable representations agree. Never choose one silently.
+     */
+    private function assertDuplicatedDocumentFieldsMatchFrozenInvoice(array $payload, array $invoice): void
+    {
+        $frozen = $payload['fiscal_snapshot']['invoice'] ?? null;
+        if (!is_array($frozen)) {
+            throw SifException::conflict('Missing frozen fiscal invoice for document rendering');
+        }
+        if (trim((string) ($frozen['number'] ?? '')) !== trim((string) ($invoice['NUM_VISIBLE'] ?? ''))) {
+            throw SifException::conflict('Frozen invoice number differs from the issued invoice');
+        }
+
+        foreach (['type', 'billing', 'totals', 'lines'] as $field) {
+            if (!array_key_exists($field, $frozen)
+                || !array_key_exists($field, $payload)
+                || $frozen[$field] !== $payload[$field]) {
+                throw SifException::conflict(
+                    'Fiscal snapshot and document payload disagree on ' . $field
+                );
+            }
+        }
+    }
+
     /**
      * Only the immutable record supplies printable values. The relational
      * ledger is consulted to ensure the immutable rectification identity
