@@ -14,7 +14,7 @@ final class Uc007PolicyStatement
         if (!str_contains($sql, 'WHERE URL = ?')) {
             throw new RuntimeException('Expected parameterized URL');
         }
-        preg_match('/\\bLIMIT\\s+(\\d+)/i', $sql, $matches);
+        preg_match('/\bLIMIT\s+(\d+)/i', $sql, $matches);
         $this->limit = (int) ($matches[1] ?? 0);
     }
 
@@ -80,6 +80,6 @@ checkPolicy('empty policy', [''], false);
 checkPolicy('duplicate identical policies', ['ROLE_INVOICE_READ', 'ROLE_INVOICE_READ'], false);
 checkPolicy('duplicate contradictory policies', ['ROLE_INVOICE_READ', 'ROLE_ADMIN'], false);
 
-foreach ($failed as $description) fwrite(STDERR, "[FAIL] $description\\n");
-echo sprintf("UC-007 unique read policy: %d passed, %d failed\\n", $passed, count($failed));
+foreach ($failed as $description) fwrite(STDERR, "[FAIL] $description\n");
+echo sprintf("UC-007 unique read policy: %d passed, %d failed\n", $passed, count($failed));
 exit($failed === [] ? 0 : 1);
