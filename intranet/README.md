@@ -1,9 +1,9 @@
 # Adaptacions de la intranet principal
 
-**Auditoria real Intra DEV:** `motiu_canvi` no figura als fluxos principals de canvi/baixa revisats, però es manté com a legacy mentre es tanca la comprovació. Els SQL greenfield de noves instal·lacions passen a **16 taules**; si DEV ja té 15, aplicar una millora additiva, mai reimportar-lo. [Informe de taules, índexs i FKs](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md).
+**Decisió actual (11/10/2026):** `motiu_canvi` es manté per traçabilitat del motiu de canvi de curs i es prepara el vincle únic amb `course_change_event` del SIF. `model_calendaris` queda exclosa del nou greenfield. **15 taules** per instal·lació nova; les importacions antigues amb la taula obsoleta poden quedar en **16** i no s'han d'esborrar automàticament. [Auditoria i procediment actual](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md).
 
 
-**Model recomanat per INTRANET nova (10/10/2026):** [16 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
+**Model recomanat per INTRANET nova (10/10/2026):** [15 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
 
 
 **Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
