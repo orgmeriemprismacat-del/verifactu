@@ -15,7 +15,8 @@ final class UsocCancellationExecutionService
         private ManualRectificationService $rectifications,
         private ManualRefundService $refunds,
         private OperationalEventRepository $operationalEvents,
-        private EnrollmentCancellationEventRepository $cancellations
+        private EnrollmentCancellationEventRepository $cancellations,
+        private ?UsocCancellationRefundPreflightService $refundPreflight = null
     ) {
     }
 
@@ -97,17 +98,59 @@ final class UsocCancellationExecutionService
 
         $this->validateRequestAgainstPlan($request, $plan);
 
+        // Reconcile AND check both payer-specific source lots before the first
+        // fiscal invoice is issued. The UC-006 transactional writer still
+        // enforces same-invoice provenance at refund time (PR #545).
+        $this->refundPreflight ??= new UsocCancellationRefundPreflightService();
+        $this->refundPreflight->assertReady(
+            $db,
+            $idInsc,
+            [
+                'student' => $this->payerPlan($plan, 'student'),
+                'entity' => $this->payerPlan($plan, 'entity'),
+            ],
+            ['student' => $request['student'], 'entity' => $request['entity']],
+            $this->stableKey($requestId, 'PREFLIGHT', 'FUNDS')
+        );
+
         $payerResults = [];
-        foreach (['student', 'entity'] as $role) {
-            $payerPlan = $this->payerPlan($plan, $role);
-            $payerResults[$role] = $this->executePayer(
-                $db,
-                $requestId,
-                $actorId,
-                $role,
-                $payerPlan,
-                $request[$role]
-            );
+        try {
+            foreach (['student', 'entity'] as $role) {
+                $payerPlan = $this->payerPlan($plan, $role);
+                $payerResults[$role] = $this->executePayer(
+                    $db,
+                    $idInsc,
+                    $requestId,
+                    $actorId,
+                    $role,
+                    $payerPlan,
+                    $request[$role]
+                );
+            }
+        } catch (\Throwable $exception) {
+            // InvoiceService commits each fiscal document in its own transaction.
+            // Never report COMPLETED (or blindly retry) if a later payer fails.
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                try {
+                    $this->executions->markReviewRequired(
+                        $db,
+                        $requestId,
+                        'PAYER_STEP_FAILED_' . strtoupper($role),
+                        [
+                            'completed_payers' => $payerResults,
+                            'failed_role' => $role,
+                        ]
+                    );
+                    $db->commit();
+                } catch (\Throwable $checkpointFailure) {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                    throw $checkpointFailure;
+                }
+            }
+            throw $exception;
         }
 
         $requiresFollowUp = false;
@@ -177,6 +220,7 @@ final class UsocCancellationExecutionService
 
     private function executePayer(
         \PDO $db,
+        int $idInsc,
         string $requestId,
         string $actorId,
         string $role,
@@ -214,6 +258,8 @@ final class UsocCancellationExecutionService
                     'reference' => $decision['refund_reference'],
                     'bank' => $decision['refund_bank'],
                     'notes' => $decision['economic_reason'],
+                    'source_enrollment_id' => $idInsc,
+                    'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
                 ]
             );
         }
