@@ -56,7 +56,7 @@ final class FiscalSnapshotFactory
     {
         $qualified = in_array(
             strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
-            ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
             true
         );
 
