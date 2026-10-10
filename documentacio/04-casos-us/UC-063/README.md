@@ -12,6 +12,7 @@ Aquest directori conté la documentació vigent d'auditoria contrastada estàtic
 6. [06 · Col·lisió DS_ORDER per col·lació CI i proves de regressió](06-collisio-ds-order-collation-2026-10-09.md)
 7. [07 · Evidència validada de 11/11 proves PHP simulades sobre el SHA actual](07-evidencia-runner-11-tests-2026-10-09.md)
 8. [08 · Runner MySQL focalitzat, doble guard i evidència de refusos](08-runner-mysql-guardat-2026-10-09.md)
+9. [09 · CI específica PHP 8.2/8.4, MySQL efímer i asserts 409 sense falsos positius](09-ci-dedicada-i-falsos-positius-2026-10-10.md)
 
 **Revisions pendents abans d'entrega:** fer probes de concurrència MySQL i E2E per canal; confirmar identitats/autorització de les pantalles; reconciliar #227, #240, #211, #267 i verificar paritat preproducció/producció. **Aquesta afirmació s'aplica únicament a PR #286**: no va modificar codi. **PR #293 sí modifica** `sif/src/Service/RedsysPaymentIntentService.php` i fitxers de proves a `sif/tests/`; no toca `original/`, `codi-drive/` ni els adaptadors `web/`. Les modificacions continuen en branca, sense merge ni desplegament acreditat.
 
@@ -36,3 +37,9 @@ La PR #293 també corregeix la reutilització indeguda d'una intenció quan `DS_
 ## Preparació segura per a la validació MySQL
 
 A la mateixa PR s'ha afegit `sif/tests/run-uc063-mysql-races.php`, que apunta als sis tests bàsics de reús, concurrència i col·lació. El runner té comprovació explícita de `SIF_ENV=test`, opt-in `SIF_UC063_ALLOW_RESET=1`, validació `sif_test*` a localhost i bloqueig de la BD. **Sintaxi PHP i dos rebutjos de seguretat comprovats**; no s'ha executat cap consulta MySQL real per manca del driver. Detall i comanda de QA a la [fitxa 08](08-runner-mysql-guardat-2026-10-09.md). **El bloqueig NO-GO de merge continua.**
+
+## CI focalitzada i correcció de qualitat de les proves — 10/10/2026
+
+El workflow [UC-063 offline idempotency regression](../../../.github/workflows/uc063-offline-idempotency.yml) incorpora dos jobs **sense MySQL** (PHP 8.2 i 8.4, lint i 11 proves PDO simulades) i un job **MySQL 8.4 en contenidor efímer**, aïllat i restringit a `sif_test`, per executar els 6 tests de reús/cursa/col·lació. Els asserts dels tests d'integració ja exigeixen el **missatge específic DS_ORDER** en conflictes 409. Els jobs apareixen fallits a GitHub sense passos/logs accessibles: això **no constitueix execució acreditada** de les proves MySQL. Vegeu [09 · evidència i gates](09-ci-dedicada-i-falsos-positius-2026-10-10.md).
+
+**Decisió sense canvis:** PR #293 DRAFT / NO-GO per merge i deploy fins a CI diagnosticada i integració real verificable.
