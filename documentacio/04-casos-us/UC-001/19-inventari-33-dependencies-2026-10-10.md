@@ -53,7 +53,7 @@ S'ha contrastat la llista `REQUIRED_FILES` del gate amb l'arbre de Git als tres 
 ## Decisions per evitar feina repetida i regressions
 
 1. **No copiar els 10 UNCHANGED a `intranet/` només per assolir 33/33.** Són dependències de la distribució completa: `ConnexioIntranet.php`, `Text.php`, `inc/missatgesError.php`, `js/general.js` i els sis CSS. Cal un inventari del *runtime* de cada entorn, no assumir producció equivalent a Git.
-2. **No reemplaçar `intranet/SifInternalApiClient.php`:** blob actual `6c94667ea16cafa7347476fb4d978ec16d4c108a`, diferent de `codi-drive@`56ce9a61d20d6f667bad7fd7fc286db792379cc4`; el client és transversal a diverses UC.
+2. **No reemplaçar `intranet/SifInternalApiClient.php`:** blob actual `6c94667ea16cafa7347476fb4d978ec16d4c108a`, diferent del blob `56ce9a61d20d6f667bad7fd7fc286db792379cc4` conservat a `codi-drive/`; el client és transversal a diverses UC.
 3. **Sessió i permisos:** `inc/comprovarSessio.php` té modificacions reals i les PR #409/#417 continuen com a candidates. `LegacyInvoiceReadContext.php` no té original homònim; el gate #472 exigeix aprovació explícita dels SHA però això no acredita HMAC/IV, sessions ni drets.
 4. **UC-007/080:** `sifFactures.php`, `sifDocument.php`, `SifInternalDocumentClient.php` i modals són contractes compartits: validar HMAC, identitat, lectura/descàrrega, resposta HTTP, CSRF quan pertoqui, i permisos reals abans de migrar.
 5. **Writers:** els dos endpoints `guardarDadesFactura_Factures.php` i `anularFactura_Factures.php` ja estan a `intranet/` com a **HTTP 410**, no com a mutadors. No reinstal·lar els writers de `original/` ni `codi-drive/`.
