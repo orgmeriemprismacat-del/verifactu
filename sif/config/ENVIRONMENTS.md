@@ -45,7 +45,7 @@ Correspondència de publicació des del repositori:
 - **contingut** de `sif/public/` → **contingut** de `htdocs/public/`, sense crear `public/public/`;
 - `sif/public/sif/` → `htdocs/public/sif/` (panell HTTP, no arrel PHP).
 
-El fitxer local `htdocs/public/aeat-check.php` és un diagnòstic temporal de PAY-DEV, no el directori de l'aplicació. Cal comparar abans de sobreescriure fitxers ja desplegats. El certificat, l'INI privat i les evidències no es versionen ni es copien a `public/`.
+El diagnòstic temporal es versiona explícitament a [`sif/tools/aeat-check.php`](../tools/aeat-check.php), però **NO forma part del desplegament automàtic de `sif/public/`**. Per executar-lo cal copiar-lo de manera controlada a `htdocs/public/aeat-check.php`, crear un token nou a `htdocs/private/config/aeat-check.token`, i eliminar-los tots dos després de la prova. L'antic `sif/tools/aeat-web-preflight.example.php` queda com a plantilla històrica, no com a font del desplegament. El fitxer local `htdocs/public/aeat-check.php` és un diagnòstic temporal de PAY-DEV, no el directori de l'aplicació. Cal comparar abans de sobreescriure fitxers ja desplegats. El certificat, l'INI privat i les evidències no es versionen ni es copien a `public/`.
 
 També es conserva la topologia alternativa amb carpeta `sif/` que poden utilitzar altres entorns. Per cada entorn **amb desplegament imbricat**:
 
