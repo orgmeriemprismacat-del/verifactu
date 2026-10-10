@@ -98,6 +98,96 @@ final class UsocLifecycleExecutionRepository
             ?? throw new \RuntimeException('USOC lifecycle execution could not be reloaded');
     }
 
+    /**
+     * Durable compare-and-set claim. A process can crash after a fiscal commit;
+     * therefore a claimed REQUESTED execution must never auto-replay.
+     * No migration: RESULT_JSON is already a nullable JSON column.
+     */
+    public function claimForExecution(\PDO $db, string $requestId): void
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('USOC execution claim requires an active transaction');
+        }
+
+        $result = json_encode([
+            'phase' => 'CLAIMED',
+            'payer_progress' => (object) [],
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        $stmt = $db->prepare(
+            "UPDATE usoc_lifecycle_execution
+             SET RESULT_JSON = ?
+             WHERE REQUEST_ID = ?
+               AND STATE = 'REQUESTED'
+               AND RESULT_JSON IS NULL"
+        );
+        $stmt->execute([$result, $requestId]);
+        if ($stmt->rowCount() !== 1) {
+            throw SifException::conflict(
+                'USOC cancellation is already claimed or has unresolved partial effects; reconcile before retry'
+            );
+        }
+    }
+
+    /**
+     * Records one already-started payer phase in the canonical execution row.
+     * The write is protected by the caller's transaction and cannot modify
+     * COMPLETED or REVIEW_REQUIRED records.
+     */
+    public function checkpointPayer(
+        \PDO $db,
+        string $requestId,
+        string $role,
+        array $progress
+    ): void {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('USOC payer checkpoint requires an active transaction');
+        }
+        if (!in_array($role, ['student', 'entity'], true)) {
+            throw SifException::validation('Unknown USOC payer checkpoint role');
+        }
+
+        $existing = $this->findByRequestId($db, $requestId, true);
+        if ($existing === null || (string) $existing['STATE'] !== 'REQUESTED') {
+            throw SifException::conflict('USOC checkpoint is unavailable for this execution');
+        }
+        $raw = $existing['RESULT_JSON'] ?? null;
+        if (!is_string($raw) || $raw === '') {
+            throw SifException::conflict('USOC execution was not claimed before payer checkpoint');
+        }
+        try {
+            $snapshot = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('USOC execution has malformed checkpoint JSON');
+        }
+        if (!is_array($snapshot)
+            || !in_array(($snapshot['phase'] ?? null), ['CLAIMED', 'EXECUTING'], true)
+        ) {
+            throw SifException::conflict('USOC execution checkpoint is not active');
+        }
+        $snapshot['phase'] = 'EXECUTING';
+        $snapshot['payer_progress'] ??= [];
+        if (!is_array($snapshot['payer_progress'])) {
+            throw SifException::conflict('USOC payer checkpoint contains invalid progress');
+        }
+        $snapshot['payer_progress'][$role] = $progress;
+
+        $updated = $db->prepare(
+            "UPDATE usoc_lifecycle_execution SET RESULT_JSON = ?
+             WHERE REQUEST_ID = ? AND STATE = 'REQUESTED'"
+        );
+        $updated->execute([
+            json_encode(
+                $snapshot,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            ),
+            $requestId,
+        ]);
+        if ($updated->rowCount() !== 1) {
+            throw SifException::conflict('USOC payer checkpoint was not persisted');
+        }
+    }
+
     public function complete(
         \PDO $db,
         string $requestId,
