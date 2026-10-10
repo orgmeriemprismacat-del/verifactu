@@ -34,6 +34,7 @@ final class MoneyTrailCoveragePolicy
 
         $allocated = 0;
         $attributed = 0;
+        $giftValueApplied = 0;
         $issues = [];
         $allocationPerInvoice = [];
         $fundPerInvoice = [];
@@ -58,7 +59,20 @@ final class MoneyTrailCoveragePolicy
             ) {
                 throw SifException::validation('Foreign fund movement in money trail');
             }
-            if (strtoupper(trim((string) ($movement['MOVEMENT_TYPE'] ?? ''))) !== $expectedMovement) {
+            $actualMovement = strtoupper(trim((string) ($movement['MOVEMENT_TYPE'] ?? '')));
+            if ($actualMovement !== $expectedMovement) {
+                // UC-018 redeems a purchased gift by attributing its original
+                // CHARGE UUID to a beneficiary via COMPENSATION_ALLOCATION.
+                // This is NOT a second bank payment. The entitlement, holder
+                // and source operation must be checked by a specialized reader.
+                $giftKey = (string) ($movement['IDEMPOTENCY_KEY'] ?? '');
+                if ($type === 'CHARGE'
+                    && $actualMovement === 'COMPENSATION_ALLOCATION'
+                    && str_starts_with($giftKey, 'FUND|GIFT|ENTITLEMENT:')
+                ) {
+                    $giftValueApplied += $this->cents($movement['IMPORT'] ?? null);
+                    continue;
+                }
                 $issues[] = 'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT';
                 continue;
             }
@@ -84,7 +98,10 @@ final class MoneyTrailCoveragePolicy
             }
         }
         foreach ($allocationPerInvoice as $invoice => $invoiceAmount) {
-            if (($fundPerInvoice[$invoice] ?? 0) !== $invoiceAmount) {
+            $giftOnly = $type === 'CHARGE'
+                && $attributed === 0
+                && $giftValueApplied === $amount;
+            if (!$giftOnly && ($fundPerInvoice[$invoice] ?? 0) !== $invoiceAmount) {
                 $issues[] = 'INVOICE_FUND_ALLOCATION_MISMATCH';
             }
         }
@@ -92,12 +109,22 @@ final class MoneyTrailCoveragePolicy
         if ($allocated !== $amount) {
             $issues[] = 'PAYMENT_ALLOCATION_MISMATCH';
         }
+        if ($giftValueApplied > 0) {
+            // Name/type/amount and the idempotency prefix alone never prove
+            // ownership of the gift or that it was validly consumed.
+            $issues[] = 'GIFT_ENTITLEMENT_ORIGIN_REQUIRES_VERIFICATION';
+        }
         if ($attributed !== $amount) {
-            $issues[] = $type === 'REFUND'
-                ? 'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT'
-                : ($type === 'COMPENSATION'
-                    ? 'COMPENSATION_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION'
-                    : 'CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION');
+            $giftOnly = $type === 'CHARGE'
+                && $attributed === 0
+                && $giftValueApplied === $amount;
+            if (!$giftOnly) {
+                $issues[] = $type === 'REFUND'
+                    ? 'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT'
+                    : ($type === 'COMPENSATION'
+                        ? 'COMPENSATION_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION'
+                        : 'CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION');
+            }
         }
         if ($state !== 'CONFIRMED') {
             $issues[] = 'PAYMENT_NOT_CONFIRMED_IN_SIF';
@@ -113,6 +140,7 @@ final class MoneyTrailCoveragePolicy
             'amount' => $this->amount($amount),
             'allocated_to_invoices' => $this->amount($allocated),
             'attributed_to_enrollment_ledger' => $this->amount($attributed),
+            'gift_value_applied_to_enrollment_unverified' => $this->amount($giftValueApplied),
             'external_provider_confirmation_verified' => false,
             'issues' => array_values(array_unique($issues)),
             'classification' => $issues === [] ? 'DIRECT_LEDGER_MATCH_ONLY' : 'REVIEW_REQUIRED',
