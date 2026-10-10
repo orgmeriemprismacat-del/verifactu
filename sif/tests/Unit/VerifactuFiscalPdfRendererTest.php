@@ -83,6 +83,14 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Quota IVA:', $pdf->html);
         Assert::stringContainsString('Exempció:', $pdf->html);
         Assert::stringContainsString('Desglossament fiscal per règim i tipus:', $pdf->html);
+        Assert::stringContainsString('Adreça fiscal emissor:', $pdf->html);
+        Assert::stringContainsString('Carrer de Prova 12', $pdf->html);
+        $missingIssuerAddress = $this->withFrozenAeat($invoiceSnapshot);
+        unset($missingIssuerAddress['payload']['fiscal_snapshot']['issuer']['address']);
+        Assert::throws(SifException::class, function () use ($renderer, $missingIssuerAddress): void {
+            $renderer->render($missingIssuerAddress, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
         $missingHeaderReason = $this->withFrozenAeat($invoiceSnapshot);
         unset($missingHeaderReason['payload']['totals']['exemption_reason']);
         $renderer->render($missingHeaderReason, ['DOCUMENT_TYPE' => 'PDF']);
@@ -571,6 +579,11 @@ final class VerifactuFiscalPdfRendererTest
 
         $snapshot['payload']['fiscal_snapshot']['issuer']['nif'] = 'G00000000';
         $snapshot['payload']['fiscal_snapshot']['issuer']['name'] = 'Associacio PrisMa';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['address'] = 'Carrer de Prova 12';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['postal_code'] = '08001';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['city'] = 'Barcelona';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['province'] = 'Barcelona';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['country'] = 'ES';
         $snapshot['payload']['aeat']['record'] = array_replace_recursive(
             $record,
             $snapshot['payload']['aeat']['record'] ?? []
