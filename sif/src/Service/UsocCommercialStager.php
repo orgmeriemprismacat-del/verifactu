@@ -419,6 +419,23 @@ final class UsocCommercialStager
             return (string) $existing['UUID_LINE'];
         }
 
+        $taxRegime = strtoupper(trim((string) ($invoiceLine['iva_regim'] ?? '')));
+        $taxRate = (string) ($invoiceLine['iva_pct'] ?? '');
+        $taxAmount = (string) ($invoiceLine['iva_import'] ?? '');
+        $exemptionReason = strtoupper(trim((string) ($invoiceLine['exemption_reason'] ?? '')));
+
+        if ($taxRegime !== 'EXEMPT'
+            || $exemptionReason !== 'E1'
+            || !is_numeric($taxRate)
+            || !is_numeric($taxAmount)
+            || abs((float) $taxRate) > 0.0001
+            || abs((float) $taxAmount) > 0.0001
+        ) {
+            throw SifException::validation(
+                'USOC training commercial line must carry explicit EXEMPT/E1 zero-VAT classification'
+            );
+        }
+
         $uuidLine = $this->uuids->generate();
         $this->lines->insert($db, [
             'uuid_line' => $uuidLine,
@@ -436,12 +453,10 @@ final class UsocCommercialStager
             'gross_amount' => $gross,
             'discount_amount' => $discount,
             'net_amount' => $net,
-            'tax_regime' => strtoupper(trim((string) ($invoiceLine['iva_regim'] ?? ''))),
-            'tax_rate' => (string) ($invoiceLine['iva_pct'] ?? '0.00'),
-            'tax_amount' => (string) ($invoiceLine['iva_import'] ?? '0.00'),
-            'exemption_reason' => strtoupper(
-                trim((string) ($invoiceLine['exemption_reason'] ?? ''))
-            ),
+            'tax_regime' => $taxRegime,
+            'tax_rate' => number_format((float) $taxRate, 2, '.', ''),
+            'tax_amount' => number_format((float) $taxAmount, 2, '.', ''),
+            'exemption_reason' => $exemptionReason,
             'price_rule_version' => (string) $context['price_rule_version'],
             'snapshot_json' => $this->json([
                 'source_type' => 'INSCRIPCIO',
