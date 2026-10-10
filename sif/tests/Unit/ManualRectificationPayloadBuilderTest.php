@@ -2,6 +2,9 @@
 
 namespace Prisma\Sif\Tests\Unit;
 
+use Prisma\Sif\Aeat\FiscalMapper;
+use Prisma\Sif\Aeat\RecordFactory;
+use Prisma\Sif\Aeat\XmlCodec;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
@@ -252,6 +255,122 @@ final class ManualRectificationPayloadBuilderTest
                 ],
             ]);
         }, 422);
+    }
+
+
+    public function testRejectsForeignImmutableOriginalAeatIdentity(): void
+    {
+        $original = $this->officialOriginal();
+        $original['record']['IDFactura']['NumSerieFactura'] = 'A2026/999999';
+
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '100.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+
+        $original = $this->officialOriginal();
+        $original['record']['IDFactura']['FechaExpedicionFactura'] = '02-10-2026';
+
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '100.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+    }
+
+    public function testRejectsSubstitutionWhenStoredAmountsDisagreeWithImmutableAeatAlta(): void
+    {
+        $invoice = $this->invoice(['BASE_IMPOSABLE' => '100.00']);
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $invoice,
+                ['amount' => '110.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $this->officialOriginal()
+            ), 422);
+
+        $original = $this->officialOriginal();
+        $original['record']['Desglose']['DetalleDesglose'] = [];
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => '110.00', 'reason' => 'ERROR_IMPORT', 'mode' => 'SUBSTITUCIO'],
+                $original
+            ), 422);
+    }
+
+    public function testManualRectificationFlowsThroughOfficialAeatMapperAndXmlForIAndS(): void
+    {
+        foreach ([
+            ['DIFERENCIES', '-40.00', 'I'],
+            ['SUBSTITUCIO', '100.00', 'S'],
+        ] as [$mode, $amount, $officialMode]) {
+            $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice(
+                $this->invoice(),
+                ['amount' => $amount, 'reason' => 'ERROR_IMPORT', 'mode' => $mode, 'type' => 'R4'],
+                $this->officialOriginal()
+            );
+            (new InvoicePayloadValidator())->validate($payload);
+
+            $mapped = (new FiscalMapper())->map([
+                'version' => 1,
+                'invoice' => [
+                    'number' => 'R2026/000099',
+                    'type' => $payload['type'],
+                    'issued_at' => '2026-10-10T18:00:00+02:00',
+                    'operation_date' => '2026-10-01',
+                    'description' => $payload['operation_description'],
+                    'billing' => $payload['billing'],
+                    'totals' => $payload['totals'],
+                    'lines' => $payload['lines'],
+                    'rectification' => $payload['rectification'],
+                    'source_channel' => 'INTRANET',
+                    'source_type' => 'RECTIFICATIVA',
+                ],
+                'issuer' => ['name' => 'Associacio PrisMa', 'nif' => '89890001K'],
+                'system' => [
+                    'producer_name' => 'Associacio PrisMa',
+                    'producer_nif' => '89890001K',
+                    'name' => 'SIF PrisMa TEST',
+                    'id' => 'PM',
+                    'version' => 'test',
+                    'installation_id' => 'LOCAL-TEST',
+                ],
+            ]);
+
+            $fields = $mapped['aeat_fields'];
+            Assert::same('R4', $fields['TipoFactura']);
+            Assert::same($officialMode, $fields['TipoRectificativa']);
+            Assert::same(
+                'A2026/000001',
+                $fields['FacturasRectificadas']['IDFacturaRectificada'][0]['NumSerieFactura']
+            );
+            Assert::same($amount, $fields['ImporteTotal']);
+            Assert::same($amount, $fields['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']);
+            Assert::same('E1', $fields['Desglose']['DetalleDesglose'][0]['OperacionExenta']);
+
+            if ($officialMode === 'S') {
+                Assert::same('120.00', $fields['ImporteRectificacion']['BaseRectificada']);
+                Assert::same('0.00', $fields['ImporteRectificacion']['CuotaRectificada']);
+            } else {
+                Assert::same(false, array_key_exists('ImporteRectificacion', $fields));
+            }
+
+            $record = (new RecordFactory())->freeze(
+                'RegistroAlta',
+                $mapped['aeat_header'],
+                $fields,
+                null,
+                new \DateTimeImmutable('2026-10-10T18:00:00+02:00')
+            );
+            $xml = (new XmlCodec())->request($record);
+            Assert::stringContainsString(
+                '<sf:TipoRectificativa>' . $officialMode . '</sf:TipoRectificativa>',
+                $xml
+            );
+        }
     }
 
     private function invoice(array $overrides = []): array
