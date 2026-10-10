@@ -5,7 +5,7 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 ## Ús sense SSH
 
 1. Desplegar els fitxers del SIF per FTP.
-2. Crear per FTP `sif/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters.
+2. Crear per FTP `sif/private/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters.
 3. Obrir per HTTPS `maintenance/verifactu-document-runtime.php` sota el document root del SIF.
 4. Introduir el token i executar.
 5. Guardar la sortida JSON del resultat com a evidència.
@@ -18,8 +18,8 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 - UTF-8 + percent-encoding RFC3986;
 - correcció d'errors M;
 - mida QR dins 30–40 mm;
-- generació PNG QR real;
-- decodificació exacta del payload;
+- generació PNG QR real amb encoder PHP inclòs al repositori, sense `qrencode` obligatori;
+- decodificació exacta del payload amb `zbarimg` si existeix o amb `jsQR` local al navegador;
 - generació PDF real;
 - storage documental fora del document root HTTP;
 - escriptura, relectura i SHA-256 coincidents;
