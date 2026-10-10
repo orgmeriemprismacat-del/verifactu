@@ -41,7 +41,7 @@ final class VerifactuFiscalPdfRendererTest
             35
         );
 
-        $result = $renderer->render([
+        $result = $renderer->render($this->withFrozenAeat([
             'invoice' => [
                 'type' => 'F1',
                 'num_visible' => 'A-2026-0001',
@@ -69,7 +69,7 @@ final class VerifactuFiscalPdfRendererTest
                     'total' => '120.00',
                 ]],
             ],
-        ], ['DOCUMENT_TYPE' => 'PDF']);
+        ]), ['DOCUMENT_TYPE' => 'PDF']);
 
         Assert::same('pdf', $result['extension']);
         Assert::same('M', $qr->level);
@@ -163,6 +163,7 @@ final class VerifactuFiscalPdfRendererTest
             ],
         ];
 
+        $snapshot = $this->withFrozenAeat($snapshot);
         $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::same('pdf', $result['extension']);
         Assert::stringContainsString('Factura rectificativa R-2026-0001', $pdf->html);
@@ -184,6 +185,10 @@ final class VerifactuFiscalPdfRendererTest
         $snapshot['payload']['totals']['iva_import'] = '-10.50';
         $snapshot['payload']['lines'][0]['taxable_base'] = '-50.00';
         $snapshot['payload']['lines'][0]['iva_import'] = '-10.50';
+        $snapshot['payload']['aeat']['record']['ImporteTotal'] = '-60.50';
+        $snapshot['payload']['aeat']['record']['CuotaTotal'] = '-10.50';
+        $snapshot['payload']['aeat']['record']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto'] = '-50.00';
+        $snapshot['payload']['aeat']['record']['Desglose']['DetalleDesglose'][0]['CuotaRepercutida'] = '-10.50';
         $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::stringContainsString('Per diferències (I)', $pdf->html);
         Assert::stringContainsString('-50.00', $pdf->html);
@@ -256,6 +261,7 @@ final class VerifactuFiscalPdfRendererTest
             ],
         ];
 
+        $snapshot = $this->withFrozenAeat($snapshot);
         Assert::throws(SifException::class, function () use ($renderer, $snapshot): void {
             $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         }, 409);
@@ -334,6 +340,50 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Tipus IVA: 21.00 %', $pdf->html);
         Assert::stringContainsString('Quota IVA: 10.00', $pdf->html);
         Assert::stringContainsString('Tipus IVA: 10.00 %', $pdf->html);
+    }
+
+
+    private function withFrozenAeat(array $snapshot): array
+    {
+        $invoice = $snapshot['invoice'];
+        $payload = $snapshot['payload'];
+        $fiscalDay = substr((string) $invoice['issued_at'], 0, 10);
+        $parts = explode('-', $fiscalDay);
+        $details = [];
+        foreach ($payload['lines'] as $line) {
+            $detail = [
+                'Impuesto' => '01',
+                'ClaveRegimen' => '01',
+                'BaseImponibleOimporteNoSujeto' => (string) $line['taxable_base'],
+            ];
+            if (strtoupper((string) ($line['iva_regim'] ?? '')) === 'EXEMPT') {
+                $detail['OperacionExenta'] = (string) $line['exemption_reason'];
+            } else {
+                $detail['CalificacionOperacion'] = 'S1';
+                $detail['TipoImpositivo'] = (string) $line['iva_pct'];
+                $detail['CuotaRepercutida'] = (string) $line['iva_import'];
+            }
+            $details[] = $detail;
+        }
+        $record = [
+            'IDFactura' => [
+                'IDEmisorFactura' => 'G00000000',
+                'NumSerieFactura' => (string) $invoice['num_visible'],
+                'FechaExpedicionFactura' => "{$parts[2]}-{$parts[1]}-{$parts[0]}",
+            ],
+            'TipoFactura' => (string) $invoice['type'],
+            'ImporteTotal' => (string) $payload['totals']['total'],
+            'CuotaTotal' => (string) $payload['totals']['iva_import'],
+            'Desglose' => ['DetalleDesglose' => $details],
+        ];
+
+        $snapshot['payload']['fiscal_snapshot']['issuer']['nif'] = 'G00000000';
+        $snapshot['payload']['aeat']['record'] = array_replace_recursive(
+            $record,
+            $snapshot['payload']['aeat']['record'] ?? []
+        );
+
+        return $snapshot;
     }
 
 
