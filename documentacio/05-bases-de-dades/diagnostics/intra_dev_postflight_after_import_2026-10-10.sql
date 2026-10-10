@@ -1,13 +1,13 @@
 -- PrisMa — POST-FLIGHT de intra_dev després d'importar schema-next.
--- EXCLUSIVAMENT SELECT. Esperem 17 taules InnoDB i els noms exactes.
+-- EXCLUSIVAMENT SELECT. Esperem 15 taules InnoDB i els noms exactes.
 USE `intra_dev`;
 SELECT DATABASE() AS selected_database,@@version AS mysql_version;
-SELECT COUNT(*) AS actual_tables, 17 AS expected_tables,
+SELECT COUNT(*) AS actual_tables, 15 AS expected_tables,
        COALESCE(SUM(ENGINE='InnoDB'),0) AS innodb_tables,
        COALESCE(SUM(ENGINE<>'InnoDB'),0) AS non_innodb_tables,
        COALESCE(SUM(TABLE_COLLATION NOT LIKE 'utf8mb4_%'),0) AS non_utf8mb4_default_collations,
-       CASE WHEN COUNT(*)=17
-                   AND COALESCE(SUM(ENGINE='InnoDB'),0)=17
+       CASE WHEN COUNT(*)=15
+                   AND COALESCE(SUM(ENGINE='InnoDB'),0)=15
                    AND COALESCE(SUM(TABLE_COLLATION NOT LIKE 'utf8mb4_%'),0)=0
             THEN 'TABLE_ENGINE_COLLATION_PASS' ELSE 'STOP_OR_REVIEW' END AS result
 FROM information_schema.TABLES
@@ -16,8 +16,6 @@ WHERE TABLE_SCHEMA='intra_dev' AND TABLE_TYPE='BASE TABLE';
 -- Esperem CAP resultat: totes les taules del manifest existeixen.
 WITH expected AS (
 SELECT 'apartats' AS table_name
-UNION ALL SELECT 'apartats_'
-UNION ALL SELECT 'calendari_moduls'
 UNION ALL SELECT 'codis_errors_intranet'
 UNION ALL SELECT 'entitats'
 UNION ALL SELECT 'entitats_resp'
@@ -43,8 +41,6 @@ ORDER BY e.table_name;
 -- Esperem CAP resultat: cap taula extra aliena al manifest.
 WITH expected AS (
 SELECT 'apartats' AS table_name
-UNION ALL SELECT 'apartats_'
-UNION ALL SELECT 'calendari_moduls'
 UNION ALL SELECT 'codis_errors_intranet'
 UNION ALL SELECT 'entitats'
 UNION ALL SELECT 'entitats_resp'
