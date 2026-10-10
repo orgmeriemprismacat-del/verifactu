@@ -106,7 +106,7 @@ El registre de rectificativa fiscal que pugui correspondre per A/B/C és una **q
 
 ## 6.2. Verificació recursiva: de la devolució al cobrament inicial
 
-El lot afegeix `MoneyTrailGraphPolicy` i `MoneyTrailGraphPolicyTest` amb **8 proves noves** (a més de les 12 de `MoneyTrailCoveragePolicyTest`). El runner pur executa les 20 proves, però no s'ha pogut acreditar encara cap sortida d'execució del checkout actual.
+El lot afegeix `MoneyTrailGraphPolicy` i `MoneyTrailGraphPolicyTest` amb **12 proves** (a més de les 13 de `MoneyTrailCoveragePolicyTest`). El runner pur executa les 25 proves, però no s'ha pogut acreditar encara cap sortida d'execució del checkout actual.
 
 **El comprovador de graf verifica**:
 - que cada `INTERNAL_TRANSFER`, `REFUND_EXIT`, `CREDIT_CREATE`, `NON_RETURN_EXIT` estigui cobert per arestes `CONSUMES` amb suma exacta de cèntims;
@@ -115,6 +115,8 @@ El lot afegeix `MoneyTrailGraphPolicy` i `MoneyTrailGraphPolicyTest` amb **8 pro
 - que una `REVERSAL` no dupliqui el consum del moviment revertit;
 - que els `REFUND_EXIT` remuntin a fonts `EXTERNAL_ALLOCATION`, i assenyalin `REFUND_CONSUMES_OTHER_INVOICE_FUNDS` quan l'origen facturat és diferent;
 - que els traspassos A→B→C es segueixin recursivament fins al lot original, amb casos que requereixen **autorització comercial** encara que la conservació aritmètica sigui perfecta.
+
+Els vectors addicionals inclouen reversions falses (imports alterats, referència inexistent o intent de revertir un cobrament físic), consum de múltiples cobraments del mateix pagador sense prova de titularitat individual, i doble atribució d'un sol CHARGE a curs i regal.
 
 **NO verifica encara:** la identitat bancària del titular, l'autorització legítima d'una reassignació A→B entre factures, les evidències de Redsys o transferència, o que un crèdit/regal hagi estat vàlidament creat i atribuït. El resultat favorable de comprovació de graf és **`GRAPH_AMOUNTS_ONLY`**, mai `PAYMENT_VERIFIED` ni GO.
 
