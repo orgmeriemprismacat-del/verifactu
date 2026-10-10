@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 
@@ -28,6 +29,12 @@ final class UsocCaseReconciler
         $studentInvoice = $this->invoiceState($db, (string) $case['UUID_STUDENT_INVOICE']);
         $studentStatus = $studentInvoice['status'];
         $entityUuid = trim((string) ($case['UUID_ENTITY_INVOICE'] ?? ''));
+        // Validate the student side even when the entity invoice has not yet
+        // been issued; a paid state alone does not prove the frozen amount.
+        $studentAmountMatches = $this->sameMoney(
+            $studentInvoice['total'],
+            (string) $case['STUDENT_AMOUNT']
+        );
 
         if ($entityUuid === '') {
             return $this->cases->updateReconciliation(
@@ -36,7 +43,9 @@ final class UsocCaseReconciler
                 $idpag,
                 $studentStatus,
                 'PENDING',
-                $studentStatus === 'PAID' ? 'PENDING_ENTITY_INVOICE' : 'REVIEW_REQUIRED'
+                $studentStatus === 'PAID' && $studentAmountMatches
+                    ? 'PENDING_ENTITY_INVOICE'
+                    : 'REVIEW_REQUIRED'
             );
         }
 
@@ -44,7 +53,7 @@ final class UsocCaseReconciler
         $entityStatus = $entityInvoice['status'];
 
         if (
-            !$this->sameMoney($studentInvoice['total'], (string) $case['STUDENT_AMOUNT'])
+            !$studentAmountMatches
             || !$this->sameMoney($entityInvoice['total'], (string) $case['ENTITY_AMOUNT'])
         ) {
             return $this->cases->updateReconciliation(
@@ -85,13 +94,28 @@ final class UsocCaseReconciler
 
         return [
             'status' => strtoupper(trim((string) $row['ESTAT_COBRAMENT'])),
-            'total' => number_format((float) $row['TOTAL'], 2, '.', ''),
+            'total' => $this->money($row['TOTAL']),
         ];
     }
 
     private function sameMoney(string $left, string $right): bool
     {
-        return number_format((float) $left, 2, '.', '') === number_format((float) $right, 2, '.', '');
+        try {
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    private function money(mixed $value): string
+    {
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::conflict(
+                'Invalid invoice amount while reconciling USOC financing case'
+            );
+        }
     }
 
     private function caseStatus(string $studentStatus, string $entityStatus): string

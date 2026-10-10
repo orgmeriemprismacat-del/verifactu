@@ -139,4 +139,78 @@ final class UsocCaseReconcilerTest
         Assert::same('PENDING', $result['STUDENT_PAYMENT_STATUS']);
         Assert::same('PENDING', $result['ENTITY_PAYMENT_STATUS']);
     }
+
+    public function testPaidStudentAmountMismatchBeforeEntityInvoiceRequiresReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoices = IssueInvoiceTest::serviceFor($db);
+        $student = $invoices->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:982|ORDER:ORDERUSOC982',
+            'source_channel' => 'REDSYS',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 882,
+                'idpag' => 982,
+                'ds_order' => 'ORDERUSOC982',
+                'visible_alumne' => 1,
+            ]],
+        ]));
+
+        $db->prepare('UPDATE factura SET ESTAT_COBRAMENT = \'PAID\' WHERE UUID_FACTURA = ?')
+            ->execute([$student['uuid_factura']]);
+
+        $cases = new UsocFinancingCaseRepository(new UuidGenerator());
+        $cases->recordStudentInvoice(
+            $db,
+            882,
+            982,
+            $student['uuid_factura'],
+            '119.99', // Invoice total is 120.00; frozen snapshot differs by one cent.
+            '25.00',
+            'ORDERUSOC982'
+        );
+
+        $result = (new UsocCaseReconciler($cases))->reconcile($db, 882, 982);
+
+        Assert::same('PAID', $result['STUDENT_PAYMENT_STATUS']);
+        Assert::same('PENDING', $result['ENTITY_PAYMENT_STATUS']);
+        Assert::same('REVIEW_REQUIRED', $result['STATUS']);
+    }
+
+    public function testPaidStudentCorrectAmountCanWaitForEntityInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoices = IssueInvoiceTest::serviceFor($db);
+        $student = $invoices->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'REDSYS|USOC_ALUMNE|IDPAG:983|ORDER:ORDERUSOC983',
+            'source_channel' => 'REDSYS',
+            'relations' => [[
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => 883,
+                'idpag' => 983,
+                'ds_order' => 'ORDERUSOC983',
+                'visible_alumne' => 1,
+            ]],
+        ]));
+
+        $db->prepare('UPDATE factura SET ESTAT_COBRAMENT = \'PAID\' WHERE UUID_FACTURA = ?')
+            ->execute([$student['uuid_factura']]);
+
+        $cases = new UsocFinancingCaseRepository(new UuidGenerator());
+        $cases->recordStudentInvoice(
+            $db,
+            883,
+            983,
+            $student['uuid_factura'],
+            '120.00',
+            '25.00',
+            'ORDERUSOC983'
+        );
+
+        $result = (new UsocCaseReconciler($cases))->reconcile($db, 883, 983);
+
+        Assert::same('PAID', $result['STUDENT_PAYMENT_STATUS']);
+        Assert::same('PENDING', $result['ENTITY_PAYMENT_STATUS']);
+        Assert::same('PENDING_ENTITY_INVOICE', $result['STATUS']);
+    }
 }
