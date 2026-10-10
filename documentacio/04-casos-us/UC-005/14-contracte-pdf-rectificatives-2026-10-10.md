@@ -52,3 +52,9 @@ L'actual prova `ManualRectificationAeatMappingTest::testSubstitutionIncludesAmou
 - Proves de múltiples tipus de gravamen i rectificatives multi-factura, inclosa comparació amb XML AEAT.
 - `SIF_ENV=test` i BD exclusiva `sif_test` en executar `sif/tests/run-tests.php`: aquest runner trunca dades de prova i **no** s'ha d'executar sobre DEV, PRE ni PROD.
 - No integrar simultàniament amb PR #517 (worker PDF) ni PR #518 (arquitectura documental) sense fer el contrast de fitxers i regressions.
+
+### Nota de regressió: múltiples tipus d'IVA
+
+El PDF ja no presenta `iva_pct` de la capçalera com si fos el tipus únic aplicable a totes les línies. En lloc d'això, el desglossament fiscal immutable agrupa els imports per tipus (p. ex., 21% i 10%) i comprova base/quota totals en cèntims. S'ha incorporat el test `testShowsSeparate21And10PercentTaxGroups` i un altre que exigeix rebutjar una quota de línies inconsistent amb el total. Tests preparats, encara no executats en el runtime PHP real.
+
+**Atenció:** el camp global `IVA_REGIM` encara s'ha de validar si en un futur hi ha factures mixtes amb exempcions i operacions subjectes simultànies. Aquesta PR no dona per coberts automàticament tots els desglossaments complexos; el criteri final d'agrupació s'ha de contrastar amb el model AEAT i el reglament de facturació.
