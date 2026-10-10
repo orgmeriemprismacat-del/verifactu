@@ -21,8 +21,23 @@ function reply(int $status, array $body): void
 
 $secure = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
     || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
-if (!$secure || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+if (!$secure) {
     reply(404, ['ok' => false, 'error' => 'NOT_FOUND']);
+    return;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    header('Content-Type: text/html; charset=utf-8');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    echo '<!doctype html><html lang="ca"><meta charset="utf-8"><title>Preflight AEAT DEV</title>';
+    echo '<body><h1>Validació del certificat AEAT (DEV)</h1>';
+    echo '<p>Aquesta prova no envia dades a l\'AEAT.</p>';
+    echo '<form method="post" autocomplete="off"><label>Token temporal ';
+    echo '<input name="token" type="password" minlength="32" required autocomplete="off"></label>';
+    echo '<button type="submit">Executar diagnòstic</button></form></body></html>';
+    return;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    reply(405, ['ok' => false, 'error' => 'METHOD_NOT_ALLOWED']);
     return;
 }
 
