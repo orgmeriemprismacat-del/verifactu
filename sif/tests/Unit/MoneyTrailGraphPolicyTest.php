@@ -127,6 +127,60 @@ final class MoneyTrailGraphPolicyTest
         Assert::same([], $result['issues']);
     }
 
+    public function testInvalidReversalCannotFreePreviouslySpentMoney(): void
+    {
+        $nodes = [
+            $this->node(1, 'origin', 'EXTERNAL_ALLOCATION', '100.00', null, 10, 'invoice-a', 'pay-a'),
+            $this->node(2, 'transfer', 'INTERNAL_TRANSFER', '40.00', 10, 11),
+            // The reversal amount is WRONG: do not subtract transfer usage.
+            $this->node(3, 'invalid-reversal', 'REVERSAL', '20.00', null, null, null, null, 'transfer'),
+            $this->node(4, 'refund', 'REFUND_EXIT', '100.00', 10, null, 'invoice-a', 'refund-a'),
+        ];
+        $result = (new MoneyTrailGraphPolicy())->inspect($nodes, [
+            $this->link('transfer', 'origin', '40.00'),
+            $this->link('refund', 'origin', '100.00'),
+        ]);
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+        Assert::same(true, in_array('REVERSAL_AMOUNT_OR_CURRENCY_MISMATCH', $result['issues'], true));
+        Assert::same(true, in_array('SOURCE_OVERCONSUMED', $result['issues'], true));
+    }
+
+    public function testNonexistentReversalTargetIsReported(): void
+    {
+        $nodes = [
+            $this->node(1, 'origin', 'EXTERNAL_ALLOCATION', '100.00', null, 10, 'invoice-a', 'pay-a'),
+            $this->node(2, 'reversal', 'REVERSAL', '10.00', null, null, null, null, 'unknown'),
+        ];
+        $result = (new MoneyTrailGraphPolicy())->inspect($nodes, []);
+        Assert::same(['REVERSAL_TARGET_NOT_FOUND'], $result['issues']);
+    }
+
+    public function testReversalCannotInvalidateAnOriginalBankAllocation(): void
+    {
+        $nodes = [
+            $this->node(1, 'origin', 'EXTERNAL_ALLOCATION', '100.00', null, 10, 'invoice-a', 'pay-a'),
+            $this->node(2, 'reversal', 'REVERSAL', '100.00', null, null, null, null, 'origin'),
+        ];
+        $result = (new MoneyTrailGraphPolicy())->inspect($nodes, []);
+        Assert::same(['REVERSAL_INVALID_TARGET_TYPE'], $result['issues']);
+    }
+
+    public function testRefundFromMixedSourceLotsRequiresExplicitPayerEvidence(): void
+    {
+        $nodes = [
+            $this->node(1, 'p1', 'EXTERNAL_ALLOCATION', '80.00', null, 880, 'invoice-a', 'pay-1'),
+            $this->node(2, 'p2', 'EXTERNAL_ALLOCATION', '20.00', null, 880, 'invoice-a', 'pay-2'),
+            $this->node(3, 'refund', 'REFUND_EXIT', '50.00', 880, null, 'invoice-a', 'refund-a'),
+        ];
+        $result = (new MoneyTrailGraphPolicy())->inspect($nodes, [
+            $this->link('refund', 'p1', '30.00'),
+            $this->link('refund', 'p2', '20.00'),
+        ]);
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+        Assert::same(['REFUND_MULTI_ROOT_LOT_OWNER_REQUIRES_PROOF'], $result['issues']);
+        Assert::same(['p1', 'p2'], $result['refund_source_movement_uuids']['refund']);
+    }
+
     private function node(
         int $id,
         string $uuid,
