@@ -1,5 +1,8 @@
 # Adaptacions de la intranet principal
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Noms de les bases de dades i separació d'entorns](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen una BD TEST independent confirmada**. La nomenclatura no acredita connexions ni migracions desplegades.
+
 **ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
 
 Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
