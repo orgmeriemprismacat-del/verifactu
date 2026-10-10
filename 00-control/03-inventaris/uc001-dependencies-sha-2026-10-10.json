@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main_sha": "86696cb30d967258df812632eb2bd8822fa1f126",
+  "gate_blob_sha": "98a6e8d6e3940b11dd68a00456aac4e217fb49f6",
+  "tree_sha": "86696cb30d967258df812632eb2bd8822fa1f126",
+  "verified_date": "2026-10-10",
+  "scope": "GIT_STATIC_NOT_PRODUCTION",
+  "required_count": 33,
+  "optional_uc005": [
+    "SifRectificationAccess.php",
+    "ajax/alumnes/sifRectificarFactura.php"
+  ],
+  "counts": {
+    "PRESENT": 9,
+    "UNCHANGED": 10,
+    "MODIFIED": 10,
+    "NEW": 4,
+    "MISSING_SOURCE": 0
+  },
+  "files": [
+    {
+      "path": "LegacyInvoiceReadContext.php",
+      "state": "NEW",
+      "sha_intranet": null,
+      "sha_original": null,
+      "sha_codi_drive": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "LegacyInvoiceReadAuthorization.php",
+      "state": "PRESENT",
+      "sha_intranet": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97",
+      "sha_original": null,
+      "sha_codi_drive": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97",
+      "decision": "REUSE"
+    },
+    {
+      "path": "LegacyInvoiceMutationAuthorization.php",
+      "state": "PRESENT",
+      "sha_intranet": "214e56495463059d426261cc20d1877fa2601944",
+      "sha_original": null,
+      "sha_codi_drive": "ecaa201f0c55ee776ac048afac13f330ea6d3799",
+      "decision": "REUSE"
+    },
+    {
+      "path": "SifAuthenticatedActor.php",
+      "state": "PRESENT",
+      "sha_intranet": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "sha_original": null,
+      "sha_codi_drive": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "decision": "REUSE"
+    },
+    {
+      "path": "SifInternalApiClient.php",
+      "state": "PRESENT",
+      "sha_intranet": "6c94667ea16cafa7347476fb4d978ec16d4c108a",
+      "sha_original": null,
+      "sha_codi_drive": "56ce9a61d20d6f667bad7fd7fc286db792379cc4",
+      "decision": "REUSE"
+    },
+    {
+      "path": "SifInternalDocumentClient.php",
+      "state": "NEW",
+      "sha_intranet": null,
+      "sha_original": null,
+      "sha_codi_drive": "5e2d48ae8aca9c67abea8fe48f511ed3a4a315b7",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "Uc001InvoicePageActorMode.php",
+      "state": "PRESENT",
+      "sha_intranet": "588a5a4df7c3758ba3aaf293330009992963f04e",
+      "sha_original": null,
+      "sha_codi_drive": null,
+      "decision": "REUSE"
+    },
+    {
+      "path": "Intranet.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+      "sha_codi_drive": "daf685915414f923cec6becf07a20b127d52ee2f",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ConnexioIntranet.php",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "sha_codi_drive": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "ConnexioWeb.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+      "sha_codi_drive": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "Usuari.php",
+      "state": "PRESENT",
+      "sha_intranet": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "sha_original": "2cf8fc924a4c4eb04c64cbed74c68d946f1457f6",
+      "sha_codi_drive": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "decision": "REUSE"
+    },
+    {
+      "path": "Text.php",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "sha_codi_drive": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "inc/comprovarSessio.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "4077aeff9d2a63a5071a579abe7ef59434b66728",
+      "sha_codi_drive": "43cd0fe69ff80a89de3120091bf1a60dc82538d5",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "inc/missatgesError.php",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "sha_codi_drive": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "ajax/mostrarMain.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "c1a41e186bb067a0cbf0b554a023a368be492292",
+      "sha_codi_drive": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/sifFactures.php",
+      "state": "NEW",
+      "sha_intranet": null,
+      "sha_original": null,
+      "sha_codi_drive": "05c0107eedb7b8c42eaf8576321d12f39f7128d4",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/sifDocument.php",
+      "state": "NEW",
+      "sha_intranet": null,
+      "sha_original": null,
+      "sha_codi_drive": "a3983004bf86e00b4f7014cd743f31e18dd56568",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "a98eed000d891f43372b2a9c5ce9d6d9447d8d4c",
+      "sha_codi_drive": "2f67b8b560409960fe1f4e638c263473956000ba",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "15f89e7125a2111f5664303d6f95c39181f1f923",
+      "sha_codi_drive": "8af03f2f1e8a2dc7d3cc145f2d14340daa3914e7",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "e72fe487e5864bd65e5dcc435ad9339a34349743",
+      "sha_codi_drive": "c0d6c0d4968b4600a8510b9b27bb59478b9d8df4",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "92a8347872faa89da8756cf5e99a40daa271a0de",
+      "sha_codi_drive": "1603e1a49711189a9c34f9f5b1da2b9d3125c3cc",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "7dbf63b5990a6bb6582134fcaea9b01267874670",
+      "sha_codi_drive": "d0900ef359847f28f1ee89a8b41c5cb3e3a7838b",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/descarregaFactura.php",
+      "state": "MODIFIED",
+      "sha_intranet": null,
+      "sha_original": "188667c390d1367d834efb913671e498e427d581",
+      "sha_codi_drive": "0c3c1d923331409c909684e06d8864a3e57d03c5",
+      "decision": "AUDIT_BEFORE_PROMOTION"
+    },
+    {
+      "path": "ajax/alumnes/guardarDadesFactura_Factures.php",
+      "state": "PRESENT",
+      "sha_intranet": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "sha_original": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "sha_codi_drive": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+      "decision": "REUSE"
+    },
+    {
+      "path": "ajax/alumnes/anularFactura_Factures.php",
+      "state": "PRESENT",
+      "sha_intranet": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "sha_original": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+      "sha_codi_drive": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+      "decision": "REUSE"
+    },
+    {
+      "path": "js/alumnes-factura.js",
+      "state": "PRESENT",
+      "sha_intranet": "38787edc91fa63657fc6f551d97f86b452448188",
+      "sha_original": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+      "sha_codi_drive": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+      "decision": "REUSE"
+    },
+    {
+      "path": "js/general.js",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "b408129d284b89a436e8d0225719833748026236",
+      "sha_codi_drive": "b408129d284b89a436e8d0225719833748026236",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/general.min.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "sha_codi_drive": "d9ff068bee755e278e839a2bf74a571f41bee132",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/forms.min.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "sha_codi_drive": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/table.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "sha_codi_drive": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/alerts.min.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "sha_codi_drive": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/modals.min.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "sha_codi_drive": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    },
+    {
+      "path": "css/alumnes-factura.css",
+      "state": "UNCHANGED",
+      "sha_intranet": null,
+      "sha_original": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "sha_codi_drive": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "decision": "DO_NOT_COPY_CHECK_DEPLOY_BASELINE"
+    }
+  ]
+}

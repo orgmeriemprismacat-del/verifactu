@@ -21,6 +21,7 @@
 - [16 — Tretzè lot: flags UC-007/UC-005 independents, preflight 25/27 fitxers](16-flags-uc007-uc005-independent-2026-10-10.md)
 - [17 — Catorzè lot: recursos JS/CSS i AJAX d'inicialització al preflight 33/35](17-gate-assets-navegador-2026-10-10.md)
 - [18 — Quinzè lot: aprovació explícita SHA del bootstrap de sessió i context de lectura](18-pins-sessio-context-read-2026-10-10.md)
+- [19 — Setzè lot: inventari SHA dels 33 prerequisits, sense duplicar codi](19-inventari-33-dependencies-2026-10-10.md)
 
 **Estat:** documentació nova contrastada parcialment amb el core, **implementació core localitzada**, proves dels helpers **36/36 locals** (client SIF simulat), suite SIF/MySQL i E2E **NO EXECUTADES** en el head, desplegament **NO VERIFICAT**, **NO-GO de producció**. Les figures marcades ACTUAL són del desenvolupament a `main`, no d'una fotografia acreditada del servidor desplegat.
 
@@ -57,3 +58,5 @@
 **Lot 14 (10/10):** el gate del lot 13 ometia 8 recursos consumits realment per la pàgina i el JS (`ajax/mostrarMain.php`, `js/general.js` i 6 CSS locals). Ara són obligatoris: **33 fitxers per consulta UC-007 / 35 amb UC-005**; inspecció de l'arbre: **9/33 presents, 24 absents**. Test d'inventari i no-vacuitat **35/35 PASS PHP local**, gate i test amb SHA Git exactes (JS de prova per al marcador mostrarMain, marcador contrastat amb el JS real de GitHub). No s'ha executat el runner complet ni E2E; **NO-GO de deploy**.
 
 **Lot 15 (10/10):** dues aprovacions de SHA Git blob explícites per `inc/comprovarSessio.php` i `LegacyInvoiceReadContext.php`, sense valors automàtics procedents de les PR draft UC-007 #409/#417. Fitxers absents, pins incorrectes i deriva posterior mantenen el **NO-GO**; el recompte 33/35 no canvia. Test local de fixtures **28/28 PASS PHP 8.4.24** amb SHA idèntic al publicat; execució completa de l'altre test i de MySQL/HTTP/PREPROD pendents. Els hashes no són una auditoria de seguretat. 
+
+**Lot 16 (10/10):** inventari automàtic contrastat dels 33 prerequisits de la pàgina: **9 presents a `intranet/`, 10 dependències històriques idèntiques, 10 deltes respecte d'`original/` i 4 components nous només a `codi-drive/`**. Decisions per SHA complet al [manifest de procedència](../../../00-control/03-inventaris/uc001-dependencies-sha-2026-10-10.json). Els 10 recursos sense canvis no es dupliquen en aquesta reorganització; cal verificar la distribució base a cada entorn. `SifInternalApiClient.php` a `intranet/` ja ha avançat respecte de la còpia de contrast: **no sobreescriure**. Cap prova de producció, **NO-GO**.
