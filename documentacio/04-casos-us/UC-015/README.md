@@ -1,5 +1,8 @@
 # UC-015 — Comprar pack
 
+> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**
+
+
 **Estat a 09/10/2026:** auditoria documental i estàtica **parcialment contrastada** sobre `main@a3f576f8cd0b`. **ACTUAL PRODUCCIÓ NO VERIFICADA**; codi a `main` ≠ desplegament. Cap autorització de cutover ni de desplegament.
 
 ## Documents d'aquest tall
