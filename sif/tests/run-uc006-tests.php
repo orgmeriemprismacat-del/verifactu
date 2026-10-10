@@ -28,6 +28,9 @@ try {
 $relativeFiles = [
     'Integration/IssueInvoiceTest.php',
     'Integration/RegisterPaymentTest.php',
+    'Integration/CourseChangeCommandServiceTest.php',
+    'Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php',
+    'Unit/SifInternalApiClientTest.php',
     'Integration/CourseEnrollmentFundAllocationServiceTest.php',
     'Integration/EnrollmentFundTransferServiceTest.php',
     'Integration/EnrollmentFundTransferActionServiceTest.php',
@@ -57,6 +60,9 @@ foreach ($relativeFiles as $relativeFile) {
 }
 
 $classes = [
+    Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::class,
+    Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::class,
+    Prisma\Sif\Tests\Unit\SifInternalApiClientTest::class,
     Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::class,
     Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::class,
     Prisma\Sif\Tests\Integration\EnrollmentFundTransferActionServiceTest::class,

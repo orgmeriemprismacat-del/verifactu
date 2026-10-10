@@ -42,3 +42,6 @@
 
 
 12. Prova de composició de classes reals `web/tests/uc108_composed_read_transaction_test.php`: 17/17 proves PHP; simula només MySQL. Complement de la fitxa 10; no acredita DDL ni concurrència real.
+
+
+13. `11-classificacio-outcome-commit-rollback-release-2026-10-10.md` — errors observables de COMMIT/ROLLBACK/RELEASE_LOCK diferenciats, per impedir reintents cecs quan hi hagi mutacions. 16 proves noves + 22 regressions = 38/38 en PHP 8.4 local, amb BD simulada, sense producció.

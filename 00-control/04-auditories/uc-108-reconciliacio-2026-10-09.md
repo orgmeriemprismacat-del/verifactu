@@ -76,3 +76,8 @@ Branca `audit/uc-108-recheck-sota-lock-2026-10-09`, base `main@a3f576f8cd0b55eb5
 ## Evidència real de composició, amb MySQL simulat (09/10/2026)
 
 Branca `test/uc-108-composicio-real-sense-db-2026-10-09`. S'ha afegit `web/tests/uc108_composed_read_transaction_test.php` SHA `086f55258563cb4a2ee5f2a28d88476286027d28`, reproduït localment amb PHP 8.4.24: **17/17** casos + lint OK. Importa quatre classes reals (validador, read model, atomic enrollment i coordinador), sense dobles d'aquestes classes; només dobles de DB/statement. Confirma 3 SELECT abans + 3 després de lock, claus i dades vinculades, duplicat/baixa sobrevinguda, curs revocat i fail-closed sense cap DML. Runner canònic ampliat. **No** és E2E, MySQL real, CI remota verda ni prova de producció; semàfor NO-GO inalterat. No s'han tocat `original/`, `codi-drive/` ni `sif/`.
+
+
+## Hardening d'outcomes transaccionals (10/10/2026)
+
+Branca `fix/uc-108-atomic-outcome-2026-10-10`. `web/Uc108AtomicEnrollment.php` SHA `37bb090c854dd3427bda6579e513a9531dae5b83`, test nou `web/tests/uc108_atomic_outcome_test.php` SHA `ea8199ccb625e91871faadd1027f1f66a8c753d6`, regressió existent actualitzada `web/tests/uc108_atomic_enrollment_test.php` SHA `7f2312733a1aaa910f51573f66ae2ecc136ddc75`. Execució PHP 8.4 local amb blobs idèntics de GitHub: dos tests 16/16 + 22/22, lints correctes. COMMIT ambigu i unlock fallit després de commit distingits; els errors primaris preservats i retorn false observable tractat com a fallada. Sense DML/endpoint/DDL; no s'ha comprovat el servidor MySQL real. La classe `ConnexioBBDDSTMT` legacy no valida resultat RELEASE_LOCK, observació P0 pendent. Fitxa `documentacio/04-casos-us/UC-108/11-classificacio-outcome-commit-rollback-release-2026-10-10.md`. Semàfor NO-GO.
