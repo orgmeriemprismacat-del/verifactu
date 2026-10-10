@@ -53,3 +53,10 @@ A `intranet/ajax/sif/sifAeat.php` s'ha fixat el catàleg d'accions acceptades pe
 Una acció desconeguda es rebutja amb HTTP 400 **abans** d'invocar `SifInternalAeatClient`. Això és una defensa en profunditat contra l'alta accidental d'una nova acció mutadora a l'API que encara no disposi de control CSRF específic al pont. `reconcile` i `reconcile_evidence` continuen exigint el token de sessió i el backend SIF continua aplicant READ+RECONCILE.
 
 S'han afegit les dues assercions de contracte corresponents a `intranet/tests/test-uc009-panel-static.php`. Revisió estàtica de codi fet; **sense execució PHP/web ni E2E**. No moure a producció sense provar sessions reals, rols, CSRF i el camí HMAC.
+
+
+## Transport HTTPS endurit (10/10/2026)
+
+El client específic `intranet/SifInternalAeatClient.php` força explícitament `CURLOPT_SSL_VERIFYPEER=true`, `CURLOPT_SSL_VERIFYHOST=2`, `CURLOPT_FOLLOWLOCATION=false` i limita `CURLOPT_PROTOCOLS` al protocol declarat per la URL. HTTP només es permet per a `localhost`/`127.0.0.1`/`::1` si l'operador ha activat `SIF_INTERNAL_API_ALLOW_HTTP`; no s'amplia aquesta excepció.
+
+El contracte estàtic `intranet/tests/test-uc009-panel-static.php` comprova explícitament les tres noves directives. **Sense prova TLS ni autenticació E2E executada**; la PR continua candidata i no desplegada.
