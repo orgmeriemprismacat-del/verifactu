@@ -1,5 +1,8 @@
 # Catàleg de bases de dades DEV / TEST / PRE — SIF Veri*Factu
 
+**Inventari físic preparat:** [procediment phpMyAdmin i migracions](PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md), amb consultes SELECT-only per als 10 esquemes, gate de col·lisions i matriu de proves. Sense resultats MySQL exportats, les estructures físiques resten NO VERIFICADES.
+
+
 **Font:** 56 migracions SQL de `main` el 10/10/2026. **Estat:** inventari documental; no acredita l'estat físic de MySQL ni és un guió executable per a phpMyAdmin.
 
 ## 1. Bases de dades físiques confirmades (10/10/2026)
