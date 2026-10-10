@@ -25,6 +25,10 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
     return;
 }
 
+// The legacy session stores serialized Intranet instances; load their class
+// definitions before calling unserialize() in this stateless AJAX request.
+require_once $root . '/Date.php';
+require_once $root . '/Intranet.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifInternalDocumentClient.php';
 require_once $root . '/SifUc004DocumentResponseGuard.php';
