@@ -4,6 +4,7 @@
 
 ## Documents contrastats
 
+- [Decisió canònica de rectificatives, subsanacions, anul·lacions i recuperació](decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md): separa factura R, correcció de registre, anul·lació, recuperació de transport i moviment econòmic; reconcilia només regles suportades pel codi actual.
 - [Matriu F1/F2/F3/R1–R5, riscos, proves i reorganització](matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md): frontera tècnica i limitacions reals identificades. No certifica factures en entorns reals.
 - [Abast F3 exclòs](abast-tipus-factura-aeat.md): decisió funcional d'exclusió, sense prova històrica completa.
 - [Declaració interna F3](declaracio-interna-abast-f3-2026-10-10.md): esborrany per validació i signatura, no certificació independent.
