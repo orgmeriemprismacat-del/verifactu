@@ -260,6 +260,9 @@ final class HistoricalInvoiceLegacyIdentityTest
         // One duplicate origin must fail the UNIQUE insert, not be deduplicated.
         Assert::same(false, preg_match('/SELECT\\s+DISTINCT\\s+/i', $sql) === 1);
         Assert::same(false, preg_match('/INSERT\\s+IGNORE\\s+/i', $sql) === 1);
+        Assert::same(true, str_contains($sql, 'LEFT JOIN factura AS f'));
+        Assert::same(false, str_contains($sql, 'fr.SOURCE_ID IS NOT NULL'));
+
     }
 
     public function testPreflightDetectsOrphanLegacyClaim(): void
