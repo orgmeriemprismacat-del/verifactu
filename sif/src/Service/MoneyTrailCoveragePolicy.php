@@ -35,13 +35,22 @@ final class MoneyTrailCoveragePolicy
         $allocated = 0;
         $attributed = 0;
         $issues = [];
+        $allocationPerInvoice = [];
+        $fundPerInvoice = [];
         foreach ($allocations as $allocation) {
             if (!is_array($allocation)
                 || strtolower(trim((string) ($allocation['UUID_PAYMENT'] ?? $uuid))) !== $uuid
             ) {
                 throw SifException::validation('Foreign payment allocation in money trail');
             }
-            $allocated += $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+            $invoice = strtolower(trim((string) ($allocation['UUID_FACTURA'] ?? '')));
+            if ($invoice === '') {
+                $issues[] = 'PAYMENT_ALLOCATION_MISSING_INVOICE';
+                continue;
+            }
+            $portion = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+            $allocated += $portion;
+            $allocationPerInvoice[$invoice] = ($allocationPerInvoice[$invoice] ?? 0) + $portion;
         }
         foreach ($fundMovements as $movement) {
             if (!is_array($movement)
@@ -53,7 +62,31 @@ final class MoneyTrailCoveragePolicy
                 $issues[] = 'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT';
                 continue;
             }
-            $attributed += $this->cents($movement['IMPORT'] ?? null);
+            $portion = $this->cents($movement['IMPORT'] ?? null);
+            $attributed += $portion;
+            $invoice = strtolower(trim((string) ($movement['UUID_FACTURA'] ?? '')));
+            if ($invoice === '') {
+                $issues[] = 'FUND_MOVEMENT_WITHOUT_INVOICE_CONTEXT';
+            } else {
+                $fundPerInvoice[$invoice] = ($fundPerInvoice[$invoice] ?? 0) + $portion;
+                if (!array_key_exists($invoice, $allocationPerInvoice)) {
+                    $issues[] = 'FUND_REFERENCES_OTHER_INVOICE';
+                }
+            }
+
+            $enrollmentField = $type === 'REFUND'
+                ? 'ID_INSC_ORIGEN'
+                : 'ID_INSC_DESTI';
+            if ((int) ($movement[$enrollmentField] ?? 0) <= 0) {
+                $issues[] = $type === 'REFUND'
+                    ? 'REFUND_WITHOUT_SOURCE_ENROLLMENT'
+                    : 'ALLOCATION_WITHOUT_DESTINATION_ENROLLMENT';
+            }
+        }
+        foreach ($allocationPerInvoice as $invoice => $invoiceAmount) {
+            if (($fundPerInvoice[$invoice] ?? 0) !== $invoiceAmount) {
+                $issues[] = 'INVOICE_FUND_ALLOCATION_MISMATCH';
+            }
         }
 
         if ($allocated !== $amount) {
