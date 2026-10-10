@@ -88,6 +88,19 @@ Les regressions de `NovicePromotionSecretaryOutboxDeliveryGateTest.php` inclouen
 
 **P0 restant:** no existeix encara un adaptador de correu de secretaria revisat que invoqui obligatòriament aquest mètode **just abans** de l'API SMTP i lliuri al proveïdor exactament el valor retornat. El sistema té una comprovació candidata, però no s'ha demostrat que tot enviament de producció la utilitzi. Entre la lectura i l'enviament extern també pot haver-hi una cursa de revocació; sense transacció distribuïda ni confirmació de transport inequívoca, la recuperació ha de continuar essent conservadora i auditable.
 
+### Contrastos de l'esquema i enduriment del claim, 10/10/2026
+
+S'ha localitzat la definició SQL real de `notification_outbox` i `notification_delivery_attempt` a la migració de `main` `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql`. **Confirmat per lectura de fitxer:** `UUID_NOTIFICATION`, `IDEMPOTENCY_KEY`, `TEMPLATE_CODE`, `TEMPLATE_VERSION`, `RECIPIENT_TYPE`, `RECIPIENT_HASH`, `PAYLOAD_JSON`, `CORRELATION_ID`, `STATUS`, `UUID_DELIVERY_ATTEMPT`, `ATTEMPT_NO` i `CHANNEL` existeixen com a columnes. **No equival a execució contra MySQL.**
+
+Dues escletxes s'han corregit a la branca #390:
+
+1. **Deriva del JSON després de reservar el missatge:** `NoviceSecretarySmtpRecipientGuard::authorize()` ara consulta `notification_outbox.PAYLOAD_JSON` i el compara estrictament amb els sis camps canònics. Una modificació de la decisió o un camp addicional abans de l'enviament retorna `409`, sense executar SMTP. Prova MySQL escrita `testSmtpRecipientGuardDetectsPostClaimDecisionPayloadDrift()`.
+2. **Eliminació simultània dels tres marcadors UC-111:** `NoviceSecretaryOutboxDeliveryGate::hasJournalBinding()` fa una consulta per UUID de notificació contra les dues columnes del journal (ALUMNE/SECRETARIA), inclús si la clau, plantilla i correlació ja semblen genèriques. `NotificationOutboxDeliveryService::claim()` denega qualsevol avís conegut pel journal que hagi perdut tots els marcadors, amb `409`. Si la taula journal encara no existeix, només es conserva el comportament genèric per error MySQL 1146/SQLSTATE 42S02; altres errors de consulta són `503`.
+3. Per mantenir cost acotat, una **nova migració additiva** `2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql` crea índexs en `STUDENT_UUID_NOTIFICATION` i `SECRETARY_UUID_NOTIFICATION`. Ni la `000038` de #364 ni la `000039` de #390 es modifiquen retroactivament.
+4. Regressions MySQL escrites per payload alterat després del claim i per avís del journal amb tres marcadors substituïts; la prova unitària de migracions també comprova que els índexs estan en un fitxer nou. **Cap d'aquestes proves no ha estat executada contra MySQL en aquesta sessió.**
+
+**Risc residual:** abans que un registre estigui vinculat al journal, un missatge que perdi deliberadament *tots* els marcadors encara és indistingible d'un missatge genèric sense un atribut immutable addicional. Per tant, el cutover exigeix escriptura controlada del productor, autorització de workers i prova de concurrència del flux complet. No s'ha modificat `original/`, `codi-drive/` ni `main`.
+
 ## Proves, riscos i gates pendents
 
 | Escenari | Prova escrita | Execució acreditada |
