@@ -5,7 +5,7 @@ Aquest directori conté eines temporals de verificació operativa. No són endpo
 ## Ús sense SSH
 
 1. Desplegar els fitxers del SIF per FTP.
-2. Crear per FTP `sif/private/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters.
+2. Crear per FTP una carpeta de documents fora del webroot. Amb el suport de ruta relativa del SIF, la configuració recomanada és `SIF_DOCUMENT_ROOT="../private/documents"`. Després crear `sif/private/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters.
 3. Obrir per HTTPS `maintenance/verifactu-document-runtime.php` sota el document root del SIF.
 4. Introduir el token i executar.
 5. Guardar la sortida JSON del resultat com a evidència.
