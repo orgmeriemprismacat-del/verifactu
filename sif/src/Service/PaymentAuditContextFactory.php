@@ -12,18 +12,18 @@ final class PaymentAuditContextFactory
         ?string $sourceChannel = null,
         ?string $reasonCode = null
     ): array {
-        $requestId = trim((string) (
-            $actor['request_id']
-            ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '')
-        ));
-        if ($requestId === '') {
-            throw new \RuntimeException('Payment audit requires request_id');
+        $requestRaw = $actor['request_id'] ?? ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? null);
+        if (!is_string($requestRaw) || trim($requestRaw) === '' || mb_strlen(trim($requestRaw), 'UTF-8') > 120) {
+            throw new \RuntimeException('Payment audit requires a valid request_id');
         }
+        $requestId = trim($requestRaw);
 
-        $correlationId = trim((string) ($payload['correlation_id'] ?? $requestId));
-        if ($correlationId === '') {
-            $correlationId = $requestId;
+        $correlationRaw = $payload['correlation_id'] ?? $requestId;
+        if (!is_string($correlationRaw) || trim($correlationRaw) === ''
+            || mb_strlen(trim($correlationRaw), 'UTF-8') > 120) {
+            throw new \RuntimeException('Payment audit requires a valid correlation_id');
         }
+        $correlationId = trim($correlationRaw);
 
         $roles = array_values(array_filter(array_map(
             static fn (mixed $role): string => strtoupper(trim((string) $role)),
