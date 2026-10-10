@@ -5,6 +5,8 @@
 **Estat:** auditoria estàtica de codi i documents sobre el commit històric indicat. Integració d'aquesta matriu a `main` sense cap canvi executable. NO és certificació fiscal, evidència de BD ni autorització de producció.  
 **Abast:** factura de cursos, packs, regals, grups, entitats, cobrament Redsys i emissió manual; UC-005, UC-074 i UC-009.
 
+> **Addenda de política 10/10/2026:** aquesta matriu conserva el diagnòstic del tall històric `main@236a44d7`, en què R2 i R5 figuraven tècnicament al catàleg de validació. La política posterior [DEC-AEAT-R2-R5-2026-10-10](decisio-exclusio-r2-r5-2026-10-10.md) **rebutja noves emissions R2/R5** als guards de PrisMa 1.0.0; no esborra els tipus de la normativa ni els possibles registres històrics. Aquesta correcció no suposa proves integrades, ni certifica l'absència de factures simplificades reals.
+
 ## Fonts normatives
 
 - FAQ oficial AEAT — procediments de facturació: https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html

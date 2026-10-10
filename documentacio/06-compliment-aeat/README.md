@@ -6,6 +6,10 @@
 
 - [Matriu de 94 variants postemissió de PrisMa](matriu-prisma-casos-reals-variants-postemissio-2026-10-10.md): inventari funcional per canvi de curs, baixa, devolució, USOC, packs, grups, regals i descomptes; casos descrits, **no implementació ni proves E2E acreditades**. Vegeu també el defecte S/I pendent a [PR #522](https://github.com/orgmeriemprismacat-del/verifactu/pull/522).
 
+## Política d'exclusió de tipus fiscals de PrisMa 1.0.0
+
+- [Decisió interna R2/R5](decisio-exclusio-r2-r5-2026-10-10.md): nous registres R2/R5 fora d'abast, F3 exclòs; F2 pendent d'acreditació, R3 no automàtica per morositat. Guàrdies defensius a validador, compatibilitat i classificador UC-074; no són validació de MySQL/AEAT ni certificació de documents històrics.
+
 ## Documents contrastats
 
 - [Decisió canònica de rectificatives, subsanacions, anul·lacions i recuperació](decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md): separa factura R, correcció de registre, anul·lació, recuperació de transport i moviment econòmic; reconcilia només regles suportades pel codi actual.
