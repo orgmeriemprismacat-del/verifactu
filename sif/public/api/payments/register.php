@@ -8,12 +8,14 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -84,14 +86,29 @@ try {
         'CREATE'
     );
 
+    $funds = new PaymentEnrollmentFundAllocationService(
+        new EnrollmentFundMovementRepository(new UuidGenerator())
+    );
+
     $result = (new PaymentActionGateway(
         $db,
         $transactions,
         new PaymentActionEventRepository(new UuidGenerator())
     ))->run(
         $auditContext,
-        static fn (\PDO $txDb): array =>
-            $service->registerPaymentInTransaction($txDb, $payload)
+        static function (\PDO $txDb) use ($service, $payload, $funds): array {
+            $funds->assertAttributionContract($payload, $txDb);
+            foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+                if (is_array($allocation) && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
+                    throw SifException::conflict('Installment enrollment allocation requires the dedicated audited flow');
+                }
+            }
+            $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+            if (isset($payload['enrollment_allocations']) && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== []) {
+                $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
+            }
+            return $paymentResult;
+        }
     );
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
