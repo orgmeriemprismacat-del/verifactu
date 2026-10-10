@@ -86,7 +86,7 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
             && $reserve < $economic
             && $reserve < $academic);
         Assert::stringContainsString(
-            'SELECT `ANY`, `MES`, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR',
+            'SELECT `ANY`, `MES`, CURS, DNI, OBSERVACIONS, `INSC CURS`, A_PAGAR',
             $source
         );
         Assert::stringContainsString(
@@ -97,6 +97,73 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
             "'projection_status' => 'INACTIVE'",
             $source
         );
+    }
+
+    public function testLegacyProjectionUsesActualEnrollmentColumnsAndExactMarkers(): void
+    {
+        $source = $this->readEndpoint();
+        $queries = file_get_contents(
+            dirname(__DIR__, 3) . '/codi-drive/intranet-actual/IntranetProva.php'
+        );
+        if ($queries === false) {
+            Assert::fail('Could not load legacy enrollment SQL definitions');
+        }
+        Assert::stringContainsString(
+            'FACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC,',
+            $queries
+        );
+        Assert::stringContainsString(
+            'OBSERVACIONS, COMENTARIS, pag_observacions,',
+            $queries
+        );
+        Assert::stringContainsString(
+            'i.OBSERVACIONS,',
+            $queries
+        );
+
+        // Locate markers literally: SQL LIKE treats underscores as wildcards.
+        Assert::stringContainsString(
+            "SELECT ID, OBSERVACIONS FROM inscripcions",
+            $source
+        );
+        Assert::stringContainsString(
+            "WHERE LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0",
+            $source
+        );
+        Assert::stringContainsString(
+            "SET OBSERVACIONS = CONCAT(COALESCE(OBSERVACIONS, ''), ?)",
+            $source
+        );
+        Assert::stringContainsString(
+            "WHERE ID = ? AND LOCATE(?, COALESCE(OBSERVACIONS, '')) = 0",
+            $source
+        );
+        Assert::stringContainsString(
+            "\$needle = '[SIF_EVENT:' . \$uuidEvent . ']';",
+            $source
+        );
+        Assert::stringContainsString(
+            "\$needle = '[SIF_ACADEMIC_COMPLETE:'",
+            $source
+        );
+
+        $start = strpos(
+            $source,
+            'function assertLegacyCourseChangeTargetReservation('
+        );
+        $end = strpos(
+            $source,
+            'function markLegacyCourseChangeAcademicComplete(',
+            $start === false ? 0 : $start
+        );
+        Assert::same(true, $start !== false && $end !== false && $start < $end);
+        $query = substr($source, (int) $start, (int) $end - (int) $start);
+        Assert::stringContainsString(
+            'DNI, OBSERVACIONS, `INSC CURS`, A_PAGAR',
+            $query
+        );
+        Assert::same(false, str_contains($query, ' INSCRIT,'));
+        Assert::same(false, str_contains($query, ' DNI, OBS,'));
     }
 
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
