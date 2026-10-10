@@ -272,4 +272,75 @@ final class Uc002VerifiedReceiptAliasAtomicityTest
         );
     }
 
+    public function testSameIdempotencyRetryRollsBackPartialCallbackWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload([
+                'idempotency_key' => 'UC002|IDP-HOOK|INVOICE',
+                'emesa_abans_cobrament' => 1,
+            ])
+        );
+        $service = RegisterPaymentTest::paymentServiceFor($db);
+        $invoiceId = (string) $invoice['uuid_factura'];
+        $payload = [
+            'idempotency_key' => 'UC002|IDP-HOOK|CHARGE',
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'movement_date' => '2026-06-02 10:00:00',
+            'provider_ref' => 'PSP-UC002-IDP-HOOK',
+            'amount' => '60.00',
+            'allocations' => [[
+                'uuid_factura' => $invoiceId,
+                'amount' => '60.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ];
+
+        $first = $service->registerPayment($payload);
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(
+            'PARTIAL',
+            (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn()
+        );
+
+        $db->beginTransaction();
+        try {
+            Assert::throws(
+                \RuntimeException::class,
+                static fn () => $service->registerPaymentInTransaction(
+                    $db,
+                    $payload,
+                    static function (\PDO $transaction) use ($invoiceId): void {
+                        $transaction->prepare(
+                            "UPDATE factura SET ESTAT_COBRAMENT = 'PENDING'
+                             WHERE UUID_FACTURA = ?"
+                        )->execute([$invoiceId]);
+                        throw new \RuntimeException('Audit callback aborted');
+                    }
+                )
+            );
+            Assert::same(true, $db->inTransaction());
+            // Catch the callback error and commit other work: the callback's
+            // partial mutation must already have been rolled back to a savepoint.
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+        }
+
+        Assert::same(
+            'PARTIAL',
+            (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn()
+        );
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_transaction'
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM payment_external_receipt_claim'
+        )->fetchColumn());
+    }
+
 }
