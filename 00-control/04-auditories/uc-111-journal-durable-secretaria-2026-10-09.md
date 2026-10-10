@@ -76,3 +76,12 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 - **Falta binding SMTP de destí efectiu**: el gate pre-claim contrasta hash però no és el worker que resol l'adreça final a enviar. Encara s'ha de provar que la destinació de transport coincideix amb el digest congelat, sense backfill o canvi implícit.
 - El resultat continua **NO-GO** per a #364/#390 i per al cutover de #290. No es toca `original/`, `codi-drive/`, `main` ni producció.
 
+## 10/10/2026 — Nou contracte de transport SMTP (DRAFT #390)
+
+- Nou servei **read-only i encara no invocat per cap worker**: `sif/src/Service/NoviceSecretarySmtpRecipientGuard.php::authorize(PDO, uuidNotification, uuidDeliveryAttempt, resolvedEmail)`.
+- Valida que existeixin una notificació i un intent `SENDING`, journal `OUTBOX_QUEUED`, rol i UUID correctes, hash congelat idèntic al hash del correu **realment resolt** i coherència actual amb operació/decisió/titular del SIF. Si passa, retorna exclusivament l'adreça normalitzada per utilitzar al transport.
+- Afegides 4 regressions MySQL a `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: destinatari correcte vs canviat, intent inexistent i revisió, intent fallit i drift de decisió/titular després del claim.
+- Inventari DRAFT combinat: **9 proves d'integració journal + 13 preclaim/recipient = 22 proves MySQL escrites, NO executades**; 3 proves pures de classificació/migracions escrites, tampoc no executades com a suite canònica.
+- **No confondre disponibilitat de la classe amb cutover SMTP:** el futur adaptador haurà de cridar `authorize()` i passar el valor retornat al missatge extern just abans del transport, amb errors i reintents conservadors. Una reversió després del check però abans de la xarxa continua essent una possible cursa. No es fa SMTP ni s'activa el legacy.
+- Totes les PR #290/#327/#349/#364/#390 continuen DRAFT i el P0 #311 NO-GO; `main` i `original/`/`codi-drive/` intactes.
+
