@@ -90,6 +90,12 @@ En aquests documents, **ACTUAL** pot designar una baseline històrica prèvia a 
 - Runner nou sense MySQL: `php sif/tests/run-uc010-guard-unit.php`, incorporat a CI i a la suite selectiva. **20 passed / 0 failed**, PHP 8.4.24 local.
 - **No** equival a tests MySQL 8 ni E2E de migració, i no desbloqueja el merge de PR #320.
 
+## Preflight read-only de migracions i identitat de MySQL (2026-10-10)
+
+- [Pla i instruccions executables](04-preflight-migracions-readonly-2026-10-10.md).
+- Nou `preflight-uc010-migration-readiness.php`: exigeix el nom **exacte de la BD** i `@@server_uuid`; compara ledger i hashes, prova només la primera migració pendent i **no executa escriptures SQL**.
+- Inspector i script amb sintaxi PHP 8.4 correcta. Proves aïllades de l'inspector: **9/9 PASS** amb PDO simulat i substitut local del guard de `000008`. La integració amb el guard real i MySQL 8 continua pendent. `READY_FOR_MANUAL_REVIEW` no significa autorització de desplegament.
+
 ## Reconciliació incremental 2026-10-09 (branca candidata)
 
 - Base de reconciliació: `main` SHA `d0bb549aa1d7229ffcc230beca2d1e1fbc651431`; el repositori és actiu, revisar la head SHA abans de merge.
