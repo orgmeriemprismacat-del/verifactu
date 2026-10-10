@@ -82,6 +82,48 @@ final class PaymentActionGatewayTransactionTest
         }
     }
 
+    public function testIdempotencyReuseProducesReusedTerminalAudit(): void
+    {
+        $db = new GatewayMemoryPdo();
+        $events = new GatewayMemoryEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $result = $gateway->run(self::context(), static function (\PDO $db): array {
+            if (!$db->inTransaction()) {
+                throw new \RuntimeException('Expected active transaction for reuse');
+            }
+            return ['uuid_payment' => 'payment-reused', 'idempotency_reused' => true];
+        });
+        if ($result['idempotency_reused'] !== true || $db->inTransaction()) {
+            throw new \RuntimeException('Reuse transaction incomplete');
+        }
+        if (array_column($events->events, 'result') !== ['REQUESTED', 'REUSED']) {
+            throw new \RuntimeException('Reuse must create REUSED terminal audit');
+        }
+    }
+
+    public function testRequestedAuditFailurePreventsEconomicOperation(): void
+    {
+        $db = new GatewayMemoryPdo();
+        $events = new GatewayMemoryEvents();
+        $events->failRequested = true;
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $called = false;
+        try {
+            $gateway->run(self::context(), static function (\PDO $db) use (&$called): array {
+                $called = true;
+                return ['uuid_payment' => 'should-not-exist'];
+            });
+            throw new \RuntimeException('Expected requested audit failure');
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() !== 'requested audit unavailable') {
+                throw $exception;
+            }
+        }
+        if ($called || $db->inTransaction() || $events->events !== []) {
+            throw new \RuntimeException('Economic operation occurred without requested audit');
+        }
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'req-gateway-test', 'correlation_id' => 'corr-gateway-test'];
@@ -129,9 +171,13 @@ final class GatewayMemoryEvents implements PaymentActionEventWriter
 {
     public array $events = [];
     public bool $failSuccess = false;
+    public bool $failRequested = false;
 
     public function append(\PDO $db, array $event): string
     {
+        if ($this->failRequested && ($event['result'] ?? '') === 'REQUESTED') {
+            throw new \RuntimeException('requested audit unavailable');
+        }
         if ($this->failSuccess && ($event['result'] ?? '') === 'SUCCEEDED') {
             throw new \RuntimeException('terminal audit unavailable');
         }
