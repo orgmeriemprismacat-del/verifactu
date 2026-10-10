@@ -64,7 +64,7 @@ S'ha identificat un cas no cobert per la versió inicial de #557: mort del proc�
 
 ### Gates que continuen bloquejant el GO
 
-- **UC-074/UC-005:** `ManualRectificationService` encara admet tipus R1 per defecte si UC-013 no el proporciona, sense utilitzar el `FiscalCorrectionDecisionResolver` d'aprovació amb fingerprint. El risc fiscal P0 segueix obert i **aquesta PR econòmica no el resol**.
+- **UC-074/UC-005:** La UC-013 ja exigeix una decisió UC-074 específica per factura, validada via `FiscalCorrectionDecisionResolver` (origen immutable, mode, fingerprint, R1/R3/R4 i política), i passa el tipus R resolt al builder; **no usa el R1 per defecte en aquesta ruta**. Encara manca demostrar el flux real que emet i aprova decisions UC-074 per a cada pagador USOC i el tancament complet d'UC-005 (preview/confirm, E2E AEAT i política de classificació per causa). El fallback genèric de `ManualRectificationPayloadBuilder` no ha estat eliminat i s'ha d'auditar transversalment.
 - Recuperació crash, dues peticions paral·leles amb diferent ID, fases durables i inspector: proves d'integració afegides però no executades en `sif_test`; no afirmar PASS.
 - Les 3 execucions Actions inspeccionades del primer HEAD #557 figuren com fallides; la descàrrega de logs ha retornat 404 BlobNotFound i els passos no estan disponibles. El SHA final és diferent: tornar-ne a comprovar els checks abans de fusionar.
 
@@ -73,3 +73,38 @@ S'ha identificat un cas no cobert per la versió inicial de #557: mort del proc�
 L'inspector CLI no és una funcionalitat accessible des de l'FTP ni de la intranet: sense accés shell/runner autenticat, l'operadora no el podrà executar directament. Per a l'ús diari caldrà un panell intern amb autorització i només consulta, filtratge de dades sensibles i auditoria de lectura; **no** s'ha afegit un endpoint públic.
 
 Al SHA `d2eed81848c780e9f2c66591b342f35fae768f7a` GitHub informava fallada dels workflows `SIF PHP MySQL tests`, `SIF checks` i `UC-004 SIF secure flow checks`, amb passos de job buits. No s'ha pogut separar error d'infraestructura d'error de regressió. Els canvis posteriors del dossier poden variar el SHA del HEAD: consultar el HEAD actual abans de signar evidències. El contenidor local sí disposa de PHP 8.4, però no pot resoldre `github.com` per clonar el repositori privat. **Sense checkout exacte, no certificar PASS dels tests del HEAD.**
+
+## 10. Porta fiscal UC-074 per factura USOC (11/10)
+
+### Contracte nou de sol·licitud
+
+Dins de `input.student` i `input.entity`, quan `fiscal_action = RECTIFY`, s'exigeix:
+
+```json
+{"uc74_decision_event_uuid":"UUID d'un sif_audit_event FISCAL_CORRECTION_CLASSIFIED aprovat per aquesta mateixa factura"}
+```
+
+Cada pagador requereix el **seu propi UUID** d'esdeveniment. `NO_FISCAL_EFFECT` i `DEFER_FISCAL` no poden portar aquest camp, per evitar atribuir una aprovació a un procés que encara no està autoritzat fiscalment. Els dos esdeveniments s'avaluen abans de crear la primera R.
+
+El servei `UsocCancellationFiscalApprovalService` reutilitza `FiscalCorrectionDecisionResolver` i valida: `RESOURCE_TYPE=FACTURA`, `RESOURCE_ID=UUID_FACTURA`, `ACTION=FISCAL_CORRECTION_CLASSIFIED`, `RESULT=SUCCEEDED`, decisió `RECTIFICATION` de `source_uc=UC-74`, `policy_version`, `reason_code`, `invoice_type=R1/R3/R4`, mode I/S i petjada canònica exacta del payload previst. Com que la baixa USOC només admet **DIFERENCIES** avui, una classificació S no autoritza cap R. El tipus R del caller s'ignora: s'escriu al payload `type` **únicament** el tipus classificat. S'emmagatzemen UUID d'aprovació, política i tipus al `payer_progress`, el resultat de l'orquestració i l'eventual `after_snapshot` operacional.
+
+**No assignar R1 o R4 per la paraula baixa.** Cal avaluar causa fiscal independentment de la devolució i documentar-la amb el classificador UC-074. A les fixtures, R4 per alumne i R1 per entitat són valors deliberadament diferents per comprovar la transmissió del tipus aprovat; **no determinen la política fiscal real**. Com que `ManualRectificationService` és una via interna diferent de `RectificationCommandService`, continuen pendents la integració completa amb el confirm amb fingerprint fiscal del comandament UC-005 i les proves AEAT test.
+
+### Proves noves escrites
+
+- Sense `uc74_decision_event_uuid` de l'entitat: denegar abans de crear cap factura rectificativa ni devolució.
+- Esdeveniments aprovat per factura d'un pagador i intercanviats entre alumne i entitat: denegar per `RESOURCE_ID` diferent.
+- Import rectificador alterat després de l'aprovació, però encara dins del límit de la factura: denegar per `correction_fingerprint` diferent.
+- Cas E2E sintètic: alumne classificat R4, entitat R1; comprovar els tipus escrits realment al SIF, absència de tipus R1 deduït automàticament i les procedències monetàries independents.
+
+### Consulta read-only sense shell
+
+El POST autenticat i signat `/api/usoc/manage.php`, amb rol **USOC manage**, admet ara:
+
+```json
+{"action":"cancellation_recovery_inspection","request_id":"ID existent de la baixa USOC"}
+```
+
+Abans de consultar, el handler comprova que `ACTOR_ID` del request coincideixi amb l'usuari autenticat. La resposta conté UUID de R, REFUND, REFUND_EXIT, fases i indicadors de provenance, però **cap validació bancària externa** (`bank_settlement_verified=false`). No s'ha exposat un GET públic, no s'han afegit controls al front de la intranet i no s'ha desplegat al servidor.
+
+**No donar GO ni fusionar** fins a MySQL test, prova AEAT, dades bancàries independents i auditoria de la integració real d'UC-074. L'endpoint en la PR és una capacitat de servidor proposada, no publicada.
