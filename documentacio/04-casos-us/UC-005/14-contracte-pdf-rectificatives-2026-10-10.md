@@ -113,3 +113,12 @@ Fonts normatives: [AEAT — Procediments de facturació](https://sede.agenciatri
 ### Proves i evidència
 
 `run-pdf-fiscal-unit.php` és un runner **CLI** de proves sintètiques no destructiu, però aquest entorn d'execució local no té el repositori muntat ni les extensions PHP necessàries, i la via GitHub Actions continua sense servir com a evidència. No consta execució `php -l`, resultat PASS de la unitària o integració MySQL d'aquest SHA. La PR #523 continua en DRAFT i sense desplegar.
+
+### Evidència verificable d'aquest tall
+
+- Sis fitxers PHP verificats amb escaneig estàtic de delimitadors: cap desajust trobat. Aquesta comprovació no és php -l ni execució de tests.
+- GitHub Actions del SHA revisat: UC-005 rectification checks i SIF PHP MySQL tests indiquen failure, però els jobs no publiquen cap step, inclosa la consulta dels passos individuals. Estat: CI no disponible, causa no demostrada.
+- No s'han executat els tests PHP sobre el codi de la PR ni tests MySQL. El contenidor disponible té PHP CLI, però falten extensions pdo_mysql, mbstring, dom i no hi ha checkout de GitHub ni BD sif_test aïllada.
+- El PDF contrasta NIF i nom de l'emissor amb el registre AEAT i el snapshot fiscal immutable; també compara número, data, import, quota i desglossament.
+- El PDF imprimeix directament els grups fiscals del Desglose AEAT immutable, inclosos N1/N2 i E1-E8; la suma d'imports de les línies es valida de manera independent.
+- Encara falten adreça de l'emissor congelada en el document, requisits de contingut, visual tFPDF, matriu real de casos S/I, i proves runtime. Estat NO-GO. No desplegar ni integrar sense resoldre els gates.
