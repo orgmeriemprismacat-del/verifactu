@@ -148,4 +148,74 @@ final class Uc010MigrationSafetyGuardTest
             ['SELECT COUNT(*) FROM sif_version_activation', 0],
         ]);
     }
+    public function testPointerTriggerUpgradeRejectsAlreadyCreatedTrigger(): void
+    {
+        $this->check('2026_10_08_000004_harden_uc010_state_pointer.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_sif_version_state_validate_pointer']],
+        ], 'trigger exists without migration ledger');
+    }
+
+    public function testVersionStateMachineRejectsPartiallyCreatedTrigger(): void
+    {
+        $this->check('2026_10_08_000005_harden_uc010_version_state_machine.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_sif_version_validate_insert']],
+        ], 'trigger exists without migration ledger');
+    }
+
+    public function testAuthoritativeInsertGuardRequiresPreviousVersionTrigger(): void
+    {
+        $this->check('2026_10_08_000006_harden_uc010_authoritative_inserts.sql', [
+            ['SELECT TRIGGER_NAME', []],
+        ], 'Required UC-010 protective trigger missing');
+    }
+
+    public function testAuthoritativeInsertGuardRejectsPartiallyCreatedTrigger(): void
+    {
+        $this->check('2026_10_08_000006_harden_uc010_authoritative_inserts.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_sif_version_validate_insert']],
+            ['SELECT TRIGGER_NAME', ['trg_sif_declaration_validate_insert']],
+        ], 'trigger exists without migration ledger');
+    }
+
+    public function testAuthoritativeClockRejectsPreviouslyUpgradedBody(): void
+    {
+        $this->check('2026_10_08_000007_harden_uc010_authoritative_clock.sql', [
+            ['SELECT TRIGGER_NAME, ACTION_STATEMENT', [
+                'trg_sif_version_validate_insert' => 'BEGIN SET NEW.CREATED_AT = NOW(6); END',
+            ]],
+        ], 'trigger already upgraded without migration ledger');
+    }
+
+    public function testStateLockUpgradeAcceptsPreviousTriggerDefinition(): void
+    {
+        $this->check('2026_10_08_000009_harden_uc010_state_lock_version.sql', [
+            ['SELECT TRIGGER_NAME, ACTION_STATEMENT', [
+                'trg_sif_version_state_validate_pointer' => 'BEGIN IF NEW.ACTIVE_UUID_VERSION IS NULL THEN SIGNAL SQLSTATE 45000; END IF; END',
+            ]],
+        ]);
+    }
+
+    public function testActivationChainRejectsUnrecordedTrigger(): void
+    {
+        $this->check('2026_10_08_000010_harden_uc010_activation_chain.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_sif_version_activation_validate_chain']],
+        ], 'trigger exists without migration ledger');
+    }
+
+    public function testActivationTraceRejectsUnrecordedTrigger(): void
+    {
+        $this->check('2026_10_08_000012_harden_uc010_activation_trace_immutability.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_operational_event_uc010_no_delete']],
+        ], 'trigger exists without migration ledger');
+    }
+
+    public function testLegacyPointerMismatchIsRejectedBeforeDataUpdate(): void
+    {
+        $this->check('2026_10_08_000011_normalize_uc010_legacy_active_lock.sql', [
+            ['SELECT TRIGGER_NAME', ['trg_sif_version_state_validate_pointer']],
+            ['SELECT ID, ACTIVE_UUID_VERSION', [['ID'=>1,'ACTIVE_UUID_VERSION'=>'old','LOCK_VERSION'=>0]]],
+            ['SELECT UUID_VERSION', ['new']],
+        ], 'pointer and ACTIVE version disagree');
+    }
+
 }

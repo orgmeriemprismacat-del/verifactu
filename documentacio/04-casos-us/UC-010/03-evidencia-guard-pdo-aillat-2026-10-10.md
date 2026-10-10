@@ -5,7 +5,7 @@
 ## Fitxers i procedència exacta
 
 - Guard real comprovat: `sif/src/Database/Uc010MigrationSafetyGuard.php`, Git blob SHA `be5ced5cf5b69bfb30bf176f7510509a3de9f5d8`.
-- Suite de 9 proves: `sif/tests/Unit/Uc010MigrationSafetyGuardTest.php`, blob `fc579d0a6765cd802ce1bbb79fa24f21f13934f1`.
+- Suite de 18 proves: `sif/tests/Unit/Uc010MigrationSafetyGuardTest.php`, blob `fc579d0a6765cd802ce1bbb79fa24f21f13934f1`.
 - Runner independent: `sif/tests/run-uc010-guard-unit.php`, blob `662abe1024b40b19971837b4cec3af1f9c3ea419`.
 - Test incorporat al runner selectiu `sif/tests/run-uc010-tests.php`; workflow `.github/workflows/uc010-sif-checks.yml` executa primer el runner aïllat amb PHP 8.4.
 - Validació de correspondència: `git hash-object` del guard i dels dos fitxers de test locals va coincidir amb el SHA dels Git blobs candidats, abans de crear aquest paquet a la PR.
@@ -21,7 +21,7 @@ php -l sif/tests/run-uc010-guard-unit.php
 php sif/tests/run-uc010-guard-unit.php
 ```
 
-Resultat observat en l'execució local del 10/10/2026: **9 PASS / 0 FAIL**. Sintaxi PHP dels tres fitxers: sense errors.
+Resultat observat en l'execució local del 10/10/2026: **18 PASS / 0 FAIL**. Sintaxi PHP dels tres fitxers: sense errors.
 
 | Prova | Resultat observat |
 |---|---|
@@ -34,6 +34,15 @@ Resultat observat en l'execució local del 10/10/2026: **9 PASS / 0 FAIL**. Sint
 | Rebutjar trigger amb cos ja migrat a 000009 | PASS |
 | Rebutjar lock=0 amb journal no buit a 000011 | PASS |
 | Acceptar lock=0 coherent i journal buit a 000011 | PASS |
+| Rebutjar trigger de pointer creat sense ledger a 000004 | PASS |
+| Rebutjar trigger de state machine creat sense ledger a 000005 | PASS |
+| Exigir trigger de versió anterior a 000006 | PASS |
+| Rebutjar trigger d'INSERT parcialment creat a 000006 | PASS |
+| Rebutjar trigger d'horari amb NOW(6) ja actualitzat a 000007 | PASS |
+| Acceptar trigger antic sense LOCK_VERSION a 000009 | PASS |
+| Rebutjar trigger de cadena creat sense ledger a 000010 | PASS |
+| Rebutjar trigger d'auditoria creat sense ledger a 000012 | PASS |
+| Rebutjar pointer de singleton inconsistent a 000011 | PASS |
 
 La suite també comprova que **totes les consultes que ha fet el guard són SELECT** i que no queden consultes esperades sense executar.
 
