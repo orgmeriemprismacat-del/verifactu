@@ -37,14 +37,23 @@ final class SifInvoiceBeforePaymentAccess
             : '';
 
         $roles = $user->getRols();
-        if ($actorId === '' || !is_array($roles) || $roles === []) {
+        if ($actorId === '' || strlen($actorId) > 120
+            || preg_match('/[\\x00-\\x1F\\x7F]/', $actorId) === 1
+            || !is_array($roles) || $roles === []
+        ) {
             throw new RuntimeException('Authenticated actor has no usable identity or roles', 401);
         }
 
         $normalizedRoles = [];
         foreach ($roles as $role) {
-            $value = strtoupper(trim((string) $role));
+            if (!is_string($role)) {
+                throw new RuntimeException('Authenticated actor role is not a string', 401);
+            }
+            $value = strtoupper(trim($role));
             if ($value !== '') {
+                if (preg_match('/[\\x00-\\x1F\\x7F,]/', $value) === 1) {
+                    throw new RuntimeException('Authenticated actor role contains unsafe characters', 401);
+                }
                 $normalizedRoles[$value] = true;
             }
         }
