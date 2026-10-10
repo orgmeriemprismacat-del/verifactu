@@ -124,6 +124,17 @@ uc007LegacyCheck('database failure never allows by default',
     static fn () => $invoice->invoke($guard, 12), null, 503);
 ConnexioWeb::$failExecute = false;
 
+// Regression #443: a reported row with a failed fetch is NOT an absent relation.
+ConnexioWeb::$failFetch = true;
+$closedBeforeFailedFetch = ConnexioWeb::$closed;
+uc007LegacyCheck('failed invoice fetch is unavailable, not absent', static fn () =>
+    $invoice->invoke($guard, 12), null, 503);
+uc007LegacyCheck('failed enrollment fetch is unavailable, not absent', static fn () =>
+    $enrollment->invoke($guard, 19), null, 503);
+uc007LegacyCheck('failed fetch closes both statements', static fn () =>
+    ConnexioWeb::$closed - $closedBeforeFailedFetch >= 2, true);
+ConnexioWeb::$failFetch = false;
+
 uc007LegacyCheck('normal statement cleanup performed', static fn () =>
     ConnexioWeb::$closed >= 6, true);
 
@@ -187,7 +198,23 @@ try {
     $client = new SifInternalApiClient([uc007Reply(false, 503)]);
     uc007LegacyCheck('internal API failure fails closed', static fn () =>
         (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 503);
+
+    // With the origin absent in SIF, a failed MySQL fetch MUST fail closed
+    // before a second SIF query and before any writer can proceed.
+    ConnexioWeb::$failFetch = true;
+    $client = new SifInternalApiClient([uc007Reply()]);
+    uc007LegacyCheck('invoice public guard refuses failed fetch', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 503);
+    uc007LegacyCheck('invoice failed fetch makes only origin query', static fn () =>
+        count($client->calls), 1);
+
+    $client = new SifInternalApiClient([uc007Reply()]);
+    uc007LegacyCheck('enrollment public guard refuses failed fetch', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyEnrollmentAllowed(new Uc007LegacyActor(), 19), null, 503);
+    uc007LegacyCheck('enrollment failed fetch makes only origin query', static fn () =>
+        count($client->calls), 1);
 } finally {
+    ConnexioWeb::$failFetch = false;
     if ($previousGuard === false) putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
     else putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=' . $previousGuard);
     if ($previousQuery === false) putenv('SIF_UC007_QUERY_ENABLED');
