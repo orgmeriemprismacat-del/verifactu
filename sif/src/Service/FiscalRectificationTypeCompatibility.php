@@ -46,6 +46,12 @@ final class FiscalRectificationTypeCompatibility
             );
         }
 
+        if ($rectificationType === 'R2') {
+            throw SifException::conflict(
+                'R2 is outside the declared SIF PrisMa 1.0.0 functional scope'
+            );
+        }
+
         if ($rectificationType === 'R5') {
             throw SifException::conflict(
                 'R5 requires an accredited simplified-invoice source flow'
