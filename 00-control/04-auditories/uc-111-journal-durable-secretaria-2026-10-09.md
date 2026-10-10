@@ -85,3 +85,12 @@ Branca `fix/uc-111-preclaim-journal-gate-2026-10-09` **basada en el HEAD de la P
 - **No confondre disponibilitat de la classe amb cutover SMTP:** el futur adaptador haurà de cridar `authorize()` i passar el valor retornat al missatge extern just abans del transport, amb errors i reintents conservadors. Una reversió després del check però abans de la xarxa continua essent una possible cursa. No es fa SMTP ni s'activa el legacy.
 - Totes les PR #290/#327/#349/#364/#390 continuen DRAFT i el P0 #311 NO-GO; `main` i `original/`/`codi-drive/` intactes.
 
+## 10/10/2026 — contrast DDL notificacions i nous gates de revalidació
+
+- DDL de `notification_outbox` i `notification_delivery_attempt` recontrastada amb `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql` del `main`. Columns de plantilla, hash, payload, estat i intents existeixen a l'**esquema documentat**; MySQL real NO executat.
+- `NoviceSecretarySmtpRecipientGuard` ara rellegeix **també** `PAYLOAD_JSON` després del `claim`, exigeix sis camps exactes i denega qualsevol alteració de la decisió o camp ocult. Test `testSmtpRecipientGuardDetectsPostClaimDecisionPayloadDrift()` incorporat.
+- `NoviceSecretaryOutboxDeliveryGate::hasJournalBinding()` impedeix que un avís ja vinculat al journal esquivi el gate si se li treuen tots els marcadors UC-111. Si la taula journal encara no existeix, només una excepció MySQL exacta 1146/42S02 conserva enviaments genèrics; qualsevol altre error bloqueja.
+- El lookup per UUID es recolza en nova migració `2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql` amb dos índexs. `000038` i `000039` es conserven sense alterar.
+- Prova `testKnownJournalNoticeCannotBecomeGenericWhenAllThreeMarkersDisappear()` incorporada i segon test d'immobilitat de migracions. **Proves escrites, NO EXECUTADES**, sense worker real, SMTP, MySQL8 ni preproducció.
+- **Risc encara NO-GO:** una notificació abans d'estar associada al journal que perdi tots els marcadors no es pot distingir sense un marcador immutable al productor; i el legacy WEB no està bloquejat per transaccions SIF. P0 #311 segueix obert, totes les PR #290/#327/#349/#364/#390 DRAFT.
+
