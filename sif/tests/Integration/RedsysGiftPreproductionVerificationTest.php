@@ -44,11 +44,11 @@ final class RedsysGiftPreproductionVerificationTest
         $source = $this->read('sif/scripts/verify-redsys-gift-preproduction.php');
 
         foreach ([
-            "str_contains($normalized, 'secret')",
-            "str_contains($normalized, 'password')",
-            "str_contains($normalized, 'signature')",
-            "str_contains($normalized, 'raw_payload')",
-            "str_contains($normalized, 'merchant_key')",
+            "str_contains(\$normalized, 'secret')",
+            "str_contains(\$normalized, 'password')",
+            "str_contains(\$normalized, 'signature')",
+            "str_contains(\$normalized, 'raw_payload')",
+            "str_contains(\$normalized, 'merchant_key')",
         ] as $guard) {
             Assert::stringContainsString($guard, $source);
         }

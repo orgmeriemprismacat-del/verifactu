@@ -25,7 +25,7 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     {
         $source = $this->readEndpoint();
         $confirm = strpos($source, 'confirmCourseChange(');
-        $statusGate = strpos($source, "$status !== 'ACADEMIC_PENDING'");
+        $statusGate = strpos($source, "\$status !== 'ACADEMIC_PENDING'");
         $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
         $complete = strpos($source, 'completeCourseChangeAcademic(');
 
@@ -39,7 +39,7 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     public function testFiscalPendingCannotMutateEnrollmentOrMoodle(): void
     {
         $source = $this->readEndpoint();
-        $fiscalPending = strpos($source, "$status === 'FISCAL_PENDING'");
+        $fiscalPending = strpos($source, "\$status === 'FISCAL_PENDING'");
         $academic = strpos($source, 'realitzarCanviCurs_modalCanviCurs(');
 
         Assert::same(true, $fiscalPending !== false);
@@ -54,10 +54,10 @@ final class LegacyPrismaStudentCourseChangeBoundaryTest
     public function testLegacyAdapterRunsWithInlineCommunicationsDisabled(): void
     {
         $source = $this->readEndpoint();
-        Assert::stringContainsString("'true',
-            $tipusDesc,
-            $validDesc,
-            true", $source);
+        $argumentPattern = <<<'REGEX'
+/'true',\s*\$tipusDesc,\s*\$validDesc,\s*true\s*\)/
+REGEX;
+        Assert::same(1, preg_match($argumentPattern, $source));
 
         $root = dirname(__DIR__, 3);
         $intranet = file_get_contents($root . '/codi-drive/intranet-actual/Intranet.php');
