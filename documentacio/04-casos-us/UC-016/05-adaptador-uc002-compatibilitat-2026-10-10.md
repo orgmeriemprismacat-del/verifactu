@@ -73,3 +73,12 @@ Aquest diagrama mostra el **contracte FINAL**, no crides en execució avui. El p
 | P07-G6 | PHP suite completa, CI, navegador/rols, preproducció i estat desplegat | NO VERIFICAT |
 
 **Decisió:** deixar aquesta PR en **DRAFT**, sense tocar `RedsysGroupInvoiceService`, `PaymentService`, `EnrollmentFundMovementRepository`, scripts Redsys, flags de cutover ni SQL fins que es validin contracte i comportament transaccional. No desplegar.
+
+## 6. CI GitHub — execució remota no acreditada
+
+Després de crear la PR, GitHub Actions ha registrat **set workflows** sobre el HEAD `a52ff60fc297719ea9bb04a8db61b77405bc8135`, tots `completed/failure`: `UC-004 SIF secure flow checks` (38021270526), `UC-014 SIF course checks` (38021270528), `UC-015 SIF pack checks` (38021270540), `SIF checks` (38021270548), `UC-111 integration verification` (38021270547), `UC-006 SIF economic flow checks` (38021270554), `SIF PHP MySQL tests` (38021270555).
+
+Els jobs recuperats estan tots com a `failure`, però els tres inspeccionats (114122574311, 114122574121, 114122573937) retornen **`steps=[]`** i GitHub nega els logs amb `404 BlobNotFound`. Les execucions de `SIF checks` i `SIF PHP MySQL tests` han passat de `run_started_at=2026-10-10T03:38:23Z` a un registre final de `03:38:26Z`/`03:38:27Z`; sense passos no es pot atribuir el resultat a una línia PHP concreta ni demostrar la causa de l'error. **Estat correcte: CI FALLIT / CAUSA NO DETERMINADA / NO VERIFICAT FUNCIONALMENT.** No reetiquetar com a PASS ni com a defecte funcional demostrat.
+
+Aquesta evidència **és diferent** de les 14 proves PHP locals sobre blobs exactes. Cap condició de GO, merge funcional ni desplegament queda satisfeta per les proves locals.
+
