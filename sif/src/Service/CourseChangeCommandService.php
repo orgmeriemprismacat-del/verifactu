@@ -217,7 +217,7 @@ final class CourseChangeCommandService
 
             $this->db->commit();
 
-            return $this->statusResult($uuid, (bool) $created['idempotency_reused']);
+            return $this->statusResult($uuid, (bool) $created['idempotency_reused'], true);
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -285,7 +285,7 @@ final class CourseChangeCommandService
                         )
                     ) {
                         $this->db->commit();
-                        return $this->statusResult($uuid, true);
+                        return $this->statusResult($uuid, true, true);
                     }
 
                     throw SifException::conflict(
@@ -488,7 +488,7 @@ final class CourseChangeCommandService
                 $resolved['actor_id']
             );
             $this->db->commit();
-            return $this->statusResult($uuid, false);
+            return $this->statusResult($uuid, false, true);
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -555,7 +555,7 @@ final class CourseChangeCommandService
 
             if ($currentStatus === 'COMPLETED') {
                 $this->db->commit();
-                return $this->statusResult($uuid, true);
+                return $this->statusResult($uuid, true, true);
             }
 
             if ($currentStatus !== 'ACADEMIC_PENDING') {
@@ -614,7 +614,7 @@ final class CourseChangeCommandService
             );
             $this->db->commit();
 
-            $result = $this->statusResult($uuid, false);
+            $result = $this->statusResult($uuid, false, true);
             $result['notifications'] = $notificationResults;
             return $result;
         } catch (\Throwable $exception) {
@@ -634,14 +634,14 @@ final class CourseChangeCommandService
         );
     }
 
-    private function statusResult(string $uuid, bool $reused): array
+    private function statusResult(string $uuid, bool $reused, bool $includePrivateReason = false): array
     {
         $row = $this->events->findByUuid($this->db, $uuid);
         if ($row === null) {
             throw SifException::notFound('Course change event not found');
         }
         $status = (string) $row['STATUS'];
-        return [
+        $result = [
             'ok' => true,
             'uuid_event' => $uuid,
             'status' => $status,
@@ -663,6 +663,15 @@ final class CourseChangeCommandService
             'movements' => $this->events->movements($this->db, $uuid),
             'phases' => $this->events->phases($this->db, $uuid),
         ];
+        // Only write-action responses expose the original SIF actor and reason.
+        // The read-only status endpoint retains its previous, narrower shape.
+        if ($includePrivateReason) {
+            $result['administrative_reason_context'] = [
+                'reason' => (string) $row['REASON'],
+                'initiator_actor_id' => (string) $row['ACTOR_ID'],
+            ];
+        }
+        return $result;
     }
 
     /**
