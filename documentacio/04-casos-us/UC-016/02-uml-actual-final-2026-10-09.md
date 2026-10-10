@@ -151,6 +151,7 @@ sequenceDiagram
   participant W as Worker/Dispatcher
   participant G as RedsysGroupInvoiceService
   participant I as InvoiceService
+  participant PR as PaymentRepository
   participant P as PaymentService / UC-002
   participant DB as SIF MySQL
   participant L as LegacySyncService
@@ -161,6 +162,8 @@ sequenceDiagram
   G->>DB: stage GRUP_INVOICE / IDPAG i coverage
   alt no hi ha UUID_FACTURA
     G->>I: issueInvoice(N línies + CHARGE 80)
+    I->>PR: createPayment inicial (dins transacció)
+    PR-->>I: UUID_PAYMENT
     I-->>G: UUID_FACTURA/UUID_PAYMENT
   else factura UC-004 compatible
     G->>P: registerPayment(80) factura existent
@@ -330,6 +333,49 @@ erDiagram
 
 L'ER mostra **associacions conceptuals revisables** de les taules, no una auditoria de cada FK, cardinalitat SQL real o migració aplicada. La línia `enrollment_fund_movement` es deixa deliberadament fora del diagrama ACTUAL perquè l'allocator d'UC-016 no existeix a main.
 
+## D09 · Seqüència FINAL — connexió P07 comuna a primer cobrament i fraccions (NO IMPLEMENTADA)
+
+Aquest diagrama detalla **dues vies diferenciades**: el primer CHARGE es crea dins d'InvoiceService amb PaymentRepository; els següents passen per PaymentService. No s'han connectat els callbacks descrits ni acreditat la persistència. **Referència codi**: `sif/src/Service/InvoiceService.php:46,79-130,227-270,291-312,340-385` (blob `4aeade7dd04290d1cb8fd815e40679f7f05cb52d`), `sif/src/Service/PaymentService.php:20,122-163,205-216` (blob `5cc1bee0a6910bd9c0ba4c3a3daec10208119093`), `sif/src/Service/RedsysGroupInvoiceService.php:71-193` (blob `9e9b58d747de0c310900f050162f7bd9370cbbcf`); candidates [#407](https://github.com/orgmeriemprismacat-del/verifactu/pull/407), [#452](https://github.com/orgmeriemprismacat-del/verifactu/pull/452), servei UC-002 [#215](https://github.com/orgmeriemprismacat-del/verifactu/pull/215).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W as Worker Redsys / UC-003
+    participant G as RedsysGroupInvoiceService
+    participant I as InvoiceService
+    participant P as PaymentService
+    participant R as PaymentRepository
+    participant F as Planner #407 + Adapter #452
+    participant A as Allocator UC-002 #215
+    participant DB as SIF MySQL
+    Note over W,DB: FINAL CANDIDAT / NO CONNECTAT A MAIN
+    W->>G: callback VALIDATED, DS_ORDER, IDPAG
+    alt Primera factura i primer CHARGE de 80 €
+        G->>I: issueInvoice(payload, beforeCommit)
+        I->>DB: lock / crear factura amb línies i relacions
+        I->>R: createPayment(CHARGE 80 €)
+        R-->>I: UUID_PAYMENT-A
+        I->>F: beforeCommit(db, UUID_FACTURA, UUID_PAYMENT-A)
+        F-->>I: enrollment_allocations [801:80 €]
+        I->>A: allocate() en la mateixa transacció
+        A->>DB: INSERT/reuse EXTERNAL_ALLOCATION per UUID_PAYMENT-A
+        DB-->>I: COMMIT (o ROLLBACK conjunt)
+    else Fracció següent de 120 € sobre factura existent
+        G->>P: registerPayment(payload, afterPersist)
+        P->>R: create/reuse CHARGE 120 €
+        R-->>P: UUID_PAYMENT-B
+        P->>F: afterPersist(db, UUID_PAYMENT-B, UUID_FACTURA)
+        F-->>P: enrollment_allocations [801:20 €, 802:100 €]
+        P->>A: allocate() en la mateixa transacció
+        A->>DB: INSERT/reuse 2 EXTERNAL_ALLOCATION per UUID_PAYMENT-B
+        DB-->>P: COMMIT (o ROLLBACK conjunt)
+    end
+    Note over I,A: Replay: revalidar el mateix pla i reutilitzar moviments per UUID_PAYMENT
+    Note over W,DB: Sync legacy de l'altra BD és posterior, amb retry i incidències
+```
+
+**Gate:** a primer cobrament i a cadascuna de les fraccions, factura/pagament/ledger han de consolidar-se de manera atòmica en la BD SIF; cap duplicat en replay; acreditació de l'origen i del creditor real abans de disposar de fons. No activar amb la sola presència dels hooks ni sense proves MySQL. L'estructura existent `enrollment_fund_movement` prové de les migracions `2026_09_30_000030` i `2026_10_04_000034`; cap migració nova s'ha aplicat en aquesta revisió.
+
 ## Registre d'estat dels diagrames
 
 | Diagrama | Contrast codi | Render | Validació E2E |
@@ -342,5 +388,6 @@ L'ER mostra **associacions conceptuals revisables** de les taules, no una audito
 | D06 classes FINAL | Candidatura #234; **NO és codi main** | NO | NO |
 | D07 activitats A/B | Flux objectiu deliberadament bloquejat | NO | NO |
 | D08 estats/dades | Vista conceptual; DDL complet pendent | NO | NO |
+| D09 seqüència FINAL P07 doble camí | Hooks contrastats al codi; integració amb ledger candidata #215/#407/#452 | NO | NO |
 
-**No etiquetar D01-D08 com VALIDATS** fins comparar tot el codi consumidor, renderitzar, executar les proves i guardar l'evidència associada. Referència històrica de pàgines P01–P11: `documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md` a la branca `feat/uc-016ab-postissue-2026-10-07`, blob `c2b3b2b332a8a3c2999700b9a6932616905f78dc`.
+**No etiquetar D01-D09 com VALIDATS** fins comparar tot el codi consumidor, renderitzar, executar les proves i guardar l'evidència associada. Referència històrica de pàgines P01–P11: `documentacio/07-uml-integrat/uc-016-activitats-pagines-actual-final.md` a la branca `feat/uc-016ab-postissue-2026-10-07`, blob `c2b3b2b332a8a3c2999700b9a6932616905f78dc`.
