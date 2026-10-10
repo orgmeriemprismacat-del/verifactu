@@ -72,8 +72,17 @@ $thrown=false;try{$s->releaseNamedLock($key);}catch(LogicException $e){$thrown=t
 $check('double release forbidden', $thrown);
 $s->rollbackTransaction();
 $check('rollback uses same native connection', $db->events[count($db->events)-1]==='rollback');
-$stmt=$s->prepare('SELECT ID FROM inscripcions_reptes WHERE DNI=?');
-$check('read-only prepare accepted', $stmt instanceof FakeStrictStmt);
+$stmt=$s->prepare('SELECT ID FROM amigable WHERE URL=? LIMIT 2');
+$check('allowlisted read-model query accepted', $stmt instanceof FakeStrictStmt);
+$thrown=false;try{$s->prepare('SELECT 1 INTO OUTFILE "/tmp/unsafe"');}catch(LogicException $e){$thrown=true;}
+$check('SELECT INTO OUTFILE blocked', $thrown);
+$thrown=false;try{$s->prepare('SELECT ID FROM users');}catch(LogicException $e){$thrown=true;}
+$check('unapproved SELECT blocked', $thrown);
+foreach ([
+    'SELECT CODI_CURS, TITOL FROM reptes WHERE ID_URL=? AND ESTAT=1 LIMIT 2',
+    'SELECT ID, INSC_CURS FROM inscripcions_reptes WHERE CURS=? AND DNI=? LIMIT 2',
+    "SELECT ID, INSC_CURS FROM inscripcions_reptes WHERE CURS=? AND REPLACE(REPLACE(REPLACE(UPPER(DNI),' ',''),'.',''),'-','')=? LIMIT 2",
+] as $known) { $check('read-model SELECT allowlisted', $s->prepare($known) instanceof FakeStrictStmt); }
 $thrown=false;try{$s->prepare('INSERT INTO inscripcions_reptes VALUES (1)');}catch(LogicException $e){$thrown=true;}
 $check('INSERT explicitly blocked', $thrown);
 $thrown=false;try{$s->prepare('  UPDATE inscripcions_reptes SET ID=1');}catch(LogicException $e){$thrown=true;}
