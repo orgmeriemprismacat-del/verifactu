@@ -289,6 +289,42 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         );
     }
 
+    public function testSmtpRecipientGuardRejectsSifDriftAfterClaimBeforeSend(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+        $claim = $this->delivery()->claim($db, $uuid);
+        $guard = new NoviceSecretarySmtpRecipientGuard();
+
+        $db->exec("UPDATE discount_validation SET STATUS = 'REJECTED', VALIDATED_AT = NULL");
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            ),
+            409
+        );
+
+        $db->exec("UPDATE discount_validation SET STATUS = 'VALIDATED', VALIDATED_AT = '2026-10-09 10:00:00'");
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'other-student' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::throws(
+            SifException::class,
+            fn () => $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            ),
+            409
+        );
+
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'student:canonical:12345678Z' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::same(
+            'student@example.test',
+            $guard->authorize(
+                $db, $uuid, $claim['uuid_delivery_attempt'], 'student@example.test'
+            )
+        );
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
