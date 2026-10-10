@@ -74,6 +74,42 @@ final class MigrationInfrastructureTest
         }
     }
 
+    public function testTpvCanonicalSeptemberContractIsNotOverwrittenByLaterCreate(): void
+    {
+        $db = TestDatabase::fresh();
+        $runner = $this->runner();
+        $expected = $runner->expectedSchema();
+
+        // The second CREATE TABLE IF NOT EXISTS is NOT an ALTER and does not
+        // remove historical resolution columns or the invoice/payment FKs.
+        Assert::same(true, in_array('RESOLVED_AT', $expected['reconciliation_item'], true));
+        Assert::same(true, in_array('RESOLVED_BY', $expected['reconciliation_item'], true));
+        $checks = $runner->inspect($db);
+        foreach ([
+            'reconciliation_run_canonical_types',
+            'reconciliation_item_canonical_types',
+            'reconciliation_item_canonical_foreign_keys',
+            'reconciliation_run_canonical_unique_keys',
+            'reconciliation_item_canonical_unique_key',
+        ] as $check) {
+            Assert::same(true, $checks[$check]);
+        }
+
+        $db->exec('ALTER TABLE reconciliation_item DROP FOREIGN KEY fk_reconciliation_item_invoice');
+        try {
+            Assert::same(
+                false,
+                $runner->inspect($db)['reconciliation_item_canonical_foreign_keys']
+            );
+        } finally {
+            $db->exec(
+                'ALTER TABLE reconciliation_item ADD CONSTRAINT fk_reconciliation_item_invoice
+                 FOREIGN KEY (UUID_FACTURA) REFERENCES factura(UUID_FACTURA)'
+            );
+        }
+        Assert::same(true, $runner->inspect($db)['reconciliation_item_canonical_foreign_keys']);
+    }
+
     public function testFreshClearsExtensionDataAndRestoresSeedAndForeignKeys(): void
     {
         $db = TestDatabase::fresh();
