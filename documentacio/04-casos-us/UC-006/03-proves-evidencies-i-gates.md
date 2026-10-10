@@ -65,6 +65,18 @@ Les proves **T006-33…T006-38** es defineixen íntegrament a [06-reserva-desti-
 
 **Total acumulat: 39 escenaris definits T006-01…T006-39, cap resultat PHP/MySQL/CI/E2E nou acreditat.** Els 38 primers continuen als apartats d'aquesta fitxa i dels documents de superfície UC-006.
 
+### Ampliació 10/10/2026 · Columnes reals d'inscripcions i marcadors SIF (#426 / #427)
+
+**Fonts d'autoritat del contracte legacy:** `codi-drive/intranet-actual/IntranetProva.php`, SQL `insertRegInscCanvi` i `buscarInfoInscCurs`. Els valors es guarden a `inscripcions.OBSERVACIONS`, i l'estat d'inscripció és `INSC CURS`. Les lectures candidates de `OBS` i `INSCRIT` no són les de les consultes base. `LIKE` amb el nom `SIF_EVENT` usa `_` com a comodí i no és una comparació literal.
+
+| ID | Prova d'acceptació | Passa només si… | Estat |
+|---|---|---|---|
+| **T006-40** | Buscar o reutilitzar la projecció per `UUID_EVENT` | El codi usa `OBSERVACIONS` i `LOCATE` literal amb `COALESCE`; retorna un sol ID, cap duplicat; un text semblant però no idèntic al marcador (p. ex. `SIFxEVENT`) **no** es confon amb l'UUID correcte; es pot recuperar la mateixa reserva després d'un retry | Test estàtic afegit #426; MySQL + retry **PENDENTS** |
+| **T006-41** | Validar la fila inactiva abans de `target_reserve` | L'adaptador selecciona `ANY`, `MES`, `CURS`, `DNI`, `OBSERVACIONS`, `INSC CURS` i `A_PAGAR`, amb 7 valors lligats; rebutja cursos/imports/NIF/marcadors discordants i `INSC CURS` diferent de `'0'`; cap transferència econòmica si falla | Test estàtic afegit #426; MySQL / casos negatius **PENDENTS** |
+| **T006-42** | Projectar economia i finalitzar Moodle sense camps inexistents, amb finalització idempotent | Els mètodes de `Intranet.php` consulten `OBSERVACIONS` i `INSC CURS`, prohibeixen activar un estat diferent de `'0'`; el marcador `SIF_ACADEMIC_COMPLETE` s'escriu a `OBSERVACIONS` exactament una vegada, fins i tot amb el valor previ `NULL`; reintents no dupliquen la fase o el marcador | Tests estàtics #426/#427; MySQL, Moodle i error injection **PENDENTS** |
+
+**Integració:** [#426](https://github.com/orgmeriemprismacat-del/verifactu/pull/426) i [#427](https://github.com/orgmeriemprismacat-del/verifactu/pull/427) són **DRAFT apilades** sobre #370 → #361 → #312 → #217; no han anat a `main`. El client `intranet/SifInternalApiClient.php` i el runner UC-006 sí que estan integrats mitjançant #377, #400 i #410. **Catàleg acumulat 42 escenaris definits T006-01…T006-42, no 42 proves superades.** No hi ha evidència PHP/MySQL/CI/E2E validada per aquests nous casos.
+
 ## 3. Com registrar evidències abans d'aprovar
 
 Conservar per cada prova: ID, entorn (unit/local/Test/PRE/PROD), SHA exacta del repositori, versions PHP/MySQL, fixtures anonimitzats, ordre/comanda reproduïble, data i hora amb zona, resultat esperat/real, log o artefacte redaccionat, autor/validador i incidències. Separar test local superat d'estat CI i d'acceptació PRE. No incloure secrets, dades personals ni credencials.
