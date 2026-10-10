@@ -28,22 +28,43 @@ if (!$preflight['ready_for_authenticated_runtime']) {
     return;
 }
 
+// A rendered invoice page is a GET-only resource. Reject write-method
+// attempts before opening the session or producing a UC-005 CSRF token.
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
+    http_response_code(405);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Allow: GET');
+    echo json_encode([
+        'ok' => false,
+        'error_code' => 'UC001_INVOICE_PAGE_GET_ONLY',
+        'mutation_performed' => false,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    return;
+}
+
 $user = null;
 $intranet = null;
-$csrfToken = null;
+$browserConfig = ['enabled' => false, 'csrf' => ''];
 
 try {
     require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+    require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
     require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
     require_once __DIR__ . '/SifAuthenticatedActor.php';
     require_once __DIR__ . '/SifRectificationAccess.php';
+    require_once __DIR__ . '/Uc001InvoicePageActorMode.php';
 
+    // Read access is mandatory. Edit permission is evaluated separately:
+    // users denied UC-005 editing can still consult, without a CSRF token.
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
+    $browserConfig = Uc001InvoicePageActorMode::forAuthorizedReader(
+        static fn (): array => SifRectificationAccess::resolve($user, $intranet),
+        static fn (): string => SifRectificationAccess::csrfToken()
+    );
 
-    // UC-005 authorization is independent from UC-007 viewing rights. Never
-    // expose the CSRF token to a read-only actor or an anonymous session.
-    SifRectificationAccess::resolve($user, $intranet);
-    $csrfToken = SifRectificationAccess::csrfToken();
+    // UC-005 may refresh the actor's roles. Re-check UC-007 read access using
+    // those refreshed roles, not only the session snapshot read by open().
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     $status = $status === 401 || $status === 403 ? $status : 503;
@@ -64,21 +85,6 @@ try {
     }
 }
 
-if (!is_string($csrfToken) || preg_match('/^[a-f0-9]{64}$/D', $csrfToken) !== 1) {
-    http_response_code(503);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'ok' => false,
-        'error_code' => 'UC001_CSRF_NOT_AVAILABLE',
-        'mutation_performed' => false,
-    ], JSON_THROW_ON_ERROR);
-    return;
-}
-
-$browserConfig = [
-    'enabled' => true,
-    'csrf' => $csrfToken,
-];
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>

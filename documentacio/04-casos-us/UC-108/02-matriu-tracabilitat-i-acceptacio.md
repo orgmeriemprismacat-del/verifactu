@@ -163,3 +163,26 @@ Cap INSERT ni endpoint inclòs. El runner backend UC-108 ja ha estat actualitzat
 | TAS-03E errors combinats | `FAILED_RELEASE_FAILED` amb `getPrevious()` | Test nou conserva error principal | Reconciliació externa, auditoria MySQL |
 
 Codi blob `37bb090c854dd3427bda6579e513a9531dae5b83`. Les 38 assercions només proven connexions simulades, no l'endpoint ni cap INSERT. Dossier `11-classificacio-outcome-commit-rollback-release-2026-10-10.md`.
+
+
+## 14. Sessió MySQL estricta de només lectura (10/10/2026)
+
+| Acció | Component i estat | Evidència | Gate restant |
+|---|---|---|---|
+| TAS-03E reserva GET_LOCK | `web/Uc108StrictReadSession::reserveNamedLock()` al mateix `mysqli` | 48/48 proves fake i SHA `19f9630840294f4207a86eee29c657c93c060e7e` | MySQL controlat real, dos clients |
+| TAS-03E alliberament RELEASE_LOCK | `Uc108StrictReadSession::releaseNamedLock()` exigeix 1, refusa 0/NULL, impedeix double release | Test SHA `fc85ed08eda16f3403fee9551c62f9d3fad3a23c` | Probe opcional `web/tools/uc108_mysql_two_session_lock_probe.php` **NO executat** |
+| TAS-03E BEGIN/COMMIT/ROLLBACK | Native mysqli booleà, evita descartar `false` de classe legacy | Proves simulades true/false, lint OK | Errors i cicle de connexió verificats al server |
+| TAS-03E garantia no DML | `prepare()` admet només les quatre consultes SELECT exactes del read model | INSERT/UPDATE/DELETE, SELECT INTO OUTFILE i SELECT no reconeguts rebutjats | Revocar permisos DML usuari, validar consulta real; **NO és un gate SQL de seguretat complet** |
+
+No s'ha modificat `ConnexioBBDDSTMT` a `codi-drive/`. Cap consum des de l'endpoint actual, cap DDL, cap INSERT, cap CI verda acreditada. Detall fitxa 12.
+
+
+## 15. TAS-03E — prova de composició estricta (10/10/2026)
+
+| Acció | Components reals provats | Evidència | Estat |
+|---|---|---|---|
+| TAS-03E preflight i recheck amb sessió MySQL estricta | `Uc108Validation`, `Uc108LegacyRegistrationReadModel`, `Uc108EnrollmentReadCoordinator`, `Uc108AtomicEnrollment`, `Uc108StrictReadSession` | `web/tests/uc108_strict_composed_transaction_test.php` blob `3814ce811133220f31282219b6301d828988c289`, **25/25 proves PHP 8.4**, cinc SHA reals verificats | DESENVOLUPAT, verificat **amb MySQL simulada**; HTTP/MySQL real/CI remota NO |
+| TAS-03E error GET_LOCK, COMMIT, ROLLBACK i RELEASE_LOCK | Mateixa cadena completa, sense dobles de classes de domini | Simulació de 0/false/errors SELECT; classificació d'outcomes i tancament de statements | PROVAT localment; concurrència real NO |
+| TAS-03E persistir l'alta | **Cap INSERT** i `writeAllowed=false` per construcció | Consulta completa amb un resultat candidat i duplicitat sobrevinguda | **NO-GO**, falta DDL/índex/writers/outbox |
+
+Fitxa 13 i runner backend actualitzat. No confondre els 25 casos amb una prova end-to-end ni amb MySQL real.
