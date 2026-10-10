@@ -17,6 +17,10 @@
 
 **No esborrem la definició AEAT d'R2/R5 ni l'històric llegat.** Es bloqueja la creació de noves factures d'aquests tipus a la frontera d'emissió i el consum d'una classificació UC-074 R2/R5. Si l'activitat/operativa canvia, cal una versió nova, decisió fiscal autoritzada i proves abans d'habilitar-los.
 
+## Condició addicional imprescindible sobre R5
+
+**L'etiqueta AEAT F1 per si sola NO acredita que el document d'origen sigui una factura completa.** Segons la FAQ AEAT, una factura simplificada qualificada amb les dades exigides també es registra amb clau F1. Si en la pràctica hi hagués factures simplificades qualificades, una rectificació d'aquest document podria correspondre a R5 encara que el registre original constés com F1. Per això la declaració «no hi ha factures simplificades» requereix comprovar **els PDF/document realment emesos, les dades obligatòries i el procediment de negoci**, no només cercar F2 en taules de dades. La desactivació R5 és coherent amb l'abast declarat, **però no certifica retroactivament l'absència de simplificades**.
+
 ## Implementació del bloqueig
 
 - `sif/src/Service/InvoicePayloadValidator.php` rebutja F3/R2/R5 en qualsevol canal abans de numerar; la resta de l'allowlist és F1/F2/R1/R3/R4.
