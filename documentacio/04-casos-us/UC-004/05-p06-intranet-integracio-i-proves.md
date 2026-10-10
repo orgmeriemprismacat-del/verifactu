@@ -171,3 +171,15 @@ Escenaris de controlador (amb mocks deterministes de `ConnexioWeb`, `Intranet` i
 ### Resten com a bloqueig
 
 Comprovar en QA de la intranet existent: presència dels fitxers llegats de base, sessió real i classes serialitzades, BD Web i camps de `inscripcions/curs`, integritat de la taula per al pas següent, llegibilitat HTML/estils, perfil autoritzat i no autoritzat, i selecció d'inscripcions reals. Verificar que el `LIMIT 500` no amaga registres rellevants. Després executar conjuntament signatura HMAC, PDF/QR, MySQL fiscal i cobrament vinculat a la mateixa factura. **PR #343 continua DRAFT / NO-GO.**
+
+## Addenda 10/10/2026 — Entrada fiscal tipada i rol de sessió
+
+**Troballa:** `intranet/ajax/alumnes/sifFacturaAbansPagar.php` aplicava `(int)` a `entity_id`, i `trim((string)$value)` + cast a `inscription_ids`. En PHP, `"9dades"` pot interpretar-se com el número 9, i `true` com 1. Això no és acceptable a la frontera d'emissió fiscal.
+
+**Correcció aplicada:** nova classe `intranet/SifUc004IssueRequestValidator.php` (blob `b728e490676c665c3f678bb856a8f605ed685778`) per `preview/confirm`: acció textual explícita, 1–200 IDs canònics d'inscripció positius, sense duplicats ni overflow, ordenats, ID d'entitat positiu sense coercions, observacions com a string fins 500 caràcters (límit de bytes conservador sense mbstring), i `expected_fingerprint` hexadecimal de 64 caràcters obligatori a `confirm`. El proxy crida el validador després de sessió/rol/CSRF i **abans de cap petició signada** al SIF. Entrades invàlides retornen 422.
+
+**Evidència real:** `php -l` PASS i `git hash-object` de còpia temporal coincident amb el blob GitHub `b728e490676c665c3f678bb856a8f605ed685778`; **44/44** casos d'entrada vàlida/invàlida executats i correctes en PHP 8.4.24. Afegit `intranet/tests/test-uc004-issue-request-validator.php` amb aquests 44 casos i un contracte estàtic addicional (45 comprovacions definides), inclòs al runner. **El test nadiu complet en checkout encara no consta executat**.
+
+**Defensa de rols:** `SifInvoiceBeforePaymentAccess::resolve` ara rebutja actors de més de 120 bytes o amb caràcters de control i valors de rol no textuals, amb CRLF o coma, abans de construir capçaleres HMAC. Blob validat després del canvi: `bb82d7e578a35ef996eb666007d3fb726732525c` (`php -l` PASS). Els **6/6** casos del controlador de cerca amb sessions i DB simulades s'han repetit amb aquest fitxer **exacte** i mantenen els resultats esperats (200 x2, 401, 403, 422, 405). Afegits **5 tests definits** a la suite d'access/client, ara amb **20** casos totals; execució completa pendent.
+
+**Fronteres no comprovades:** autenticació real, base de dades Web real, semàntica fiscal del `InvoiceBeforePaymentCommandService`, tractament transaccional de `expected_fingerprint`, concurrència, idempotència amb MySQL i cobrament posterior. Continuen en estat NO-GO.
