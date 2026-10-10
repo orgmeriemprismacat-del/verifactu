@@ -18,7 +18,14 @@ for file in \
   intranet/tests/check-uc001-legacy-writer-gate.php \
   intranet/tests/Uc001LegacyConsumerCutoverGate.php \
   intranet/tests/check-uc001-consumer-cutover.php \
-  intranet/tests/test-uc001-consumer-cutover-gate.php; do
+  intranet/tests/test-uc001-consumer-cutover-gate.php \
+  intranet/tests/Uc001StagedInvoiceJsAudit.php \
+  intranet/tests/check-uc001-staged-invoice-js.php \
+  intranet/tests/test-uc001-staged-invoice-js.php \
+  intranet/Uc001InvoicePageCutoverGate.php \
+  intranet/alumnes-factura.php \
+  intranet/tests/check-uc001-invoice-page-cutover.php \
+  intranet/tests/test-uc001-invoice-page-cutover.php; do
   php -l "$file"
 done
 php intranet/tests/test-uc001-legacy-invoice-authorization.php
@@ -26,4 +33,7 @@ php intranet/tests/test-uc001-sif-boundary.php
 php intranet/tests/test-uc001-intranet-mutation-csrf.php
 php intranet/tests/test-uc001-legacy-writer-static-audit.php
 php intranet/tests/test-uc001-consumer-cutover-gate.php
+php intranet/tests/test-uc001-staged-invoice-js.php
+php intranet/tests/test-uc001-invoice-page-cutover.php
+bash intranet/tests/run-uc001-invoice-page-disabled.sh
 bash intranet/tests/run-uc001-legacy-tombstones.sh

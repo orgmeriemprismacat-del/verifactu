@@ -723,17 +723,20 @@
 						href='http://www.prisma.cat/campus/login/forgot_password.php'
 						itle='Has oblidat la contrasenya?'>aquí</a> per	demanar-nos-els.</li>
 					</ul>
-					<p>Quan entris al campus amb el teu <strong>usuari</strong> i
-					<strong>contrasenya</strong>, trobaràs
-					el primer curs del <em>pack</em> al bloc «Els meus cursos».</p>";
+					";
+			}
+
+			if ( !$cursHaComencat || ($cursHaComencat && $inscripcioOberta) ) {
+				$textDadesAccesCampus .= "<p>Dos dies laborables abans de la data d'inici del curs
+				podràs entrar a l'aula per visualitzar el material de lectura.</p>
+				<p>Per accedir-hi, hauràs d’entrar amb el teu <strong>usuari</strong>
+				i <strong>contrasenya</strong> i anar al bloc «Els meus cursos».</p>";
 			}
 
 			if ( !$cursHaComencat ) {
 				$textDadesAccesCampus .= "<p>Et recordem que aquest espai no estarà
 				plenament actiu fins a la data d'inici marcada en el calendari del primer curs,
-				que serà el dia <strong>".$dataIniciLlarga."</strong>.</p>
-				<p>Uns dies abans de l'inici de cada curs ja podràs entrar a l'aula per
-				visualitzar el material de lectura.</p>";
+				que serà el dia <strong>".$dataIniciLlarga."</strong>.</p>";
 			}
 
 			/* busco el username i el password d'autentificació de prisma */

@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/Uc001InvoicePageCutoverGate.php';
+
+$passed = 0;
+$failed = [];
+$check = static function (string $name, bool $ok) use (&$passed, &$failed): void {
+    if ($ok) {
+        ++$passed;
+    } else {
+        $failed[] = $name;
+    }
+};
+
+$repo = dirname(__DIR__, 2);
+$root = sys_get_temp_dir() . '/uc001-invoice-page-' . bin2hex(random_bytes(8));
+if (!mkdir($root, 0700)) {
+    throw new RuntimeException('Cannot create test directory');
+}
+
+$flags = [
+    'SIF_UC001_INVOICE_PAGE_ENABLED' => '1',
+    'SIF_UC007_QUERY_ENABLED' => '1',
+    'SIF_UC005_RECTIFICATION_UI_ENABLED' => '1',
+    'SIF_UC001_APPROVED_JS_BLOB' => Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB,
+];
+$inspect = static fn (array $settings): array =>
+    Uc001InvoicePageCutoverGate::inspect($root, $settings);
+
+$write = static function (string $relative, string $body) use ($root): void {
+    $path = $root . '/' . $relative;
+    if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0700, true)
+        && !is_dir(dirname($path))) {
+        throw new RuntimeException('Cannot prepare fixture directory');
+    }
+    if (file_put_contents($path, $body) === false) {
+        throw new RuntimeException('Cannot write fixture ' . $relative);
+    }
+    clearstatcache(true, $path);
+};
+
+$fixturePinned = [
+    'js/alumnes-factura.js' => 'intranet/js/alumnes-factura.js',
+    'ajax/alumnes/guardarDadesFactura_Factures.php'
+        => 'intranet/ajax/alumnes/guardarDadesFactura_Factures.php',
+    'ajax/alumnes/anularFactura_Factures.php'
+        => 'intranet/ajax/alumnes/anularFactura_Factures.php',
+];
+
+$cleanup = static function (string $directory): void {
+    if (!is_dir($directory)) {
+        return;
+    }
+    $entries = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($entries as $entry) {
+        $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+    }
+    rmdir($directory);
+};
+
+try {
+    $empty = $inspect($flags);
+    $check('missing files fail closed', !$empty['ready_for_authenticated_runtime']);
+    $check('missing files state NO_GO', $empty['state'] === 'NO_GO_INCOMPLETE_PAGE');
+    $check('SIF proxy required', in_array('ajax/alumnes/sifFactures.php', $empty['missing_files'], true));
+    $check('UC005 proxy required', in_array('ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
+    $check('session bootstrap required', in_array('inc/comprovarSessio.php', $empty['missing_files'], true));
+    $check('staged JS required', in_array('js/alumnes-factura.js', $empty['missing_files'], true));
+    $check('cannot certify deploy with missing files', $empty['safe_to_deploy'] === false);
+
+    foreach ($empty['missing_files'] as $relative) {
+        if (isset($fixturePinned[$relative])) {
+            $source = file_get_contents($repo . '/' . $fixturePinned[$relative]);
+            if (!is_string($source) || $source === '') {
+                throw new RuntimeException('Pinned fixture unavailable: ' . $relative);
+            }
+            $write($relative, $source);
+        } else {
+            $write($relative, "fixture-placeholder\n");
+        }
+    }
+
+    $complete = $inspect($flags);
+    $check('all static prerequisites satisfied', $complete['ready_for_authenticated_runtime'] === true);
+    $check('static ready still E2E required', $complete['state'] === 'AUTHORIZATION_AND_E2E_REQUIRED');
+    $check('never grants production approval', $complete['safe_to_deploy'] === false);
+    $check('no missing files in populated fixture', $complete['missing_files'] === []);
+    $check('no mismatched blobs in populated fixture', $complete['mismatched_blobs'] === []);
+    $check('all three blobs checked', count($complete['observed_blobs']) === 3);
+    $check('staged SHA pinned', ($complete['observed_blobs']['js/alumnes-factura.js'] ?? '')
+        === Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB);
+
+    foreach (['SIF_UC001_INVOICE_PAGE_ENABLED',
+        'SIF_UC007_QUERY_ENABLED', 'SIF_UC005_RECTIFICATION_UI_ENABLED'] as $name) {
+        foreach (['0', '', 'true', 'TRUE', 'yes'] as $badValue) {
+            $badFlags = $flags;
+            $badFlags[$name] = $badValue;
+            $check('flag fail closed ' . $name . ':' . $badValue,
+                $inspect($badFlags)['ready_for_authenticated_runtime'] === false);
+        }
+        $badFlags = $flags;
+        unset($badFlags[$name]);
+        $check('missing flag fails closed ' . $name,
+            $inspect($badFlags)['ready_for_authenticated_runtime'] === false);
+    }
+
+    foreach (['', 'wrong', '0', strtoupper(Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB)] as $bad) {
+        $badFlags = $flags;
+        $badFlags['SIF_UC001_APPROVED_JS_BLOB'] = $bad;
+        $check('release pin rejects ' . ($bad === '' ? '<empty>' : $bad),
+            $inspect($badFlags)['ready_for_authenticated_runtime'] === false);
+    }
+
+    $noPin = $flags;
+    unset($noPin['SIF_UC001_APPROVED_JS_BLOB']);
+    $check('missing release SHA fails closed', !$inspect($noPin)['ready_for_authenticated_runtime']);
+
+    foreach (array_keys($fixturePinned) as $path) {
+        $valid = file_get_contents($root . '/' . $path);
+        if (!is_string($valid)) {
+            throw new RuntimeException('Cannot read temporary fixture');
+        }
+        $write($path, $valid . "\n// altered");
+        $result = $inspect($flags);
+        $check('tampered pinned asset rejected ' . $path,
+            !$result['ready_for_authenticated_runtime']
+            && in_array($path, $result['mismatched_blobs'], true));
+        $write($path, $valid);
+    }
+
+    $requiredPath = 'ajax/alumnes/sifFactures.php';
+    $write($requiredPath, '');
+    $check('zero-byte API dependency rejected',
+        in_array($requiredPath, $inspect($flags)['missing_files'], true));
+    $write($requiredPath, "fixture-placeholder\n");
+
+    $check('restored fixture ready', $inspect($flags)['ready_for_authenticated_runtime'] === true);
+} finally {
+    $cleanup($root);
+}
+
+foreach ($failed as $name) {
+    fwrite(STDERR, 'FAIL: ' . $name . "\n");
+}
+echo sprintf("UC-001 invoice page preflight: %d passed, %d failed\n", $passed, count($failed));
+exit($failed === [] ? 0 : 1);

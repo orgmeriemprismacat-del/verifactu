@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+// UC-001 staged invoice page. Disabled by default and fail-closed unless
+// the UC-005/007 runtime, both 410 endpoints and pinned JS are installed.
+// This is NOT a deploy authorization; see UC-001 dossier and E2E gates.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+require_once __DIR__ . '/Uc001InvoicePageCutoverGate.php';
+
+$preflight = Uc001InvoicePageCutoverGate::inspect(
+    __DIR__,
+    Uc001InvoicePageCutoverGate::environment()
+);
+
+if (!$preflight['ready_for_authenticated_runtime']) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error_code' => 'UC001_INVOICE_PAGE_CUTOVER_NOT_READY',
+        'error' => 'La consulta de factures està pendent de la integració SIF autoritzada.',
+        'mutation_performed' => false,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    return;
+}
+
+$user = null;
+$intranet = null;
+$csrfToken = null;
+
+try {
+    require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+    require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
+    require_once __DIR__ . '/SifAuthenticatedActor.php';
+    require_once __DIR__ . '/SifRectificationAccess.php';
+
+    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
+
+    // UC-005 authorization is independent from UC-007 viewing rights. Never
+    // expose the CSRF token to a read-only actor or an anonymous session.
+    SifRectificationAccess::resolve($user, $intranet);
+    $csrfToken = SifRectificationAccess::csrfToken();
+} catch (Throwable $exception) {
+    $status = (int) $exception->getCode();
+    $status = $status === 401 || $status === 403 ? $status : 503;
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error_code' => $status === 403 ? 'UC001_INVOICE_PAGE_FORBIDDEN'
+            : ($status === 401 ? 'UC001_INVOICE_PAGE_UNAUTHORIZED' : 'UC001_INVOICE_PAGE_UNAVAILABLE'),
+        'error' => 'No es pot accedir al circuit de facturació SIF.',
+        'mutation_performed' => false,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    return;
+} finally {
+    // Mirror the read context's session persistence convention.
+    if (class_exists('LegacyInvoiceReadContext', false)) {
+        LegacyInvoiceReadContext::persist($user, $intranet);
+    }
+}
+
+if (!is_string($csrfToken) || preg_match('/^[a-f0-9]{64}$/D', $csrfToken) !== 1) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error_code' => 'UC001_CSRF_NOT_AVAILABLE',
+        'mutation_performed' => false,
+    ], JSON_THROW_ON_ERROR);
+    return;
+}
+
+$browserConfig = [
+    'enabled' => true,
+    'csrf' => $csrfToken,
+];
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Consulta de factures SIF</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/general.min.css?ver=1.0">
+    <link rel="stylesheet" href="/css/forms.min.css?ver=1.0">
+    <link rel="stylesheet" href="/css/table.css?ver=1.0">
+    <link rel="stylesheet" href="/css/alerts.min.css?ver=1.0">
+    <link rel="stylesheet" href="/css/modals.min.css?ver=1.0">
+    <link rel="stylesheet" href="/css/alumnes-factura.css?ver=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
+    <script src="https://kit.fontawesome.com/4c5c8acff3.js"></script>
+</head>
+<body>
+    <div class="contingut">
+        <div class="sidebar h-100 position-fixed bg-white"></div>
+        <div class="mainpanel h-100 position-relative float-right ps"></div>
+    </div>
+    <script src="/js/general.js?ver=1.0"></script>
+    <script>
+        window.sifUc005RectificationConfig = <?php
+            echo json_encode(
+                $browserConfig,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            );
+        ?>;
+    </script>
+    <script src="/js/alumnes-factura.js?v=38787edc91fa63657fc6f551d97f86b452448188"></script>
+</body>
+</html>

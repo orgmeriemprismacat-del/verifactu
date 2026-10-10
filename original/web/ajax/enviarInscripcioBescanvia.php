@@ -197,10 +197,10 @@ try {
 			electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 	}
 	else {
-		$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
+		$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs podràs accedir a
 		l'apartat general de l'aula amb les teves claus.</p>";
 		if ( $tipusDescompte == 0 )
-			$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
+			$textIniciCurs = "<p>Dos dies laborables abans de l'inici del curs rebràs un correu
 			electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 	}
 

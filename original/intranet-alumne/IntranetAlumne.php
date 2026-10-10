@@ -819,7 +819,7 @@ class IntranetAlumne
 		require_once "MailSMTPComvive.php";
 
 		$nomTo = $nameUserSecre;
-		$correuTo = "atencio.usuari@prisma.cat";
+		$correuTo = "atencio.usuari@formacio.prisma.cat";
 		$nomReplyHead = $nom." ".$cog;
 		$correuReplyHead = $email;
 
@@ -830,7 +830,7 @@ class IntranetAlumne
 		$nomTo = $nom." ".$cog;
 		$correuTo = $email;
 		$nomReplyHead = $nameUserSecre;
-		$correuReplyHead = "atencio.usuari@prisma.cat";
+		$correuReplyHead = "atencio.usuari@formacio.prisma.cat";
 
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
