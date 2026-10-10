@@ -1,5 +1,113 @@
 # UC-011 — UML contrastats: ORIGINAL, DESENVOLUPAT a main i FINAL candidat
 
+## Addenda UML contrastat 10/10/2026 — PR #338, sense integrar a main
+
+**ACTUAL de codi:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e`. **DESENVOLUPAT CANDIDAT:** `#338@f230c15551d81e39cec0e878aa3b82052433aebf` (draft). **ACTUAL PRODUCCIÓ: NO VERIFICAT.** U-09, U-10 i U-11 són només diagrames del desenvolupament candidat; no s'han d'interpretar com a classes/DDL de main ni com a flux desplegat.
+
+### U-09 — Classes per identitat i preflight (DESENVOLUPAT #338, NO MAIN)
+
+```mermaid
+classDiagram
+  class HistoricalInvoiceMigrationService {
+    +importHistoricalInvoice(input) array
+    -assertLegacySourceBinding(payload) int
+    -reconcileLegacyIdentity(db,payload,result) void
+    -reconcileBeforePaymentCoverage(db,payload,result) void
+  }
+  class HistoricalInvoiceLegacyCoverageRepository {
+    +findClaim(db,legacyInvoiceId) array
+    +claim(db,legacyInvoiceId,uuidFactura,idempotencyKey) void
+  }
+  class HistoricalInvoiceLegacyCoveragePreflight {
+    +inspect(db) array
+    -tableExists(db,table) bool
+    -count(db,sql) int
+  }
+  class MigrationRunner {
+    +migrate(db) array
+    +files() array
+    +inspect(db) array
+  }
+  class HistoricalInvoiceMigrationRepository
+  class TransactionRunner
+  HistoricalInvoiceMigrationService --> TransactionRunner
+  HistoricalInvoiceMigrationService --> HistoricalInvoiceMigrationRepository
+  HistoricalInvoiceMigrationService --> HistoricalInvoiceLegacyCoverageRepository
+  MigrationRunner --> HistoricalInvoiceLegacyCoveragePreflight : gate només migració UC-011
+```
+
+**Fonts:** `HistoricalInvoiceMigrationService.php` blob `e9a7c8d87b3e00212fa3740d75671955d331363c`; `HistoricalInvoiceLegacyCoverageRepository.php` blob `d3bd6c0b0a4c5cf56b4392e42ee84025c373d395`; `HistoricalInvoiceLegacyCoveragePreflight.php` blob `4501cb6a259510c1590e53a44774970542340f3b`; `MigrationRunner.php` blob `d896ab8be5ddc173bd3e8696d013a5420e3c763b`. No duplicar classes de `sif/` ni utilitzar aquestes classes com a si ja fossin a `main`.
+
+### U-10 — Seqüència importació i reclamació d'origen (DESENVOLUPAT #338)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Operador as Operador CLI
+  participant CLI as process-historical-invoice-migration.php
+  participant S as HistoricalInvoiceMigrationService
+  participant B as HistoricalInvoicePayloadBuilder
+  participant P as HistoricalInvoiceMigrationPreflight
+  participant R as HistoricalInvoiceMigrationRepository
+  participant L as HistoricalInvoiceLegacyCoverageRepository
+  participant DB as PDO/TransactionRunner
+  Operador->>CLI: payload JSON (no production)
+  CLI->>S: importHistoricalInvoice(input)
+  S->>B: build(input)
+  S->>S: assertLegacySourceBinding(payload)
+  alt alias contradictori o 0/no exactament una relació
+    S--xCLI: validation abans de BEGIN
+  else un origen coherent
+    S->>DB: BEGIN
+    S->>P: assertSafe(db,payload)
+    S->>R: importHistoricalInvoice(db,payload)
+    R-->>S: CREATED o REUSED
+    S->>L: findClaim(db,legacyId) FOR UPDATE
+    alt claim absent
+      S->>L: claim(db,legacyId,uuid,idempotencyKey)
+      Note right of L: tres UNIQUE impedeixen doble origen
+    else claim existent coherent
+      L-->>S: reutilitzar claim
+    else claim de factura o clau diferent
+      S--xDB: conflict 409
+      DB-->>CLI: ROLLBACK
+    end
+    S->>S: reconcileBeforePaymentCoverage (E_FACT)
+    S->>DB: appendAudit i COMMIT
+    S-->>CLI: UUID i resultat o error
+  end
+```
+
+**Nota:** la seqüència mostra els mètodes del servei candidat. `process-historical-invoice-migration.php` roman a main amb bloqueig de producció, i el candidat #338 no el modifica. Les comprovacions reals de concurrència/retry i rollback MySQL no estan acreditades.
+
+### U-11 — Activitats per esquema/preflight (DESENVOLUPAT #338, sense aprovació productiva)
+
+```mermaid
+flowchart TD
+  START([Inici MigrationRunner.migrate]) --> LEDGER[Validar ledger i SHA de totes les migracions]
+  LEDGER --> NEXT{Migració pendent?}
+  NEXT -- no --> SKIP[Ometre fitxer ja aplicat]
+  NEXT -- sí --> UC{És UC-011 legacy identity?}
+  UC -- no --> OTHER[Aplicar migració ordinària sota controls generals]
+  UC -- sí --> PF[HistoricalInvoiceLegacyCoveragePreflight.inspect - SELECT]
+  PF --> CLEAN{schema_state NOT_APPLIED i blocking_count 0?}
+  CLEAN -- no --> STOP([Bloquejar abans del DDL])
+  CLEAN -- sí --> DDL[CREATE TABLE i backfill amb UNIQUE - CHECK - FK]
+  DDL --> ERR{SQL falla?}
+  ERR -- sí --> PARTIAL([NO-GO: possible DDL parcial sense ledger])
+  ERR -- no --> RECORD[Registrar SHA al ledger]
+  RECORD --> NEXT
+  OTHER --> NEXT
+  SKIP --> FIN([Fi o següent migració])
+```
+
+**Limitacions comprovades:** el preflight detecta orfes, duplicats, absències de relació origen i discrepàncies de ledger, però l'interval entre comprovació i DDL no és atòmic. Exigeix congelar mutacions i provar recuperació en MySQL 8 abans d'activar la migració. SQL candidat: `2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql` blob `60f5281411f27442afe8833560b9d01886fac6db`.
+
+**Cobertura revisada:** 3 diagrames nous U-09/U-10/U-11, contrastats estàticament amb blobs #338. **No** render Mermaid executat, **no** diagrames runtime de producció, **no** prova E2E. Les U-01–U-08 conservades descriuen el tall de `main` i els objectius candidats #222 segons les seves etiquetes.
+
+---
+
+
 **Tall de codi:** `main@f237ad44d5728f9ee6a0f530fe60087fd363307b`. **Candidat de disseny/implementació no integrada:** PR #222, head `25dc437a2fd91dfa2630fb18ac0480fd6db48154`. **ACTUAL PRODUCCIÓ: NO VERIFICAT.** Diagrames estàtics no substitueixen proves ni desplegaments.
 
 La versió històrica dels UML continua a `documentacio-pendent-validacio/07-uml-integrat/uc-011-*.md`. Les relacions d'aquest document s'han separat perquè un UML “ACTUAL” no pugui contenir classes que només existeixen a la PR #222. Les etiquetes U-01...U-07 corresponen a la [matriu de traçabilitat](01-fitxa-i-tracabilitat-2026-10-09.md).
