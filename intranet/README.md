@@ -1,3 +1,5 @@
+**UC-071 staged (11/10/2026, NO-GO desplegament):** [projecció administrativa idempotent del motiu de canvi de curs](../documentacio/05-bases-de-dades/UC071-PROJECCIO-MOTIU-CANVI-INTRANET-2026-10-11.md) a `CourseChangeReasonProjector.php` i overlay `ajax/alumnes/realitzarCanviCurs_CanviCurs.php`; validació SQL/HTTP i cutover pendents. No moure ni modificar `original/` ni la còpia de comparació `codi-drive/`.
+
 # Adaptacions de la intranet principal
 
 **Decisió actual (11/10/2026):** `motiu_canvi` es manté per traçabilitat del motiu de canvi de curs i es prepara el vincle únic amb `course_change_event` del SIF. `model_calendaris` queda exclosa del nou greenfield. **15 taules** per instal·lació nova; les importacions antigues amb la taula obsoleta poden quedar en **16** i no s'han d'esborrar automàticament. [Auditoria i procediment actual](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md).
