@@ -148,3 +148,15 @@ Proves a executar **quan existeixi un checkout autoritzat i BD test**:
 - Canvi executat en aquesta branca: **només aquest document additiu**; sense modificació del runtime, migracions, `original/` o `codi-drive/`.
 - Proves executades: **cap**. Checks remots inspeccionats però no equivalen a una prova local de la PR nova.
 - Estat final d'aquesta represa: **DOCUMENTAT (tall estàtic) / IMPLEMENTAT PARCIAL en main + PR candidates / PROVAT en aquest torn: NO / PROD VERIFICADA: NO / ENTREGA: NO-GO**.
+
+## 9. Revalidació incremental 10/10/2026 — main més recent
+
+**Nou tall consultat:** `main@b0e78ccddde6be4e216fa4e75a60441e480bd65e`. Entre `d2f361a75d02f614915fb9db4f1d2b7a24b5816f` i aquest HEAD hi ha **15 commits nous**: els fitxers canviats corresponen a UC-001, UC-002, UC-108 i documentació general d'intranet; el diff no modifica els tres components centrals UC-008 examinats a continuació. Aquesta observació no acredita compatibilitat dinàmica amb tots els consumidors.
+
+- `sif/src/Repository/IncidentRepository.php`, blob `f10abc38d1048dfb19e360e2499a6b98331b956f`: `open()` l.16–39 delega en `openDetailed()` l.41–183; el segon no escriu directament `sif_incident_action`. `list()` l.202–240 retorna `SELECT * FROM errors_verifactu`.
+- `sif/src/Service/IncidentLifecycleService.php`, blob `1def8ffda4662433af23926052ef1bdc07a8b629`: `list()` l.27–37 retorna les files completes; `view()` l.49–62 també retorna capçalera i journal complets. `open()` l.64–125 registra `OPEN` dins `TransactionRunner` quan és nou. Cal conciliar els deltes #358 + #373 abans d'integrar-los.
+- `sif/src/Repository/IncidentActionRepository.php`, blob `afab9cae71f585526c7c27835f4a0385c9b9d786`: `listForIncident()` l.137–151 fa `SELECT * FROM sif_incident_action`. **Risc corroborat:** difusió de `IDEMPOTENCY_KEY`, `IDEMPOTENCY_PAYLOAD_HASH` i `PAYLOAD_HASH` via projeccions list/view, pendent #373.
+- `main...audit/uc-008-represa-2026-10-10`: **2 commits ahead, 15 behind, 1 únic fitxer afegit a `documentacio/04-casos-us/UC-008/`** abans d'aquest addendum. El diff des de la base fins a aquest punt no altera runtime, migracions ni originals.
+- **CI de la PR #420:** check `uc111-tests` = `failure` al SHA `2d39892202e7f77244db7fb9323070a8339caf19`, run `38016907738`, job `114109093088`. Consulta de job retorna `steps=[]`; logs no disponibles (404 BlobNotFound). Es deixa com a **CI no acreditada**; no hi ha evidència que s'hagi executat i fallat cap prova PHP d'UC-008.
+
+**Decisió d'integració:** aquesta ampliació és documental i preserva el tall anterior; cap PR funcional s'aprova per la seva mera existència. Les quatre evidències reals de PRE, proves concorrents en MySQL test i regressió amb UC-003/004/009 continuen pendents. No s'ha desplegat res.
