@@ -122,3 +122,44 @@ Fonts normatives: [AEAT — Procediments de facturació](https://sede.agenciatri
 - El PDF contrasta NIF i nom de l'emissor amb el registre AEAT i el snapshot fiscal immutable; també compara número, data, import, quota i desglossament.
 - El PDF imprimeix directament els grups fiscals del Desglose AEAT immutable, inclosos N1/N2 i E1-E8; la suma d'imports de les línies es valida de manera independent.
 - Encara falten adreça de l'emissor congelada en el document, requisits de contingut, visual tFPDF, matriu real de casos S/I, i proves runtime. Estat NO-GO. No desplegar ni integrar sense resoldre els gates.
+
+## Lot següent: domicili fiscal congelat i prova visual FTP (10/10/2026)
+
+### Contingut i criteri jurídic
+
+L'article 6.1.e del Reglament de facturació (RD 1619/2012) exigeix el domicili de l'emissor i del destinatari en les factures completes, segons les especificitats aplicables. El PDF actual mostrava el domicili de destinatari quan era informat, però **no mostrava l'adreça fiscal de l'emissor**. En aquest lot:
+
+1. `FiscalSnapshotFactory::runtimeIdentity()` copia en cada nou snapshot immutable `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY`, `SIF_ISSUER_PROVINCE`, `SIF_ISSUER_COUNTRY` des de la configuració privada del runtime. La província és opcional; en PRE/PROD són exigibles carrer, CP, ciutat i país. La validació d'aquests camps es fa abans de crear el registre fiscal.
+2. `VerifactuFiscalPdfRenderer` imprimeix el domicili de l'emissor a l'apartat de metadades que renderitza tFPDF. Si l'emissor no té dades fiscals postals congelades al snapshot, **es denega la nova generació del PDF**, no se suposa una adreça.
+3. Per garantir la història, el nom i NIF del PDF **i del QR** s'obtenen també del mateix snapshot immutable i es contrasten amb `payload.aeat.record`. Un canvi posterior a `SIF_ISSUER_NAME` o `SIF_ISSUER_NIF` **no pot alterar** la identitat d'un document ja emès.
+4. Aquest lot **no reescriu** les dades, el hash ni la numeració de `factura_registres` existents. Els registres antics sense domicili congelat necessiten revisió de la recuperació/custòdia del document original; no s'hi pot enganxar el domicili de la configuració actual arbitràriament.
+
+### Prova visual temporal, apta per a FTP i navegador sense SSH
+
+Fitxer de la branca: `sif/public/maintenance/verify-fiscal-pdf-synthetic.php`. La ruta física PAY-DEV amb FTP pla és `htdocs/public/maintenance/verify-fiscal-pdf-synthetic.php`. Després de pujar el fitxer, l'URL esperada és `https://pay-dev.prisma.cat/maintenance/verify-fiscal-pdf-synthetic.php` **si l'host DEV té el DocumentRoot habitual**.
+
+Característiques:
+- Exclusiu de `SIF_ENV=development|dev|test|preproduction|preprod` i HTTPS; en PROD retorna 404.
+- GET mostra formulari senzill; POST exigeix token aleatori privat >=32 caràcters a `htdocs/private/config/runtime-verification.token`.
+- Descarrega un PDF real amb **PROVA SINTÈTICA — SENSE VALIDESA FISCAL** al títol, ús de tFPDF+QR pur PHP configurats; no connecta MySQL, no crea `document_job`, no escriu cap `factura_documents`, no accedeix a Redsys ni envia XML a AEAT.
+- Tres variants: **F1 E1 120**, **R1-I E1 -40**, **R1-S E1 80** sobre un document original sintètic E1 120. És una prova visual, no la demostració normativa de tots els casos UC.
+- El token es consumeix només després de produir correctament el PDF; un nou token permet executar la modalitat següent. Quan acabi la prova, **esborrar aquest PHP temporal del servidor per FTP**.
+- Comprovar capçalera de prova, nom i NIF de l'emissor, domicili fiscal, destinatari fictici, referència a l'original i mode R, desglossament fiscal, imports, PDF llegible i llegenda/QR. No escanejar el QR de prova com si fos una factura registrada a AEAT.
+
+L'endpoint de manteniment és **temporal i no ha d'entrar mai en cap desplegament estable a PROD**. Cal confirmar que `SIF_ENV` es resol correctament i retirar-lo després. Aquest escenari és independent del test sintètic anterior PDF+QR+custòdia, que ja constava PASS; el nou gate comprova l'**aspecte fiscal del document**.
+
+### Tests del lot
+
+- `sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php`: congela domicili fiscal a l'emissió, comprova que no varia si es modifica després el runtime i bloqueja emissió PRE sense carrer.
+- `sif/tests/Unit/VerifactuFiscalPdfRendererTest.php`: adreça emissor present, manca d'adreça bloquejada, i el QR conserva NIF del snapshot encara que es modifiqui la identitat actual del runtime.
+- La suite unitària no destructiva `sif/tests/run-pdf-fiscal-unit.php` inclou els dos tests; la suite UC-005 també els carrega. **Tests PHP no executats en aquesta sessió sobre aquest commit.**
+
+### Gates abans de merge i desplegament
+
+1. `php -l` del codi nou, execució del runner unitari amb PHP 8.4 i prova del PDF real sobre DEV/PRE, comprovant la renderització visual, sense quotes ni registres reals.
+2. Completar validació del domicili del destinatari per tipus de factura, dates d'operació, descomptes i mencions especials de l'art. 6, i confirmar consistència de F2 amb els requisits de factures simplificades (art. 7).
+3. Preflight de secrets: si es desplega a PRE/PROD sense `SIF_ISSUER_ADDRESS`/CP/ciutat/país, **l'emissió de factures noves fallarà tancada**. No desplegar sense informar i verificar aquestes variables.
+4. Acordar/elevar `SIF_DOCUMENT_GENERATOR_VERSION` en passar a una plantilla nova; preservar versions immutables anteriors.
+5. No emetre, reemetre ni modificar factures reals fins validar el circuit de negoci, MySQL, AEAT i documentació.
+
+**Fonts:** [BOE, RD 1619/2012, arts. 6 i 15](https://www.boe.es/eli/es/rd/2012/11/30/1619).
