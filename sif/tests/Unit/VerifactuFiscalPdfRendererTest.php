@@ -41,7 +41,7 @@ final class VerifactuFiscalPdfRendererTest
             35
         );
 
-        $result = $renderer->render($this->withFrozenAeat([
+        $invoiceSnapshot = [
             'invoice' => [
                 'type' => 'F1',
                 'num_visible' => 'A-2026-0001',
@@ -69,7 +69,8 @@ final class VerifactuFiscalPdfRendererTest
                     'total' => '120.00',
                 ]],
             ],
-        ]), ['DOCUMENT_TYPE' => 'PDF']);
+        ];
+        $result = $renderer->render($this->withFrozenAeat($invoiceSnapshot), ['DOCUMENT_TYPE' => 'PDF']);
 
         Assert::same('pdf', $result['extension']);
         Assert::same('M', $qr->level);
@@ -82,6 +83,16 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Quota IVA:', $pdf->html);
         Assert::stringContainsString('Exempció:', $pdf->html);
         Assert::stringContainsString('Desglossament fiscal per règim i tipus:', $pdf->html);
+        $missingHeaderReason = $this->withFrozenAeat($invoiceSnapshot);
+        unset($missingHeaderReason['payload']['totals']['exemption_reason']);
+        $renderer->render($missingHeaderReason, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Exempció: E1', $pdf->html);
+
+        $inconsistentHeaderReason = $this->withFrozenAeat($invoiceSnapshot);
+        $inconsistentHeaderReason['payload']['totals']['exemption_reason'] = 'E7';
+        Assert::throws(SifException::class, function () use ($renderer, $inconsistentHeaderReason): void {
+            $renderer->render($inconsistentHeaderReason, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
     }
     public function testRectificativaRequiresImmutableReferencesAndRendersBothFiscalModes(): void
     {
