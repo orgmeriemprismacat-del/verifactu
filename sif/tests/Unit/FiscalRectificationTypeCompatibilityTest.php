@@ -75,14 +75,26 @@ final class FiscalRectificationTypeCompatibilityTest
         );
     }
 
-    public function testOrdinaryInvoiceAllowsR1ToR4(): void
+    public function testOrdinaryInvoiceAllowsOnlyR1R3R4(): void
     {
-        foreach (['R1', 'R2', 'R3', 'R4'] as $type) {
+        foreach (['R1', 'R3', 'R4'] as $type) {
             (new FiscalRectificationTypeCompatibility())->assertCompatible(
                 ['TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A'],
                 $type
             );
         }
+    }
+
+    public function testFullInvoiceCannotUseExcludedR2(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn () => (new FiscalRectificationTypeCompatibility())->assertCompatible(
+                ['TIPUS_FACTURA' => 'F1', 'TIPUS_SERIE' => 'A'],
+                'R2'
+            ),
+            409
+        );
     }
 
     public function testRejectsMissingSourceSeriesFailClosed(): void
