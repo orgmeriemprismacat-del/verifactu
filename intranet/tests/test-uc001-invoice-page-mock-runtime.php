@@ -25,7 +25,10 @@ $stubs = [
 final class Uc001InvoicePageCutoverGate {
     public static function environment(): array { return []; }
     public static function inspect(string $root, array $settings): array {
-        return ['ready_for_authenticated_runtime' => getenv('UC001_READY') === '1'];
+        return [
+            'ready_for_authenticated_runtime' => getenv('UC001_READY') === '1',
+            'rectification_enabled' => getenv('UC005_ENABLED') === '1',
+        ];
     }
 }
 PHP,
@@ -90,6 +93,7 @@ $check = static function (string $label, bool $good) use (&$passed, &$failed): v
 $invoke = static function (array $settings = []) use ($root): array {
     $env = array_merge([
         'UC001_READY' => '1',
+        'UC005_ENABLED' => '1',
         'UC001_READ' => 'allowed',
         'UC001_EDIT' => 'allowed',
         'UC001_METHOD' => 'GET',
@@ -148,6 +152,18 @@ try {
     $check('viewer gets enabled false', str_contains($viewer['body'], '"enabled":false'));
     $check('viewer has no token', !str_contains($viewer['body'], str_repeat('a', 64)));
 
+    // With the UC-005 flag OFF the page stays readable, regardless of whether
+    // this user could edit. No resolve() or csrfToken() is allowed to run.
+    foreach (['allowed', 'denied', 'missing_actor', 'error'] as $editState) {
+        $readOnly = $invoke(['UC005_ENABLED' => '0', 'UC001_EDIT' => $editState,
+            'UC001_BAD_CSRF' => '1']);
+        $check('readable with UC005 OFF ' . $editState,
+            $readOnly['status'] === 200 && str_contains($readOnly['body'], '<html'));
+        $check('UC005 OFF never emits editor config ' . $editState,
+            str_contains($readOnly['body'], '"enabled":false')
+            && !str_contains($readOnly['body'], str_repeat('a', 64)));
+    }
+
     $editor = $invoke();
     $check('editor sees HTML', $editor['status'] === 200
         && str_contains($editor['body'], '<html'));
@@ -179,6 +195,17 @@ try {
     $badToken = $invoke(['UC001_BAD_CSRF' => '1']);
     $check('bad CSRF returns 503', $badToken['status'] === 503);
     $check('bad CSRF not HTML', !str_contains($badToken['body'], '<html'));
+
+    // Removing UC-005 runtime entirely must not stop read-only consultation.
+    if (!unlink($root . '/SifRectificationAccess.php')) {
+        throw new RuntimeException('Cannot remove UC005 runtime stub');
+    }
+    $withoutService = $invoke(['UC005_ENABLED' => '0']);
+    $check('reader loads without UC005 class', $withoutService['status'] === 200
+        && str_contains($withoutService['body'], '"enabled":false'));
+    $withoutServiceEditor = $invoke(['UC005_ENABLED' => '1']);
+    $check('editor fails when UC005 class unavailable', $withoutServiceEditor['status'] === 503
+        && !str_contains($withoutServiceEditor['body'], '<html'));
 } finally {
     $cleanup();
 }

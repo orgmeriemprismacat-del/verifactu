@@ -71,6 +71,20 @@ try {
     $check('UC005 proxy required', in_array('ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
     $check('session bootstrap required', in_array('inc/comprovarSessio.php', $empty['missing_files'], true));
     $check('staged JS required', in_array('js/alumnes-factura.js', $empty['missing_files'], true));
+    foreach ([
+        'ajax/mostrarMain.php',
+        'js/general.js',
+        'css/general.min.css',
+        'css/forms.min.css',
+        'css/table.css',
+        'css/alerts.min.css',
+        'css/modals.min.css',
+        'css/alumnes-factura.css',
+    ] as $browserAsset) {
+        $check('browser asset required: ' . $browserAsset,
+            in_array($browserAsset, $empty['missing_files'], true));
+    }
+
     $check('cannot certify deploy with missing files', $empty['safe_to_deploy'] === false);
 
     foreach ($empty['missing_files'] as $relative) {
@@ -96,7 +110,7 @@ try {
         === Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB);
 
     foreach (['SIF_UC001_INVOICE_PAGE_ENABLED',
-        'SIF_UC007_QUERY_ENABLED', 'SIF_UC005_RECTIFICATION_UI_ENABLED'] as $name) {
+        'SIF_UC007_QUERY_ENABLED'] as $name) {
         foreach (['0', '', 'true', 'TRUE', 'yes'] as $badValue) {
             $badFlags = $flags;
             $badFlags[$name] = $badValue;
@@ -107,6 +121,50 @@ try {
         unset($badFlags[$name]);
         $check('missing flag fails closed ' . $name,
             $inspect($badFlags)['ready_for_authenticated_runtime'] === false);
+    }
+
+    // UC-005 must not be a prerequisite for UC-007 invoice consultation.
+    $viewOnly = $flags;
+    $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '0';
+    $report = $inspect($viewOnly);
+    $check('UC007 works with UC005 disabled', $report['ready_for_authenticated_runtime'] === true);
+    $check('UC005 disabled reports false', $report['rectification_enabled'] === false);
+    $check('UC005 disabled requires 33 files', $report['required_file_count'] === 33);
+    $check('UC005 enabled requires 35 files', $complete['required_file_count'] === 35);
+
+    $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '';
+    $check('empty UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);
+    unset($viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED']);
+    $check('absent UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);
+
+    foreach (['true', 'TRUE', 'yes', '1 ', 'ON', '2'] as $unsafe) {
+        $invalidFlag = $flags;
+        $invalidFlag['SIF_UC005_RECTIFICATION_UI_ENABLED'] = $unsafe;
+        $result = $inspect($invalidFlag);
+        $check('ambiguous UC005 flag rejected ' . $unsafe,
+            $result['ready_for_authenticated_runtime'] === false
+            && $result['rectification_flag_valid'] === false);
+    }
+
+    // With UC-005 OFF, the read-only page must not need the edit service or
+    // write endpoint at all, even if they have never been promoted.
+    foreach (['SifRectificationAccess.php', 'ajax/alumnes/sifRectificarFactura.php'] as $optionalFile) {
+        $actual = $root . '/' . $optionalFile;
+        $saved = file_get_contents($actual);
+        if (!is_string($saved) || !unlink($actual)) {
+            throw new RuntimeException('Cannot remove optional fixture ' . $optionalFile);
+        }
+        clearstatcache(true, $actual);
+        $disabledFlag = $flags;
+        $disabledFlag['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '0';
+        $result = $inspect($disabledFlag);
+        $check('no UC005 dependency in reader mode ' . $optionalFile,
+            $result['ready_for_authenticated_runtime'] === true);
+        $resultOn = $inspect($flags);
+        $check('missing UC005 dependency blocks editor mode ' . $optionalFile,
+            !$resultOn['ready_for_authenticated_runtime']
+            && in_array($optionalFile, $resultOn['missing_files'], true));
+        $write($optionalFile, $saved);
     }
 
     foreach (['', 'wrong', '0', strtoupper(Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB)] as $bad) {

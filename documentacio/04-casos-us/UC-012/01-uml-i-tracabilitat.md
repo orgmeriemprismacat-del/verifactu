@@ -35,13 +35,25 @@ classDiagram
   class ClaimPaymentBalanceGuard
   class NotificationOutboxRepository
   class LegacyInvoiceMutationAuthorization
+  class IntranetMutationCsrf
+  class ClaimLegacyMutationGuard
+  class DebtClaimPaymentReplayInvariant
   ClaimPaymentService --> ClaimPaymentPayloadBuilder
   ClaimPaymentService --> PaymentService
   PaymentService ..> ClaimPaymentBalanceGuard : verificar contracte complet
+  ClaimLegacyMutationGuard --> LegacyInvoiceMutationAuthorization
+  ClaimLegacyMutationGuard --> IntranetMutationCsrf
   NotificationOutboxRepository : +enqueue(PDO,array)
   LegacyInvoiceMutationAuthorization : +assertSameOrigin()
   LegacyInvoiceMutationAuthorization : +assertCanEdit(user,intranet,page)
+  ClaimLegacyMutationGuard : +assertAllowed(user,intranet,stage)
+  ClaimLegacyMutationGuard : +positiveInscriptionId(value)
+  DebtClaimPaymentReplayInvariant : +assertCaseSource(case,sourceId)
+  DebtClaimPaymentReplayInvariant : +assertEventIdentity(event,uuidCase,payloadHash)
+  DebtClaimPaymentReplayInvariant : +assertRecordedPaymentFact(event,uuidCase,uuidPayment,uuidFactura,payloadHash)
 ```
+
+A main existeixen també `intranet/ClaimLegacyMutationGuard.php` (guard inert; bloc `assertAllowed()`, `positiveInscriptionId()`; SHA `e7b1d4e74798fefca63845344ce981820c4a9a34`) i `sif/src/Domain/DebtClaimPaymentReplayInvariant.php` (invariant pur amb 34 casos PHP locals acreditats per PR #403; blob `3a5954f5df7c4a54b4c2a8eb45d325f486c47546`). **No hi ha consumidors productius d'aquests dos helpers a main ni validació E2E acreditada.** Els guards candidats de #224 no són intercanviables: el de main exigeix fase fixa, `X-CSRF-Token` i `IntranetMutationCsrf`, mentre que el guard de #224 fa dependre el permís del Referer. El flux per pantalla i el risc d'indexació de callbacks asíncrons consten a [07 — lots AJAX](07-auditoria-batch-ajax-i-guard-2026-10-10.md).
 
 A main existeix cobrament real UC-024 i un outbox general, però **no** es troben la migració `debt_claim_case` i l'orquestrador de cicle UC-012 a les ubicacions inspeccionades. El diagrama és del desenvolupat a main, **NO** del servidor productiu.
 

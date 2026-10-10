@@ -51,19 +51,23 @@ try {
     require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
     require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
     require_once __DIR__ . '/SifAuthenticatedActor.php';
-    require_once __DIR__ . '/SifRectificationAccess.php';
-    require_once __DIR__ . '/Uc001InvoicePageActorMode.php';
-
-    // Read access is mandatory. Edit permission is evaluated separately:
-    // users denied UC-005 editing can still consult, without a CSRF token.
+    // UC-007 reading requires session and read permission but NEVER UC-005.
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
-    $browserConfig = Uc001InvoicePageActorMode::forAuthorizedReader(
-        static fn (): array => SifRectificationAccess::resolve($user, $intranet),
-        static fn (): string => SifRectificationAccess::csrfToken()
-    );
 
-    // UC-005 may refresh the actor's roles. Re-check UC-007 read access using
-    // those refreshed roles, not only the session snapshot read by open().
+    if ($preflight['rectification_enabled'] === true) {
+        // Only the explicitly enabled UC-005 capability loads its access
+        // service and can create a CSRF token. Missing/disabled UC-005 remains
+        // read-only even for actors who would otherwise have edit permission.
+        require_once __DIR__ . '/SifRectificationAccess.php';
+        require_once __DIR__ . '/Uc001InvoicePageActorMode.php';
+        $browserConfig = Uc001InvoicePageActorMode::forAuthorizedReader(
+            static fn (): array => SifRectificationAccess::resolve($user, $intranet),
+            static fn (): string => SifRectificationAccess::csrfToken()
+        );
+    }
+
+    // UC-005 resolve may refresh roles, and read access can be revoked.
+    // Revalidate even in read-only mode, independently of the edit right.
     LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();

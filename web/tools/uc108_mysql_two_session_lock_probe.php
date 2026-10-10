@@ -38,7 +38,12 @@ try {
     echo "PASS first session acquired named lock\n";
     $blocked = false;
     try { $two->reserveNamedLock($key, 0); }
-    catch (RuntimeException $e) { $blocked = true; }
+    catch (Uc108NamedLockAcquisitionException $e) {
+        // Only GET_LOCK() = 0 proves expected contention. NULL and SQL errors
+        // must fail the probe, not be misclassified as successful blocking.
+        if ($e->reason !== 'CONTENDED') { throw $e; }
+        $blocked = true;
+    }
     if (!$blocked) throw new RuntimeException('Second session not blocked');
     echo "PASS competing session denied while lock is held\n";
     $one->releaseNamedLock($key);

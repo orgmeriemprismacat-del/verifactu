@@ -7,16 +7,29 @@ declare(strict_types=1);
  *
  * Resolution order:
  * 1. SIF_RUNTIME_SECRETS_FILE, when explicitly configured.
- * 2. ../private/config/runtime-secrets.ini relative to the deployed sif/ tree.
+ * 2. Flat PAY: <htdocs>/private/config/runtime-secrets.ini.
+ * 3. Nested PAY: <root>/private/config/runtime-secrets.ini.
+ * Ambiguous candidates are rejected (fail closed).
  *
  * Missing files are tolerated so local/test environments do not require
  * production secrets. Preflight/worker code remains fail-closed when a
  * required value is absent.
  */
 $explicit = getenv('SIF_RUNTIME_SECRETS_FILE');
-$runtimeSecretsFile = is_string($explicit) && trim($explicit) !== ''
-    ? trim($explicit)
-    : dirname(__DIR__, 2) . '/private/config/runtime-secrets.ini';
+$applicationRoot = dirname(__DIR__);
+if (is_string($explicit) && trim($explicit) !== '') {
+    $runtimeSecretsFile = trim($explicit);
+} else {
+    $candidates = [
+        $applicationRoot . '/private/config/runtime-secrets.ini',
+        dirname($applicationRoot) . '/private/config/runtime-secrets.ini',
+    ];
+    $existing = array_values(array_filter($candidates, 'is_file'));
+    if (count($existing) > 1) {
+        throw new RuntimeException('Ambiguous private runtime secrets location.');
+    }
+    $runtimeSecretsFile = $existing[0] ?? $candidates[0];
+}
 
 if (!is_file($runtimeSecretsFile)) {
     return false;
