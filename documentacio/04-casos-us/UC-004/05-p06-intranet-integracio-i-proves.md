@@ -140,3 +140,34 @@ patched_redirect_was_followed=no
 ```
 
 Aquesta execució **demostra en el runtime disponible** que la configuració per defecte segueix redireccions i que `follow_location=0; max_redirects=0` les evita. **No és una execució de `SifInternalDocumentClient`**; el test de loopback que fa servir el client complet es manté com a pendent.
+
+## P06 — Recuperació de cerca d'inscripcions i correcció d'XSS (10/10/2026)
+
+**Dependència absent de `intranet/`:** la pantalla `intranet/js/alumnes-genera-factura-abans-pagar.js` consultava `/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php`, però a `main` només existia a `original/intranet/` i `codi-drive/intranet-actual/` (blob històric `ff4d82f0af7068f92ce420c324c2c70b8c021541`). No era correcte considerar resolta la migració sense aquest diferencial.
+
+**Troballa de seguretat confirmada en codi llegat:** `Intranet::mostrarInformacioInscripcio_generaFactura_Alumnes($dni)` obté dades mitjançant una consulta preparada, però genera HTML concatenant directament `$nom`, `$cognoms`, `$titol`, etc. amb fragments `<td>...</td>` sense `htmlspecialchars()`. La pantalla insereix la resposta amb `$('#resultats-cerca').html(res)`, cosa que obre una via d'XSS si algun valor de BD conté HTML actiu.
+
+**Solució a la PR #343, sense tocar les dues fonts històriques:**
+
+1. Nou endpoint `intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php`, `GET` read-only; inclou `inc/comprovarSessio.php` i el mateix `SifInvoiceBeforePaymentAccess::resolve` que `preview/confirm` **abans de consultar dades**. Sense sessió → 401, sense rol d'edició → 403, entrada invàlida → 422, mètode no GET → 405. `Cache-Control: private, no-store`.
+2. `SifUc004InscriptionSearchInput.php`: només cadenes ASCII alfanumèriques, punt i guió, 3–32 caràcters després de `trim/strtoupper`; rebutja arrays, cometes, SQL/HTML i controls. La consulta SQL es manté **preparada amb `WHERE i.DNI = ?`**, `INNER JOIN curs`, filtre original de `FACTURA_RELACIONADA` i `LIMIT 500`. La query revisada s'ha extret del `consultesBD_Web['buscarInfoInscDniData']` real.
+3. `SifUc004InscriptionSearchHtml.php`: construcció explícita de la taula i `htmlspecialchars(ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')` de tots els valors retornats de BD; els IDs i les classes HTML necessaris per a `addSelectedInscription()` es preserven. No s'invoca el mètode llegat que concatena HTML sense escapar.
+4. Els quatre endpoints AJAX P06 (`sifFacturaAbansPagar.php`, `Token`, `Entitats`, `Document`) carreguen `Date.php` i `Intranet.php` abans de deserialitzar `$_SESSION['intranet']`, atès que `inc/comprovarSessio.php` només carregava `Usuari.php` i no `Intranet.php`.
+5. `intranet/tests/test-uc004-inscription-search.php`: tests del normalitzador, HTML escapada, resultat buit, fila invàlida i contracte de classe/sessió/SQL. S'inclou a `run-uc004-p06.sh` junt amb lint del nou endpoint i classes.
+
+### Evidència d'execució amb el codi exacte
+
+PHP CLI **8.4.24**. SHA local `git hash-object` contrastat amb GitHub:
+
+| Fitxer | Git blob verificat | Prova |
+|---|---|---|
+| `SifUc004InscriptionSearchInput.php` | `9f2587ed8d30befff07c02fe68712c53067d77af` | `php -l` PASS i **19/19** casos PHP dirigits |
+| `SifUc004InscriptionSearchHtml.php` | `fe1b165d6d11ecc9c76d4b8a9eee376fe3f094fb` | `php -l` PASS i **17/17** comprovacions HTML/XSS/estats |
+| `mostrarInformacioInscripcio_generaFactura.php` | `0308820d0fbe48744579e6d0b1e88500649ee37f` | `php -l` PASS; **6/6** casos amb sessions i SQL **simulats** sobre el fitxer real |
+| `SifInvoiceBeforePaymentAccess.php` | `6f98c46908f708d0ba5c50ba26f5e74bf876b023` | Classe real utilitzada en aquests sis casos, `php -l` PASS |
+
+Escenaris de controlador (amb mocks deterministes de `ConnexioWeb`, `Intranet` i `Usuari`): 200+SELECT preparada amb text maliciós escapat, 200 sense registres, 401 sense sessió, 403 rol denegat, 422 DNI invàlid i 405 mètode POST. En els quatre casos denegats la consulta BD és **0**; en els dos acceptats és **1**. **Aquest test amb mocks no acredita ni esquema MySQL real, ni càrrega d'objectes en sessió desplegada, ni control de rol sobre usuaris reals**.
+
+### Resten com a bloqueig
+
+Comprovar en QA de la intranet existent: presència dels fitxers llegats de base, sessió real i classes serialitzades, BD Web i camps de `inscripcions/curs`, integritat de la taula per al pas següent, llegibilitat HTML/estils, perfil autoritzat i no autoritzat, i selecció d'inscripcions reals. Verificar que el `LIMIT 500` no amaga registres rellevants. Després executar conjuntament signatura HMAC, PDF/QR, MySQL fiscal i cobrament vinculat a la mateixa factura. **PR #343 continua DRAFT / NO-GO.**
