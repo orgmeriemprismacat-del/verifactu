@@ -1,0 +1,31 @@
+name: UC-008 AEAT worker journal contracts
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/FiscalQueueProcessor.php'
+      - 'sif/src/Repository/IncidentRepository.php'
+      - 'sif/tests/run-uc008-aeat-worker-journal-contract.php'
+      - 'sif/tests/Integration/FiscalQueueIncidentJournalTest.php'
+      - '.github/workflows/uc008-aeat-worker-journal.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-aeat-worker-journal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l sif/src/Service/FiscalQueueProcessor.php
+          php -l sif/tests/Integration/FiscalQueueIncidentJournalTest.php
+          php -l sif/tests/run-uc008-aeat-worker-journal-contract.php
+      - name: Non database contracts
+        run: php sif/tests/run-uc008-aeat-worker-journal-contract.php
