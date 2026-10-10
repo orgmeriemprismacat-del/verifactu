@@ -75,6 +75,22 @@ final class InvoiceDocumentSnapshotRepository
             throw SifException::conflict('Fiscal payload identity does not match invoice metadata');
         }
 
+        // The canonical fiscal record preserves rectification details inside
+        // fiscal_snapshot.invoice.rectification. Project that frozen data to the
+        // document renderer only AFTER verifying the stored fiscal hash. Do
+        // not alter the persisted record or re-calculate the fiscal chain.
+        $frozenRectification = $payload['fiscal_snapshot']['invoice']['rectification'] ?? null;
+        if ($frozenRectification !== null) {
+            if (!is_array($frozenRectification)) {
+                throw SifException::conflict('Invalid frozen rectification data for document rendering');
+            }
+            if (array_key_exists('rectification', $payload)
+                && $payload['rectification'] !== $frozenRectification) {
+                throw SifException::conflict('Rectification payload differs from its frozen fiscal snapshot');
+            }
+            $payload['rectification'] = $frozenRectification;
+        }
+
         $this->assertInvoiceTypeAndRectificationLinks($db, $invoice, $payload);
 
         return [
