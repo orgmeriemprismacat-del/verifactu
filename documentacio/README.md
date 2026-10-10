@@ -50,6 +50,7 @@ No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sen
 ## Decisions AEAT contrastades
 
 - [Exclusió funcional F3 — decisió DEC-AEAT-F3-2026-10-04](06-compliment-aeat/abast-tipus-factura-aeat.md): revisió del contracte SIF i de la política fiscal; sense afirmació de BD real verificada ni autorització de producció.
+- [Matriu de superfícies F3 contrastades](06-compliment-aeat/matriu-superficies-f3-2026-10-10.md): propietat del codi, constructors, canals i decisió de trasllat, amb SHA de cada fitxer revisat.
 - [Declaració interna F3 — esborrany pendent de signatura i contrast de dades](06-compliment-aeat/declaracio-interna-abast-f3-2026-10-10.md): document d'abast funcional, amb limitacions de la certificació històrica.
 - [Expedient de proves i evidència F3](05-proves-i-evidencies/AEAT-F3/README.md): auditor CLI existent, controls CI històrics, discrepància de l'API/worker a main i verificacions pendents; PR #313/#324.
 
