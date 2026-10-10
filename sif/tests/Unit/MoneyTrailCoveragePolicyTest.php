@@ -115,6 +115,43 @@ final class MoneyTrailCoveragePolicyTest
         Assert::same(['REFUND_WITHOUT_SOURCE_ENROLLMENT'], $result['issues']);
     }
 
+    public function testGiftRedemptionReusesOriginalChargeAsValueNotSecondReceipt(): void
+    {
+        $result = $this->inspect('CHARGE', '75.00',
+            [['UUID_FACTURA' => 'gift-purchase-invoice', 'IMPORT_ASSIGNAT' => '75.00']],
+            [[
+                'IDEMPOTENCY_KEY' => 'FUND|GIFT|ENTITLEMENT:gift-right-1|INSC:880',
+                'UUID_FACTURA' => '',
+                'MOVEMENT_TYPE' => 'COMPENSATION_ALLOCATION',
+                'IMPORT' => '75.00',
+                'ID_INSC_DESTI' => 880,
+            ]]
+        );
+        Assert::same('EXTERNAL_RECEIPT', $result['money_kind']);
+        Assert::same('0.00', $result['attributed_to_enrollment_ledger']);
+        Assert::same('75.00', $result['gift_value_applied_to_enrollment_unverified']);
+        Assert::same(['GIFT_ENTITLEMENT_ORIGIN_REQUIRES_VERIFICATION'], $result['issues']);
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+    }
+
+    public function testAnonymousCompensationOnChargeIsNotAcceptedAsGiftProof(): void
+    {
+        $result = $this->inspect('CHARGE', '75.00',
+            [['IMPORT_ASSIGNAT' => '75.00']],
+            [[
+                'IDEMPOTENCY_KEY' => 'SOMETHING|ELSE',
+                'MOVEMENT_TYPE' => 'COMPENSATION_ALLOCATION',
+                'IMPORT' => '75.00',
+            ]]
+        );
+        Assert::same('0.00', $result['gift_value_applied_to_enrollment_unverified']);
+        Assert::same([
+            'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
+            'CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION',
+            'INVOICE_FUND_ALLOCATION_MISMATCH',
+        ], $result['issues']);
+    }
+
     public function testMoneyWithThreeDecimalsCannotBeRoundedAway(): void
     {
         Assert::throws(SifException::class, fn () => $this->inspect(
