@@ -65,6 +65,16 @@ final class UsocCancellationExecutionService
                     . (string) ($execution['REVIEW_REASON'] ?? 'UNKNOWN')
                 );
             }
+            if ((string) $execution['STATE'] === 'REQUESTED'
+                && !empty($execution['RESULT_JSON'])
+            ) {
+                // HTTP timeout/crash can happen after InvoiceService committed.
+                // A claimed request needs operator-side reconciliation, never
+                // speculative fiscal replay.
+                throw SifException::conflict(
+                    'USOC cancellation has an unfinished durable checkpoint; reconcile fiscal and refund effects'
+                );
+            }
         } else {
             $plan = $this->plans->plan($db, $idInsc, $idpag, 'cancellation');
             if (($plan['requires_usoc_orchestration'] ?? false) !== true) {
@@ -112,6 +122,19 @@ final class UsocCancellationExecutionService
             ['student' => $request['student'], 'entity' => $request['entity']],
             $this->stableKey($requestId, 'PREFLIGHT', 'FUNDS')
         );
+
+        // Atomic compare-and-set prevents concurrent requests with the SAME
+        // request ID from both reaching irreversible fiscal side effects.
+        $db->beginTransaction();
+        try {
+            $this->executions->claimForExecution($db, $requestId);
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
 
         $payerResults = [];
         try {
@@ -244,7 +267,11 @@ final class UsocCancellationExecutionService
             'phase' => 'STARTED',
         ];
 
+        // Persist intent BEFORE calls that can commit their own transactions.
+        $this->checkpoint($db, $requestId, $role, $progress);
         if ($decision['fiscal_action'] === 'RECTIFY') {
+            $progress['phase'] = 'FISCAL_REQUESTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
             $rectification = $this->rectifications->issueByUuid(
                 $db,
                 $invoiceUuid,
@@ -260,9 +287,12 @@ final class UsocCancellationExecutionService
             );
             $progress['uuid_rectifying_invoice'] = $rectification['uuid_factura'] ?? null;
             $progress['phase'] = 'FISCAL_COMMITTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
         }
 
         if ($decision['economic_action'] === 'REFUND') {
+            $progress['phase'] = 'ECONOMIC_REQUESTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
             $refund = $this->refunds->registerByUuid(
                 $db,
                 $invoiceUuid,
@@ -279,9 +309,11 @@ final class UsocCancellationExecutionService
             );
             $progress['uuid_refund_payment'] = $refund['uuid_payment'] ?? null;
             $progress['phase'] = 'ECONOMIC_COMMITTED';
+            $this->checkpoint($db, $requestId, $role, $progress);
         }
 
         $progress['phase'] = 'COMPLETED';
+        $this->checkpoint($db, $requestId, $role, $progress);
         return [
             'payer_role' => $role,
             'invoice_uuid' => $invoiceUuid === '' ? null : $invoiceUuid,
@@ -293,6 +325,24 @@ final class UsocCancellationExecutionService
             'uuid_refund_payment' => $refund['uuid_payment'] ?? null,
             'max_refundable' => (string) ($plan['max_refundable'] ?? '0.00'),
         ];
+    }
+
+    private function checkpoint(
+        \PDO $db,
+        string $requestId,
+        string $role,
+        array $progress
+    ): void {
+        $db->beginTransaction();
+        try {
+            $this->executions->checkpointPayer($db, $requestId, $role, $progress);
+            $db->commit();
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function persistPayerEvent(
