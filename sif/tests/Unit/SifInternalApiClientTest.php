@@ -8,6 +8,57 @@ require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifInternalApiCl
 
 final class SifInternalApiClientTest
 {
+    /**
+     * Main uses intranet/SifInternalApiClient.php; the original codi-drive
+     * copy remains a reference. Do not silently test only the old copy when
+     * adding executable methods to the maintained intranet client.
+     */
+    public function testDevelopedIntranetClientContainsSignedCourseChangeActions(): void
+    {
+        $path = dirname(__DIR__, 3) . '/intranet/SifInternalApiClient.php';
+        $source = file_get_contents($path);
+        if ($source === false) {
+            Assert::fail('Maintained intranet SIF client is missing');
+        }
+
+        $this->assertClientActionDelegates(
+            $source,
+            'reserveCourseChangeTarget',
+            'target_reserve'
+        );
+        $this->assertClientActionDelegates(
+            $source,
+            'completeCourseChangeEconomic',
+            'economic_complete'
+        );
+
+        Assert::stringContainsString(
+            'private function manageCourseChange(',
+            $source
+        );
+        Assert::stringContainsString(
+            '$payload[\'action\'] = $action;',
+            $source
+        );
+    }
+
+    private function assertClientActionDelegates(
+        string $source,
+        string $method,
+        string $action
+    ): void {
+        $pattern = sprintf(
+            '~public function %s\s*\([^)]*\)\s*:\s*array\s*\{([^}]*)\}~s',
+            preg_quote($method, '~')
+        );
+        $matches = [];
+        Assert::same(1, preg_match($pattern, $source, $matches));
+        Assert::stringContainsString(
+            "return \$this->manageCourseChange(\$actorId, \$roles, '$action', \$payload);",
+            $matches[1]
+        );
+    }
+
     public function testDerivedPaymentEndpointsPreserveConfiguredBasePath(): void
     {
         $client = new \SifInternalApiClient(
