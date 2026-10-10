@@ -67,3 +67,9 @@ S'ha identificat un cas no cobert per la versió inicial de #557: mort del proc�
 - **UC-074/UC-005:** `ManualRectificationService` encara admet tipus R1 per defecte si UC-013 no el proporciona, sense utilitzar el `FiscalCorrectionDecisionResolver` d'aprovació amb fingerprint. El risc fiscal P0 segueix obert i **aquesta PR econòmica no el resol**.
 - Recuperació crash, dues peticions paral·leles amb diferent ID, fases durables i inspector: proves d'integració afegides però no executades en `sif_test`; no afirmar PASS.
 - Les 3 execucions Actions inspeccionades del primer HEAD #557 figuren com fallides; la descàrrega de logs ha retornat 404 BlobNotFound i els passos no estan disponibles. El SHA final és diferent: tornar-ne a comprovar els checks abans de fusionar.
+
+### Accés real i comprovació al SHA de la branca
+
+L'inspector CLI no és una funcionalitat accessible des de l'FTP ni de la intranet: sense accés shell/runner autenticat, l'operadora no el podrà executar directament. Per a l'ús diari caldrà un panell intern amb autorització i només consulta, filtratge de dades sensibles i auditoria de lectura; **no** s'ha afegit un endpoint públic.
+
+Al SHA `d2eed81848c780e9f2c66591b342f35fae768f7a` GitHub informava fallada dels workflows `SIF PHP MySQL tests`, `SIF checks` i `UC-004 SIF secure flow checks`, amb passos de job buits. No s'ha pogut separar error d'infraestructura d'error de regressió. Els canvis posteriors del dossier poden variar el SHA del HEAD: consultar el HEAD actual abans de signar evidències. El contenidor local sí disposa de PHP 8.4, però no pot resoldre `github.com` per clonar el repositori privat. **Sense checkout exacte, no certificar PASS dels tests del HEAD.**
