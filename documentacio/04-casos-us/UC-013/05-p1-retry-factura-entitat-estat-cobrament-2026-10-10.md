@@ -76,3 +76,13 @@ La prova crea la factura, simula a la BD un checkpoint `PARTIAL/ENTITY_PARTIAL`,
 **Gates:** `php -l`, runner SIF/MySQL, GitHub Actions al SHA final, revisió PR contra el `main` en moviment i coordinació amb UC-002/003/005/006/019 i PR #408. `FOR UPDATE` necessita validació del context de transacció; no queda solucionat aquí.
 
 **NO-GO merge / NO-GO deploy** fins que la prova i els checks actuals siguin satisfactoris. PR #387 continua essent la traçabilitat global i UML general; aquest fitxer documenta exclusivament l'acció afectada.
+
+
+## Ampliació de regressió (10/10/2026)
+
+La mateixa prova `testEntityInvoiceRetryPreservesPartialPaymentState` conserva ara tres checkpoints sota reintents repetits del mateix `UUID_ENTITY_INVOICE`:
+1. `ENTITY_PAYMENT_STATUS=PARTIAL`, `STATUS=ENTITY_PARTIAL` → sense degradació.
+2. `ENTITY_PAYMENT_STATUS=PAID`, `STATUS=FINANCING_RECONCILED` → sense desfer conciliació.
+3. `ENTITY_PAYMENT_STATUS=PAID`, `STATUS=REVIEW_REQUIRED` → sense esborrar una revisió manual.
+
+La prova també exigeix `idempotency_reused=true` en tots els reintents i que el recompte de factures segueixi essent 2. Els checkpoints es preparen directament a MySQL per aïllar la mutació de `recordEntityInvoice()`; **no equivalen a un pagament bancari complet simulat end-to-end**. El runner real amb MySQL i evidència CI continua **PENDENT**. Aquesta addenda no autoritza merge ni desplegament.
