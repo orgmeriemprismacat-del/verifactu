@@ -36,9 +36,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             throw SifException::validation('Invalid immutable invoice snapshot for PDF');
         }
 
+        $frozenIssuer = $this->frozenIssuerIdentity($payload);
         $total = (string) ($payload['totals']['total'] ?? '');
         $qr = $this->qrUrlBuilder->build(
-            $this->issuerNif,
+            $frozenIssuer['nif'],
             (string) ($invoice['num_visible'] ?? ''),
             (string) ($invoice['issued_at'] ?? ''),
             $total
@@ -64,6 +65,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
     private function html(array $invoice, array $payload, array $qr, string $png): string
     {
+        $frozenIssuer = $this->frozenIssuerIdentity($payload);
         $invoiceType = $this->validatedInvoiceType($invoice, $payload);
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
@@ -102,8 +104,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '.qr-label{font-weight:bold}.vf{font-weight:bold;font-size:11pt;margin-top:2mm}'
             . '</style></head><body>'
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
-            . '<div class="meta"><strong>' . $this->e($this->issuerName) . '</strong> — '
-            . $this->e($this->issuerNif) . '<br>'
+            . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
+            . $this->e($frozenIssuer['nif']) . '<br>'
             . $issuerPostalMeta
             . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br><br>'
             . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
@@ -129,6 +131,25 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
      * A PDF's issuer address must come from the hash-verified issuance-time
      * snapshot. NEVER substitute today's runtime configuration for history.
      */
+    /**
+     * Source of truth for historical invoice render and fiscal QR identity.
+     * The currently configured emitter may have been renamed since issuance.
+     */
+    private function frozenIssuerIdentity(array $payload): array
+    {
+        $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
+        if (!is_array($issuer)) {
+            throw SifException::conflict('PDF issuer identity is missing from immutable fiscal snapshot');
+        }
+        $name = trim((string) ($issuer['name'] ?? ''));
+        $nif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
+        if ($name === '' || $nif === '') {
+            throw SifException::conflict('PDF immutable issuer name or NIF missing');
+        }
+
+        return ['name' => $name, 'nif' => $nif];
+    }
+
     private function issuerAddressMetadata(array $payload): string
     {
         $issuer = $payload['fiscal_snapshot']['issuer'] ?? null;
@@ -408,10 +429,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             ? "{$parts[3]}-{$parts[2]}-{$parts[1]}" : '';
 
         if (
-            !hash_equals($this->issuerNif, strtoupper(trim($frozenIssuer)))
-            || !hash_equals($this->issuerName, trim($frozenIssuerName))
-            || !hash_equals($this->issuerName, trim((string) ($record['NombreRazonEmisor'] ?? '')))
-            || !hash_equals($this->issuerNif, strtoupper(trim((string) ($identity['IDEmisorFactura'] ?? ''))))
+            !hash_equals(strtoupper(trim($frozenIssuer)), strtoupper(trim((string) ($identity['IDEmisorFactura'] ?? ''))))
+            || !hash_equals(trim($frozenIssuerName), trim((string) ($record['NombreRazonEmisor'] ?? '')))
             || !hash_equals($documentNumber, trim((string) ($identity['NumSerieFactura'] ?? '')))
             || $fiscalDate === ''
             || !hash_equals($fiscalDate, trim((string) ($identity['FechaExpedicionFactura'] ?? '')))
