@@ -169,9 +169,9 @@ Codi blob `37bb090c854dd3427bda6579e513a9531dae5b83`. Les 38 assercions només p
 
 | Acció | Component i estat | Evidència | Gate restant |
 |---|---|---|---|
-| TAS-03E reserva GET_LOCK | `web/Uc108StrictReadSession::reserveNamedLock()` al mateix `mysqli` | 43/43 proves fake i SHA `b636a8f5f942d97d1ab4ca8fc8d2cb3b24f6e5d5` | MySQL controlat real, dos clients |
-| TAS-03E alliberament RELEASE_LOCK | `Uc108StrictReadSession::releaseNamedLock()` exigeix 1, refusa 0/NULL, impedeix double release | Test SHA `cb56dd2e6c6bb0bc4ac2156ee35248ea14f91120` | Probe opcional `web/tools/uc108_mysql_two_session_lock_probe.php` **NO executat** |
+| TAS-03E reserva GET_LOCK | `web/Uc108StrictReadSession::reserveNamedLock()` al mateix `mysqli` | 48/48 proves fake i SHA `19f9630840294f4207a86eee29c657c93c060e7e` | MySQL controlat real, dos clients |
+| TAS-03E alliberament RELEASE_LOCK | `Uc108StrictReadSession::releaseNamedLock()` exigeix 1, refusa 0/NULL, impedeix double release | Test SHA `fc85ed08eda16f3403fee9551c62f9d3fad3a23c` | Probe opcional `web/tools/uc108_mysql_two_session_lock_probe.php` **NO executat** |
 | TAS-03E BEGIN/COMMIT/ROLLBACK | Native mysqli booleà, evita descartar `false` de classe legacy | Proves simulades true/false, lint OK | Errors i cicle de connexió verificats al server |
-| TAS-03E garantia no DML | `prepare()` admet SELECT al component desenvolupat | INSERT/UPDATE/DELETE rebutjats al fake | Revocar permisos DML usuari, validar consulta real; **NO és un gate SQL de seguretat complet** |
+| TAS-03E garantia no DML | `prepare()` admet només les quatre consultes SELECT exactes del read model | INSERT/UPDATE/DELETE, SELECT INTO OUTFILE i SELECT no reconeguts rebutjats | Revocar permisos DML usuari, validar consulta real; **NO és un gate SQL de seguretat complet** |
 
 No s'ha modificat `ConnexioBBDDSTMT` a `codi-drive/`. Cap consum des de l'endpoint actual, cap DDL, cap INSERT, cap CI verda acreditada. Detall fitxa 12.
