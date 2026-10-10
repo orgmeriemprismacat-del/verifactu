@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class FiscalIssuerAddressSnapshotTest
+{
+    public function testIssuerPostalAddressIsFrozenAndDoesNotFollowLaterEnvironmentChanges(): void
+    {
+        $variables = [
+            'SIF_ENV' => 'test',
+            'SIF_ISSUER_NIF' => 'G00000000',
+            'SIF_ISSUER_NAME' => 'Associacio PrisMa',
+            'SIF_ISSUER_ADDRESS' => 'Carrer Antic 11',
+            'SIF_ISSUER_POSTAL_CODE' => '08001',
+            'SIF_ISSUER_CITY' => 'Barcelona',
+            'SIF_ISSUER_PROVINCE' => 'Barcelona',
+            'SIF_ISSUER_COUNTRY' => 'ES',
+        ];
+        $previous = [];
+        foreach ($variables as $name => $value) {
+            $previous[$name] = getenv($name);
+            putenv($name . '=' . $value);
+        }
+
+        try {
+            $payload = [
+                'type' => 'F1',
+                'source_channel' => 'INTRANET',
+                'billing' => ['name' => 'Destinatari prova', 'nif' => '12345678Z'],
+                'totals' => [
+                    'total' => '120.00',
+                    'taxable_base' => '120.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                ],
+                'lines' => [[
+                    'concept' => 'Curs sintètic',
+                    'quantity' => '1.00',
+                    'base' => '120.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                    'total' => '120.00',
+                ]],
+            ];
+            $date = new \DateTimeImmutable('2026-10-10 10:00:00', new \DateTimeZone('Europe/Madrid'));
+            $old = (new FiscalSnapshotFactory())->freeze($payload, 'A2026/000001', $date);
+            Assert::same('Carrer Antic 11', $old['issuer']['address']);
+            Assert::same('08001', $old['issuer']['postal_code']);
+            Assert::same('Barcelona', $old['issuer']['city']);
+            Assert::same('ES', $old['issuer']['country']);
+
+            putenv('SIF_ISSUER_ADDRESS=Carrer Nou 23');
+            $new = (new FiscalSnapshotFactory())->freeze($payload, 'A2026/000002', $date);
+            Assert::same('Carrer Nou 23', $new['issuer']['address']);
+            Assert::same('Carrer Antic 11', $old['issuer']['address']);
+        } finally {
+            foreach ($previous as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
+            }
+        }
+    }
+}
