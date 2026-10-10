@@ -170,8 +170,12 @@ A la branca de treball UC-005 es prepara `sif/public/maintenance/verify-fiscal-p
 1. Configurar el domicili fiscal verificat de l'emissor a `private/config/runtime-secrets.ini` i revisar `SIF_ENV`, `SIF_PDF_ENGINE=tfpdf`, `SIF_QR_ENCODER=php`. Si no hi ha domicili, el sistema bloqueja el PDF (NO-GO correcte).
 2. Crear per FTP `private/config/runtime-verification.token` amb un token aleatori fort d'un sol ús. Reutilitza el patró del verificador runtime; no deixar token a `public/` ni en URLs, captures o missatges.
 3. Pujar **només a un entorn no productiu compatible** els PHP de la PR validada i el fitxer temporal. Obrir per HTTPS `/maintenance/verify-fiscal-pdf-synthetic.php` (PAY amb document root `htdocs/public`). Seleccionar F1, R1-I o R1-S, introduir token i descarregar el PDF que indica a la primera línia **PROVA SINTÈTICA — SENSE VALIDESA FISCAL**.
-4. Comprovar que el PDF obre, imprimeix NIF/nom/domicili de l'emissor, destinatari fictici, desglossament E1, imports amb signe, dades de rectificació en R i QR a 35 mm. El token s'elimina en el primer PDF vàlid; cal crear-ne un de nou per a les altres modalitats.
+4. Comprovar que el PDF obre, imprimeix NIF/nom/domicili de l'emissor, destinatari fictici, desglossament E1, imports amb signe, dades de rectificació en R i QR a 35 mm.
+4a. Amb un token nou, escollir **Unitàries PHP del PDF (sense MySQL)**. El servidor executa únicament `VerifactuFiscalPdfRendererTest` i `FiscalIssuerAddressSnapshotTest`, retorna JSON `ok`, cada `test.passed` i `one_time_token_removed`. Aquest gate no té SQL, migracions ni enviaments AEAT. Si falla una unitària, el token es conserva per repetir després de la correcció. Guardar el JSON complet com a evidència amb entorn, data i commit desplegat, evitant copiar cap token privat.
+ El token s'elimina en el primer PDF vàlid; cal crear-ne un de nou per a les altres modalitats.
 5. Eliminar manualment de l'FTP l'endpoint temporal un cop acabades les proves. No mantenir-lo publicat i no substituir la revisió funcional/documental per aquesta prova visual.
+
+**Important:** aquest endpoint temporal està versionat en aquesta PR per facilitar el gate FTP. Cal **retirar-lo del diff abans d'autoritzar la fusió a main** i esborrar-lo del FTP després de validar-lo, perquè la branca de manteniment no ha d'activar vies de prova en desplegaments permanents. Igualment cal comprovar `SIF_ENV` abans d'executar-lo.
 
 **Abast limitat:** el PDF sintètic incorpora QR amb numeració `TEST-...` i no s'ha registrat a AEAT. La seva descàrrega no és una prova E2E de `document_job`, MySQL, permisos, rutes de custòdia, validesa fiscal o posada en producció. No cal `zbarimg` per renderitzar ni descarregar el PDF.
 
