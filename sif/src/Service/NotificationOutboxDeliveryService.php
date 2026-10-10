@@ -56,6 +56,16 @@ final class NotificationOutboxDeliveryService
             );
             $uc111Gate = new NoviceSecretaryOutboxDeliveryGate();
             $requiresJournal = $preflight !== null && $uc111Gate->applies($preflight);
+            // A previously journal-bound UC-111 notice cannot turn into an
+            // unguarded generic email by modifying all visible markers.
+            // This lookup is read-only and performed before outbox row locks.
+            if ($preflight !== null && !$requiresJournal
+                && $uc111Gate->hasJournalBinding($db, $uuidNotification)
+            ) {
+                throw SifException::conflict(
+                    'UC-111 journal-owned notice has lost its guarded outbox markers.'
+                );
+            }
             if ($requiresJournal) {
                 $uc111Gate->lockReady($db, $preflight);
             }
