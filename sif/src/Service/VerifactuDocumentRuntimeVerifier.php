@@ -82,7 +82,7 @@ final class VerifactuDocumentRuntimeVerifier
         }
 
         $result = [
-            'ok' => true;
+            'ok' => true,
             'started_at_utc' => $startedAt,
             'finished_at_utc' => gmdate('c'),
             'runtime' => [
