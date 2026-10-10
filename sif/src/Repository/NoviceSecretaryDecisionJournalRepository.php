@@ -242,6 +242,22 @@ final class NoviceSecretaryDecisionJournalRepository
             foreach ($messages as $message) {
                 $type = (string) $message['RECIPIENT_TYPE'];
                 $payload = json_decode((string) $message['PAYLOAD_JSON'], true);
+                // Confirm EXACTLY the documented email intent. A producer
+                // must not hide PII, delivery instructions or alternate
+                // recipients in additional fields that the SMTP gate later
+                // rejects. This matches NoviceSecretaryOutboxDeliveryGate.
+                $expectedPayload = [
+                    'source_type' => 'CURS',
+                    'course_code' => 'JASOM',
+                    'inscription_id' => (int) $row['ID_INSC'],
+                    'decision' => $expected,
+                    'recipient_resolution' => $expectedResolution[$type] ?? null,
+                    'contains_secret_or_code' => false,
+                ];
+                if (is_array($payload)) {
+                    ksort($payload, SORT_STRING);
+                }
+                ksort($expectedPayload, SORT_STRING);
                 if (!in_array($type, ['ALUMNE', 'SECRETARIA'], true)
                     || isset($byRecipient[$type])
                     || (string) $message['IDEMPOTENCY_KEY'] !== $prefix . $type
@@ -257,6 +273,7 @@ final class NoviceSecretaryDecisionJournalRepository
                     || (string) ($payload['course_code'] ?? '') !== 'JASOM'
                     || (string) ($payload['recipient_resolution'] ?? '') !== $expectedResolution[$type]
                     || ($payload['contains_secret_or_code'] ?? null) !== false
+                    || $payload !== $expectedPayload
                 ) {
                     throw SifException::conflict('Outbox message does not match JASOM decision checkpoint.');
                 }
