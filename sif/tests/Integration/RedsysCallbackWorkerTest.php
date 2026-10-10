@@ -211,7 +211,16 @@ final class RedsysCallbackWorkerTest
         Assert::same('INCIDENT', $job['STATUS']);
         Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
         Assert::same((int) $incident['ID'], $result['incident_id']);
-        Assert::same((string) $incident['UUID_INCIDENT'], $result['uuid_incident']);
+        Assert::same((string) $incident['UUID_INCIDENT'], $result['uuid_incident']); 
+        $opened = $db->query(
+            "SELECT INCIDENT_ID, ACTION_TYPE, NEW_STATUS, ACTOR_ID, ACTOR_ROLE
+             FROM sif_incident_action WHERE ACTION_TYPE = 'OPEN'"
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same((int) $incident['ID'], (int) $opened['INCIDENT_ID']);
+        Assert::same('OPEN', $opened['NEW_STATUS']);
+        Assert::same('redsys-callback-worker', $opened['ACTOR_ID']);
+        Assert::same('SYSTEM', $opened['ACTOR_ROLE']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testIncidentInsertFailureRollsBackQueueIncidentTransition(): void
@@ -238,7 +247,8 @@ final class RedsysCallbackWorkerTest
             ->fetch(\PDO::FETCH_ASSOC);
         Assert::same('PROCESSING', $after['STATUS']);
         Assert::same($fakeInvoice, $after['UUID_FACTURA']);
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn()); 
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testReprocessingSameJobReusesSingleIncident(): void
@@ -267,6 +277,7 @@ final class RedsysCallbackWorkerTest
                  WHERE IDEMPOTENCY_KEY LIKE 'REDSYS_CALLBACK|JOB:%'"
             )->fetchColumn()
         );
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM sif_incident_action WHERE ACTION_TYPE = 'OPEN'")->fetchColumn());
     }
 
     public function testSensitiveExceptionDataIsRedactedBeforePersistence(): void
@@ -347,6 +358,7 @@ final class RedsysCallbackWorkerTest
         Assert::same('PROCESSING', $row['STATUS']);
         Assert::same(1, (int) $row['ATTEMPTS']);
         Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
     public function testMalformedWorkerInvocationDoesNotRecoverAnotherClaim(): void
@@ -455,6 +467,8 @@ final class RedsysCallbackWorkerTest
         Assert::same('PROCESSING', $state['STATUS']);
         Assert::same('worker-new', $state['LOCKED_BY']);
         Assert::same(2, (int) $state['ATTEMPTS']);
+        // The former owner's rejected mutation must not create an OPEN action.
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
 
         $queue->markProcessed(
             $db, (int) $current['ID'], $this->successfulResult(), $now,
