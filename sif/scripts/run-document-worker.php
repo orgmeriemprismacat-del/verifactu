@@ -11,7 +11,7 @@ use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\DompdfPdfEngine;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
 use Prisma\Sif\Service\PrivateDocumentWriter;
-use Prisma\Sif\Service\QrencodeCliPngEncoder;
+use Prisma\Sif\Service\QrCodePngEncoderFactory;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
 
 if (PHP_SAPI !== 'cli') {
@@ -32,7 +32,7 @@ try {
     $db = ConnectionFactory::make($config);
     $renderer = new VerifactuFiscalPdfRenderer(
         new DompdfPdfEngine(($documents['dompdf_autoload'] ?? '') ?: null),
-        new QrencodeCliPngEncoder((string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')),
+        QrCodePngEncoderFactory::fromConfig($documents),
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
