@@ -74,7 +74,7 @@ final class PaymentService
             );
         }
 
-        $savepoint = 'sif_payment_create_attempt';
+        $savepoint = 'sif_payment_create_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
 
         try {
@@ -221,7 +221,7 @@ final class PaymentService
         array $existing,
         ?callable $afterPersist
     ): array {
-        $savepoint = 'sif_payment_idempotent_reuse';
+        $savepoint = 'sif_idempotent_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
             $this->assertSamePayload($payload, $existing);
@@ -258,7 +258,7 @@ final class PaymentService
         array $existing,
         ?callable $afterPersist
     ): array {
-        $savepoint = 'sif_external_receipt_reuse';
+        $savepoint = 'sif_external_reuse_' . bin2hex(random_bytes(8));
         $db->exec('SAVEPOINT ' . $savepoint);
         try {
             $this->assertSameEconomicReceipt($db, $payload, $existing);
