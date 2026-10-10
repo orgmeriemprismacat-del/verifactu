@@ -197,16 +197,57 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 throw SifException::conflict('Substitution PDF requires original taxable base and tax');
             }
 
+            $totals = $payload['totals'] ?? [];
+            if (
+                !is_numeric($totals['taxable_base'] ?? null)
+                || !is_numeric($totals['iva_import'] ?? null)
+            ) {
+                throw SifException::conflict('Substitution PDF requires corrected taxable base and tax');
+            }
+
             $text .= '<strong>Base rectificada:</strong> '
                 . $this->e((string) $originalAmounts['taxable_base'])
                 . ' €<br><strong>Quota IVA rectificada:</strong> '
                 . $this->e((string) $originalAmounts['iva_import'])
+                . ' €<br><strong>Variació de base:</strong> '
+                . $this->e($this->moneyDifference(
+                    (string) $totals['taxable_base'],
+                    (string) $originalAmounts['taxable_base']
+                ))
+                . ' €<br><strong>Variació de quota IVA:</strong> '
+                . $this->e($this->moneyDifference(
+                    (string) $totals['iva_import'],
+                    (string) $originalAmounts['iva_import']
+                ))
                 . ' €<br><strong>Imports:</strong> Valors correctes després de la substitució.<br>';
         } else {
             $text .= '<strong>Imports:</strong> Diferència de la rectificació, amb el seu signe.<br>';
         }
 
         return $text;
+    }
+
+
+    /**
+     * Exact two-decimal arithmetic; monetary deltas must not depend on floats.
+     */
+    private function moneyDifference(string $corrected, string $original): string
+    {
+        $toCents = static function (string $amount): int {
+            $amount = trim($amount);
+            if (preg_match('/^(-?)([0-9]{1,12})(?:\.([0-9]{1,2}))?$/D', $amount, $match) !== 1) {
+                throw SifException::conflict('Rectification PDF contains an invalid monetary amount');
+            }
+
+            $fraction = str_pad($match[3] ?? '', 2, '0');
+            $value = ((int) $match[2] * 100) + (int) $fraction;
+            return ($match[1] === '-' ? -$value : $value);
+        };
+
+        $difference = $toCents($corrected) - $toCents($original);
+        $absolute = abs($difference);
+        return ($difference < 0 ? '-' : '') . intdiv($absolute, 100)
+            . '.' . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function taxMetadata(array $payload): string
