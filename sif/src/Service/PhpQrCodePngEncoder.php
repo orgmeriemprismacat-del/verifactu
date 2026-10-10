@@ -41,7 +41,7 @@ final class PhpQrCodePngEncoder implements QrCodePngEncoderInterface
         }
 
         $encoder = new \QRencode();
-        $encoder->eightbit = true;
+        $encoder->eightbit = false;
         $encoder->version = 0;
         $encoder->level = match ($level) {
             'L' => QR_ECLEVEL_L,
