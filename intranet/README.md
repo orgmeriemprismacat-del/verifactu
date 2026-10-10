@@ -1,6 +1,6 @@
 # Adaptacions de la intranet principal
 
-**Model recomanat per INTRANET nova (10/10/2026):** [17 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
+**Model recomanat per INTRANET nova (10/10/2026):** [15 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
 
 
 **Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
@@ -62,7 +62,7 @@ bash intranet/tests/run-uc001-boundary.sh
 
 ## Tercer bloc preparatori: UC-001 — CSRF de sessió (encara sense endpoints)
 
-`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 17/17 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
+`IntranetMutationCsrf.php` afegeix tokens de 32 bytes per sessió i àmbit amb TTL 7200 s, validació de `POST` i `X-CSRF-Token` i comparació constant-time. `intranet/tests/test-uc001-intranet-mutation-csrf.php`: 15/15 proves CLI PHP 8.4.24 locals, SHA Git del blob nou comprovat. Runner `intranet/tests/run-uc001-boundary.sh` ampliat, però la suite completa i CI del head **no** s'han executat. **Cap endpoint l'utilitza encara**; sense promocionar JS, `original/`, `codi-drive/` o `sif/`. [Traça i gate del lot 4](../documentacio/04-casos-us/UC-001/07-csrf-preparacio-i-integracio-2026-10-09.md). Control de concurrència, sessió/rol i UC-005/007 segueixen pendents. Producció **NO VERIFICAT**; NO-GO de cutover.
 
 ## UC-001 · Enduriment posterior del guard SIF (lot 6, 09/10)
 
@@ -114,7 +114,7 @@ Continua `safe_to_deploy=false`: en l'arbre disponible queden **16 dependències
 
 El gate d'entrada `Uc001InvoicePageCutoverGate.php` verifica, a més dels controladors fiscals, **`ajax/mostrarMain.php`, `js/general.js` i sis CSS locals** que la pàgina carrega efectivament. Sense algun d'aquests recursos es bloqueja el rendering amb el mateix 503 fail-closed; no es carreguen HTML/CSRF. Recompte revisat: **33 prerequisits en mode només consulta, 35 amb UC-005**. Al `main` inspeccionat del lot hi ha **24 absents** en mode consulta (9 presents), incloent-hi els 8 nous; no canvia cap flag ni endpoint de consulta.
 
-`tests/test-uc001-page-browser-assets.php` comprova el contracte entre les referències de pàgina/JS i la llista del gate, més comportament de fitxers absents/buits; incorporat al runner. **35/35 PASS locals amb PHP 8.4.24**, gate i test byte-idèntics a la branca, amb JS d'assaig reduït i marcador del JS real contrastat a GitHub. No equival a E2E ni a un checkout complet. [Dossier lot 14](../documentacio/04-casos-us/UC-001/17-gate-assets-navegador-2026-10-10.md). **NO-GO, no activar**.
+`tests/test-uc001-page-browser-assets.php` comprova el contracte entre les referències de pàgina/JS i la llista del gate, més comportament de fitxers absents/buits; incorporat al runner. **35/35 PASS locals amb PHP 8.4.24**, gate i test byte-idèntics a la branca, amb JS d'assaig reduït i marcador del JS real contrastat a GitHub. No equival a E2E ni a un checkout complet. [Dossier lot 14](../documentacio/04-casos-us/UC-001/15-gate-assets-navegador-2026-10-10.md). **NO-GO, no activar**.
 
 ## UC-001 · Lot 15: pin de versió i aprovació per a la frontera de sessió
 
