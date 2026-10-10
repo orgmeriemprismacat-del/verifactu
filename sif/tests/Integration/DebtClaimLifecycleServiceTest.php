@@ -496,14 +496,27 @@ final class DebtClaimLifecycleServiceTest
             409
         );
 
-        // Only the authoritative UC-024 receipt resolver may send this flag.
-        $reused = $service->resolveAfterPayment($actor, array_replace(
-            $first,
-            [
-                'outstanding_after' => '0.00',
-                'verified_existing_receipt' => true,
-            ]
-        ));
+        // A forged trusted flag embedded in the input payload cannot
+        // enable the historic replay bypass for an ordinary caller.
+        Assert::throws(
+            SifException::class,
+            static fn () => $service->resolveAfterPayment(
+                $actor,
+                array_replace($first, [
+                    'outstanding_after' => '0.00',
+                    'verified_existing_receipt' => true,
+                ])
+            ),
+            409
+        );
+
+        // Only the signed UC-024 controller passes the trusted third
+        // argument after verifying the original external receipt.
+        $reused = $service->resolveAfterPayment(
+            $actor,
+            array_replace($first, ['outstanding_after' => '0.00']),
+            true
+        );
         Assert::same(true, $reused['case_closed']);
         Assert::same(true, $reused['event']['idempotency_reused']);
         Assert::same(
@@ -525,10 +538,10 @@ final class DebtClaimLifecycleServiceTest
                     $actor,
                     array_replace(
                         $first,
-                        ['outstanding_after' => '0.00',
-                         'verified_existing_receipt' => true],
+                        ['outstanding_after' => '0.00'],
                         $mutatedIdentity
-                    )
+                    ),
+                    true
                 ),
                 409
             );
