@@ -66,7 +66,7 @@ final class NormalizedRectificationLinesBuilder
                 }
             } elseif (in_array($regime, self::TAXABLE, true)) {
                 if ($exemption !== '' || !in_array($qualification, ['S1', 'S2'], true) ||
-                    $this->cents($rate) > 10000) {
+                    ($this->cents($rate) < 0 || $this->cents($rate) > 10000)) {
                     throw SifException::validation("Taxable rectification line {$index} requires explicit S1/S2 and valid VAT");
                 }
             } else {
