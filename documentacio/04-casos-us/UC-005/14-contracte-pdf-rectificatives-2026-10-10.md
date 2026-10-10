@@ -28,3 +28,27 @@
 **Referències de contrast:** [AEAT procediments de facturació](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html), [BOE RD 1619/2012](https://www.boe.es/eli/es/rd/2012/11/30/1619), [auditoria de formats i custòdia, PR #518](https://github.com/orgmeriemprismacat-del/verifactu/pull/518).
 
 **Decisió de seguretat:** aquestes millores queden en branca fins passar les comprovacions; no canviar el servidor FTP ni la BD de producció.
+
+## Addenda d'auditoria de codi — coherència real de snapshots, BD i XML AEAT
+
+**Troballa causal:** a `InvoiceRepository::recordPayload()` el bloc `rectification` no s'escriu directament a `PAYLOAD_JSON.rectification`. La font immutabilitzada és `PAYLOAD_JSON.fiscal_snapshot.invoice.rectification`, creada per `FiscalSnapshotFactory::freeze()`. Per tant el renderer inicial de la PR #523 hauria rebutjat rectificatives reals encara que el hash del registre fos correcte.
+
+**Correcció feta a la PR #523:**
+
+1. `InvoiceDocumentSnapshotRepository::loadFrozen()` valida primer el hash SHA-256 del registre, després projecta `fiscal_snapshot.invoice.rectification` al model de renderitzat. És una projecció en memòria: **no s'actualitza el registre fiscal, la hash chain ni el PDF original**.
+2. Contrasta `TIPUS_FACTURA` amb el tipus de `PAYLOAD_JSON`, i `factura_rectificacio` amb motiu, mode, UUID, número i data de les factures originals. Si falten vincles, hi ha dates diferents o es detecten contradiccions: ERROR, no es produeix PDF.
+3. `VerifactuFiscalPdfRenderer` comprova `TipoFactura`, `TipoRectificativa` (I/S), llistat `FacturasRectificadas` i, si és S, `ImporteRectificacion.BaseRectificada/CuotaRectificada` amb els imports originals congelats. Si és I, no admet el bloc propi de substitució.
+4. El renderer agrupa bases i quotes per règim, percentatge i causa fiscal segons les línies del payload congelat; valida en cèntims que els grups sumin exactament els totals, inclosos imports negatius.
+5. Proves afegides a `sif/tests/Unit/VerifactuFiscalPdfRendererTest.php` i `sif/tests/Integration/ManualRectificationAeatMappingTest.php`. **No executades** en aquesta sessió: manca el codi complet muntat i un MySQL de test connectable. La comprovació de delimitadors de fitxers PHP és orientativa i **no equival a php -l ni a un test PASS**.
+
+### Bloqueig fiscal pendent: semàntica dels imports en substitució
+
+L'actual prova `ManualRectificationAeatMappingTest::testSubstitutionIncludesAmountsFromImmutableOriginalAeatSnapshot` treballa amb una entrada `SUBSTITUCIO` d'import **-121.00**, base **-100.00** i quota **-21.00**. Això **no acredita** que el mode S enviï correctament els valors rectificats en tots els escenaris. Cal establir, per cada cas PrisMa, si les dades d'entrada signifiquen **nou import correcte**, **variació** o **import de devolució econòmica**, sense confondre conceptes. Fins completar els mapatges i proves fiscals de R1/R3/R4, el document PDF S i el seu desglossament segueixen sota **NO-GO funcional**, encara que les comprovacions tècniques siguin correctes. No fer un canvi automàtic de signe, no convertir S a I implícitament i no associar un moviment bancari a una rectificativa per deducció.
+
+### Altres criteris de bloqueig abans de PROD
+
+- Domicili fiscal de l'emissor i altres dades/mencions obligatòries segons destinatari, tipus de factura i règim; actualment la configuració del renderer és bàsica.
+- Revisió visual de salts de pàgina, base/IVA, exempcions i llegendes QR al tFPDF del servidor.
+- Proves de múltiples tipus de gravamen i rectificatives multi-factura, inclosa comparació amb XML AEAT.
+- `SIF_ENV=test` i BD exclusiva `sif_test` en executar `sif/tests/run-tests.php`: aquest runner trunca dades de prova i **no** s'ha d'executar sobre DEV, PRE ni PROD.
+- No integrar simultàniament amb PR #517 (worker PDF) ni PR #518 (arquitectura documental) sense fer el contrast de fitxers i regressions.
