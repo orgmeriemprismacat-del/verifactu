@@ -68,7 +68,7 @@ final class PaymentAuditFieldLimitsTest
         );
         foreach (['payment_idempotency_key', 'causation_id', 'actor_id', 'actor_role', 'reason_code'] as $key) {
             if ($event[$key] !== null) {
-                throw new \\RuntimeException('Expected nullable audit field: ' . $key);
+                throw new \RuntimeException('Expected nullable audit field: ' . $key);
             }
         }
     }
