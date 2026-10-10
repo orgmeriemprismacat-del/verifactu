@@ -1,9 +1,12 @@
 # WEB / INTRANET · Esquema nou, convivència amb legacy i transició a producció
 
-**Ampliació model INTRA (10/10/2026):** 16 taules: 12 legacy i 4 noves, inclosa `intra_apartat_permission` per als ACL de pàgina. Consulta l'[auditoria funcional/índexs i gates d'instal·lació](AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md). `motiu_canvi` es conserva només provisionalment, sense convertir-se en font de veritat de canvis/rectificacions SIF.
+**DECISIÓ POSTERIOR 11/10/2026:** `model_calendaris` s'exclou també de la INTRANET per confirmació explícita de no ús, i `motiu_canvi` **ES CONSERVA** per registrar el motiu administratiu dels canvis de curs, vinculat a `SIF_UUID_EVENT`. Disseny objectiu **15 INTRA = 11 legacy + 4 noves**, amb la resta de restriccions detallades a [auditoria actual](AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md). Les referències inferiors a 16 són informació històrica que es corregeix amb aquest canvi.
 
 
-**Model depurat (correcció del 10/10/2026):** s'exclou `calendari_moduls` de WEB i `apartats_` + `calendari_moduls` d'INTRANET, segons la confirmació de no ús de la responsable. Els SQL corregits reparen també l'error MySQL `#1253` provocat per `utf8mb4`/`latin1_spanish_ci`. Recomptes objectiu: **81 taules WEB i 16 INTRA** en cada entorn. Cap eliminació a producció.
+**Ampliació model INTRA (10/10/2026):** 15 taules: 11 legacy i 4 noves, inclosa `intra_apartat_permission` per als ACL de pàgina. Consulta l'[auditoria funcional/índexs i gates d'instal·lació](AUDITORIA-INTRA-DEV-MOTIU-PERMISOS-INDEXOS-2026-10-10.md). `motiu_canvi` es conserva per traçabilitat administrativa, sense convertir-se en font de veritat de canvis/rectificacions SIF.
+
+
+**Model depurat (correcció del 10/10/2026):** s'exclou `calendari_moduls` de WEB i `apartats_` + `calendari_moduls` d'INTRANET, segons la confirmació de no ús de la responsable. Els SQL corregits reparen també l'error MySQL `#1253` provocat per `utf8mb4`/`latin1_spanish_ci`. Recomptes objectiu: **81 taules WEB i 15 INTRA** en cada entorn. Cap eliminació a producció.
 
 
 **Decisió (10/10/2026):** configurar les quatre BDs **buides** com a entorns de desenvolupament i preproducció del model nou, sense haver de perpetuar MyISAM i `latin1`. Els exports productius `gestio` i `intranet_prisma` són la base de noms, camps, índexs i fluxos legacy; no són autorització d'alterar producció. Cap SQL d'aquest lot s'ha executat al hosting.
@@ -36,7 +39,7 @@
 - `web_sif_integration_outbox`: intencions d'integració amb identificador/idempotència, `SOURCE_KIND`/`SOURCE_ID`, hash de snapshot, estat, reintents i ACK. **No** hi guardem un segon llibre de cobraments, ni documents fiscals ni payloads personals. El worker futur haurà de rellegir l'origen i **fallar tancat** si el snapshot canvia.
 - `web_sif_resource_link`: relació de referències d'un objecte WEB amb un UUID SIF, per consultar cobertura i deduplicació. Sense FK creuada a PAY/SIF. **No és** la font fiscal de veritat ni confirma cobrament per si mateixa.
 
-### INTRANET —  12 legacy conservades + 4 noves = 16nservades + 4 noves = 16 (excloses `apartats_` i `calendari_moduls`)
+### INTRANET — 11 taules legacy conservades + 4 noves = 15 (excloses `apartats_`, `calendari_moduls` i `model_calendaris`)
 
 - `intra_user_role`: relació normalitzada usuari-rol, FK només dins INTRANET.
 - `intra_role_permission`: permisos tipificats per rol/funcionalitat, FK dins INTRANET.
@@ -51,8 +54,8 @@ Aquestes taules **estan preparades estructuralment però no tenen productors, re
 | --- | --- | ---: | --- |
 | `web_dev` | [`web_dev_greenfield_2026-10-10.sql`](../../web/database/schema-next/web_dev_greenfield_2026-10-10.sql) | 81 | [bootstrap Web legacy](../../web/database/bootstrap/web_dev_2026-10-10.sql) (80) |
 | `web_pre` | [`web_pre_greenfield_2026-10-10.sql`](../../web/database/schema-next/web_pre_greenfield_2026-10-10.sql) | 81 | [bootstrap Web legacy](../../web/database/bootstrap/web_pre_2026-10-10.sql) (80) |
-| `intra_dev` | [`intra_dev_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql) | 16 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_dev_2026-10-10.sql) (14) |
-| `intra_pre` | [`intra_pre_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql) | 16 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_pre_2026-10-10.sql) (14) |
+| `intra_dev` | [`intra_dev_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql) | 15 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_dev_2026-10-10.sql) (14) |
+| `intra_pre` | [`intra_pre_greenfield_2026-10-10.sql`](../../intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql) | 15 | [bootstrap INTRA legacy](../../intranet/database/bootstrap/intra_pre_2026-10-10.sql) (14) |
 
 **No s'han de concatenar ni executar consecutivament.** Tots utilitzen `USE` explícit, `CREATE TABLE` sense `IF NOT EXISTS`, no tenen `DROP`, `INSERT`, `UPDATE` ni `DELETE`; si la BD ja no és buida, **STOP** i revalorar una migració additiva en lloc del bootstrap.
 
@@ -60,7 +63,7 @@ Aquestes taules **estan preparades estructuralment però no tenen productors, re
 
 1. En cada host, executar [preflight read-only](diagnostics/preflight-bootstrap-web-intranet-2026-10-10.sql) i confirmar nom físic, **0 taules** i permisos; desar l'evidència. Els quatre esquemes poden no ser visibles des del mateix host.
 2. Importar **només** el SQL greenfield del destí aïllat: començar `web_dev` i `intra_dev`, revisar i després `web_pre` i `intra_pre`. No executar res a `gestio`, `intranet_prisma` ni `factures`.
-3. Executar [postflight read-only](diagnostics/postflight-greenfield-web-intranet-2026-10-10.sql): WEB 81 taules, INTRA 16, InnoDB a totes, UTF8MB4, tipus monetaris, índexs i FK noves. Conservar commit Git, import aplicat i còpia/restauració.
+3. Executar [postflight read-only](diagnostics/postflight-greenfield-web-intranet-2026-10-10.sql): WEB 81 taules, INTRA 15, InnoDB a totes, UTF8MB4, tipus monetaris, índexs i FK noves. Conservar commit Git, import aplicat i còpia/restauració.
 4. Si falla a mig SQL, **no reimportar cegament**: DDL MySQL té commits implícits; capturar error, inventariar l'estat i, **únicament en una BD descartable confirmada**, reconstruir després de revisió. No fer un `DROP` automatitzat a cap esquema.
 5. Fins que no hi hagi seeds sintètics de rols i catàlegs, l'absència de dades impedeix usar correctament tots els formularis, filtres, packs i permisos. Els SQL d'aquest lot són **sense dades**.
 

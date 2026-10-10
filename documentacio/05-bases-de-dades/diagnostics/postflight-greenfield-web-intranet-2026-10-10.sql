@@ -11,7 +11,7 @@ SELECT DATABASE() AS selected_database,
 
 SELECT COUNT(*) AS actual_base_tables,
        CASE WHEN DATABASE() IN ('web_dev','web_pre') THEN 81
-            WHEN DATABASE() IN ('intra_dev','intra_pre') THEN 16
+            WHEN DATABASE() IN ('intra_dev','intra_pre') THEN 15
             ELSE NULL END AS expected_base_tables,
        SUM(ENGINE='InnoDB') AS innodb_tables,
        SUM(ENGINE<>'InnoDB') AS incompatible_engines,

@@ -1,5 +1,8 @@
 # Auditoria de INTRA DEV: `motiu_canvi`, taules, claus i índexs
 
+**SUPERADA PER UNA DECISIÓ POSTERIOR (11/10/2026):** la responsable confirma que `motiu_canvi` és per documentar el perquè d'un canvi de curs i **no s'ha d'eliminar**. També confirma que `model_calendaris` no s'utilitza; s'exclou de la futura baseline. La nova versió és de **15 taules (11 històriques + 4 noves)**; l'estat antic de 16 amb `model_calendaris` pot persistir en una DEV ja importada i s'ha d'inventariar abans de qualsevol neteja. [Informe canònic actual i preflight](AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md). La resta d'aquest document és **evidència històrica del 10/10**, no recomanació vigent per eliminar `motiu_canvi`.
+
+
 **10/10/2026. Estat: revisió de codi + disseny i DDL preparats. No execució MySQL, no esborrats.**
 
 ## Fonts revisades, abast real

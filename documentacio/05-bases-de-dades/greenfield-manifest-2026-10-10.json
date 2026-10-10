@@ -1,6 +1,6 @@
 {
   "date": "2026-10-10",
-  "status": "STATIC_VALIDATED_CORRECTED_COLLATIONS_NOT_DEPLOYED",
+  "status": "STATIC_GREENFIELD_VALIDATED_DEPLOYMENT_PENDING",
   "source": {
     "web": "gestio (1).sql",
     "intranet": "intranet_prisma (2).sql",
@@ -40,35 +40,53 @@
     {
       "database": "intra_dev",
       "path": "intranet/database/schema-next/intra_dev_greenfield_2026-10-10.sql",
-      "tables": 16,
-      "original_legacy_tables": 12,
+      "tables": 15,
+      "original_legacy_tables": 11,
       "added": [
         "intra_user_role",
         "intra_role_permission",
         "intra_sif_action_journal",
         "intra_apartat_permission"
       ],
-      "blob_sha": "5fb346ee132ab3aae2df5e9c089c50b79fb43517",
+      "blob_sha": "a4eb698f9d43ea5afd21059f82bbb4781cd041f8",
       "removed_legacy_tables": [
         "apartats_",
-        "calendari_moduls"
+        "calendari_moduls",
+        "model_calendaris"
+      ],
+      "motiu_canvi_traceability": [
+        "SIF_UUID_EVENT",
+        "ID_INSC_DESTI",
+        "ACTOR_ID",
+        "CORRELATION_ID",
+        "REASON_CODE",
+        "OCCURRED_AT"
       ]
     },
     {
       "database": "intra_pre",
       "path": "intranet/database/schema-next/intra_pre_greenfield_2026-10-10.sql",
-      "tables": 16,
-      "original_legacy_tables": 12,
+      "tables": 15,
+      "original_legacy_tables": 11,
       "added": [
         "intra_user_role",
         "intra_role_permission",
         "intra_sif_action_journal",
         "intra_apartat_permission"
       ],
-      "blob_sha": "cd99204fbd065236fb3ac79eaacdf71627cec752",
+      "blob_sha": "cd6e4a24f3eda2e71d625a8abe8dba2405feff59",
       "removed_legacy_tables": [
         "apartats_",
-        "calendari_moduls"
+        "calendari_moduls",
+        "model_calendaris"
+      ],
+      "motiu_canvi_traceability": [
+        "SIF_UUID_EVENT",
+        "ID_INSC_DESTI",
+        "ACTOR_ID",
+        "CORRELATION_ID",
+        "REASON_CODE",
+        "OCCURRED_AT"
       ]
     }
   ],
@@ -108,5 +126,12 @@
     "extra_secondary_indexes": 10,
     "current_partial_dev_policy": "If intra_dev imported previous 15-table baseline, use additive migration after readonly preflight; do not reimport full 16-table bootstrap",
     "migration": "intranet/database/migrations/2026_10_10_000001_add_apartat_permissions_and_query_indexes_dev.sql"
+  },
+  "intranet_course_change_reason_decision": {
+    "date": "2026-10-11",
+    "motiu_canvi": "KEEP_AS_LEGACY_AND_LINK_TO_SIF_EVENT",
+    "model_calendaris": "OMIT_FROM_FUTURE_GREENFIELD",
+    "existing_import": "NO_AUTOMATIC_DROP_OR_REIMPORT",
+    "sif_authority": "course_change_event.REASON"
   }
 }
