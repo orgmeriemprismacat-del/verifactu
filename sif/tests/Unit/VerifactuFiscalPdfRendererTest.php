@@ -262,4 +262,79 @@ final class VerifactuFiscalPdfRendererTest
     }
 
 
+    public function testShowsSeparate21And10PercentTaxGroups(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return '%PDF-1.4 synthetic';
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+
+        $snapshot = [
+            'invoice' => [
+                'type' => 'F1',
+                'num_visible' => 'A-2026-0021',
+                'issued_at' => '2026-10-10 11:00:00',
+            ],
+            'payload' => [
+                'type' => 'F1',
+                'billing' => ['name' => 'Client', 'nif' => '12345678Z'],
+                'totals' => [
+                    'total' => '231.00',
+                    'taxable_base' => '200.00',
+                    'iva_import' => '31.00',
+                    'iva_pct' => '0.00',
+                    'iva_regim' => 'GENERAL',
+                ],
+                'lines' => [
+                    [
+                        'concept' => 'Servei A',
+                        'quantity' => '1',
+                        'unit_price' => '100.00',
+                        'total' => '121.00',
+                        'taxable_base' => '100.00',
+                        'iva_import' => '21.00',
+                        'iva_regim' => 'GENERAL',
+                        'iva_pct' => '21.00',
+                    ],
+                    [
+                        'concept' => 'Servei B',
+                        'quantity' => '1',
+                        'unit_price' => '100.00',
+                        'total' => '110.00',
+                        'taxable_base' => '100.00',
+                        'iva_import' => '10.00',
+                        'iva_regim' => 'GENERAL',
+                        'iva_pct' => '10.00',
+                    ],
+                ],
+            ],
+        ];
+
+        $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::same('pdf', $result['extension']);
+        Assert::stringContainsString('Base/Import: 100.00', $pdf->html);
+        Assert::stringContainsString('Quota IVA: 21.00', $pdf->html);
+        Assert::stringContainsString('Tipus IVA: 21.00 %', $pdf->html);
+        Assert::stringContainsString('Quota IVA: 10.00', $pdf->html);
+        Assert::stringContainsString('Tipus IVA: 10.00 %', $pdf->html);
+    }
+
+
 }
