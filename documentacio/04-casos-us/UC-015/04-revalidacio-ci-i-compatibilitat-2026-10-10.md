@@ -94,3 +94,26 @@ S'ha executat una bateria **de 15 assertions textuals via lectura dels blobs exa
 Assertions comprovades: (1) gate `method_exists`; (2) format canònic `DS_ORDER`; (3) `claimed/processed` estrictament 1 enter; (4) `retried/incidents` estrictament 0; (5) worker amb `runOneForDsOrder`; (6) `claimByDsOrder`; (7) `recoverStaleLockByDsOrder`; (8) parsing CLI `--ds-order`; (9) ruta CLI dirigida; (10) camps JSON `targeted/ds_order`; (11) guard abans del preflight; (12) modes d'execució no compatibles rebutjats; (13) `--limit=1 --ds-order`; (14) comprovant persistit; (15) absència de processador manual dins del bloc `--execute` del candidat.
 
 **Abast de la prova:** strings i ordenació de fragments en codi font retornat per GitHub, sense parsejar PHP ni executar worker, callback ni SQL. Els **15 PASS no acrediten cap funcionalitat en temps d'execució**; només incrementen la confiança en la coherència del contracte candidat. Les proves requerides de PHP lint, `sif/tests/run-uc015-tests.php`, MySQL 8 amb dos workers, navegador i E2E segueixen **PENDENTS**.
+
+## 9. Execució PHP real de la unitat offline #413 (represa posterior)
+
+**Execució efectuada en sessió local el 10/10/2026**, amb `PHP 8.4.24 (cli)`, sobre cinc fitxers reconstruïts en un arbre temporal **fora del repositori**, sense modificació de `main` ni de la branca #413. S'ha verificat `git hash-object` abans de cada test:
+
+| Fitxer reconstruït exactament | Blob Git verificat | php -l |
+|---|---|---|
+| `sif/src/autoload.php` | `90a706911186688d3f4e81cdcd3ef137dddadbd8` | PASS |
+| `sif/tests/Support/Assert.php` | `d0d2e652fd7129cc9009d9fd1091e0ef1230721f` | PASS |
+| `sif/src/Service/RedsysPackWorkerAcceptanceGate.php` | `fd6c136e5a927fd29eaf8b5cbfc9694706468c23` | PASS |
+| `sif/tests/Unit/RedsysPackWorkerAcceptanceGateTest.php` | `66527f39867bc10f8fcd4e3b75abb0e409b55e15` | PASS |
+| `sif/tests/run-uc015-worker-gate-offline.php` | `6a4fc9d1a40a30608bd0111192d3e880f9e0987b` | PASS |
+
+Ordre real:
+```bash
+git hash-object sif/src/autoload.php # repetit sobre els cinc fitxers
+php -l sif/src/autoload.php # repetit sobre els cinc fitxers
+php sif/tests/run-uc015-worker-gate-offline.php
+```
+
+**Resultat verificat:** `8 passed, 0 failed`, exit 0, stdout SHA-256 exacta `e5fa3b35330afa4cd4d10415974a90d8bcb22075f737cb303ffc3ecd628423c4`. Tests aprovats: `testAcceptsCanonicalOrderAndRejectsUnsafeValues`, `testFullySuccessfulTargetedWorkerIsAccepted`, `testRejectsUnrelatedOrUntargetedWorker`, `testRejectsZeroOrMultipleClaimsAndUnprocessed`, `testRejectsRetriesAndIncidents`, `testRejectsTruthyStringsAndMissingCounters`, `testRejectsFailureStatusEvenWithSuccessCounters`, `testMissingWorkerScriptIsFailClosed`.
+
+**Limitacions exactes:** `pdo_mysql` i `mbstring` absents de PHP local; el runner deliberadament no obre cap BD ni fa Redsys ni exercita el CLI productiu. No s'ha fet `php -l` del verificador complet o del worker #340 en aquesta execució, ni la suite selectiva MySQL. Aquests 8 casos no acrediten l'èxit del flux complet ni resolen la CI GitHub amb jobs sense passos. El SHA-256 de stdout coincideix amb l'evidència històrica declarada a #413; aquí s'ha **reexecutat** i no només citat.
