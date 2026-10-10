@@ -121,6 +121,7 @@ L'adaptador ja **no accepta** un identificador arbitrari com `F-200` o un UUID s
 
 - Adaptador: `85d117d15a24e45e1cc87167eb637b0eab568d84` (igual que GitHub).
 - Runner: `fc3d67726e91f53099b69513c39603427bc99f0a` (igual que GitHub).
+- Log complet del runner: `documentacio/04-casos-us/UC-016/evidencies/uc016-payload-adapter-php-2026-10-10.txt`, Git blob `349ced6c72489c78536572089cdeea103bb98f2d` **igual a la sortida PHP local**; SHA-256 `f348a73e86ebf90a21e3515c5ae81fbc657811838e320d9baedb13b0ae99cd2f`.
 - Autoload de main: `90a706911186688d3f4e81cdcd3ef137dddadbd8` (igual que GitHub).
 - Excepció de main: `666b776e462322f5112b52908a178e9a026cc979` (igual que GitHub).
 
