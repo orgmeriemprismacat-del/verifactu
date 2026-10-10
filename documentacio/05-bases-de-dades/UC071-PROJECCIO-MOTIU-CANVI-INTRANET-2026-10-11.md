@@ -49,6 +49,19 @@ Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpo
 
 S'ha incorporat el [gate read-only `intra_dev`](../../intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql), que retorna `diagnostic_state` i el recompte de taules, índexs i FK a partir d'`information_schema`. `CANDIDATE_*` **no és un GO** per aplicar una migració: confirmar la resta del preflight, les taules esperades, les definicions de camps i l'estat d'importació. `STOP_*` exigeix aturar qualsevol canvi. Aquest gate no es pot executar des de GitHub perquè no hi ha connexió autoritzada a MySQL del hosting.
 
+## Revisió posterior amb export físic d'INTRA DEV (11/10/2026 01:13)
+
+**Aquesta secció preval sobre el diagnòstic anterior de 13 taules.** L'usuària ha aportat l'export phpMyAdmin `intra_dev.sql` generat en MySQL 8.0.40:
+
+- **15 `CREATE TABLE`** amb els 15 noms objectiu; `motiu_canvi` i `intra_apartat_permission` **ja existeixen** a l'export.
+- **7 FK** al final del dump; **10 índexs addicionals** previstos per consultes legacy; **6 camps** de traçabilitat SIF i index únic `uq_motiu_canvi_sif_event`.
+- **0 declaracions `CHECK`** al text, enfront de **3 CHECK previstos** pel greenfield. Confirmar físicament a `information_schema.CHECK_CONSTRAINTS` amb el [postflight específic](../../intranet/database/diagnostics/2026_10_11_intra_dev_export_15tables_postflight_readonly.sql); si realment falten **tots tres** i no hi ha files incompatibles, [migració additiva 000003](../../intranet/database/migrations/2026_10_11_000003_restore_missing_checks_intra_dev.sql).
+- L'export no inclou `INSERT` (és una còpia **d'estructura**, no prova que les taules físiques no tinguin dades).
+- Les definicions de `motiu_canvi`, `pendents` i `xarxes_dates` tenen col·lació per defecte `utf8mb4_0900_ai_ci`, diferent de `utf8mb4_unicode_ci` prevista però vàlida en MySQL 8. No fer un `CONVERT TO CHARACTER SET` massiu (preservar `SIF_UUID_EVENT ascii_bin`); revisar l'impacte abans d'homogeneïtzar.
+- Les definicions exportades de `intra_apartat_permission`, `intra_role_permission` i `intra_sif_action_journal` ometen el `ENGINE` explícit: comprovar `ENGINE=InnoDB` real i col·lació a `information_schema`, no inferir-ho del format del dump.
+- **NO aplicar `000001` ni `000002`, ni reimportar el greenfield.** Són canvis que el dump ja reflecteix. No editar `gestio`, `intranet_prisma` ni `factures`.
+- La responsable confirma que `web_dev` **està buida**: si el diagnòstic en confirma zero taules, correspon un únic import de [greenfield WEB DEV](../../web/database/schema-next/web_dev_greenfield_2026-10-10.sql), 81 taules. `web_pre` no és `web_dev` i no s'ha de tocar en aquest pas.
+
 ## Resultat real de phpMyAdmin rebut l'11/10/2026
 
 L'usuària ha executat el gate read-only a `intra_dev`, **MySQL 8.0.40**, i ha facilitat aquestes xifres:
