@@ -13,7 +13,7 @@ S'ha creat **`web/Uc108StrictReadSession.php`** per encapsular la *mateixa inst�
 
 | Mètode | Contracte |
 |---|---|
-| `prepare(sql)` | Accepta només sentències que comencen amb `SELECT`; bloqueja `INSERT`, `UPDATE`, `DELETE` i `WITH` no previst. Aquest filtre **no substitueix permisos MySQL de només lectura**. |
+| `prepare(sql)` | Accepta exclusivament les quatre sentències `SELECT` literalment utilitzades per `Uc108LegacyRegistrationReadModel` (amigable, reptes i dues formes de documents). Bloqueja `INSERT`, `UPDATE`, `DELETE`, `SELECT ... INTO OUTFILE` i SELECT no coneguts. Aquesta allowlist **no substitueix permisos MySQL de només lectura**. |
 | `reserveNamedLock(key,timeout)` | Exigeix una clau `UC108:` + 58 dígits hex i timeout 0–30. Executa `SELECT GET_LOCK(?, ?)` parametrat i exigeix resultat `1`. Rebutja reservar la mateixa clau dues vegades en el mateix adaptador. |
 | `releaseNamedLock(key)` | Només allibera claus adquirides pel mateix adaptador. Executa `SELECT RELEASE_LOCK(?)` sobre el mateix `mysqli`, exigeix resultat `1`, i tracta `0`, `NULL` o consulta fallida com a errors. |
 | `beginTransaction/commitTransaction/rollbackTransaction` | Invoca directament `mysqli::begin_transaction/commit/rollback` i exigeix `true`, per no ocultar `false` de l'embolcall històric. |
@@ -25,11 +25,11 @@ S'ha creat **`web/Uc108StrictReadSession.php`** per encapsular la *mateixa inst�
 
 | Element | SHA blob Git | Evidència |
 |---|---|---|
-| `web/Uc108StrictReadSession.php` | `b636a8f5f942d97d1ab4ca8fc8d2cb3b24f6e5d5` | PHP 8.4 `php -l` OK |
-| `web/tests/uc108_strict_read_session_test.php` | `cb56dd2e6c6bb0bc4ac2156ee35248ea14f91120` | `php -l` OK; **43/43** comprovacions fake MySQL |
+| `web/Uc108StrictReadSession.php` | `19f9630840294f4207a86eee29c657c93c060e7e` | PHP 8.4 `php -l` OK |
+| `web/tests/uc108_strict_read_session_test.php` | `fc85ed08eda16f3403fee9551c62f9d3fad3a23c` | `php -l` OK; **48/48** comprovacions fake MySQL |
 | `web/tools/uc108_mysql_two_session_lock_probe.php` | `1b60a6fffd3e01ce1cf3f803eb10be84252775da` | `php -l` OK; gate sense autorització i gate sense ext `mysqli` retornen codi 2 |
 
-La suite cobreix `GET_LOCK` i `RELEASE_LOCK` amb valors `1`, `0`, `NULL`, errors de prepare/bind/execute/bind_result/fetch, tancament de statement, identitat/clau invàlida, ús repetit, comprovació de retorn `false` en begin/commit/rollback i bloqueig de DML per API. El runner `web/tests/run_uc108_backend_boundary_checks.sh` incorpora aquests 43 tests i els lints.
+La suite inclou a més comprovacions d'allowlist per evitar `SELECT INTO OUTFILE` i consultes SELECT no previstes. També cobreix `GET_LOCK` i `RELEASE_LOCK` amb valors `1`, `0`, `NULL`, errors de prepare/bind/execute/bind_result/fetch, tancament de statement, identitat/clau invàlida, ús repetit, comprovació de retorn `false` en begin/commit/rollback i bloqueig de DML per API. El runner `web/tests/run_uc108_backend_boundary_checks.sh` incorpora aquests 43 tests i els lints.
 
 **No s'ha connectat a MySQL real, ni s'ha executat el probe de dos clients.** En l'entorn de proves local PHP 8.4 falta l'extensió `mysqli`. No atribuir un PASS d'integració DB.
 
