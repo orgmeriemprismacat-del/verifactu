@@ -25,6 +25,9 @@ Una variable documentada no acredita que estigui configurada en preproducció o 
 ## Identitat fiscal: emissor versus productor del SIF
 
 - `SIF_ISSUER_NIF` / `SIF_ISSUER_NAME`: obligat tributari que emet les factures, **Associació PrisMa (G17881988)**.
+- Dades postals fiscals de l'emissor congelades en cada factura nova: `SIF_ISSUER_ADDRESS`, `SIF_ISSUER_POSTAL_CODE`, `SIF_ISSUER_CITY`, `SIF_ISSUER_PROVINCE` (opcional segons domicili), `SIF_ISSUER_COUNTRY`. Han d'estar informades a `private/config/runtime-secrets.ini` amb el domicili fiscal correcte i verificat, **mai amb un domicili inventat o dades del destinatari**. La capa de snapshot les copia en emetre la factura; el renderer PDF les llegeix del snapshot immutable i bloqueja el PDF si falta carrer, codi postal, ciutat o país. El codi versionat no ha de contenir dades personals de contacte de la responsable.
+- Els ALTA antics no inclouen necessàriament aquestes dades a `fiscal_snapshot.issuer`. **No modificar ni rehashar registres antics** per afegir-les. Cal política separada de custòdia/reproducció dels documents històrics; aquest canvi només garanteix les factures emeses després de la configuració.
+
 - `SIF_AEAT_SYSTEM_PRODUCER_NIF` / `SIF_AEAT_SYSTEM_PRODUCER_NAME`: entitat productora del programa de facturació, **Associació PrisMa (G17881988)**, atès que el SIF es desenvolupa internament per a ús propi. La condició de productora i la subscripció de la declaració responsable corresponen a l'entitat, subjectes a confirmació formal abans de signar.
 - La responsable tècnica del desenvolupament pot identificar-se a la documentació i al vistiplau tècnic, però **no s'ha d'introduir el seu NIF personal** en cap d'aquests camps només pel fet d'haver programat el sistema.
 - La titularitat del certificat d'autenticació davant l'AEAT és una qüestió diferenciada de la identitat del productor. La declaració responsable segueix sent un **esborrany, NO SUSCRIURE** fins a completar els controls de conformitat i representació.
@@ -159,6 +162,18 @@ Aquest gate comprova:
 6. QR a 35 mm, text `QR tributario:` i llegenda `VERI*FACTU`.
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
+
+### Gate visual temporal PDF F1 / R1-I / R1-S (només PAY DEV/TEST/PRE)
+
+A la branca de treball UC-005 es prepara `sif/public/maintenance/verify-fiscal-pdf-synthetic.php`. **No és un endpoint permanent ni s'ha de pujar a producció**. No necessita SQL, no emet factures, no manipula `factura_documents` ni contacta amb AEAT. Requereix `SIF_ENV=development|dev|test|preproduction|preprod`, HTTPS i un token temporal privat de 32 caràcters o més.
+
+1. Configurar el domicili fiscal verificat de l'emissor a `private/config/runtime-secrets.ini` i revisar `SIF_ENV`, `SIF_PDF_ENGINE=tfpdf`, `SIF_QR_ENCODER=php`. Si no hi ha domicili, el sistema bloqueja el PDF (NO-GO correcte).
+2. Crear per FTP `private/config/runtime-verification.token` amb un token aleatori fort d'un sol ús. Reutilitza el patró del verificador runtime; no deixar token a `public/` ni en URLs, captures o missatges.
+3. Pujar **només a un entorn no productiu compatible** els PHP de la PR validada i el fitxer temporal. Obrir per HTTPS `/maintenance/verify-fiscal-pdf-synthetic.php` (PAY amb document root `htdocs/public`). Seleccionar F1, R1-I o R1-S, introduir token i descarregar el PDF que indica a la primera línia **PROVA SINTÈTICA — SENSE VALIDESA FISCAL**.
+4. Comprovar que el PDF obre, imprimeix NIF/nom/domicili de l'emissor, destinatari fictici, desglossament E1, imports amb signe, dades de rectificació en R i QR a 35 mm. El token s'elimina en el primer PDF vàlid; cal crear-ne un de nou per a les altres modalitats.
+5. Eliminar manualment de l'FTP l'endpoint temporal un cop acabades les proves. No mantenir-lo publicat i no substituir la revisió funcional/documental per aquesta prova visual.
+
+**Abast limitat:** el PDF sintètic incorpora QR amb numeració `TEST-...` i no s'ha registrat a AEAT. La seva descàrrega no és una prova E2E de `document_job`, MySQL, permisos, rutes de custòdia, validesa fiscal o posada en producció. No cal `zbarimg` per renderitzar ni descarregar el PDF.
 
 **CLI sense zbarimg:** l'script `verify-verifactu-document-runtime.php` mostra un diagnòstic de descodificació CLI no disponible i surt amb codi 2; no és un error de generació de QR ni equival a un `PASS` de descodificació. Per a PAY sense `zbarimg`, executar la versió HTTP protegida, que finalitza la comprovació amb `jsQR` local i la confirmació del servidor. No cal instal·lar `zbarimg` per generar factures. El gate HTTP ja va obtenir un PASS sintètic el 10/10/2026; vegeu `documentacio/09-evidencies/PDF-QR-CUSTODIA-RUNTIME-PASS-2026-10-10.md`.
 
