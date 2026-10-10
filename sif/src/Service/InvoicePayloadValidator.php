@@ -36,15 +36,15 @@ final class InvoicePayloadValidator
             throw SifException::validation('Invalid invoice series');
         }
 
-        if ($payload['type'] === 'F3') {
+        if (in_array($payload['type'], ['F3', 'R2', 'R5'], true)) {
             throw SifException::validation(
-                'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
+                'F3/R2/R5 are intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
             );
         }
 
         // F3 is intentionally outside the declared scope of SIF PrisMa 1.0.0.
         // See DEC-AEAT-F3-2026-10-04 and documentacio/01-compliment-aeat/abast-tipus-factura-aeat.md.
-        if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'], true)) {
+        if (!in_array($payload['type'], ['F1', 'F2', 'R1', 'R3', 'R4'], true)) {
             throw SifException::validation('Invalid invoice type');
         }
 
