@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class FiscalIssuerAddressSnapshotTest
@@ -68,4 +69,43 @@ final class FiscalIssuerAddressSnapshotTest
             }
         }
     }
+    public function testPreproductionBlocksInvoiceIssueWithoutIssuerFiscalAddress(): void
+    {
+        $keys = ['SIF_ENV', 'SIF_ISSUER_NIF', 'SIF_ISSUER_NAME', 'SIF_ISSUER_ADDRESS'];
+        $old = [];
+        foreach ($keys as $key) {
+            $old[$key] = getenv($key);
+        }
+
+        try {
+            putenv('SIF_ENV=preproduction');
+            putenv('SIF_ISSUER_NIF=G17881988');
+            putenv('SIF_ISSUER_NAME=Associacio PrisMa');
+            putenv('SIF_ISSUER_ADDRESS');
+
+            $payload = [
+                'type' => 'F1', 'source_channel' => 'INTRANET',
+                'billing' => ['name' => 'Client', 'nif' => '12345678Z'],
+                'totals' => ['total' => '120.00', 'taxable_base' => '120.00'],
+                'lines' => [['concept' => 'Curs', 'total' => '120.00']],
+            ];
+            Assert::throws(SifException::class, static function () use ($payload): void {
+                (new FiscalSnapshotFactory())->freeze(
+                    $payload,
+                    'A2026/000001',
+                    new \DateTimeImmutable('2026-10-10 10:00:00')
+                );
+            }, 422);
+        } finally {
+            foreach ($old as $name => $value) {
+                if ($value === false) {
+                    putenv($name);
+                } else {
+                    putenv($name . '=' . $value);
+                }
+            }
+        }
+    }
+
+
 }
