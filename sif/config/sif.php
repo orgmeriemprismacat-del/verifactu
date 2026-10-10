@@ -110,6 +110,22 @@ return [
             explode(',', getenv('SIF_RECTIFICATION_WRITE_ROLES') ?: '')
         ))),
     ],
+    'fiscal_correction' => [
+        'enabled' => filter_var(
+            getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(
+                ',',
+                getenv('SIF_UC074_CLASSIFICATION_WRITE_ROLES') ?: ''
+            )
+        ))),
+        'policy_version' => trim((string) (
+            getenv('SIF_UC074_POLICY_VERSION') ?: ''
+        )),
+    ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
             'trim',
@@ -179,6 +195,8 @@ return [
         'invoice_issue_signed_path' => getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH') ?: '/api/factures/issue.php',
         'invoice_before_payment_signed_path' => getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php',
         'rectification_signed_path' => getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH') ?: '/api/factures/rectify.php',
+        'fiscal_correction_signed_path' => getenv('SIF_INTERNAL_UC074_SIGNED_PATH')
+            ?: '/api/factures/classify-correction.php',
         'document_signed_path' => getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php',
         'course_change_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php',
         'course_change_manage_signed_path' => getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php',
