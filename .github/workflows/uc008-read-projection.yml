@@ -1,0 +1,32 @@
+name: UC-008 incident read privacy
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/IncidentLifecycleService.php'
+      - 'sif/tests/Integration/IncidentReadProjectionTest.php'
+      - 'sif/tests/Unit/IncidentReadProjectionUnitTest.php'
+      - 'sif/tests/run-uc008-read-projection-unit.php'
+      - '.github/workflows/uc008-read-projection.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax
+        run: |
+          php -l sif/src/Service/IncidentLifecycleService.php
+          php -l sif/tests/Integration/IncidentReadProjectionTest.php
+          php -l sif/tests/Unit/IncidentReadProjectionUnitTest.php
+          php -l sif/tests/run-uc008-read-projection-unit.php
+      - name: UC-008 private field projections (no DB)
+        run: php sif/tests/run-uc008-read-projection-unit.php
