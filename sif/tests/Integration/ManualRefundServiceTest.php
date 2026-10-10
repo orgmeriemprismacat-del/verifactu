@@ -410,6 +410,50 @@ final class ManualRefundServiceTest
         Assert::same(false, $entity['uuid_factura'] === $student['uuid_factura']);
     }
 
+    public function testRefundOfTransferredMoneyRequiresApprovedSourceOwnerFlow(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->paidEnrollmentWithFunds($db, 'REFUND-TRANSFER-REQUIRES-PROOF');
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $db->beginTransaction();
+        try {
+            $funds->insertOrReuseInternalTransfer($db, [
+                'idempotency_key' => 'TRANSFER|REFUND-PROOF|A-TO-B',
+                'order' => 1,
+                'id_insc_origin' => 10,
+                'id_insc_destination' => 11,
+                'amount' => '50.00',
+                'correlation_id' => 'REFUND-PROOF|A-TO-B',
+            ]);
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->refundService($db)->registerByUuid(
+                $db,
+                $invoice['uuid_factura'],
+                [
+                    'amount' => '30.00',
+                    'movement_date' => '2026-10-10 18:00:00',
+                    'reference' => 'REFUND-TRANSFER-NO-OWNER-PROOF',
+                    'source_enrollment_id' => 11,
+                ]
+            );
+        }, 409);
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT = 'REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE = 'REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same('50.00', $funds->availableAmountForInscription($db, 11));
+    }
+
     private function paidEnrollmentWithFunds(\PDO $db, string $order): array
     {
         $payload = Fixtures::invoicePayload([
