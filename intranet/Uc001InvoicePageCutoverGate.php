@@ -20,6 +20,8 @@ final class Uc001InvoicePageCutoverGate
 
     // UC-005 is an OPTIONAL capability, not a prerequisite to UC-007 reading.
     private const RECTIFICATION_FILES = [
+        'SifRectificationAccess.php',
+        'ajax/alumnes/sifRectificarFactura.php',
     ];
 
     private const REQUIRED_FILES = [
@@ -29,7 +31,6 @@ final class Uc001InvoicePageCutoverGate
         'SifAuthenticatedActor.php',
         'SifInternalApiClient.php',
         'SifInternalDocumentClient.php',
-        'SifRectificationAccess.php',
         'Uc001InvoicePageActorMode.php',
         'Intranet.php',
         'ConnexioIntranet.php',
@@ -40,7 +41,6 @@ final class Uc001InvoicePageCutoverGate
         'inc/missatgesError.php',
         'ajax/alumnes/sifFactures.php',
         'ajax/alumnes/sifDocument.php',
-        'ajax/alumnes/sifRectificarFactura.php',
         'ajax/alumnes/consultaUsuarisFacturaRelacionada.php',
         'ajax/alumnes/mostrarTaulaUsuaris2.php',
         'ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php',
