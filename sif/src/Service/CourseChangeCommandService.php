@@ -47,6 +47,37 @@ final class CourseChangeCommandService
             throw SifException::validation('Invalid course-change preview fingerprint');
         }
 
+        // Existing immutable commands must be replayable after their ledger
+        // balances have moved. Never recalculate the preview for an identical
+        // request once its event has been safely persisted.
+        $requestSignature = $this->confirmedRequestSignature($input);
+        $existing = $this->events->findByIdempotencyKey($this->db, $key);
+        if (is_array($existing)) {
+            $decision = json_decode(
+                (string) ($existing['DECISION_JSON'] ?? ''),
+                true
+            );
+            $storedSignature = is_array($decision)
+                ? (string) ($decision['request_signature'] ?? '')
+                : '';
+            if ($storedSignature !== '') {
+                if (!hash_equals(
+                    (string) $existing['PREVIEW_FINGERPRINT'],
+                    $expected
+                ) || !hash_equals($storedSignature, $requestSignature)) {
+                    throw SifException::conflict(
+                        'Course change idempotency key already exists with another payload'
+                    );
+                }
+                return $this->statusResult(
+                    (string) $existing['UUID_EVENT'],
+                    true
+                );
+            }
+            // Backward compatibility: events persisted before introducing
+            // the request signature retain the previous preview validation.
+        }
+
         $preview = $this->preview->preview($input);
         $actual = $this->fingerprint($preview, $input);
         if (!hash_equals($expected, $actual)) {
@@ -149,6 +180,7 @@ final class CourseChangeCommandService
                     'economic_plan' => $plan,
                     'fiscal_action' => $fiscalAction,
                     'notification_recipients' => $input['notification_recipients'] ?? [],
+                    'request_signature' => $requestSignature,
                 ],
                 'economic_action' => $plan['action'],
                 'fiscal_action' => $fiscalAction,
@@ -813,6 +845,48 @@ final class CourseChangeCommandService
         }
 
         return array_keys($pending);
+    }
+
+    /**
+     * Bind an idempotent confirmation to the business payload that was
+     * accepted before the first economic movement. Do not include transport
+     * correlation_id: it is not a financial decision.
+     */
+    private function confirmedRequestSignature(array $input): string
+    {
+        $fields = [
+            'idempotency_key',
+            'expected_preview_fingerprint',
+            'source_enrollment_id',
+            'source_course',
+            'target_course',
+            'original_amount',
+            'standard_target_amount',
+            'proposed_target_amount',
+            'paid_amount',
+            'management_fee',
+            'manual_price_reason',
+            'holder_nif_cif',
+            'holder_name',
+            'discounts',
+            'excess_resolution',
+            'compensation_amount',
+            'uuid_credit',
+            'notification_recipients',
+            'reason',
+        ];
+        $stable = [];
+        foreach ($fields as $field) {
+            $stable[$field] = $input[$field] ?? null;
+        }
+        $this->sortRecursive($stable);
+        return hash('sha256', json_encode(
+            $stable,
+            JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION
+                | JSON_THROW_ON_ERROR
+        ));
     }
 
     private function fingerprint(array $preview, array $input): string
