@@ -12,6 +12,7 @@ Data: 11/10/2026. **Estat: CODI PREPARAT A BRANCA; NO DESPLEGAT NI VALIDAT AMB M
 ## Codi incorporat en staging
 
 - `intranet/CourseChangeReasonProjector.php`: comprova estat `COMPLETED`, UUID SIF, inscripció origen i destinació, motiu, actor i correlació. Fa INSERT idempotent per UUID, bloqueig/consulta `FOR UPDATE` i compara el payload. Repetir exactament el mateix UUID i contingut reutilitza la fila; reutilitzar-lo amb contingut diferent retorna conflicte, no sobreescriu.
+- `sif/src/Service/CourseChangeEconomicExecutionService.php`: en la resposta de reintent econòmic ja completat, inclou també origen, motiu i actor originals, per no perdre context en el camí `COMPLETED` del reintent d'execució econòmica.
 - `sif/src/Service/CourseChangeCommandService.php`: les **respostes d'escriptura** retornen `administrative_reason_context.reason` i `initiator_actor_id` originals de `course_change_event`. La consulta genèrica `status()` no exposa el context privat. En un reintent per un altre operador, **no** s'atribueix el canvi al nou operador.
 - `intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`: overlay de l'endpoint legacy, **no substitució desplegada**. Exigeix que el motiu rebut coincideixi amb el motiu original SIF i conserva l'actor iniciador; si el context privat falta o divergeix, falla tancat. Crida la projecció en els tres punts que reben `COMPLETED`: confirmació reutilitzada, resposta de fase econòmica completada i finalització acadèmica reconeguda pel SIF. Mai escriu `motiu_canvi` en `FISCAL_PENDING`, `ECONOMIC_PENDING` o `ACADEMIC_PENDING`.
 - `codi-drive/intranet-actual/` i `original/` **intactes**; els altres includes legacy i connectors de l'endpoint staged s'han de desplegar coordinadament. La carpeta `intranet/` no és una aplicació autònoma.
@@ -47,3 +48,10 @@ Si SIF marca el canvi `COMPLETED` però `motiu_canvi` no es pot inserir, l'endpo
 ## Diagnòstic sense accés directe al servidor
 
 S'ha incorporat el [gate read-only `intra_dev`](../../intranet/database/diagnostics/2026_10_11_intra_dev_course_change_schema_state_gate_readonly.sql), que retorna `diagnostic_state` i el recompte de taules, índexs i FK a partir d'`information_schema`. `CANDIDATE_*` **no és un GO** per aplicar una migració: confirmar la resta del preflight, les taules esperades, les definicions de camps i l'estat d'importació. `STOP_*` exigeix aturar qualsevol canvi. Aquest gate no es pot executar des de GitHub perquè no hi ha connexió autoritzada a MySQL del hosting.
+
+## Evidència de validació local (11/10/2026)
+
+- PHP 8.4.24 CLI: `php -l intranet/CourseChangeReasonProjector.php` **PASS**.
+- PHP 8.4.24 CLI: `php intranet/tests/test-uc071-course-change-reason-projector.php` **PASS, 14 asserts**, amb blobs locals SHA Git `8310b826815492895bf26683f0e4cdc2fe33c5b4` (projector abans de les modificacions d'aquest dossier) i `ace6e1d20c5c3a860b40e589458c212d5e1cbfda` (test), coincidents exactament amb GitHub en el moment de les proves.
+- Comprovació acotada Python: expressió errònia `r"\\\\bFOREIGN KEY \\\\⁣("` produïa error de compilació regex; la forma corregida `r"\\bFOREIGN KEY \\("` identifica les clàusules `FOREIGN KEY (`. (La notació anterior il·lustra el defecte d'escapament.)
+- No s'ha pogut executar el runner complet en un checkout Git local del repositori privat. Ni MySQL, ni phpMyAdmin del servidor, ni E2E, ni accés de xarxa remot; tots **PENDENTS**.
