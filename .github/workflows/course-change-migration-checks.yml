@@ -1,0 +1,62 @@
+name: Course-change migration checks
+
+on:
+  pull_request:
+    paths:
+      - 'sif/database/**'
+      - 'sif/src/Database/**'
+      - 'sif/tests/Support/TestDatabase.php'
+      - 'sif/tests/run-course-change-migration-tests.php'
+      - '.github/workflows/course-change-migration-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sif/database/**'
+      - 'sif/src/Database/**'
+      - 'sif/tests/Support/TestDatabase.php'
+      - 'sif/tests/run-course-change-migration-tests.php'
+      - '.github/workflows/course-change-migration-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: course-change-migrations-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migration-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: isolated-test-root
+          MYSQL_DATABASE: sif_test_course_change_migration
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pisolated-test-root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=sif_test_course_change_migration;charset=utf8mb4
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: isolated-test-root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, openssl, mbstring
+          coverage: none
+      - name: Lint migration regressions
+        run: php -l sif/tests/run-course-change-migration-tests.php
+      - name: Empty database, historical upgrade and interrupted DDL
+        run: php sif/tests/run-course-change-migration-tests.php
