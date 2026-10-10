@@ -82,3 +82,20 @@ Les proves s'han fet amb **fragments exactes dels dos mètodes purs**, però amb
 S'ha afegit el test `sif/tests/Unit/Uc002LegacyReceiptClaimNoDbTest.php` i l'executable `sif/tests/run-uc002-legacy-receipt-no-db.php`, a una branca petita derivada de `main`, per provar el flux **real** de `PaymentRepository::findByExternalReceipt()` mitjançant una subclasse de `PDO` que no obre connexió. Els casos especificats són: (1) `BANK_REF` històric amb claim existent, reutilització sense cap INSERT; (2) pagament antic sense claim, adopció canònica única en el camí de fallback; (3) dues reivindicacions conflictives, error 409 sense escriptures. **Resultat reproduït localment** amb PHP 8.4.24 sobre una classe mínima que incorpora literalment els **tres mètodes originals** `findByExternalReceipt()`, `claimExternalReceipt()` i `externalReceipt()` de `main`: **3/3 PASS**. Identitat contrastada amb GitHub en longitud i FNV32: `2003 / b3459242`, `560 / 93a03ac8` i `1338 / 1d2a0cfe`. La subclasse `PDO` i `PDOStatement` simula files i registra les consultes sense obrir cap connexió. **No s'ha executat encara el test complet del checkout amb tota la classe original ni s'han verificat restriccions d'índex, SQL, locks o concurrència amb MySQL real**. El resultat prova el control de flux dels tres mètodes, no el comportament integral de la base de dades.
 
 **Aquesta secció corregeix explícitament el diagnòstic dels apartats 1 i 4, en lloc d'amagar-lo.** La pèrdua de `provider_ref` i el canvi de claus de la PR #215 continuen sent regressions documentades; aquesta rectificació no valida ni aprova la PR #215 ni la #386.
+
+## 8. Lookup complet amb PDO simulat — PR #386, 2026-10-10
+
+S'ha afegit a la [PR correctiva #386](https://github.com/orgmeriemprismacat-del/verifactu/pull/386) `sif/tests/Unit/PaymentExternalReceiptLookupTest.php`, blob Git **`469dca007009879c5ee815e2c367cbc460f00349`**. Aquesta prova utilitza una subclasse de `PDO`/`PDOStatement` que registra les SQL i simula les files retornades, sense connexió de base de dades. S'ha afegit al runner `sif/tests/run-uc002-receipt-unit.php`, blob Git `9e5c7f25e685db44492d9cf9309d8264effbdad7`.
+
+**Resultat d'execució real amb PHP 8.4.24:** `php -l` correcte i **4/4 proves PASS** sobre un adaptador local que reprodueix el mètode públic `findByExternalReceipt()` i els seus mètodes auxiliars, basant-se en la branca #386. El fitxer de proves executat coincideix byte a byte amb GitHub (verificació `git hash-object` amb el blob citat).
+
+| Cas | Resultat |
+|---|---|
+| Àlies bancari històric `BANK_REF` i consulta bloquejant `FOR UPDATE`, sense escriptures | PASS |
+| `provider_ref` per cerca fallback a `payment_transaction.PROVIDER_REF`, sense escriptures | PASS |
+| Dos UUID diferents reivindicant àlies del mateix rebut: conflicte 409 sense cap `INSERT` | PASS |
+| Metadades de `PROVIDER_REF` incompatibles: conflicte 409 sense cap `INSERT` | PASS |
+
+**Control comparatiu negatiu:** el mateix test exacte, executat amb una reproducció local dels mètodes de `main` anteriors al fix, dóna **2 PASS / 2 FAIL**; les fallades corresponen al fallback provider-only (fa una inserció extra) i a la manca de rebuig de metadades incompatibles. Aquesta comparació no constitueix una prova MySQL de producció.
+
+**Límit de l'evidència:** l'adaptador local reprodueix el mètode, però no és el fitxer complet `PaymentRepository.php` carregat amb les dependències reals del SIF. No s'ha executat encara el runner complet de les **11 proves planificades** contra un checkout, ni la suite MySQL ni concurrència. Aquest entorn local no té l'extensió PHP `pdo_mysql` ni `mbstring`, ni servidor MySQL SIF configurat. GitHub Actions per #386 es mostren fallits en uns tres segons, sense passos ni logs accessibles per atribuir-ne la causa. **NO_GO de merge #215/#386 i de desplegament.**
