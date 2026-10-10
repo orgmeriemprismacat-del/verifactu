@@ -248,9 +248,10 @@ final class RedsysPaymentIntentTest
         $created = $service->create($db, $first);
         $second = $this->intentInput('caseorderuc063');
 
-        Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
+        $conflict = Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
             $service->create($db, $second);
         }, 409);
+        Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
         $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
         Assert::same(['CASEORDERUC063'], $rows);
         Assert::same(false, $created['idempotency_reused']);
@@ -276,9 +277,10 @@ final class RedsysPaymentIntentTest
             $inputB = $this->intentInput('CASEORDERUC063RACE');
             $service->create($dbB, $inputB); // committed after A's read-view
 
-            Assert::throws(SifException::class, static function () use ($dbA, $service, $inputA): void {
+            $conflict = Assert::throws(SifException::class, static function () use ($dbA, $service, $inputA): void {
                 $service->create($dbA, $inputA);
             }, 409);
+            Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
             $dbA->commit();
 
             $stmt = $dbB->prepare('SELECT COUNT(*) FROM redsys_payment_intent WHERE DS_ORDER = ?');
@@ -333,9 +335,10 @@ final class RedsysPaymentIntentTest
             if ($different) {
                 $changed = $input;
                 $changed['terminal'] = '2';
-                Assert::throws(SifException::class, static function () use ($dbA, $service, $changed): void {
+                $conflict = Assert::throws(SifException::class, static function () use ($dbA, $service, $changed): void {
                     $service->create($dbA, $changed);
                 }, 409);
+                Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
             } else {
                 $reused = $service->create($dbA, $input);
                 Assert::same($winner['uuid_intent'], $reused['uuid_intent']);
