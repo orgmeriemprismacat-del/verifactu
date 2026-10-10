@@ -100,6 +100,31 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same(false, str_contains($pdf->html, 'Nou Emissor Actual'));
         Assert::stringContainsString('G00000000', $qr->payload);
 
+        $missingRecipientAddress = $this->withFrozenAeat($invoiceSnapshot);
+        unset($missingRecipientAddress['payload']['billing']['address']);
+        Assert::throws(SifException::class, function () use ($renderer, $missingRecipientAddress): void {
+            $renderer->render($missingRecipientAddress, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
+        $differentOperationDay = $this->withFrozenAeat($invoiceSnapshot);
+        $differentOperationDay['payload']['fiscal_snapshot']['invoice']['operation_date'] = '2026-10-02';
+        $differentOperationDay['payload']['lines'][0]['discount_amount'] = '10.00';
+        $differentOperationDay['payload']['lines'][0]['unit_price'] = '130.00';
+        $renderer->render($differentOperationDay, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Data de l’operació:', $pdf->html);
+        Assert::stringContainsString('02-10-2026', $pdf->html);
+        Assert::stringContainsString('Descompte no inclòs al preu unitari: 10.00 EUR', $pdf->html);
+
+        $simplified = $this->withFrozenAeat($invoiceSnapshot);
+        $simplified['invoice']['type'] = 'F2';
+        $simplified['payload']['type'] = 'F2';
+        $simplified['payload']['aeat']['record']['TipoFactura'] = 'F2';
+        unset($simplified['payload']['billing']['name']);
+        unset($simplified['payload']['billing']['address']);
+        unset($simplified['payload']['billing']['city']);
+        $renderer->render($simplified, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Factura simplificada A-2026-0001', $pdf->html);
+
         $missingIssuerAddress = $this->withFrozenAeat($invoiceSnapshot);
         unset($missingIssuerAddress['payload']['fiscal_snapshot']['issuer']['address']);
         Assert::throws(SifException::class, function () use ($renderer, $missingIssuerAddress): void {
@@ -559,6 +584,16 @@ final class VerifactuFiscalPdfRendererTest
     {
         $invoice = $snapshot['invoice'];
         $payload = $snapshot['payload'];
+        // Synthetic complete-invoice recipient fields; real data must arrive
+        // frozen from the commercial issuance command, never invented by the PDF.
+        $payload['billing'] = array_merge([
+            'address' => 'Carrer Sintètic 1',
+            'cp' => '08001',
+            'city' => 'Barcelona',
+            'province' => 'Barcelona',
+            'country' => 'ES',
+        ], (array) ($payload['billing'] ?? []));
+        $snapshot['payload']['billing'] = $payload['billing'];
         $fiscalDay = substr((string) $invoice['issued_at'], 0, 10);
         $parts = explode('-', $fiscalDay);
         $details = [];
