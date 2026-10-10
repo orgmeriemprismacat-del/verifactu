@@ -1,5 +1,8 @@
 # Persistència del SIF
 
+**Contractes canònics de canvi de curs i TPV:** [decisió i justificació funcional/SQL](../../documentacio/05-bases-de-dades/CONTRACTES-CANONICS-CANVI-CURS-I-CONCILIACIO-2026-10-10.md). La migració conservadora del canvi de curs s'ha incorporat des de #391; les taules TPV es regeixen pel primer CREATE de setembre. `MigrationRunner::inspect()` valida contractes crítics, però cap d'aquests canvis acredita l'estat real de MySQL.
+
+
 **Inventari sense modificar BDs:** [procediment per a tots els esquemes](../../documentacio/05-bases-de-dades/PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md), [queries SIF](diagnostics/2026_10_10_readonly_mysql8_inventory.sql) i [gate de col·lisions](diagnostics/2026_10_10_schema_collision_gate_readonly.sql). Cap d'aquests fitxers no executa migracions.
 
 
