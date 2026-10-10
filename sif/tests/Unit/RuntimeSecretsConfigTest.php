@@ -39,7 +39,7 @@ final class RuntimeSecretsConfigTest
             Assert::same('sif_dev_runtime', $payload['user']);
             Assert::same(true, $payload['loaded']);
             Assert::same(
-                dirname(__DIR__, 2) . '/private/documents',
+                dirname(__DIR__, 3) . '/private/documents',
                 str_replace('\\', '/', $payload['document_root'])
             );
         } finally {
