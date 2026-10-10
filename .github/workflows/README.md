@@ -1,15 +1,27 @@
 # Workflows de CI
 
-Workflows actuals del repositori:
+Índex dels workflows presents a `.github/workflows/` en aquest tall del repositori. Aquest inventari descriu fitxers existents, **no** afirma que tots els checks hagin passat.
 
-- `sif-checks.yml`: controls generals del SIF.
-- `sif-tests.yml`: suite PHP/MySQL del SIF.
-- `uc004-sif-checks.yml`: validacions dirigides d'UC-004.
-- `uc111-integration.yml`: integració dirigida d'UC-111.
-- `intranet-ao-checks.yml`: controls de la integració d'intranet corresponent.
+## SIF i control transversal
+
+- [`sif-checks.yml`](sif-checks.yml): controls generals del SIF.
+- [`sif-tests.yml`](sif-tests.yml): suite PHP/MySQL del SIF.
+- [`original-immutability.yml`](original-immutability.yml): control de preservació de les còpies `original/`.
+
+## Integracions i casos d'ús
+
+- [`intranet-ao-checks.yml`](intranet-ao-checks.yml): comprovacions específiques d'intranet.
+- [`uc-009-audit.yml`](uc-009-audit.yml): auditoria dirigida d'UC-009.
+- [`uc004-sif-checks.yml`](uc004-sif-checks.yml): validacions d'UC-004.
+- [`uc005-rectification.yml`](uc005-rectification.yml): validacions de rectificació UC-005.
+- [`uc006-sif-checks.yml`](uc006-sif-checks.yml): validacions d'UC-006.
+- [`uc010-sif-checks.yml`](uc010-sif-checks.yml): validacions d'UC-010.
+- [`uc014-sif-checks.yml`](uc014-sif-checks.yml): validacions d'UC-014.
+- [`uc015-sif-checks.yml`](uc015-sif-checks.yml): validacions d'UC-015.
+- [`uc111-integration.yml`](uc111-integration.yml): integració dirigida d'UC-111.
 
 ## Criteri
 
-Cada resultat de workflow valida el **commit exacte** sobre el qual s'ha executat. Un check verd antic no s'ha de reutilitzar com a prova de canvis posteriors.
+Cada execució de workflow valida el **commit exacte** sobre el qual s'ha executat. Un check verd antic no s'ha de reutilitzar com a prova de canvis posteriors.
 
-Quan un UC crític necessita una porta pròpia, el workflow ha de complementar —no duplicar de manera divergent— la suite general i ha de deixar clar què valida i què queda fora de l'abast.
+Quan una UC crítica necessita una porta pròpia, el workflow ha de complementar —no duplicar de manera divergent— la suite general. Cal contrastar els triggers, paths, jobs i resultats del workflow real abans d'atribuir-li cobertura, i separar en qualsevol cas CI, preproducció i autorització de producció.
