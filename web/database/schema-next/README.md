@@ -1,5 +1,7 @@
 # WEB — esquemes greenfield
 
+**IMPORTANT — revisió 11/10/2026:** l'esquema actual de 81 taules és una **baseline de compatibilitat amb `gestio`**, no la separació funcional final WEB / INTRA / PAY-SIF. `web_dev` és buida segons la responsable: **no importar automàticament les 81 taules com a arquitectura definitiva** fins completar la [revisió de propietat per taula, les referències legacy i els writers](../../../documentacio/05-bases-de-dades/AUDITORIA-SEPARACIO-REAL-BD-WEB-INTRA-SIF-2026-10-11.md). El fitxer de 81 taules segueix sent un candidat transitori per proves de compatibilitat si se n'aprova aquest abast. No s'ha fet DROP/ALTER sobre el servidor.
+
 **Correcció SQL #1253 (10/10/2026):** els scripts d'aquest directori ja NO tenen `COLLATE=latin1_spanish_ci` quan la taula utilitza `utf8mb4`. `calendari_moduls` està exclosa de WEB. **Descarrega la versió corregida de `main`; descarta el ZIP anterior.**
 
 
