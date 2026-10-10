@@ -1,3 +1,7 @@
+-- ATENCIO (11/10/2026): GATE HISTORIC per a la baseline ANTERIOR de 15 taules
+-- AMB model_calendaris i SENSE intra_apartat_permission. El greenfield NOU
+-- te 15 taules AMB permisos i SENSE model_calendaris; NO usar-hi 000001.
+-- Nou inventari no destructiu: 2026_10_11_intra_dev_course_change_motiu_preflight_readonly.sql
 -- INTRA DEV: gate read-only abans de la millora ADDITIVA.
 -- NO canvia ni elimina dades. Es pot executar encara que la importacio sigui parcial.
 -- Esperat ABANS de millores: 15 taules, sense intra_apartat_permission.
