@@ -1,5 +1,17 @@
 <?php
 /**
+ * Deliberate typed signal: only GET_LOCK() == 0 means expected contention.
+ * SQL failures and MySQL NULL are not evidence of a competing lock.
+ */
+final class Uc108NamedLockAcquisitionException extends RuntimeException
+{
+    public function __construct(public readonly string $reason)
+    {
+        parent::__construct('UC-108 named lock ' . $reason);
+    }
+}
+
+/**
  * UC-108: strict, SELECT-only adapter for the SAME native MySQL connection.
  * No HTTP handler consumes it yet. The caller owns disconnect/credentials.
  * This is not a migration and never mutates the legacy tables.
@@ -59,8 +71,11 @@ final class Uc108StrictReadSession
             throw new InvalidArgumentException('UC-108 lock timeout invalid');
         }
         $locked = $this->scalarLockQuery('SELECT GET_LOCK(?, ?)', 'si', [$key, $timeoutSeconds]);
+        if ($locked === 0) {
+            throw new Uc108NamedLockAcquisitionException('CONTENDED');
+        }
         if ($locked !== 1) {
-            throw new RuntimeException('UC-108 named lock not acquired');
+            throw new Uc108NamedLockAcquisitionException('UNKNOWN');
         }
         $this->heldLocks[$key] = true;
     }
