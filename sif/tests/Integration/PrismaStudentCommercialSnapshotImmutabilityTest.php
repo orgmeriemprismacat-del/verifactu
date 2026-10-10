@@ -124,6 +124,7 @@ final class PrismaStudentCommercialSnapshotImmutabilityTest
             'price_rule_version' => $ruleVersion,
             'tax_snapshot' => [
                 'regime' => 'EXEMPT',
+                'exemption_reason' => 'E1',
                 'tax' => '0.00',
             ],
         ];
