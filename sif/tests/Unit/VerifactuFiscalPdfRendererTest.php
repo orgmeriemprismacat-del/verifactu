@@ -185,6 +185,8 @@ final class VerifactuFiscalPdfRendererTest
         $snapshot['payload']['totals']['iva_import'] = '-10.50';
         $snapshot['payload']['lines'][0]['taxable_base'] = '-50.00';
         $snapshot['payload']['lines'][0]['iva_import'] = '-10.50';
+        $snapshot['payload']['lines'][0]['total'] = '-60.50';
+        $snapshot['payload']['lines'][0]['unit_price'] = '-50.00';
         $snapshot['payload']['aeat']['record']['ImporteTotal'] = '-60.50';
         $snapshot['payload']['aeat']['record']['CuotaTotal'] = '-10.50';
         $snapshot['payload']['aeat']['record']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto'] = '-50.00';
