@@ -182,7 +182,9 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $issued = substr((string) ($invoice['issued_at'] ?? ''), 0, 10);
         $issueDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $issued);
         $operation = \DateTimeImmutable::createFromFormat('!Y-m-d', substr($date, 0, 10));
-        if ($issueDate === false || $operation === false) {
+        if ($issueDate === false || $operation === false
+            || $issueDate->format('Y-m-d') !== $issued
+            || $operation->format('Y-m-d') !== substr($date, 0, 10)) {
             throw SifException::conflict('Invalid frozen invoice issue or operation date');
         }
         if ($operation->format('Y-m-d') === $issueDate->format('Y-m-d')) {
