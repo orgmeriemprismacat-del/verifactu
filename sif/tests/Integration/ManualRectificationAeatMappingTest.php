@@ -84,7 +84,7 @@ final class ManualRectificationAeatMappingTest
         $original = $this->officialOriginal($db, 'AEAT|UC005|SUB');
         $commands = $this->commands($db);
 
-        $input = $this->taxedInput('SUBSTITUCIO', '-100.00', '-21.00', '-121.00');
+        $input = $this->taxedInput('SUBSTITUCIO', '80.00', '16.80', '96.80');
         $input['billing'] = [
             'name' => 'CLIENT RECTIFICAT',
             'nif' => 'B12345678',
@@ -109,11 +109,15 @@ final class ManualRectificationAeatMappingTest
             $result['uuid_factura']
         );
         Assert::same('SUBSTITUCIO', $documentSnapshot['payload']['rectification']['mode']);
+        Assert::same('96.80', $documentSnapshot['payload']['totals']['total']);
 
         $aeat = $this->storedAeat($db, $result['uuid_factura']);
         Assert::same('S', $aeat['record']['TipoRectificativa']);
         Assert::same('100.00', $aeat['record']['ImporteRectificacion']['BaseRectificada']);
         Assert::same('21.00', $aeat['record']['ImporteRectificacion']['CuotaRectificada']);
+        Assert::same('96.80', $aeat['record']['ImporteTotal']);
+        Assert::same('80.00', $aeat['record']['Desglose']['DetalleDesglose'][0]['BaseImponibleOimporteNoSujeto']);
+        Assert::same('16.80', $aeat['record']['Desglose']['DetalleDesglose'][0]['CuotaRepercutida']);
         Assert::same('CLIENT RECTIFICAT', $aeat['record']['Destinatarios']['IDDestinatario'][0]['NombreRazon']);
         Assert::same('B12345678', $aeat['record']['Destinatarios']['IDDestinatario'][0]['NIF']);
     }
