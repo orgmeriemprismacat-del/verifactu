@@ -462,6 +462,11 @@ final class ManualRectificationPayloadBuilderTest
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
 
         $bad = $input;
+        $bad['fiscal_lines'][1]['iva_pct'] = '-21.00';
+        Assert::throws(SifException::class, fn () =>
+            (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
+
+        $bad = $input;
         $bad['fiscal_lines'][0]['aeat_fields'] = ['TipoFactura' => 'R5'];
         Assert::throws(SifException::class, fn () =>
             (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $bad, $original), 422);
