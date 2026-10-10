@@ -31,12 +31,12 @@ EXCLUDE_TABLES = (
 )
 # SQL command immediately followed by a table name (quoted or unquoted).
 LITERAL_SQL = re.compile(
-    r"(?i)\\b(FROM|JOIN|INTO|UPDATE|TABLE|TRUNCATE)\\s+`?([a-z_]+)`?\\b"
+    r"(?i)\b(FROM|JOIN|INTO|UPDATE|TABLE|TRUNCATE)\s+`?([a-z_]+)`?\b"
 )
 DIRECT_TABLE = re.compile(
-    r"(?i)\\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\\s+`?([a-z_]+)`?\\b"
+    r"(?i)\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+`?([a-z_]+)`?\b"
 )
-SQL_KEYWORD = re.compile(r"(?i)\\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|JOIN|FROM)\\b")
+SQL_KEYWORD = re.compile(r"(?i)\b(SELECT|INSERT|UPDATE|DELETE|REPLACE|JOIN|FROM)\b")
 
 def main() -> int:
     entries = []
@@ -62,7 +62,7 @@ def main() -> int:
                 lower = line.lower()
                 named = [
                     table for table in EXCLUDE_TABLES
-                    if re.search(r"(?i)\\b" + re.escape(table) + r"\\b", lower)
+                    if re.search(r"(?i)\b" + re.escape(table) + r"\b", lower)
                 ]
                 if not named:
                     continue
