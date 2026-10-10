@@ -29,4 +29,25 @@ final class NovicePromotionSecretaryJournalMigrationContractTest
         Assert::same(true, str_contains($extension, 'ADD COLUMN SECRETARY_RECIPIENT_HASH CHAR(64) NULL'));
         Assert::same(true, basename($originalPath) < basename($extensionPath));
     }
+    public function testJournalMembershipLookupIsIndexedAdditively(): void
+    {
+        $base = dirname(__DIR__, 2) . '/database/migrations/';
+        $extension = (string) file_get_contents(
+            $base . '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql'
+        );
+        Assert::same(true, str_contains($extension, 'ALTER TABLE novice_secretary_decision_journal'));
+        Assert::same(true, str_contains(
+            $extension,
+            'idx_uc111_journal_student_notice (STUDENT_UUID_NOTIFICATION)'
+        ));
+        Assert::same(true, str_contains(
+            $extension,
+            'idx_uc111_journal_secretary_notice (SECRETARY_UUID_NOTIFICATION)'
+        ));
+        Assert::same(false, str_contains(
+            (string) file_get_contents($base . '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql'),
+            'idx_uc111_journal_student_notice'
+        ));
+    }
+
 }
