@@ -6,6 +6,20 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
+# Do not allow empty/nonexistent channel directories to produce vacuous PASS results.
+for source_dir in intranet web codi-drive/pay-prisma-cat-canvis-verifactu; do
+  if [[ ! -d "$source_dir" ]]; then
+    echo "FAIL: required source directory missing: $source_dir" >&2
+    exit 1
+  fi
+done
+for command in php node; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    echo "FAIL: required tool missing: $command" >&2
+    exit 1
+  fi
+done
+
 # A missing runner must fail the job rather than silently skip its coverage.
 runners=(
   intranet/tests/run-uc001-boundary.sh
