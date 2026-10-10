@@ -7,22 +7,26 @@ declare(strict_types=1);
  *
  * Usage:
  * 1. Copy this file manually to /htdocs/public/aeat-check.php on DEV/TEST/PRE only.
- * 2. Replace CHANGE_ME_WITH_A_RANDOM_TOKEN before uploading.
+ * 2. Create /htdocs/private/config/aeat-check.token with an unpredictable token (>=32 chars).
  * 3. Open it over HTTPS, submit the token, save the JSON result.
- * 4. Delete /htdocs/public/aeat-check.php immediately after the check.
+ * 4. Remove BOTH aeat-check.php and the private token immediately after the check.
  *
  * It does not connect to AEAT, does not query MySQL and does not print secrets or private paths.
  */
 
-$expectedToken = 'CHANGE_ME_WITH_A_RANDOM_TOKEN';
+$sifRoot = realpath(dirname(__DIR__));
+$tokenFile = $sifRoot !== false ? $sifRoot . '/private/config/aeat-check.token' : '';
+$expectedToken = $tokenFile !== '' && is_file($tokenFile) && is_readable($tokenFile)
+    ? trim((string) file_get_contents($tokenFile)) : '';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
-$https = (string) ($_SERVER['HTTPS'] ?? '');
-if ($https === '' || strtolower($https) === 'off') {
+$https = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+    || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
+if (!$https) {
     http_response_code(403);
     exit('HTTPS required.');
 }
@@ -37,18 +41,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     exit;
 }
 
-$providedToken = (string) ($_POST['token'] ?? '');
-if ($expectedToken === 'CHANGE_ME_WITH_A_RANDOM_TOKEN'
-    || $providedToken === ''
-    || !hash_equals($expectedToken, $providedToken)) {
+$providedToken = $_POST['token'] ?? null;
+if (strlen($expectedToken) < 32 || !is_string($providedToken)
+    || strlen($providedToken) > 256 || !hash_equals($expectedToken, $providedToken)) {
     http_response_code(403);
     exit('Forbidden.');
 }
-
-$htdocs = realpath(__DIR__ . '/..');
-$sifRoot = $htdocs !== false ? realpath($htdocs . '/sif') : false;
-
-if ($htdocs === false || $sifRoot === false) {
+if ($sifRoot === false
+    || !is_file($sifRoot . '/src/autoload.php')
+    || !is_file($sifRoot . '/config/sif.php')) {
     http_response_code(500);
     exit('SIF runtime path not found.');
 }
@@ -58,7 +59,7 @@ require $sifRoot . '/src/autoload.php';
 $config = require $sifRoot . '/config/sif.php';
 $environment = strtolower(trim((string) ($config['env'] ?? '')));
 
-if (!in_array($environment, ['development', 'test', 'preproduction'], true)) {
+if ($environment !== 'development') {
     http_response_code(403);
     exit('This diagnostic is disabled outside non-production environments.');
 }
@@ -88,7 +89,7 @@ try {
 }
 
 $result = [
-    'ok' => ($preflight['ready'] ?? false) === true,
+    'ok' => ($preflight['ready'] ?? false) === true && getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
     'runtime_secrets_loaded' => getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
     'sif_environment' => $environment,
     'aeat_mode' => (string) ($aeat['mode'] ?? 'disabled'),
@@ -99,4 +100,5 @@ $result = [
 ];
 
 header('Content-Type: application/json; charset=utf-8');
+http_response_code($result['ok'] ? 200 : 422);
 echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
