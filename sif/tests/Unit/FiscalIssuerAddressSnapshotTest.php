@@ -108,4 +108,53 @@ final class FiscalIssuerAddressSnapshotTest
     }
 
 
+    public function testPreproductionRequiresFullRecipientAddressButAllowsSimplifiedF2(): void
+    {
+        $values = [
+            'SIF_ENV' => 'preproduction',
+            'SIF_ISSUER_NIF' => 'G17881988',
+            'SIF_ISSUER_NAME' => 'Associacio PrisMa',
+            'SIF_ISSUER_ADDRESS' => 'Carrer Fiscal Sintetic 1',
+            'SIF_ISSUER_POSTAL_CODE' => '08001',
+            'SIF_ISSUER_CITY' => 'Barcelona',
+            'SIF_ISSUER_COUNTRY' => 'ES',
+            'SIF_AEAT_SYSTEM_NAME' => 'SIF PrisMa',
+            'SIF_AEAT_SYSTEM_ID' => 'PM',
+            'SIF_AEAT_SYSTEM_VERSION' => '2026.10',
+            'SIF_AEAT_INSTALLATION_ID' => 'TEST',
+        ];
+        $old = [];
+        foreach ($values as $name => $value) {
+            $old[$name] = getenv($name);
+            putenv($name . '=' . $value);
+        }
+        try {
+            $payload = [
+                'type' => 'F1',
+                'source_channel' => 'INTRANET',
+                'billing' => ['name' => 'Client sintetic', 'nif' => '12345678Z'],
+                'totals' => ['total' => '100.00', 'taxable_base' => '100.00'],
+                'lines' => [['concept' => 'Prova', 'total' => '100.00']],
+            ];
+            try {
+                (new FiscalSnapshotFactory())->freeze(
+                    $payload, 'A2026/000001', new \DateTimeImmutable('2026-10-10')
+                );
+                Assert::fail('Full invoice with no recipient postal address was accepted');
+            } catch (SifException $error) {
+                Assert::stringContainsString('billing.address', $error->getMessage());
+            }
+            $payload['type'] = 'F2';
+            $frozen = (new FiscalSnapshotFactory())->freeze(
+                $payload, 'A2026/000002', new \DateTimeImmutable('2026-10-10')
+            );
+            Assert::same('F2', $frozen['invoice']['type']);
+        } finally {
+            foreach ($old as $name => $value) {
+                $value === false ? putenv($name) : putenv($name . '=' . $value);
+            }
+        }
+    }
+
+
 }
