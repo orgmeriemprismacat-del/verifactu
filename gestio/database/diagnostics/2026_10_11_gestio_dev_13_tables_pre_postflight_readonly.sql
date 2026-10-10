@@ -10,9 +10,9 @@ SELECT DATABASE() AS selected_database,VERSION() AS mysql_version,
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA='gestio_dev' AND TABLE_TYPE='BASE TABLE';
 
--- Before import: zero rows here means 0 tables and greenfield may be run
--- ONLY after SELECT total_tables=0 and a backup of preexisting content.
--- After import: expect 13 tables, no missing/extra.
+-- BEFORE import: first SELECT must show total_tables=0. In that case
+-- the missing_table result intentionally lists all 13 required tables.
+-- AFTER import: expect total_tables=13, no missing_table/unexpected_table.
 WITH expected AS (
  SELECT name FROM JSON_TABLE(
   '["aobservacions","bestretes","calendaris","cobraments","dates_cobraments","factures","informe_tutor","intranet","mailing_centres","mailing_trobades","mesos","revisio_tutor","suspesos"]', '$[*]' COLUMNS(name VARCHAR(128) PATH '$')
