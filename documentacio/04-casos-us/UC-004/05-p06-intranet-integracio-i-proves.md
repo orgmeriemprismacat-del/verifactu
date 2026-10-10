@@ -183,3 +183,27 @@ Comprovar en QA de la intranet existent: presència dels fitxers llegats de base
 **Defensa de rols:** `SifInvoiceBeforePaymentAccess::resolve` ara rebutja actors de més de 120 bytes o amb caràcters de control i valors de rol no textuals, amb CRLF o coma, abans de construir capçaleres HMAC. Blob validat després del canvi: `bb82d7e578a35ef996eb666007d3fb726732525c` (`php -l` PASS). Els **6/6** casos del controlador de cerca amb sessions i DB simulades s'han repetit amb aquest fitxer **exacte** i mantenen els resultats esperats (200 x2, 401, 403, 422, 405). Afegits **5 tests definits** a la suite d'access/client, ara amb **20** casos totals; execució completa pendent.
 
 **Fronteres no comprovades:** autenticació real, base de dades Web real, semàntica fiscal del `InvoiceBeforePaymentCommandService`, tractament transaccional de `expected_fingerprint`, concurrència, idempotència amb MySQL i cobrament posterior. Continuen en estat NO-GO.
+
+## Resultat executat — test de loopback de client PHP (10/10/2026)
+
+**4/4 PASS.** He executat realment `php intranet/tests/test-uc004-document-client-loopback.php` en un directori temporal aïllat, utilitzant fitxers byte a byte idèntics als de la PR (contrastats amb `git hash-object`):
+
+| Fitxer | Git blob comprovat |
+|---|---|
+| `intranet/SifInternalDocumentClient.php` | `0e2544c989e4303e7fdfcc4dcb069c61c93f6fe6` |
+| `intranet/SifUc004DocumentResponseGuard.php` | `f055b88398bd9f800755633669cb13492dd4fa4e` |
+| `intranet/tests/test-uc004-document-client-loopback.php` | `1591edd4e98a94c75956f8b669dbb22c44dd4ccd` |
+
+PHP CLI **8.4.24**: `php -l` PASS per als 3 fitxers; HTTP real només cap a `127.0.0.1`; credencial de prova no productiva. Resultat exacte:
+
+```text
+[PASS] real loopback HTTP signed status + UUID + JSON
+[PASS] real loopback HTTP signed private PDF representation
+[PASS] real loopback HTTP rejects incorrect HMAC signature
+[PASS] signed HTTP redirect not followed by client
+4 UC-004 loopback HTTP checks passed; NO MySQL or production endpoints
+```
+
+**Limitacions:** PHP té `PDO` però NO `pdo_mysql`, `pdo_sqlite`, `curl` ni `mbstring` en aquest contenidor. La prova ha exercitat el **transport PHP streams**, no cURL. El router de test valida HMAC i retorna bytes amb capçalera PDF simulada; no és la classe real `InternalApiAuthenticator` connectada a MySQL ni un PDF fiscal autèntic. No certifica sessió/CSRF real, AEAT, custòdia ni cobrament, ni substitueix el runner integral de la PR.
+
+**Estat actualitzat:** P06 transport HTTP local signat = **VERIFICAT EN LOOPBACK**; integració amb SIF i operació fiscal = **PENDENT/NO-GO**.
