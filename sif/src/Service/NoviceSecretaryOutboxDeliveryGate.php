@@ -22,7 +22,8 @@ final class NoviceSecretaryOutboxDeliveryGate
     public function applies(array $candidate): bool
     {
         return str_starts_with((string) ($candidate['IDEMPOTENCY_KEY'] ?? ''), 'NOTIFY|UC111|DECISION|')
-            || str_starts_with((string) ($candidate['TEMPLATE_CODE'] ?? ''), 'NOVICE_DECISION_');
+            || str_starts_with((string) ($candidate['TEMPLATE_CODE'] ?? ''), 'NOVICE_DECISION_')
+            || str_starts_with((string) ($candidate['CORRELATION_ID'] ?? ''), 'NOVICE|DECISION|');
     }
 
     /**
