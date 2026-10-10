@@ -101,7 +101,7 @@ El generador documental fiscal és server-side i treballa exclusivament a partir
 
 ### Variables
 
-- `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker.
+- `SIF_DOCUMENT_ROOT`: directori privat dels PDFs/QR; **fora del document root web** i amb permisos del procés PHP/worker. En desplegaments FTP es pot informar com a ruta relativa a l'arrel del SIF; recomanat: `../private/documents`.
 - `SIF_DOCUMENT_MAX_BYTES`: límit màxim de bytes per document; default 20 MiB.
 - `SIF_DOCUMENT_GENERATOR_VERSION`: versió funcional del generador. Canviar-la quan canviï el layout o contracte documental.
 - `SIF_VERIFACTU_QR_BASE_URL`: URL de coteig AEAT. Per defecte:
@@ -161,7 +161,7 @@ Aquest gate comprova:
 Quan no hi ha accés SSH al servidor, es pot executar el mateix gate des d'un endpoint HTTP temporal i protegit:
 
 1. Pujar per FTP el desplegament que inclogui `sif/public/maintenance/verifactu-document-runtime.php` i les classes del SIF associades.
-2. Crear per FTP `sif/private/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters. `sif/private/` és runtime privat, està ignorat per Git i **no s'ha de versionar**.
+2. Crear per FTP la carpeta `../private/documents` respecte de l'arrel del SIF (si el teu FTP permet pujar un nivell) i posar `SIF_DOCUMENT_ROOT="../private/documents"` a `sif/private/config/runtime-secrets.ini`. Després crear `sif/private/config/runtime-verification.token` amb una cadena aleatòria d'almenys 32 caràcters. `sif/private/` és runtime privat, està ignorat per Git i **no s'ha de versionar**.
 3. Obrir per HTTPS l'endpoint `maintenance/verifactu-document-runtime.php` sota el document root del SIF.
 4. Introduir el token i executar el gate.
 5. Un `PASS` acredita en aquell runtime:

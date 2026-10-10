@@ -19,6 +19,7 @@ final class RuntimeSecretsConfigTest
                 'SIF_ENV="development"',
                 'SIF_DB_DSN="mysql:host=dev-db;dbname=sif_dev;charset=utf8mb4"',
                 'SIF_DB_USER="sif_dev_runtime"',
+                'SIF_DOCUMENT_ROOT="../private/documents"',
             ]) . PHP_EOL);
 
             $result = ScriptRunner::run(
@@ -37,6 +38,10 @@ final class RuntimeSecretsConfigTest
             Assert::same('mysql:host=dev-db;dbname=sif_dev;charset=utf8mb4', $payload['dsn']);
             Assert::same('sif_dev_runtime', $payload['user']);
             Assert::same(true, $payload['loaded']);
+            Assert::same(
+                dirname(__DIR__, 3) . '/private/documents',
+                str_replace('\\', '/', $payload['document_root'])
+            );
         } finally {
             @unlink($file);
         }
