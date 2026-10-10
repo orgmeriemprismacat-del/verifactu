@@ -1,5 +1,8 @@
 # SIF PrisMa · Nucli executable
 
+
+> **Bases de dades (confirmació 10/10/2026):** [Mapatge físic de bases de dades](../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
+
 `sif/` conté el nucli executable del Sistema Informàtic de Facturació de PrisMa i les peces necessàries per integrar-lo amb web, intranet, Redsys, dades legacy i AEAT.
 
 ## Responsabilitats
