@@ -6,6 +6,11 @@ declare(strict_types=1);
  * Execute focused UC-002 receipt identity and duplicate-key tests without MySQL.
  * Database/concurrency tests remain essential before merging the payment service.
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(1);
+}
+
 require __DIR__ . '/bootstrap.php';
 
 $tests = [
