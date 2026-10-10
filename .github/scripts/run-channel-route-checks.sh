@@ -30,6 +30,9 @@ echo "== Lint of staged (non-deployable) web/intranet PHP and JS =="
 find intranet web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
 find intranet web -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
+# The SIF checkout candidate remains in codi-drive; lint it as a separate source.
+find codi-drive/pay-prisma-cat-canvis-verifactu -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
   bash "$runner"
