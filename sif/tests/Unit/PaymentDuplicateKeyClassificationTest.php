@@ -23,7 +23,7 @@ final class PaymentDuplicateKeyClassificationTest
             "Duplicate entry 'BANK_REFERENCE|BR-123' for key 'payment_external_receipt_claim.PRIMARY'",
             "Duplicate entry 'BANK_REF|BR-123' for key 'PRIMARY'",
         ] as $message) {
-            Assert::same(true, $this->classifies($message), $message);
+            Assert::same(true, $this->classifies($message));
         }
     }
 
@@ -35,7 +35,7 @@ final class PaymentDuplicateKeyClassificationTest
             "Duplicate entry 'A' for key 'unrelated_unique_key'",
             "Duplicate entry 'PROVIDER_REF|123' for key 'unrelated_unique_key'",
         ] as $message) {
-            Assert::same(false, $this->classifies($message), $message);
+            Assert::same(false, $this->classifies($message));
         }
     }
 
@@ -58,7 +58,7 @@ final class PaymentDuplicateKeyClassificationTest
         int $driverCode = 1062,
         string $sqlState = '23000'
     ): bool {
-        $exception = new \PDOException($message, $sqlState);
+        $exception = new \PDOException($message, (int) $sqlState);
         $exception->errorInfo = [$sqlState, $driverCode, $message];
         $service = (new \ReflectionClass(PaymentService::class))->newInstanceWithoutConstructor();
         return (new \ReflectionMethod(PaymentService::class, 'isDuplicateKeyException'))
