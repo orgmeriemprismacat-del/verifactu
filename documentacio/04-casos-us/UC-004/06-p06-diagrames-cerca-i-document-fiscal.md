@@ -101,19 +101,24 @@ sequenceDiagram
     participant UI as JS P06
     participant Proxy as Intr. sifFacturaAbansPagar.php
     participant Auth as Sessió + edit role + CSRF
+    participant Validate as IssueRequestValidator
     participant SIF as SIF before-payment.php
     participant Doc as SIF before-payment-document.php
     participant Guard as Intranet ResponseGuard
     Staff->>UI: Selecciona inscripcions i entitat
     UI->>Proxy: POST preview + CSRF
     Proxy->>Auth: Autoritza actor i permisos
+    Proxy->>Validate: Normalitza IDs, entitat i observacions
+    Validate-->>Proxy: Tipus canònics o 422
     Proxy->>SIF: POST signat preview
     SIF-->>Proxy: fingerprint, import, elegibilitat
     Proxy-->>UI: Resum per confirmar
     Staff->>UI: Confirma
     UI->>Proxy: POST confirm + expected_fingerprint
+    Proxy->>Validate: Valida fingerprint i torna a verificar IDs
     Proxy->>SIF: POST signat confirm / idempotència
-    SIF-->>UI: UUID factura + generació PDF en cua
+    SIF-->>Proxy: UUID factura + generació PDF en cua
+    Proxy-->>UI: Resultat confirmat i UUID per seguiment
     loop Polling limitat, no reemet factura
         UI->>Doc: POST status via proxy intranet signat
         Doc-->>Guard: JSON amb UUID, estat i ID de PDF actual
@@ -132,6 +137,7 @@ sequenceDiagram
 
 | Control | Fitxer FINAL | Provat | Pendent de QA real |
 |---|---|---|---|
+| Normalització d'IDs fiscals preview/confirm | `intranet/SifUc004IssueRequestValidator.php` | 44/44 casos PHP amb SHA exacte | Proxy HTTP real i MySQL SIF |
 | Autorització cerca | `intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php` | 6/6 simulacions PHP, controlador SHA exacte | Sessió real i perfils |
 | Entrada NIF/NIE | `intranet/SifUc004InscriptionSearchInput.php` | 19/19 comprovacions PHP SHA exacte | Formats reals de dades |
 | HTML sense XSS | `intranet/SifUc004InscriptionSearchHtml.php` | 17/17 comprovacions PHP SHA exacte | HTML amb DB i navegadors |
