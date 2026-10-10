@@ -74,8 +74,10 @@ final class FiscalQueueIncidentJournalTest
         IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'UC008|AEAT|INTEGRITY|OPEN',
         ]));
-        // Deliberate corruption on isolated test DB only.
-        $db->exec("UPDATE fiscal_queue SET PAYLOAD_JSON = '{'");
+        // Keep a valid JSON value for MySQL JSON NOT NULL, while making the
+        // payload semantically invalid (missing fiscal_order).
+        // Corruption is deliberately restricted to an isolated test DB.
+        $db->exec("UPDATE fiscal_queue SET PAYLOAD_JSON = '{}'");
 
         $result = $this->processor($db, false)->processNext();
         Assert::same('DEAD_LETTER', $result['queue_status']);
