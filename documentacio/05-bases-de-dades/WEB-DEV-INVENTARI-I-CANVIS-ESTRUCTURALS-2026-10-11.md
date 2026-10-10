@@ -1,5 +1,7 @@
 # WEB DEV — canvis d'esquema necessaris i ordre segur
 
+**ACTUALITZACIÓ 11/10/2026 (preval sobre el diagnòstic anterior):** la responsable confirma que `web_dev` està buida i ha recordat l'acord de separació del model WEB. L'esquema de **81 taules és de compatibilitat legacy, no el model depurat definitiu**. Abans d'importar-lo, classificar taules/writers i aprovar si es farà un bootstrap transitori o el model WEB segregat. Vegeu [l'auditoria específica de separació WEB/INTRA/SIF](AUDITORIA-SEPARACIO-REAL-BD-WEB-INTRA-SIF-2026-10-11.md). No s'han executat DDL sobre `web_dev`.
+
 Data: 2026-10-11. **WEB físic NO AUDITAT:** només hem rebut el diagnòstic real d'`intra_dev` (13 taules). No s'ha comunicat el resultat de `web_dev`.
 
 ## Comprovació física inicial
