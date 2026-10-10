@@ -91,7 +91,7 @@ try {
     $method = strtoupper(trim((string) ($payload['method'] ?? '')));
     $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
     $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
-    if ($method === 'REDSYS' || in_array($channel, ['TPV', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
+    if ($method === 'REDSYS' || in_array($channel, ['TPV', 'RECONCILIATION', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
         $rejected('VALIDATION_REJECTED', 'UC002_RECONCILIATION_ROUTE_REQUIRED');
         throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
     }
