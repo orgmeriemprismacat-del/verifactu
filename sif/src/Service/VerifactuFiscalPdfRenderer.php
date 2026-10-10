@@ -358,8 +358,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $record = $payload['aeat']['record'] ?? null;
         $identity = $record['IDFactura'] ?? null;
         $frozenIssuer = $payload['fiscal_snapshot']['issuer']['nif'] ?? null;
+        $frozenIssuerName = $payload['fiscal_snapshot']['issuer']['name'] ?? null;
         if (!is_array($record) || !is_array($identity)
-            || !is_string($frozenIssuer) || trim($frozenIssuer) === '') {
+            || !is_string($frozenIssuer) || trim($frozenIssuer) === ''
+            || !is_string($frozenIssuerName) || trim($frozenIssuerName) === '') {
             throw SifException::conflict('Fiscal PDF requires the immutable AEAT invoice and issuer');
         }
 
@@ -371,6 +373,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
         if (
             !hash_equals($this->issuerNif, strtoupper(trim($frozenIssuer)))
+            || !hash_equals($this->issuerName, trim($frozenIssuerName))
+            || !hash_equals($this->issuerName, trim((string) ($record['NombreRazonEmisor'] ?? '')))
             || !hash_equals($this->issuerNif, strtoupper(trim((string) ($identity['IDEmisorFactura'] ?? ''))))
             || !hash_equals($documentNumber, trim((string) ($identity['NumSerieFactura'] ?? '')))
             || $fiscalDate === ''
