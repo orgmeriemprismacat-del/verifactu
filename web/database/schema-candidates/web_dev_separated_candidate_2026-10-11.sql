@@ -1,12 +1,13 @@
 -- ===================== DOMAIN SPLIT CANDIDATE — WEB web_dev =====================
 -- CANDIDATE ONLY / NO-GO for deployment pending writer/reader audit.
 -- User proposal 2026-10-11: only WEB-owned tables here, admin legacy remains gestio.
--- 66 tables: from 81 compatibility tables less 13 gestio-only and 2 invoice tables.
+-- 68 tables: from 81 minus 12 gestio-only and 2 legacy invoice tables, plus 1 new WEB fact_rels projection.
 -- calendari_moduls already absent in the source. WEB facts_rels is LEGACY;
 -- PAY/SIF has a DIFFERENT, canonical fact_rels with UUID_FACTURA and source IDs.
--- Explicit blocker: WEB signup ajax/enviarInscripcio.php reads/writes mailing;
--- ajax/inscripcio_mailing.php also reads it. Must route that access to gestio
--- with controlled separate credentials or a specialized service BEFORE deployment.
+-- mailing is retained in WEB, and its historical subscription/consent records
+-- require migration/synchronization at cutover; avoid two independent masters.
+-- WEB fact_rels is a recoverable business-level PROJECTION, not SIF fact_rels;
+-- use SIF API to validate fiscal corrections and reconcile both copies.
 -- Additional consumers of all excluded tables still require audit.
 -- TEST WITH NON-PRODUCTION DATA, DO NOT IMPORT YET TO web_dev.
 -- No és el bootstrap legacy. Opció MODERNA PER BD BUIDA: no executar tots dos.
@@ -815,7 +816,12 @@ CREATE TABLE `keywords` (
 -- Estructura de tabla para la tabla `mailing`
 --
 
--- Omitted from domain-separated WEB: `mailing` (retained in gestio / SIF)
+CREATE TABLE `mailing` (
+  `id` int NOT NULL,
+  `nom` varchar(25) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mail` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `usuari` int DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci; (retained in gestio / SIF)
 
 
 -- --------------------------------------------------------
@@ -1693,7 +1699,8 @@ ALTER TABLE `keywords`
 --
 -- Indices de la tabla `mailing`
 --
--- Omitted legacy ALTER for: `mailing`
+ALTER TABLE `mailing`
+  ADD PRIMARY KEY (`id`);
 
 
 --
@@ -2171,7 +2178,8 @@ ALTER TABLE `keywords`
 --
 -- AUTO_INCREMENT de la tabla `mailing`
 --
--- Omitted legacy ALTER for: `mailing`
+ALTER TABLE `mailing`
+  MODIFY `id` int NOT NULL AUTO_INCREMENT;
 
 
 --
@@ -2449,6 +2457,38 @@ CREATE TABLE `web_sif_integration_outbox` (
   KEY `idx_web_sif_outbox_source` (`SOURCE_KIND`,`SOURCE_ID`),
   CONSTRAINT `chk_web_sif_outbox_status` CHECK
     (`STATUS` IN ('PENDING','PROCESSING','ACKNOWLEDGED','FAILED','REVIEW_REQUIRED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Specialised WEB business-to-SIF invoice relationship projection (NOT the SIF fiscal ledger).
+-- The SIF owns canonical factura/fact_rels and fiscal audit. WEB proposes or mirrors
+-- business links and corrections only after authenticated SIF confirmation.
+-- A repair is a NEW superseding row with actor, reason and idempotency;
+-- never overwrite an already confirmed fiscal identifier here.
+CREATE TABLE `fact_rels` (
+  `ID` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `FACTURA_RELACIONADA` int NOT NULL,
+  `SOURCE_TYPE` varchar(30) NOT NULL DEFAULT 'INSCRIPCIO',
+  `SOURCE_ID` bigint NOT NULL,
+  `SIF_UUID_FACTURA` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `SIF_RELATION_ID` bigint unsigned DEFAULT NULL,
+  `RELATION_TYPE` varchar(30) NOT NULL DEFAULT 'ORIGIN',
+  `SYNC_STATE` varchar(24) NOT NULL DEFAULT 'PENDING',
+  `IDEMPOTENCY_KEY` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `SUPERSEDES_ID` bigint unsigned DEFAULT NULL,
+  `CORRECTION_REASON` varchar(255) DEFAULT NULL,
+  `ACTOR_ID` varchar(100) DEFAULT NULL,
+  `CREATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `UPDATED_AT` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uq_web_fact_rels_idempotency` (`IDEMPOTENCY_KEY`),
+  KEY `idx_web_fact_rels_group` (`FACTURA_RELACIONADA`,`SOURCE_TYPE`,`SOURCE_ID`),
+  KEY `idx_web_fact_rels_invoice` (`SIF_UUID_FACTURA`,`RELATION_TYPE`),
+  KEY `idx_web_fact_rels_sync` (`SYNC_STATE`,`UPDATED_AT`),
+  KEY `idx_web_fact_rels_supersedes` (`SUPERSEDES_ID`),
+  CONSTRAINT `fk_web_fact_rels_supersedes` FOREIGN KEY (`SUPERSEDES_ID`)
+    REFERENCES `fact_rels` (`ID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `chk_web_fact_rels_state` CHECK
+    (`SYNC_STATE` IN ('PENDING','VERIFIED','REVIEW_REQUIRED','SUPERSEDED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `web_sif_resource_link` (
