@@ -66,7 +66,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
     {
         $invoiceType = $this->validatedInvoiceType($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
-        $taxMeta = $this->taxMetadata($payload);
+        $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
         $title = str_starts_with($invoiceType, 'R') ? 'Factura rectificativa ' : 'Factura ';
 
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
@@ -284,6 +284,90 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         return $meta;
+    }
+
+
+    /**
+     * Show each fiscal regime/rate separately and ensure the visible breakdown
+     * reconciles exactly with the immutable invoice totals (integer cents).
+     */
+    private function taxBreakdownMetadata(array $payload): string
+    {
+        $lines = $payload['lines'] ?? null;
+        $totals = $payload['totals'] ?? null;
+        if (!is_array($lines) || $lines === [] || !is_array($totals)) {
+            throw SifException::conflict('Document fiscal breakdown requires invoice lines');
+        }
+
+        $groups = [];
+        $sumBase = 0;
+        $sumQuota = 0;
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                throw SifException::conflict('Invalid immutable fiscal line for PDF');
+            }
+
+            $regime = strtoupper(trim((string) ($line['iva_regim'] ?? '')));
+            $rate = trim((string) ($line['iva_pct'] ?? ''));
+            $reason = strtoupper(trim((string) ($line['exemption_reason'] ?? '')));
+            if ($regime === '' || $rate === '' || !is_numeric($rate)
+                || ($regime === 'EXEMPT' && $reason === '')) {
+                throw SifException::conflict('Incomplete frozen fiscal classification on a PDF line');
+            }
+
+            $base = $this->moneyInCents((string) ($line['taxable_base'] ?? $line['base'] ?? ''));
+            $quota = $this->moneyInCents((string) ($line['iva_import'] ?? ''));
+            $sumBase += $base;
+            $sumQuota += $quota;
+            $key = json_encode([$regime, $rate, $reason], JSON_THROW_ON_ERROR);
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'regime' => $regime,
+                    'rate' => $rate,
+                    'reason' => $reason,
+                    'base' => 0,
+                    'quota' => 0,
+                ];
+            }
+            $groups[$key]['base'] += $base;
+            $groups[$key]['quota'] += $quota;
+        }
+
+        if ($sumBase !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
+            || $sumQuota !== $this->moneyInCents((string) ($totals['iva_import'] ?? ''))) {
+            throw SifException::conflict('PDF line-by-line fiscal breakdown differs from frozen totals');
+        }
+
+        $meta = '<strong>Desglossament fiscal per règim i tipus:</strong><br>';
+        foreach ($groups as $group) {
+            $meta .= $this->e($group['regime'])
+                . ' — Base/Import: ' . $this->e($this->centsAsMoney($group['base'])) . ' €'
+                . ' — Quota IVA: ' . $this->e($this->centsAsMoney($group['quota'])) . ' €'
+                . ' — Tipus IVA: ' . $this->e($group['rate']) . ' %';
+            if ($group['reason'] !== '') {
+                $meta .= ' — Exempció: ' . $this->e($group['reason']);
+            }
+            $meta .= '<br>';
+        }
+
+        return $meta;
+    }
+
+    private function moneyInCents(string $amount): int
+    {
+        $amount = trim($amount);
+        if (preg_match('/^(-?)([0-9]{1,12})(?:\.([0-9]{1,2}))?$/D', $amount, $match) !== 1) {
+            throw SifException::conflict('Invalid frozen PDF monetary amount');
+        }
+        $value = (int) $match[2] * 100 + (int) str_pad($match[3] ?? '', 2, '0');
+        return $match[1] === '-' ? -$value : $value;
+    }
+
+    private function centsAsMoney(int $cents): string
+    {
+        $positive = abs($cents);
+        return ($cents < 0 ? '-' : '') . intdiv($positive, 100) . '.'
+            . str_pad((string) ($positive % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function e(string $value): string
