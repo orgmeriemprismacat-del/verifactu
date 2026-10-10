@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Temporary browser-only AEAT preflight helper for hosting without SSH/CLI.
  *
  * Usage:
- * 1. Copy this file manually to /htdocs/public/aeat-check.php on DEV/TEST/PRE only.
+ * 1. Copy this file manually to /htdocs/public/aeat-check.php on PAY-DEV only.
  * 2. Create /htdocs/private/config/aeat-check.token with an unpredictable token (>=32 chars).
  * 3. Open it over HTTPS, submit the token, save the JSON result.
  * 4. Remove BOTH aeat-check.php and the private token immediately after the check.
@@ -61,7 +61,7 @@ $environment = strtolower(trim((string) ($config['env'] ?? '')));
 
 if ($environment !== 'development') {
     http_response_code(403);
-    exit('This diagnostic is disabled outside non-production environments.');
+    exit('This diagnostic is disabled outside development.');
 }
 
 $aeat = (array) ($config['aeat'] ?? []);
