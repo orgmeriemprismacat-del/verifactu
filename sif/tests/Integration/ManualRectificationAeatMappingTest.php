@@ -70,6 +70,102 @@ final class ManualRectificationAeatMappingTest
         Assert::same(false, array_key_exists('ImporteRectificacion', $aeat['record']));
     }
 
+    public function testMixedOriginalUsesExplicitNormalizedLinesThroughDatabaseAndAeat(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|UC005|MIXED',
+            'totals' => [
+                'import_base' => '140.00',
+                'taxable_base' => '140.00',
+                'iva_regim' => 'MIXED',
+                'iva_pct' => '0.00',
+                'iva_import' => '4.20',
+                'total' => '144.20',
+            ],
+            'lines' => [
+                [
+                    'concept' => 'Curs exempt',
+                    'quantity' => '1.00', 'unit_price' => '120.00',
+                    'base' => '120.00', 'import_base' => '120.00',
+                    'taxable_base' => '120.00', 'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00', 'iva_import' => '0.00',
+                    'exemption_reason' => 'E1', 'total' => '120.00',
+                    'source_type' => 'CURS', 'source_id' => 10,
+                ],
+                [
+                    'concept' => 'Servei subjecte',
+                    'quantity' => '1.00', 'unit_price' => '20.00',
+                    'base' => '20.00', 'import_base' => '20.00',
+                    'taxable_base' => '20.00', 'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00', 'iva_import' => '4.20',
+                    'tax_qualification' => 'S1', 'total' => '24.20',
+                    'source_type' => 'SERVEI', 'source_id' => 11,
+                ],
+            ],
+        ]));
+
+        $input = [
+            'reference' => 'UC005-MIXED-R4-I',
+            'reason' => 'AJUST_IMPORT',
+            'mode' => 'DIFERENCIES',
+            'amount' => '-62.10',
+            'fiscal' => [
+                'import_base' => '-60.00',
+                'taxable_base' => '-60.00',
+                'iva_regim' => 'MIXED',
+                'iva_pct' => '0.00',
+                'iva_import' => '-2.10',
+                'total' => '-62.10',
+            ],
+            'fiscal_lines' => [
+                [
+                    'concept' => 'Rectificacio curs exempt',
+                    'taxable_base' => '-50.00', 'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00', 'iva_import' => '0.00',
+                    'exemption_reason' => 'E1', 'total' => '-50.00',
+                    'tax_code' => '01', 'tax_regime_key' => '01',
+                ],
+                [
+                    'concept' => 'Rectificacio servei subjecte',
+                    'taxable_base' => '-10.00', 'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00', 'iva_import' => '-2.10',
+                    'tax_qualification' => 'S1', 'total' => '-12.10',
+                    'tax_code' => '01', 'tax_regime_key' => '01',
+                ],
+            ],
+        ];
+        $classification = $this->classification('DIFERENCIES');
+        $classification['invoice_type'] = 'R4';
+        $commands = $this->commands($db);
+        $preview = $commands->preview(
+            $this->actor('11111111-1111-4111-8111-111111111111'),
+            $original['uuid_factura'],
+            $input,
+            $classification
+        );
+        $issued = $commands->confirm(
+            $this->actor('22222222-2222-4222-8222-222222222222'),
+            $original['uuid_factura'],
+            $input,
+            $classification,
+            $preview['fingerprint']
+        );
+        $aeat = $this->storedAeat($db, $issued['uuid_factura']);
+        Assert::same('R4', $aeat['record']['TipoFactura']);
+        Assert::same('I', $aeat['record']['TipoRectificativa']);
+        Assert::same('-62.10', $aeat['record']['ImporteTotal']);
+        Assert::same(2, count($aeat['record']['Desglose']['DetalleDesglose']));
+        Assert::same(2, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_linia WHERE UUID_FACTURA = '
+            . $db->quote($issued['uuid_factura'])
+        )->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA = '
+            . $db->quote($issued['uuid_factura'])
+        )->fetchColumn());
+    }
+
     public function testSubstitutionIncludesAmountsFromImmutableOriginalAeatSnapshot(): void
     {
         $db = TestDatabase::fresh();
