@@ -30,7 +30,7 @@ final class FiscalSnapshotFactory
 
         $identity = $this->runtimeIdentity();
 
-        return [
+        $snapshot = [
             'version' => 1,
             'invoice' => [
                 'number' => $invoiceNumber,
@@ -49,6 +49,39 @@ final class FiscalSnapshotFactory
             ],
             'issuer' => $identity['issuer'],
             'system' => $identity['system'],
+        ];
+
+        $commercialTax = $this->commercialTaxEvidence($payload);
+        if ($commercialTax !== null) {
+            $snapshot['commercial_tax'] = $commercialTax;
+        }
+
+        return $snapshot;
+    }
+
+    private function commercialTaxEvidence(array $payload): ?array
+    {
+        $snapshot = $payload['commercial_tax_snapshot'] ?? null;
+        if ($snapshot === null) {
+            return null;
+        }
+        if (!is_array($snapshot) || $snapshot === []) {
+            throw SifException::validation('Commercial tax evidence must be a non-empty object');
+        }
+
+        $uuidOperation = strtolower(trim((string) ($payload['uuid_operation'] ?? '')));
+        $sha256 = strtolower(trim((string) ($payload['commercial_tax_snapshot_sha256'] ?? '')));
+        if ($uuidOperation === '' || preg_match('/^[0-9a-f-]{36}$/D', $uuidOperation) !== 1) {
+            throw SifException::validation('Commercial tax evidence requires a valid operation UUID');
+        }
+        if (preg_match('/^[a-f0-9]{64}$/D', $sha256) !== 1) {
+            throw SifException::validation('Commercial tax evidence requires a valid snapshot hash');
+        }
+
+        return [
+            'uuid_operation' => $uuidOperation,
+            'snapshot_sha256' => $sha256,
+            'snapshot' => $snapshot,
         ];
     }
 
