@@ -5,9 +5,27 @@ on:
     branches:
       - main
       - 'fix/uc-111-*'
+    paths:
+      - 'sif/**'
+      - 'codi-drive/**'
+      - 'intranet/**'
+      - 'web/**'
+      - 'documentacio/04-casos-us/UC-111/**'
+      - 'documentacio-pendent-validacio/06-fitxes-funcionals/uc-111*'
+      - 'documentacio-pendent-validacio/07-uml-integrat/uc-111*'
+      - '.github/workflows/uc111-integration.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'sif/**'
+      - 'codi-drive/**'
+      - 'intranet/**'
+      - 'web/**'
+      - 'documentacio/04-casos-us/UC-111/**'
+      - 'documentacio-pendent-validacio/06-fitxes-funcionals/uc-111*'
+      - 'documentacio-pendent-validacio/07-uml-integrat/uc-111*'
+      - '.github/workflows/uc111-integration.yml'
   workflow_dispatch:
 
 jobs:
@@ -43,7 +61,7 @@ jobs:
           mysql -h 127.0.0.1 -P 3306 -uroot -proot -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: pdo_mysql, openssl, mbstring
       - name: Run UC-111 test suite
         run: php sif/tests/run-uc111-tests.php
