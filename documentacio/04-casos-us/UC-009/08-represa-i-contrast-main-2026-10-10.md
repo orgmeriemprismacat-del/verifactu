@@ -141,3 +141,30 @@ Tots quatre runs consten `failure`, però els jobs inspeccionats mostren `steps=
 **Reorganització:** `original/` i `codi-drive/` immutables per a aquesta represa; `sif/` es manté al seu lloc; `intranet/` només via PR #331 després de compatibilitat; `documentacio-pendent-validacio/` intacte; annex propi a `documentacio/04-casos-us/UC-009/`; `web/`, `intranet-alumne/` i `intranet-tutor/` sense candidat específic justificat.
 
 **Dictamen:** DOCUMENTACIÓ CONTRASTADA AL TALL / IMPLEMENTAT PARCIALMENT A MAIN + CODI CANDIDAT EN PR / TESTS HEAD NO EXECUTATS / PREPRODUCCIÓ NO VERIFICADA / PROD **NO-GO**. No fusionar PR funcionals fins a compatibilitat i evidència executada. Cap desplegament.
+
+
+## 8. Segona comprovació executada (10/10/2026): #313 i dependència #381
+
+**Fonts exactes recuperades de GitHub, sense moure-les a `main`:**
+
+| Font | Branca | Blob SHA |
+| --- | --- | --- |
+| `sif/scripts/run-aeat-worker.php` | #313 | `eae36bc415181f69ac015cfa9942ceea0058589c` |
+| `sif/src/Aeat/SerialWorker.php` | #313 | `a8c745e2cadd5c999d01446d6bf8348c025db0ff` |
+| `sif/src/Repository/AeatSubmissionAttemptRepository.php` | #313 | `4d51affeb3a1decb4169dfb797df6fb3003c3a15` |
+| `sif/src/Aeat/SoapTransport.php` | #313 | `ad26a6bd08236020633d1637a77bfa0cf0481419` |
+| `sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql` | #313 | `4a96e68144aa09084bf46315e29a24b3c4f38a92` |
+| `sif/src/Service/FiscalQueueProcessor.php` | #381 | `0d27652466b8472f9e6d9d5605baea63150b42df` |
+| `sif/src/Service/RectificationSourceAeatSendGuard.php` | main | `eb5d4cf808965e01f2acec6a223623290750c26e` |
+
+**Proves de contracte estàtic executades sobre el contingut exacte retornat pel connector:** **27/27 PASS**. Les assercions han comprovat l'exclusivitat del mode CLI, la concordança entorn/endpoint/release, l'ordre de checks schema → F3 → construcció del worker, les denegacions fail-closed, el context persistit al ledger, la migració additiva, el release gate abans d'enviar i la presència/ordre del guard UC-005 abans de crear l'intent. **Això comprova codi textual i ordre aparents, no comportament runtime ni compilació.**
+
+**Proves locals PHP 8.4.24 amb còpies byte a byte verificades per `git hash-object`:**
+- `php -l sif/scripts/run-aeat-worker.php`: **PASS**, blob exacte `eae36bc415181f69ac015cfa9942ceea0058589c`.
+- `php -l sif/src/Aeat/SerialWorker.php`: **PASS**, blob exacte `a8c745e2cadd5c999d01446d6bf8348c025db0ff`.
+- Constructor **real** de `SerialWorker` carregat des d'aquest fitxer exacte amb dependències inerts (`AeatTransport`, `SoapTransport` i `AeatSubmissionAttemptRepository` simulats; `PDO` que llança excepció si hi ha query): **11/11 PASS**. Casos: defaults TEST, context PROD vàlid, entorn desconegut, release absent, release prohibida en TEST, SOAP TEST coherent, mismatch TEST/PROD, PROD sense release, release diferent i PROD concordant. **El repositori d'intents complet, SOAP real i MySQL NO s'han executat** en aquests 11 casos.
+- L'entorn d'aquesta execució disposa de PHP 8.4.24 amb `PDO` i `openssl`, però **no** de `pdo_mysql`, `curl`, `mbstring` ni `dom`. No és apte per a `sif/tests/run-uc009-tests.php` ni per enviar a l'AEAT.
+
+**Revisió transversal del patch #381:** injecta un `RectificationSourceAeatSendGuard` opcional com a darrer paràmetre de `FiscalQueueProcessor`; abans de crear `$attemptUuid` executa `assertSendable()` en una transacció i separa `UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED` de `UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE`. No edita els mateixos fitxers de la #313, però és un **component consumit pel worker**: manca prova conjunta amb el context `ENVIRONMENT/RELEASE_ID`, el preflight i la cua.
+
+**Resultat i decisió:** sintaxi PHP de **dos fitxers** i contracte constructor amb dobles acreditats; resta de fitxers #313 i #381 només contrastats estàticament. No afirmar `SUITE_CI_PASS`, `MYSQL_PASS`, `AEAT_TEST_PASS` ni `PROD_READY`. Les PR #313/#316/#324/#331/#381 es mantenen sense merge funcional, amb **PROD NO-GO**.
