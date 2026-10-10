@@ -28,6 +28,7 @@ on:
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
       - "documentacio/06-fitxes-funcionals/uc-015.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md"
       - "documentacio/07-uml-integrat/uc-015-*"
       - ".github/workflows/uc015-sif-checks.yml"
   push:
@@ -57,6 +58,7 @@ on:
       - "codi-drive/pay-prisma-cat-canvis-verifactu/inc/PackPaymentGate.php"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_grup_automatic.php"
       - "documentacio/06-fitxes-funcionals/uc-015.md"
+      - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md"
       - "documentacio/07-uml-integrat/uc-015-*"
       - ".github/workflows/uc015-sif-checks.yml"
   workflow_dispatch:
