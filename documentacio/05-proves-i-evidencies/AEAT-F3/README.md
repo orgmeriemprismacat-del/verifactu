@@ -4,6 +4,10 @@
 **Data de preparació:** 2026-10-04  
 **Estat revisat el 2026-10-10:** infraestructura d'evidència preparada; **verificació sobre BD autoritativa pendent**. La CI indicada més avall és històrica d'un commit concret, no prova del HEAD actual ni del desplegament.
 
+## Execució manual de comprovacions (2026-10-10)
+
+Vegeu l'[acta dels checks .yaml executats sense GitHub Actions](execucio-manual-checks-yaml-2026-10-10.md). Es documenten 24/24 comprovacions estructurals de workflows, 307/307 referències de rutes, 12/14 controls estàtics F3 i les limitacions del runner PHP/MySQL. **Cap suite PHP no s'ha marcat com a executada.**
+
 ## Objectiu
 
 Acreditar de manera reproduïble la decisió que SIF PrisMa 1.0.0 no ofereix el procediment `F3` —factura expedida en substitució/canje de factures simplificades prèviament expedides i declarades— i detectar qualsevol contradicció en les dades.
