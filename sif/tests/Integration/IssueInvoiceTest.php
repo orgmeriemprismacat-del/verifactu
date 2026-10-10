@@ -540,7 +540,7 @@ final class IssueInvoiceTest
             '0.00',
             '120.00',
             '{}',
-            '{}',
+            '{"regime":"EXEMPT","rate":"0.00","tax_amount":"0.00","exemption_reason":"E1"}',
             'test-runner',
         ]);
 
@@ -606,6 +606,67 @@ final class IssueInvoiceTest
         );
         Assert::same('MATERIALISED_AS', $link['LINK_TYPE']);
         Assert::same('120.00', $link['LINKED_AMOUNT']);
+
+        $record = json_decode(
+            (string) $db->query('SELECT PAYLOAD_JSON FROM factura_registres LIMIT 1')->fetchColumn(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same(
+            $uuidOperation,
+            $record['fiscal_snapshot']['commercial_tax']['uuid_operation']
+        );
+        Assert::same(
+            'E1',
+            $record['fiscal_snapshot']['commercial_tax']['snapshot']['exemption_reason']
+        );
+        Assert::matchesRegularExpression(
+            '/^[a-f0-9]{64}$/',
+            $record['fiscal_snapshot']['commercial_tax']['snapshot_sha256']
+        );
+    }
+
+    public function testCommercialTaxSnapshotRejectsTaxDriftBeforeFiscalNumbering(): void
+    {
+        $db = TestDatabase::fresh();
+        $uuidOperation = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+        $this->insertCommercialOperation(
+            $db,
+            $uuidOperation,
+            'COMMERCIAL|UC001|TAX-DRIFT'
+        );
+
+        $payload = Fixtures::invoicePayload([
+            'idempotency_key' => 'INVOICE|COMMERCIAL-TAX-DRIFT',
+            'source_channel' => 'INTRANET',
+            'uuid_operation' => $uuidOperation,
+            'totals' => [
+                'exemption_reason' => 'E6',
+            ],
+            'lines' => [[
+                'exemption_reason' => 'E6',
+            ]],
+        ]);
+
+        $exception = Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            fn () => $this->makeService($db)->issueInvoice($payload),
+            409
+        );
+
+        Assert::same(
+            'Invoice exemption reason differs from the frozen commercial tax snapshot',
+            $exception->getMessage()
+        );
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM fiscal_sequence WHERE TIPUS_SERIE='A' AND ANY_FACT=2026"
+            )->fetchColumn()
+        );
     }
 
     public function testRejectsNewInvoiceKeyForAlreadyCoveredCommercialOperationBeforeNumbering(): void
@@ -833,7 +894,7 @@ final class IssueInvoiceTest
             '0.00',
             '120.00',
             '{}',
-            '{}',
+            '{"regime":"EXEMPT","rate":"0.00","tax_amount":"0.00","exemption_reason":"E1"}',
             'test-runner',
         ]);
     }
