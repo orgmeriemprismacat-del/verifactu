@@ -78,6 +78,37 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         }
     }
 
+    public function testNormalizesAndSortsSelectionWithoutChangingEntity(): void
+    {
+        $payload = $this->payload();
+        $payload['inscription_ids'] = ['3', 1, '2'];
+        $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        Assert::same([1, 2, 3], $result['inscription_ids']);
+        Assert::same(42, $result['entity_id']);
+    }
+
+    public function testRejectsMalformedDuplicatedOrExcessiveSelection(): void
+    {
+        $invalid = [
+            [1, 1], [1, '1'], ['01'], ['0'], ['+1'], [' 1 '],
+            [true], [false], [1.5], [[]], ['1junk'], ['1e2'],
+            [(string) PHP_INT_MAX . '0'],
+            ['a' => 1], range(1, 201),
+        ];
+        foreach ($invalid as $bad) {
+            $payload = $this->payload();
+            $payload['inscription_ids'] = $bad;
+            Assert::throws(
+                SifException::class,
+                static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload),
+                422
+            );
+        }
+        $payload = $this->payload();
+        $payload['inscription_ids'] = range(1, 200);
+        Assert::same(200, count(InvoiceBeforePaymentHttpInputValidator::normalize($payload)['inscription_ids']));
+    }
+
     public function testRejectsInvalidConfirmFingerprint(): void
     {
         foreach ([null, false, [], 'bad', str_repeat('x', 64)] as $bad) {
