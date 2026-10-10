@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+// Safe focused test runner: pure unit tests only. No PDO, migrations,
+// TRUNCATE, AEAT requests, external services or fiscal document publication.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(1);
+}
+
+require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/Unit/VerifactuFiscalPdfRendererTest.php';
+
+$test = new \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest();
+$reflection = new \ReflectionClass($test);
+$passed = 0;
+$failed = 0;
+foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+    if (!str_starts_with($method->getName(), 'test')) {
+        continue;
+    }
+    try {
+        $method->invoke($test);
+        echo '[PASS] ' . $method->getName() . PHP_EOL;
+        ++$passed;
+    } catch (\Throwable $exception) {
+        fwrite(STDERR, '[FAIL] ' . $method->getName() . ': '
+            . $exception->getMessage() . PHP_EOL);
+        ++$failed;
+    }
+}
+
+echo "{$passed} passed, {$failed} failed" . PHP_EOL;
+exit($failed > 0 || $passed === 0 ? 1 : 0);
