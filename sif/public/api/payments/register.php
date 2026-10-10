@@ -17,6 +17,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\PaymentEnrollmentFundAllocationService;
+use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 
@@ -34,6 +35,8 @@ if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
 }
+
+$outcomes = new PaymentOutcomeMapper();
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -157,7 +160,12 @@ try {
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
+    $result['outcome'] = $outcomes->success($result);
     JsonResponse::send($result);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    JsonResponse::send([
+        'ok' => false,
+        'outcome' => $outcomes->failure($exception),
+        'error' => $outcomes->publicMessage($exception),
+    ], $outcomes->status($exception));
 }
