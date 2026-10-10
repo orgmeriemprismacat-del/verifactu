@@ -286,7 +286,7 @@ final class GroupInvoiceCommercialStager
             && $this->moneyEquals($invoice['DESC_IMPORT'] ?? null, $totals['discount'] ?? '0.00')
             && $this->moneyEquals($invoice['BASE_IMPOSABLE'] ?? null, $totals['taxable_base'] ?? null)
             && strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? '')))
-                === strtoupper(trim((string) ($totals['iva_regim'] ?? 'EXEMPT')))
+                === strtoupper(trim((string) ($totals['iva_regim'] ?? '')))
             && $this->moneyEquals($invoice['IVA_PCT'] ?? null, $totals['iva_pct'] ?? '0.00')
             && $this->moneyEquals($invoice['IVA_IMPORT'] ?? null, $totals['iva_import'] ?? '0.00')
             && strtoupper(trim((string) ($invoice['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? '')))
@@ -361,7 +361,7 @@ final class GroupInvoiceCommercialStager
                     $line['taxable_base'] ?? $line['base'] ?? null
                 )
                 && strtoupper(trim((string) ($existingLine['IVA_REGIM'] ?? '')))
-                    === strtoupper(trim((string) ($line['iva_regim'] ?? 'EXEMPT')))
+                    === strtoupper(trim((string) ($line['iva_regim'] ?? '')))
                 && $this->moneyEquals($existingLine['IVA_PCT'] ?? null, $line['iva_pct'] ?? '0.00')
                 && $this->moneyEquals($existingLine['IVA_IMPORT'] ?? null, $line['iva_import'] ?? '0.00')
                 && strtoupper(trim((string) ($existingLine['CAUSA_EXEMPCIO_NO_SUBJECTA'] ?? '')))
