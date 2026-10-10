@@ -18,7 +18,7 @@ final class EvidenceStore
             || !PrivateRuntimePathPolicy::allows($real)
         ) {
             throw new \RuntimeException(
-                'Evidence requires a private writable directory outside the repository/webroot.'
+                'Evidence requires a protected private writable directory outside the webroot.'
             );
         }
         if (PHP_OS_FAMILY !== 'Windows') {
