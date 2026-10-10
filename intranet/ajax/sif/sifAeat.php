@@ -46,6 +46,12 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    $allowedActions = ['summary', 'list', 'detail', 'preflight', 'reconcile', 'reconcile_evidence'];
+    if (!in_array($action, $allowedActions, true)) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Unknown AEAT action']);
+        return;
+    }
     if (in_array($action, ['reconcile', 'reconcile_evidence'], true)) {
         $csrf = (string) ($payload['csrf_token'] ?? '');
         $stored = (string) ($_SESSION['sif_aeat_csrf'] ?? '');
