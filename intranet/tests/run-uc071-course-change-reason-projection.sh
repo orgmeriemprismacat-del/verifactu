@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+php -l sif/src/Service/CourseChangeCommandService.php
 php -l intranet/CourseChangeReasonProjector.php
 php -l intranet/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
 php -l intranet/tests/test-uc071-course-change-reason-projector.php
