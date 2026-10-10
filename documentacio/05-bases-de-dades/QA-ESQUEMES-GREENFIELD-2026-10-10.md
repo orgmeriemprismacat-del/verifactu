@@ -16,8 +16,8 @@
 
 Criteris comprovats en contingut GitHub dels **quatre SQL finals**:
 
-1. Noms de totes les taules base de WEB i INTRANET conservats; les úniques taules addicionals són 2 WEB i 3 INTRA, amb noms sense repeticions.
-2. Els 81+81+15+15 `ENGINE` dels `CREATE TABLE` són **InnoDB**; no hi ha `ENGINE=MyISAM` ni `COLLATE latin1_` ni defaults `latin1`.
+1. Conservats **79 de 80** noms de taules WEB (exclosa `calendari_moduls`) i **12 de 14** noms INTRANET (excloses `apartats_`, `calendari_moduls`), segons confirmació de no ús. Les úniques taules afegides són 2 WEB i 3 INTRA, sense duplicats.
+2. Els 81+81+15+15 `ENGINE` dels `CREATE TABLE` són **InnoDB**; no hi ha `ENGINE=MyISAM` ni `COLLATE latin1_`, **ni `COLLATE=latin1_`**, ni defaults `latin1`; totes les definicions de taula amb `DEFAULT CHARSET=utf8mb4` tenen una col·lació `utf8mb4_...`.
 3. Cada fitxer té un únic `USE`, fixat al nom correcte, i cap `USE gestio`/`intranet_prisma`/`factures`.
 4. No hi ha sentències SQL d'inserció/esborrat de dades, creació de BDs productives o concessió de permisos.
 5. Normalitzant el nom de BD, `web_dev` i `web_pre` tenen **el mateix contingut**; també `intra_dev` i `intra_pre`.
