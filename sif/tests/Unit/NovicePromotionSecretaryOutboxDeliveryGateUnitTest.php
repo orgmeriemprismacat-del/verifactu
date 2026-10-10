@@ -24,6 +24,11 @@ final class NovicePromotionSecretaryOutboxDeliveryGateUnitTest
             'IDEMPOTENCY_KEY' => 'NOTIFY|UC111|DECISION|CORRUPT',
             'TEMPLATE_CODE' => 'MALFORMED',
         ]));
+        Assert::same(true, $gate->applies([
+            'IDEMPOTENCY_KEY' => 'NOTIFY|DISGUISED|KEY',
+            'TEMPLATE_CODE' => 'GENERIC_TEST',
+            'CORRELATION_ID' => 'NOVICE|DECISION|12345678-1234-1234-1234-1234567890ab',
+        ]));
     }
 
     public function testOtherNoticesDoNotBecomeBlockedByJournalGate(): void
