@@ -182,7 +182,10 @@ final class SifLegacyInvoiceMutationGuard
             }
 
             $stmt->bind_result($relation);
-            $stmt->fetch();
+            if ($stmt->fetch() !== true) {
+                $connection->closeStmt();
+                throw new RuntimeException('No s’ha pogut recuperar la relació llegada', 503);
+            }
             $connection->closeStmt();
 
             if ($relation === null
