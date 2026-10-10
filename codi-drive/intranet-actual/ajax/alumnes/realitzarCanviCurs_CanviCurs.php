@@ -248,9 +248,9 @@ function findLegacyCourseChangeTargetByEvent(string $uuidEvent): ?array
     $conWeb = new ConnexioWeb();
     $conWeb->connectarBD();
     try {
-        $needle = '%[SIF_EVENT:' . $uuidEvent . ']%';
+        $needle = '[SIF_EVENT:' . $uuidEvent . ']';
         $stmt = $conWeb->prepare(
-            "SELECT ID, OBS FROM inscripcions WHERE OBS LIKE ? ORDER BY ID DESC LIMIT 3"
+            "SELECT ID, OBSERVACIONS FROM inscripcions\n             WHERE LOCATE(?, COALESCE(OBSERVACIONS, '')) > 0\n             ORDER BY ID DESC LIMIT 3"
         );
         $stmt->bind_param("s", $needle);
         $stmt->execute();
@@ -307,7 +307,7 @@ function assertLegacyCourseChangeTargetReservation(
     $conWeb->connectarBD();
     try {
         $stmt = $conWeb->prepare(
-            'SELECT `ANY`, `MES`, CURS, DNI, OBS, INSCRIT, `INSC CURS`, A_PAGAR
+            'SELECT `ANY`, `MES`, CURS, DNI, OBSERVACIONS, `INSC CURS`, A_PAGAR
              FROM inscripcions WHERE ID = ? LIMIT 1'
         );
         $stmt->bind_param('i', $targetEnrollmentId);
@@ -322,7 +322,7 @@ function assertLegacyCourseChangeTargetReservation(
         }
         $stmt->bind_result(
             $year, $month, $course, $nif, $obs,
-            $inscrit, $inCourse, $total
+            $inCourse, $total
         );
         $stmt->fetch();
         $conWeb->closeStmt();
@@ -344,7 +344,6 @@ function assertLegacyCourseChangeTargetReservation(
                 (string) $obs,
                 '[SIF_EVENT:' . strtolower($uuidEvent) . ']'
             )
-            || trim((string) $inscrit) !== '0'
             || trim((string) $inCourse) !== '0'
             || normalizeLegacyCourseChangeMoney(
                 $total, 'import total de la reserva destí'
@@ -368,10 +367,10 @@ function markLegacyCourseChangeAcademicComplete(int $targetEnrollmentId, string 
         $marker = ' [SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']';
         $stmt = $conWeb->prepare(
             "UPDATE inscripcions
-             SET OBS = CONCAT(COALESCE(OBS, ''), ?)
-             WHERE ID = ? AND OBS NOT LIKE ?"
+             SET OBSERVACIONS = CONCAT(COALESCE(OBSERVACIONS, ''), ?)
+             WHERE ID = ? AND LOCATE(?, COALESCE(OBSERVACIONS, '')) = 0"
         );
-        $needle = '%[SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']%';
+        $needle = '[SIF_ACADEMIC_COMPLETE:' . strtolower(trim($uuidEvent)) . ']';
         $stmt->bind_param("sis", $marker, $targetEnrollmentId, $needle);
         $stmt->execute();
         $conWeb->closeStmt();
