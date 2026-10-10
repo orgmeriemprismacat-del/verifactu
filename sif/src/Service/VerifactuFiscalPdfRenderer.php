@@ -319,10 +319,11 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 throw SifException::conflict('Exempt invoice PDF requires an AEAT exemption reason');
             }
             $meta .= '<strong>Exempció:</strong> ' . $this->e($reason) . '<br>';
-        } elseif (is_numeric($totals['iva_pct'] ?? null)) {
-            $meta .= '<strong>Tipus IVA:</strong> '
-                . $this->e((string) $totals['iva_pct']) . ' %<br>';
         }
+
+        // Do not print the aggregate iva_pct as a single effective VAT rate:
+        // invoices may have different rates in their immutable line items.
+        // Each distinct rate is printed by taxBreakdownMetadata().
 
         return $meta;
     }
