@@ -14,7 +14,7 @@ CANDIDATES = ROOT / "web/database/schema-candidates"
 GESTIO_ONLY = {
     "aobservacions", "bestretes", "calendaris", "calendari_moduls",
     "cobraments", "dates_cobraments", "informe_tutor", "intranet",
-    "mailing", "mailing_centres", "mailing_trobades", "mesos",
+    "mailing_centres", "mailing_trobades", "mesos",
     "revisio_tutor", "suspesos",
 }
 INVOICE_LEGACY = {"factures", "facts_rels"}
@@ -30,13 +30,20 @@ def inspect(environment: str) -> list[str]:
     new = (CANDIDATES / f"{environment}_separated_candidate_2026-10-11.sql").read_text()
     old_names = SCHEMA_RE.findall(old)
     new_names = SCHEMA_RE.findall(new)
-    expected = set(old_names) - ABSENT
+    expected = (set(old_names) - ABSENT) | {'fact_rels'}
     if len(old_names) != 81:
         errors.append(f"compatibility baseline changed: {len(old_names)} != 81")
-    if len(expected) != 66 or len(new_names) != 66 or len(set(new_names)) != 66:
+    if len(expected) != 68 or len(new_names) != 68 or len(set(new_names)) != 68:
         errors.append(f"target counts changed: expected={len(expected)} created={len(new_names)}")
     if set(new_names) != expected:
         errors.append(f"missing={sorted(expected-set(new_names))} unexpected={sorted(set(new_names)-expected)}")
+    if "mailing" not in new_names:
+        errors.append("mailing must remain in WEB")
+    if "fact_rels" not in new_names or "facts_rels" in new_names or "factures" in new_names:
+        errors.append("new WEB fact_rels projection missing or legacy invoice tables present")
+    for identifier in ("SIF_UUID_FACTURA", "SUPERSEDES_ID", "CORRECTION_REASON", "IDEMPOTENCY_KEY", "SYNC_STATE"):
+        if identifier not in new:
+            errors.append(f"WEB fact_rels projection column missing: {identifier}")
     if BRIDGES - set(new_names):
         errors.append("WEB/SIF integration bridge absent")
     if ABSENT.intersection(ALTER_RE.findall(new)):
@@ -49,9 +56,9 @@ def inspect(environment: str) -> list[str]:
         errors.append("more than one USE statement")
     if re.search(r"(?im)^\s*(?:DROP|TRUNCATE|DELETE|REPLACE|UPDATE|INSERT)\b", new):
         errors.append("unexpected DML/destructive statement")
-    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 66:
-        errors.append("CREATE TABLE engine count is not 66")
-    if "NO-GO" not in new or "mailing" not in new:
+    if len(re.findall(r"(?m)^\) ENGINE=InnoDB ", new)) != 68:
+        errors.append("CREATE TABLE engine count is not 68")
+    if "NO-GO" not in new or "mailing" not in new or "SIF" not in new:
         errors.append("missing explicit staged-use and mailing routing caution")
     return errors
 
@@ -59,7 +66,7 @@ def main() -> int:
     fail = False
     for env in ("web_dev", "web_pre"):
         errors = inspect(env)
-        print(("FAIL" if errors else "PASS") + f" {env}: 66-table segregated DDL candidate (STATIC only)")
+        print(("FAIL" if errors else "PASS") + f" {env}: 68-table segregated DDL candidate (STATIC only)")
         for error in errors:
             print("  - " + error)
         fail |= bool(errors)
