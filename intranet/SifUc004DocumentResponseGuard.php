@@ -19,6 +19,27 @@ final class SifUc004DocumentResponseGuard
         }
 
         self::assertInvoiceUuid($payload['uuid_factura'] ?? null, $requestedUuid);
+
+        // A 200 status is trusted by the browser to enable PDF download.
+        // Only the SIF's canonical projection (READY + positive integer ID)
+        // may expose a document; all other statuses must fail closed.
+        $status = $payload['document_status'] ?? null;
+        $available = $payload['download_available'] ?? null;
+        $documentId = $payload['document_id'] ?? null;
+        if (!is_string($status) || $status === '' || trim($status) !== $status
+            || !is_bool($available)
+        ) {
+            throw new RuntimeException('Invalid SIF UC-004 document status fields', 502);
+        }
+        if ($status === 'READY') {
+            if ($available !== true || !is_int($documentId)
+                || $documentId <= 0 || $documentId > 9007199254740991
+            ) {
+                throw new RuntimeException('Invalid SIF UC-004 ready PDF state', 502);
+            }
+        } elseif ($available !== false || $documentId !== null) {
+            throw new RuntimeException('Invalid SIF UC-004 unavailable PDF state', 502);
+        }
     }
 
     public static function assertPdf(array $headers, string $bytes, string $requestedUuid): void
