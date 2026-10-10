@@ -10,6 +10,7 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Tests\Integration\RedsysPaymentIntentTest;
+use Prisma\Sif\Tests\Integration\RedsysPackPaymentIntentServiceTest;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 if (getenv('SIF_ENV') !== 'test' || getenv('SIF_UC063_ALLOW_RESET') !== '1') {
@@ -44,6 +45,15 @@ $methods = [
     'testConcurrentCaseInsensitiveDsOrderCollisionIsConflict',
 ];
 
+// PACK has intentionally different source-level replay semantics:
+// if a checkout generated a different DS_ORDER while the canonical
+// commercial purchase is still PENDING, it must reuse the original order.
+// This cross-channel regression prevents incorrectly applying the generic
+// DS_ORDER strict-match policy to the PACK staging service.
+$packMethods = [
+    'testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder',
+];
+
 $passed = 0;
 $failed = 0;
 try {
@@ -58,6 +68,18 @@ try {
             $failed++;
         }
     }
+
+    $packSuite = new RedsysPackPaymentIntentServiceTest();
+    foreach ($packMethods as $method) {
+        try {
+            $packSuite->{$method}();
+            echo '[PASS] PACK ' . $method . PHP_EOL;
+            $passed++;
+        } catch (Throwable $error) {
+            fwrite(STDERR, '[FAIL] PACK ' . $method . ': ' . $error->getMessage() . PHP_EOL);
+            $failed++;
+        }
+    }
 } finally {
     try {
         $release = $lockDb->prepare('SELECT RELEASE_LOCK(?)');
@@ -68,4 +90,4 @@ try {
 }
 
 echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-exit($failed === 0 && $passed === count($methods) ? 0 : 1);
+exit($failed === 0 && $passed === count($methods) + count($packMethods) ? 0 : 1);
