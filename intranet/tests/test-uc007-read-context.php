@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$source = dirname(__FILE__) . '/SifInvoiceReadContext.php';
+$source = dirname(__DIR__) . '/SifInvoiceReadContext.php';
 $fixture = sys_get_temp_dir() . '/uc007-read-context-' . bin2hex(random_bytes(5));
 mkdir($fixture, 0700, true);
 mkdir($fixture . '/inc', 0700, true);
