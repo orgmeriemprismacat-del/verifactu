@@ -432,6 +432,15 @@ final class HistoricalInvoicePayloadBuilder
                     30,
                     "historical invoice relation {$index} relation type"
                 );
+                // Historical origin tokens are persisted in fact_rels and must
+                // use the same canonical spelling as legacy coverage claims.
+                // Do not rewrite unrelated relation types (shared with other UCs).
+                if (strtoupper($sourceType) === 'HISTORIC_WEB_FACTURES') {
+                    $sourceType = 'HISTORIC_WEB_FACTURES';
+                    if (strtoupper($relationType) === 'HISTORIC_LINK') {
+                        $relationType = 'HISTORIC_LINK';
+                    }
+                }
                 $visible = $this->optionalInt($relation, ['visible_alumne']) ?? 0;
                 if (!in_array($visible, [0, 1], true)) {
                     throw SifException::validation("Invalid historical invoice relation {$index} visibility");
