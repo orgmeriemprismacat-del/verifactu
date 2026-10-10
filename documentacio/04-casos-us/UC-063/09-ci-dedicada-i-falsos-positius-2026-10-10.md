@@ -39,3 +39,7 @@ Per tant, **no hi ha evidència que els 11 tests fallin ni que els sis tests MyS
 - [ ] Validar autenticació, callbacks i E2E Redsys de sandbox abans de qualsevol desplegament
 
 **Decisió: PR #293 en esborrany. Cap merge ni deploy.**
+
+## Actualització de CI: regressió de reintent PACK — 10/10/2026
+
+El job efímer `uc063-mysql` incorpora **una setena prova** del servei PACK existent: reintent equivalent amb un `DS_ORDER` nou → reusar l'UUID/DS_ORDER canònics de la compra original. El workflow segueix comprovant PHP 8.2/8.4 i les 11 proves de PDO simulat per separat; la part MySQL s'amplia de 6 a **7** i té com a dependències addicionals el servei i test de PACK. Vegeu [fitxa 10](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md). **No s'ha acreditat cap nova execució PASS de MySQL**; els textos anteriors sobre sis proves documenten la versió prèvia.
