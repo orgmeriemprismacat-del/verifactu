@@ -9,6 +9,15 @@ final class Uc108StrictReadSession
     /** @var array<string, bool> Locks granted through this adapter instance. */
     private array $heldLocks = [];
 
+    // Only the three query shapes used by Uc108LegacyRegistrationReadModel.
+    // A SELECT-prefix guard is insufficient (SELECT ... INTO OUTFILE can write).
+    private const READ_QUERIES = [
+        'SELECT ID FROM amigable WHERE URL=? LIMIT 2',
+        'SELECT CODI_CURS, TITOL FROM reptes WHERE ID_URL=? AND ESTAT=1 LIMIT 2',
+        'SELECT ID, INSC_CURS FROM inscripcions_reptes WHERE CURS=? AND DNI=? LIMIT 2',
+        "SELECT ID, INSC_CURS FROM inscripcions_reptes WHERE CURS=? AND REPLACE(REPLACE(REPLACE(UPPER(DNI),' ',''),'.',''),'-','')=? LIMIT 2",
+    ];
+
     public function __construct(private readonly object $native)
     {
         foreach (['prepare', 'begin_transaction', 'commit', 'rollback'] as $method) {
@@ -29,8 +38,8 @@ final class Uc108StrictReadSession
 
     public function prepare(string $sql): object
     {
-        // Prevent a read-only coordinator accidentally becoming a write endpoint.
-        if (preg_match('/\ASELECT\s/uDi', ltrim($sql)) !== 1) {
+        // Explicit allowlist avoids SELECT ... INTO OUTFILE and unknown queries.
+        if (!in_array($sql, self::READ_QUERIES, true)) {
             throw new LogicException('UC-108 read-only SQL boundary');
         }
         $stmt = $this->native->prepare($sql);
