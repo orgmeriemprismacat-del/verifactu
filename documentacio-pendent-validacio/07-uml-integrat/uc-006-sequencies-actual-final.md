@@ -1,5 +1,136 @@
 # UC-006 · Diagrames de seqüència ACTUAL / FINAL
 
+> **Reconciliació 2026-10-08.** Els diagrames ACTUAL originals són històrics per als fluxos de baixa i canvi de curs. Aquesta secció defineix l'ACTUAL executable que preval per a l'entrega.
+
+## 0. Seqüències ACTUAL reconciliades
+
+## 0.0. Actualització executable 2026-10-08
+
+El gap `course_change_economic_movement != efecte executat` ja no es deixa avançar silenciosament. La seqüència actual de canvi de curs és:
+
+```mermaid
+sequenceDiagram
+    actor O as Operador
+    participant UI as alumnes-canvi-curs-sif.js
+    participant L as Adapter legacy staged
+    participant API as course-changes/manage.php
+    participant C as CourseChangeCommandService
+    participant E as CourseChangeEconomicExecutionService
+    participant B as TargetInvoiceBinding
+    participant F as UC-074/UC-005
+    participant M as Moodle
+
+    O->>UI: Preview + decisió
+    UI->>API: confirm
+    API->>C: confirm()
+    C-->>UI: FISCAL_PENDING / ECONOMIC_PENDING / ACADEMIC_PENDING
+    alt fiscal requerit
+        UI-->>F: completar classificació/rectificació
+        F->>API: fiscal_complete
+        API->>C: completeFiscal()
+        C-->>UI: ECONOMIC_PENDING o ACADEMIC_PENDING
+    end
+    UI->>L: reservar projecció destí inactiva
+    alt economia pendent
+        UI->>API: economic_complete(target_id, evidència)
+        API->>E: execute()
+        opt APPLY_CREDIT amb factura reemesa
+            E->>B: validar ISSUED + total + titular
+            B->>B: crear/reutilitzar fact_rels + context
+        end
+        E-->>UI: ACADEMIC_PENDING
+    end
+    UI->>L: finalitzar origen
+    L->>M: baixa Moodle
+    UI->>API: academic_complete
+    API->>C: completeAcademic()
+    C-->>UI: COMPLETED
+```
+
+La reserva destí no equival a completar el canvi: si `economic_complete` falla, l'origen i Moodle continuen sense mutar i la mateixa projecció es reutilitza al reintent.
+
+
+### 0.1. Baixa canònica SIF — ACTUAL
+
+```mermaid
+sequenceDiagram
+    actor O as Operador
+    participant UI as alumnes-baixa-sif.js
+    participant IA as sifBaixa.php
+    participant API as enrollment-cancellations/manage.php
+    participant P as EnrollmentCancellationPreviewService
+    participant E as EnrollmentCancellationExecutionService
+    participant R as ManualRefundService
+    participant C as CreditBalanceService
+    participant F as EnrollmentFundMovementRepository
+    participant A as confirmacioBaixaSif_DonarBaixa.php
+    participant X as EnrollmentCancellationFinalizeService
+
+    O->>UI: Obre baixa
+    UI->>IA: POST preview + CSRF
+    IA->>API: POST signat/HMAC
+    API->>P: preview(request_id, id_insc)
+    P-->>UI: snapshot + capabilities
+    O->>UI: RETURN/CREDIT/COMPENSATE/PARTIAL/NO_RETURN/PENDING
+    UI->>IA: POST execute(decision)
+    IA->>API: POST signat
+    API->>E: execute(...)
+    alt RETURN
+        E->>R: registerByUuid(...)
+    else CREDIT
+        E->>C: createCreditInTransaction(...)
+    else COMPENSATE/NO_RETURN
+        E->>F: insertOrReuse...
+    end
+    E->>F: availableAmountForInscription()
+    E-->>UI: ECONOMIC_FISCAL_APPLIED o revisió
+    UI->>A: aplicar fase acadèmica
+    A->>API: academic / communicate
+    API->>X: recordAcademic() / communicate()
+    X-->>UI: COMPLETED o ACADEMIC_REVIEW_REQUIRED
+```
+
+**Regla actual:** si economia/fiscal no està resolt, no s'executa la fase acadèmica. Si Moodle falla, no es repeteixen diners/fiscal en el reintent.
+
+### 0.2. Canvi de curs — ACTUAL amb gap econòmic explícit
+
+```mermaid
+sequenceDiagram
+    actor O as Operador
+    participant UI as alumnes-canvi-curs-sif.js
+    participant API as course-changes/manage.php
+    participant C as CourseChangeCommandService
+    participant P as CourseChangeEconomicPlanner
+    participant R as CourseChangeRepository
+    participant L as Adapter acadèmic legacy
+
+    O->>UI: Configura canvi
+    UI->>API: preview
+    API->>C: preview()
+    C->>P: plan()
+    C-->>UI: fingerprint + economic_plan
+    O->>UI: Confirma
+    UI->>API: confirm + fingerprint
+    API->>C: confirm()
+    C->>P: plan(forConfirmation=true)
+    loop moviments planificats
+        C->>R: appendEconomicMovement()
+    end
+    alt efecte fiscal pendent
+        C-->>UI: FISCAL_PENDING
+    else economia pendent
+        C-->>UI: ECONOMIC_PENDING
+        UI->>API: economic_complete(target_id, evidència)
+        API->>C: executor UC-006 + ledger + binding target
+        C-->>UI: ACADEMIC_PENDING
+        UI->>L: finalització acadèmica/Moodle
+        UI->>API: academic_complete
+    end
+```
+
+Aquest gap d'execució econòmica del canvi de curs queda **resolt a la branca 08/10**. Els blockers residuals són el productor UC-074, la proveniència per tram en transfers agregats i l'evidència CI/E2E.
+
+
 **Cas d'ús:** UC-006 — Registrar devolució, saldo o compensació  
 **Data:** 2026-10-03  
 **Principi:** ACTUAL és codi observat; FINAL és el contracte objectiu. Els serveis SIF poden existir sense que la pantalla els estigui usant.

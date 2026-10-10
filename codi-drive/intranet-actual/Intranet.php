@@ -8520,7 +8520,8 @@ class Intranet
    */
 	public function realitzarCanviCurs_modalCanviCurs($idInsc, $anyC, $mesC,
 	$cursC, $numeroCanvi, $apagarC, $pagatC, $pendentC, $despesesC, $obsCanvi,
-	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false) {
+	$motiuCanvi, $noEnviarCoreu, $tipusDesc, $validDesc, $sifManaged = false,
+	$sifPrepareOnly = false) {
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
 		$conIntra = new ConnexioIntranet();
@@ -8559,7 +8560,7 @@ class Intranet
 		}
 
 		echo $any." ".$mes."<br />";
-		if ( $mes == '07' && $any == '2023' ) {
+		if ( !$sifPrepareOnly && $mes == '07' && $any == '2023' ) {
 			echo " possible k te promo<br />";
 			$codiDecompte = "PROMOJUL#%";
 			//busquem si té alguin codi de descompte dispo amb PROMOJUL#
@@ -8756,6 +8757,19 @@ class Intranet
 		$dataInsc = date('Y')."-".date('m')."-".date('d')." ".date('H').":".date('i').":".date('s');
 		$inscritNouReg = '0';
 
+		/*
+		 * SIF staging never projects money before economic_complete commits.
+		 */
+		$pagatInsert = ($sifManaged && $sifPrepareOnly)
+			? 0.0
+			: $pagatC;
+		$dataPagInsert = ($sifManaged && $sifPrepareOnly)
+			? null
+			: $dataPag;
+		$fraccionatInsert = ($sifManaged && $sifPrepareOnly)
+			? 0
+			: $faccionatBD;
+
 		echo $this->consultesBD_Web["insertRegInscCanvi"]."<br />";
 		echo  $anyC."<br>".$mesC."<br>".$cursC."<br>".$dataInsc."<br>".$nom."<br>
 		".$cognoms."<br>".$correu."<br>".$dni."<br>".$adreca."<br>".$cp."<br>".$poblacio."<br>
@@ -8767,8 +8781,8 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertRegInscCanvi"] ) ) {
 			$stmt->bind_param("dssssssssssssddsdsdsssssddssddd", $anyC, $mesC, $cursC,
 			$dataInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio,
-			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatC, $dataPag,
-			$factRel, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $faccionatBD,
+			$perfil, $titol, $telefon, $apagarC2, $comHaPagat, $pagatInsert, $dataPagInsert,
+			$factRel, $inscritNouReg, $tipusInsc, $textObsBD, $comentaris, $obsPag, $fraccionatInsert,
 			$usuari, $inscMailing, $conegut, $idPagBD, $tipusDesc, $validDesc);
 			$apagarC2 = $apagarC + $despesesC;
 			$stmt->execute();
@@ -8785,6 +8799,18 @@ class Intranet
 		echo "<strong style='color: #e91e63'>###### Inserim el nou registre a la taula d'inscrpcions ######</strong><br />";
 		echo $idInserit;
 		echo "<br />";
+
+		/*
+		 * SIF staged course change: at this point the destination row exists
+		 * as an inactive projection, but the source enrollment and Moodle have
+		 * not been modified yet. The caller must complete UC-006 economics
+		 * before invoking finalitzarCanviCursSif_modalCanviCurs().
+		 */
+		if ( $sifManaged && $sifPrepareOnly ) {
+			$conIntra->desconectarBD();
+			$conWeb->desconectarBD();
+			return $idInserit;
+		}
 
 		$ivlen = openssl_cipher_iv_length($cipher);
 		$iv = openssl_random_pseudo_bytes($ivlen);
@@ -9078,6 +9104,298 @@ class Intranet
 		$conWeb->desconectarBD();
 	
 		return $idInserit;
+	}
+
+	/**
+	 * Projecta al legacy l'economia ja confirmada pel SIF.
+	 * La fila destí continua sent una projecció; el SIF és l'autoritat.
+	 */
+	public function projectarEconomiaCanviCursSif_modalCanviCurs(
+		$targetEnrollmentId,
+		$projectedPaid,
+		$uuidEvent
+	) {
+		$targetEnrollmentId = intval($targetEnrollmentId);
+		$uuidEvent = strtolower(trim((string) $uuidEvent));
+		$projectedPaid = number_format(
+			max(0, (float) $projectedPaid),
+			2,
+			'.',
+			''
+		);
+		if ( $targetEnrollmentId <= 0 || $uuidEvent == '' ) {
+			throw new Exception(
+				'Context SIF de projecció econòmica no vàlid',
+				409
+			);
+		}
+
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+		$transactionStarted = false;
+
+		try {
+			$conWeb->connexio->begin_transaction();
+			$transactionStarted = true;
+
+			if ( $stmt=$conWeb->prepare(
+				"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,
+				        pag_observacions
+				 FROM inscripcions
+				 WHERE ID = ?
+				 LIMIT 1
+				 FOR UPDATE"
+			) ) {
+				$stmt->bind_param("i", $targetEnrollmentId);
+				$stmt->execute();
+				$stmt->store_result();
+				if ( $stmt->num_rows() !== 1 ) {
+					$conWeb->closeStmt();
+					throw new Exception(
+						'Projecció destí SIF no trobada per projectar economia',
+						409
+					);
+				}
+				$stmt->bind_result(
+					$targetTotal,
+					$currentPaid,
+					$targetStatus,
+					$targetObs,
+					$paymentObs
+				);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception(
+					'No es pot carregar la projecció econòmica destí',
+					409
+				);
+			}
+
+			$eventMarker = '[SIF_EVENT:'.$uuidEvent.']';
+			$economicMarker =
+				'[SIF_ECONOMIC_PROJECTED:'.$uuidEvent.']';
+			if ( strpos((string) $targetObs, $eventMarker) === false
+				|| strtoupper(trim((string) $targetStatus)) !== '0'
+			) {
+				throw new Exception(
+					'La projecció destí no és una reserva SIF inactiva vàlida',
+					409
+				);
+			}
+
+			$targetTotal = number_format(
+				max(0, (float) $targetTotal),
+				2,
+				'.',
+				''
+			);
+			if ( (float) $projectedPaid > (float) $targetTotal + 0.00001 ) {
+				throw new Exception(
+					'La projecció econòmica supera el total del curs destí',
+					409
+				);
+			}
+
+			if ( strpos((string) $paymentObs, $economicMarker) !== false ) {
+				if ( number_format((float) $currentPaid, 2, '.', '')
+					!== $projectedPaid
+				) {
+					throw new Exception(
+						'La projecció econòmica SIF existent no coincideix amb el reintent',
+						409
+					);
+				}
+				$conWeb->connexio->commit();
+				$transactionStarted = false;
+				return $targetEnrollmentId;
+			}
+
+			$dataPagProjectada = (float) $projectedPaid > 0
+				? (new DateTime("now"))->format('Y-m-d H:i:s')
+				: null;
+			$fraccionatProjectat =
+				(float) $projectedPaid > 0
+				&& (float) $projectedPaid < (float) $targetTotal
+				? 1
+				: 0;
+			$paymentObsProjectada = trim((string) $paymentObs);
+			$paymentObsProjectada .=
+				($paymentObsProjectada == '' ? '' : ' ')
+				. $economicMarker;
+
+			if ( $stmt=$conWeb->prepare(
+				"UPDATE inscripcions
+				 SET PAGAMENT = ?, `DATA PAG` = ?, FRACCIONAT = ?,
+				     pag_observacions = ?
+				 WHERE ID = ? AND `INSC CURS` = '0'"
+			) ) {
+				$stmt->bind_param(
+					"dsisi",
+					$projectedPaid,
+					$dataPagProjectada,
+					$fraccionatProjectat,
+					$paymentObsProjectada,
+					$targetEnrollmentId
+				);
+				if ( !$stmt->execute() ) {
+					$conWeb->closeStmt();
+					throw new Exception(
+						'No s\'ha pogut escriure la projecció econòmica SIF',
+						409
+					);
+				}
+				$conWeb->closeStmt();
+				if ( $conWeb->affectedRows() !== 1 ) {
+					throw new Exception(
+						'La projecció econòmica SIF no ha actualitzat exactament una inscripció',
+						409
+					);
+				}
+			}
+			else {
+				throw new Exception(
+					'No es pot projectar l\'economia SIF al curs destí',
+					409
+				);
+			}
+
+			$conWeb->connexio->commit();
+			$transactionStarted = false;
+			return $targetEnrollmentId;
+		}
+		catch (Throwable $exception) {
+			if ( $transactionStarted ) {
+				$conWeb->connexio->rollback();
+				$transactionStarted = false;
+			}
+			throw $exception;
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
+	}
+
+	/**
+	 * Finalitza la fase acadèmica d'un canvi de curs governat pel SIF.
+	 *
+	 * Precondició: la inscripció destí ja existeix com a projecció inactiva i
+	 * l'event SIF ja ha completat la fase econòmica. Aquest mètode no crea
+	 * factures, cobraments, devolucions ni saldos.
+	 */
+	public function finalitzarCanviCursSif_modalCanviCurs(
+		$idInsc,
+		$targetEnrollmentId,
+		$motiuCanvi,
+		$uuidEvent
+	) {
+		$idInsc = intval($idInsc);
+		$targetEnrollmentId = intval($targetEnrollmentId);
+		$uuidEvent = strtolower(trim((string) $uuidEvent));
+		if ( $idInsc <= 0 || $targetEnrollmentId <= 0 || $uuidEvent == '' ) {
+			throw new Exception('Context SIF de canvi de curs no vàlid', 409);
+		}
+
+		$conWeb = new ConnexioWeb();
+		$conWeb->connectarBD();
+
+		try {
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscCurs"] ) ) {
+				$stmt->bind_param("d", $idInsc);
+				$stmt->execute();
+				$stmt->store_result();
+				if ( $stmt->num_rows() !== 1 ) {
+					$conWeb->closeStmt();
+					throw new Exception('Inscripció origen no trobada per finalitzar el canvi SIF', 409);
+				}
+				$stmt->bind_result($any, $mes, $curs, $aula, $dataInscripcio, $nom, $cognoms,
+				$correu, $dni, $adreca, $cp, $poblacio, $telefon, $obs, $perfil, $titol, $inscrit, $tipusInsc,
+				$inscMailing, $apagar, $pagament, $dataPag, $idpag, $factRel, $fraccionat,
+				$comHaPagat, $comentaris, $obsPag, $conegut, $motiuBaixa, $usuari,
+				$perenne, $hores, $idPreu, $nomCurs, $datai, $dataf, $dniTutor);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception('No es pot carregar la inscripció origen del canvi SIF', 409);
+			}
+
+			$marker = '[SIF_COURSE_CHANGE_COMPLETE:'.$uuidEvent.']';
+			if ( strpos((string) $motiuBaixa, $marker) !== false ) {
+				return $targetEnrollmentId;
+			}
+
+			if ( $stmt=$conWeb->prepare(
+				"SELECT ANY, MES, CURS, DNI, OBS, INSCRIT FROM inscripcions WHERE ID = ? LIMIT 1"
+			) ) {
+				$stmt->bind_param("i", $targetEnrollmentId);
+				$stmt->execute();
+				$stmt->store_result();
+				if ( $stmt->num_rows() !== 1 ) {
+					$conWeb->closeStmt();
+					throw new Exception('Projecció destí SIF no trobada', 409);
+				}
+				$stmt->bind_result($targetAny, $targetMes, $targetCurs, $targetDni, $targetObs, $targetInscrit);
+				$stmt->fetch();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception('No es pot validar la projecció destí SIF', 409);
+			}
+
+			$eventMarker = '[SIF_EVENT:'.$uuidEvent.']';
+			if ( $targetEnrollmentId === $idInsc
+				|| strpos((string) $targetObs, $eventMarker) === false
+				|| strtoupper(trim((string) $targetDni)) !== strtoupper(trim((string) $dni))
+				|| !in_array(strtoupper(trim((string) $targetInscrit)), array('0',''))
+			) {
+				throw new Exception('La projecció destí no correspon a l\'event SIF o ja no és inactiva', 409);
+			}
+
+			/*
+			 * Moodle first, database state second. If the DB update fails, retrying
+			 * the unenrolment is safe; the completion marker is only persisted
+			 * after the academic side effect has been attempted.
+			 */
+			$inscritNormalitzat = strtoupper(trim((string) $inscrit));
+			if ( !in_array($inscritNormalitzat, array('X','C','0','M','1')) ) {
+				throw new Exception('Estat acadèmic origen no compatible amb el canvi SIF', 409);
+			}
+			if ( $inscritNormalitzat == 'M' || $inscritNormalitzat == '1' ) {
+				$shortname = $any.$curs.$mes.$aula;
+				if ( !$this->__donarBaixaMoodleNou($shortname, $usuari) ) {
+					$this->__donarBaixaMoodleAntic($shortname, $usuari);
+				}
+			}
+			if ( $perenne == '1' && in_array($inscritNormalitzat, array('X','C','M','1')) ) {
+				if ( !$this->__donarBaixaMoodleNou($curs, $usuari) ) {
+					$this->__donarBaixaMoodleAntic($curs, $usuari);
+				}
+			}
+
+			$dataBaixa = (new DateTime("now"))->format('Y-m-d H:i:s');
+			$quiBaixa = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
+			$motiuAnterior = trim((string) $motiuBaixa);
+			$motiuFinal = ($motiuAnterior == '' ? '' : $motiuAnterior." // ")
+				.trim((string) $motiuCanvi)
+				." (Passa a ".$targetAny.$targetCurs.$targetMes."A) "
+				.$marker;
+
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updInscCanviCurs"] ) ) {
+				$stmt->bind_param("sssd", $dataBaixa, $quiBaixa, $motiuFinal, $idInsc);
+				$stmt->execute();
+				$conWeb->closeStmt();
+			}
+			else {
+				throw new Exception('No es pot completar la baixa acadèmica del canvi SIF', 409);
+			}
+
+			return $targetEnrollmentId;
+		}
+		finally {
+			$conWeb->desconectarBD();
+		}
 	}
 
 	/* ---------------------------- Donar de baixa ----------------------------- */

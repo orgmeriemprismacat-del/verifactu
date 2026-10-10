@@ -1,11 +1,55 @@
 # UC-006 · Inventari d'artefactes, diagrames, codi i proves
 
+> **Reconciliació 2026-10-08.** Aquest inventari s'amplia amb els artefactes que han entrat després del tall del 04/10.
+
+## 0. Artefactes nous que formen part de l'ACTUAL
+
+### Baixa canònica
+
+- `codi-drive/intranet-actual/js/alumnes-baixa-sif.js`;
+- `codi-drive/intranet-actual/ajax/alumnes/sifBaixa.php`;
+- `codi-drive/intranet-actual/ajax/alumnes/confirmacioBaixaSif_DonarBaixa.php`;
+- `sif/public/api/enrollment-cancellations/manage.php`;
+- `sif/src/Service/EnrollmentCancellationPreviewService.php`;
+- `sif/src/Service/EnrollmentCancellationSnapshotService.php`;
+- `sif/src/Service/EnrollmentCancellationDecisionValidator.php`;
+- `sif/src/Service/EnrollmentCancellationExecutionService.php`;
+- `sif/src/Service/EnrollmentCancellationFundReconciliationService.php`;
+- `sif/src/Service/EnrollmentCancellationFinalizeService.php`;
+- `sif/src/Repository/EnrollmentCancellationCaseRepository.php`;
+- `sif/src/Repository/EnrollmentCancellationEventRepository.php`.
+
+### Canvi de curs canònic
+
+- `codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js`;
+- `codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php`;
+- `sif/public/api/course-changes/manage.php`;
+- `sif/src/Service/CourseChangePreviewService.php`;
+- `sif/src/Service/CourseChangeEconomicPlanner.php`;
+- `sif/src/Service/CourseChangeCommandService.php`;
+- `sif/src/Repository/CourseChangeRepository.php`;
+- `sif/src/Service/CourseChangeEconomicExecutionService.php`;
+- `sif/src/Service/CourseChangeFundReconciliationService.php`;
+- `sif/src/Service/CourseChangeTargetInvoiceBindingService.php`;
+- `sif/database/migrations/2026_10_08_000001_add_course_change_economic_pending.sql`.
+
+### Verificació reconciliada
+
+- PR #136: `UC-006 SIF economic flow checks` **success**;
+- els canvis posteriors de baixa/canvi/pagaments encara no tenen una reexecució UC-006 satisfactòria i utilitzable com a evidència final;
+- els tests de baixa i canvi existeixen al repositori, però s'han de tornar a executar sobre l'estat actual abans de tancar.
+
+### Gap executable que continua obert
+
+`CourseChangeEconomicPlanner` produeix `REALLOCATE_COLLECTED_FUNDS`, `APPLY_CREDIT`, `REFUND_EXCESS` i `CREATE_CREDIT_EXCESS`; `CourseChangeCommandService` els deixa `PLANNED` i `CourseChangeEconomicExecutionService` els materialitza abans de la fase acadèmica. `CourseChangeFundReconciliationService` reconstrueix conservativament atribucions SIF i `CourseChangeTargetInvoiceBindingService` resol l'atribució de la factura reemesa al target sense tocar la línia fiscal. **Pendent principal:** CI/E2E i dependència del productor UC-074.
+
+
 **Data de tall:** 2026-10-04  
 **Branca:** `audit/uc-006-2026-10-03`
 
 Aquest inventari respon la pregunta: **tenim totes les fitxes, diagrames i codi necessaris per considerar UC-006 tancat?**
 
-**Resposta:** la cobertura documental d'auditoria queda completa en aquesta branca; el nucli econòmic té peces executables importants, però la decisió UC-006, la integració amb les pantalles i alguns guards de negoci continuen pendents.
+**Resposta reconciliada 08/10:** la cobertura documental i el nucli executable de baixa/canvi de curs estan integrats a la branca. Els blockers que resten per declarar UC-006 verificat són el productor/classificador UC-074, la validació externa del retorn quan el canal ho exigeixi i l’evidència CI/E2E/preproducció; no la manca d’orquestrador del canvi de curs.
 
 ## 1. Artefactes documentals
 
@@ -31,11 +75,11 @@ No cal crear fitxers buits addicionals. El paquet documental objectiu queda cobe
 | JS runtime alumne | `js/alumnes-mostrar-alumne.min.js` | baixa i canvi reals | EXISTEIX |
 | Modal baixa | `ajax/alumnes/mostraModalDonarBaixa.php` | lectura/modal | EXISTEIX |
 | Confirmació baixa | `ajax/alumnes/confirmacioBaixa_DonarBaixa.php` | POST baixa | EXISTEIX |
-| Canvi curs | `ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | POST + preview SIF opcional | EXISTEIX PARCIAL |
+| Canvi curs | `ajax/alumnes/realitzarCanviCurs_CanviCurs.php` | POST + preview/confirm SIF + staging + economia + acadèmic | **IMPLEMENTAT A BRANCA** |
 | Consulta/Anul·la factura | `alumnes-factura.php` + `js/alumnes-factura.js` | UI A TORNAR/data devolució | EXISTEIX |
 | Modal anul·lació | `mostrarModalAnulaFactura_Factures.php` | lectura + guard | EXISTEIX |
 | Anul·lació | `anularFactura_Factures.php` | POST autoritzat llegat | EXISTEIX |
-| Pantalla UC-006 final | — | decisió REFUND/CREDIT/REVIEW | NO LOCALITZADA |
+| UI UC-006 contextual | `js/alumnes-baixa-sif.js` + `js/alumnes-canvi-curs-sif.js` | RETURN/CREDIT/COMPENSATE/PENDING, saldo, evidència refund i efecte fiscal separat | **IMPLEMENTADA A BRANCA** |
 
 ## 3. Codi SIF econòmic localitzat
 
@@ -58,7 +102,7 @@ No cal crear fitxers buits addicionals. El paquet documental objectiu queda cobe
 
 | Peça | Fitxer | Estat |
 | --- | --- | --- |
-| Servei | `CreditBalanceService.php` | IMPLEMENTAT PARCIAL · `createCredit()` idempotent amb clau i reús de compensació protegit per hash de payload |
+| Servei | `CreditBalanceService.php` | **IMPLEMENTAT** · saldo idempotent, titularitat, consum i compensació transaccionals |
 | Builder | `CreditBalancePayloadBuilder.php` | IMPLEMENTAT |
 | Repositori | `CreditBalanceRepository.php` | IMPLEMENTAT |
 | Preview saldo | `preview-credit-balance.php` | IMPLEMENTAT NO PRODUCTIU |
@@ -90,7 +134,7 @@ Moviments disponibles al model actual de la branca:
 
 El repositori també implementa `availableAmountForInscription()` i impedeix que les sortides `CREDIT_CREATE`/`REFUND_EXIT` superin el dret net atribuït. Les sortides i el moviment econòmic corresponent comparteixen transacció quan el caller identifica la inscripció.
 
-**Límit actual:** la UI/orquestrador encara no obliga aquests identificadors; la titularitat i l'evidència externa de refund continuen pendents.
+**Límit reconciliat:** el canvi de curs ja obliga identificadors, procedència i titularitat en el camí canònic. Per `REFUND_EXCESS`, Redsys queda bloquejat sense evidència autoritativa del proveïdor; transferència/manual exigeixen referència, data i, en transferència, banc. Altres superfícies UC-006 s’han de validar amb el seu propi adaptador.
 
 ## 5. Auditoria funcional i events
 
@@ -109,25 +153,25 @@ La infraestructura no és el problema principal: el buit és la **integració ob
 
 ## 6. Implementació que encara falta
 
-> **Gap de traça encara obert:** `INTERNAL_TRANSFER` és quantitativament segur per inscripció, però no conserva encara un enllaç físic obligatori al `UUID_PAYMENT`/`EXTERNAL_ALLOCATION` que finança cada tram quan una inscripció agrega diversos cobraments.
+> **Traça ampliada 08/10:** `enrollment_fund_movement_provenance` conserva la partició física de cada transfer/sortida contra moviments d'entrada concrets. Des d'una font `EXTERNAL_ALLOCATION` s'arriba al `UUID_PAYMENT`; des d'una `COMPENSATION_ALLOCATION`, el `UUID_CREDIT` enllaça amb `CREDIT_CREATE` i les seves fonts.
 
 | ID | Peça | Estat |
 | --- | --- | --- |
-| C-01 | `Uc006Controller`/command segur | FALTA |
-| C-02 | `Uc006DecisionService` o equivalent | FALTA |
+| C-01 | Command/endpoint segur UC-006 | **IMPLEMENTAT** · baixa + canvi de curs |
+| C-02 | Servei de decisió/orquestració equivalent | **IMPLEMENTAT** · cancellation + `CourseChangeCommandService` |
 | C-03 | Disponibilitat quantitativa per inscripció | **IMPLEMENTADA** · `availableAmountForInscription()` |
 | C-04 | Refund vinculat a inscripció | **IMPLEMENTAT OPCIONAL** · `REFUND_EXIT` amb rollback |
 | C-05 | Alta saldo consumint dret origen | **IMPLEMENTADA OPCIONAL** · `CREDIT_CREATE` |
 | C-06 | Idempotència tècnica de `createCredit()` | **IMPLEMENTADA** |
 | C-07 | `UUID_CREDIT` al ledger i aplicació a inscripció | **IMPLEMENTAT** · FK + `COMPENSATION_ALLOCATION` |
-| C-08 | Política de titularitat saldo/refund/factura | FALTA · BLOQUEJANT |
+| C-08 | Política de titularitat saldo/factura | **IMPLEMENTADA** · guard fiscal + NIF/nom normalitzat + target binding |
 | C-09 | Evidència externa de refund / pending-confirmed | FALTA GENÈRIC |
 | C-10 | Wiring de `PaymentActionGateway` | **PARCIAL** · `REALLOCATE`/`UNALLOCATE` implementats; resta refund/saldo/compensació/controller |
-| C-11 | Wiring amb baixa | FALTA |
+| C-11 | Wiring amb baixa | **IMPLEMENTAT** |
 | C-12 | Primitiva `INTERNAL_TRANSFER` | **IMPLEMENTADA** · builder + servei + repo + CLI + proves |
 | C-12c | `REVERSAL` de transfer | **IMPLEMENTAT RESTRINGIT** · només `INTERNAL_TRANSFER`, amb guard de disponible |
-| C-12b | Wiring amb canvi curs / coordinator | FALTA |
-| C-12d | Proveniència exacta transfer→cobrament origen | FALTA · model/partició per tram |
+| C-12b | Wiring amb canvi curs / coordinator | **IMPLEMENTAT** · `ECONOMIC_PENDING` + executor |
+| C-12d | Proveniència exacta transfer→cobrament origen | **IMPLEMENTADA** · `enrollment_fund_movement_provenance` + FIFO + cadena recursiva |
 | C-13 | Separació definitiva UI “A TORNAR” | FALTA |
 | C-14 | Sync llegat post-COMMIT | FALTA / CAL VALIDAR |
 | C-15 | E2E a `sif_test*` / `sif_pre` | FALTA EVIDÈNCIA |
@@ -195,11 +239,11 @@ La infraestructura no és el problema principal: el buit és la **integració ob
 
 ### Nucli de dades i serveis
 
-**PARCIALMENT IMPLEMENTAT.** Hi ha més base del que indicava la primera lectura: ledger d'atribució, events i serveis econòmics existeixen.
+**IMPLEMENTAT A BRANCA.** Ledger, proveniència, events i serveis econòmics cobreixen els recorreguts canònics UC-006 de baixa i canvi de curs. Resta validació executable i dependències externes.
 
 ### Integració funcional
 
-**PENDENT.** No hi ha encara un flux únic que consumeixi aquestes peces i garanteixi una sola decisió econòmica segura.
+**IMPLEMENTADA A BRANCA PER BAIXA I CANVI DE CURS.** La decisió econòmica queda separada de fiscal i acadèmic, amb idempotència, ledger i gates fail-closed. Resta validar E2E/preproducció i completar dependències externes.
 
 ### Verificació
 

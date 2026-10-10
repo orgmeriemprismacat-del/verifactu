@@ -111,6 +111,64 @@ final class ManualRefundServiceTest
         );
     }
 
+    public function testSameExternalRefundReferenceReusesAcrossDifferentKeys(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $this->chargeService($db)->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            [
+                'amount' => '120.00',
+                'movement_date' => '2026-10-08 09:00:00',
+                'reference' => 'REFUND-XCHANNEL-BASE',
+            ]
+        );
+
+        $service = $this->refundService($db);
+        $first = $service->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            [
+                'idempotency_key' => 'UC006|REFUND|EVENT-A',
+                'amount' => '40.00',
+                'movement_date' => '2026-10-08 09:05:00',
+                'reference' => 'EXT-RETURN-42',
+            ]
+        );
+        $second = $service->registerByUuid(
+            $db,
+            $invoice['uuid_factura'],
+            [
+                'idempotency_key' => 'UC006|REFUND|EVENT-B',
+                'amount' => '40.00',
+                'movement_date' => '2026-10-08 09:06:00',
+                'reference' => 'EXT-RETURN-42',
+            ]
+        );
+
+        Assert::same(false, $first['idempotency_reused']);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(true, $second['reconciled_existing']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_transaction
+                 WHERE TIPUS_MOVIMENT = 'REFUND'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_external_receipt_claim
+                 WHERE RECEIPT_KEY = 'BANK_REF|EXT-RETURN-42'"
+            )->fetchColumn()
+        );
+    }
+
     public function testRegistersRefundExitAgainstEnrollmentFundsIdempotently(): void
     {
         $db = TestDatabase::fresh();
@@ -145,9 +203,49 @@ final class ManualRefundServiceTest
         Assert::same(10, (int) $exit['ID_INSC_ORIGEN']);
         Assert::same(null, $exit['ID_INSC_DESTI']);
         Assert::same('40.00', $exit['IMPORT']);
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*)
+                 FROM enrollment_fund_movement_provenance p
+                 JOIN enrollment_fund_movement src
+                   ON src.UUID_MOVEMENT = p.UUID_SOURCE_MOVEMENT
+                 WHERE p.UUID_MOVEMENT = (
+                    SELECT UUID_MOVEMENT
+                    FROM enrollment_fund_movement
+                    WHERE MOVEMENT_TYPE = 'REFUND_EXIT'
+                    LIMIT 1
+                 )
+                   AND p.RELATION_TYPE = 'CONSUMES'
+                   AND p.IMPORT = 40.00
+                   AND src.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+            )->fetchColumn()
+        );
 
-        $available = (new EnrollmentFundMovementRepository(new UuidGenerator()))
-            ->availableAmountForInscription($db, 10);
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $reconciled = $funds->insertOrReuseRefundExit(
+            $db,
+            [
+                'idempotency_key' =>
+                    'RECON|ALT|REFUND|' . $first['uuid_payment'],
+                'order' => 99,
+                'uuid_payment' => $first['uuid_payment'],
+                'uuid_factura' => $invoice['uuid_factura'],
+                'id_insc_origin' => 10,
+                'amount' => '40.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'RECON|ALT|REFUND',
+            ]
+        );
+        Assert::same(true, $reconciled['idempotency_reused']);
+        Assert::same(
+            2,
+            (int) $db->query(
+                'SELECT COUNT(*) FROM enrollment_fund_movement'
+            )->fetchColumn()
+        );
+
+        $available = $funds->availableAmountForInscription($db, 10);
         Assert::same('80.00', $available);
     }
 

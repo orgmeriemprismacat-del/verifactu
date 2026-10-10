@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 
 final class CourseChangePreviewService
@@ -10,7 +11,8 @@ final class CourseChangePreviewService
     public function __construct(
         private \PDO $db,
         private InvoiceReadRepository $invoices,
-        private CourseChangeImpactClassifier $classifier
+        private CourseChangeImpactClassifier $classifier,
+        private ?EnrollmentFundMovementRepository $funds = null
     ) {
     }
 
@@ -19,6 +21,14 @@ final class CourseChangePreviewService
         $idInsc = $this->positiveInt($input['source_enrollment_id'] ?? null, 'source_enrollment_id');
         $sourceCourse = $this->text($input['source_course'] ?? null, 'source_course', 180);
         $targetCourse = $this->text($input['target_course'] ?? null, 'target_course', 180);
+        $holderName = trim((string) ($input['holder_name'] ?? ''));
+        $holderNif = trim((string) ($input['holder_nif_cif'] ?? ''));
+        $ledgerAvailableSnapshot = $this->funds !== null
+            ? $this->funds->availableAmountForInscription(
+                $this->db,
+                $idInsc
+            )
+            : '0.00';
 
         $invoiceRows = $this->invoices->search($this->db, [
             'source_type' => 'INSCRIPCIO',
@@ -41,6 +51,7 @@ final class CourseChangePreviewService
         $invoiceContext = null;
         $invoiceContexts = [];
         $aggregatePaidCents = 0;
+        $invoiceFundsDirectlyAttributable = false;
 
         foreach ($invoiceRows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
@@ -57,6 +68,8 @@ final class CourseChangePreviewService
                 'estat_cobrament' => (string) $invoice['ESTAT_COBRAMENT'],
                 'estat_aeat' => (string) $invoice['ESTAT_AEAT'],
                 'total' => (string) $invoice['TOTAL'],
+                'billing_name' => (string) ($invoice['BILLING_NOM_RAO'] ?? ''),
+                'billing_nif' => (string) ($invoice['BILLING_NIF_CIF'] ?? ''),
                 'paid_amount' => $netPaid,
                 'before_payment' => isset($beforeSet[$uuid]),
                 'rectifications' => $this->invoices->findRectifications($this->db, $uuid),
@@ -74,7 +87,24 @@ final class CourseChangePreviewService
                 }
                 $paidAmount = $netPaid;
                 $paidAmountSource = 'SIF_PAYMENT_ALLOCATION';
+                if ($this->hasCourseChangeTargetRelation(
+                    $idInsc,
+                    $relations
+                )) {
+                    $paidAmount = $ledgerAvailableSnapshot;
+                    $paidAmountSource =
+                        'ENROLLMENT_LEDGER_COURSE_CHANGE_TARGET';
+                    $context['payment_allocation_amount'] = $netPaid;
+                    $context['ledger_paid_amount'] =
+                        $ledgerAvailableSnapshot;
+                }
                 $invoiceContext = $context;
+                $invoiceFundsDirectlyAttributable =
+                    $this->invoiceFundsDirectlyAttributable(
+                        $idInsc,
+                        $lines,
+                        (string) $invoice['TOTAL']
+                    );
             }
         }
 
@@ -104,15 +134,65 @@ final class CourseChangePreviewService
             $result['fiscal_reason_code'] = 'MULTIPLE_SIF_INVOICES_FOR_ENROLLMENT';
         }
 
-        $balance = $this->balance($input);
+        $balanceInput = $input;
+        if ($invoiceResolution === 'ONE' && is_array($invoiceContext)) {
+            $billingNif = trim((string) (
+                $invoiceContext['billing_nif'] ?? ''
+            ));
+            if ($billingNif !== '') {
+                $balanceInput['holder_nif_cif'] = $billingNif;
+                unset($balanceInput['holder_id']);
+            }
+        }
+
+        $balance = $this->balance($balanceInput);
         $discounts = $this->discounts($input);
         $history = $this->courseChangeHistory($idInsc);
+
+        $requiredReallocation = $this->toCents(
+            (string) ($result['funds_to_reallocate'] ?? '0.00')
+        );
+        $expectedSourceFunds = $this->toCents(
+            (string) ($result['paid_amount'] ?? '0.00')
+        );
+        $ledgerAvailable = $ledgerAvailableSnapshot;
+        $ledgerAvailableCents = $this->toCents($ledgerAvailable);
+
+        $fundProvenance = 'NO_FUNDS_REQUIRED';
+        $sourceFundsConfirmed = true;
+
+        if ($expectedSourceFunds === 0) {
+            if ($ledgerAvailableCents !== 0) {
+                $fundProvenance = 'LEDGER_PAYMENT_MISMATCH';
+                $sourceFundsConfirmed = false;
+            }
+        } elseif ($ledgerAvailableCents === $expectedSourceFunds) {
+            $fundProvenance = 'ENROLLMENT_LEDGER';
+        } elseif ($ledgerAvailableCents === 0
+            && $invoiceResolution === 'ONE'
+            && $invoiceFundsDirectlyAttributable
+        ) {
+            $fundProvenance = 'SIF_INVOICE_RECONCILABLE';
+        } else {
+            if ($ledgerAvailableCents !== 0) {
+                $fundProvenance = 'LEDGER_PAYMENT_MISMATCH';
+            } elseif ($invoiceResolution === 'ONE') {
+                $fundProvenance = 'SIF_INVOICE_ATTRIBUTION_REVIEW';
+            } else {
+                $fundProvenance = 'REVIEW_REQUIRED';
+            }
+            $sourceFundsConfirmed = false;
+        }
 
         return [
             'ok' => true,
             'source_enrollment_id' => $idInsc,
             'source_course' => $sourceCourse,
             'target_course' => $targetCourse,
+            'holder' => [
+                'name' => $holderName,
+                'nif_cif' => $holderNif,
+            ],
             'invoice_resolution' => $invoiceResolution,
             'invoice' => $invoiceContext,
             'invoices' => $invoiceContexts,
@@ -120,7 +200,32 @@ final class CourseChangePreviewService
             'has_invoice_before_payment' => $beforePayment !== [],
             'original_amount_source' => $originalAmountSource,
             'paid_amount_source' => $paidAmountSource,
-            'balance' => $balance,
+            'source_funds' => [
+                'required_reallocation' => $this->fromCents(
+                    $requiredReallocation
+                ),
+                'expected_source_funds' => $this->fromCents(
+                    $expectedSourceFunds
+                ),
+                'ledger_available' => $ledgerAvailable,
+                'provenance' => $fundProvenance,
+                'invoice_directly_attributable' =>
+                    $invoiceFundsDirectlyAttributable,
+                'confirmed' => $sourceFundsConfirmed,
+            ],
+            'balance' => array_merge(
+                $balance,
+                [
+                    'holder_source' =>
+                        ($invoiceResolution === 'ONE'
+                            && is_array($invoiceContext)
+                            && trim((string) (
+                                $invoiceContext['billing_nif'] ?? ''
+                            )) !== '')
+                            ? 'SIF_BILLING_PARTY'
+                            : 'LEGACY_HOLDER',
+                ]
+            ),
             'discounts' => $discounts,
             'successive_change' => [
                 'is_successive' => $history !== [],
@@ -128,7 +233,8 @@ final class CourseChangePreviewService
             ],
             'impact' => $result,
             'can_confirm' => $invoiceResolution !== 'MULTIPLE'
-                && $result['fiscal_decision'] !== 'REVIEW_REQUIRED',
+                && $result['fiscal_decision'] !== 'REVIEW_REQUIRED'
+                && $sourceFundsConfirmed,
             'can_confirm_legacy_change' => false,
         ];
     }
@@ -226,6 +332,56 @@ final class CourseChangePreviewService
         } catch (\PDOException) {
             return [];
         }
+    }
+
+    private function hasCourseChangeTargetRelation(
+        int $idInsc,
+        array $relations
+    ): bool {
+        foreach ($relations as $relation) {
+            if (strtoupper((string) ($relation['SOURCE_TYPE'] ?? ''))
+                    === 'INSCRIPCIO'
+                && (int) ($relation['SOURCE_ID'] ?? 0) === $idInsc
+                && strtoupper((string) (
+                    $relation['RELATION_TYPE'] ?? ''
+                )) === 'COURSE_CHANGE_TARGET'
+                && (int) ($relation['ID_FACTURA_LINIA'] ?? 0) > 0
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function invoiceFundsDirectlyAttributable(
+        int $idInsc,
+        array $lines,
+        string $invoiceTotal
+    ): bool {
+        $enrollmentLines = [];
+        foreach ($lines as $line) {
+            if (strtoupper((string) ($line['SOURCE_TYPE'] ?? ''))
+                !== 'INSCRIPCIO'
+            ) {
+                continue;
+            }
+            $sourceId = (int) ($line['SOURCE_ID'] ?? 0);
+            if ($sourceId <= 0) {
+                continue;
+            }
+            $enrollmentLines[] = $line;
+        }
+
+        if (count($enrollmentLines) !== 1
+            || (int) ($enrollmentLines[0]['SOURCE_ID'] ?? 0) !== $idInsc
+        ) {
+            return false;
+        }
+
+        return $this->toCents(
+            (string) ($enrollmentLines[0]['TOTAL'] ?? '0.00')
+        ) === $this->toCents($invoiceTotal);
     }
 
     private function resolveEnrollmentAmount(int $idInsc, array $relations, array $lines): ?string

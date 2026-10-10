@@ -222,6 +222,76 @@ final class IncidentLifecycleTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM sif_incident_action')->fetchColumn());
     }
 
+    public function testOpenOnlyRoleCanReportButCannotManageIncident(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new IncidentLifecycleService(
+            $db,
+            new TransactionRunner($db),
+            new IncidentRepository(),
+            new IncidentActionRepository(),
+            ['AUDITOR_FISCAL'],
+            ['SIF_ADMIN'],
+            ['GESTIO']
+        );
+
+        $actor = [
+            'actor_id' => 'course-change-operator',
+            'roles' => ['GESTIO'],
+            'request_id' => 'uc071-incident-open-only',
+        ];
+
+        $opened = $service->open($actor, [
+            'idempotency_key' =>
+                'UC071|LEGACY_DIVERGENCE|event-1',
+            'correlation_id' => 'UC071|CORR|event-1',
+            'resource_type' => 'COURSE_CHANGE_EVENT',
+            'resource_id' => 'event-1',
+            'source_type' => 'INTRANET',
+            'source_id' => 'course-change-operator',
+            'type' => 'COURSE_CHANGE_LEGACY_DIVERGENCE',
+            'message' =>
+                'Economic commit completed but legacy finalization failed.',
+            'severity' => 'HIGH',
+            'reason_code' => 'POST_ECONOMIC_LEGACY_FAILURE',
+        ]);
+
+        Assert::same(true, $opened['ok']);
+        Assert::same('OPEN', $opened['status']);
+
+        $actionRole = (string) $db->query(
+            "SELECT ACTOR_ROLE
+             FROM incident_action
+             WHERE ACTION_TYPE = 'OPEN'
+             ORDER BY ID DESC
+             LIMIT 1"
+        )->fetchColumn();
+        Assert::same('GESTIO', $actionRole);
+
+        Assert::throws(
+            SifException::class,
+            static function () use (
+                $service,
+                $actor,
+                $opened
+            ): void {
+                $service->assign(
+                    $actor,
+                    (int) $opened['incident_id'],
+                    [
+                        'assignee_id' => 'operator-2',
+                        'idempotency_key' =>
+                            'UC071|INCIDENT|ASSIGN|event-1',
+                        'reason_code' => 'MANUAL_ASSIGN',
+                        'correlation_id' =>
+                            'UC071|CORR|event-1',
+                    ]
+                );
+            },
+            403
+        );
+    }
+
     public function testMultiRoleManagerJournalRecordsEffectiveManageRole(): void
     {
         $db = TestDatabase::fresh();

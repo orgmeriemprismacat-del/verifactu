@@ -320,6 +320,18 @@ Rols del SIF:
 | Auditor/AEAT nomes lectura | Usuari temporal/restringit | Consulta de declaracio, versio, registres, documents, logs i exportacions quan correspongui. |
 | Proces automatic SIF | Tasca servidor | Cues, retries, generacio PDF/QR/XML, incidencies automatiques i actualitzacions tecniques amb log. |
 
+### 6.1. Capacitats d'incidències internes
+
+Les incidències separen **obertura/reporting** de **gestió**:
+
+- `SIF_INCIDENT_OPEN_ROLES`: rols que poden obrir una incidència interna idempotent, però no assignar-la, resoldre-la ni descartar-la;
+- `SIF_INCIDENT_MANAGE_ROLES`: rols que poden gestionar el cicle de vida complet;
+- `SIF_INCIDENT_READ_ROLES`: rols de consulta del panell.
+
+Per compatibilitat, si `SIF_INCIDENT_OPEN_ROLES` no està configurat, el SIF deriva els rols d'obertura de `SIF_COURSE_CHANGE_WRITE_ROLES` i, en últim terme, de `SIF_INCIDENT_MANAGE_ROLES`. El preflight d'incidències exigeix que el resultat final no sigui buit.
+
+En el boundary UC-006 de canvi de curs, una fallada legacy/Moodle posterior al commit econòmic pot reportar `COURSE_CHANGE_LEGACY_DIVERGENCE` amb el mateix `correlation_id` de l'event. El costat intranet utilitza `SifInternalIncidentClient` i necessita `SIF_INTERNAL_INCIDENTS_URL` apuntant a l'endpoint segur `/api/incidents/manage.php`. El reporting és fail-soft: mai no reverteix ni repeteix l'efecte econòmic ja confirmat.
+
 ## 7. Accions critiques del SIF
 
 | Accio critica | Qui la pot fer |

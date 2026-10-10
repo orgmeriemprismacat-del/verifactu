@@ -74,6 +74,134 @@ final class CourseEnrollmentFundAllocationServiceTest
         Assert::same('REDSYS|COURSEFUND0001', $row['CORRELATION_ID']);
     }
 
+    public function testEquivalentExternalAllocationReusesBusinessMovementAcrossKeys(): void
+    {
+        $db = TestDatabase::fresh();
+        [$uuidFactura, $uuidPayment] = $this->persistInvoiceAndPayment(
+            $db,
+            410,
+            '95.50'
+        );
+
+        $first = $this->service()->allocate(
+            $db,
+            'COURSESEMANTIC1',
+            $this->snapshot(410, '95.50'),
+            [
+                'uuid_factura' => $uuidFactura,
+                'uuid_payment' => $uuidPayment,
+            ]
+        );
+
+        $lineId = (int) $db->query(
+            "SELECT ID FROM factura_linia
+             WHERE UUID_FACTURA = " . $db->quote($uuidFactura) . "
+             LIMIT 1"
+        )->fetchColumn();
+
+        $second = (new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->insertOrReuseExternalAllocation(
+                $db,
+                [
+                    'idempotency_key' =>
+                        'RECON|DIFFERENT-KEY|' . $uuidPayment,
+                    'order' => 99,
+                    'uuid_payment' => $uuidPayment,
+                    'uuid_factura' => $uuidFactura,
+                    'invoice_line_id' => $lineId,
+                    'id_insc' => 410,
+                    'amount' => '95.50',
+                    'currency' => 'EUR',
+                    'correlation_id' => 'RECON|SECOND-CALL',
+                ]
+            );
+
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same(
+            $first['movements'][0]['uuid_movement'],
+            $second['uuid_movement']
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM enrollment_fund_movement
+                 WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+            )->fetchColumn()
+        );
+    }
+
+    public function testExternalAllocationsCannotExceedConfirmedCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        [$uuidFactura, $uuidPayment] = $this->persistInvoiceAndPayment(
+            $db,
+            410,
+            '95.50'
+        );
+        $lineId = (int) $db->query(
+            "SELECT ID FROM factura_linia
+             WHERE UUID_FACTURA = " . $db->quote($uuidFactura) . "
+             LIMIT 1"
+        )->fetchColumn();
+
+        $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $funds->insertOrReuseExternalAllocation(
+            $db,
+            [
+                'idempotency_key' => 'EXT|PART-1',
+                'order' => 1,
+                'uuid_payment' => $uuidPayment,
+                'uuid_factura' => $uuidFactura,
+                'invoice_line_id' => $lineId,
+                'id_insc' => 410,
+                'amount' => '60.00',
+                'currency' => 'EUR',
+                'correlation_id' => 'EXT|CAPACITY',
+            ]
+        );
+
+        Assert::throws(
+            SifException::class,
+            static function () use (
+                $funds,
+                $db,
+                $uuidPayment,
+                $uuidFactura,
+                $lineId
+            ): void {
+                $funds->insertOrReuseExternalAllocation(
+                    $db,
+                    [
+                        'idempotency_key' => 'EXT|PART-2',
+                        'order' => 2,
+                        'uuid_payment' => $uuidPayment,
+                        'uuid_factura' => $uuidFactura,
+                        'invoice_line_id' => $lineId,
+                        'id_insc' => 410,
+                        'amount' => '40.00',
+                        'currency' => 'EUR',
+                        'correlation_id' => 'EXT|CAPACITY',
+                    ]
+                );
+            },
+            409
+        );
+
+        Assert::same(
+            '60.00',
+            number_format(
+                (float) $db->query(
+                    "SELECT COALESCE(SUM(IMPORT), 0)
+                     FROM enrollment_fund_movement
+                     WHERE MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'"
+                )->fetchColumn(),
+                2,
+                '.',
+                ''
+            )
+        );
+    }
+
     public function testEachFractionCreatesItsOwnMovementAgainstItsOwnInvoiceLine(): void
     {
         $db = TestDatabase::fresh();

@@ -6,6 +6,11 @@ on:
       - main
     paths:
       - "sif/**"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php"
+      - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
@@ -18,6 +23,11 @@ on:
       - main
     paths:
       - "sif/**"
+      - "codi-drive/intranet-actual/Intranet.php"
+      - "codi-drive/intranet-actual/SifInternalApiClient.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
+      - "codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php"
+      - "codi-drive/intranet-actual/js/alumnes-canvi-curs-sif.js"
       - "documentacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio-pendent-validacio/06-fitxes-funcionals/uc-006.md"
       - "documentacio/06-fitxes-funcionals/uc-029.md"
@@ -88,6 +98,36 @@ jobs:
           php -l sif/src/Service/CreditBalancePayloadBuilder.php
           php -l sif/src/Service/CreditBalanceService.php
           php -l sif/src/Service/CreditBalanceActionService.php
+          php -l sif/src/Repository/CourseChangeRepository.php
+          php -l sif/src/Service/CourseChangeCommandService.php
+          php -l sif/src/Service/CourseChangeEconomicExecutionService.php
+          php -l sif/src/Service/CourseChangeFundReconciliationService.php
+          php -l sif/src/Service/CourseChangeTargetInvoiceBindingService.php
+          php -l sif/src/Service/CourseChangeEconomicPlanner.php
+          php -l sif/src/Service/CourseChangePreviewService.php
+          php -l sif/public/api/course-changes/manage.php
+          php -l sif/public/api/course-changes/preview.php
+          php -l sif/src/Service/IncidentLifecycleService.php
+          php -l sif/public/api/incidents/manage.php
+          php -l sif/scripts/preflight-incidents-panel.php
+          php -l sif/tests/Integration/IncidentLifecycleTest.php
+          php -l sif/tests/Integration/IncidentPanelPreflightScriptTest.php
+          php -l sif/src/Service/EnrollmentCancellationDecisionValidator.php
+          php -l sif/src/Service/EnrollmentCancellationExecutionService.php
+          php -l sif/src/Service/EnrollmentCancellationFinalizeService.php
+          php -l sif/tests/Integration/CourseChangeCommandServiceTest.php
+          php -l sif/tests/Integration/CourseChangeTargetInvoiceBindingServiceTest.php
+          php -l sif/tests/Integration/LegacyPrismaStudentCourseChangeBoundaryTest.php
+          php -l sif/tests/Unit/CourseChangeEconomicPlannerTest.php
+          php -l sif/tests/Unit/SifInternalApiClientTest.php
+          php -l codi-drive/intranet-actual/SifInternalApiClient.php
+          php -l codi-drive/intranet-actual/SifInternalIncidentClient.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php
+          php -l codi-drive/intranet-actual/ajax/alumnes/sifCanviCursPreview.php
+          php -l codi-drive/intranet-actual/Intranet.php
+          php -l sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php
+          php -l sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
+          php -l sif/tests/Unit/EnrollmentCancellationDecisionValidatorTest.php
           php -l sif/scripts/preview-credit-balance.php
           php -l sif/scripts/process-credit-balance.php
           php -l sif/scripts/preview-manual-refund.php
