@@ -11,9 +11,9 @@ Distingir tres registres lògics diferents:
 
 1. **Tresoreria real:** `payment_transaction` (CHARGE, REFUND), identitat del banc/Redsys/transferència, import brut i referència externa, amb deduplicació `payment_external_receipt_claim` quan correspongui. Una ordre de devolució **no és** una devolució efectivament confirmada. El registre SIF per si sol no acredita la confirmació del banc.
 2. **Destinació fiscal/contractual:** `payment_allocation` vincula el moviment a factura(s); `factura_linia`, `fact_rels` i origen comercial indiquen curs, inscripció i receptor. Factura rectificativa canvia la **contraprestació/document**, NO moviment bancari.
-3. **Custòdia per inscripció:** `enrollment_fund_movement` registra `EXTERNAL_ALLOCATION`, `INTERNAL_TRANSFER`, `REFUND_EXIT`, `CREDIT_CREATE`, `COMPENSATION_ALLOCATION`, `NON_RETURN_EXIT`, `REVERSAL`. `credit_balance` conserva el passiu/crèdit intern. La **procedència entre moviments** s'ha dissenyat a #217 a `enrollment_fund_movement_provenance` (`UUID_MOVEMENT`, `UUID_SOURCE_MOVEMENT`, `IMPORT`, `CONSUMES`), però aquesta migració **no és encara a main**: no afirmar l'existència d'aquest vincle a tots els entorns.
+3. **Custòdia per inscripció:** `enrollment_fund_movement` registra `EXTERNAL_ALLOCATION`, `INTERNAL_TRANSFER`, `REFUND_EXIT`, `CREDIT_CREATE`, `COMPENSATION_ALLOCATION`, `NON_RETURN_EXIT`, `REVERSAL`. `credit_balance` conserva el passiu/crèdit intern. La **procedència entre moviments** s'ha dissenyat a #217 a `enrollment_fund_movement_provenance` (`UUID_MOVEMENT`, `UUID_SOURCE_MOVEMENT`, `IMPORT`, `CONSUMES`), i **ara consta a `main` amb el mateix contingut del repositori de la PR #217**. Això no acredita que la migració estigui aplicada a cap servidor concret.
 
-**No es crea una nova taula general de diners**: primer reconciliar i integrar #215/#217, que ja introdueixen/endurixen escriptures i el vincle de procedència.
+**No es crea una nova taula general de diners**: la provenance de #217 ja consta al codi de `main`; #215 segueix pendent de revisió/integració selectiva. No donar per aplicades migracions a cap BD sense comprovació.
 
 ## 2. Exemple de recorregut que ha de poder reconstruir la consulta
 
@@ -74,11 +74,11 @@ El registre de rectificativa fiscal que pugui correspondre per A/B/C és una **q
 
 ## 5. Diferències demostrades entre main i PR pendents
 
-**Ja a main:** `PaymentPayloadValidator` obliga la suma `allocations=payment amount` en escriptura; `payment_transaction`, `payment_allocation`, `enrollment_fund_movement`, `credit_balance`, `operational_event`. `CourseEnrollmentFundAllocationService` i `PackEnrollmentFundAllocationService` emeten `EXTERNAL_ALLOCATION`. `ManualRefundService` només emet `REFUND_EXIT` quan rep `source_enrollment_id`. El ledger agregat registra `INTERNAL_TRANSFER` i sortides però **no conserva a main l'origen físic lot per lot** per A→B→C.
+**Ja a main:** `PaymentPayloadValidator` obliga la suma `allocations=payment amount` en escriptura; `payment_transaction`, `payment_allocation`, `enrollment_fund_movement`, `credit_balance`, `operational_event`. `CourseEnrollmentFundAllocationService` i `PackEnrollmentFundAllocationService` emeten `EXTERNAL_ALLOCATION`. `ManualRefundService` només emet `REFUND_EXIT` quan rep `source_enrollment_id`. El ledger agregat registra `INTERNAL_TRANSFER` i sortides i **ja conserva el vincle `CONSUMES` entre lots a `main`**, subjecte a comprovació de migració i integritat en cada entorn. El selector FIFO pot escollir fonts de factura aliena.
 
 **PR #215 DRAFT:** reforça UC-002 i `PaymentEnrollmentFundAllocationService`: atribució per `ID_INSC` o denegació dels cobraments amb orígens ambigus, sense duplicar F1. Proves/preflight/evidència pendent d'entorn.
 
-**PR #217 DRAFT:** ja crea la taula `enrollment_fund_movement_provenance` i modifica `EnrollmentFundMovementRepository` per fer el `CONSUMES` amb les arestes de procedència. Amplia orquestració UC-006/canvi curs. **No duplicar aquesta migració ni el servei**. Branca divergent i no fusionable de manera directa sense reconciliació del main actual.
+**PR #217 TANCADA:** la migració `enrollment_fund_movement_provenance` i l'implementació `CONSUMES` de `EnrollmentFundMovementRepository` **ja són a `main`** i són idèntiques als fitxers de la branca #217 (verificat 10/10). No duplicar-les. Altres peces de la PR #217 s'han de comparar individualment abans de donar-les per integrades.
 
 **Buits residuals transversals:** entrades/retorns de canals no migrats, prova externa Redsys/banc, USOC `source_enrollment_id` en devolució, grups i empreses, saldo/custòdia de regals i subvencions, extracte bancari vs SIF, titularitat, backfill històric fiable i consulta d'origen de diners a intranet.
 
@@ -120,7 +120,13 @@ El lot afegeix `MoneyTrailGraphPolicy` i `MoneyTrailGraphPolicyTest` amb **8 pro
 
 El diagnòstic CLI llegeix amb límits explícits **fins a 2.000 nodes i 4.000 arestes**; si els supera, marca `provenance_graph_truncated=true` i `ok=false`, no inventa una prova de cobertura global. En absència de la migració `enrollment_fund_movement_provenance` de #217, marca el graf com a no verificat. **No toca dades, crea índexs ni migracions**.
 
-Aquest és només un control de postcondició. El bloqueig de titularitat per lots dins de l'ESCRIPTURA transaccional continua obert: el servei rectificatiu `ManualRectificationService` crea una transacció pròpia i no es pot resoldre el problema afegint un `SELECT` previ sense lock i sense política de titularitat. Per als refunds UC-013 amb alumne+entitat, cal un disseny de lock/owner-provenance específic abans d'autoritzar l'operació.
+Aquest és només un control de postcondició. El bloqueig complet de titularitat bancària per lots dins de l'ESCRIPTURA transaccional continua obert: el servei rectificatiu `ManualRectificationService` crea una transacció pròpia i no es pot resoldre el problema afegint un `SELECT` previ sense lock i sense política de titularitat. Per als refunds UC-013 amb alumne+entitat, cal un disseny de lock/owner-provenance específic abans d'autoritzar l'operació.
+
+### Correcció en curs del selector de refund (PR específica)
+
+La branca `fix/uc006-refund-provenance-source-invoice-2026-10-10` corregeix un **defecte executable de `main`**: el FIFO de `ensureSingleConsumerProvenance` podia emprar primer un lot d'USOC entitat per a una devolució de la factura de l'alumne dins de la mateixa `ID_INSC`. El nou filtre exigeix en `REFUND_EXIT` una `UUID_FACTURA` i una font **directa** `EXTERNAL_ALLOCATION` de la mateixa factura; en absència de fons directes suficients rebutja, en lloc de consumir un lot d'una altra factura o un transfer no justificat.
+
+**Garantia acotada:** és una barrera **per factura**, no encara un contracte de titular bancari/finançador; si una mateixa factura rep diners de tercers, cal prova independent. Transferències A→B→C, crèdits i compensacions necessiten els seus contractes d'autorització, i poden quedar en revisió amb aquest filtre fail-closed. Les proves noves estan escrites però requereixen execució en `sif_test` i regressió transversal, sense deploy.
 
 ## 7. Criteri de no pèrdua de diners
 
