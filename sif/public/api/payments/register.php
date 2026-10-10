@@ -12,6 +12,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Service\InstallmentEnrollmentFundAllocationService;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentActionGateway;
 use Prisma\Sif\Service\PaymentAuditContextFactory;
@@ -90,22 +91,35 @@ try {
         new EnrollmentFundMovementRepository(new UuidGenerator())
     );
 
+    $installmentFunds = new InstallmentEnrollmentFundAllocationService(
+        new EnrollmentFundMovementRepository(new UuidGenerator())
+    );
+
     $result = (new PaymentActionGateway(
         $db,
         $transactions,
         new PaymentActionEventRepository(new UuidGenerator())
     ))->run(
         $auditContext,
-        static function (\PDO $txDb) use ($service, $payload, $funds): array {
+        static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
             $funds->assertAttributionContract($payload, $txDb);
+            $hasInstallment = false;
             foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
                 if (is_array($allocation) && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
-                    throw SifException::conflict('Installment enrollment allocation requires the dedicated audited flow');
+                    $hasInstallment = true;
                 }
             }
+            $hasExplicitPlan = isset($payload['enrollment_allocations'])
+                && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== [];
+            if ($hasInstallment && $hasExplicitPlan) {
+                throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
+            }
             $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
-            if (isset($payload['enrollment_allocations']) && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== []) {
+            if ($hasExplicitPlan) {
                 $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
+            }
+            if ($hasInstallment) {
+                $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
             }
             return $paymentResult;
         }
