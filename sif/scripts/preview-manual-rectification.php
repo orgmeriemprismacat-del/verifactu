@@ -6,6 +6,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
+use Prisma\Sif\Service\RectificationCliExecutionPolicy;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -14,17 +15,21 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 
-if (($config['env'] ?? 'local') === 'production') {
-    fwrite(STDERR, "Refusing to preview manual rectifications with SIF_ENV=production.\n");
-    exit(1);
-}
-
 [$selector, $input] = parseManualRectificationArgs(array_slice($argv, 1));
 if ($selector === null) {
     usage('preview');
 }
 
 try {
+    (new RectificationCliExecutionPolicy())->assertAllowed(
+        (string) ($config['env'] ?? 'unknown'),
+        $input,
+        false,
+        filter_var(
+            getenv('SIF_UNCLASSIFIED_RECTIFICATION_CLI_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        )
+    );
     $sifDb = ConnectionFactory::make($config);
     $invoice = loadManualRectificationInvoice($sifDb, $selector);
     $payload = (new ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice, $input);
@@ -167,7 +172,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-manual-rectification.php (--uuid-factura=UUID|--num-visible=NUM) AMOUNT --reason=REASON --mode=DIFERENCIES|SUBSTITUCIO [--type=R1] [--concept=TEXT] [--detail=TEXT] [--created-by=USER] [--reference=REF]\n"
+        "Usage: php sif/scripts/{$script}-manual-rectification.php (--uuid-factura=UUID|--num-visible=NUM) AMOUNT --reason=REASON --mode=DIFERENCIES|SUBSTITUCIO --type=R1|R3|R4 --reference=UNIQUE_ID [--concept=TEXT] [--detail=TEXT] [--created-by=USER] \n"
     );
     exit(1);
 }
