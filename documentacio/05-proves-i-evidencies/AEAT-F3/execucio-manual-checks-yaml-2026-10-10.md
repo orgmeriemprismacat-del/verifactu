@@ -67,6 +67,27 @@ El hash blob Git del fitxer local i el retornat per GitHub són **idèntics**: `
 
 **Resultat:** `php -l` del runner = **PASS verificat**. **NO s'ha executat el runner mateix**, perquè l'entorn local no disposa del bootstrap i classes completes del checkout privat.
 
+### 5.1 Prova PHP aïllada del fragment F3
+
+S'ha creat al **directori temporal de treball** (no al repositori) una reproducció del bloc:
+
+```php
+if ($payload['type'] === 'F3') {
+    throw SifException::validation(
+        'F3 is intentionally outside the declared SIF PrisMa 1.0.0 functional scope'
+    );
+}
+```
+
+Amb una excepció `SifException::validation(...)` que retorna codi 422, s'ha executat amb PHP 8.4.24 una bateria aïllada de les tres fonts INTRANET/ECOMMERCE/REDSYS per les sèries A/R i un contrast dels set tipus F1/F2/R1..R5:
+
+```text
+No syntax errors detected in f3-guard-fragment-smoke.php
+F3 guard fragment smoke: 6/6 PASS; 7 non-F3 types unaffected
+```
+
+**Qualificació correcta:** `PASS` de la **lògica aïllada reproduïda**, no de `InvoicePayloadValidator.php` carregat des del checkout ni del test PHP complet del repositori. Aquest exercici no comprova tota la validació dels camps ni integració, DB o AEAT.
+
 ## 6. Execució equivalent a YAML en un checkout autoritzat
 
 Aquesta és la reproducció manual dels passos pertinents, amb l'entorn MySQL de proves disponible i sense tocar producció:
