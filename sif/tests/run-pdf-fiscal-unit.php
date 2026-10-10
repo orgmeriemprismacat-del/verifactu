@@ -11,24 +11,32 @@ if (PHP_SAPI !== 'cli') {
 
 require __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/Unit/VerifactuFiscalPdfRendererTest.php';
+require_once __DIR__ . '/Unit/FiscalIssuerAddressSnapshotTest.php';
 
-$test = new \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest();
-$reflection = new \ReflectionClass($test);
+$classes = [
+    \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest::class,
+    \Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::class,
+];
 $passed = 0;
 $failed = 0;
-foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
+foreach ($classes as $class) {
+    $test = new $class();
+    $reflection = new \ReflectionClass($test);
+    foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+        if (!str_starts_with($method->getName(), 'test')) {
+            continue;
+        }
+        try {
+            $method->invoke($test);
+            echo '[PASS] ' . $method->getName() . PHP_EOL;
+            ++$passed;
+        } catch (\Throwable $exception) {
+            fwrite(STDERR, '[FAIL] ' . $method->getName() . ': '
+                . $exception->getMessage() . PHP_EOL);
+            ++$failed;
+        }
     }
-    try {
-        $method->invoke($test);
-        echo '[PASS] ' . $method->getName() . PHP_EOL;
-        ++$passed;
-    } catch (\Throwable $exception) {
-        fwrite(STDERR, '[FAIL] ' . $method->getName() . ': '
-            . $exception->getMessage() . PHP_EOL);
-        ++$failed;
-    }
+    
 }
 
 echo "{$passed} passed, {$failed} failed" . PHP_EOL;
