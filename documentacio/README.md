@@ -1,6 +1,6 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Estat de l'espai:** estructura iniciada, contingut de cada UC pendent de validació individual. Aquest README no publica ni certifica com a vigent cap fitxa o diagrama històric.
+**Estat de l'espai:** estructura en ús i dossiers de diverses UC ja incorporats a `04-casos-us/`. El contingut es valida individualment; l'existència d'un dossier no acredita proves, integració completa ni desplegament. Aquest README no certifica com a vigent cap fitxa o diagrama històric.
 
 La documentació històrica es conserva a [documentacio-pendent-validacio](../documentacio-pendent-validacio/README.md), que és la ruta acordada i ja existent a `main`. No fer un segon reanomenament; cal revisar-ne les referències, els enllaços i els workflows abans de retirar cap compatibilitat. No copiar ni reclassificar en bloc les fitxes antigues.
 
@@ -17,7 +17,7 @@ Per cada afirmació distingim: **documentat**, **implementat**, **provat**, **ev
 
 ## Organització objectiu
 
-| Àmbit | Ruta futura |
+| Àmbit | Ruta de destinació (materialització progressiva) |
 |---|---|
 | Política documental i fonts | 00-governanca-documental/ |
 | Arquitectura, fluxos i sistemes | 01-arquitectura-i-context/ |
