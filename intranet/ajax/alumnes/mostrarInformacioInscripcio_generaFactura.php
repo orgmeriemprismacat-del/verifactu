@@ -32,6 +32,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
+require_once $root . '/SifUc004InscriptionSearchInput.php';
 
 $user = null;
 $intranet = null;
@@ -49,16 +50,7 @@ try {
 
     SifInvoiceBeforePaymentAccess::resolve($user, $intranet);
 
-    $rawDni = $_GET['dni'] ?? null;
-    if (!is_string($rawDni)) {
-        throw new RuntimeException('Invalid NIF/NIE search', 422);
-    }
-    $dni = strtoupper(trim($rawDni));
-    // Accept exact NIF/NIE or a short lookup prefix without exposing SQL
-    // metacharacters to the existing legacy HTML lookup implementation.
-    if (preg_match('/^[A-Z0-9.\\-]{3,32}$/D', $dni) !== 1) {
-        throw new RuntimeException('Invalid NIF/NIE search', 422);
-    }
+    $dni = SifUc004InscriptionSearchInput::normalize($_GET['dni'] ?? null);
 
     if (!method_exists($intranet, 'mostrarInformacioInscripcio_generaFactura_Alumnes')) {
         throw new RuntimeException('Inscription query is unavailable', 503);
