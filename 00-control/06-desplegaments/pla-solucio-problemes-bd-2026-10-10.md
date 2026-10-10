@@ -1,5 +1,8 @@
 # Pla de resolució tècnica dels problemes de BD — 10/10/2026
 
+**Actualització de nomenclatura 10/10/2026:** document físic vigent [PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS](../../documentacio/05-bases-de-dades/PROCEDIMENT-INVENTARI-FISIC-I-MIGRACIONS-2026-10-10.md). PROD PAY = `factures`, PROD WEB = `gestio`, PROD INTRANET = `intranet_prisma`; DEV `sif_dev`/`web_dev`/`intra_dev`, PRE `sif_pre`/`web_pre`/`intra_pre`, TEST PAY `sif_test`. Els noms són confirmats per l'equip però ni l'existència ni els contractes MySQL reals s'han comprovat. Conservar la resta d'aquest informe com a anàlisi històrica de bloquejos, no com a estat nou certificat.
+
+
 > **Integració documental selectiva de #454 (10/10/2026):** aquesta auditoria descriu els commits històrics indicats, no un nou contrast MySQL de DEV/TEST/PRE/PROD. El DDL/CSV/script diagnòstic de #454 encara no estan fusionats; no s'han aplicat migracions ni creat taules.
 
 Referència verificable: repositori orgmeriemprismacat-del/verifactu, main observat a 46bfb9103b9fb612661e2c2668cb64c63507ea98. La PR d'auditoria és #454. La comprovació és de GitHub, NO de cap MySQL remot.
