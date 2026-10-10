@@ -18,6 +18,25 @@ A cada cas d'ús s'assigna un **risc de frontera fiscal** i una prova o decisió
 
 **P0 transversals:** `S` = imports **finals corregits** amb `ImporteRectificacion` original en opció 1; `I` = import **diferencial** i sense `ImporteRectificacion`. La data d'operació és la prestació original (o la més recent si són diverses); rectificar una rectificativa anterior ha de poder fer-se segons els supòsits AEAT, però el guard actual ho rebutja. **No habilitar mai** l'opció 2 (registre F1 negatiu + rectificativa S) sense orquestrador fiscal transaccional explícit: el SIF actual no n'acredita el suport.
 
+## Contrast parcial de codi executable (mostra transversal, sense E2E)
+
+Les rutes següents s'han llegit directament a `main`. Les conclusions són **sobre el codi** de l'entorn desenvolupat; no acrediten l'execució del cas complet ni les pantalles en producció.
+
+| Cas del catàleg | Peça de codi contrastada | Troballa operativa útil | Validació pendent |
+|---|---|---|---|
+| UC-001, UC-014/015/016/017 i USOC | `sif/src/Service/InvoiceService.php`, `RedsysCourseInvoiceService.php`, `ManualGroupInvoiceService.php`, `ManualPackInvoiceService.php`, `UsocEntityInvoiceService.php` | La família emet mitjançant `InvoiceService::issueInvoice()`; això permet que el bloqueig central R2/R5 cobreixi aquestes crides quan es fusioni #510 | Traçabilitat de tots els builders/canals/URLs i regressió d'emissió |
+| UC-004 | `InvoiceBeforePaymentService.php` | Emet factura abans de cobrar i tracta fallada de cua documental sense tornar a emetre; no s'ha de facturar de nou en registrar posteriorment el cobrament | E2E factura + cobrament posterior + QR/PDF custòdia |
+| UC-002, UC-012, UC-024 | `ClaimPaymentService.php`, `BankReceiptPaymentService.php` | Associen cobraments a factures existents; cap motiu automàtic de R3 queda acreditat per aquests serveis | Estat del deute, fiscalitat original, classificació jurídica, proves de replay |
+| UC-006, UC-028/029/029a | `ManualRefundService.php`, `CreditBalanceActionService.php` | Refund i saldo/compensació s'escriuen com a moviment econòmic; **no** constitueixen per si sols una factura rectificativa | Quan hi ha canvi de contraprestació cal decisió fiscal explícita amb UC-074 |
+| UC-026/071 | `CourseChangeCommandService.php` | Quan la decisió és RECTIFY_DIFFERENCE o RECTIFY_AND_REISSUE registra una fase fiscal **PENDING_UC074**: no es pot afirmar que el canvi de curs ja hagi emès la R | Política de R1/R4, execució UC-005, no duplicació d'emissió |
+| UC-027/072 | `EnrollmentCancellationExecutionService.php` | Conciliació econòmica i refund sota control; diversos orígens de factura requereixen assignació manual, no una R global inferida | Comprovar l'acreditació de la decisió fiscal i que no es marqui complet abans de la R exigible |
+| UC-005/074 | `ManualRectificationPayloadBuilder.php`, `FiscalCorrectionDecisionGuard.php`, `FiscalRectificationTypeCompatibility.php` i PR #500 | El mapper central té S/I, però el builder no diferencia final/delta per contracte; #500 connecta compatibilitat que rebutja R-sobre-R, incompatible amb exemples AEAT excepcionals | Prova numèrica AEAT end-to-end i política R4 sobre rectificativa; exclusió #510 |
+| UC-009/077 | `FiscalQueueProcessor.php` de main i PR #502 | La protecció de font abans del transport encara es proposa a #502, apilada sobre #500 | Prova de zero HTTP a font fiscal inadmissible i resposta AEAT real |
+| UC-011 | `HistoricalInvoiceMigrationService.php` | L'històric s'assenyala com HISTORICAL_NO_VERIFACTU; no convertir-lo en un registre nou AEAT per analogia | Origen, emissor, tipus documental històric i custòdia |
+| UC-087/098 | `Aeat/FiscalMapper.php` i builders | La frontera fiscal requereix NIF i té un sol emissor runtime per snapshot; no suposar que factura sense NIF és automàticament F2 ni que la botiga/SL comparteix règim | Flux internacional i routing d'emissor legal |
+
+Aquestes són **troballes documentables de peces transversals**, no 142 certificacions individuals. Els altres casos de la matriu exigeixen encara les comprovacions de la seva fitxa/diagrames/PHP/JS/SQL per pàgina i apartat.
+
 ## Cens complet i prova orientativa
 
 | Cas | Títol de la font | Frontera | Què s'ha de verificar | Estat |
