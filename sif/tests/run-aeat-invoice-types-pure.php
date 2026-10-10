@@ -63,12 +63,28 @@ try {
     $compatibility = new FiscalRectificationTypeCompatibility();
 
     // Admissio NOMES de payload: no prova que el flux fiscal/AEAT sigui complet.
-    foreach (['F1', 'F2', 'R1', 'R2', 'R3', 'R4', 'R5'] as $type) {
+    foreach (['F1', 'F2', 'R1', 'R3', 'R4'] as $type) {
         $payload = $fixture;
         $payload['type'] = $type;
         $payload['series'] = str_starts_with($type, 'R') ? 'R' : 'A';
         $result = $validator->validate($payload);
         $assert($result['type'] === $type, $type . ' contract payload');
+    }
+
+    // Policy change DEC-AEAT-R2-R5-2026-10-10, provided by PR #510.
+    // This smoke depends on that guard being integrated in main first.
+    foreach (['R2', 'R5'] as $outOfScope) {
+        foreach (['INTRANET', 'ECOMMERCE', 'REDSYS'] as $channel) {
+            $payload = $fixture;
+            $payload['type'] = $outOfScope;
+            $payload['series'] = 'R';
+            $payload['source_channel'] = $channel;
+            $expectFailure(
+                static fn () => $validator->validate($payload),
+                422,
+                $outOfScope . ' ' . $channel
+            );
+        }
     }
 
     foreach (['INTRANET', 'ECOMMERCE', 'REDSYS'] as $channel) {
