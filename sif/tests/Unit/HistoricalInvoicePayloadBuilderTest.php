@@ -275,6 +275,30 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same(0, $payload['totals']['inversion_subjecte_passiu']);
     }
 
+    public function testCanonicalizesExplicitHistoricalOriginRelationWithoutChangingOtherSources(): void
+    {
+        $payload = (new HistoricalInvoicePayloadBuilder())->build($this->input([
+            'legacy_id' => 9123,
+            'relations' => [
+                [
+                    'source_type' => ' historic_web_factures ',
+                    'source_id' => 9123,
+                    'relation_type' => ' historic_link ',
+                ],
+                [
+                    'source_type' => 'inscripcio',
+                    'source_id' => 811,
+                    'relation_type' => 'origin',
+                ],
+            ],
+        ]));
+
+        Assert::same('HISTORIC_WEB_FACTURES', $payload['relations'][0]['source_type']);
+        Assert::same('HISTORIC_LINK', $payload['relations'][0]['relation_type']);
+        Assert::same('inscripcio', $payload['relations'][1]['source_type']);
+        Assert::same('origin', $payload['relations'][1]['relation_type']);
+    }
+
     public function testRejectsInvalidExplicitRelation(): void
     {
         Assert::throws(SifException::class, function (): void {
