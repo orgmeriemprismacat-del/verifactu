@@ -1,34 +1,34 @@
 # UC-005 · Delta de codi, fluxos, traçabilitat i UML (10/10/2026)
 
-> **Fotografia verificable del repositori, NO del desplegament**: \`main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f\`. Aquest document complementa, **no substitueix ni reescriu**, \`01\`–\`11\` i el material històric. La majoria de seccions del \`02-uml-actual-final.md\` descriuen un tall de main anterior (\`21aca531...\`); les etiquetes «candidat NO integrat» allí aplicades a guards purs i a \`RectificationSourceAeatSendGuard\` han quedat OBSOLETES. La classificació efectiva és la de la matriu següent.
+> **Fotografia verificable del repositori, NO del desplegament**: `main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f`. Aquest document complementa, **no substitueix ni reescriu**, `01`–`11` i el material històric. La majoria de seccions del `02-uml-actual-final.md` descriuen un tall de main anterior (`21aca531...`); les etiquetes «candidat NO integrat» allí aplicades a guards purs i a `RectificationSourceAeatSendGuard` han quedat OBSOLETES. La classificació efectiva és la de la matriu següent.
 
 ## 1. Resultat de la confrontació GitHub, sense inferir producció
 
 | Peça | MAIN verificat (codi, no runtime) | Branca/PR pendent | Gate |
 | --- | --- | --- | --- |
-| Preview i confirm R | \`sif/src/Service/RectificationCommandService.php\`: \`preview()\` L33, \`confirm()\` L69, \`prepare()\` L216; blob \`7ea9493596d20006e22f3f110c0d813e6cf72094\` | #218 és origen divergent, no reimportar | MySQL/transaccions + E2E |
-| Decisió UC-074 consumida | \`FiscalCorrectionDecisionResolver.php\` L18–86; blob \`8aefb545e08f97e9ee0b82700abe2d17cd2c563d\`: verifica event, factura i \`correction_fingerprint\`, **no** font fiscal/policy/entorn | #366 DRAFT: productor + resolver i check \`FOR UPDATE\` | HTTP HMAC/rol, MySQL, CI |
-| Guards fiscals purs | \`FiscalCorrectionSourceGuard::assertUsable\` L9, blob \`24df774570dd05f78227ee933fb13df90d284450\`; \`FiscalCorrectionSourceFingerprint::calculate\` L14, blob \`7abf37ab3b6c38e56efd99a9b579d970388dbd44\`; \`FiscalRectificationTypeCompatibility::assertCompatible\` L9, blob \`a980fe18f22be3c7fac63c3057b505372946b795\` | Ja integrats #329. **No** connectats al productor absent a main | 19/19 prova local registrada al dossier #329, no nova execució aquí |
-| Scope UC-074 | \`InternalFiscalCorrectionScopeResolver::resolve\` L29; blob \`ac0f7dbd1a5281ed16e09612e6833655e9946c76\` | #334 fusionada; productor encara absent | Actor i rol HTTP reals pendents |
-| Guard origen pre-AEAT | \`RectificationSourceAeatSendGuard::assertSendable\` L19–124; blob \`eb5d4cf808965e01f2acec6a223623290750c26e\`; R1–R5 sense relació no poden passar el bypass (#389) | #381 ha de cablejar guard a worker | No és equivalent a una crida executada |
-| Worker AEAT | \`FiscalQueueProcessor::processNext\` L29–; blob \`5cd09251533c67eee9ba0c6ab87fa4e79abbe214\`: després de \`claimNext\`, obre intent L56 i transporta L77 **sense cridar el guard UC-005** | #381 DRAFT; 8 ahead/36 behind en el contrast d'aquest tall | REVIEW, zero ledger/HTTP, concurrència, regressió UC-009 |
-| Pàgina intranet staged | \`intranet/alumnes-factura.php\` blob \`90e82d3609f753ad437b7e8384710051f9433faa\`, comprova \`Uc001InvoicePageCutoverGate\` i retorna 503 si falten dependències | Part del treball compartit UC-001/007. No activar | NO és evidència de desplegament |
-| JS de rectificació | \`intranet/js/alumnes-factura.js\` blob \`38787edc91fa63657fc6f551d97f86b452448188\`, L8–50: preview/confirm i POST JSON amb \`X-CSRF-Token\` | **Ja existeix a intranet/**: no copiar-lo sencer de \`codi-drive/\` | Manca endpoint en \`intranet/ajax/alumnes/\` |
-| Proxy i permisos browser | No existeixen a \`main\` \`intranet/ajax/alumnes/sifRectificarFactura.php\` ni \`intranet/SifRectificationAccess.php\`; \`LegacyInvoiceReadContext.php\` tampoc | Candidats a \`codi-drive/intranet-actual/\`; adaptar selectivament al gate UC-001 | **NO CUTOVER** fins a sessions, CSRF, rols, HMAC i ruta E2E |
-| LEGACY immutable | \`original/intranet/ajax/alumnes/anularFactura_Factures.php\` L17–22 llegeix \`$_GET\` i crida anul·lació; blob \`3b619093356a8de0f20f68bd71b4d93fb5ae20f9\` | Conservar immutable. No equival a rectificació UC-005 | Producció real NO VERIFICADA |
+| Preview i confirm R | `sif/src/Service/RectificationCommandService.php`: `preview()` L33, `confirm()` L69, `prepare()` L216; blob `7ea9493596d20006e22f3f110c0d813e6cf72094` | #218 és origen divergent, no reimportar | MySQL/transaccions + E2E |
+| Decisió UC-074 consumida | `FiscalCorrectionDecisionResolver.php` L18–86; blob `8aefb545e08f97e9ee0b82700abe2d17cd2c563d`: verifica event, factura i `correction_fingerprint`, **no** font fiscal/policy/entorn | #366 DRAFT: productor + resolver i check `FOR UPDATE` | HTTP HMAC/rol, MySQL, CI |
+| Guards fiscals purs | `FiscalCorrectionSourceGuard::assertUsable` L9, blob `24df774570dd05f78227ee933fb13df90d284450`; `FiscalCorrectionSourceFingerprint::calculate` L14, blob `7abf37ab3b6c38e56efd99a9b579d970388dbd44`; `FiscalRectificationTypeCompatibility::assertCompatible` L9, blob `a980fe18f22be3c7fac63c3057b505372946b795` | Ja integrats #329. **No** connectats al productor absent a main | 19/19 prova local registrada al dossier #329, no nova execució aquí |
+| Scope UC-074 | `InternalFiscalCorrectionScopeResolver::resolve` L29; blob `ac0f7dbd1a5281ed16e09612e6833655e9946c76` | #334 fusionada; productor encara absent | Actor i rol HTTP reals pendents |
+| Guard origen pre-AEAT | `RectificationSourceAeatSendGuard::assertSendable` L19–124; blob `eb5d4cf808965e01f2acec6a223623290750c26e`; R1–R5 sense relació no poden passar el bypass (#389) | #381 ha de cablejar guard a worker | No és equivalent a una crida executada |
+| Worker AEAT | `FiscalQueueProcessor::processNext` L29–; blob `5cd09251533c67eee9ba0c6ab87fa4e79abbe214`: després de `claimNext`, obre intent L56 i transporta L77 **sense cridar el guard UC-005** | #381 DRAFT; 8 ahead/36 behind en el contrast d'aquest tall | REVIEW, zero ledger/HTTP, concurrència, regressió UC-009 |
+| Pàgina intranet staged | `intranet/alumnes-factura.php` blob `90e82d3609f753ad437b7e8384710051f9433faa`, comprova `Uc001InvoicePageCutoverGate` i retorna 503 si falten dependències | Part del treball compartit UC-001/007. No activar | NO és evidència de desplegament |
+| JS de rectificació | `intranet/js/alumnes-factura.js` blob `38787edc91fa63657fc6f551d97f86b452448188`, L8–50: preview/confirm i POST JSON amb `X-CSRF-Token` | **Ja existeix a intranet/**: no copiar-lo sencer de `codi-drive/` | Manca endpoint en `intranet/ajax/alumnes/` |
+| Proxy i permisos browser | No existeixen a `main` `intranet/ajax/alumnes/sifRectificarFactura.php` ni `intranet/SifRectificationAccess.php`; `LegacyInvoiceReadContext.php` tampoc | Candidats a `codi-drive/intranet-actual/`; adaptar selectivament al gate UC-001 | **NO CUTOVER** fins a sessions, CSRF, rols, HMAC i ruta E2E |
+| LEGACY immutable | `original/intranet/ajax/alumnes/anularFactura_Factures.php` L17–22 llegeix `$_GET` i crida anul·lació; blob `3b619093356a8de0f20f68bd71b4d93fb5ae20f9` | Conservar immutable. No equival a rectificació UC-005 | Producció real NO VERIFICADA |
 
 ### Quatre estats per a aquesta reauditoria
 
-- **ORIGINAL**: anul·lació legacy observada en còpia immutable; no consta productor SIF UC-005. No s'ha modificat \`original/\`.
+- **ORIGINAL**: anul·lació legacy observada en còpia immutable; no consta productor SIF UC-005. No s'ha modificat `original/`.
 - **ACTUAL PRODUCCIÓ**: **NO VERIFICAT**; no hi ha certificat SHA desplegat, verificació de configuració efectiva ni evidència HTTP/BD real en aquesta reauditoria.
-- **DESENVOLUPAT**: core SIF, guards i JS staged sí a \`main\`; productor i wiring AEAT són DRAFT; adaptadors browser complets no són a \`intranet/\`.
+- **DESENVOLUPAT**: core SIF, guards i JS staged sí a `main`; productor i wiring AEAT són DRAFT; adaptadors browser complets no són a `intranet/`.
 - **FINAL**: només quan classificació humana, fonts fiscals, transport segur, documents, permisos browser, proves MySQL/CI/PRE i criteris fiscals estiguin validats; no inferir GO per presència de classes.
 
 ## 2. UML ACTUAL (codi main), fluxos per acció
 
 **A005-P01 — Pàgina /alumnes/factura/**; la UI és staged/fail-closed, no desplegament acreditat.
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
  A["Obrir /alumnes/factura/ (UC-001/007)"] --> G{"Uc001InvoicePageCutoverGate: flags, fitxers i SHA?"}
  G -- "no" --> E["503; cap mutació"]
@@ -40,11 +40,11 @@ flowchart TD
  B --> P{"Proxy POST sifRectificarFactura.php present?"}
  P -- "no a intranet/main" --> E
  P -- "sí en arquitectura final" --> H["POST amb CSRF i HMAC cap a SIF"]
-\`\`\`
+```
 
 **A005-P02 — API SIF preview/confirm en main**; el resolver verifica la classificació persistent i el correction fingerprint, però no la vinculació completa de source fingerprint/policy que aporta #366.
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
  actor U as Operador autoritzat (hipotètic)
  participant API as rectify.php
@@ -69,11 +69,11 @@ sequenceDiagram
  C-->>API: resultat
  end
  Note over API,DB: Model de codi main; cap prova d'entorn o desplegament implícita
-\`\`\`
+```
 
-**A005-P03 — AEAT main vs candidat #381:** el guard és una classe real però **inerta** fins a connectar-la; no representar \`assertSendable\` com una crida del worker de main.
+**A005-P03 — AEAT main vs candidat #381:** el guard és una classe real però **inerta** fins a connectar-la; no representar `assertSendable` com una crida del worker de main.
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
  participant W as FiscalQueueProcessor (main)
  participant Q as FiscalQueueRepository
@@ -86,11 +86,11 @@ sequenceDiagram
  W->>A: begin() si repositori configurat
  W->>T: send()
  Note over W,T: Sense validació UC-005 just abans de transport; NO-GO per R
-\`\`\`
+```
 
 ## 3. UML FINAL (només proposta condicionada a #366/#381 i proves)
 
-\`\`\`mermaid
+```mermaid
 classDiagram
  class FiscalCorrectionClassifier {
   +approveRectification()
@@ -122,9 +122,9 @@ classDiagram
  FiscalCorrectionDecisionResolver ..> FiscalCorrectionSourceFingerprint : "només #366"
  RectificationCommandService ..> FiscalCorrectionSourceFingerprint : "només #366"
  FiscalQueueProcessor ..> RectificationSourceAeatSendGuard : "només #381"
-\`\`\`
+```
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   S["UC-074: classificació humana amb rol propi"] --> A{"Source fingerprint, policy, entorn, tipus i mode coherents?"}
   A -- no --> N["DENY / sense emissió"]
@@ -138,38 +138,38 @@ flowchart TD
   G -- sí --> L["aeat_submission_attempt.begin()"]
   L --> H["HTTP AEAT TEST/PROD amb gate d'entorn"]
   R --> D["UC-055: jobs documentals PDF/QR/XML + SHA"]
-\`\`\`
+```
 
-L'últim diagrama és **arquitectura objectiu, no implementació completa**. El test d'R òrfena millorat de #381 injecta repositori real d'intents, però segueix sense prova MySQL executada. \`fiscal_queue.ATTEMPTS\` (claims) ≠ files \`aeat_submission_attempt\` (intents) ≠ enviaments HTTP reals: veure \`11-gate-ledger-aeat-i-worker-uc009-2026-10-10.md\`.
+L'últim diagrama és **arquitectura objectiu, no implementació completa**. El test d'R òrfena millorat de #381 injecta repositori real d'intents, però segueix sense prova MySQL executada. `fiscal_queue.ATTEMPTS` (claims) ≠ files `aeat_submission_attempt` (intents) ≠ enviaments HTTP reals: veure `11-gate-ledger-aeat-i-worker-uc009-2026-10-10.md`.
 
 ## 4. Traçabilitat per acció i evidència encara exigida
 
 | ID | Acció | Font codi | Dades / control | Estat i prova exigida |
 | --- | --- | --- | --- | --- |
-| A005-01 | Consultar, habilitar botons | \`intranet/alumnes-factura.php\`; \`intranet/js/alumnes-factura.js\` | flags+CSRF, rols, UC-007 | **Implementat parcialment/staged**; E2E pendent |
-| A005-02 | Previsualitzar | \`sif/public/api/factures/rectify.php\`, \`RectificationCommandService::preview\` | factura + registre + correction fingerprint | **Codi present**; MySQL/CI pendents |
-| A005-03 | Aprovar classificació | \`FiscalCorrectionDecisionResolver::resolve\`; productor \`FiscalCorrectionClassifier\` només #366 | \`sif_audit_event\`, source/policy/env objectiu | **Consumidor present; productor DRAFT** |
-| A005-04 | Confirmar, evitar drift | \`RectificationCommandService::confirm\` | lock i auditoria, R idempotent | **Codi present**; rollback/concurrència real pendents |
-| A005-05 | Emetre R i vincular-la | \`ManualRectificationService\`, \`InvoiceService\`, \`RectificationRepository\` | \`factura\`, \`factura_rectificacio\`, \`factura_registres\`, seqüència/cola | **Codi present**; migracions i MySQL pendents |
-| A005-06 | Transport fiscal | \`RectificationSourceAeatSendGuard\`; \`FiscalQueueProcessor\` | \`fiscal_queue\`, \`aeat_submission_attempt\`, incidència | **Guard present però no invocat**; #381 DRAFT |
-| A005-07 | Documents/consulta | workers i consulta compartits UC-007/055 | \`factura_documents\`, \`fact_rels\` | **Validació E2E/visibilitat pendent** |
+| A005-01 | Consultar, habilitar botons | `intranet/alumnes-factura.php`; `intranet/js/alumnes-factura.js` | flags+CSRF, rols, UC-007 | **Implementat parcialment/staged**; E2E pendent |
+| A005-02 | Previsualitzar | `sif/public/api/factures/rectify.php`, `RectificationCommandService::preview` | factura + registre + correction fingerprint | **Codi present**; MySQL/CI pendents |
+| A005-03 | Aprovar classificació | `FiscalCorrectionDecisionResolver::resolve`; productor `FiscalCorrectionClassifier` només #366 | `sif_audit_event`, source/policy/env objectiu | **Consumidor present; productor DRAFT** |
+| A005-04 | Confirmar, evitar drift | `RectificationCommandService::confirm` | lock i auditoria, R idempotent | **Codi present**; rollback/concurrència real pendents |
+| A005-05 | Emetre R i vincular-la | `ManualRectificationService`, `InvoiceService`, `RectificationRepository` | `factura`, `factura_rectificacio`, `factura_registres`, seqüència/cola | **Codi present**; migracions i MySQL pendents |
+| A005-06 | Transport fiscal | `RectificationSourceAeatSendGuard`; `FiscalQueueProcessor` | `fiscal_queue`, `aeat_submission_attempt`, incidència | **Guard present però no invocat**; #381 DRAFT |
+| A005-07 | Documents/consulta | workers i consulta compartits UC-007/055 | `factura_documents`, `fact_rels` | **Validació E2E/visibilitat pendent** |
 | A005-08 | Proxy i UI segura | JS main; proxy i access encara només a codi-drive | HTTP POST, sessió, CSRF, HMAC, rol/actor | **Bloquejat; no copiar fitxers sencers** |
 
 ## 5. Decisió de fitxers i dependències
 
-1. **Conservar sense canvis**: \`original/\`, \`documentacio-pendent-validacio/\`, \`codi-drive/\`. La mutació GET històrica no es promociona.
-2. **Reutilitzar a \`sif/\` sense duplicar**: guards #329/#357/#389, \`RectificationCommandService\`, emissor, repositoris, \`FiscalQueueProcessor\`; canviar el worker només amb regressió UC-009 i QA.
-3. **No sobreescriure \`intranet/js/alumnes-factura.js\`**: el main conté l'API JS UC-005; és un consumidor compartit amb UC-001/007 i SHA pinada a \`Uc001InvoicePageCutoverGate\`.
-4. **No promocionar encara** \`codi-drive/intranet-actual/SifRectificationAccess.php\` ni \`ajax/alumnes/sifRectificarFactura.php\` per còpia cega. Adaptar en una PR **petita i exclusiva** quan estiguin validades dependències de pàgina, sessions i permisos de UC-001/007.
+1. **Conservar sense canvis**: `original/`, `documentacio-pendent-validacio/`, `codi-drive/`. La mutació GET històrica no es promociona.
+2. **Reutilitzar a `sif/` sense duplicar**: guards #329/#357/#389, `RectificationCommandService`, emissor, repositoris, `FiscalQueueProcessor`; canviar el worker només amb regressió UC-009 i QA.
+3. **No sobreescriure `intranet/js/alumnes-factura.js`**: el main conté l'API JS UC-005; és un consumidor compartit amb UC-001/007 i SHA pinada a `Uc001InvoicePageCutoverGate`.
+4. **No promocionar encara** `codi-drive/intranet-actual/SifRectificationAccess.php` ni `ajax/alumnes/sifRectificarFactura.php` per còpia cega. Adaptar en una PR **petita i exclusiva** quan estiguin validades dependències de pàgina, sessions i permisos de UC-001/007.
 5. **No fusionar** #218 (84 fitxers, molt divergent), #366 i #381 fins a rebase/reconstrucció selectiva, proves i CI; cap desplegament.
-6. **No traslladar** res a \`web/\`, \`intranet-alumne/\` o \`intranet-tutor/\` per aquesta UC sense consumidors concrets auditats.
+6. **No traslladar** res a `web/`, `intranet-alumne/` o `intranet-tutor/` per aquesta UC sense consumidors concrets auditats.
 
 ## 6. Controls i limitacions d'aquest tall
 
-- **Lectura contrastada real**: blobs i funcions del repo i estats de PR; comprovació de presència/absència de fitxers en directoris \`intranet/\`, \`sif/\`, \`original/\` i \`codi-drive/\`. SHA base identificat.
+- **Lectura contrastada real**: blobs i funcions del repo i estats de PR; comprovació de presència/absència de fitxers en directoris `intranet/`, `sif/`, `original/` i `codi-drive/`. SHA base identificat.
 - **Divergència comprovada contra main**: #218 323 ahead/356 behind; #366 11 ahead/35 behind; #381 8 ahead/36 behind. Xifres volàtils, NO fer merge per força.
 - **Proves d'aquest lot documental**: cap execució de PHP, MySQL o navegador; les suites històriques PASS consten en dossiers anteriors amb data i limitacions. Un test definit no és un PASS.
-- **Validació abans de merge executable**: PHP 8.4 \`-l\` sobre SHAs exactes, MySQL 8 en BD aïllada, HC de HMAC/rol/CSRF, concurrència R, original ACCEPTED/REJECTED/ACCEPTED_WITH_ERRORS/òrfenes, zero intent/HTTP quan HOLD, UC-009 completa, CI amb logs, navegador E2E, preproducció autoritzada.
+- **Validació abans de merge executable**: PHP 8.4 `-l` sobre SHAs exactes, MySQL 8 en BD aïllada, HC de HMAC/rol/CSRF, concurrència R, original ACCEPTED/REJECTED/ACCEPTED_WITH_ERRORS/òrfenes, zero intent/HTTP quan HOLD, UC-009 completa, CI amb logs, navegador E2E, preproducció autoritzada.
 - **Estat**: DOCUMENTAT contrastat en aquest delta; IMPLEMENTAT parcial a main; PROVAT només evidències històriques indicades; VERIFICAT només inventari/codi i refs d'aquest tall; DESPLEGAT **NO VERIFICAT**; entrega funcional **NO-GO**.
 
 **Coordinació**: codis i UML d'UC-001, UC-007, UC-009, UC-055 i UC-074 comparteixen punts d'integració. Aquest PR documental és independent i no altera components executables en ús per altres UC/Codex.
