@@ -106,6 +106,13 @@ $tests = [
         ),
         'NOT_APPLIED', false, 1,
     ],
+    'historical invoice without a legacy source link blocks' => [
+        new Uc011PreflightPdoStub(
+            ['sif_schema_migration'], null,
+            ["FROM factura f\n                 WHERE f.ESTAT_FACTURA = 'HISTORICAL'" => 1]
+        ),
+        'NOT_APPLIED', false, 1,
+    ],
     'orphan historical claim blocks' => [
         new Uc011PreflightPdoStub(
             ['sif_schema_migration','historical_invoice_legacy_coverage'], $hash,
