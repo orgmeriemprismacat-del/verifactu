@@ -1,0 +1,16 @@
+# Compliment AEAT — índex del dossier vigent
+
+**Origen i tall auditat:** PR #496, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44` (2026-10-10). Aquesta integració incorpora **només documentació**. El tall original és històric; no és una revalidació de tot el codi de `main` posterior.
+
+## Documents contrastats
+
+- [Matriu F1/F2/F3/R1–R5, riscos, proves i reorganització](matriu-tipus-factura-f1-f2-f3-r1-r5-2026-10-10.md): frontera tècnica i limitacions reals identificades. No certifica factures en entorns reals.
+- [PR #484 — abast F3 i evidències](https://github.com/orgmeriemprismacat-del/verifactu/pull/484): proposta separada de consolidació de l'exclusió F3 i les seves evidències; no equival a validar dades històriques.
+
+## Pendents i control de canvis
+
+- El runner `sif/tests/run-aeat-invoice-types-pure.php` està proposat a la PR #496, però **no s'integra en aquest lot documental**. Cap PASS PHP/MySQL/AEAT s'atribueix a aquesta integració.
+- El control d'origen R5 en el camí real d'emissió, el criteri jurídic R1–R4, el flux F2 i el test XML/AEAT/PRE continuen com a pendents verificables.
+- Preservar `documentacio-pendent-validacio/`, `original/` i `codi-drive/` com a fonts traçables fins a la seva revisió, sense moure executables de forma destructiva.
+
+**Criteri:** la documentació incorporada descriu el tall inspeccionat, no autoritza desplegament ni declara completa la implementació fiscal.
