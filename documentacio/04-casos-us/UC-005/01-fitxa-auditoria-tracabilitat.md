@@ -1,5 +1,7 @@
 # UC-005 · Fitxa funcional, auditoria tècnica i matriu de traçabilitat
 
+> **AVÍS DE VIGÈNCIA:** aquest fitxer conserva un tall històric de l'auditoria. Per a l'estat executable actual i la semàntica fiscal reconciliada, preval [13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md). En particular, no s'ha d'interpretar `AeatRectificationMapper` com el mapper efectiu de l'emissió actual: el registre fiscal es genera centralment des del snapshot immutable.
+
 > **Actualització posterior al tall original (09/10/2026):** la PR [#329](https://github.com/orgmeriemprismacat-del/verifactu/pull/329) s'ha fusionat a `main` (merge `10c2e42ec0089e4acffe1a8b24fa1a18a5ccbd09`). Els guards purs `FiscalRectificationTypeCompatibility`, `FiscalCorrectionSourceGuard` i `FiscalCorrectionSourceFingerprint` i els seus tests ja existeixen a `sif/`. **No estan cablejats** al classificador UC-074, al resolver transaccional ni al worker AEAT. Runner unitari amb fitxers byte-idèntics: **19/19 PASS local** (PHP 8.4.24); CI GitHub **NO VERIFICADA** (`failure`, `steps=[]`), MySQL/E2E/PRE i producció NO VERIFICATS. El contingut històric de sota descriu el tall anterior de `main`, no un estat de producció posterior. Evidència: [lot fiscal 1](04-lot-guards-fiscals-2026-10-09.md).
 
 

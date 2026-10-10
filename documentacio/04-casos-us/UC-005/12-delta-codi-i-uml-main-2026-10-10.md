@@ -1,5 +1,7 @@
 # UC-005 · Delta de codi, fluxos, traçabilitat i UML (10/10/2026)
 
+> **Reconciliació posterior — `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44`:** aquest delta queda complementat i, en cas de discrepància, supersedit per [13 · Reconciliació canònica de rectificatives i AEAT](13-reconciliacio-canonic-rectificatives-aeat-2026-10-10.md). El nucli UC-005 no ha canviat entre `b0e78cc...` i aquest tall; sí han canviat la documentació i la pàgina d'intranet compartida. La font de camps AEAT efectiva és el pipeline central de snapshot/mapper, no la dependència opcional `AeatRectificationMapper`.
+
 > **Fotografia verificable del repositori, NO del desplegament**: `main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f`. Aquest document complementa, **no substitueix ni reescriu**, `01`–`11` i el material històric. La majoria de seccions del `02-uml-actual-final.md` descriuen un tall de main anterior (`21aca531...`); les etiquetes «candidat NO integrat» allí aplicades a guards purs i a `RectificationSourceAeatSendGuard` han quedat OBSOLETES. La classificació efectiva és la de la matriu següent.
 
 ## 1. Resultat de la confrontació GitHub, sense inferir producció
