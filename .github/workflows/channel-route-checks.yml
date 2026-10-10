@@ -9,6 +9,7 @@ on:
       - "codi-drive/intranet-actual/**"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
       - ".github/scripts/run-channel-route-checks.sh"
+      - ".github/scripts/test-channel-route-checks.py"
       - ".github/workflows/channel-route-checks.yml"
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
       - "codi-drive/intranet-actual/**"
       - "codi-drive/pay-prisma-cat-canvis-verifactu/**"
       - ".github/scripts/run-channel-route-checks.sh"
+      - ".github/scripts/test-channel-route-checks.py"
       - ".github/workflows/channel-route-checks.yml"
   workflow_dispatch:
 
@@ -37,5 +39,7 @@ jobs:
           php-version: "8.4"
           extensions: mbstring, mysqli, pdo_mysql, openssl
           coverage: none
+      - name: Test channel runner failure modes in isolated fixtures
+        run: python3 .github/scripts/test-channel-route-checks.py
       - name: PHP and JavaScript syntax plus isolated channel contracts
         run: bash .github/scripts/run-channel-route-checks.sh
