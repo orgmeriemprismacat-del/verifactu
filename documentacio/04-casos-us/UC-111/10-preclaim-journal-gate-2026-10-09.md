@@ -13,7 +13,7 @@ En el `main` inicial, `sif/src/Service/NotificationOutboxDeliveryService.php`, b
 - `sif/src/Service/NotificationOutboxDeliveryService.php`: lectura prèvia d'outbox sense lock, bloqueig de fila del journal via `FOR UPDATE` i **després** bloqueig d'outbox. Si la fila canvia entre les dues lectures, **409**. Els avisos NO UC-111 conserven la seva semàntica, amb una consulta SQL prèvia més per reclamació.
 - `sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql` **es preserva intacta** respecte a #364 (blob Git `10b5186f42efa0a64cbf42926c06d454a6842ccf`). Els digest nous es creen a `sif/database/migrations/2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql`, **migració additiva posterior**. El `MigrationRunner` verifica el SHA-256 de les migracions ja aplicades; modificar la 000038 invalidaria el ledger.
 - `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php`: `confirmOutbox()` grava aquests dos digest SHA-256 després de contrastar-los amb BD WEB i configuració interna de secretaria. El gate posterior els comprova abans de `claim`.
-- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: nou casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
+- `sif/tests/Integration/NovicePromotionSecretaryOutboxDeliveryGateTest.php`: tretze casos MySQL preparats: absència de journal, estat `REQUESTED`, journal confirmat amb primer claim/replay, manipulació de digest/payload després del checkpoint, transició a `REVIEW_REQUIRED`, i notificació genèrica no afectada. **No s'han executat sobre MySQL real.**
 
 **Una comparació PHP d'objectes JSON no pot dependre de l'ordre de les claus:** el gate ordena les claus de les dades i de l'esquema esperat amb `ksort` abans del contrast estricte, atès que MySQL pot reordenar-les.
 
@@ -57,7 +57,7 @@ end
 - Es recupera exactament la versió de la migració `000038` de la PR #364 i s'hi afegeix `000039` amb `ALTER TABLE` per als dos hashos. **Cap dada real ni migració aplicada ha estat modificada**.
 - `NoviceSecretaryOutboxDeliveryGate::applies()` considera també `CORRELATION_ID` de decisió JASOM. Un avís on canvien accidentalment `IDEMPOTENCY_KEY` i `TEMPLATE_CODE` però resta la correlació no s'envia com a genèric.
 - El gate revalida `commercial_operation`, `discount_validation` i `commercial_operation_party` **després de bloquejar el journal i abans de bloquejar l'outbox**. Una denegació canviada, `PARTY_KEY` divergent o una operació cancel·lada bloquegen la reclamació d'SMTP.
-- S'hi afegeixen regressions sobre correlació disfressada, deriva SIF/participant després de `OUTBOX_QUEUED` i contracte d'historial de migracions. Ara són **9 casos d'integració MySQL i 3 classes de prova** (2 unitàries i 1 conjunt de 8 integracions), però **cap dels nous tests s'ha executat amb un MySQL 8 real**.
+- S'hi afegeixen regressions sobre correlació disfressada, deriva SIF/participant després de `OUTBOX_QUEUED` i contracte d'historial de migracions. Ara són **13 casos d'integració MySQL i 3 classes de prova** (2 unitàries i 1 conjunt de 8 integracions), però **cap dels nous tests s'ha executat amb un MySQL 8 real**.
 - Encara queda risc de deriva a la BD WEB durant el claim: aquest gate usa SIF i els digests congelats, no és una transacció distribuïda. El reconciliador i un cutover del legacy sense SMTP continuen com a **P0 NO-GO**.
 
 **Prova de concurrència incorporada (10/10, NO EXECUTADA):** `testAConcurrentJournalLockPreventsClaimUntilReleased()` usa dues connexions `PDO` reals i només una BD local `sif_test*`. La primera reté `SELECT ... FOR UPDATE` del journal; la segona té `innodb_lock_wait_timeout=1` i ha de rebre `SifException` 503 sense crear cap `notification_delivery_attempt` ni moure `PENDING`. Després del `ROLLBACK` de la primera, la segona ha de poder reclamar una única vegada. És **prova escrita, no resultat acreditat**.
@@ -73,6 +73,20 @@ end
 **Correcció només a la PR #390:** `confirmOutbox()` construeix les sis claus exactes segons `NovicePromotionSecretaryNotificationPlan::build()`, ordena els objectes associatius i compara el JSON descodificat de manera estricta. Un `alternate_recipient` o qualsevol camp extra impedeix el checkpoint, sense cap intent d'SMTP. Regressió MySQL `testExtraOrMaliciousOutboxPayloadCannotAdvanceJournal()` incorporada a `NovicePromotionSecretaryJournalRepositoryTest.php` (**9 casos en aquesta classe, no executats**).
 
 **Gate de transport pendent:** la comprovació de hashes al `claim` no resol l'adreça SMTP final en clar. El futur adaptador d'enviament ha de demostrar que l'email real que donarà al proveïdor coincideix amb el `RECIPIENT_HASH` congelat, i que es revisa l'estat del journal. Fins que aquest adaptador existeixi i tingui proves d'enviament simulat, és **NO-GO** afirmar que s'ha eliminat el risc d'enviament a un destinatari canviat o equivocat.
+
+### Contracte de l'adreça SMTP efectiva (desenvolupat, **NO CONNECTAT**)
+
+La PR #390 incorpora el nou `sif/src/Service/NoviceSecretarySmtpRecipientGuard.php`. És un validador **read-only**, no un worker. `authorize(PDO $sifDb, string $uuidNotification, string $uuidDeliveryAttempt, string $resolvedEmail): string`:
+
+- Exigeix un UUID de notificació i d'intent vàlids, i una adreça resolta **internament** amb format correcte.
+- Localitza exactament una notificació `SENDING`, un intent `SENDING` concordant i el journal `OUTBOX_QUEUED`, amb UUID d'avís, rol i plantilla `v1` correctes.
+- Verifica que `hash('sha256', strtolower(trim($resolvedEmail)))` coincideixi amb **els dos hashos persistits**, tant `notification_outbox.RECIPIENT_HASH` com el camp congelat ALUMNE/SECRETARIA al journal.
+- Torna a comprovar `commercial_operation`, `discount_validation` i `commercial_operation_party`; un estat cancel·lat, una decisió inversa, un subjecte o titular canònic canviat són conflictes.
+- **Retorna l'adreça normalitzada que el transport SMTP haurà de fer servir**. No resol de forma autònoma l'adreça ni fa SMTP, no escriu cap fila ni intenta repetir enviaments.
+
+Les regressions de `NovicePromotionSecretaryOutboxDeliveryGateTest.php` inclouen comprovació de l'adreça correcta, canvi d'adreça, intent inexistent, expedient passat a revisió, intent acabat com a fallit i canvi de decisió/titular després del primer `claim`. **Són proves escrites, NO executades amb MySQL8.**
+
+**P0 restant:** no existeix encara un adaptador de correu de secretaria revisat que invoqui obligatòriament aquest mètode **just abans** de l'API SMTP i lliuri al proveïdor exactament el valor retornat. El sistema té una comprovació candidata, però no s'ha demostrat que tot enviament de producció la utilitzi. Entre la lectura i l'enviament extern també pot haver-hi una cursa de revocació; sense transacció distribuïda ni confirmació de transport inequívoca, la recuperació ha de continuar essent conservadora i auditable.
 
 ## Proves, riscos i gates pendents
 
