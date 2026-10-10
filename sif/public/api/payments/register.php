@@ -70,6 +70,35 @@ try {
         throw SifException::forbidden('Payment registration role is not authorized');
     }
 
+    // UC-002 only accepts direct manual charge registrations. Other economic
+    // operations must use their dedicated authenticated reconciliation flows.
+    $method = strtoupper(trim((string) ($payload['method'] ?? '')));
+    $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
+    $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+    if ($method === 'REDSYS' || in_array($channel, ['TPV', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
+        throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
+    }
+    if ($method === 'COMPENSACIO' || ($movement !== '' && $movement !== 'CHARGE')) {
+        throw SifException::conflict('Non-charge economic movements require their dedicated flow');
+    }
+    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+        if (!is_array($allocation)) {
+            continue;
+        }
+        $type = strtoupper(trim((string) ($allocation['allocation_type'] ?? '')));
+        if (in_array($type, ['CREDIT_COMPENSATION', 'CLAIM_PAYMENT'], true)) {
+            throw SifException::conflict('Compensations and claim payments require their dedicated flow');
+        }
+    }
+    if ($channel === 'INTRANET' && $method === 'TRANSFERENCIA'
+        && trim((string) ($payload['bank'] ?? '')) === '') {
+        throw SifException::validation('Intranet transfer payments require bank metadata');
+    }
+    if ($channel === 'INTRANET' && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+        && trim((string) ($payload['reference'] ?? '')) === '') {
+        throw SifException::validation('Intranet manual payments require a stable external reference');
+    }
+
     $transactions = new TransactionRunner($db);
     $service = new PaymentService(
         $transactions,
