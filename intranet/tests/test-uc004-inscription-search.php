@@ -50,7 +50,7 @@ foreach ([
     "require_once \$root . '/Intranet.php'",
     "require_once \$root . '/Date.php'",
     'SifUc004InscriptionSearchHtml::render($rows)',
-    "$stmt->bind_param('s', $dni)",
+    '$stmt->bind_param(\'s\', $dni)',
     'FROM inscripcions AS i',
     'INNER JOIN curs AS c',
     'FACTURA_RELACIONADA IS NULL',
