@@ -84,6 +84,40 @@ final class UsocEntityInvoiceServiceTest
         Assert::same('ENTITY_INVOICED', $case['STATUS']);
     }
 
+    public function testEntityInvoiceRetryPreservesPartialPaymentState(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new UsocEntityLegacySpyPdo([
+            $this->inscriptionRow(),
+            $this->courseRow(),
+            $this->inscriptionRow(),
+            $this->courseRow(),
+        ]);
+        $service = $this->service($sifDb);
+        $studentInvoice = $this->seedStudentInvoice($sifDb);
+        $input = $this->entityInput();
+        $input['student_invoice_uuid'] = $studentInvoice['uuid_factura'];
+
+        $issued = $service->issueEntityFromExplicitInput($sifDb, $legacyDb, $input);
+        $sifDb->prepare(
+            "UPDATE usoc_financing_case SET ENTITY_PAYMENT_STATUS = 'PARTIAL',
+             STATUS = 'ENTITY_PARTIAL' WHERE ID_INSC = 880 AND IDPAG = 980"
+        )->execute();
+
+        $retry = $service->issueEntityFromExplicitInput($sifDb, $legacyDb, $input);
+
+        Assert::same(true, $retry['idempotency_reused']);
+        Assert::same($issued['uuid_factura'], $retry['uuid_factura']);
+        $case = $sifDb->query(
+            'SELECT UUID_ENTITY_INVOICE, ENTITY_PAYMENT_STATUS, STATUS
+             FROM usoc_financing_case WHERE ID_INSC = 880 AND IDPAG = 980'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($issued['uuid_factura'], $case['UUID_ENTITY_INVOICE']);
+        Assert::same('PARTIAL', $case['ENTITY_PAYMENT_STATUS']);
+        Assert::same('ENTITY_PARTIAL', $case['STATUS']);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM usoc_financing_case')->fetchColumn());
+    }
+
     public function testRejectsSameIdempotencyKeyWithDifferentEntityAmount(): void
     {
         $sifDb = TestDatabase::fresh();

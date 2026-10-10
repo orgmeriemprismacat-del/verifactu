@@ -112,6 +112,11 @@ final class UsocFinancingCaseRepository
             throw SifException::conflict('USOC financing case already references another entity invoice');
         }
 
+        // An idempotent retry must not overwrite PARTIAL, PAID or review state.
+        if ($currentEntityUuid !== '' && $currentEntityUuid === $entityInvoiceUuid) {
+            return $existing;
+        }
+
         $stmt = $db->prepare(
             'UPDATE usoc_financing_case
              SET UUID_ENTITY_INVOICE = ?,
