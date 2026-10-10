@@ -425,6 +425,96 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same(false, str_contains($pdf->html, 'Tipus IVA:'));
     }
 
+
+    public function testSubstitutionCanRectifyEarlierNegativeRectification(): void
+    {
+        // AEAT example: a previous R4 of -1,000/-210 was wrong; correct
+        // replacement values are -800/-168 (delta +200/+42).
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return '%PDF-1.4 synthetic';
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+
+        $snapshot = $this->withFrozenAeat([
+            'invoice' => [
+                'type' => 'R4',
+                'num_visible' => 'R2026/000033',
+                'issued_at' => '2026-10-10 11:00:00',
+            ],
+            'payload' => [
+                'type' => 'R4',
+                'billing' => ['name' => 'Client', 'nif' => '12345678Z'],
+                'totals' => [
+                    'total' => '-968.00',
+                    'taxable_base' => '-800.00',
+                    'iva_import' => '-168.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                ],
+                'lines' => [[
+                    'concept' => 'Rectificació de rectificativa',
+                    'quantity' => '1',
+                    'unit_price' => '-800.00',
+                    'total' => '-968.00',
+                    'taxable_base' => '-800.00',
+                    'iva_import' => '-168.00',
+                    'iva_regim' => 'GENERAL',
+                    'iva_pct' => '21.00',
+                ]],
+                'rectification' => [
+                    'mode' => 'SUBSTITUCIO',
+                    'reason' => 'ERROR_IMPORT',
+                    'original_invoice_uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    'original_invoice_number' => 'R2026/000001',
+                    'invoices' => [[
+                        'number' => 'R2026/000001',
+                        'issue_date' => '01-10-2026',
+                    ]],
+                    'original_amounts' => [
+                        'taxable_base' => '-1000.00',
+                        'iva_import' => '-210.00',
+                    ],
+                ],
+                'aeat' => ['record' => [
+                    'TipoFactura' => 'R4',
+                    'TipoRectificativa' => 'S',
+                    'FacturasRectificadas' => [
+                        'IDFacturaRectificada' => [
+                            ['NumSerieFactura' => 'R2026/000001'],
+                        ],
+                    ],
+                    'ImporteRectificacion' => [
+                        'BaseRectificada' => '-1000.00',
+                        'CuotaRectificada' => '-210.00',
+                    ],
+                ]],
+            ],
+        ]);
+
+        $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('Per substitució (S)', $pdf->html);
+        Assert::stringContainsString('Base rectificada:</strong> -1000.00', $pdf->html);
+        Assert::stringContainsString('Variació de base:</strong> 200.00', $pdf->html);
+        Assert::stringContainsString('Variació de quota IVA:</strong> 42.00', $pdf->html);
+    }
+
     private function withFrozenAeat(array $snapshot): array
     {
         $invoice = $snapshot['invoice'];
