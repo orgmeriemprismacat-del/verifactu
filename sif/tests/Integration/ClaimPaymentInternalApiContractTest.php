@@ -57,7 +57,12 @@ final class ClaimPaymentInternalApiContractTest
             'DebtClaimLifecycleService',
             $api
         );
-        Assert::stringContainsString("'verified_existing_receipt' =>", $api);
+        // A browser-supplied field must never enable historical replay:
+        // trusted evidence is the *third argument* from the receipt result.
+        if (str_contains($api, "'verified_existing_receipt' =>")) {
+            Assert::fail('UC-012 must not place verified receipt flag inside payload');
+        }
+        Assert::stringContainsString("resolveAfterPayment(", $api);
         Assert::stringContainsString("(\$result['idempotency_reused'] ?? null) === true", $api);
         Assert::stringContainsString("(\$result['reconciled_existing'] ?? null) === true", $api);
         Assert::stringContainsString('resolveExisting(', $api);
