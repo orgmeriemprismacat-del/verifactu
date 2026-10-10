@@ -16,7 +16,9 @@ final class AeatReleaseGate
         private string $runtimeEnvironment,
         private bool $productionEnabled,
         private string $releaseId,
-        private string $gateFile
+        private string $gateFile,
+        // Optional filesystem root for isolated layout tests; defaults to deployed SIF root.
+        private ?string $runtimeRoot = null
     ) {}
 
     public static function fromConfig(array $config, string $runtimeEnvironment): self
@@ -60,12 +62,12 @@ final class AeatReleaseGate
         }
 
         $realGate = realpath($this->gateFile);
-        $sifRoot = realpath(dirname(__DIR__, 2));
-        if ($realGate !== false && $sifRoot !== false) {
-            $normalGate = strtolower(str_replace('\\', '/', $realGate));
-            $normalRoot = rtrim(strtolower(str_replace('\\', '/', $sifRoot)), '/') . '/';
-            $checks['release_gate_file_outside_sif'] = !str_starts_with($normalGate, $normalRoot);
-        }
+        // Keep the existing diagnostic key for backward compatibility, but
+        // align its policy with certificate/evidence storage: a private/ folder
+        // in a flat PAY tree is safe when outside public/ and any Git checkout.
+        // A nested PAY deployment may instead use the parent's private/.
+        $checks['release_gate_file_outside_sif'] = $realGate !== false
+            && PrivateRuntimePathPolicy::allows($realGate, $this->runtimeRoot);
         if (!$checks['release_gate_file_outside_sif']) {
             return $checks;
         }
