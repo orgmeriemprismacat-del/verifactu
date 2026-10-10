@@ -9145,7 +9145,7 @@ class Intranet
 			$transactionStarted = true;
 
 			if ( $stmt=$conWeb->prepare(
-				"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBS,
+				"SELECT A_PAGAR, PAGAMENT, `INSC CURS`, OBSERVACIONS,
 				        pag_observacions
 				 FROM inscripcions
 				 WHERE ID = ?
@@ -9333,7 +9333,7 @@ class Intranet
 			}
 
 			if ( $stmt=$conWeb->prepare(
-				"SELECT ANY, MES, CURS, DNI, OBS, INSCRIT FROM inscripcions WHERE ID = ? LIMIT 1"
+				"SELECT `ANY`, `MES`, CURS, DNI, OBSERVACIONS, `INSC CURS` FROM inscripcions WHERE ID = ? LIMIT 1"
 			) ) {
 				$stmt->bind_param("i", $targetEnrollmentId);
 				$stmt->execute();
@@ -9354,7 +9354,7 @@ class Intranet
 			if ( $targetEnrollmentId === $idInsc
 				|| strpos((string) $targetObs, $eventMarker) === false
 				|| strtoupper(trim((string) $targetDni)) !== strtoupper(trim((string) $dni))
-				|| !in_array(strtoupper(trim((string) $targetInscrit)), array('0',''))
+				|| trim((string) $targetInscrit) !== '0'
 			) {
 				throw new Exception('La projecció destí no correspon a l\'event SIF o ja no és inactiva', 409);
 			}
