@@ -128,6 +128,24 @@ La branca `fix/uc006-refund-provenance-source-invoice-2026-10-10` corregeix un *
 
 **Garantia acotada:** és una barrera **per factura**, no encara un contracte de titular bancari/finançador; si una mateixa factura rep diners de tercers, cal prova independent. Transferències A→B→C, crèdits i compensacions necessiten els seus contractes d'autorització, i poden quedar en revisió amb aquest filtre fail-closed. Les proves noves estan escrites però requereixen execució en `sif_test` i regressió transversal, sense deploy.
 
+## 6.3. Protecció executable addicional en el productor #217: PR #550
+
+La [PR #550](https://github.com/orgmeriemprismacat-del/verifactu/pull/550) és una branca apilada sobre #217, **no una segona implementació del ledger**. Corregeix `EnrollmentFundMovementRepository::ensureSingleConsumerProvenance()` dins de la ruta d'escriptura, amb `FOR UPDATE`: els `REFUND_EXIT` només poden consumir directament `EXTERNAL_ALLOCATION` o `COMPENSATION_ALLOCATION` d'aquell **mateix UUID_FACTURA**. També valida les arestes existents en reintents i falla tancat quan l'UUID de factura del refund falta.
+
+Proves afegides al runner UC-006 MySQL:
+1. Inscripció 880 amb dues factures i dos cobraments (75 € ALUMNE, 25 € ENTITAT): refund de 10 € ENTITAT ha de seleccionar el lot de la factura de l'entitat, **no** el primer lot del ledger que pertany a l'alumne.
+2. Inscripció 880 amb els mateixos fons: refund de 30 € ENTITAT (només 25 € de fons d'entitat) ha de fallar, fent rollback de `payment_transaction`, `REFUND_EXIT` i provenance. El total agregat 100 € d'`ID_INSC` **no autoritza** a consumir 5 € d'alumne.
+
+Aquesta protecció **encara no és una garantia completa**: `UUID_FACTURA` identifica l'origen facturat però no prova qui era el titular real de la transferència/Redsys; els fons provinents de `INTERNAL_TRANSFER` poden tenir altres factures d'origen, de manera que les transferències A→B→C requeriran verificació d'autorització i titularitat de tot el camí; el servei UC-013 actual tampoc passa `source_enrollment_id` al refund i per tant no queda cobert directament per aquest guard fins a la integració. `#550` continua DRAFT/NO-GO mentre no s'executin les proves i no es reconciliï #217 amb main.
+
+## 6.4. Una entrada física no pot finançar dues disponibilitats
+
+Una compra de regal fa `COMPENSATION_ALLOCATION` al bescanviar amb el mateix `UUID_PAYMENT` del `CHARGE` original. Si aquell CHARGE de 100 € apareix simultàniament com a `EXTERNAL_ALLOCATION` de 100 € a un curs i com a `COMPENSATION_ALLOCATION` de regal per 100 €, la BD podria mostrar **200 € de disponibilitat amb 100 € realment cobrats**.
+
+`MoneyTrailCoveragePolicy` marca `ORIGIN_CHARGE_DOUBLE_ALLOCATED_TO_GIFT_AND_ENROLLMENT`; la consulta global del diagnòstic examina `CHARGE` i les assignacions de curs/regal per `UUID_PAYMENT`, inclosos pagaments fora de la mostra dels darrers 100. Si la suma supera el cobrament físic, `ok=false`. Les proves pures de la PR #533 inclouen aquest cas.
+
+**NO-GO encara:** falten autorització efectiva del titular, comprovació externa del CHARGE real, refund extern i prova MySQL del codi desplegat.
+
 ## 7. Criteri de no pèrdua de diners
 
 No donar mai per vàlida una baixa, canvi o devolució només perquè les seves quantitats **quadren entre taules del SIF**: un ingrés real no registrat al SIF no surt a cap query interna. La conciliació amb els proveïdors és independent i obligatòria. Registrar les diferències com incidències/revisions fins a resoldre-les.
