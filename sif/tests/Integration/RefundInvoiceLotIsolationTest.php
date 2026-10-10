@@ -74,6 +74,55 @@ final class RefundInvoiceLotIsolationTest
         )->fetchColumn());
     }
 
+    public function testRefundAboveEntityMoneyRollsBackEvenIfStudentHasEnough(): void
+    {
+        $db = TestDatabase::fresh();
+        $allocator = new CourseEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+
+        $this->paidInvoice($db, $allocator, 'STUDENT-OVER', '75.00');
+        $entity = $this->paidInvoice($db, $allocator, 'ENTITY-OVER', '25.00');
+
+        $refunds = new ManualRefundService(
+            new ManualPaymentInvoiceRepository(),
+            new ManualRefundPayloadBuilder(),
+            RegisterPaymentTest::paymentServiceFor($db)
+        );
+
+        // Entity has only 25.00, although aggregate ID_INSC=880
+        // appears to hold 100.00. An attempt at 30.00 must not borrow
+        // the student's 75.00 and must roll back the pending REFUND.
+        Assert::throws(
+            \Prisma\Sif\Exception\SifException::class,
+            function () use ($refunds, $db, $entity): void {
+                $refunds->registerByUuid(
+                    $db,
+                    (string) $entity['uuid_factura'],
+                    [
+                        'idempotency_key' => 'UC006|REFUND|USOC|ENTITY|OVER',
+                        'amount' => '30.00',
+                        'movement_date' => '2026-10-11 00:01:00',
+                        'reference' => 'USOC-ENTITY-REFUND-TOO-MUCH',
+                        'source_enrollment_id' => 880,
+                        'correlation_id' => 'UC013|PAYER:ENTITY|INSC:880|OVER',
+                    ]
+                );
+            },
+            409
+        );
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='REFUND'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='REFUND_EXIT'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM enrollment_fund_movement_provenance"
+        )->fetchColumn());
+    }
+
     private function paidInvoice(
         \PDO $db,
         CourseEnrollmentFundAllocationService $allocator,
