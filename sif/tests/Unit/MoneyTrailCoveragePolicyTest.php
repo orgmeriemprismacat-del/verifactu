@@ -27,14 +27,14 @@ final class MoneyTrailCoveragePolicyTest
         $result = $this->inspect('REFUND', '75.00',
             [['IMPORT_ASSIGNAT' => '75.00']], []);
         Assert::same('REVIEW_REQUIRED', $result['classification']);
-        Assert::same(['REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT'], $result['issues']);
+        Assert::same(['REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT', 'INVOICE_FUND_ALLOCATION_MISMATCH'], $result['issues']);
     }
 
     public function testPaidCompanyInvoiceWithoutEnrollmentLedgerIsVisibleGap(): void
     {
         $result = $this->inspect('CHARGE', '120.00',
             [['IMPORT_ASSIGNAT' => '120.00']], []);
-        Assert::same(['CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION'], $result['issues']);
+        Assert::same(['CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION', 'INVOICE_FUND_ALLOCATION_MISMATCH'], $result['issues']);
     }
 
     public function testChargeMismatchInPaymentAllocationIsIndependentlyFlagged(): void
@@ -42,7 +42,7 @@ final class MoneyTrailCoveragePolicyTest
         $result = $this->inspect('CHARGE', '120.00',
             [['IMPORT_ASSIGNAT' => '90.00']],
             [['MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '120.00']]);
-        Assert::same(['PAYMENT_ALLOCATION_MISMATCH'], $result['issues']);
+        Assert::same(['PAYMENT_ALLOCATION_MISMATCH', 'INVOICE_FUND_ALLOCATION_MISMATCH'], $result['issues']);
     }
 
     public function testCreditCompensationIsNotCountedAsNewBankMoney(): void
@@ -64,7 +64,55 @@ final class MoneyTrailCoveragePolicyTest
             'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
             'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT',
             'PAYMENT_NOT_CONFIRMED_IN_SIF',
+            'INVOICE_FUND_ALLOCATION_MISMATCH',
         ], $result['issues']);
+    }
+
+    public function testSameTotalButFundAttributedToWrongUsocPayerInvoice(): void
+    {
+        $result = $this->inspect('CHARGE', '75.00',
+            [['UUID_FACTURA' => 'invoice-student', 'IMPORT_ASSIGNAT' => '75.00']],
+            [[
+                'UUID_FACTURA' => 'invoice-entity',
+                'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+                'IMPORT' => '75.00',
+            ]]
+        );
+        Assert::same('75.00', $result['attributed_to_enrollment_ledger']);
+        Assert::same([
+            'FUND_REFERENCES_OTHER_INVOICE',
+            'INVOICE_FUND_ALLOCATION_MISMATCH',
+        ], $result['issues']);
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+    }
+
+    public function testRefundWithoutInvoiceLinkCannotBeDeclaredFullyTraceable(): void
+    {
+        $result = $this->inspect('REFUND', '10.00',
+            [['IMPORT_ASSIGNAT' => '10.00']],
+            [[
+                'UUID_FACTURA' => '',
+                'MOVEMENT_TYPE' => 'REFUND_EXIT',
+                'IMPORT' => '10.00',
+            ]]
+        );
+        Assert::same([
+            'FUND_MOVEMENT_WITHOUT_INVOICE_CONTEXT',
+            'INVOICE_FUND_ALLOCATION_MISMATCH',
+        ], $result['issues']);
+    }
+
+    public function testRefundWithNoSourceEnrollmentEvenWhenAmountsMatch(): void
+    {
+        $result = $this->inspect('REFUND', '25.00',
+            [['IMPORT_ASSIGNAT' => '25.00']],
+            [[
+                'ID_INSC_ORIGEN' => 0,
+                'MOVEMENT_TYPE' => 'REFUND_EXIT',
+                'IMPORT' => '25.00',
+            ]]
+        );
+        Assert::same(['REFUND_WITHOUT_SOURCE_ENROLLMENT'], $result['issues']);
     }
 
     public function testMoneyWithThreeDecimalsCannotBeRoundedAway(): void
@@ -82,11 +130,19 @@ final class MoneyTrailCoveragePolicyTest
         string $status = 'CONFIRMED'
     ): array {
         foreach ($allocations as &$allocation) {
-            $allocation['UUID_PAYMENT'] = 'payment-test';
+            $allocation['UUID_PAYMENT'] = $allocation['UUID_PAYMENT'] ?? 'payment-test';
+            $allocation['UUID_FACTURA'] = $allocation['UUID_FACTURA'] ?? 'invoice-test';
         }
         unset($allocation);
         foreach ($movements as &$movement) {
-            $movement['UUID_PAYMENT'] = 'payment-test';
+            $movement['UUID_PAYMENT'] = $movement['UUID_PAYMENT'] ?? 'payment-test';
+            $movement['UUID_FACTURA'] = $movement['UUID_FACTURA'] ?? 'invoice-test';
+            $kind = $movement['MOVEMENT_TYPE'] ?? '';
+            if ($kind === 'REFUND_EXIT') {
+                $movement['ID_INSC_ORIGEN'] = $movement['ID_INSC_ORIGEN'] ?? 880;
+            } else {
+                $movement['ID_INSC_DESTI'] = $movement['ID_INSC_DESTI'] ?? 880;
+            }
         }
         unset($movement);
         return (new MoneyTrailCoveragePolicy())->inspect([
