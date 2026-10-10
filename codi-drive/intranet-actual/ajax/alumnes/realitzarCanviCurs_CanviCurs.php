@@ -644,7 +644,49 @@ try {
     $status = strtoupper((string) ($confirmed['status'] ?? ''));
 
     if ($status === 'COMPLETED') {
-        echo 'OK|SIF_EVENT:' . $uuidEvent . '|IDEMPOTENT_REUSE';
+        $economicCommitted = true;
+        $confirmedSourceId = (int) ($confirmed['source_enrollment_id'] ?? 0);
+        $confirmedTargetId = (int) ($confirmed['target_enrollment_id'] ?? 0);
+        if ($uuidEvent === ''
+            || $confirmedSourceId !== $idInsc
+            || $confirmedTargetId <= 0
+            || $confirmedTargetId === $idInsc
+        ) {
+            http_response_code(409);
+            throw new RuntimeException(
+                'Error: la confirmació SIF finalitzada no concorda amb la matrícula origen i destí. '
+                . 'Requereix reconciliació manual. Event: ' . $uuidEvent,
+                409
+            );
+        }
+        $completedLock = acquireLegacyCourseChangeProjectionLock(
+            $uuidEvent
+        );
+        try {
+            $completedProjection = findLegacyCourseChangeTargetByEvent(
+                $uuidEvent
+            );
+            if ($completedProjection === null
+                || (int) $completedProjection['id'] !== $confirmedTargetId
+                || !$completedProjection['completed']
+            ) {
+                http_response_code(409);
+                throw new RuntimeException(
+                    'Error: el SIF està completat però no consta una matrícula destí '
+                    . 'amb marca de finalització corresponent. '
+                    . 'Requereix reconciliació manual. Event: ' . $uuidEvent,
+                    409
+                );
+            }
+        } finally {
+            releaseLegacyCourseChangeProjectionLock(
+                $completedLock,
+                $uuidEvent
+            );
+        }
+        echo 'OK|SIF_EVENT:' . $uuidEvent
+            . '|TARGET_INSC:' . $confirmedTargetId
+            . '|IDEMPOTENT_REUSE';
         return;
     }
 
@@ -977,7 +1019,11 @@ try {
                                 ? $targetEnrollmentId
                                 : null,
                         'uuid_event' => $uuidEvent,
-                        'event_status' => 'ACADEMIC_PENDING',
+                        'event_status' => in_array(
+                            $status,
+                            ['ACADEMIC_PENDING', 'COMPLETED'],
+                            true
+                        ) ? $status : 'ACADEMIC_PENDING',
                         'error_class' => get_class($e),
                         'error_code' => (int) $e->getCode(),
                     ],
