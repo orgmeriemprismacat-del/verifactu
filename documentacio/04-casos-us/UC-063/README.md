@@ -13,6 +13,7 @@ Aquest directori conté la documentació vigent d'auditoria contrastada estàtic
 7. [07 · Evidència validada de 11/11 proves PHP simulades sobre el SHA actual](07-evidencia-runner-11-tests-2026-10-09.md)
 8. [08 · Runner MySQL focalitzat, doble guard i evidència de refusos](08-runner-mysql-guardat-2026-10-09.md)
 9. [09 · CI específica PHP 8.2/8.4, MySQL efímer i asserts 409 sense falsos positius](09-ci-dedicada-i-falsos-positius-2026-10-10.md)
+10. [10 · Regles DS_ORDER per canal: CURS vs PACK i prova transversal](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md)
 
 **Revisions pendents abans d'entrega:** fer probes de concurrència MySQL i E2E per canal; confirmar identitats/autorització de les pantalles; reconciliar #227, #240, #211, #267 i verificar paritat preproducció/producció. **Aquesta afirmació s'aplica únicament a PR #286**: no va modificar codi. **PR #293 sí modifica** `sif/src/Service/RedsysPaymentIntentService.php` i fitxers de proves a `sif/tests/`; no toca `original/`, `codi-drive/` ni els adaptadors `web/`. Les modificacions continuen en branca, sense merge ni desplegament acreditat.
 
@@ -43,3 +44,7 @@ A la mateixa PR s'ha afegit `sif/tests/run-uc063-mysql-races.php`, que apunta al
 El workflow [UC-063 offline idempotency regression](../../../.github/workflows/uc063-offline-idempotency.yml) incorpora dos jobs **sense MySQL** (PHP 8.2 i 8.4, lint i 11 proves PDO simulades) i un job **MySQL 8.4 en contenidor efímer**, aïllat i restringit a `sif_test`, per executar els 6 tests de reús/cursa/col·lació. Els asserts dels tests d'integració ja exigeixen el **missatge específic DS_ORDER** en conflictes 409. Els jobs apareixen fallits a GitHub sense passos/logs accessibles: això **no constitueix execució acreditada** de les proves MySQL. Vegeu [09 · evidència i gates](09-ci-dedicada-i-falsos-positius-2026-10-10.md).
 
 **Decisió sense canvis:** PR #293 DRAFT / NO-GO per merge i deploy fins a CI diagnosticada i integració real verificable.
+
+## Revisió de compatibilitat CURS/PACK — 10/10/2026
+
+La política de `DS_ORDER` de la UC-063 **no és la mateixa als wrappers CURS i PACK**. CURS rebutja una comanda explícita diferent si l'operació ja està vinculada, mentre que PACK reutilitza el **DS_ORDER canònic** quan el checkout genera un altre número. La prova existent `testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder` confirma aquest comportament. S'ha afegit com a **setena prova** al runner MySQL dirigit, sense modificar els serveis PACK/CURS. [Fitxa 10](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md). **Set proves MySQL pendents d'executar. PR DRAFT / NO-GO.**
