@@ -32,6 +32,27 @@ final class ManualRectificationPayloadBuilder
         $sourceId = (int) ($invoice['ID'] ?? 0);
         $billing = $this->billing($invoice, $input, $mode);
 
+        $hasNormalizedLines = array_key_exists('fiscal_lines', $input);
+        if ($hasNormalizedLines && (
+            !is_array($input['fiscal'] ?? null)
+            || $originalAeat === null
+            || $this->optionalString($input, ['reference', 'referencia']) === null
+            || $this->optionalString($input, ['type', 'tipus_factura']) === null
+        )) {
+            throw SifException::validation(
+                'Explicit fiscal_lines require fiscal totals, immutable original AEAT alta, type and unique reference'
+            );
+        }
+
+        if ($hasNormalizedLines) {
+            $sourceType = strtoupper(trim((string) ($originalAeat['record']['TipoFactura'] ?? '')));
+            if ($sourceType !== 'F1') {
+                throw SifException::validation(
+                    'Normalized fiscal_lines are only supported for a verified F1 original'
+                );
+            }
+        }
+
         $taxInput = $input;
         $taxInput['iva_regim'] = $totals['iva_regim'];
         $taxInput['iva_pct'] = $totals['iva_pct'];
@@ -40,7 +61,13 @@ final class ManualRectificationPayloadBuilder
         if (array_key_exists('exemption_reason', $totals)) {
             $taxInput['exemption_reason'] = $totals['exemption_reason'];
         }
-        $tax = $this->taxData($invoice, $taxInput, $amount, $originalAeat);
+        $tax = $hasNormalizedLines ? null
+            : $this->taxData($invoice, $taxInput, $amount, $originalAeat);
+        $normalizedLines = $hasNormalizedLines
+            ? (new NormalizedRectificationLinesBuilder())->build(
+                $input['fiscal_lines'], $totals, $sourceId, $input['fiscal']
+            )
+            : null;
 
         $payload = [
             'idempotency_key' => $this->idempotencyKey($numVisible, $mode, $reason, $amount, $input),
@@ -59,7 +86,7 @@ final class ManualRectificationPayloadBuilder
             ),
             'billing' => $billing,
             'totals' => $totals,
-            'lines' => [[
+            'lines' => $normalizedLines ?? [[
                 'concept' => $this->optionalString(
                     $input,
                     ['concept', 'concepte'],
@@ -95,14 +122,16 @@ final class ManualRectificationPayloadBuilder
             ]],
         ];
 
-        if (($totals['exemption_reason'] ?? null) !== null) {
-            $payload['totals']['exemption_reason'] = $totals['exemption_reason'];
-            $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
-        }
+        if ($normalizedLines === null) {
+            if (($totals['exemption_reason'] ?? null) !== null) {
+                $payload['totals']['exemption_reason'] = $totals['exemption_reason'];
+                $payload['lines'][0]['exemption_reason'] = $totals['exemption_reason'];
+            }
 
-        foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
-            if ($tax[$field] !== null) {
-                $payload['lines'][0][$field] = $tax[$field];
+            foreach (['tax_code', 'tax_regime_key', 'tax_qualification'] as $field) {
+                if ($tax[$field] !== null) {
+                    $payload['lines'][0][$field] = $tax[$field];
+                }
             }
         }
 
@@ -138,6 +167,21 @@ final class ManualRectificationPayloadBuilder
                     'original invoice issue date'
                 ),
             ];
+        }
+
+        // An AEAT alta snapshot must describe exactly the SIF invoice being rectified.
+        // Mixing the immutable record of another invoice corrupts FacturasRectificadas.
+        if (is_array($record)) {
+            $invoiceNumber = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
+            $invoiceDate = $this->requiredString($invoice, ['DATA_EMISSIO'], 'original invoice issue date');
+            try {
+                $expectedDate = (new \DateTimeImmutable($invoiceDate))->format('d-m-Y');
+            } catch (\Throwable) {
+                throw SifException::validation('Original SIF invoice issue date is invalid');
+            }
+            if ($original['number'] !== $invoiceNumber || $original['issue_date'] !== $expectedDate) {
+                throw SifException::validation('Immutable original AEAT identity does not match SIF invoice');
+            }
         }
 
         $snapshot = [
@@ -187,18 +231,23 @@ final class ManualRectificationPayloadBuilder
     {
         $details = $this->originalDetails($originalRecord);
 
-        $base = $this->moneyOrNull($invoice['BASE_IMPOSABLE'] ?? null);
-        if ($base === null) {
-            $base = $this->sumOriginalField($details, 'BaseImponibleOimporteNoSujeto');
+        // The immutable AEAT alta is authoritative: never let mutable invoice columns
+        // silently override the BaseRectificada/CuotaRectificada reported to AEAT.
+        if ($details === []) {
+            throw SifException::validation('Original AEAT tax breakdown is missing');
         }
-
-        $quota = $this->moneyOrNull($invoice['IVA_IMPORT'] ?? null);
-        if ($quota === null) {
-            $quota = $this->sumOriginalField($details, 'CuotaRepercutida');
-        }
-
+        $base = $this->sumOriginalField($details, 'BaseImponibleOimporteNoSujeto', false);
+        $quota = $this->sumOriginalField($details, 'CuotaRepercutida');
         if ($base === null || $quota === null) {
-            throw SifException::validation('Original rectified base and tax quota are required');
+            throw SifException::validation('Original AEAT rectified base and tax quota are required');
+        }
+        foreach (['BASE_IMPOSABLE' => $base, 'IVA_IMPORT' => $quota] as $column => $officialValue) {
+            $storedValue = $this->moneyOrNull($invoice[$column] ?? null);
+            if ($storedValue !== null && $storedValue !== $officialValue) {
+                throw SifException::validation(
+                    'Original SIF fiscal amount does not match immutable AEAT alta: ' . $column
+                );
+            }
         }
 
         $result = [
