@@ -22,7 +22,8 @@ final class RectificationCommandService
         private string $sourceEnvironment,
         private ?AeatRectificationMapper $aeatMapper = null,
         private ?DocumentJobRepository $documentJobs = null,
-        private string $documentGeneratorVersion = 'invoice-documents-v1'
+        private string $documentGeneratorVersion = 'invoice-documents-v1',
+        private bool $requireSourceFingerprint = false
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
         if ($this->sourceEnvironment === '') {
@@ -121,6 +122,43 @@ final class RectificationCommandService
                 ): void {
                     $lockedInput = $normalizedInput;
                     $lockedInput['type'] = $prepared['classification']['invoice_type'];
+
+                    // UC-074 approval and the original invoice must still refer
+                    // to the same immutable fiscal evidence INSIDE the issue transaction.
+                    $approvedSourceFingerprint = strtolower(trim((string) (
+                        $prepared['classification']['source_fingerprint'] ?? ''
+                    )));
+                    if ($this->requireSourceFingerprint || $approvedSourceFingerprint !== '') {
+                        if (preg_match('/^[a-f0-9]{64}$/D', $approvedSourceFingerprint) !== 1) {
+                            throw SifException::conflict(
+                                'UC-074 approval lacks a valid original source fingerprint'
+                            );
+                        }
+
+                        $lockedFiscalRecord = $this->invoices->findLatestFiscalRecordByUuid(
+                            $db,
+                            (string) $lockedOriginal['UUID_FACTURA'],
+                            true
+                        );
+                        if ($lockedFiscalRecord === null) {
+                            throw SifException::conflict(
+                                'Original fiscal record is unavailable at rectification commit'
+                            );
+                        }
+
+                        (new FiscalCorrectionSourceGuard())->assertUsable(
+                            $lockedOriginal,
+                            $lockedFiscalRecord
+                        );
+                        $actualSourceFingerprint = (new FiscalCorrectionSourceFingerprint())
+                            ->calculate($lockedOriginal, $lockedFiscalRecord);
+                        if (!hash_equals($approvedSourceFingerprint, $actualSourceFingerprint)) {
+                            throw SifException::conflict(
+                                'UC-074 approved original fiscal source changed before commit'
+                            );
+                        }
+                    }
+
                     $lockedOriginalAeat = $this->originalAeatSnapshot(
                         $db,
                         $lockedOriginal,
