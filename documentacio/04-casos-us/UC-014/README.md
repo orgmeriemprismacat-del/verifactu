@@ -59,3 +59,8 @@
 **PENDENT:** P1 #227, UC-063 #293, proves, acceptació operativa i validació de les còpies abans de portar els fitxers a `web/`.
 
 Llegiu [UML i estats](./02-uml-actual-final.md) i [traçabilitat, fitxers i proves](./03-tracabilitat-proves-i-decisions.md). Històrics: `documentacio-pendent-validacio/06-fitxes-funcionals/uc-014.md` i `documentacio-pendent-validacio/07-uml-integrat/uc-014-*`.
+
+
+## 6. Actualització de dependència compartida — 10/10/2026
+
+El fencing de cua i el resultat terminal de CURS també s'han reconciliat a la **PR #340 UC-003** (draft, unitats PHP 7/7 PASS, 18 proves MySQL no executades); és la **candidata preferent** i substitueix la necessitat de copiar aquest bloc des de la PR #227. El contracte CURS (incloent factura UC-004 prèvia, `EXTERNAL_ALLOCATION`, worker obsolet i regressions multiproducte) està detallat a [04 · Contracte worker i gates](./04-contracte-worker-redsys-i-gates-2026-10-10.md). Aquesta addenda **no certifica la integració ni modifica l'estat NO-GO**.

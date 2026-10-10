@@ -1,12 +1,18 @@
 <?php
+/** A caller must never blindly retry a mutation after these outcomes. */
+final class Uc108AtomicOutcomeException extends RuntimeException
+{
+    public function __construct(public readonly string $outcome, Throwable $cause)
+    {
+        parent::__construct('UC-108 ' . $outcome, 0, $cause);
+    }
+}
+
 /**
- * UC-108: serialized transaction boundary for a single course + document.
- * A caller must supply an already connected ConnexioBBDDSTMT-compatible object.
- * No schema is assumed, and this class NEVER sends mail or issues invoices.
- *
- * The transaction callback MUST check for an existing registration before insert
- * and write any required outbox record before returning. Other writers must
- * obey the same lock, or the database must enforce uniqueness.
+ * UC-108 lock + transaction boundary. Caller owns the live DB connection.
+ * The callback owns the SQL (including duplicate check and durable outbox).
+ * No SMTP, Moodle, or HTTP side effects inside the callback.
+ * Without real DDL and cooperating writers, this does NOT prove uniqueness.
  */
 final class Uc108AtomicEnrollment
 {
@@ -18,24 +24,13 @@ final class Uc108AtomicEnrollment
         if ($courseCode === '' || !in_array($documentType, ['NIF/NIE', 'Altres'], true) || $document === '') {
             throw new InvalidArgumentException('Invalid UC-108 enrollment identity');
         }
-
         if ($documentType === 'NIF/NIE') {
             $document = strtoupper(preg_replace('/[\s.\-]+/', '', $document));
         }
-        // A digest prevents document numbers and course identifiers leaking via
-        // performance_schema or diagnostic reports containing named lock keys.
         $digest = hash('sha256', json_encode([$courseCode, $documentType, $document], JSON_THROW_ON_ERROR));
-        return 'UC108:' . substr($digest, 0, 58); // MySQL GET_LOCK max 64 characters
+        return 'UC108:' . substr($digest, 0, 58);
     }
 
-    /**
-     * Caller owns connect/disconnect. Callback owns ALL SQL within the transaction.
-     * Do not perform SMTP, Moodle calls, or HTTP requests inside callback.
-     *
-     * Required DB interface: reserveNamedLock, beginTransaction,
-     * commitTransaction, rollbackTransaction, releaseNamedLock.
-     * @return mixed Callback result, only after transaction commit succeeds.
-     */
     public static function run(
         object $db,
         string $courseCode,
@@ -50,30 +45,67 @@ final class Uc108AtomicEnrollment
         $key = self::lockName($courseCode, $documentType, $document);
         $locked = false;
         $transactionOpen = false;
+        $commitAttempted = false;
+        $committed = false;
+        $result = null;
+        $failure = null;
+
         try {
-            $db->reserveNamedLock($key, $timeoutSeconds);
+            if ($db->reserveNamedLock($key, $timeoutSeconds) === false) {
+                throw new RuntimeException('UC-108 lock unavailable');
+            }
             $locked = true;
-            $db->beginTransaction();
+            if ($db->beginTransaction() === false) {
+                throw new RuntimeException('UC-108 transaction unavailable');
+            }
             $transactionOpen = true;
-
             $result = $callback($db);
-
-            $db->commitTransaction();
+            $commitAttempted = true;
+            if ($db->commitTransaction() === false) {
+                throw new RuntimeException('UC-108 commit refused');
+            }
             $transactionOpen = false;
-            return $result;
+            $committed = true;
         } catch (Throwable $error) {
+            $failure = $error;
             if ($transactionOpen) {
                 try {
-                    $db->rollbackTransaction();
+                    if ($db->rollbackTransaction() === false) {
+                        throw new RuntimeException('UC-108 rollback refused');
+                    }
                 } catch (Throwable $rollbackError) {
-                    throw new RuntimeException('UC-108 rollback failed', 0, $error);
+                    // An unsuccessful rollback cannot prove the DB state.
+                    $failure = new Uc108AtomicOutcomeException(
+                        $commitAttempted ? 'COMMIT_OUTCOME_UNKNOWN' : 'ROLLBACK_UNCERTAIN',
+                        $error
+                    );
                 }
             }
-            throw $error;
-        } finally {
-            if ($locked) {
-                $db->releaseNamedLock($key);
+            if ($commitAttempted && !($failure instanceof Uc108AtomicOutcomeException)) {
+                // A failed/ambiguous COMMIT cannot be made safe by a later ROLLBACK.
+                $failure = new Uc108AtomicOutcomeException('COMMIT_OUTCOME_UNKNOWN', $error);
             }
         }
+
+        if ($locked) {
+            try {
+                if ($db->releaseNamedLock($key) === false) {
+                    throw new RuntimeException('UC-108 lock release refused');
+                }
+            } catch (Throwable $releaseError) {
+                if ($committed) {
+                    $failure = new Uc108AtomicOutcomeException('COMMITTED_RELEASE_FAILED', $releaseError);
+                } elseif ($failure !== null) {
+                    // Preserve the primary failure instead of overwriting it in finally.
+                    $failure = new Uc108AtomicOutcomeException('FAILED_RELEASE_FAILED', $failure);
+                } else {
+                    $failure = new Uc108AtomicOutcomeException('RELEASE_FAILED', $releaseError);
+                }
+            }
+        }
+        if ($failure !== null) {
+            throw $failure;
+        }
+        return $result;
     }
 }
