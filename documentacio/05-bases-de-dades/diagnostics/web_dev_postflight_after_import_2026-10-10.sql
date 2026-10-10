@@ -1,13 +1,13 @@
 -- PrisMa — POST-FLIGHT de web_dev després d'importar schema-next.
--- EXCLUSIVAMENT SELECT. Esperem 82 taules InnoDB i els noms exactes.
+-- EXCLUSIVAMENT SELECT. Esperem 81 taules InnoDB i els noms exactes.
 USE `web_dev`;
 SELECT DATABASE() AS selected_database,@@version AS mysql_version;
-SELECT COUNT(*) AS actual_tables, 82 AS expected_tables,
+SELECT COUNT(*) AS actual_tables, 81 AS expected_tables,
        COALESCE(SUM(ENGINE='InnoDB'),0) AS innodb_tables,
        COALESCE(SUM(ENGINE<>'InnoDB'),0) AS non_innodb_tables,
        COALESCE(SUM(TABLE_COLLATION NOT LIKE 'utf8mb4_%'),0) AS non_utf8mb4_default_collations,
-       CASE WHEN COUNT(*)=82
-                   AND COALESCE(SUM(ENGINE='InnoDB'),0)=82
+       CASE WHEN COUNT(*)=81
+                   AND COALESCE(SUM(ENGINE='InnoDB'),0)=81
                    AND COALESCE(SUM(TABLE_COLLATION NOT LIKE 'utf8mb4_%'),0)=0
             THEN 'TABLE_ENGINE_COLLATION_PASS' ELSE 'STOP_OR_REVIEW' END AS result
 FROM information_schema.TABLES
@@ -22,7 +22,6 @@ UNION ALL SELECT 'articles'
 UNION ALL SELECT 'aula'
 UNION ALL SELECT 'bestretes'
 UNION ALL SELECT 'calendaris'
-UNION ALL SELECT 'calendari_moduls'
 UNION ALL SELECT 'canonica'
 UNION ALL SELECT 'cobraments'
 UNION ALL SELECT 'codis_errors_web'
@@ -114,7 +113,6 @@ UNION ALL SELECT 'articles'
 UNION ALL SELECT 'aula'
 UNION ALL SELECT 'bestretes'
 UNION ALL SELECT 'calendaris'
-UNION ALL SELECT 'calendari_moduls'
 UNION ALL SELECT 'canonica'
 UNION ALL SELECT 'cobraments'
 UNION ALL SELECT 'codis_errors_web'
