@@ -163,10 +163,36 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             throw SifException::conflict('Rectification PDF is missing its mode, reason or original invoices');
         }
 
-        $aeatMode = strtoupper(trim((string) ($payload['aeat']['record']['TipoRectificativa'] ?? '')));
+        $aeatRecord = $payload['aeat']['record'] ?? null;
+        $aeatMode = strtoupper(trim((string) ($aeatRecord['TipoRectificativa'] ?? '')));
         $expectedAeatMode = $mode === 'SUBSTITUCIO' ? 'S' : 'I';
-        if ($aeatMode !== '' && !hash_equals($expectedAeatMode, $aeatMode)) {
+        if (!is_array($aeatRecord) || !hash_equals($expectedAeatMode, $aeatMode)) {
             throw SifException::conflict('Rectification PDF mode differs from immutable AEAT data');
+        }
+        if (strtoupper(trim((string) ($aeatRecord['TipoFactura'] ?? ''))) !== $type) {
+            throw SifException::conflict('Rectification PDF tax type differs from AEAT snapshot');
+        }
+
+        $aeatOriginals = $aeatRecord['FacturasRectificadas']['IDFacturaRectificada'] ?? null;
+        if (!is_array($aeatOriginals) || count($aeatOriginals) !== count($originals)) {
+            throw SifException::conflict('AEAT original invoice references differ from rectification PDF');
+        }
+        $aeatNumbers = array_map(
+            static fn (array $item): string => trim((string) ($item['NumSerieFactura'] ?? '')),
+            $aeatOriginals
+        );
+        $frozenNumbers = array_map(
+            static fn (array $item): string => trim((string) ($item['number'] ?? '')),
+            $originals
+        );
+        sort($aeatNumbers);
+        sort($frozenNumbers);
+        if ($aeatNumbers !== $frozenNumbers) {
+            throw SifException::conflict('Rectification PDF references different original invoices than AEAT');
+        }
+
+        if ($mode === 'DIFERENCIES' && array_key_exists('ImporteRectificacion', $aeatRecord)) {
+            throw SifException::conflict('Differences rectification must not contain substitution amounts');
         }
 
         $text = '<strong>Tipus fiscal:</strong> ' . $this->e($type) . '<br>'
@@ -195,6 +221,15 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 || !is_numeric($originalAmounts['iva_import'] ?? null)
             ) {
                 throw SifException::conflict('Substitution PDF requires original taxable base and tax');
+            }
+
+            $aeatAmounts = $aeatRecord['ImporteRectificacion'] ?? null;
+            if (!is_array($aeatAmounts)
+                || $this->moneyInCents((string) ($aeatAmounts['BaseRectificada'] ?? ''))
+                    !== $this->moneyInCents((string) $originalAmounts['taxable_base'])
+                || $this->moneyInCents((string) ($aeatAmounts['CuotaRectificada'] ?? ''))
+                    !== $this->moneyInCents((string) $originalAmounts['iva_import'])) {
+                throw SifException::conflict('Original substitution amounts differ from immutable AEAT data');
             }
 
             $totals = $payload['totals'] ?? [];
