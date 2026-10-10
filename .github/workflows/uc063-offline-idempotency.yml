@@ -49,6 +49,7 @@ jobs:
             sif/src/Repository/RedsysPaymentIntentRepository.php \
             sif/src/Service/CourseIntentSnapshotValidator.php \
             sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysPackPaymentIntentService.php \
             sif/src/autoload.php \
             sif/tests/Support/Assert.php \
             sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
@@ -100,6 +101,7 @@ jobs:
       - name: Lint the UC-063 MySQL entrypoint and test class
         run: |
           php -l sif/tests/run-uc063-mysql-races.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
           php -l sif/tests/Integration/RedsysPaymentIntentTest.php
           php -l sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php
       - name: Run UC-063 MySQL isolated races and collation checks
