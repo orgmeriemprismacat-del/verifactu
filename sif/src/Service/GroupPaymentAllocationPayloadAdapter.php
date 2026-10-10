@@ -23,7 +23,7 @@ final class GroupPaymentAllocationPayloadAdapter
      */
     public function adapt(string $uuidFactura, array $plan): array
     {
-        if ($uuidFactura === '' || $uuidFactura !== trim($uuidFactura)) {
+        if (preg_match('/^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$/D', $uuidFactura) !== 1) {
             throw SifException::validation('Missing or noncanonical group invoice UUID');
         }
 
