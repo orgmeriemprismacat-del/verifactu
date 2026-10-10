@@ -47,6 +47,24 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                 "SELECT COUNT(*) FROM fact_rels WHERE SOURCE_TYPE = {$source}
                  AND RELATION_TYPE <> 'HISTORIC_LINK'"
             ),
+            // Historical origin strings participate in material idempotency.
+            // Compare exact bytes even on case-insensitive MySQL collations:
+            // old lowercase/case-variant rows need reconciliation before a
+            // builder that canonicalizes them can safely replace retries.
+            'noncanonical_historical_relation_tokens' => $this->count($db,
+                "SELECT COUNT(*) FROM fact_rels fr
+                 WHERE UPPER(TRIM(fr.SOURCE_TYPE)) = {$source}
+                   AND (CAST(fr.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)
+                     OR CAST(fr.RELATION_TYPE AS BINARY) <> CAST('HISTORIC_LINK' AS BINARY))"
+            ),
+            'noncanonical_historical_line_tokens' => $this->count($db,
+                "SELECT COUNT(*) FROM factura_linia l
+                 INNER JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
+                 WHERE f.ESTAT_FACTURA = 'HISTORICAL'
+                   AND f.SOURCE_CHANNEL = 'MIGRACIO'
+                   AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
+                   AND CAST(l.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)"
+            ),
             'nonhistorical_target' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
