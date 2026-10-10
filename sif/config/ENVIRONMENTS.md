@@ -33,7 +33,21 @@ La resolució de l'endpoint SIF s'ha de fer al servidor, mai a partir d'un valor
 
 ## Estructura de desplegament PAY
 
-Per cada entorn:
+La documentació inicial fixava un desplegament amb `sif/` com a subcarpeta. **PAY-DEV de Comvive utilitza una arrel plana**, confirmada el 10/10/2026: `/furanet/sites/pay-dev.prisma.cat/web/htdocs/public` és el DocumentRoot, i `config/`, `src/`, `private/`, `database/`, `scripts/` són germanes de `public/` dins `htdocs/`. No s'ha d'afegir `htdocs/sif/` ni moure el DocumentRoot.
+
+Correspondència de publicació des del repositori:
+
+- `sif/config/` → `htdocs/config/`;
+- `sif/src/` → `htdocs/src/`;
+- `sif/database/` → `htdocs/database/`;
+- `sif/resources/` → `htdocs/resources/`;
+- `sif/scripts/` → `htdocs/scripts/`;
+- **contingut** de `sif/public/` → **contingut** de `htdocs/public/`, sense crear `public/public/`;
+- `sif/public/sif/` → `htdocs/public/sif/` (panell HTTP, no arrel PHP).
+
+El diagnòstic temporal es versiona explícitament a [`sif/tools/aeat-check.php`](../tools/aeat-check.php), però **NO forma part del desplegament automàtic de `sif/public/`**. Per executar-lo cal copiar-lo de manera controlada a `htdocs/public/aeat-check.php`, crear un token nou a `htdocs/private/config/aeat-check.token`, i eliminar-los tots dos després de la prova. L'antic `sif/tools/aeat-web-preflight.example.php` queda com a plantilla històrica, no com a font del desplegament. El fitxer local `htdocs/public/aeat-check.php` és un diagnòstic temporal de PAY-DEV, no el directori de l'aplicació. Cal comparar abans de sobreescriure fitxers ja desplegats. El certificat, l'INI privat i les evidències no es versionen ni es copien a `public/`.
+
+També es conserva la topologia alternativa amb carpeta `sif/` que poden utilitzar altres entorns. Per cada entorn **amb desplegament imbricat**:
 
 ```text
 <arrel-entorn>/
@@ -53,9 +67,9 @@ Per cada entorn:
     └── aeat-evidence/
 ```
 
-El **DocumentRoot ha d'apuntar a `<arrel-entorn>/sif/public/`**. No s'ha de copiar `sif/public/` a un directori públic germà separat, perquè els endpoints utilitzen imports relatius cap a `sif/src` i `sif/config`.
+En la topologia imbricada, el DocumentRoot és `<arrel-entorn>/sif/public/`. En **PAY-DEV pla**, és `<htdocs>/public/`. Els endpoints utilitzen imports relatius `dirname(__DIR__, N)` i exigeixen que `src/` i `config/` siguin germans de `public/` en tots dos casos.
 
-`sif/config/load-runtime-secrets.php` resol per defecte `<arrel-entorn>/private/config/runtime-secrets.ini`. `sif/config/sif.php` el carrega abans de construir la configuració perquè funcioni tant en CLI com en endpoints HTTP.
+`sif/config/load-runtime-secrets.php` detecta els dos esquemes privats (`<htdocs>/private/config/runtime-secrets.ini` en pla; `<arrel-entorn>/private/config/runtime-secrets.ini` en imbricat) i rebutja fitxers ambigus. `sif/config/sif.php` el carrega abans de construir la configuració perquè funcioni tant en CLI com en endpoints HTTP.
 
 ## Secrets/configuració
 
@@ -103,7 +117,7 @@ No modificar ni renombrar migracions ja registrades a `sif_schema_migration`. El
 
 1. Crear usuari runtime i, si és possible, usuari migrador per `sif_dev`.
 2. Crear `private/config/runtime-secrets.ini` a PAY-DEV.
-3. Verificar que el DocumentRoot és `<arrel-entorn>/sif/public/`.
+3. Confirmar la topologia de cada host sense alterar el DocumentRoot existent (PAY-DEV: `htdocs/public/`).
 4. Verificar que `private/`, `sif/`, logs i certificats no són accessibles per HTTP.
 5. Desplegar el commit candidat.
 6. Executar amb la identitat de migració:
