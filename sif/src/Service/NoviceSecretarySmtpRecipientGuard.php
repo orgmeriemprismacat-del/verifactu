@@ -39,9 +39,12 @@ final class NoviceSecretarySmtpRecipientGuard
                         n.RECIPIENT_TYPE, n.RECIPIENT_HASH,
                         n.IDEMPOTENCY_KEY, n.TEMPLATE_CODE, n.TEMPLATE_VERSION,
                         n.CORRELATION_ID, a.STATUS AS ATTEMPT_STATUS,
-                        j.UUID_OPERATION, j.DESIRED_VALIDAT, j.STATE AS JOURNAL_STATE,
+                        j.UUID_OPERATION, j.ID_INSC, j.DESIRED_VALIDAT, j.STATE AS JOURNAL_STATE,
                         j.STUDENT_UUID_NOTIFICATION, j.SECRETARY_UUID_NOTIFICATION,
-                        j.STUDENT_RECIPIENT_HASH, j.SECRETARY_RECIPIENT_HASH
+                        j.STUDENT_RECIPIENT_HASH, j.SECRETARY_RECIPIENT_HASH,
+                        op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_TYPE, op.PRODUCT_CODE,
+                        op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                        dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY, cp.NIF_CIF
                  FROM notification_outbox n
                  JOIN notification_delivery_attempt a
                    ON a.UUID_NOTIFICATION = n.UUID_NOTIFICATION
@@ -49,6 +52,14 @@ final class NoviceSecretarySmtpRecipientGuard
                  JOIN novice_secretary_decision_journal j
                    ON j.STUDENT_UUID_NOTIFICATION = n.UUID_NOTIFICATION
                    OR j.SECRETARY_UUID_NOTIFICATION = n.UUID_NOTIFICATION
+                 JOIN commercial_operation op
+                   ON op.UUID_OPERATION = j.UUID_OPERATION
+                 JOIN discount_validation dv
+                   ON dv.UUID_OPERATION = j.UUID_OPERATION
+                   AND dv.DISCOUNT_TYPE = 'NOVICE_TEACHER'
+                 JOIN commercial_operation_party cp
+                   ON cp.UUID_OPERATION = j.UUID_OPERATION
+                   AND cp.PARTY_ROLE = 'PARTICIPANT'
                  WHERE n.UUID_NOTIFICATION = ?
                  LIMIT 2'
             );
@@ -93,6 +104,17 @@ final class NoviceSecretarySmtpRecipientGuard
             || (string) $row['CORRELATION_ID'] !== 'NOVICE|DECISION|' . $operation
             || (string) $row['TEMPLATE_CODE'] !== 'NOVICE_DECISION_' . $decision . '_' . $role
             || (string) $row['TEMPLATE_VERSION'] !== 'v1'
+            || (string) $row['SOURCE_TYPE'] !== 'CURS'
+            || (string) $row['SOURCE_ID'] !== (string) $row['ID_INSC']
+            || (string) $row['PRODUCT_TYPE'] !== 'CURS'
+            || (string) $row['PRODUCT_CODE'] !== 'JASOM'
+            || !in_array((string) $row['OPERATION_STATUS'], [
+                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
+            ], true)
+            || (string) $row['DECISION_STATUS'] !== $decision
+            || trim((string) $row['PARTY_KEY']) === ''
+            || trim((string) $row['NIF_CIF']) === ''
+            || (string) $row['SUBJECT_PARTY_KEY'] !== (string) $row['PARTY_KEY']
         ) {
             throw SifException::conflict('UC-111 resolved SMTP To address is not bound to the claimed journal intent.');
         }
