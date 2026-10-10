@@ -99,6 +99,20 @@ $tests = [
         new Uc011PreflightPdoStub([], null),
         'MISSING_MIGRATION_LEDGER', false, 0,
     ],
+    'noncanonical legacy relation tokens block' => [
+        new Uc011PreflightPdoStub(
+            ['sif_schema_migration'], null,
+            ['CAST(fr.SOURCE_TYPE AS BINARY)' => 1]
+        ),
+        'NOT_APPLIED', false, 1,
+    ],
+    'noncanonical historical line origin blocks' => [
+        new Uc011PreflightPdoStub(
+            ['sif_schema_migration'], null,
+            ['CAST(l.SOURCE_TYPE AS BINARY)' => 1]
+        ),
+        'NOT_APPLIED', false, 1,
+    ],
     'duplicate historical relations block' => [
         new Uc011PreflightPdoStub(
             ['sif_schema_migration'], null,
