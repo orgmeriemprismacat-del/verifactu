@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/uc063-offline-idempotency.yml"
       - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
       - "sif/src/Domain/UuidGenerator.php"
@@ -13,6 +14,7 @@ on:
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
       - "sif/tests/Integration/RedsysPaymentIntentTest.php"
+      - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
       - "sif/tests/run-uc063-mysql-races.php"
   workflow_dispatch:
@@ -51,6 +53,7 @@ jobs:
             sif/tests/Support/Assert.php \
             sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
             sif/tests/Integration/RedsysPaymentIntentTest.php \
+            sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
@@ -62,7 +65,7 @@ jobs:
           php sif/tests/run-uc063-offline.php
 
   uc063-mysql:
-    name: UC-063 MySQL 8.4 races (six isolated tests)
+    name: UC-063 MySQL 8.4 races and PACK replay (seven isolated tests)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -98,5 +101,6 @@ jobs:
         run: |
           php -l sif/tests/run-uc063-mysql-races.php
           php -l sif/tests/Integration/RedsysPaymentIntentTest.php
+          php -l sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php
       - name: Run UC-063 MySQL isolated races and collation checks
         run: php sif/tests/run-uc063-mysql-races.php
