@@ -16,7 +16,8 @@ final class UsocCancellationExecutionService
         private ManualRefundService $refunds,
         private OperationalEventRepository $operationalEvents,
         private EnrollmentCancellationEventRepository $cancellations,
-        private ?UsocCancellationRefundPreflightService $refundPreflight = null
+        private ?UsocCancellationRefundPreflightService $refundPreflight = null,
+        private ?UsocCancellationFiscalApprovalService $fiscalApprovals = null
     ) {
     }
 
@@ -108,6 +109,20 @@ final class UsocCancellationExecutionService
 
         $this->validateRequestAgainstPlan($request, $plan);
 
+        // Both fiscal authorizations must already exist and match the exact
+        // correction inputs before any payer can commit a rectification.
+        $this->fiscalApprovals ??= new UsocCancellationFiscalApprovalService();
+        $approvedFiscal = $this->fiscalApprovals->approve(
+            $db,
+            $requestId,
+            $actorId,
+            [
+                'student' => $this->payerPlan($plan, 'student'),
+                'entity' => $this->payerPlan($plan, 'entity'),
+            ],
+            $request
+        );
+
         // Reconcile AND check both payer-specific source lots before the first
         // fiscal invoice is issued. The UC-006 transactional writer still
         // enforces same-invoice provenance at refund time (PR #545).
@@ -151,7 +166,8 @@ final class UsocCancellationExecutionService
                     $role,
                     $payerPlan,
                     $request[$role],
-                    $payerResults[$role]
+                    $payerResults[$role],
+                    $approvedFiscal[$role] ?? null
                 );
                 $payerResults[$role] = array_merge($payerResults[$role], $completed);
             }
@@ -256,7 +272,8 @@ final class UsocCancellationExecutionService
         string $role,
         array $plan,
         array $decision,
-        array &$progress
+        array &$progress,
+        ?array $fiscalApproval
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
@@ -269,25 +286,23 @@ final class UsocCancellationExecutionService
             'uuid_rectifying_invoice' => null,
             'uuid_refund_payment' => null,
             'phase' => 'STARTED',
+            'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
+            'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
+            'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
         ];
 
         // Persist intent BEFORE calls that can commit their own transactions.
         $this->checkpoint($db, $requestId, $role, $progress);
         if ($decision['fiscal_action'] === 'RECTIFY') {
+            if ($fiscalApproval === null || !is_array($fiscalApproval['input'] ?? null)) {
+                throw SifException::conflict('Missing resolved UC-074 authorization for USOC ' . $role);
+            }
             $progress['phase'] = 'FISCAL_REQUESTED';
             $this->checkpoint($db, $requestId, $role, $progress);
             $rectification = $this->rectifications->issueByUuid(
                 $db,
                 $invoiceUuid,
-                [
-                    'amount' => $decision['rectification_amount'],
-                    'reason' => $decision['rectification_reason'],
-                    'mode' => $decision['rectification_mode'],
-                    'concept' => 'Baixa USOC · ' . $role,
-                    'detail' => $decision['fiscal_reason'],
-                    'created_by' => $actorId,
-                    'reference' => $this->stableKey($requestId, $role, 'RECT'),
-                ]
+                $fiscalApproval['input']
             );
             $progress['uuid_rectifying_invoice'] = $rectification['uuid_factura'] ?? null;
             $progress['phase'] = 'FISCAL_COMMITTED';
@@ -326,6 +341,9 @@ final class UsocCancellationExecutionService
             'uuid_rectifying_invoice' => $rectification['uuid_factura'] ?? null,
             'economic_action' => $decision['economic_action'],
             'refund_amount' => $decision['refund_amount'],
+            'uc74_decision_event_uuid' => $fiscalApproval['classification']['decision_event_uuid'] ?? null,
+            'fiscal_invoice_type' => $fiscalApproval['classification']['invoice_type'] ?? null,
+            'fiscal_policy_version' => $fiscalApproval['classification']['policy_version'] ?? null,
             'uuid_refund_payment' => $refund['uuid_payment'] ?? null,
             'max_refundable' => (string) ($plan['max_refundable'] ?? '0.00'),
         ];
@@ -546,6 +564,19 @@ final class UsocCancellationExecutionService
         }
 
         $rectificationReason = strtoupper(trim((string) ($value['rectification_reason'] ?? '')));
+        $uc74EventUuid = strtolower(trim((string) ($value['uc74_decision_event_uuid'] ?? '')));
+        if ($fiscalAction === 'RECTIFY' && $uc74EventUuid === '') {
+            throw SifException::validation('USOC ' . $role . ' requires approved UC-074 decision event UUID');
+        }
+        if ($uc74EventUuid !== '' && preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+            $uc74EventUuid
+        ) !== 1) {
+            throw SifException::validation('Invalid USOC UC-074 decision event UUID');
+        }
+        if ($fiscalAction !== 'RECTIFY' && $uc74EventUuid !== '') {
+            throw SifException::validation('UC-074 event cannot authorize deferred or skipped fiscal action');
+        }
         if ($fiscalAction === 'RECTIFY' && $rectificationReason === '') {
             throw SifException::validation('Missing USOC rectification reason for ' . $role);
         }
@@ -563,6 +594,7 @@ final class UsocCancellationExecutionService
                 : '0.00',
             'rectification_mode' => $fiscalAction === 'RECTIFY' ? $mode : null,
             'rectification_reason' => $fiscalAction === 'RECTIFY' ? $rectificationReason : null,
+            'uc74_decision_event_uuid' => $fiscalAction === 'RECTIFY' ? $uc74EventUuid : null,
             'fiscal_reason' => trim((string) ($value['fiscal_reason'] ?? '')),
             'economic_action' => $economicAction,
             'refund_amount' => $economicAction === 'REFUND'
