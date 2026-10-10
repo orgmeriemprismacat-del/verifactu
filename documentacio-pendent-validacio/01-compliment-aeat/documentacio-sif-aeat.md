@@ -694,7 +694,9 @@ Mencio d'exempcio IVA indicada per PrisMa com a text actual:
 Factura exempta d'IVA d'acord amb l'article 20.1.9 de la Llei 37/1992, de 28 de desembre, de l'Impost sobre el Valor Afegit (formacio i reciclatge professionals realitzats per entitats privades autoritzades per a l'exercici de les activitats).
 ```
 
-Aquest text es conserva com a criteri intern conegut, pendent de contrastar si canvia la normativa, el tipus de servei o el criteri fiscal aplicable.
+Aquest criteri fiscal està **acreditat i confirmat per PrisMa** per als cursos inclosos en l'abast actual. En el model SIF es representa com `iva_regim = EXEMPT` i `exemption_reason = E1`, i queda congelat al snapshot fiscal abans de construir el `Desglose` AEAT.
+
+El mapper AEAT no ha de deduir `E1` d'un `EXEMPT` genèric: la causa d'exempció ha d'arribar explícita des de la classificació fiscal aprovada. En el registre AEAT s'emet `OperacionExenta = E1` i no s'emeten `CalificacionOperacion`, `TipoImpositivo` ni `CuotaRepercutida` per aquesta línia exempta. Vegeu [política fiscal canònica de cursos exempts E1](./politica-fiscal-cursos-exempts-e1.md).
 
 ## 14. Declaracio Responsable
 
