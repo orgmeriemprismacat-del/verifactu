@@ -2,6 +2,46 @@
 
 require_once __DIR__ . '/load-runtime-secrets.php';
 
+$resolveRuntimePath = static function (string $path): string {
+    $path = trim($path);
+    if ($path === '') {
+        return '';
+    }
+
+    $path = str_replace('\\', '/', $path);
+    $isAbsolute = str_starts_with($path, '/')
+        || preg_match('/^[A-Za-z]:\//D', $path) === 1;
+
+    if (!$isAbsolute) {
+        $path = str_replace('\\', '/', dirname(__DIR__)) . '/' . $path;
+    }
+
+    $prefix = '';
+    if (preg_match('/^[A-Za-z]:\//D', $path) === 1) {
+        $prefix = substr($path, 0, 3);
+        $path = substr($path, 3);
+    } elseif (str_starts_with($path, '/')) {
+        $prefix = '/';
+        $path = ltrim($path, '/');
+    }
+
+    $segments = [];
+    foreach (explode('/', $path) as $segment) {
+        if ($segment === '' || $segment === '.') {
+            continue;
+        }
+        if ($segment === '..') {
+            if ($segments !== []) {
+                array_pop($segments);
+            }
+            continue;
+        }
+        $segments[] = $segment;
+    }
+
+    return $prefix . implode(DIRECTORY_SEPARATOR, $segments);
+};
+
 return [
     'env' => getenv('SIF_ENV') ?: 'local',
     'db' => [
@@ -103,7 +143,7 @@ return [
         'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
     ],
     'documents' => [
-        'root' => getenv('SIF_DOCUMENT_ROOT') ?: '',
+        'root' => $resolveRuntimePath(getenv('SIF_DOCUMENT_ROOT') ?: ''),
         'max_bytes' => (int) (getenv('SIF_DOCUMENT_MAX_BYTES') ?: 20971520),
         'generator_version' => getenv('SIF_DOCUMENT_GENERATOR_VERSION') ?: 'uc004-fiscal-pdf-v1',
         'verifactu_qr_base_url' => getenv('SIF_VERIFACTU_QR_BASE_URL') ?: (
