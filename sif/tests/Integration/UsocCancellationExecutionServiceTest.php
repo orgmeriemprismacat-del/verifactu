@@ -63,6 +63,24 @@ final class UsocCancellationExecutionServiceTest
 
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(
+            2,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura_rectificacio WHERE MODE_RECTIFICACIO = 'DIFERENCIES'"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R' AND TOTAL = -75.00"
+            )->fetchColumn()
+        );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM factura WHERE TIPUS_SERIE = 'R' AND TOTAL = -25.00"
+            )->fetchColumn()
+        );
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
@@ -88,6 +106,25 @@ final class UsocCancellationExecutionServiceTest
 
         Assert::same('75.00', $first['payers']['student']['refund_amount']);
         Assert::same('10.00', $first['payers']['entity']['refund_amount']);
+    }
+
+    public function testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation(): void
+    {
+        [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $input = $this->executionInput();
+        $input['student']['rectification_mode'] = 'SUBSTITUCIO';
+
+        Assert::throws(
+            SifException::class,
+            fn () => $this->service($db)->execute(
+                $db, 880, 980, 'uc013-cancel-s-not-final', 'secretaria-test', ['ADMIN'], $input
+            ),
+            422
+        );
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
     }
 
     public function testCancellationRejectsRefundBeyondEntityRealFundsBeforeAnyMutation(): void
@@ -364,7 +401,7 @@ final class UsocCancellationExecutionServiceTest
             'student' => [
                 'fiscal_action' => 'RECTIFY',
                 'rectification_amount' => '-75.00',
-                'rectification_mode' => 'SUBSTITUCIO',
+                'rectification_mode' => 'DIFERENCIES',
                 'rectification_reason' => 'ANULACIO_TOTAL',
                 'fiscal_reason' => 'Baixa USOC de la inscripcio',
                 'economic_action' => 'REFUND',
@@ -377,7 +414,7 @@ final class UsocCancellationExecutionServiceTest
             'entity' => [
                 'fiscal_action' => 'RECTIFY',
                 'rectification_amount' => '-25.00',
-                'rectification_mode' => 'SUBSTITUCIO',
+                'rectification_mode' => 'DIFERENCIES',
                 'rectification_reason' => 'ANULACIO_TOTAL',
                 'fiscal_reason' => 'Baixa USOC de la inscripcio',
                 'economic_action' => 'REFUND',
