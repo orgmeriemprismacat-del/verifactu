@@ -403,48 +403,31 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
     }
 
+    /**
+     * Print the same tax groups as the immutable AEAT registration, including
+     * their code, regime, qualification and exemption/non-subject reason.
+     * The fiscal hash was verified before the snapshot was loaded.
+     */
     private function taxBreakdownMetadata(array $payload): string
     {
         $lines = $payload['lines'] ?? null;
         $totals = $payload['totals'] ?? null;
-        if (!is_array($lines) || $lines === [] || !is_array($totals)) {
-            throw SifException::conflict('Document fiscal breakdown requires invoice lines');
+        $details = $payload['aeat']['record']['Desglose']['DetalleDesglose'] ?? null;
+        if (!is_array($lines) || $lines === [] || !is_array($totals)
+            || !is_array($details) || $details === []) {
+            throw SifException::conflict('Fiscal PDF requires immutable lines and AEAT tax details');
         }
 
-        $groups = [];
         $sumBase = 0;
         $sumQuota = 0;
         $sumLineTotal = 0;
         foreach ($lines as $line) {
             if (!is_array($line)) {
-                throw SifException::conflict('Invalid immutable fiscal line for PDF');
+                throw SifException::conflict('Invalid immutable invoice line for PDF');
             }
-
-            $regime = strtoupper(trim((string) ($line['iva_regim'] ?? '')));
-            $rate = trim((string) ($line['iva_pct'] ?? ''));
-            $reason = strtoupper(trim((string) ($line['exemption_reason'] ?? '')));
-            if ($regime === '' || $rate === '' || !is_numeric($rate)
-                || ($regime === 'EXEMPT' && $reason === '')) {
-                throw SifException::conflict('Incomplete frozen fiscal classification on a PDF line');
-            }
-
-            $base = $this->moneyInCents((string) ($line['taxable_base'] ?? $line['base'] ?? ''));
-            $quota = $this->moneyInCents((string) ($line['iva_import'] ?? ''));
-            $sumBase += $base;
-            $sumQuota += $quota;
+            $sumBase += $this->moneyInCents((string) ($line['taxable_base'] ?? $line['base'] ?? ''));
+            $sumQuota += $this->moneyInCents((string) ($line['iva_import'] ?? '0.00'));
             $sumLineTotal += $this->moneyInCents((string) ($line['total'] ?? ''));
-            $key = json_encode([$regime, $rate, $reason], JSON_THROW_ON_ERROR);
-            if (!isset($groups[$key])) {
-                $groups[$key] = [
-                    'regime' => $regime,
-                    'rate' => $rate,
-                    'reason' => $reason,
-                    'base' => 0,
-                    'quota' => 0,
-                ];
-            }
-            $groups[$key]['base'] += $base;
-            $groups[$key]['quota'] += $quota;
         }
 
         if ($sumBase !== $this->moneyInCents((string) ($totals['taxable_base'] ?? ''))
@@ -453,19 +436,45 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             throw SifException::conflict('PDF line-by-line base, VAT or total differs from frozen totals');
         }
 
-        $meta = '<strong>Desglossament fiscal per règim i tipus:</strong><br>';
-        foreach ($groups as $group) {
-            $meta .= $this->e($group['regime'])
-                . ' — Base/Import: ' . $this->e($this->centsAsMoney($group['base'])) . ' €'
-                . ' — Quota IVA: ' . $this->e($this->centsAsMoney($group['quota'])) . ' €'
-                . ' — Tipus IVA: ' . $this->e($group['rate']) . ' %';
-            if ($group['reason'] !== '') {
-                $meta .= ' — Exempció: ' . $this->e($group['reason']);
+        $html = '<strong>Desglossament fiscal per règim i tipus:</strong><br>';
+        foreach ($details as $detail) {
+            if (!is_array($detail)) {
+                throw SifException::conflict('Invalid AEAT tax detail for PDF');
             }
-            $meta .= '<br>';
-        }
+            $taxCode = trim((string) ($detail['Impuesto'] ?? ''));
+            $regimeKey = trim((string) ($detail['ClaveRegimen'] ?? ''));
+            if ($taxCode === '' || $regimeKey === '') {
+                throw SifException::conflict('AEAT PDF detail lacks tax or regime code');
+            }
 
-        return $meta;
+            $html .= 'Impost ' . $this->e($taxCode)
+                . ' — Clau règim ' . $this->e($regimeKey)
+                . ' — Base/Import: '
+                . $this->e($this->centsAsMoney($this->moneyInCents(
+                    (string) ($detail['BaseImponibleOimporteNoSujeto'] ?? '')
+                ))) . ' €';
+
+            if (isset($detail['OperacionExenta'])) {
+                $html .= ' — Exempció: ' . $this->e((string) $detail['OperacionExenta']);
+            } else {
+                $qualification = trim((string) ($detail['CalificacionOperacion'] ?? ''));
+                if ($qualification === '') {
+                    throw SifException::conflict('AEAT PDF detail lacks tax qualification or exemption');
+                }
+                $html .= ' — Qualificació: ' . $this->e($qualification);
+                if (isset($detail['TipoImpositivo'])) {
+                    $html .= ' — Tipus IVA: ' . $this->e((string) $detail['TipoImpositivo']) . ' %';
+                }
+                if (isset($detail['CuotaRepercutida'])) {
+                    $html .= ' — Quota IVA: '
+                        . $this->e($this->centsAsMoney($this->moneyInCents(
+                            (string) $detail['CuotaRepercutida']
+                        ))) . ' €';
+                }
+            }
+            $html .= '<br>';
+        }
+        return $html;
     }
 
     private function moneyInCents(string $amount): int
