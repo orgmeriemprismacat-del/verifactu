@@ -52,13 +52,13 @@ Fonts: [AEAT, FAQ procediments de facturació](https://sede.agenciatributaria.go
 
 ## 4. Proves reproduïbles i criteris de tancament
 
-El test de política es pot executar en un checkout local amb PHP, sense MySQL:
+El test de política es pot executar en un checkout local amb PHP, sense MySQL. El runner està al repositori (`sif/tests/run-f3-no-db.php`):
 
 ```bash
 php -l sif/tests/Unit/InvoicePayloadValidatorTest.php
-php -r 'require "sif/tests/bootstrap.php"; (new \Prisma\Sif\Tests\Unit\InvoicePayloadValidatorTest())->testRejectsF3ForAllEntryChannelsAndSeries(); echo "PASS F3\n";'
+php sif/tests/run-f3-no-db.php
 ```
 
-**Estat d'execució:** no executades al HEAD de la PR en aquest entorn. El runner global `php sif/tests/run-tests.php` necessita `pdo_mysql`, `mbstring` i la BD aïllada `sif_test*`. Els workflows del HEAD anterior van acabar en `failure` amb passos buits; això és **sense resultat de prova**, no un test funcional fallit ni superat.
+**Estat d'execució:** `php -l` del runner F3, copiat amb SHA exacte, **PASS** en PHP 8.4; regressió funcional i resta de suites **NO EXECUTADES** al HEAD de la PR en aquest entorn. El runner global `php sif/tests/run-tests.php` necessita `pdo_mysql`, `mbstring` i la BD aïllada `sif_test*`. Els workflows del HEAD anterior van acabar en `failure` amb passos buits; això és **sense resultat de prova**, no un test funcional fallit ni superat.
 
 **Per tancar la certificació de l'absència de F3**: resultat read-only sobre BD autoritativa, contrast del registre històric, confirmació formal de l'entitat i prova dels gates worker/API. **No signar** la declaració responsable del SIF només amb aquest expedient.
