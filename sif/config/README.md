@@ -160,6 +160,9 @@ Aquest gate comprova:
 
 **No declarar el bloc tancat en un entorn si el gate real no passa en aquell mateix entorn.**
 
+**CLI sense zbarimg:** l'script `verify-verifactu-document-runtime.php` mostra un diagnòstic de descodificació CLI no disponible i surt amb codi 2; no és un error de generació de QR ni equival a un `PASS` de descodificació. Per a PAY sense `zbarimg`, executar la versió HTTP protegida, que finalitza la comprovació amb `jsQR` local i la confirmació del servidor. No cal instal·lar `zbarimg` per generar factures. El gate HTTP ja va obtenir un PASS sintètic el 10/10/2026; vegeu `documentacio/09-evidencies/PDF-QR-CUSTODIA-RUNTIME-PASS-2026-10-10.md`.
+
+
 ### Execució sense SSH: FTP + navegador
 
 Quan no hi ha accés SSH al servidor, es pot executar el mateix gate des d'un endpoint HTTP temporal i protegit:
