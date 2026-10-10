@@ -68,9 +68,13 @@
   "future_production_database_decision": "Selected name for new WEB PROD; not created, do not alter current gestio",
   "current_production_web_database": "gestio",
   "preproduction_copy": {
-    "status": "PLANNED_BY_OWNER_NOT_EXECUTED",
-    "direction": "UNCONFIRMED",
-    "scope": "UNCONFIRMED",
-    "safety": "Never overwrite populated web PROD with PRE data; if PROD to PRE, anonymize"
+    "status": "DECIDED_NOT_EXECUTED",
+    "source_database": "web_pre",
+    "destination_database": "web",
+    "scope": "SCHEMA_ONLY_NO_DATA",
+    "precondition": "PRE DDL physically validated and schema source snapshot versioned; target web must be empty",
+    "sequence": "Promote confirmed schema first, then import selected production data from gestio separately",
+    "forbidden": "Never import PRE data or restore full PRE over populated WEB PROD",
+    "checksum_status": "PENDING_VALIDATED_PRE_EXPORT"
   }
 }
