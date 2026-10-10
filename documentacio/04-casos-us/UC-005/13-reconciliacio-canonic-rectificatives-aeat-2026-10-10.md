@@ -1,8 +1,22 @@
 # UC-005 · Reconciliació canònica de rectificatives i AEAT — 10/10/2026
 
-**Tall de repositori:** `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44`  
+**Tall de repositori:** `main@06a36863d1cbb8a34a827b13b5504f555508359d`  
 **Objectiu:** deixar en un únic document la informació funcional, fiscal i tècnica que continua vigent després de reconciliar `sif/`, `intranet/`, `documentacio-pendent-validacio/` i els dossiers UC-005 anteriors.  
 **Abast de veritat:** repositori actual. **No acredita desplegament ni resposta real AEAT PRE/PROD.**
+
+## 0. Trasllat selectiu iniciat sobre el main actual
+
+Després d'aquesta reconciliació s'han reconstruït, sense fusionar els DRAFT antics en bloc, tres lots tècnics:
+
+| PR nova | Base | Contingut | Estat |
+| --- | --- | --- | --- |
+| **#500** | `main` | productor UC-074, endpoint POST/HMAC desactivat per defecte, `source_fingerprint`, policy/entorn, compatibilitat fiscal i revalidació sota lock | oberta; **NO merge** fins a execució recuperable |
+| **#502** | branca de #500 | guard de font al `FiscalQueueProcessor` abans de `aeat_submission_attempt.begin()` i abans de qualsevol HTTP; proves de R rebutjada/òrfena i REVIEW | PR apilada; depèn de #500 |
+| **#503** | `main` | trasllat selectiu de `LegacyInvoiceReadContext.php`, `SifRectificationAccess.php` i `ajax/alumnes/sifRectificarFactura.php` al destí `intranet/`; prova de contracte passa a mirar `intranet/` | oberta; flag UI continua OFF |
+
+Les PR antigues **#366** i **#381** queden com a procedència històrica. Els candidats operatius reconciliats són ara **#500** i **#502**.
+
+Els workflows disparats per aquestes PR mostren fallada amb el job sense cap `step` retornat. El workflow mínim **CI runner diagnostic** també presenta el mateix patró. Això es classifica com a **evidència CI no disponible**, no com a prova de fallada funcional ni com a permís per fusionar sense prova.
 
 ## 1. Fonts i jerarquia
 
@@ -145,7 +159,7 @@ A `main` existeix el **consumidor**:
 
 També existeixen guards purs de font i compatibilitat.
 
-Però el **productor humà complet UC-074** amb binding de `source_fingerprint` + policy + entorn continua a la PR **#366 DRAFT**, no a main. Això continua sent un bloqueig funcional per considerar la classificació completa tancada.
+El **productor humà complet UC-074** amb binding de `source_fingerprint` + policy + entorn continua fora de main, però ja ha estat reconstruït selectivament sobre el main actual a la PR **#500**. La #366 queda com a procedència històrica. #500 continua sense merge perquè no hi ha una execució CI/MySQL recuperable.
 
 No copiar el productor de `documentacio-pendent-validacio/` ni de branques antigues com si fos integrat.
 
@@ -166,8 +180,8 @@ Per tant:
 
 - el guard és **IMPLEMENTAT**;
 - el wiring pre-transport és **PENDENT**;
-- la PR **#381** continua DRAFT;
-- no es pot marcar la protecció «R no surt si la font no és enviable» com a verificada end-to-end a main.
+- la implementació s'ha reconstruït com a PR apilada **#502** sobre #500; #381 queda com a procedència històrica;
+- no es pot marcar la protecció «R no surt si la font no és enviable» com a verificada end-to-end a main fins que #500/#502 es provin i s'integrin.
 
 ## 7. Intranet: què s'ha traspassat i què no
 
@@ -178,15 +192,9 @@ A main:
 - `Uc001InvoicePageActorMode` només dona token CSRF a un editor autoritzat;
 - `intranet/js/alumnes-factura.js` ja conté client preview/confirm.
 
-Encara falten a l'overlay `intranet/`:
+Al `main` d'aquest tall encara falten a l'overlay `intranet/` `LegacyInvoiceReadContext.php`, `SifRectificationAccess.php` i `ajax/alumnes/sifRectificarFactura.php`. El trasllat selectiu ja està preparat a la PR **#503**, que reutilitza els serveis compartits actuals i canvia la prova de contracte perquè validi `intranet/` en lloc de `codi-drive/`.
 
-- `LegacyInvoiceReadContext.php`;
-- `SifRectificationAccess.php`;
-- `ajax/alumnes/sifRectificarFactura.php`.
-
-El `Uc001InvoicePageCutoverGate` exigeix aquests fitxers quan s'activa la capacitat corresponent i manté `safe_to_deploy=false`.
-
-**Decisió de trasllat:** no copiar cegament els equivalents de `codi-drive/intranet-actual/`. S'han d'adaptar en un lot petit contra les dependències UC-001/007 actuals i provar sessió, rol, CSRF, HMAC, rutes i read-only.
+El `Uc001InvoicePageCutoverGate` continua mantenint `safe_to_deploy=false`; la PR #503 no és una autorització de cutover ni activa la UI per defecte.
 
 ## 8. Proves existents i evidència
 
@@ -216,10 +224,10 @@ Les proves existents demostren intenció i cobertura versionada; **PROVAT/VERIFI
 | I/S + FacturasRectificadas + ImporteRectificacion | Sí | Sí, mapper central | Sí | pendent d'execució recuperable actual | No verificada |
 | Desglose fiscal normalitzat | Sí | Sí | Sí | pendent d'execució recuperable actual | No verificada |
 | UC-074 consumidor APPROVED | Sí | Sí | Sí | parcial | No verificada |
-| UC-074 productor complet source/policy/env | Sí, FINAL | **No** (#366 DRAFT) | candidat | No | No |
+| UC-074 productor complet source/policy/env | Sí, FINAL | **No a main**; reconstruït a #500 | candidat | No, CI no recuperable | No |
 | Guard font AEAT | Sí | Classe sí | Sí | parcial | No |
-| Wiring guard → worker abans ledger/HTTP | Sí, FINAL | **No** (#381 DRAFT) | candidat | No | No |
-| UI/proxy UC-005 intranet | Sí | parcial/staged | contractes parcials | No E2E | No |
+| Wiring guard → worker abans ledger/HTTP | Sí, FINAL | **No a main**; PR apilada #502 | candidat | No, depèn de #500/CI | No |
+| UI/proxy UC-005 intranet | Sí | parcial a main; trasllat complet candidat #503 | contracte actualitzat a la PR | No E2E | No |
 | AEAT TEST/PRE real + certificat + XML/CSV | Sí com a gate | No acreditat | — | No | No |
 
 ## 10. Informació traspassada i informació descartada
@@ -248,9 +256,9 @@ De `documentacio-pendent-validacio/` s'han preservat conceptualment:
 ## 11. Següent ordre segur de treball
 
 1. Mantenir aquest document com a font canònica i no reobrir els talls antics com si fossin pendents actuals.
-2. Resoldre/reconstruir selectivament el productor UC-074 de #366 sobre main actual.
-3. Integrar el guard UC-005 al worker AEAT abans de `aeat_submission_attempt.begin()` i abans de qualsevol HTTP, amb regressió UC-009.
-4. Adaptar els tres fitxers intranet que falten, sense copiar-los cegament.
+2. Validar i integrar **#500** (reconstrucció selectiva del productor UC-074).
+3. Després, validar **#502** i retargetar-la a main: guard UC-005 abans de ledger/HTTP amb regressió UC-009.
+4. Validar **#503** (adaptador intranet), mantenint el cutover i el flag UI desactivats fins a prova controlada.
 5. Recuperar una execució CI/MySQL amb logs sobre el SHA candidat.
 6. Fer TEST/PRE real amb certificat i conservar XML request/response, CSV, hashes i incidències.
 7. Només després valorar GO de release/producció.
