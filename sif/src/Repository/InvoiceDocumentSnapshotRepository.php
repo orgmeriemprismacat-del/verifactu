@@ -75,6 +75,24 @@ final class InvoiceDocumentSnapshotRepository
             throw SifException::conflict('Fiscal payload identity does not match invoice metadata');
         }
 
+        // The canonical fiscal record preserves rectification details inside
+        // fiscal_snapshot.invoice.rectification. Project that frozen data to the
+        // document renderer only AFTER verifying the stored fiscal hash. Do
+        // not alter the persisted record or re-calculate the fiscal chain.
+        $frozenRectification = $payload['fiscal_snapshot']['invoice']['rectification'] ?? null;
+        if ($frozenRectification !== null) {
+            if (!is_array($frozenRectification)) {
+                throw SifException::conflict('Invalid frozen rectification data for document rendering');
+            }
+            if (array_key_exists('rectification', $payload)
+                && $payload['rectification'] !== $frozenRectification) {
+                throw SifException::conflict('Rectification payload differs from its frozen fiscal snapshot');
+            }
+            $payload['rectification'] = $frozenRectification;
+        }
+
+        $this->assertInvoiceTypeAndRectificationLinks($db, $invoice, $payload);
+
         return [
             'invoice' => [
                 'uuid_factura' => $uuidFactura,
@@ -98,4 +116,111 @@ final class InvoiceDocumentSnapshotRepository
             'payload' => $payload,
         ];
     }
+    /**
+     * Only the immutable record supplies printable values. The relational
+     * ledger is consulted to ensure the immutable rectification identity
+     * still agrees with the issued fiscal invoices.
+     */
+    private function assertInvoiceTypeAndRectificationLinks(\PDO $db, array $invoice, array $payload): void
+    {
+        $type = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
+        if ($type !== strtoupper(trim((string) ($payload['type'] ?? '')))) {
+            throw SifException::conflict('Immutable document invoice type differs from fiscal invoice');
+        }
+
+        $isRectification = in_array($type, ['R1', 'R2', 'R3', 'R4', 'R5'], true);
+        if (!$isRectification) {
+            if (array_key_exists('rectification', $payload) && $payload['rectification'] !== null) {
+                throw SifException::conflict('Ordinary fiscal invoice contains rectification metadata');
+            }
+            return;
+        }
+
+        $rectification = $payload['rectification'] ?? null;
+        $mode = strtoupper(trim((string) ($rectification['mode'] ?? '')));
+        $reason = strtoupper(trim((string) ($rectification['reason'] ?? '')));
+        $originals = $rectification['invoices'] ?? null;
+        if (
+            !is_array($rectification)
+            || !in_array($mode, ['DIFERENCIES', 'SUBSTITUCIO'], true)
+            || $reason === ''
+            || !is_array($originals) || $originals === []
+        ) {
+            throw SifException::conflict('Rectification document has no complete frozen fiscal identity');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT fr.UUID_FACTURA_RECTIFICADA, fr.MOTIU, fr.MODE_RECTIFICACIO,
+                    orig.NUM_VISIBLE, orig.DATA_EMISSIO
+             FROM factura_rectificacio fr
+             INNER JOIN factura orig ON orig.UUID_FACTURA = fr.UUID_FACTURA_RECTIFICADA
+             WHERE fr.UUID_FACTURA_RECTIFICATIVA = ?
+             ORDER BY fr.ID ASC'
+        );
+        $stmt->execute([(string) $invoice['UUID_FACTURA']]);
+        $links = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($links) || count($links) !== count($originals)) {
+            throw SifException::conflict('Rectification document relations do not match immutable originals');
+        }
+
+        $byNumber = [];
+        foreach ($originals as $original) {
+            if (!is_array($original)) {
+                throw SifException::conflict('Invalid immutable original invoice entry');
+            }
+            $number = trim((string) ($original['number'] ?? ''));
+            if ($number === '' || isset($byNumber[$number])) {
+                throw SifException::conflict('Missing or duplicated immutable original invoice number');
+            }
+            $byNumber[$number] = (string) ($original['issue_date'] ?? '');
+        }
+
+        $matchedSingleOriginalUuid = false;
+        foreach ($links as $link) {
+            $number = trim((string) $link['NUM_VISIBLE']);
+            if (!array_key_exists($number, $byNumber)) {
+                throw SifException::conflict('Rectification document points to a different original invoice');
+            }
+            if ($mode !== strtoupper(trim((string) $link['MODE_RECTIFICACIO']))
+                || $reason !== strtoupper(trim((string) $link['MOTIU']))) {
+                throw SifException::conflict('Rectification document reason/mode differs from relational ledger');
+            }
+            if (!$this->sameCalendarDay($byNumber[$number], (string) $link['DATA_EMISSIO'])) {
+                throw SifException::conflict('Rectification original issue date differs from relational ledger');
+            }
+            if (strtolower(trim((string) $link['UUID_FACTURA_RECTIFICADA']))
+                === strtolower(trim((string) ($rectification['original_invoice_uuid'] ?? '')))) {
+                $matchedSingleOriginalUuid = true;
+                if ($number !== trim((string) ($rectification['original_invoice_number'] ?? ''))) {
+                    throw SifException::conflict('Rectification original UUID/number mismatch');
+                }
+            }
+            unset($byNumber[$number]);
+        }
+
+        if ($byNumber !== [] || !$matchedSingleOriginalUuid) {
+            throw SifException::conflict('Rectification document is inconsistent with its original UUIDs');
+        }
+    }
+
+    private function sameCalendarDay(string $frozenDate, string $invoiceDate): bool
+    {
+        $normalize = static function (string $date): ?string {
+            $date = trim($date);
+            if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$/D', $date, $matches) === 1) {
+                return checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])
+                    ? "{$matches[1]}-{$matches[2]}-{$matches[3]}" : null;
+            }
+            if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/D', $date, $matches) === 1) {
+                return checkdate((int) $matches[2], (int) $matches[1], (int) $matches[3])
+                    ? "{$matches[3]}-{$matches[2]}-{$matches[1]}" : null;
+            }
+            return null;
+        };
+
+        $original = $normalize($frozenDate);
+        return $original !== null && $original === $normalize($invoiceDate);
+    }
+
+
 }
