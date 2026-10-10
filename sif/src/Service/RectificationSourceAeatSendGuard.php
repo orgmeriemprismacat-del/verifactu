@@ -39,11 +39,13 @@ final class RectificationSourceAeatSendGuard
         // when an explicit factura_rectificacio dependency exists.
         if ($originalUuid === false) {
             // Absence of a link must not silently authorize an orphan R1-R5.
-            // Only an ordinary source (F1/F2/F3) can bypass UC-005-specific
-            // confirmation checks. Missing/unknown invoice types fail closed.
+            // Only ordinary types admitted by the SIF scope (F1/F2) may
+            // bypass UC-005-specific confirmation checks. F3 is explicitly
+            // outside the declared scope and must be held for review, not sent.
+            // Missing/unknown invoice types fail closed.
             $candidate = $this->invoices->findByUuid($db, $uuidRectification);
             $type = strtoupper(trim((string) ($candidate['TIPUS_FACTURA'] ?? '')));
-            if (!in_array($type, ['F1', 'F2', 'F3'], true)) {
+            if (!in_array($type, ['F1', 'F2'], true)) {
                 throw SifException::conflict(
                     'Unlinked or unknown rectification cannot be sent to AEAT'
                 );
@@ -56,6 +58,13 @@ final class RectificationSourceAeatSendGuard
         if ($originalUuid === '') {
             throw SifException::conflict(
                 'Rectification source invoice UUID is unavailable'
+            );
+        }
+        // A rectification cannot refer to itself as the fiscal source.
+        // Reject corrupted lineage before reading AEAT state or attempts.
+        if (hash_equals($uuidRectification, $originalUuid)) {
+            throw SifException::conflict(
+                'Rectification cannot reference itself as source invoice'
             );
         }
 
