@@ -79,7 +79,7 @@ $db->failOn = 'rollback';
 $raised = false;
 try {
     Uc108AtomicEnrollment::run($db, 'TN1', 'NIF/NIE', '12345678Z', function() { throw new RuntimeException('work broke'); });
-} catch (RuntimeException $e) { $raised = $e->getMessage() === 'UC-108 rollback failed' && $e->getPrevious()?->getMessage() === 'work broke'; }
+} catch (RuntimeException $e) { $raised = $e instanceof Uc108AtomicOutcomeException && $e->outcome === 'ROLLBACK_UNCERTAIN' && $e->getPrevious()?->getMessage() === 'work broke'; }
 $check('rollback failure reported without losing originating exception', $raised);
 $check('unlock attempted after rollback failure', $db->events === ['lock', 'begin', 'rollback', 'unlock']);
 
