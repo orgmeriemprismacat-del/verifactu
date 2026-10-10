@@ -40,6 +40,21 @@ final class MigrationRunner
                 $messages[] = "Skipped {$name} (already applied)";
                 continue;
             }
+            // UC-011 is an exceptional backfill: a successful DDL is not
+            // evidence that the previous legacy identity relations were sound.
+            // Fail BEFORE CREATE TABLE/INSERT so a partial DDL cannot occur
+            // while known duplicates or unbound historical invoices exist.
+            if ($name === '2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql') {
+                $uc011 = (new \Prisma\Sif\Service\HistoricalInvoiceLegacyCoveragePreflight())
+                    ->inspect($db);
+                if ($uc011['ready_for_schema_migration'] !== true) {
+                    throw new \RuntimeException(
+                        'UC-011 legacy identity migration blocked by read-only preflight: '
+                        . $uc011['schema_state']
+                        . ', blocking groups: ' . $uc011['blocking_count']
+                    );
+                }
+            }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
             $db->exec((string) file_get_contents($file));
             $record->execute([$name, hash_file('sha256', $file)]);
