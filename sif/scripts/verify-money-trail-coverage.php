@@ -93,7 +93,8 @@ try {
     );
     $fundStmt = $db->prepare(
         'SELECT UUID_MOVEMENT, UUID_PAYMENT, MOVEMENT_TYPE, IMPORT,
-                ID_INSC_ORIGEN, ID_INSC_DESTI, UUID_CREDIT, CORRELATION_ID
+                UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN,
+                ID_INSC_DESTI, UUID_CREDIT, CORRELATION_ID
          FROM enrollment_fund_movement WHERE UUID_PAYMENT = ? ORDER BY ID'
     );
 
