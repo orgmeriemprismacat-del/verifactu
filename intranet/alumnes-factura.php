@@ -48,6 +48,7 @@ $browserConfig = ['enabled' => false, 'csrf' => ''];
 
 try {
     require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+    require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
     require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
     require_once __DIR__ . '/SifAuthenticatedActor.php';
     require_once __DIR__ . '/SifRectificationAccess.php';
