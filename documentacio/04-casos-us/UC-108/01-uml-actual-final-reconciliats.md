@@ -282,3 +282,8 @@ La seqüència DESENVOLUPAT de `Uc108EnrollmentReadCoordinator` cap a `Uc108Lega
 ## 20. Decisió del probe GET_LOCK sense falsos positius (10/10/2026)
 
 La seqüència DESENVOLUPAT de prova de dos clients ara diferencia `GET_LOCK=0 → CONTENDED` de `GET_LOCK=NULL → UNKNOWN` i de les excepcions SQL. L'script opt-in només accepta CONTENDED per demostrar que el lock mantingut per la primera sessió impedeix l'adquisició de la segona. No hi ha test real MySQL; diagrama i casos a la fitxa 14.
+
+
+## 21. Seqüència d'instrumentació MySQL read-only opt-in (10/10/2026)
+
+Eina desenvolupada `web/tools/uc108_mysql_controlled_read_flow_probe.php` que prepara una sessió `mysqli` única, un document `Altres` aleatori i el flux `Uc108EnrollmentReadCoordinator::inspect()` sobre `Uc108StrictReadSession`. La sortida només declara `READ_FLOW_VERIFIED` amb `writeAllowed=false`, mai una alta. El diagrama de seqüència i gates de seguretat consten a la fitxa 15. No s'ha executat contra MySQL real ni connectat a l'endpoint.
