@@ -60,3 +60,11 @@ Abans i després, registrar identificador de la BD de test, `SELECT VERSION()`, 
 **VALIDAT**: sintaxi PHP, guàrdies sense opt-in, fallada neta sense `pdo_mysql`, coincidència de SHA del runner.
 
 **NO VALIDAT**: l'execució de les sis proves de la BD, bloquejos/REPEATABLE READ/col·lació InnoDB reals, les cinc rutes comercials i CI/E2E. La PR #293 continua en **DRAFT / NO-GO per merge i desplegament**.
+
+## Auditoria del contracte de les sis proves — 2026-10-10
+
+S'han contrastat **els sis noms del runner** contra els mètodes públics realment definits a `sif/tests/Integration/RedsysPaymentIntentTest.php`: **6/6 EXISTEIXEN**. No és una prova d'execució MySQL: és un contrast estàtic dels punts d'entrada del runner.
+
+**Troballa i correcció de fals positiu:** `testDifferentIntentForSameDsOrderConflicts` canviava `expected_amount` de `120.00` a `121.00` però **no** el camp `snapshot.payment.amount`. El validador `CourseIntentSnapshotValidator` podia llençar 409 **abans** de comparar `sameIntent`; el test obtenia un 409 sense provar la idempotència. La prova de la PR ara sincronitza `snapshot` amb l'import `121.00`, comprova el missatge específic `DS_ORDER already exists with different data` i verifica que només queda **una** intenció a BD. Aquest canvi només afecta la prova, no els pagaments ni les dades reals.
+
+**Validació:** contrast estàtic del codi abans/després verificat a GitHub. **La prova corregida no s'ha executat** amb MySQL perquè l'entorn actual no té `pdo_mysql` ni servidor de test. Els 11 tests de PDO simulat ja executats anteriorment no canvien de codi; aquesta correcció d'integració continua en el gate **NO-GO**. Comprovació del runner amb la configuració real: `SIF_DB_DSN`, `SIF_DB_USER`, `SIF_DB_PASSWORD` en `sif/config/sif.php`, més `SIF_ENV=test` i `SIF_UC063_ALLOW_RESET=1`; cap valor real o credencial no s'ha divulgat.
