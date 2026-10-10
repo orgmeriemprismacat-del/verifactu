@@ -1291,7 +1291,8 @@ final class EnrollmentFundMovementRepository
         }
 
         $stmt = $db->prepare(
-            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY
+            "SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY,
+                    UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE ID_INSC_ORIGEN = ?
                AND ID <= ?
@@ -1347,6 +1348,17 @@ final class EnrollmentFundMovementRepository
         $currency = strtoupper(trim((string) (
             $consumer['CURRENCY'] ?? 'EUR'
         )));
+        $isRefund = strtoupper(trim((string) (
+            $consumer['MOVEMENT_TYPE'] ?? ''
+        ))) === 'REFUND_EXIT';
+        $refundInvoiceUuid = strtolower(trim((string) (
+            $consumer['UUID_FACTURA'] ?? ''
+        )));
+        if ($isRefund && $refundInvoiceUuid === '') {
+            throw SifException::conflict(
+                'Refund provenance requires an explicit original invoice'
+            );
+        }
         if ($uuidConsumer === ''
             || $consumerId <= 0
             || $consumerAmount <= 0
@@ -1390,6 +1402,19 @@ final class EnrollmentFundMovementRepository
                 ) {
                     throw SifException::conflict(
                         'Enrollment fund provenance references an invalid source movement'
+                    );
+                }
+                if ($isRefund
+                    && in_array($sourceType, [
+                        'EXTERNAL_ALLOCATION',
+                        'COMPENSATION_ALLOCATION',
+                    ], true)
+                    && strtolower(trim((string) (
+                        $row['SOURCE_UUID_FACTURA'] ?? ''
+                    ))) !== $refundInvoiceUuid
+                ) {
+                    throw SifException::conflict(
+                        'Refund provenance references money from another payer invoice'
                     );
                 }
             }
@@ -1446,6 +1471,24 @@ final class EnrollmentFundMovementRepository
         foreach ($rows as $source) {
             if ($remaining <= 0) {
                 break;
+            }
+
+            $sourceType = strtoupper((string) ($source['MOVEMENT_TYPE'] ?? ''));
+            if ($isRefund
+                && in_array($sourceType, [
+                    'EXTERNAL_ALLOCATION',
+                    'COMPENSATION_ALLOCATION',
+                ], true)
+                && strtolower(trim((string) (
+                    $source['UUID_FACTURA'] ?? ''
+                ))) !== $refundInvoiceUuid
+            ) {
+                // Another USOC payer can share this ID_INSC. Do not use
+                // its original invoice/lot just because it is earlier.
+                // INTERNAL_TRANSFER origins are intentionally handled
+                // by separate course-change authorization: this guard
+                // alone is NOT proof of ultimate payer ownership.
+                continue;
             }
 
             $sourceAmount = $this->cents(
