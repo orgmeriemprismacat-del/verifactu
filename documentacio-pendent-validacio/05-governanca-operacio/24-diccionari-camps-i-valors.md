@@ -298,7 +298,7 @@ Aquest apartat no substitueix l'esquema XML oficial d'AEAT. Serveix per assegura
 - `BASE_IMPOSABLE`: base imposable.
 - `TIPUS_IVA`: tipus impositiu aplicat.
 - `QUOTA_IVA`: quota d'IVA.
-- `CAUSA_EXEMPCIO_NO_SUBJECTA`: causa d'exempcio o no subjeccio quan no es repercuteix IVA.
+- `CAUSA_EXEMPCIO_NO_SUBJECTA`: causa d'exempcio o no subjeccio quan no es repercuteix IVA. Per als cursos PrisMa inclosos en la política fiscal acreditada, el valor canònic és `E1`; un `IVA_REGIM = EXEMPT` sense causa explícita no és un snapshot fiscal vàlid.
 - `FISCAL_ORDER`: ordre fiscal global del registre.
 - `HASH`: huella/hash del registre.
 - `PREV_HASH`: huella/hash del registre anterior.
