@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\AeatDeliveryUncertainException;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, IncidentRepository};
 
 final class FiscalQueueProcessor
@@ -16,7 +17,8 @@ final class FiscalQueueProcessor
         private int $maxAttempts = 3,
         private int $baseRetrySeconds = 60,
         private int $maxRetrySeconds = 3600,
-        private ?AeatSubmissionAttemptRepository $attempts = null
+        private ?AeatSubmissionAttemptRepository $attempts = null,
+        private ?RectificationSourceAeatSendGuard $rectificationSourceGuard = null
     ) {
         if ($maxAttempts < 1) {
             throw new \InvalidArgumentException('maxAttempts must be at least 1.');
@@ -24,6 +26,7 @@ final class FiscalQueueProcessor
         if ($baseRetrySeconds < 1 || $maxRetrySeconds < $baseRetrySeconds) {
             throw new \InvalidArgumentException('Invalid retry backoff configuration.');
         }
+        $this->rectificationSourceGuard ??= new RectificationSourceAeatSendGuard();
     }
 
     public function processNext(): array
@@ -46,6 +49,37 @@ final class FiscalQueueProcessor
             });
         } catch (\Throwable $exception) {
             return $this->integrityFailure($item, $exception);
+        }
+
+        // Read-only UC-005 dependency guard, BEFORE attempt creation or AEAT HTTP.
+        // A blocked original must never create a transport attempt.
+        try {
+            $this->transactions->run(function (\PDO $db) use ($item): void {
+                $this->rectificationSourceGuard->assertSendable(
+                    $db,
+                    (string) ($item['UUID_FACTURA'] ?? '')
+                );
+            });
+        } catch (SifException $exception) {
+            // Fiscal source or confirmation evidence is inadmissible.
+            return $this->reviewHold(
+                $item,
+                null,
+                $exception,
+                'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                false
+            );
+        } catch (\Throwable $exception) {
+            // An outage / SQL / runtime error is NOT evidence that the
+            // original was rejected by AEAT. Fail closed, but classify
+            // it separately for operations and incident reconciliation.
+            return $this->reviewHold(
+                $item,
+                null,
+                $exception,
+                'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE',
+                false
+            );
         }
 
         $attemptUuid = null;
