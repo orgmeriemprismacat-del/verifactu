@@ -132,6 +132,30 @@ final class HistoricalInvoiceLegacyIdentityTest
         Assert::same(false, $violations['ready_for_schema_migration']);
     }
 
+    public function testPreflightDetectsNoncanonicalHistoricalRelationTokens(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec("UPDATE fact_rels
+                   SET SOURCE_TYPE = 'historic_web_factures', RELATION_TYPE = 'historic_link'
+                   WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'");
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+        Assert::same(1, $report['blocking_group_counts']['noncanonical_historical_relation_tokens']);
+        Assert::same(false, $report['ready_for_schema_migration']);
+    }
+
+    public function testPreflightDetectsNoncanonicalHistoricalLineOrigins(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->service($db)->importHistoricalInvoice($this->input());
+        $db->exec("UPDATE factura_linia
+                   SET SOURCE_TYPE = 'historic_web_factures'
+                   WHERE SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'");
+        $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+        Assert::same(1, $report['blocking_group_counts']['noncanonical_historical_line_tokens']);
+        Assert::same(false, $report['ready_for_schema_migration']);
+    }
+
     public function testPreflightFlagsInvalidHistoricalSourceId(): void
     {
         $db = TestDatabase::fresh();
