@@ -161,6 +161,23 @@ final class EnrollmentCancellationDecisionValidatorTest
         Assert::same(true, $result['refund_confirmed']);
     }
 
+    public function testCompletedRectificationRequiresItsUc74ClassificationEvent(): void
+    {
+        Assert::throws(SifException::class, static function (): void {
+            (new EnrollmentCancellationDecisionValidator())->validate([
+                'enrollment_id' => 42,
+                'invoice_count' => 1,
+                'available_funds' => '0.00',
+            ], [
+                'administrative_reason' => 'Baixa curs facturat',
+                'economic_action' => 'NO_RETURN',
+                'economic_reason' => 'Sense cobraments',
+                'fiscal_action' => 'RECTIFICATION_COMPLETED',
+                'uuid_rectifying_invoice' => 'rectifying-invoice-uuid',
+            ]);
+        }, 422);
+    }
+
     public function testNoInvoiceAndNoFundsCanResolveWithoutFiscalMutation(): void
     {
         $result = (new EnrollmentCancellationDecisionValidator())->validate([
