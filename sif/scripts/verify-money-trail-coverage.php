@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\MoneyTrailCoveragePolicy;
+use Prisma\Sif\Service\MoneyTrailGraphPolicy;
 
 /**
  * Read-only audit of SIF DB direct money coverage.
@@ -136,6 +137,30 @@ try {
         $provenanceIssues = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // A complete loaded subgraph is required before checking over-consumption
+    // and transitive refund origins; sampling half an edge set is not proof.
+    $graph = null;
+    $graphTruncated = false;
+    if ($hasProvenance) {
+        $graphNodes = $db->query(
+            'SELECT ID, UUID_MOVEMENT, MOVEMENT_TYPE, IMPORT, CURRENCY,
+                    UUID_PAYMENT, UUID_FACTURA, ID_INSC_ORIGEN, ID_INSC_DESTI,
+                    REVERSES_UUID_MOVEMENT
+             FROM enrollment_fund_movement ORDER BY ID LIMIT 2001'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $graphEdges = $db->query(
+            'SELECT UUID_MOVEMENT, UUID_SOURCE_MOVEMENT, IMPORT
+             FROM enrollment_fund_movement_provenance ORDER BY ID LIMIT 4001'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $graphTruncated = count($graphNodes) > 2000 || count($graphEdges) > 4000;
+        if (!$graphTruncated) {
+            $graph = (new MoneyTrailGraphPolicy())->inspect(
+                $graphNodes,
+                $graphEdges
+            );
+        }
+    }
+
     // UC-013 may have two separate invoice recipients for one enrollment.
     // The current enrollment ledger is grouped by ID_INSC; the provenance
     // writer from PR #217 allocates consumed lots in insertion order and does
@@ -155,9 +180,13 @@ try {
 
     $ok = $paymentUuid !== null
         ? ($results !== [] && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === [] && $mixedBilledParties === [])
+            && $provenanceIssues === [] && $mixedBilledParties === []
+            && !$graphTruncated
+            && ($graph['issues'] ?? ['GRAPH_NOT_EVALUATED']) === [])
         : (!$hasMore && $results !== [] && $issueCounts === [] && $hasProvenance
-            && $provenanceIssues === [] && $mixedBilledParties === []);
+            && $provenanceIssues === [] && $mixedBilledParties === []
+            && !$graphTruncated
+            && ($graph['issues'] ?? ['GRAPH_NOT_EVALUATED']) === []);
 
     $output = [
         'ok' => $ok,
@@ -170,6 +199,12 @@ try {
         'provenance_table_present' => $hasProvenance,
         'immediate_provenance_amount_mismatches' => count($provenanceIssues),
         'immediate_provenance_sample' => array_slice($provenanceIssues, 0, 20),
+        'provenance_graph_truncated' => $graphTruncated,
+        'provenance_graph' => $graph ?? [
+            'classification' => 'NOT_EVALUATED_NO_TABLE_OR_TOO_MANY_ROWS',
+            'payer_identity_verified' => false,
+            'bank_settlement_verified' => false,
+        ],
         'mixed_billed_party_enrollments_count_in_sample' => count($mixedBilledParties),
         'mixed_billed_party_enrollments_sample' => array_slice($mixedBilledParties, 0, 20),
         'mixed_billed_party_detection_truncated' => count($mixedBilledParties) > 50,
