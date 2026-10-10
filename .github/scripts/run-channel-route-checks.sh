@@ -41,25 +41,39 @@ for runner in "${runners[@]}"; do
 done
 
 echo "== Lint of staged (non-deployable) web/intranet PHP and JS =="
-# Check both discovery and lint. A failing find must not be hidden by a successful xargs.
-for source_dir in intranet web; do
-  php_files="$(find "$source_dir" -type f -name '*.php' -print -quit)"
-  js_files="$(find "$source_dir" -type f -name '*.js' -print -quit)"
-  if [[ -z "$php_files" || -z "$js_files" ]]; then
-    echo "FAIL: expected PHP and JavaScript sources in $source_dir" >&2
-    exit 1
+# Explicitly check discovery exit status; process substitution can conceal find failures.
+lint_sources() {
+  local source_dir="$1" extension="$2" command="$3" list
+  list="$(mktemp)"
+  if ! find "$source_dir" -type f -name "*.$extension" -print0 > "$list"; then
+    echo "FAIL: could not enumerate $extension sources in $source_dir" >&2
+    rm -f "$list"
+    return 1
   fi
-  while IFS= read -r -d '' file; do php -l "$file"; done < <(find "$source_dir" -type f -name '*.php' -print0)
-  while IFS= read -r -d '' file; do node --check "$file"; done < <(find "$source_dir" -type f -name '*.js' -print0)
+  if [[ ! -s "$list" ]]; then
+    echo "FAIL: no $extension sources in $source_dir" >&2
+    rm -f "$list"
+    return 1
+  fi
+  local status=0 file
+  while IFS= read -r -d '' file; do
+    if [[ "$command" == php ]]; then
+      php -l "$file" || { status=1; break; }
+    else
+      node --check "$file" || { status=1; break; }
+    fi
+  done < "$list"
+  rm -f "$list"
+  return "$status"
+}
+
+for source_dir in intranet web; do
+  lint_sources "$source_dir" php php
+  lint_sources "$source_dir" js node
 done
 
 # The SIF checkout candidate remains in codi-drive; lint it as a separate source.
-pay_sources_dir="codi-drive/pay-prisma-cat-canvis-verifactu"
-if [[ -z "$(find "$pay_sources_dir" -type f -name '*.php' -print -quit)" ]]; then
-  echo "FAIL: expected PHP checkout sources in $pay_sources_dir" >&2
-  exit 1
-fi
-while IFS= read -r -d '' file; do php -l "$file"; done < <(find "$pay_sources_dir" -type f -name '*.php' -print0)
+lint_sources codi-drive/pay-prisma-cat-canvis-verifactu php php
 
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
