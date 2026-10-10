@@ -610,6 +610,35 @@ final class CourseChangeCommandServiceTest
         Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
         Assert::same('40.00', $funds->availableAmountForInscription($db, 99));
 
+        // A retry after money has moved must reuse the committed event,
+        // not re-preview the now-empty source ledger.
+        $confirmRetry = $service->confirm($actor, array_merge($input, [
+            'idempotency_key' => 'UC071-TEST-ECONOMIC-COMPLETE',
+            'expected_preview_fingerprint' =>
+                $preview['preview_fingerprint'],
+            'reason' => 'Canvi amb fons llegats atribuïts',
+        ]));
+        Assert::same(true, $confirmRetry['idempotency_reused']);
+        Assert::same($confirmed['uuid_event'], $confirmRetry['uuid_event']);
+        Assert::same('ACADEMIC_PENDING', $confirmRetry['status']);
+        Assert::same(99, $confirmRetry['target_enrollment_id']);
+
+        Assert::throws(
+            SifException::class,
+            static function () use ($service, $actor, $input, $preview): void {
+                $service->confirm($actor, array_merge($input, [
+                    'idempotency_key' => 'UC071-TEST-ECONOMIC-COMPLETE',
+                    'expected_preview_fingerprint' =>
+                        $preview['preview_fingerprint'],
+                    'reason' => 'Canvi amb fons llegats atribuïts',
+                    'management_fee' => '1.00',
+                ]));
+            },
+            409
+        );
+        Assert::same('0.00', $funds->availableAmountForInscription($db, 42));
+        Assert::same('40.00', $funds->availableAmountForInscription($db, 99));
+
         $movementStatuses = [];
         foreach ($economic['movements'] as $movement) {
             $movementStatuses[(string) $movement['MOVEMENT_TYPE']] =
@@ -673,6 +702,19 @@ final class CourseChangeCommandServiceTest
         ]);
         Assert::same('COMPLETED', $academicRetry['status']);
         Assert::same(true, $academicRetry['idempotency_reused']);
+
+        $retryAfterCompletion = $service->confirm($actor, array_merge(
+            $input,
+            [
+                'idempotency_key' => 'UC071-TEST-ECONOMIC-COMPLETE',
+                'expected_preview_fingerprint' =>
+                    $preview['preview_fingerprint'],
+                'reason' => 'Canvi amb fons llegats atribuïts',
+            ]
+        ));
+        Assert::same(true, $retryAfterCompletion['idempotency_reused']);
+        Assert::same('COMPLETED', $retryAfterCompletion['status']);
+        Assert::same($confirmed['uuid_event'], $retryAfterCompletion['uuid_event']);
 
         Assert::throws(
             SifException::class,
