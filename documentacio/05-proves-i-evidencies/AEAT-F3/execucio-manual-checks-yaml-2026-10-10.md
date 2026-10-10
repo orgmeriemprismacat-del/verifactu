@@ -54,7 +54,20 @@ Els runs de GitHub Actions inspeccionats per a aquesta PR han acabat amb `conclu
 
 **Conclusió:** els passos estàtics executables sense checkout han estat comprovats i els pendents reals estan identificats; **no es disposa d'evidència suficient per marcar el YAML complet PASS**. No s'ha executat cap test contra `sif_dev`, `sif_test`, `sif_ptre` ni `factures`; no s'ha accedit a BD productiva.
 
-## 5. Execució equivalent a YAML en un checkout autoritzat
+## 5. Runner F3 sense MySQL: sintaxi PHP realment executada
+
+S'ha afegit `sif/tests/run-f3-no-db.php` com a invocador del test real `testRejectsF3ForAllEntryChannelsAndSeries()`. No connecta amb MySQL ni AEAT. S'ha copiat el fitxer **sense modificar-ne cap byte** a un entorn amb PHP 8.4.24 i s'ha executat:
+
+```text
+php -l run-f3-no-db.php
+No syntax errors detected in run-f3-no-db.php
+```
+
+El hash blob Git del fitxer local i el retornat per GitHub són **idèntics**: `0e5f7b9b33de6099ef5113858c6e2a928a3cdd4c`.
+
+**Resultat:** `php -l` del runner = **PASS verificat**. **NO s'ha executat el runner mateix**, perquè l'entorn local no disposa del bootstrap i classes completes del checkout privat.
+
+## 6. Execució equivalent a YAML en un checkout autoritzat
 
 Aquesta és la reproducció manual dels passos pertinents, amb l'entorn MySQL de proves disponible i sense tocar producció:
 
@@ -70,15 +83,17 @@ php sif/tests/run-uc015-tests.php
 php sif/tests/run-uc111-tests.php
 ```
 
-Per executar **només** el nou test F3 sense MySQL, en un checkout real amb PHP i el bootstrap disponible:
+Per executar **només** el test F3 amb PHP i el checkout complet, sense cap base de dades:
 
 ```bash
-php -r 'require "sif/tests/bootstrap.php"; require "sif/tests/Unit/InvoicePayloadValidatorTest.php"; (new \\Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest())->testRejectsF3ForAllEntryChannelsAndSeries(); echo "PASS F3\\n";'
+php -l sif/tests/run-f3-no-db.php
+php sif/tests/run-f3-no-db.php
 ```
 
-Aquestes comandes són **reproduïbles però no executades aquí**. No s'han de copiar al servidor PROD sense adaptar el procés d'acceptació.
+Aquestes comandes són **reproduïbles**; només el `php -l` del runner copiat s'ha executat en aquesta revisió. El test funcional continua **NO EXECUTAT** en un checkout.
 
-## 6. Criteri de merge d'aquesta PR
+
+## 7. Criteri de merge d'aquesta PR
 
 Es pot revisar la decisió i la matriu F3 com a documentació contrastada; el test regressiu s'ha d'executar realment sobre un checkout del HEAD, o bé documentar formalment una excepció de qualitat limitada al seu abast abans del merge. La mera existència de `.yaml` o un informe estàtic no substitueixen proves PHP/MySQL.
 
