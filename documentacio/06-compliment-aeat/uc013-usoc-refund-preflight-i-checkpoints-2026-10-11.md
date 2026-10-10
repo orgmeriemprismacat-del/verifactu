@@ -43,3 +43,27 @@ USOC pot compartir una `ID_INSC` entre **dues factures i dos pagadors**. Un sald
 ## Incidència de CI del HEAD de la PR
 
 GitHub registra tres workflows fallits per al commit inicial d'aquesta PR (`UC-004 SIF secure flow checks`, `SIF checks`, `SIF PHP MySQL tests`). Les consultes de `job_steps` han retornat llistes buides i la descàrrega de logs un 404 `BlobNotFound`: **no és possible atribuir el resultat al codi nou ni acreditar execució de PHP/MySQL**. No marcar els tests com PASS. Comprovar-ho de nou al SHA final.
+
+## 9. Bloqueig de reintents després d'un crash i inspecció read-only (11/10)
+
+S'ha identificat un cas no cobert per la versió inicial de #557: mort del procés PHP després d'un commit fiscal o econòmic, però abans de retornar el resultat HTTP. `usoc_lifecycle_execution.STATE = REQUESTED` no és evidència que *res* s'hagi executat.
+
+- `UsocLifecycleExecutionRepository::claimForExecution` és un compare-and-set transaccional sobre `RESULT_JSON IS NULL`; desa `phase=CLAIMED`. Només un procés amb un mateix `REQUEST_ID` arriba als side effects. Un `REQUESTED` amb `RESULT_JSON` no nul **no es reexecuta** automàticament.
+- `checkpointPayer` persisteix `STARTED`, `FISCAL_REQUESTED`, `FISCAL_COMMITTED`, `ECONOMIC_REQUESTED`, `ECONOMIC_COMMITTED`, `COMPLETED` per cada pagador. El checkpoint s'escriu **abans i després** de les crides amb commit propi. Un tall entre commit i checkpoint pot deixar un estat conservador `*_REQUESTED`; mai implica que l'efecte no existeixi.
+- Dues peticions diferents de baixa sobre el mateix `ID_INSC+IDPAG` queden bloquejades mitjançant `SELECT ... FOR UPDATE` de `usoc_financing_case` (clau única existent), abans de crear la segona fila d'execució. Una petició anterior abandonada/rebutjada que ha creat fila pot requerir revisió, no reemissió amb un altre ID.
+- En fallades recuperables, `REVIEW_REQUIRED` reté `payer_progress` parcial amb els UUID dels passos confirmats internament; cap compensació fiscal automàtica. Una operació `COMPLETED` segueix reutilitzant el resultat per al mateix identificador i payload.
+- `UsocCancellationRecoveryInspector` i `sif/scripts/inspect-usoc-cancellation-recovery.php` són **només de lectura**. Amb `php sif/scripts/inspect-usoc-cancellation-recovery.php --request-id=ID`, el diagnòstic contrasta les claus idempotents dels registres R i REFUND i el REFUND_EXIT, l'enllaç d'inscripció i factura i el total de provenance `CONSUMES` de fonts `EXTERNAL_ALLOCATION` de la mateixa factura. `bank_settlement_verified=false` **sempre**: aquest informe no consulta un banc ni acredita transferència real. Codi de sortida 2 si exigeix conciliació manual, 0 si no hi ha discrepàncies internes; ni 0 ni 2 equivalen a GO fiscal/bancari. CLI prohibit en configuració `production`.
+
+### Flux de recuperació manual esperat
+
+1. Localitzar `REQUEST_ID`, `STATE`, `RESULT_JSON` i `payer_progress`.
+2. Consultar la diagnosi read-only: buscar `FISCAL_CHECKPOINT_LAG`, `REFUND_CHECKPOINT_LAG`, `REFUND_EXIT_MISSING`, `REFUND_PROVENANCE_INCOMPLETE_OR_WRONG_OWNER` i les operacions absents.
+3. Validar al registre fiscal immutable l'alta AEAT, identificador i estat, **sense regenerar la R**.
+4. Comprovar a Redsys o conciliació bancària el cobrament/devolució efectiu, beneficiari i titular dels diners; `payment_transaction.ESTAT=CONFIRMED` és evidència interna, no prova independent.
+5. Només després d'identificar els passos realment realitzats definir una operació de continuació controlada amb actor, permisos, auditoria i idempotència. **Aquesta PR no automatitza la recuperació**, deliberadament.
+
+### Gates que continuen bloquejant el GO
+
+- **UC-074/UC-005:** `ManualRectificationService` encara admet tipus R1 per defecte si UC-013 no el proporciona, sense utilitzar el `FiscalCorrectionDecisionResolver` d'aprovació amb fingerprint. El risc fiscal P0 segueix obert i **aquesta PR econòmica no el resol**.
+- Recuperació crash, dues peticions paral·leles amb diferent ID, fases durables i inspector: proves d'integració afegides però no executades en `sif_test`; no afirmar PASS.
+- Les 3 execucions Actions inspeccionades del primer HEAD #557 figuren com fallides; la descàrrega de logs ha retornat 404 BlobNotFound i els passos no estan disponibles. El SHA final és diferent: tornar-ne a comprovar els checks abans de fusionar.
