@@ -23,7 +23,7 @@ DIRS = (
     "intranet",
     "sif/src",
 )
-EXCLUDE_TABLES = (
+TABLES_TO_AUDIT = (
     "aobservacions", "bestretes", "calendaris", "calendari_moduls",
     "cobraments", "dates_cobraments", "informe_tutor", "intranet",
     "mailing", "mailing_centres", "mailing_trobades", "mesos",
@@ -61,7 +61,7 @@ def main() -> int:
             for line_number, line in enumerate(data.splitlines(), 1):
                 lower = line.lower()
                 named = [
-                    table for table in EXCLUDE_TABLES
+                    table for table in TABLES_TO_AUDIT
                     if re.search(r"(?i)\b" + re.escape(table) + r"\b", lower)
                 ]
                 if not named:
@@ -81,7 +81,7 @@ def main() -> int:
                     })
     grouped = {name: {"sql_table_token": 0, "sql_related_mention": 0,
                        "mention_only": 0, "files": []}
-               for name in EXCLUDE_TABLES}
+               for name in TABLES_TO_AUDIT}
     for row in entries:
         obj = grouped[row["table"]]
         obj[row["classification"]] += 1
@@ -92,7 +92,7 @@ def main() -> int:
     print(json.dumps({
         "checked_source_files": examined,
         "unreadable_source_files": unreadable,
-        "warning": "Heuristic inventory only, not an authorization to delete, import or change DSNs.",
+        "warning": "Audits both retained WEB mailing and excluded legacy tables. Heuristic only; not authorization to delete, import or change DSNs.",
         "tables": grouped,
         "occurrences": entries,
     }, indent=2, ensure_ascii=False))
