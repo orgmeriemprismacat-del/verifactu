@@ -72,3 +72,29 @@ S'han contrastat **els sis noms del runner** contra els mètodes públics realme
 ## Ampliació transversal al PACK — 10/10/2026
 
 El runner original de **sis proves** es manté descrit anteriorment com a evidència històrica. La seva versió actual de la PR #293 afegeix una setena prova dirigida **`RedsysPackPaymentIntentServiceTest::testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder`**, que preserva el reús del `DS_ORDER` canònic encara que el checkout PACK hagi generat un altre identificador. El test ja existeix a `main`; s'ha confirmat el nom i la semàntica inspeccionant el fitxer. No es canvia `RedsysPackPaymentIntentService.php`. **Runner nou: 6 proves UC-063 + 1 PACK, totes les 7 pendents d'execució real MySQL.** [Fitxa 10 de diferències entre canals](10-semantica-idempotencia-ds-order-per-canal-2026-10-10.md).
+
+## Evidència local del runner ampliat a 7 proves — 10/10/2026
+
+S'ha reconstruït localment el runner **actual** de la PR #293 a partir dels bytes del GitHub privat, juntament amb el `bootstrap.php` i l'autoload SIF. Les tres peces locals coincideixen amb els Git blob SHA de GitHub:
+
+| Fitxer | Git blob SHA verificat | `php -l` |
+| --- | --- | --- |
+| `sif/tests/run-uc063-mysql-races.php` | `9a1e0c4f9c3dd39ada6fda793368dab8902ad1ff` | **PASS** |
+| `sif/tests/bootstrap.php` | `36d925aeaedb0bf83b62ef02736514554d22389f` | **PASS** |
+| `sif/src/autoload.php` | `90a706911186688d3f4e81cdcd3ef137dddadbd8` | **PASS** |
+
+PHP CLI: `8.4.24`, PDO general disponible, **sense `pdo_mysql`**. Execucions reals de les proteccions del runner **actual de set proves**, no d'una versió antiga:
+
+```text
+$ SIF_ENV=prod php sif/tests/run-uc063-mysql-races.php
+[REFUSED] Set SIF_ENV=test and SIF_UC063_ALLOW_RESET=1 on an isolated sif_test* database.
+exit=2
+
+$ SIF_ENV=test SIF_UC063_ALLOW_RESET=1 php sif/tests/run-uc063-mysql-races.php
+[INFRASTRUCTURE FAIL] PHP extension pdo_mysql is required.
+exit=2
+```
+
+Aquestes dues comprovacions s'aturen **abans d'obrir cap connexió MySQL**. La classe de proves PACK `testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder` i els sis mètodes de Redsys s'han comprovat per nom contra les classes del repositori: **7/7 noms existents**.
+
+**Interpretació estricta:** guard rails i sintaxi **VERIFICATS** al SHA nou, **zero proves MySQL executades**, ja que falta el driver i l'entorn MySQL 8 dedicat. No afirmar `7/7 PASS` fins a executar-les a `sif_test*`; PR #293 **DRAFT / NO-GO**.
