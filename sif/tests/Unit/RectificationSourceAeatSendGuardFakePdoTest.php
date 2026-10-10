@@ -116,11 +116,15 @@ final class RectificationSourceAeatSendGuardFakePdoTest
         Assert::same(2, count($db->queries));
     }
 
-    public function testUnlinkedOrdinaryF3DoesNotRequireUc005Confirmation(): void
+    public function testUnlinkedOutOfScopeF3FailsClosedBeforeAeat(): void
     {
         $db = $this->db(linkedUuid: false);
         $db->invoice['TIPUS_FACTURA'] = 'F3';
-        (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID);
+        Assert::throws(
+            SifException::class,
+            fn () => (new RectificationSourceAeatSendGuard())->assertSendable($db, self::R_UUID),
+            409
+        );
         Assert::same(2, count($db->queries));
     }
 
