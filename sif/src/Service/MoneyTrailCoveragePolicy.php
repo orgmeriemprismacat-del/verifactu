@@ -109,6 +109,12 @@ final class MoneyTrailCoveragePolicy
         if ($allocated !== $amount) {
             $issues[] = 'PAYMENT_ALLOCATION_MISMATCH';
         }
+        if ($type === 'CHARGE' && $attributed + $giftValueApplied > $amount) {
+            // Both the ordinary enrollment attribution and gifted value
+            // ultimately refer to the SAME physical CHARGE. They must not
+            // manufacture two spendable lots from one receipt.
+            $issues[] = 'ORIGIN_CHARGE_DOUBLE_ALLOCATED_TO_GIFT_AND_ENROLLMENT';
+        }
         if ($giftValueApplied > 0) {
             // Name/type/amount and the idempotency prefix alone never prove
             // ownership of the gift or that it was validly consumed.
