@@ -152,6 +152,31 @@ final class MoneyTrailCoveragePolicyTest
         ], $result['issues']);
     }
 
+    public function testSameBankChargeCannotBackTwoIndependentGiftAndCourseLots(): void
+    {
+        $result = $this->inspect('CHARGE', '100.00',
+            [['UUID_FACTURA' => 'invoice-gift', 'IMPORT_ASSIGNAT' => '100.00']],
+            [
+                [
+                    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+                    'UUID_FACTURA' => 'invoice-gift',
+                    'IMPORT' => '100.00',
+                ],
+                [
+                    'MOVEMENT_TYPE' => 'COMPENSATION_ALLOCATION',
+                    'IDEMPOTENCY_KEY' => 'FUND|GIFT|ENTITLEMENT:gift-1|INSC:2',
+                    'UUID_FACTURA' => '',
+                    'IMPORT' => '100.00',
+                ],
+            ]
+        );
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+        Assert::same([
+            'GIFT_ENTITLEMENT_ORIGIN_REQUIRES_VERIFICATION',
+            'ORIGIN_CHARGE_DOUBLE_ALLOCATED_TO_GIFT_AND_ENROLLMENT',
+        ], $result['issues']);
+    }
+
     public function testMoneyWithThreeDecimalsCannotBeRoundedAway(): void
     {
         Assert::throws(SifException::class, fn () => $this->inspect(
