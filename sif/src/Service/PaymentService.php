@@ -54,11 +54,10 @@ final class PaymentService
         $payload['idempotency_key'] = $idempotencyKey;
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
-            $this->assertSamePayload($payload, $existing);
-            return $this->finalizeResult(
+            return $this->reuseSameIdempotencyPayment(
                 $db,
                 $payload,
-                $this->existingResult($existing),
+                $existing,
                 $afterPersist
             );
         }
@@ -104,12 +103,10 @@ final class PaymentService
                 true
             );
             if ($existing !== null) {
-                $this->assertSamePayload($payload, $existing);
-
-                return $this->finalizeResult(
+                return $this->reuseSameIdempotencyPayment(
                     $db,
                     $payload,
-                    $this->existingResult($existing),
+                    $existing,
                     $afterPersist
                 );
             }
@@ -143,11 +140,10 @@ final class PaymentService
             function (\PDO $db) use ($payload, $idempotencyKey, $afterPersist): array {
                 $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
                 if ($existing !== null) {
-                    $this->assertSamePayload($payload, $existing);
-                    return $this->finalizeResult(
+                    return $this->reuseSameIdempotencyPayment(
                         $db,
                         $payload,
-                        $this->existingResult($existing),
+                        $existing,
                         $afterPersist
                     );
                 }
@@ -190,11 +186,10 @@ final class PaymentService
                 );
 
                 if ($existing !== null) {
-                    $this->assertSamePayload($payload, $existing);
-                    return $this->finalizeResult(
+                    return $this->reuseSameIdempotencyPayment(
                         $db,
                         $payload,
-                        $this->existingResult($existing),
+                        $existing,
                         $afterPersist
                     );
                 }
@@ -213,6 +208,44 @@ final class PaymentService
                 throw $original;
             }
         );
+    }
+
+    /**
+     * Guard post-persist callbacks for an already-registered idempotency key.
+     * A caller may catch a callback exception and commit unrelated work;
+     * it must not preserve partial writes made by the callback.
+     */
+    private function reuseSameIdempotencyPayment(
+        \PDO $db,
+        array $payload,
+        array $existing,
+        ?callable $afterPersist
+    ): array {
+        $savepoint = 'sif_payment_idempotent_reuse';
+        $db->exec('SAVEPOINT ' . $savepoint);
+        try {
+            $this->assertSamePayload($payload, $existing);
+            $result = $this->finalizeResult(
+                $db,
+                $payload,
+                $this->existingResult($existing),
+                $afterPersist
+            );
+            $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            return $result;
+        } catch (\Throwable $exception) {
+            try {
+                $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            } catch (\Throwable $rollbackException) {
+                throw new \RuntimeException(
+                    'Could not rollback idempotent payment reuse',
+                    0,
+                    $rollbackException
+                );
+            }
+            throw $exception;
+        }
     }
 
     /**
