@@ -33,3 +33,12 @@ Quan una UC crítica necessita una porta pròpia, el workflow ha de complementar
 - Requereix PHP 8.4 i Node. Comprovació local: `bash .github/scripts/run-channel-route-checks.sh` des de l'arrel.
 - La prova aïllada `python3 .github/scripts/test-channel-route-checks.py` valida el comportament del runner amb fonts sintètiques (PASS i errors esperats), però **no** executa les suites reals d'UC.
 - La primera validació en GitHub Actions segueix bloquejada per la incidència #235, fins a evidència efectiva dels passos.
+
+## Revisió de filtres i UC-108 backend (11/10/2026)
+
+- `channel-route-checks.yml` invoca **tant** `web/tests/run_uc108_transport_checks.sh` com `web/tests/run_uc108_backend_boundary_checks.sh`, a més de les suites de `intranet/` i dels checks de les còpies de referència `codi-drive/`.
+- El runner `run-channel-route-checks.sh` falla si no existeix el nou runner backend, i `test-channel-route-checks.py` comprova explícitament les regressions "missing UC-108 backend runner" i "failed UC-108 backend suite".
+- Els workflows específics UC-006, UC-010 i UC-015 escolten també UML a `documentacio-pendent-validacio/07-uml-integrat/`; UC-006 incorpora les evidències del seu dossier integrat.
+- `uc111-integration.yml` s'ha acotat a les rutes de codi i documentació rellevants (abans s'executava per canvis de qualsevol fitxer) i s'ha alineat amb PHP 8.4.
+- Comprovació reproduïda **fora de GitHub Actions**: `python3 .github/scripts/test-channel-route-checks.py` ha passat 10/10 casos sintètics contra els scripts amb SHA de GitHub contrastat. No és un PASS dels tests UC-108 reals ni dels jobs Actions.
+- Les execucions Actions que acaben abans d'assignar runner continuen recollides a [incidència #235](https://github.com/orgmeriemprismacat-del/verifactu/issues/235). Aquestes fallades no permeten concloure que el codi PHP/MySQL hagi fallat, ni autoritzen un desplegament.
