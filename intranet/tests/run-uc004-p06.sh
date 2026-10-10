@@ -15,6 +15,9 @@ done
 php_files=(
   intranet/alumnes-genera-factura-abans-pagar.php
   intranet/SifInvoiceBeforePaymentAccess.php
+  intranet/SifUc004InscriptionSearchInput.php
+  intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+  intranet/tests/test-uc004-inscription-search.php
   intranet/SifInternalDocumentClient.php
   intranet/SifUc004DocumentResponseGuard.php
   intranet/tests/test-uc004-document-response-guard.php
@@ -31,6 +34,7 @@ done
 
 php intranet/tests/test-uc004-access-document-client.php
 php intranet/tests/test-uc004-document-response-guard.php
+php intranet/tests/test-uc004-inscription-search.php
 php intranet/tests/test-uc004-document-client-loopback.php
 node --check intranet/js/alumnes-genera-factura-abans-pagar.js
 node --check intranet/tests/test-uc004-p06-browser.cjs
