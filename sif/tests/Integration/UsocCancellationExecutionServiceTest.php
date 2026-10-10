@@ -346,6 +346,58 @@ final class UsocCancellationExecutionServiceTest
         )->fetchColumn());
     }
 
+    public function testUc074DecisionIsMandatoryPerPayerBeforeAnyInvoiceOrRefund(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-uc074-missing-entity';
+        $input = $this->approvedExecutionInput($db, $student, $entity, $requestId);
+        unset($input['entity']['uc74_decision_event_uuid']);
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, $requestId,
+                'secretaria-test', ['ADMIN'], $input
+            ), 422);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM usoc_lifecycle_execution')->fetchColumn());
+    }
+
+    public function testUc074RejectsAValidDecisionFromTheWrongPayerInvoice(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-uc074-swapped-payers';
+        $input = $this->approvedExecutionInput($db, $student, $entity, $requestId);
+        $studentEvent = $input['student']['uc74_decision_event_uuid'];
+        $input['student']['uc74_decision_event_uuid'] =
+            $input['entity']['uc74_decision_event_uuid'];
+        $input['entity']['uc74_decision_event_uuid'] = $studentEvent;
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, $requestId,
+                'secretaria-test', ['ADMIN'], $input
+            ), 409);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
+    public function testUc074RejectsAnAmountChangedAfterApprovalBeforeAnyFiscalMutation(): void
+    {
+        [$db, $student, $entity] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
+        $requestId = 'uc013-uc074-payload-conflict';
+        $input = $this->approvedExecutionInput($db, $student, $entity, $requestId);
+        $input['entity']['rectification_amount'] = '-20.00';
+
+        Assert::throws(SifException::class, fn () =>
+            $this->service($db)->execute(
+                $db, 880, 980, $requestId,
+                'secretaria-test', ['ADMIN'], $input
+            ), 409);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
     public function testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation(): void
     {
         [$db] = $this->caseWithStudentPaidAndEntityPartiallyPaid();
