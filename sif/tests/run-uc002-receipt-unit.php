@@ -15,6 +15,8 @@ $tests = [
         => __DIR__ . '/Unit/PaymentDuplicateKeyClassificationTest.php',
     \Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::class
         => __DIR__ . '/Unit/PaymentExternalReceiptLookupTest.php',
+    \Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::class
+        => __DIR__ . '/Unit/PaymentExternalReceiptClaimTransactionTest.php',
 ];
 
 $passed = 0;
