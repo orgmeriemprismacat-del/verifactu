@@ -124,7 +124,8 @@ final class UsocCancellationExecutionService
                     $actorId,
                     $role,
                     $payerPlan,
-                    $request[$role]
+                    $request[$role],
+                    $payerResults[$role]
                 );
             }
         } catch (\Throwable $exception) {
@@ -138,7 +139,9 @@ final class UsocCancellationExecutionService
                         $requestId,
                         'PAYER_STEP_FAILED_' . strtoupper($role),
                         [
-                            'completed_payers' => $payerResults,
+                            // Records the fiscal step even if this same payer's
+                            // subsequent refund failed before executePayer returned.
+                            'payer_progress' => $payerResults,
                             'failed_role' => $role,
                         ]
                     );
@@ -225,11 +228,21 @@ final class UsocCancellationExecutionService
         string $actorId,
         string $role,
         array $plan,
-        array $decision
+        array $decision,
+        array &$progress
     ): array {
         $invoiceUuid = trim((string) ($plan['invoice_uuid'] ?? ''));
         $rectification = null;
         $refund = null;
+        $progress = [
+            'payer_role' => $role,
+            'invoice_uuid' => $invoiceUuid === '' ? null : $invoiceUuid,
+            'fiscal_action' => $decision['fiscal_action'],
+            'economic_action' => $decision['economic_action'],
+            'uuid_rectifying_invoice' => null,
+            'uuid_refund_payment' => null,
+            'phase' => 'STARTED',
+        ];
 
         if ($decision['fiscal_action'] === 'RECTIFY') {
             $rectification = $this->rectifications->issueByUuid(
@@ -245,6 +258,8 @@ final class UsocCancellationExecutionService
                     'reference' => $this->stableKey($requestId, $role, 'RECT'),
                 ]
             );
+            $progress['uuid_rectifying_invoice'] = $rectification['uuid_factura'] ?? null;
+            $progress['phase'] = 'FISCAL_COMMITTED';
         }
 
         if ($decision['economic_action'] === 'REFUND') {
@@ -262,8 +277,11 @@ final class UsocCancellationExecutionService
                     'correlation_id' => $this->stableKey($requestId, $role, 'REFUND'),
                 ]
             );
+            $progress['uuid_refund_payment'] = $refund['uuid_payment'] ?? null;
+            $progress['phase'] = 'ECONOMIC_COMMITTED';
         }
 
+        $progress['phase'] = 'COMPLETED';
         return [
             'payer_role' => $role,
             'invoice_uuid' => $invoiceUuid === '' ? null : $invoiceUuid,
