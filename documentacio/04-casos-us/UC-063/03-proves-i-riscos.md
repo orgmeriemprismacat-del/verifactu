@@ -134,3 +134,7 @@ Fitxer afegit a PR #293: `sif/tests/run-uc063-mysql-races.php`, SHA de blob `036
 **Verificat localment (PHP 8.4.24):** `php -l` PASS (blob SHA idèntic a GitHub); sense opt-in → `REFUSED`, exit 2; amb opt-in però sense `pdo_mysql` → `INFRASTRUCTURE FAIL`, exit 2. **Zero proves MySQL executades** en aquesta intervenció. La migració i `fresh()` poden truncar dades **només** d'una base de test, mai executar sobre producció.
 
 [08 · Instruccions de QA i gates del runner MySQL](08-runner-mysql-guardat-2026-10-09.md). **NO-GO merge/desplegament** fins a 6/6 amb MySQL i regressions dels canals.
+
+## 12. Evitar fals 409 en prova MySQL de reús divergent — 2026-10-10
+
+La prova `RedsysPaymentIntentTest::testDifferentIntentForSameDsOrderConflicts` estava mal aïllada: modificar `expected_amount` sense actualitzar el `snapshot.payment.amount` feia que `CourseIntentSnapshotValidator` pogués retornar **409 abans** d'executar `sameIntent`. A la branca PR #293 s'ha corregit el test per generar un snapshot coherent a `121.00`, comprovar el **missatge específic del conflicte DS_ORDER**, i exigir **una única fila**. No canvia la implementació productiva. Els sis noms invocats pel runner MySQL específic són presents a la classe d'integració (**6/6 verificats estàticament**). [Fitxa 08 actualitzada](08-runner-mysql-guardat-2026-10-09.md). **Execució MySQL encara PENDENT; no extrapolar PASS de les proves simulades.**
