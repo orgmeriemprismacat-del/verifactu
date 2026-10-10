@@ -436,11 +436,11 @@ final class UsocCommercialStager
             'gross_amount' => $gross,
             'discount_amount' => $discount,
             'net_amount' => $net,
-            'tax_regime' => strtoupper(trim((string) ($invoiceLine['iva_regim'] ?? 'EXEMPT'))),
+            'tax_regime' => strtoupper(trim((string) ($invoiceLine['iva_regim'] ?? ''))),
             'tax_rate' => (string) ($invoiceLine['iva_pct'] ?? '0.00'),
             'tax_amount' => (string) ($invoiceLine['iva_import'] ?? '0.00'),
             'exemption_reason' => strtoupper(
-                trim((string) ($invoiceLine['exemption_reason'] ?? 'E1'))
+                trim((string) ($invoiceLine['exemption_reason'] ?? ''))
             ),
             'price_rule_version' => (string) $context['price_rule_version'],
             'snapshot_json' => $this->json([
