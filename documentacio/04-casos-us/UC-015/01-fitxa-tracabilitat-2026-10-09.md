@@ -1,5 +1,8 @@
 # UC-015 · Fitxa funcional i traçabilitat de compra de pack
 
+> **Addenda 10/10/2026:** el consumidor de preproducció de PK-A10 es corregeix a la [PR #413](https://github.com/orgmeriemprismacat-del/verifactu/pull/413), sense duplicar el worker compartit de la [PR #340](https://github.com/orgmeriemprismacat-del/verifactu/pull/340). Les referències originals a «només #216» descriuen el tall del 09/10, **no** la candidatura actual. Cal validació MySQL/E2E i revalidació de `main`. 
+
+
 **Revisió 09/10/2026** · Baseline `main@a3f576f8cd0b55eb55b566a14543aaab14440860`. Estat documental **AUDITAT ESTÀTICAMENT / NO CERTIFICAT**, producció **NO VERIFICADA**. Llegir conjuntament amb [auditoria](00-auditoria-represa-2026-10-09.md) i [UML](02-uml-pagines-actual-final-2026-10-09.md). La fitxa v1.18 de `documentacio-pendent-validacio/06-fitxes-funcionals/uc-015.md` és històrica.
 
 ## 1. Identificació, objectiu, actors i límits
