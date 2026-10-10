@@ -21,7 +21,20 @@ final class InvoiceBeforePaymentHttpEndpointTest
         Assert::stringContainsString('InternalInvoiceBeforePaymentScopeResolver', $source);
         Assert::stringContainsString('invoice_before_payment_signed_path', $source);
         Assert::stringContainsString("contract_version", $source);
-        Assert::stringContainsString("UC004-V1", $source);
+        Assert::stringContainsString('InvoiceBeforePaymentHttpInputValidator::normalize($payload)', $source);
+        $validatorSource = file_get_contents(
+            dirname(__DIR__, 2) . '/src/Service/InvoiceBeforePaymentHttpInputValidator.php'
+        );
+        if ($validatorSource === false) {
+            Assert::fail('Could not read the UC-004 HTTP input validator');
+        }
+        Assert::stringContainsString('UC004-V1', $validatorSource);
+        Assert::stringContainsString('array_is_list($rawIds)', $validatorSource);
+        Assert::stringContainsString('count($rawIds) > 200', $validatorSource);
+        Assert::stringContainsString('positiveId(', $validatorSource);
+        if (str_contains($source, "(int) (\$payload['entity_id']")) {
+            Assert::fail('Signed endpoint must not coerce entity_id before validation.');
+        }
         Assert::stringContainsString('ConnectionFactory::makeLegacy($config)', $source);
         Assert::stringContainsString('ConnectionFactory::makeLegacyIntranet($config)', $source);
         Assert::stringContainsString('InvoiceBeforePaymentCommandService', $source);
