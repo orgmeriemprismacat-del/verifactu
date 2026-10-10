@@ -41,11 +41,25 @@ for runner in "${runners[@]}"; do
 done
 
 echo "== Lint of staged (non-deployable) web/intranet PHP and JS =="
-find intranet web -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
-find intranet web -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+# Check both discovery and lint. A failing find must not be hidden by a successful xargs.
+for source_dir in intranet web; do
+  php_files="$(find "$source_dir" -type f -name '*.php' -print -quit)"
+  js_files="$(find "$source_dir" -type f -name '*.js' -print -quit)"
+  if [[ -z "$php_files" || -z "$js_files" ]]; then
+    echo "FAIL: expected PHP and JavaScript sources in $source_dir" >&2
+    exit 1
+  fi
+  while IFS= read -r -d '' file; do php -l "$file"; done < <(find "$source_dir" -type f -name '*.php' -print0)
+  while IFS= read -r -d '' file; do node --check "$file"; done < <(find "$source_dir" -type f -name '*.js' -print0)
+done
 
 # The SIF checkout candidate remains in codi-drive; lint it as a separate source.
-find codi-drive/pay-prisma-cat-canvis-verifactu -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+pay_sources_dir="codi-drive/pay-prisma-cat-canvis-verifactu"
+if [[ -z "$(find "$pay_sources_dir" -type f -name '*.php' -print -quit)" ]]; then
+  echo "FAIL: expected PHP checkout sources in $pay_sources_dir" >&2
+  exit 1
+fi
+while IFS= read -r -d '' file; do php -l "$file"; done < <(find "$pay_sources_dir" -type f -name '*.php' -print0)
 
 echo "== Unit/contract checks for staged intranet =="
 for runner in "${runners[@]:0:6}"; do
