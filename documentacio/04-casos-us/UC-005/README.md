@@ -1,5 +1,7 @@
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
+> **Lot defensiu [PR #439](https://github.com/orgmeriemprismacat-del/verifactu/pull/439), 10/10/2026:** [13 · Invariant d’enllaç fiscal no autorreferenciat](13-invariant-enllac-fiscal-autorreferenciat-2026-10-10.md). Bloqueja R→R abans del preflight AEAT, afegeix 2 unitàries FakePDO i evidencia 4 probes focals PASS sobre el blob exacte; **el runner complet, la CI i MySQL encara pendents. CANDIDAT EN BRANCA, NO és a main ni desplegat.**
+
 > **Actualització 10/10/2026 — main `b0e78ccddde6be4e216fa4e75a60441e480bd65e`:** la [secció 7 del document 12](12-delta-codi-i-uml-main-2026-10-10.md) incorpora GET-only, separació lector/editor UC-001/007/005, SHA actuals i UML corregit. No modifica cap executable ni acredita desplegament.
 
 > **Delta verificat del 10/10/2026 contra `main@d2f361a75d02f614915fb9db4f1d2b7a24b5816f`:** [12 · Codi, quatre estats i UML ACTUAL/FINAL per acció](12-delta-codi-i-uml-main-2026-10-10.md). Distingeix guards fiscals ja integrats, JS de `intranet/` ja present i dependències de la pàgina encara absents; #366 i #381 continuen DRAFT i divergides, sense merge ni proves MySQL d'aquesta represa. Les seccions històriques de `01` i `02` tenen un SHA de tall anterior i **no** s'han de llegir com si fossin el `main` actual. No acredita producció.
