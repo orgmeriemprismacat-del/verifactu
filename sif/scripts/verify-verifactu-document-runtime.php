@@ -7,7 +7,7 @@ use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\DompdfPdfEngine;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\PrivateDocumentWriter;
-use Prisma\Sif\Service\QrencodeCliPngEncoder;
+use Prisma\Sif\Service\QrCodePngEncoderFactory;
 use Prisma\Sif\Service\VerifactuDocumentRuntimeVerifier;
 use Prisma\Sif\Service\ZbarCliQrDecoder;
 
@@ -29,9 +29,7 @@ try {
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
         ),
-        new QrencodeCliPngEncoder(
-            (string) ($documents['qrencode_binary'] ?? '/usr/bin/qrencode')
-        ),
+        QrCodePngEncoderFactory::fromConfig($documents),
         new ZbarCliQrDecoder(
             (string) ($documents['zbarimg_binary'] ?? '/usr/bin/zbarimg')
         ),
