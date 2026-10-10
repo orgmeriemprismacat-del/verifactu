@@ -68,3 +68,7 @@ Cal verificar també que `private/config/runtime-secrets.ini`, el token de verif
 - arrel de custòdia no accessible per HTTP, demostrada al desplegament;
 - comprovació de descàrrega només per endpoint autoritzat;
 - evidència del commit i entorn; sense confondre test sintètic amb validació de producció.
+
+## Correcció de referències del desplegament pla
+
+La font operativa [`sif/config/ENVIRONMENTS.md`](../../sif/config/ENVIRONMENTS.md) ja especifica que PAY-DEV a Comvive mapeja `sif/` (repositori) a `htdocs/` (FTP), i el document root físic és `/furanet/sites/pay-dev.prisma.cat/web/htdocs/public`. En conseqüència, **no s'ha de desplegar `htdocs/sif/`**. Els exemples `sif/private/...` d'aquest document són rutes **del repositori**, corresponents a `htdocs/private/...` en el servidor pla. L'entrada pública `/public` es refereix al directori publicat, no implica necessàriament una segona carpeta pública. La separació efectiva s'ha documentat per DEV; revisar l'entorn real per TEST, PRE i PROD.
