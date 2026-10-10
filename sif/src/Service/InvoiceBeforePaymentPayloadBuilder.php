@@ -60,9 +60,10 @@ final class InvoiceBeforePaymentPayloadBuilder
 
         $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
         if ($reason === '') {
-            $block['exemption_reason'] = 'E1';
-
-            return $block;
+            throw SifException::validation(
+                'Invoice before payment exempt ' . $label
+                . ' requires explicit exemption_reason E1 from the approved fiscal classification'
+            );
         }
 
         if ($reason !== 'E1') {
