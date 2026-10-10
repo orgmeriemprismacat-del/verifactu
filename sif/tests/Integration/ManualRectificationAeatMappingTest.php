@@ -4,6 +4,7 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
@@ -46,6 +47,13 @@ final class ManualRectificationAeatMappingTest
             $this->classification('DIFERENCIES'),
             $preview['fingerprint']
         );
+
+        $documentSnapshot = (new InvoiceDocumentSnapshotRepository())->loadFrozen(
+            $db,
+            $result['uuid_factura']
+        );
+        Assert::same('R1', $documentSnapshot['invoice']['type']);
+        Assert::same('DIFERENCIES', $documentSnapshot['payload']['rectification']['mode']);
 
         $aeat = $this->storedAeat($db, $result['uuid_factura']);
         Assert::same('R1', $aeat['record']['TipoFactura']);
@@ -95,6 +103,12 @@ final class ManualRectificationAeatMappingTest
             $this->classification('SUBSTITUCIO'),
             $preview['fingerprint']
         );
+
+        $documentSnapshot = (new InvoiceDocumentSnapshotRepository())->loadFrozen(
+            $db,
+            $result['uuid_factura']
+        );
+        Assert::same('SUBSTITUCIO', $documentSnapshot['payload']['rectification']['mode']);
 
         $aeat = $this->storedAeat($db, $result['uuid_factura']);
         Assert::same('S', $aeat['record']['TipoRectificativa']);
@@ -157,6 +171,51 @@ final class ManualRectificationAeatMappingTest
 
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
+
+    public function testPdfSnapshotRejectsMismatchInPersistedRectificationModeAndReason(): void
+    {
+        $db = TestDatabase::fresh();
+        $original = $this->officialOriginal($db, 'AEAT|UC005|PDF-SNAPSHOT-LINK');
+        $commands = $this->commands($db);
+        $input = $this->taxedInput('DIFERENCIES', '-50.00', '-10.50', '-60.50');
+        $classification = $this->classification('DIFERENCIES');
+
+        $preview = $commands->preview(
+            $this->actor('11111111-1111-4111-8111-111111111111'),
+            $original['uuid_factura'],
+            $input,
+            $classification
+        );
+        $result = $commands->confirm(
+            $this->actor('22222222-2222-4222-8222-222222222222'),
+            $original['uuid_factura'],
+            $input,
+            $classification,
+            $preview['fingerprint']
+        );
+
+        $reader = new InvoiceDocumentSnapshotRepository();
+        $valid = $reader->loadFrozen($db, $result['uuid_factura']);
+        Assert::same('R1', $valid['invoice']['type']);
+
+        $db->prepare(
+            "UPDATE factura_rectificacio SET MODE_RECTIFICACIO = 'SUBSTITUCIO'
+             WHERE UUID_FACTURA_RECTIFICATIVA = ?"
+        )->execute([$result['uuid_factura']]);
+        Assert::throws(SifException::class, function () use ($reader, $db, $result): void {
+            $reader->loadFrozen($db, $result['uuid_factura']);
+        }, 409);
+
+        $db->prepare(
+            "UPDATE factura_rectificacio SET MODE_RECTIFICACIO = 'DIFERENCIES',
+             MOTIU = 'ANOTHER_REASON'
+             WHERE UUID_FACTURA_RECTIFICATIVA = ?"
+        )->execute([$result['uuid_factura']]);
+        Assert::throws(SifException::class, function () use ($reader, $db, $result): void {
+            $reader->loadFrozen($db, $result['uuid_factura']);
+        }, 409);
     }
 
     private function officialOriginal(\PDO $db, string $idempotencyKey): array
