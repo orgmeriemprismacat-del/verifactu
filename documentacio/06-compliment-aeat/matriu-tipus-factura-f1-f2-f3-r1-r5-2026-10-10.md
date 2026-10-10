@@ -22,7 +22,7 @@
 | R2 | Concurs de creditors: art. 80.Tres LIVA, quan realment concorri | Validador, mapper i guard accepten R2 | No hi ha prova específica de supòsit jurídic R2 ni control que el reason_code acrediti concurs | Només habilitar després de política i evidència específica |
 | R3 | Crèdit incobrable art. 80.Quatre LIVA, si escau a la naturalesa de l'operació | Validador, mapper i guard accepten R3 | No hi ha prova específica d'impagament i tràmits/terminis; morositat operativa no implica automàticament R3 | Només habilitar després de política i evidència específica |
 | R4 | Altres rectificacions i errors de dades no monetàries que afecten la factura | Validador, mapper i guard accepten R4 | Cal distingir correcció de factura, subsanació d'un registre i canvi comercial; mapping del motiu no provat | En abast tècnic; política causa→R4 pendent |
-| R5 | Rectificació d'una factura **simplificada** de qualsevol motiu | Validador i serialitzador AEAT accepten la clau | FiscalRectificationTypeCompatibility bloqueja rectificar F2 i també impedeix R5 contra F1; no hi ha flux F2 acreditat | NO operatiu a UC-005 1.0.0 |
+| R5 | Rectificació d'una factura **simplificada** de qualsevol motiu | Validador i serialitzador AEAT accepten la clau | Hi ha una classe FiscalRectificationTypeCompatibility que rebutja F1→R5 i orígens F2, però **NO està cablejada als camins principals ManualRectificationService/RectificationCommandService revisats**; podria existir una escletxa d'emissió R5 amb origen F1 | NO acreditat; P0 verificar i connectar control runtime |
 
 *Les expressions «accepten» i «disponible» descriuen codi present, no un PASS en entorn real.*
 
@@ -30,7 +30,7 @@
 
 - sif/src/Service/InvoicePayloadValidator.php: allowlist F1,F2,R1–R5, F3 explícitament rebutjat, sèries A per ordinàries i R per rectificatives; NIF i nom obligatoris independentment del tipus.
 - sif/src/Service/ManualInvoicePayloadBuilder.php: F1 per defecte i possibilitat d'entrada explícita del tipus, que requereix un control de frontera; no prova que F2 compleixi tota la semàntica de simplificada.
-- sif/src/Service/FiscalRectificationTypeCompatibility.php: autoritza R1–R4 sobre F1 coherent; bloqueja F2 i F3 com a origen, R5 sobre F1 i segones rectificacions sense política.
+- sif/src/Service/FiscalRectificationTypeCompatibility.php: **classe de política aïllada** que autoritza R1–R4 sobre F1 coherent i rebutja F2/F3, R5 sobre F1 i segones rectificacions; **la seva existència i el seu test unitari no garanteixen el control d'emissió**. No s'ha localitzat cap invocació d'aquesta classe als camins revisats InvoiceService, InvoiceRepository, ManualRectificationService i RectificationCommandService. Necessita traçabilitat d'invocació i proves transaccionals.
 - sif/src/Service/FiscalCorrectionDecisionGuard.php: exigeix UC-74, motiu no buit, mode coherent i tipus R1–R5; **no** verifica que cada reason_code o causa legal correspongui realment a R1, R2, R3 o R4.
 - **Ruta activa d'emissió:** sif/src/Repository/InvoiceRepository.php crida sif/src/Aeat/FiscalSnapshotFactory.php i sif/src/Aeat/RegistrationSnapshot.php, que delega a sif/src/Aeat/FiscalMapper.php. Aquest mapper genera S/I, FacturasRectificadas i ImporteRectificacion (S), i admet agrupar desglossaments fiscals fins al seu límit de 12 detalls. La cobertura funcional real queda més restringida per sif/src/Service/ManualRectificationPayloadBuilder.php: construeix una línia i rebutja orígens amb més d'un desglossament original. Per tant, no es pot donar per provat un flux de rectificació amb múltiples tipus d'IVA ni un canvi de tipus impositiu.
 - sif/src/Aeat/FiscalMapper.php informa FechaOperacion si la instantània fiscal conté operation_date; FiscalSnapshotFactory.php la rep del payload original. sif/src/Service/ManualRectificationPayloadBuilder.php **no estableix operation_date explícitament**: comprovar per prova integral que les rectificatives incloguin la data efectiva de prestació original en els supòsits exigits per AEAT, i corregir la font de dades si falla.
@@ -53,6 +53,8 @@
 
 **P1 — Política fiscal UC-074:** establir i provar matriu versionada de causa jurídica + document d'origen → tipus AEAT R1/R2/R3/R4/R5. Evitar que un reason_code arbitrari acrediti la categoria fiscal. Integrar només després de revisar PR pendents i dependències d'UC-005.
 
+**P0 — Evitar R5 d'origen improcedent:** connectar el guard de compatibilitat a l'emissió real, amb identificació de tipus d'origen autoritativa, relectura sota bloqueig, rollback davant un mismatch, test HTTP/CLI i control al worker/registre; no basta una classe sense invocacions. Reconciliar amb PR existents UC-005/UC-074/UC-009, sense crear un bypass alternatiu.
+
 **P1 — F2/R5:** documentar exclusió funcional temporal o desenvolupar conjuntament el flux simplificat complet. El «F2 admès» al contracte no pot etiquetar-se «F2 compliant».
 
 **P1 — FechaOperacion de rectificatives:** crear prova integral que compari la data efectiva de la prestació original amb el XML/registre final; corregir mapper/builder només si es confirma la manca, sense usar com a substitut la data de la factura nova.
@@ -69,7 +71,7 @@ Comprovació pura, sense MySQL i sense comunicació AEAT:
 
     php sif/tests/run-aeat-invoice-types-pure.php
 
-Aquesta prova comprova només l'allowlist, les sèries, el rebuig F3 i la compatibilitat de la rectificació. **Un PASS no autoritza producció ni acredita el motiu jurídic.** La suite completa a sif/tests/run-tests.php necessita una BD sif_test aïllada; no executar-la mai sobre factures ni sobre esquemes reals a conservar.
+Aquesta prova comprova només l'allowlist, les sèries, el rebuig F3 i el comportament de la **classe aïllada** de compatibilitat. **No comprova que el guard sigui cridat pel servei emissor. Un PASS no autoritza producció ni acredita el motiu jurídic.** La suite completa a sif/tests/run-tests.php necessita una BD sif_test aïllada; no executar-la mai sobre factures ni sobre esquemes reals a conservar.
 
 Consultes de només lectura amb permisos limitats, sobre la BD autoritzada i amb la taula confirmada:
 
@@ -86,4 +88,4 @@ No executades en aquesta auditoria. No s'ha llegit cap dada privada d'alumnes ni
 - **Snapshots:** original/ i codi-drive/ continuen com a prova de procedència. No s'han fet trasllats destructius.
 - **Àrea vigent:** aquest informe revisat resideix a documentacio/06-compliment-aeat/. L'evidència que generin els tests correspondrà a documentacio/05-proves-i-evidencies/ quan s'executin sobre el HEAD exacte.
 
-**Veredicte:** compliment parcial verificat a nivell d'implementació existent; producció i conformitat global NO acreditades. Els GAP anteriors són explícits i no es poden tancar només amb documentació.
+**Veredicte:** compliment parcial verificat a nivell d'implementació existent. El control d'origen R5 no està demostrat a la ruta real (P0); producció i conformitat global NO acreditades. Els GAP anteriors són explícits i no es poden tancar només amb documentació.
