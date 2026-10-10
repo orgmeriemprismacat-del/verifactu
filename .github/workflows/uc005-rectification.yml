@@ -57,6 +57,10 @@ on:
       - "sif/tests/Unit/AeatRectificationProtocolTest.php"
       - "sif/tests/run-uc005-tests.php"
       - "sif/tests/run-rectification-aeat-contract-pure.php"
+      - "sif/scripts/preview-manual-rectification.php"
+      - "sif/scripts/process-manual-rectification.php"
+      - "sif/tests/run-uc005-cli-safety-pure.php"
+      - "sif/src/Service/RectificationCliExecutionPolicy.php"
       - "sif/src/Service/NormalizedRectificationLinesBuilder.php"
       - "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
       - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
@@ -153,7 +157,14 @@ jobs:
           php -l sif/tests/run-uc005-fiscal-guards-unit.php
           php -l sif/tests/run-uc005-tests.php
           php -l sif/tests/run-rectification-aeat-contract-pure.php
+          php -l sif/scripts/preview-manual-rectification.php
+          php -l sif/scripts/process-manual-rectification.php
+          php -l sif/tests/run-uc005-cli-safety-pure.php
+          php -l sif/src/Service/RectificationCliExecutionPolicy.php
           php -l sif/src/Service/NormalizedRectificationLinesBuilder.php
+
+      - name: UC-005 CLI execution safety pure tests
+        run: php sif/tests/run-uc005-cli-safety-pure.php
 
       - name: UC-005 normalized rectification to AEAT XML pure contract
         run: php sif/tests/run-rectification-aeat-contract-pure.php
