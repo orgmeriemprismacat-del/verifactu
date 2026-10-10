@@ -362,6 +362,34 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         );
     }
 
+    public function testKnownJournalNoticeCannotBecomeGenericWhenAllThreeMarkersDisappear(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $uuid = $this->student($db);
+
+        $stmt = $db->prepare(
+            'UPDATE notification_outbox
+             SET IDEMPOTENCY_KEY = ?, TEMPLATE_CODE = ?, CORRELATION_ID = ?
+             WHERE UUID_NOTIFICATION = ?'
+        );
+        $stmt->execute([
+            'OTHER|GENERIC|CORRUPTED',
+            'GENERIC_NOTIFICATION',
+            'OTHER|CORRELATION',
+            $uuid,
+        ]);
+
+        // None of the visible markers signals UC-111 anymore, but journal
+        // membership must still prevent a claim and leave PENDING unchanged.
+        Assert::throws(
+            SifException::class,
+            fn () => $this->delivery()->claim($db, $uuid),
+            409
+        );
+        $this->assertNoClaim($db);
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
