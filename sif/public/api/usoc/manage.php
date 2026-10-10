@@ -41,6 +41,7 @@ use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
 use Prisma\Sif\Service\ManualRefundService;
 use Prisma\Sif\Service\UsocCancellationExecutionService;
+use Prisma\Sif\Service\UsocCancellationRecoveryInspector;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -204,6 +205,29 @@ try {
         JsonResponse::send([
             'ok' => true,
             'execution' => $execution,
+        ]);
+        return;
+    }
+
+    // Authenticated and authorized READ-ONLY fiscal/economic recovery check.
+    // Never trust an unscoped request ID: preserve the same actor ownership
+    // guard as cancellation_execution_status. No sensitive ledger amounts or
+    // bank identifiers are returned by the inspector.
+    if ($action === 'cancellation_recovery_inspection') {
+        $requestId = requiredRequestId($payload['request_id'] ?? null);
+        $execution = (new UsocLifecycleExecutionRepository(new UuidGenerator()))
+            ->findByRequestId($db, $requestId);
+        if ($execution === null) {
+            throw SifException::conflict('USOC cancellation execution not found');
+        }
+        if ((string) $execution['ACTOR_ID'] !== (string) ($actor['actor_id'] ?? '')) {
+            throw SifException::forbidden('USOC cancellation execution belongs to another actor');
+        }
+
+        JsonResponse::send([
+            'ok' => true,
+            'inspection' => (new UsocCancellationRecoveryInspector())
+                ->inspect($db, $requestId),
         ]);
         return;
     }
