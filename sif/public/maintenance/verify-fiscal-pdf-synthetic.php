@@ -61,6 +61,7 @@ if ($method === 'GET') {
             . '<option value="F1">F1 exempta</option>'
             . '<option value="R1-I">R1 per diferències</option>'
             . '<option value="R1-S">R1 per substitució</option>'
+            . '<option value="UNIT">Unitàries PHP del PDF (sense MySQL)</option>'
             . '</select></label>'
             . '<button type="submit">Generar PDF sintètic</button></form>'
             : '<p>Falta private/config/runtime-verification.token (mínim 32 caràcters).</p>')
@@ -75,12 +76,65 @@ if (strlen($token) < 32 || $providedToken === '' || !hash_equals($token, $provid
     http_response_code(403);
     exit('Forbidden');
 }
-if (!in_array($variant, ['F1', 'R1-I', 'R1-S'], true)) {
+if (!in_array($variant, ['F1', 'R1-I', 'R1-S', 'UNIT'], true)) {
     http_response_code(422);
     exit('Invalid synthetic variant');
 }
 
 try {
+    if ($variant === 'UNIT') {
+        // Run only the two hard-coded pure unit classes. No dynamic include
+        // paths, arbitrary class names, DB, filesystem writes or AEAT calls.
+        require_once $sifRoot . '/tests/bootstrap.php';
+        require_once $sifRoot . '/tests/Unit/VerifactuFiscalPdfRendererTest.php';
+        require_once $sifRoot . '/tests/Unit/FiscalIssuerAddressSnapshotTest.php';
+        $classes = [
+            \Prisma\Sif\Tests\Unit\VerifactuFiscalPdfRendererTest::class,
+            \Prisma\Sif\Tests\Unit\FiscalIssuerAddressSnapshotTest::class,
+        ];
+        $checks = [];
+        foreach ($classes as $class) {
+            $test = new $class();
+            $reflection = new ReflectionClass($test);
+            foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $methodInfo) {
+                if (!str_starts_with($methodInfo->getName(), 'test')) {
+                    continue;
+                }
+                $label = $reflection->getShortName() . '::' . $methodInfo->getName();
+                try {
+                    $methodInfo->invoke($test);
+                    $checks[] = ['test' => $label, 'passed' => true];
+                } catch (Throwable $e) {
+                    $checks[] = [
+                        'test' => $label,
+                        'passed' => false,
+                        'error' => $e->getMessage(),
+                    ];
+                }
+            }
+        }
+        $passed = count($checks) > 0
+            && !in_array(false, array_column($checks, 'passed'), true);
+        $removed = false;
+        if ($passed) {
+            $removed = @unlink($tokenFile);
+            $passed = $removed;
+        }
+
+        http_response_code($passed ? 200 : 422);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'ok' => $passed,
+            'check' => 'synthetic_pdf_fiscal_unit',
+            'environment' => $environment,
+            'php_version' => PHP_VERSION,
+            'tests' => $checks,
+            'one_time_token_removed' => $removed,
+            'note' => 'No MySQL, AEAT, billing or document custody invoked',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        exit;
+    }
+
     $config = require $sifRoot . '/config/sif.php';
     $documents = (array) ($config['documents'] ?? []);
     $issuer = (array) ($config['issuer'] ?? []);
