@@ -678,14 +678,14 @@ Evidencia minima abans de `1.0.0`:
 
 ## 13.5. Criteris interns pendents de validacio externa
 
-El xat antic va deixar constancia que PrisMa no disposava en aquell moment d'un assessor fiscal dedicat al projecte. Per tant, la documentacio pot fixar criteris interns de treball, pero els punts interpretatius s'han de mantenir com a pendents de validacio externa si mes endavant es disposa de gestoria, assessor o revisio especialitzada.
+El xat antic va deixar constancia que PrisMa no disposava en aquell moment d'un assessor fiscal dedicat al projecte. Aquesta situació històrica no converteix en pendents les decisions que posteriorment han quedat acreditades. En particular, el tractament dels cursos PrisMa com a operacions exemptes `E1` de l'article 20.1.9 LIVA queda confirmat; la resta de punts interpretatius continuen pendents quan no existeixi acreditació específica.
 
 Punts marcats com a especialment sensibles:
 
 - tipus de rectificativa per canvi de NIF, rao social o dades fiscals;
 - tractament de factura abans de cobrament quan queda impagada;
 - compensacions, saldos a favor i ajustos manuals;
-- cursos exempts d'IVA i mencio exacta d'exempcio;
+- ~~cursos exempts d'IVA i mencio exacta d'exempcio~~ — **RESOLT:** política `EXEMPT + E1`, article 20.1.9 LIVA, acreditada per PrisMa;
 - privacitat en el text visible de descomptes o situacions personals sensibles.
 
 Mencio d'exempcio IVA indicada per PrisMa com a text actual:
