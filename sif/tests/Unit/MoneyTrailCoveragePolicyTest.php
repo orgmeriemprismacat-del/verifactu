@@ -27,7 +27,7 @@ final class MoneyTrailCoveragePolicyTest
         $result = $this->inspect('REFUND', '75.00',
             [['IMPORT_ASSIGNAT' => '75.00']], []);
         Assert::same('REVIEW_REQUIRED', $result['classification']);
-        Assert::same(['REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT', 'INVOICE_FUND_ALLOCATION_MISMATCH'], $result['issues']);
+        Assert::same(['INVOICE_FUND_ALLOCATION_MISMATCH', 'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT'], $result['issues']);
     }
 
     public function testPaidCompanyInvoiceWithoutEnrollmentLedgerIsVisibleGap(): void
@@ -42,7 +42,7 @@ final class MoneyTrailCoveragePolicyTest
         $result = $this->inspect('CHARGE', '120.00',
             [['IMPORT_ASSIGNAT' => '90.00']],
             [['MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '120.00']]);
-        Assert::same(['PAYMENT_ALLOCATION_MISMATCH', 'INVOICE_FUND_ALLOCATION_MISMATCH'], $result['issues']);
+        Assert::same(['INVOICE_FUND_ALLOCATION_MISMATCH', 'PAYMENT_ALLOCATION_MISMATCH'], $result['issues']);
     }
 
     public function testCreditCompensationIsNotCountedAsNewBankMoney(): void
@@ -61,10 +61,10 @@ final class MoneyTrailCoveragePolicyTest
             [['MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '30.00']],
             'PENDING');
         Assert::same([
-            'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
-            'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT',
-            'PAYMENT_NOT_CONFIRMED_IN_SIF',
             'INVOICE_FUND_ALLOCATION_MISMATCH',
+            'PAYMENT_NOT_CONFIRMED_IN_SIF',
+            'REFUND_WITHOUT_COMPLETE_ENROLLMENT_EXIT',
+            'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
         ], $result['issues']);
     }
 
@@ -146,9 +146,9 @@ final class MoneyTrailCoveragePolicyTest
         );
         Assert::same('0.00', $result['gift_value_applied_to_enrollment_unverified']);
         Assert::same([
-            'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
             'CHARGE_WITHOUT_COMPLETE_ENROLLMENT_ALLOCATION',
             'INVOICE_FUND_ALLOCATION_MISMATCH',
+            'UNEXPECTED_PAYMENT_LEDGER_MOVEMENT',
         ], $result['issues']);
     }
 
