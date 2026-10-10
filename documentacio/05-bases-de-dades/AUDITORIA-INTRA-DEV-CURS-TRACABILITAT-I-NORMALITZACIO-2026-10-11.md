@@ -1,3 +1,5 @@
+**ADDENDUM de codi 11/10/2026 (encara NO-GO):** s'ha preparat un projector idempotent i un overlay de l'endpoint UC-071 a `intranet/` en una branca de treball; [vegeu dossier del projector](UC071-PROJECCIO-MOTIU-CANVI-INTRANET-2026-10-11.md). Això actualitza el punt «writer pendent» dels apartats 2 i 6: el writer ja té una proposta de codi, **però no s'ha verificat ni activat en el flux desplegat**. `codi-drive/` i `original/` continuen intactes.
+
 # Auditoria de BD INTRANET — motiu de canvi, neteja de taules i contractes de claus (11/10/2026)
 
 **Estat:** auditat sobre els SQL i el codi versionat a GitHub; **model corregit / migració preparada**, no aplicada a cap MySQL. La responsable està creant les taules d'INTRA DEV, de manera que qualsevol ALTER només es planteja després d'inspeccionar l'estat físic.
