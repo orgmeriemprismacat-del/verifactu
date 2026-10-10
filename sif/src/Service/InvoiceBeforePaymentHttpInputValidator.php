@@ -14,20 +14,24 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
-        $ids = $payload['inscription_ids'] ?? null;
-        if (!is_array($ids) || $ids === []) {
-            throw SifException::validation('Invoice before payment requires inscription_ids');
+        $rawIds = $payload['inscription_ids'] ?? null;
+        if (!is_array($rawIds) || !array_is_list($rawIds)
+            || $rawIds === [] || count($rawIds) > 200) {
+            throw SifException::validation('Invalid invoice before payment inscription_ids');
         }
+        $ids = [];
+        $seen = [];
+        foreach ($rawIds as $rawId) {
+            $id = self::positiveId($rawId, 'inscription ID');
+            if (isset($seen[$id])) {
+                throw SifException::validation('Duplicate invoice before payment inscription ID');
+            }
+            $ids[] = $id;
+            $seen[$id] = true;
+        }
+        sort($ids, SORT_NUMERIC);
 
-        $rawEntityId = $payload['entity_id'] ?? null;
-        if (!(is_int($rawEntityId)
-            || (is_string($rawEntityId) && preg_match('/^[1-9][0-9]*$/D', $rawEntityId) === 1))) {
-            throw SifException::validation('Invalid invoice before payment entity_id');
-        }
-        $entityId = filter_var($rawEntityId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($entityId === false) {
-            throw SifException::validation('Invalid invoice before payment entity_id');
-        }
+        $entityId = self::positiveId($payload['entity_id'] ?? null, 'entity_id');
 
         $context = [];
         if (array_key_exists('observations', $payload)) {
@@ -67,5 +71,18 @@ final class InvoiceBeforePaymentHttpInputValidator
             'action' => $action,
             'expected_fingerprint' => $fingerprint,
         ];
+    }
+
+    private static function positiveId(mixed $value, string $field): int
+    {
+        if (!(is_int($value)
+            || (is_string($value) && preg_match('/^[1-9][0-9]*$/D', $value) === 1))) {
+            throw SifException::validation('Invalid invoice before payment ' . $field);
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw SifException::validation('Invalid invoice before payment ' . $field);
+        }
+        return $id;
     }
 }
