@@ -1,7 +1,7 @@
 # Auditoria BD SIF: migracions, contractes i entorns — 10/10/2026
 
 **Repositori:** orgmeriemprismacat-del/verifactu  
-**Base auditada:** main (referència observada c116aef9fba62df4930751ff416fb797c61c34a1)  
+**Base auditada:** main (fotografia inicial c116aef9fba62df4930751ff416fb797c61c34a1; revalidació posterior 46bfb9103b9fb612661e2c2668cb64c63507ea98)  
 **Estat:** INCOMPLET / NO-GO per executar totes les migracions a DEV/TEST/PRE/PROD.  
 **Abast:** lectura estàtica del repositori; NO s'ha accedit a MySQL remot, NO s'han creat taules en cap entorn, NO s'ha executat DDL/DML.
 
@@ -48,9 +48,15 @@ La BD SIF és diferenciada de les BD legacy web i intranet. NO replicar indiscri
 
 ## 4. Com obtenir l'estat REAL sense modificar dades
 
-Per cada PAY amb el seu fitxer privat de configuració i usuari MySQL de lectura, executar **des del servidor de l'entorn**:
+Per cada PAY amb configuració privada i usuari MySQL de lectura, executar **des del servidor de l'entorn** amb la topologia física comprovada:
 
+    # PAY-DEV pla: a htdocs/
+    php scripts/inventory-schema-readonly.php
+
+    # PAY amb estructura imbricada: a <arrel-entorn>/
     php sif/scripts/inventory-schema-readonly.php
+
+No crear un directori htdocs/sif ni canviar el DocumentRoot de PAY-DEV: el desplegament real utilitza htdocs/public i htdocs/scripts, database, src i config com a germanes. Per les consultes read-only equivalents a phpMyAdmin, veure sif/database/diagnostics/2026_10_10_readonly_mysql8_inventory.sql. El pla de correccions per cas consta a 00-control/06-desplegaments/pla-solucio-problemes-bd-2026-10-10.md.
 
 L'script només fa consultes SELECT a DATABASE(), VERSION(), information_schema i al ledger, i compara contra els SQL de la versió desplegada. Cal SIF_ENV i SIF_DB_DSN explícits. Els destins permesos per defecte són development=sif_dev, test=sif_test i preproduction=sif_pre. A producció s'ha d'establir SIF_SCHEMA_EXPECTED_DATABASE amb el nom REAL, obtingut de la configuració segura; no s'infereix.
 
@@ -94,6 +100,6 @@ Consultar el ledger només si la taula existeix: SELECT MIGRATION_FILE, SHA256, 
 
 ## 6. Gate de desplegament
 
-**NO-GO mentre DB-01 o DB-02 siguin oberts.** També cal tenir registre complet de migracions i hash, permisos reals, integritat estructural, proves MySQL verdes, còpia/restauració verificada i aprovació explícita de release. A producció l'script existent run-migrations.php bloqueja SIF_ENV=production: preservar aquesta protecció fins que existeixi un procediment de producció revisat i supervisat.
+**NO-GO mentre el canvi de curs, la governança UC-010 i la conciliació dels contractes duplicats continuïn sense gate i proves.** També cal tenir registre complet de migracions i hash, permisos reals, integritat estructural, proves MySQL verdes, còpia/restauració verificada i aprovació explícita de release. A producció l'script existent run-migrations.php bloqueja SIF_ENV=production: preservar aquesta protecció fins que existeixi un procediment de producció revisat i supervisat.
 
 **No executat:** cap ALTER/CREATE/DROP sobre BD real, cap reset, cap seed, cap merge a main, cap activació funcional.
