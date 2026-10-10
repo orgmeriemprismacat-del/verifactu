@@ -371,6 +371,12 @@ final class VerifactuFiscalPdfRendererTest
 
         $wrongIssuer = $snapshot;
         $wrongIssuer['payload']['fiscal_snapshot']['issuer']['nif'] = 'B99999999';
+        $wrongIssuerName = $snapshot;
+        $wrongIssuerName['payload']['aeat']['record']['NombreRazonEmisor'] = 'Nom fiscal incorrecte';
+        Assert::throws(SifException::class, function () use ($renderer, $wrongIssuerName): void {
+            $renderer->render($wrongIssuerName, ['DOCUMENT_TYPE' => 'PDF']);
+        }, 409);
+
         Assert::throws(SifException::class, function () use ($renderer, $wrongIssuer): void {
             $renderer->render($wrongIssuer, ['DOCUMENT_TYPE' => 'PDF']);
         }, 409);
@@ -557,12 +563,14 @@ final class VerifactuFiscalPdfRendererTest
                 'FechaExpedicionFactura' => "{$parts[2]}-{$parts[1]}-{$parts[0]}",
             ],
             'TipoFactura' => (string) $invoice['type'],
+            'NombreRazonEmisor' => 'Associacio PrisMa',
             'ImporteTotal' => (string) $payload['totals']['total'],
             'CuotaTotal' => (string) $payload['totals']['iva_import'],
             'Desglose' => ['DetalleDesglose' => $details],
         ];
 
         $snapshot['payload']['fiscal_snapshot']['issuer']['nif'] = 'G00000000';
+        $snapshot['payload']['fiscal_snapshot']['issuer']['name'] = 'Associacio PrisMa';
         $snapshot['payload']['aeat']['record'] = array_replace_recursive(
             $record,
             $snapshot['payload']['aeat']['record'] ?? []
