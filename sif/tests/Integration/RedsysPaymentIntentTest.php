@@ -239,6 +239,7 @@ final class RedsysPaymentIntentTest
     public function testCaseInsensitiveDsOrderIndexMustNotReuseDifferentCase(): void
     {
         $db = TestDatabase::fresh();
+        $this->assertRealDsOrderSchema($db);
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
@@ -260,6 +261,7 @@ final class RedsysPaymentIntentTest
     public function testConcurrentCaseInsensitiveDsOrderCollisionIsConflict(): void
     {
         $dbA = TestDatabase::fresh();
+        $this->assertRealDsOrderSchema($dbA);
         $dbB = TestDatabase::connect();
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
@@ -311,6 +313,31 @@ final class RedsysPaymentIntentTest
      * current/locking read to recover the winner (or reject a changed payload).
      * Both connections are guarded by TestDatabase against production DSNs.
      */
+    /**
+     * These tests are about MySQL's real comparison rules, not merely a
+     * duplicate-key or application-level validation response. Assert that the
+     * migrated schema is the InnoDB/collation combination being exercised.
+     */
+    private function assertRealDsOrderSchema(\PDO $db): void
+    {
+        $column = $db->query(
+            "SELECT COLLATION_NAME
+             FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'
+               AND COLUMN_NAME = 'DS_ORDER'"
+        )->fetchColumn();
+        Assert::same('utf8mb4_unicode_ci', $column);
+
+        $engine = $db->query(
+            "SELECT ENGINE
+             FROM INFORMATION_SCHEMA.TABLES
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME = 'redsys_payment_intent'"
+        )->fetchColumn();
+        Assert::same('InnoDB', $engine);
+    }
+
     private function assertStaleSnapshotConcurrentInsert(bool $different): void
     {
         $dbA = TestDatabase::fresh();
