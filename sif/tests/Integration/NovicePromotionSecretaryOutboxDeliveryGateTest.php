@@ -131,6 +131,42 @@ final class NovicePromotionSecretaryOutboxDeliveryGateTest
         $this->assertNoClaim($db);
     }
 
+    public function testSifDecisionOrCanonicalHolderDriftAfterCheckpointBlocksClaim(): void
+    {
+        [$db, $op] = $this->stage();
+        $this->completeJournal($db, $op);
+        $notification = $this->student($db);
+
+        $db->exec("UPDATE discount_validation SET STATUS = 'REJECTED', VALIDATED_AT = NULL");
+        Assert::throws(
+            SifException::class,
+            fn () => $this->delivery()->claim($db, $notification),
+            409
+        );
+        $this->assertNoClaim($db);
+
+        $db->exec("UPDATE discount_validation SET STATUS = 'VALIDATED', VALIDATED_AT = '2026-10-09 10:00:00'");
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'another-person' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::throws(
+            SifException::class,
+            fn () => $this->delivery()->claim($db, $notification),
+            409
+        );
+        $this->assertNoClaim($db);
+
+        $db->exec("UPDATE commercial_operation_party SET PARTY_KEY = 'student:canonical:12345678Z' WHERE UUID_OPERATION = " . $db->quote($op));
+        $db->exec("UPDATE commercial_operation SET STATUS = 'CANCELLED' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::throws(
+            SifException::class,
+            fn () => $this->delivery()->claim($db, $notification),
+            409
+        );
+        $this->assertNoClaim($db);
+
+        $db->exec("UPDATE commercial_operation SET STATUS = 'READY_FOR_PAYMENT' WHERE UUID_OPERATION = " . $db->quote($op));
+        Assert::same(true, $this->delivery()->claim($db, $notification)['should_send']);
+    }
+
     private function assertNoClaim(\PDO $db): void
     {
         Assert::same('PENDING', (string) $db->query(
