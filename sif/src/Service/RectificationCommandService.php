@@ -244,6 +244,15 @@ final class RectificationCommandService
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
 
+        // In substitution mode the value is the corrected FINAL amount, not a refund delta.
+        if ($decision['rectification_mode'] === 'SUBSTITUCIO'
+            && str_starts_with((string) $payload['totals']['total'], '-')
+        ) {
+            throw SifException::validation(
+                'UC-005 substitution S requires the corrected final total, not a negative delta'
+            );
+        }
+
         return [
             'invoice' => $invoice,
             'input' => $input,

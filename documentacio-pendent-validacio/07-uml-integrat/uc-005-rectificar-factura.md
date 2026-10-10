@@ -71,6 +71,27 @@ UC-05 conserva factura i registre originals i emet la rectificativa; **això no 
 | RF-06 | Factura conjunta, baixa d'un participant | Rectificar només parts justificades, sense reconstruir la resta del document fiscal. |
 | RF-07 | Error SQL en vincle/audit durant el commit UC-005 | Rollback complet de la nova R; original sense canvi i sense forat de cadena. |
 | RF-08 | Clic al botó històric «anul·lar» | Classificar primer UC-05/30/31/27/28 segons fet real, no mapatge directe pel text del botó. |
+### 1.9. Addenda de coherència de la font AEAT — 10/10/2026
+
+**Reconciliació codi/documentació:** la transformació normalitzada a camps oficials AEAT ja resideix a `Prisma\\Sif\\Aeat\\FiscalMapper`, no al constructor manual. Aquest mapper construeix `TipoRectificativa`, `FacturasRectificadas`, `ImporteRectificacion` només en S, i `Desglose`; `RecordFactory` valida la coherència bàsica de S/I. El punt a corregir és **la decisió i el payload del negoci**, no una segona implementació dels camps XML.
+
+En la branca `fix/aeat-rectification-immutable-origin-2026-10-10`, el builder compara el número i data amb l'alta AEAT immutable i, en S, obté `BaseRectificada` i `CuotaRectificada` d'aquella alta, no de les columnes mutables de la factura. Si discrepen, rebutja la petició. S'hi incorpora una prova pura builder → mapper → RecordFactory → XmlCodec per I i S, sense afirmar execució AEAT TEST.
+
+**Límit documentat:** la frase anterior «normalized rectification lines are required» per originals amb múltiples desglossaments és una necessitat pendent, **no** suport actual: el builder rebutja aquests originals i genera una sola línia. També resten pendents la classificació obligatòria sense R1 implícit en tots els canals, els casos zero-total, i els E2E per pack/grups/USOC/devolució/canvi receptor.
+
+Vegeu [contracte de negoci i AEAT vigent](../../documentacio/06-compliment-aeat/contracte-rectificatives-negoci-mapper-2026-10-10.md).
+
+### 1.10. Addenda de continuació UC-005 — imports S i línies fiscals (10/10/2026)
+
+**Estat: IMPLEMENTAT A BRANCA / PROVES AFEGIDES / RUNTIME PENDENT.**
+
+- **F1 → R S opció 1:** `RectificationCommandService::prepare()` rebutja un total final negatiu quan la petició UC-005 està classificada com a `SUBSTITUCIO`. Això elimina el fals positiu del test que emetia `-121.00` com a final; l'exemple corregit emet `96.80` amb `BaseRectificada=100.00` i `CuotaRectificada=21.00`. Es manté bloquejat el total final zero i els perfils fiscals especials.
+- **Origen amb diversos `DetalleDesglose`:** en aquesta PR, `ManualRectificationPayloadBuilder` accepta opcionalment `fiscal_lines[]` només amb alta AEAT original immutable, bloc `fiscal`, `reference` i classificació exacta per línia (exempt E1..E8 o gravat S1/S2); no accepta camps AEAT directes. El `NormalizedRectificationLinesBuilder` comprova precisió decimal i totals per línia i capçalera.
+- **Persistència:** `factura_linia` ja permet diverses línies; el `FiscalMapper` central les agrupa al `Desglose`. S'afegeix un test d'integració MySQL per verificar factura R + 2 línies + registre fiscal amb 2 desglossaments.
+- **Limitació important:** encara no hi ha traçabilitat específica de la línia rectificada per inscripció/participant, ni està acreditada la UI/consumidor d'aquest contracte. El camp agregat `IVA_REGIM=MIXED` requereix revisió de reportings, PDF i projeccions SQL per evitar interpretacions errònies de `IVA_PCT=0.00` de capçalera. No activar el perfil mixt en producció.
+
+Vegeu [contracte canònic](../../documentacio/06-compliment-aeat/contracte-rectificatives-negoci-mapper-2026-10-10.md) i [PR #526](https://github.com/orgmeriemprismacat-del/verifactu/pull/526).
+
 ## 2. Diagrama UML de casos d'ús
 
 ```plantuml
