@@ -100,6 +100,12 @@ final class SifInternalAeatClient
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_FOLLOWLOCATION => false,
+            // Pin TLS verification and the configured scheme even if cURL defaults change.
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => parse_url($this->url, PHP_URL_SCHEME) === 'https'
+                ? CURLPROTO_HTTPS
+                : CURLPROTO_HTTP,
         ]);
 
         $response = curl_exec($curl);
