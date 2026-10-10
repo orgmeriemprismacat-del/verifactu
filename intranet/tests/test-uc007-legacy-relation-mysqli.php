@@ -127,6 +127,73 @@ ConnexioWeb::$failExecute = false;
 uc007LegacyCheck('normal statement cleanup performed', static fn () =>
     ConnexioWeb::$closed >= 6, true);
 
+// Full public guard flows with a fake internal SIF client: SQL is exercised only
+// after the origin query has produced a complete, authorization-ready response.
+final class SifInternalApiClient
+{
+    public array $calls = [];
+    public function __construct(private array $responses) {}
+    public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
+    {
+        $this->calls[] = compact('actorId', 'roles', 'criteria', 'limit');
+        return array_shift($this->responses) ?? [
+            '_http_status' => 200, 'ok' => true, 'results' => [],
+            'count' => 0, 'has_more' => false,
+        ];
+    }
+}
+final class Uc007LegacyActor
+{
+    public function getUsuari(): string { return 'staff-007'; }
+    public function getRols(): array { return ['FACTURACIO']; }
+}
+function uc007Reply(bool $covered = false, int $status = 200): array
+{
+    return [
+        '_http_status' => $status, 'ok' => true,
+        'results' => $covered ? [['uuid_factura' => 'fixture']] : [],
+        'count' => $covered ? 1 : 0, 'has_more' => false,
+    ];
+}
+
+$previousGuard = getenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
+$previousQuery = getenv('SIF_UC007_QUERY_ENABLED');
+putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1');
+putenv('SIF_UC007_QUERY_ENABLED=1');
+try {
+    $client = new SifInternalApiClient([uc007Reply(), uc007Reply(true)]);
+    uc007LegacyCheck('invoice public guard blocks related SIF invoice', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 409);
+    uc007LegacyCheck('invoice origin then relation calls', static fn () =>
+        array_column($client->calls, 'criteria'), [
+            ['source_type' => 'HISTORIC_WEB_FACTURES', 'source_ids' => [12]],
+            ['factura_relacionada' => 716],
+        ]);
+
+    $client = new SifInternalApiClient([uc007Reply(), uc007Reply(true)]);
+    uc007LegacyCheck('enrollment public guard blocks related SIF invoice', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyEnrollmentAllowed(new Uc007LegacyActor(), 19), null, 409);
+    uc007LegacyCheck('enrollment origin then relation calls', static fn () =>
+        array_column($client->calls, 'criteria'), [
+            ['source_type' => 'INSCRIPCIO', 'source_ids' => [19]],
+            ['factura_relacionada' => 244],
+        ]);
+
+    $client = new SifInternalApiClient([uc007Reply(true)]);
+    uc007LegacyCheck('direct coverage blocks before legacy lookup', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 409);
+    uc007LegacyCheck('direct coverage requires one query', static fn () => count($client->calls), 1);
+
+    $client = new SifInternalApiClient([uc007Reply(false, 503)]);
+    uc007LegacyCheck('internal API failure fails closed', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 503);
+} finally {
+    if ($previousGuard === false) putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS');
+    else putenv('SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=' . $previousGuard);
+    if ($previousQuery === false) putenv('SIF_UC007_QUERY_ENABLED');
+    else putenv('SIF_UC007_QUERY_ENABLED=' . $previousQuery);
+}
+
 foreach ($errors as $error) fwrite(STDERR, "[FAIL] $error\n");
 echo sprintf("UC-007 legacy MySQLi relation: %d passed, %d failed\n", $passed, count($errors));
 exit($errors === [] ? 0 : 1);
