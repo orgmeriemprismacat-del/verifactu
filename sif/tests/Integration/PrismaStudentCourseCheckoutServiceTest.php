@@ -368,7 +368,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             'net_amount' => '90.00',
             'course_title' => 'Curs de prova',
             'price_rule_version' => 'PRICE-2026-10',
-            'tax_snapshot' => ['regime' => 'EXEMPT', 'tax' => '0.00'],
+            'tax_snapshot' => ['regime' => 'EXEMPT', 'exemption_reason' => 'E1', 'tax' => '0.00'],
         ];
     }
 }
