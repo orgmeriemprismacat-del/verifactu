@@ -56,3 +56,12 @@ sequenceDiagram
 6. PRE `pay-pre/intranet-pre` i evidències UC-008 reals són un gate posterior, no part d'aquesta PR. Mai reprocessar una cua real ni fer enviaments a AEAT des de QA.
 
 **Evidències d'aquesta entrega:** comparació GitHub de base/fitxers i contractes estàtics de font. **No** s'atribueix cap PASS PHP/MySQL ni efecte de desplegament sense haver executat els tests reals. Estat: **CANDIDAT/DRAFT, NO-GO de merge funcional**.
+
+## Validació local SHA-verificada (10/10/2026)
+
+S'han reconstruït **només els dos PHP de test nous** en un entorn local aïllat i se n'ha comparat el `git hash-object` amb el blob retornat per GitHub; els hash coincideixen byte per byte. Amb **PHP CLI 8.4.24**, `php -l` ha retornat **`No syntax errors detected`** per a tots dos:
+
+- `sif/tests/Integration/FiscalQueueIncidentJournalTest.php` — blob `2a1de73746aa1da9622db670c0d8af29e66d000d`.
+- `sif/tests/run-uc008-aeat-worker-journal-contract.php` — blob `18e436e855d21d57f9cf9b33d4175eb0a9dcfe62`.
+
+**Limitacions:** no s'ha passat `php -l` al `FiscalQueueProcessor.php` complet, ni s'han executat el runner de 8 contractes PHP ni els 4 tests MySQL; les 11 comprovacions de contingut reportades són comprovacions estàtiques executades contra els blobs de GitHub amb un altre motor. A la PR Draft #446 els cinc checks GitHub Actions es mostren `failure`, però els jobs consultats tenen `steps=[]`; no extrapolar una fallada dels tests.
